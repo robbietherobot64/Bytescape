@@ -2,12 +2,21 @@ import React, { useEffect, useState, Suspense } from 'react';
 import LoginFlow from './screens/LoginFlow';
 import FeedScreen from './screens/FeedScreen';
 import { api, refreshAccessToken } from './utils/api';
+import { configureEventsApi, eventsApi } from '@bytescape/events-ui';
+import type { EventsViewer } from '@bytescape/events-ui';
 import SidebarNav from './components/SidebarNav';
 import ChatDock from './components/ChatDock';
 import type { TabName } from './components/tabs';
 import MobileNav from './components/MobileNav';
 
-const EventsLayout = React.lazy(() => import('./components/EventsLayout'));
+// Shared Events surface — the same package the standalone site mounts
+// (spec: events/site — one component tree, both hosts).
+const EventsLayout = React.lazy(() =>
+  import('@bytescape/events-ui').then((m) => ({ default: m.EventsLayout })),
+);
+// Token seam: the web host attaches its localStorage token; the events host
+// rides the family session cookie (design decision 8).
+configureEventsApi({ getToken: () => localStorage.getItem('bytescape_token') });
 const AccountsScreen = React.lazy(() => import('./screens/AccountsScreen'));
 const ProfileScreen = React.lazy(() => import('./screens/ProfileScreen'));
 const VaultScreen = React.lazy(() => import('./screens/VaultScreen'));
@@ -41,6 +50,11 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err
 
 const LOCALHOST_MODE = import.meta.env.VITE_LOCALHOST_MODE === 'true';
 
+// SSO hop return target (spec: events/session — one login covers the site
+// family). Stored raw on arrival; validated at read time (below) so a
+// same-origin-poisoned value can never redirect off-family.
+const SSO_NEXT_KEY = 'bytescape_sso_next';
+
 function getInitialPhase(): AppPhase {
   const token = localStorage.getItem('bytescape_token');
   if (token) return 'app';
@@ -58,6 +72,29 @@ export default function App() {
   const [eventCount, setEventCount] = useState(0);
   const [viewedProfile, setViewedProfile] = useState<string | null>(null);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [eventsViewer, setEventsViewer] = useState<EventsViewer | null>(null);
+
+  // Events tab identity: session fetch keyed on phase — runs on boot with a
+  // live token and again after an in-place login (no remount happens then).
+  useEffect(() => {
+    if (phase !== 'app') return;
+    if (!localStorage.getItem('bytescape_token')) {
+      setEventsViewer(null);
+      return;
+    }
+    let alive = true;
+    eventsApi
+      .session()
+      .then((s) => {
+        if (alive) setEventsViewer({ username: s.username, dids: s.dids });
+      })
+      .catch(() => {
+        if (alive) setEventsViewer(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [phase]);
 
   // On mount: if no token but refresh token exists, try to auto-refresh
   useEffect(() => {
@@ -71,6 +108,61 @@ export default function App() {
       });
     }
   }, []);
+
+  // Capture `next` before any login round trip. The Bluesky OAuth return
+  // URL is built server-side (`/?oauth_complete=…`) and drops query params,
+  // so sessionStorage is what carries the destination across the hop.
+  // Declaration order matters: stash runs before the redirect effect below.
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get('next');
+    if (!raw) return;
+    sessionStorage.setItem(SSO_NEXT_KEY, raw);
+    window.history.replaceState({}, '', window.location.pathname);
+  }, []);
+
+  // Once a session exists — on arrival or after any completed login — hop
+  // back to the stashed destination. Validated at read time: only
+  // bytescape.social (+ subdomains) or loopback; external origins ignored
+  // (spec: events/session), including values written same-origin into
+  // sessionStorage after the stash ran.
+  useEffect(() => {
+    if (phase !== 'app') return;
+    const next = sessionStorage.getItem(SSO_NEXT_KEY);
+    if (!next) return;
+    sessionStorage.removeItem(SSO_NEXT_KEY);
+    try {
+      const u = new URL(next, window.location.origin);
+      const host = u.hostname;
+      if (
+        host === 'localhost' ||
+        host === '127.0.0.1' ||
+        host === 'bytescape.social' ||
+        host.endsWith('.bytescape.social')
+      ) {
+        // Re-mint family cookies before leaving (spec: idle origin resumes):
+        // the destination rides the cookie, and its own refresh may be idle.
+        // The rotated pair is persisted here so this origin stays valid too.
+        fetch('/api/auth/refresh', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            refresh_token: localStorage.getItem('bytescape_refresh_token') ?? '',
+          }),
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((j) => {
+            if (j && j.access_token) {
+              localStorage.setItem('bytescape_token', j.access_token);
+              localStorage.setItem('bytescape_refresh_token', j.refresh_token);
+            }
+          })
+          .catch(() => {})
+          .finally(() => window.location.replace(u.toString()));
+      }
+    } catch {
+      // Malformed next — ignored.
+    }
+  }, [phase]);
 
   // On mount: check for redirect flags set by Welcome/first-session screen
   useEffect(() => {
@@ -316,7 +408,21 @@ export default function App() {
           )}
           {activeTab === 'Forums' && <ForumsScreen />}
           {activeTab === 'Exchange' && <ExchangeScreen />}
-          {activeTab === 'Events' && <EventsLayout />}
+          {activeTab === 'Events' && (
+            <EventsLayout
+              viewer={eventsViewer}
+              onRequireSignIn={() => {
+                // The web host is the login surface itself; a missing viewer
+                // with a live token means the session fetch is stale.
+                if (localStorage.getItem('bytescape_token')) {
+                  eventsApi
+                    .session()
+                    .then((s) => setEventsViewer({ username: s.username, dids: s.dids }))
+                    .catch(() => setEventsViewer(null));
+                }
+              }}
+            />
+          )}
           {activeTab === 'Vault' && <VaultScreen />}
           {activeTab === 'Import' && <ImportScreen onNavigate={(t) => { if (!openTabs.includes(t)) openTab(t); selectTab(t); }} />}
         </Suspense>

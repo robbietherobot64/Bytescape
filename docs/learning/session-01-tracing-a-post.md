@@ -42,7 +42,7 @@ Tapping `+` (MobileNav) or `✏️ Post` doesn't call the server at all. It broa
 browser event, and FeedScreen listens for it:
 
 ```ts
-// bytescape-frontend/src/screens/FeedScreen.tsx:13
+// apps/web/src/screens/FeedScreen.tsx:13
 window.addEventListener('bytescape:openComposer', handler);
 ```
 
@@ -56,7 +56,7 @@ things it needs: the content, and your identity key — a login token stored in 
 browser after you signed in:
 
 ```ts
-// bytescape-frontend/src/components/ComposerModal.tsx:38
+// apps/web/src/components/ComposerModal.tsx:38
 const token = localStorage.getItem('bytescape_token');
 ```
 
@@ -66,7 +66,7 @@ If you attached images, each one is uploaded **before** the post is created — 
 request per file:
 
 ```ts
-// bytescape-frontend/src/components/ComposerModal.tsx:45
+// apps/web/src/components/ComposerModal.tsx:45
 const res = await fetch(`${API}/api/media/upload`, { method: 'POST', ... });
 ```
 
@@ -79,7 +79,7 @@ fingerprints and the server can find the files. (AT Protocol's world is built on
 ### 4. The actual post request
 
 ```ts
-// bytescape-frontend/src/components/ComposerModal.tsx:60-71
+// apps/web/src/components/ComposerModal.tsx:60-71
 const res = await fetch(`${API}/api/feed/post`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -209,7 +209,7 @@ message — exactly what ComposerModal.tsx:77-82 shows in the UI.
 ### 12. The UI refreshes — by re-downloading everything
 
 ```ts
-// bytescape-frontend/src/screens/FeedScreen.tsx:18-19
+// apps/web/src/screens/FeedScreen.tsx:18-19
 const handleNewPost = () => {
   window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
 };

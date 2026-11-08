@@ -5,8 +5,9 @@
 //! POST /api/auth/google      — Sign in / sign up with Google OAuth
 //! POST /api/auth/refresh     — Refresh access token using refresh token
 
-use axum::{Json, Router, extract::State, routing::{post, get}};
+use axum::{Json, Router, extract::State, response::IntoResponse, routing::{post, get}};
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 use crate::{AppState, auth, error::AppError};
 
 pub fn routes() -> Router<AppState> {
@@ -16,6 +17,8 @@ pub fn routes() -> Router<AppState> {
         .route("/api/auth/login", post(login))
         .route("/api/auth/google", post(google_auth))
         .route("/api/auth/refresh", post(refresh))
+        .route("/api/auth/session", get(session))
+        .route("/api/auth/logout", post(logout))
         .route("/api/admin/invite-codes", get(list_invite_codes).post(create_invite_code))
         .route("/api/admin/logs", get(get_logs))
         .route("/admin/logs", get(log_viewer_page))
@@ -52,6 +55,210 @@ pub struct AuthTokenResponse {
     pub token_type: &'static str,
 }
 
+/// GET /api/auth/session — identity from cookie (injected by
+/// `cookie_session_middleware`) or an explicit Bearer header. 401 otherwise.
+/// `dids` = the caller's AT identities (native + linked) — the events UI
+/// gates author-only controls on DID match (spec: events/participate).
+async fn session(
+    State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let token = headers
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .ok_or_else(|| AppError::Auth("Not signed in".into()))?;
+    let claims = auth::validate_token(token, &state.config.jwt_secret)?;
+    let uid = Uuid::parse_str(&claims.sub)
+        .map_err(|_| AppError::Auth("Invalid user ID in token".into()))?;
+    let dids: Vec<String> =
+        crate::api::stories::own_dids(&state.db, uid).await;
+    Ok(Json(serde_json::json!({
+        "user_id": claims.sub,
+        "username": claims.username,
+        "dids": dids,
+    })))
+}
+
+/// POST /api/auth/logout — clears the family cookies (HttpOnly, so the
+/// client cannot clear them itself). localStorage tokens are the client's to
+/// clear; family-wide logout crosses the SSO hop (spec: events/session).
+async fn logout(
+    State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
+) -> impl axum::response::IntoResponse {
+    let cookies = clear_session_cookies(&request_host(&headers), &state.config.domain);
+    attach_cookies(Json(serde_json::json!({ "ok": true })).into_response(), cookies)
+}
+
+// ─── Shared family session — cookie ⇄ Bearer (spec: events/session) ───
+//
+// The same JWT also travels as an HttpOnly cookie scoped to `.DOMAIN`, so
+// one login covers bytescape.social and events.bytescape.social. The
+// middleware injects the cookie as a Bearer header (Bearer-first ordering —
+// existing handlers keep reading Authorization unchanged) and rejects
+// cross-site mutating requests authenticated by cookie alone (defense in
+// depth beyond SameSite=Lax).
+
+pub const SESSION_COOKIE: &str = "bytescape_session";
+pub const REFRESH_COOKIE: &str = "bytescape_refresh";
+
+/// Attribute suffix shared by set and clear — the browser keys cookies on
+/// name+domain, so a clear must carry the domain it was set with.
+fn session_cookie_attrs(host: &str, domain: &str) -> String {
+    let host = host.split(':').next().unwrap_or(host);
+    let mut attrs = String::new();
+    // Domain=.domain only when the request host lives under `domain` (prod
+    // subdomains share the session). Host-only otherwise: on localhost a
+    // Domain attribute would be rejected outright — and host-only cookies
+    // ignore ports, so both dev servers share one login (spec: local parity).
+    if !domain.is_empty() && domain != "localhost"
+        && (host == domain || host.ends_with(&format!(".{}", domain)))
+    {
+        attrs.push_str(&format!("; Domain=.{}", domain));
+    }
+    if !(host.starts_with("localhost") || host.starts_with("127.0.0.1")) {
+        attrs.push_str("; Secure");
+    }
+    attrs
+}
+
+/// The two Set-Cookie values for a freshly issued family session
+/// (access lives 900s, refresh 30d — matching the token semantics).
+pub fn session_set_cookies(host: &str, domain: &str, access: &str, refresh: &str) -> [String; 2] {
+    let attrs = session_cookie_attrs(host, domain);
+    [
+        format!("bytescape_session={access}; HttpOnly; SameSite=Lax; Path=/; Max-Age=900{attrs}"),
+        format!("bytescape_refresh={refresh}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000{attrs}"),
+    ]
+}
+
+/// Expired twins of the session cookies (same attrs, Max-Age=0).
+pub fn clear_session_cookies(host: &str, domain: &str) -> [String; 2] {
+    let attrs = session_cookie_attrs(host, domain);
+    [
+        format!("bytescape_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0{attrs}"),
+        format!("bytescape_refresh=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0{attrs}"),
+    ]
+}
+
+/// Host header without the port (cookies key on host, not origin).
+pub fn request_host(headers: &axum::http::HeaderMap) -> String {
+    headers
+        .get(axum::http::header::HOST)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string()
+}
+
+fn cookie_value(headers: &axum::http::HeaderMap, name: &str) -> Option<String> {
+    for value in headers.get_all(axum::http::header::COOKIE) {
+        let Ok(s) = value.to_str() else { continue };
+        for pair in s.split(';') {
+            let mut kv = pair.trim().splitn(2, '=');
+            let (Some(k), Some(v)) = (kv.next(), kv.next()) else { continue };
+            if k.trim() == name {
+                return Some(v.to_string());
+            }
+        }
+    }
+    None
+}
+
+/// Origin is family when its host is `domain`, a subdomain of it, or a
+/// loopback dev server (any port).
+fn is_family_origin(origin: &str, domain: &str) -> bool {
+    let host = origin
+        .strip_prefix("https://")
+        .or_else(|| origin.strip_prefix("http://"))
+        .unwrap_or(origin);
+    let host = host.split('/').next().unwrap_or(host);
+    let host = host.split(':').next().unwrap_or(host);
+    host == domain
+        || (!domain.is_empty() && host.ends_with(&format!(".{}", domain)))
+        || host == "localhost"
+        || host.starts_with("127.0.0.1")
+}
+
+/// Attach the family Set-Cookie headers to a response by APPEND.
+/// (`[(HeaderName, T); N]` response parts insert — same key twice means the
+/// second cookie clobbers the first; Set-Cookie must append.)
+/// Cookies are computed in their own statement first: borrows of the tokens
+/// end there, so the body can move them afterwards.
+pub(crate) fn attach_cookies(
+    mut resp: axum::response::Response,
+    cookies: [String; 2],
+) -> axum::response::Response {
+    for c in cookies {
+        if let Ok(v) = axum::http::HeaderValue::from_str(&c) {
+            resp.headers_mut()
+                .append(axum::http::header::SET_COOKIE, v);
+        }
+    }
+    resp
+}
+
+/// Wrap an OAuth return redirect with the family session cookies.
+pub(crate) fn redirect_with_session_cookies(
+    host: &str,
+    domain: &str,
+    access: &str,
+    refresh: &str,
+    location: &str,
+) -> axum::response::Response {
+    attach_cookies(
+        axum::response::Redirect::to(location).into_response(),
+        session_set_cookies(host, domain, access, refresh),
+    )
+}
+
+/// Cookie → Bearer injection + CSRF Origin check. Registered once in
+/// main.rs (Bearer-first: a request with its own Authorization header is
+/// untouched, so existing behavior is byte-identical).
+pub async fn cookie_session_middleware(
+    axum::extract::State(state): axum::extract::State<AppState>,
+    mut req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    let has_bearer = req
+        .headers()
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.starts_with("Bearer "));
+    if !has_bearer {
+        if let Some(token) = cookie_value(req.headers(), SESSION_COOKIE) {
+            let mutating = !matches!(
+                *req.method(),
+                axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS
+            );
+            if mutating {
+                // SameSite=Lax already withholds the cookie from cross-site
+                // writes; this Origin check is the explicit contract
+                // (spec: cross-site forged write rejected). Absent Origin =
+                // non-browser client — allowed.
+                if let Some(origin) = req
+                    .headers()
+                    .get(axum::http::header::ORIGIN)
+                    .and_then(|v| v.to_str().ok())
+                {
+                    if !is_family_origin(origin, &state.config.domain) {
+                        return (
+                            axum::http::StatusCode::FORBIDDEN,
+                            "cross-origin cookie-authenticated request rejected",
+                        )
+                            .into_response();
+                    }
+                }
+            }
+            if let Ok(value) = axum::http::HeaderValue::from_str(&format!("Bearer {token}")) {
+                req.headers_mut()
+                    .insert(axum::http::header::AUTHORIZATION, value);
+            }
+        }
+    }
+    next.run(req).await
+}
+
 #[derive(Deserialize)]
 pub struct VerifyEmailRequest {
     pub email: String,
@@ -60,6 +267,10 @@ pub struct VerifyEmailRequest {
 
 #[derive(Deserialize)]
 pub struct RefreshRequest {
+    /// Body token wins (web keeps it in localStorage). When absent, the
+    /// refresh falls back to the family cookie — an idle family origin can
+    /// re-authenticate itself (spec: idle origin resumes).
+    #[serde(default)]
     pub refresh_token: String,
 }
 
@@ -100,8 +311,9 @@ async fn validate_captcha(secret: &str, token: &str) -> Result<(), AppError> {
 #[axum::debug_handler]
 async fn signup(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Json(req): Json<SignupRequest>,
-) -> Result<Json<serde_json::Value>, AppError> {
+) -> Result<axum::response::Response, AppError> {
     // Validate invite code (if required)
     if state.config.require_invite_code {
         if req.invite_code.is_empty() {
@@ -187,15 +399,20 @@ async fn signup(
         let access_token = auth::create_token(user.id, &username, &state.config.jwt_secret)?;
         let (refresh_token, _family) = manager.create(user.id).await?;
 
-        return Ok(Json(serde_json::json!({
-            "status": "active",
-            "access_token": access_token,
-            "refresh_token": refresh_token,
-            "expires_in": 900,
-            "token_type": "Bearer",
-            "user_id": user.id.to_string(),
-            "username": username,
-        })));
+        let cookies = session_set_cookies(&request_host(&headers), &state.config.domain, &access_token, &refresh_token);
+        return Ok(attach_cookies(
+            Json(serde_json::json!({
+                "status": "active",
+                "access_token": access_token,
+                "refresh_token": refresh_token,
+                "expires_in": 900,
+                "token_type": "Bearer",
+                "user_id": user.id.to_string(),
+                "username": username,
+            }))
+            .into_response(),
+            cookies,
+        ));
     }
 
     // Otherwise: generate and send verification code
@@ -220,14 +437,15 @@ async fn signup(
         response["message"] = "SMTP not configured — your verification code is displayed below".into();
     }
 
-    Ok(Json(response))
+    Ok(Json(response).into_response())
 }
 
 /// POST /api/auth/verify-email — Verify email with 6-digit code and activate user.
 async fn verify_email(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Json(req): Json<VerifyEmailRequest>,
-) -> Result<Json<SignupResponse>, AppError> {
+) -> Result<axum::response::Response, AppError> {
     // Verify the code
     auth::email_verification::verify_code(&state.db, &req.email, &req.code).await?;
 
@@ -246,15 +464,20 @@ async fn verify_email(
     let access_token = auth::create_token(activated.id, &username, &state.config.jwt_secret)?;
     let (refresh_token, _family) = manager.create(activated.id).await?;
 
-    Ok(Json(SignupResponse {
-        access_token,
-        refresh_token,
-        expires_in: 900,
-        token_type: "Bearer",
-        user_id: activated.id.to_string(),
-        username,
-        actor_url: format!("https://{}/@{}", state.config.domain, activated.username),
-    }))
+    let cookies = session_set_cookies(&request_host(&headers), &state.config.domain, &access_token, &refresh_token);
+    Ok(attach_cookies(
+        Json(SignupResponse {
+            access_token,
+            refresh_token,
+            expires_in: 900,
+            token_type: "Bearer",
+            user_id: activated.id.to_string(),
+            username,
+            actor_url: format!("https://{}/@{}", state.config.domain, activated.username),
+        })
+        .into_response(),
+        cookies,
+    ))
 }
 
 #[derive(Deserialize)]
@@ -276,8 +499,9 @@ pub struct LoginResponse {
 
 async fn login(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Json(req): Json<LoginRequest>,
-) -> Result<Json<LoginResponse>, AppError> {
+) -> Result<axum::response::Response, AppError> {
     tracing::error!("[AUTH DEBUG] Login attempt for email: {:?}", req.email);
 
     let user = match crate::db::users::UserRow::find_by_email(&state.db, &req.email).await {
@@ -315,15 +539,20 @@ async fn login(
     let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
     let (refresh_token, _family) = manager.create(user.id).await?;
 
-    Ok(Json(LoginResponse {
-        access_token,
-        refresh_token,
-        expires_in: 900,
-        token_type: "Bearer",
-        user_id: user.id.to_string(),
-        username: user.username.clone(),
-        actor_url: format!("https://{}/@{}", state.config.domain, user.username),
-    }))
+    let cookies = session_set_cookies(&request_host(&headers), &state.config.domain, &access_token, &refresh_token);
+    Ok(attach_cookies(
+        Json(LoginResponse {
+            access_token,
+            refresh_token,
+            expires_in: 900,
+            token_type: "Bearer",
+            user_id: user.id.to_string(),
+            username: user.username.clone(),
+            actor_url: format!("https://{}/@{}", state.config.domain, user.username),
+        })
+        .into_response(),
+        cookies,
+    ))
 }
 
 #[derive(Deserialize)]
@@ -353,8 +582,9 @@ pub struct GoogleAuthResponse {
 /// handle rotation). If the token is valid, logs in or creates account.
 async fn google_auth(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Json(req): Json<GoogleAuthRequest>,
-) -> Result<Json<GoogleAuthResponse>, AppError> {
+) -> Result<axum::response::Response, AppError> {
     if state.config.google_client_id.is_empty() {
         return Err(AppError::Auth("Google sign-in is not configured on this server".into()));
     }
@@ -395,12 +625,17 @@ async fn google_auth(
     if let Some(user) = crate::db::users::UserRow::find_by_email(&state.db, email).await? {
         let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
         let (refresh_token, _family) = manager.create(user.id).await?;
-        return Ok(Json(GoogleAuthResponse {
-            access_token, refresh_token, expires_in: 900, token_type: "Bearer",
-            user_id: user.id.to_string(), username: user.username.clone(),
-            actor_url: format!("https://{}/@{}", state.config.domain, user.username),
-            is_new_user: false,
-        }));
+        let cookies = session_set_cookies(&request_host(&headers), &state.config.domain, &access_token, &refresh_token);
+        return Ok(attach_cookies(
+            Json(GoogleAuthResponse {
+                access_token, refresh_token, expires_in: 900, token_type: "Bearer",
+                user_id: user.id.to_string(), username: user.username.clone(),
+                actor_url: format!("https://{}/@{}", state.config.domain, user.username),
+                is_new_user: false,
+            })
+            .into_response(),
+            cookies,
+        ));
     }
 
     // New user — generate keypair server-side for now (client-side key gen is future)
@@ -426,31 +661,58 @@ async fn google_auth(
 
     let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
     let (refresh_token, _family) = manager.create(user.id).await?;
-    Ok(Json(GoogleAuthResponse {
-        access_token, refresh_token, expires_in: 900, token_type: "Bearer",
-        user_id: user.id.to_string(), username: user.username.clone(),
-        actor_url: format!("https://{}/@{}", state.config.domain, user.username),
-        is_new_user: true,
-    }))
+    let cookies = session_set_cookies(&request_host(&headers), &state.config.domain, &access_token, &refresh_token);
+    Ok(attach_cookies(
+        Json(GoogleAuthResponse {
+            access_token, refresh_token, expires_in: 900, token_type: "Bearer",
+            user_id: user.id.to_string(), username: user.username.clone(),
+            actor_url: format!("https://{}/@{}", state.config.domain, user.username),
+            is_new_user: true,
+        })
+        .into_response(),
+        cookies,
+    ))
 }
 
-/// POST /api/auth/refresh — Refresh an expired access token using a refresh token.
+/// POST /api/auth/refresh — Refresh an expired access token using a refresh
+/// token from the body (single-use rotation, web's localStorage flow) or,
+/// when the body token is absent, from the family cookie (no rotation — the
+/// same refresh token is also in web's localStorage, and rotating it here
+/// would strand that origin). Either way the response re-issues both
+/// cookies (spec: refresh re-issues cookie and tokens).
 async fn refresh(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Json(req): Json<RefreshRequest>,
-) -> Result<Json<AuthTokenResponse>, AppError> {
+) -> Result<axum::response::Response, AppError> {
     let manager = auth::RefreshTokenManager { db: state.db.clone() };
-    let record = manager.validate(&req.refresh_token).await?;
+    let via_cookie = req.refresh_token.is_empty();
+    let raw = if via_cookie {
+        cookie_value(&headers, REFRESH_COOKIE)
+            .ok_or_else(|| AppError::Auth("No refresh token".into()))?
+    } else {
+        req.refresh_token.clone()
+    };
+    let record = manager.validate(&raw).await?;
     let username = manager.get_username(record.user_id).await?;
     let new_access = auth::create_token(record.user_id, &username, &state.config.jwt_secret)?;
-    let (new_refresh, _family) = manager.rotate(&req.refresh_token).await?;
+    let refresh_out = if via_cookie {
+        raw
+    } else {
+        manager.rotate(&raw).await?.0
+    };
 
-    Ok(Json(AuthTokenResponse {
-        access_token: new_access,
-        refresh_token: new_refresh,
-        expires_in: 900,
-        token_type: "Bearer",
-    }))
+    let cookies = session_set_cookies(&request_host(&headers), &state.config.domain, &new_access, &refresh_out);
+    Ok(attach_cookies(
+        Json(AuthTokenResponse {
+            access_token: new_access,
+            refresh_token: refresh_out,
+            expires_in: 900,
+            token_type: "Bearer",
+        })
+        .into_response(),
+        cookies,
+    ))
 }
 
 // ─── Admin: Invite Codes ─────────────────────────────────

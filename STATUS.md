@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-06
+updated: 2026-11-08
 ---
 
 # Status
@@ -180,6 +180,39 @@ likes, a follow button that couldn't handle Bluesky users, expired-token errors 
 asked you to re-link unnecessarily, and a hover card that closed under your cursor. Two
 were rejected as false alarms.
 
+## What we just built (2026-11-08) — Events: standalone site + records
+
+**Events exists now** — the greyed nav item is live, and the section has its own
+deployable site.
+
+- **Standalone site** at `events.bytescape.social` — **live and verified on
+  `events.test.bytescape.social`** (anonymous browse → SSO sign-in → create →
+  RSVP → replace → delete all exercised over real TLS). The prod Caddy block is
+  ready in `deploy/Caddyfile` (owner applies it at prod deploy);
+  `events-check` CI job + `npm run deploy:test:events` ship the build.
+- **The repo is an npm workspace now**: `apps/web` (moved from
+  `bytescape-frontend/`), `apps/events`, `packages/events-ui` — one shared
+  Events component tree mounted by both the site and the main app's Events tab
+  (integration by import; per-app independent builds and deploys).
+- **Events are AT Protocol records**: creation writes
+  `community.lexicon.calendar.event` to the creator's PDS and RSVP writes
+  `community.lexicon.calendar.rsvp` (dual path — native local PDS / linked
+  Bluesky `repo_write`); the database is a derived index fed by a relay arm, a
+  local-PDS arm, and write-through after each of our own writes. Events made
+  here are readable on atmo.rsvp/OpenMeet and theirs here — **223 events pulled
+  in as launch content** via the bounded author backfill
+  (`ops/backfill-calendar-authors.py`), with the live relay arm feeding both
+  deployments continuously.
+- **One login across `*.bytescape.social`**: login also sets an HttpOnly family
+  session cookie (Bearer flow unchanged; cookie-authenticated writes require a
+  family `Origin`); the events site signs in via an SSO hop with a
+  family-validated `?next=`.
+- Legacy `/api/events/{uuid}` routes, the AP-era `events`/`event_rsvps` tables,
+  and the old EventsScreen are removed (breaking-internal — both frontends
+  shipped together). Migration replay gained two guards (010 legacy-shape
+  check, 079 idempotent drop) so restarts can never wipe comments.
+- Local dev: `npm run dev:events` (port 1421) beside `npm run dev:web` (1420).
+
 ## What's missing (honest gaps)
 
 - **No automated tests for the interface.** Nothing catches regressions in the like /
@@ -232,11 +265,15 @@ bytescape.social:
 The feed is frozen at MVP (2026-11-06, final polish 2026-11-07) — no further feed
 development; reopening it is a deliberate call. The remaining work is elsewhere:
 
-1. **Events standalone site vs ActivityPub-first — sequencing decision (current
-   focus).** See `openspec/changes/add-events-standalone-site/` and
-   `wiki/architecture/ap-pivot-plan.md`. The events proposal is AT-Protocol-
-   native (community.lexicon.calendar, atmo.rsvp/OpenMeet interop) while the AP
-   pivot plan routes events over ActivityPub (Mobilizon/Gancio). Decide order.
+1. **Events: AT-native-first shipped (2026-11-08); ActivityPub ingest next.**
+   The standalone site is live on `events.test.bytescape.social` (records +
+   atmo.rsvp/OpenMeet interop, 223-event backfill, shared-cookie SSO) —
+   decision recorded in `DECISIONS.md`. Remaining: **prod deploy of the events
+   site** (owner: apply the `deploy/Caddyfile` block on the shared box, rsync
+   `npm run build:events` output to `/srv/bytescape/events`, ship the server
+   binary, run `ops/backfill-*` against the prod DB) and the AP leg
+   (Mobilizon/Gancio → index `source` column) per
+   `wiki/architecture/ap-pivot-plan.md`.
 2. **Import pipeline (partially verified).** Instagram fully verified (photos +
    videos + origin badge). Facebook and Threads archives still unverified
    against real exports — test with a real Facebook export end to end.

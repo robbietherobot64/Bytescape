@@ -55,3 +55,29 @@ Gotchas:
 - Invite codes live in the deployed server's Postgres (`invite_codes` table,
   migration 042) — not in this repo. Regenerate via the endpoint above; never
   commit live codes to source control other than this file.
+
+## Events site (staging) — `events.test.bytescape.social`
+
+Live since 2026-11-08. Same box, same test backend (`:8081`), its own static
+root — so it deploys independently of the test web frontend.
+
+| Piece | Where |
+|---|---|
+| Static build | `/srv/bytescape-test/events/` (rsync via `npm run deploy:test:events`) |
+| Web sibling | `/srv/bytescape-test/frontend/` (`npm run deploy:test:web`) |
+| Server binary | `/opt/bytescape-test/bytescape-server` (scp the local release build, then `systemctl restart bytescape-test`) |
+| Caddy block | `events.test.bytescape.social` in the box's `/etc/caddy/Caddyfile` (exact-host block ahead of the `*.test` wildcard; validate + `systemctl reload caddy`) |
+| TLS ask | Covered: `DOMAIN=test.bytescape.social` vouches single-label subdomains at `/caddy/ask` |
+
+**Sign-in on the events site is an SSO hop** to `test.bytescape.social/login`
+(family `?next=` round-trip) — invite codes are still per-host (table above);
+the events site itself mints none.
+
+**Backfill (launch/historical content):** run `ops/backfill-calendar-*` against
+this host's `DATABASE_URL` (bounded author pull + idempotent re-key/scan).
+
+**Prod deploy (owner, when ready):** apply the `events.bytescape.social` block
+from `deploy/Caddyfile` to the box's Caddyfile, rsync `npm run build:events`
+output to `/srv/bytescape/events/`, ship the release binary to
+`/opt/bytescape/`, and run the `ops/backfill-calendar-*` scripts against the
+prod DB.

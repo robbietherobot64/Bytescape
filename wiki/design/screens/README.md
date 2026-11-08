@@ -80,7 +80,7 @@ The specs above are designs; this is where each area is actually implemented tod
 
 | Area | Frontend | Backend |
 |---|---|---|
-| Profile & widgets | `bytescape-frontend/src/screens/ProfileScreen.tsx`, `src/components/profile/ProfileGrid.tsx`, `widgetTypes.ts`, `WidgetThemeEditor.tsx` | `bytescape-server/src/api/profile.rs` |
+| Profile & widgets | `apps/web/src/screens/ProfileScreen.tsx`, `src/components/profile/ProfileGrid.tsx`, `widgetTypes.ts`, `WidgetThemeEditor.tsx` | `bytescape-server/src/api/profile.rs` |
 | Feed | `src/components/FeedLayout.tsx`, `FeedColumn.tsx`, `PostCard.tsx` | `src/api/feed/mod.rs` + `feed/{sources,filter,normalize,sort,paginate}.rs`, `src/api/posts/` |
 | Import | `src/components/ImportStep.tsx`, `ImportResults.tsx` | `src/api/import.rs`, `import_facebook.rs`, `import_instagram.rs`, `src/db/imports.rs` |
 | Events | `src/components/EventsLayout.tsx`, `EventsColumn.tsx`, `EventsSidebar.tsx` | `src/api/events.rs`, `src/db/events.rs` |

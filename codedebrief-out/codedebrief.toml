@@ -2,7 +2,7 @@
 # Analyze only these folders or files. Paths are relative to the project root where you
 # run CodeDebrief unless absolute; sibling repos such as "../api" are supported.
 # Artifacts still write under output_dir relative to this project root.
-source_roots = ["bytescape-server/src", "bytescape-frontend/src"]
+source_roots = ["bytescape-server/src", "apps/web/src"]
 exclude = []
 exclude_dirs = []
 # Defaults always prune dependency, VCS, cache, temp, and generated directories such as

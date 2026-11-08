@@ -53,7 +53,7 @@ phase lands in Bytescape — tutor sessions should trace these areas:
 | 1. Foundations (wk 1–2) | `01-phase-01-foundations.md` | tooling, git history, `wiki/getting-started/` | Repo tour: what runs where |
 | 2. Rust core (wk 3–6) | `02-phase-02-rust-core.md` | `bytescape-server/src/{api,error.rs,db}` | Trace one API handler; the error path |
 | 3. Databases & servers (wk 7–10) | `03-phase-03-databases-servers.md` | `bytescape-server/src/db`, migrations, `src/api` | **Session 01: trace a post from UI to DB** |
-| 4. Frontend (wk 11–14) | `04-phase-04-frontend-react.md` | `bytescape-frontend/src/{screens,components,utils}` | Feed render; one screen's state |
+| 4. Frontend (wk 11–14) | `04-phase-04-frontend-react.md` | `apps/web/src/{screens,components,utils}` | Feed render; one screen's state |
 | 5. Federation & crypto (wk 15–19) | `05-phase-05-federation-advanced.md` | `bytescape-server/src/{bluesky,pds,appview,auth}` | Login/auth round trip; ATProto sync |
 | 6. Project immersion (wk 20–23) | `06-phase-06-project-immersion.md` | cross-cutting features (import, chat, events) | One feature end-to-end, both repos |
 | 7. Autonomous contribution (wk 24–26) | `07-phase-07-autonomous-contrib.md` | the whole tree | You lead; agent assists |

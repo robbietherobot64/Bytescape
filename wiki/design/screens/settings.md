@@ -6,7 +6,7 @@
 **Satisfies:** FR-26 (Mute Lists), FR-25 (Notifications — preference surface), FR-9 (Customizable Profiles — theme preferences), FR-12 (Media Screen — media display preferences). Contributes to AD-01b (dual PDS — settings storage model), AD-01c (lexicons — settings don't touch custom lexicons, app-DB only).
 
 **Sources:**
-- v1 implementation: none — no v1 settings screen exists. Related v1 code: `bytescape-frontend/src/components/ProfileEditForm.tsx` (theme selector, 185 lines), `src/components/PostCard.tsx` (mute-from-card action, 1276 lines), `src/components/NotificationBell.tsx` (notification polling, 199 lines), `src/styles.css` (theme classes)
+- v1 implementation: none — no v1 settings screen exists. Related v1 code: `apps/web/src/components/ProfileEditForm.tsx` (theme selector, 185 lines), `src/components/PostCard.tsx` (mute-from-card action, 1276 lines), `src/components/NotificationBell.tsx` (notification polling, 199 lines), `src/styles.css` (theme classes)
 - v2 constraints: `wiki/product/prd.md` (FR-26, FR-25, FR-9, FR-12), `wiki/backend/database.md` (users, muted_accounts, notifications tables), `wiki/architecture/decisions.md` (AD-01b dual PDS, AD-01c lexicons)
 
 ---

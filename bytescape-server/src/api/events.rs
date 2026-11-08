@@ -1,81 +1,127 @@
+//! Events — the calendar surface (specs: events/browse, events/participate).
+//!
+//! Reads come from the derived `calendar_*` index (events/ingestion). Writes
+//! go to the participant's own PDS as `community.lexicon.calendar.*` records
+//! via the stories dual-write path (`at_identity_for` / `write_record` /
+//! `delete_author_record`), then write-through into the index — read-your-
+//! writes, because our own firehose is not guaranteed to loop back through
+//! the relay (spec: write-through after putRecord; no silent local rows).
+//!
+//! at-URIs travel in query strings and bodies, never path segments (`://`
+//! and `/` make path params a routing trap — design decision 4). The legacy
+//! `/api/events/{uuid}/...` routes are gone with this rewrite (breaking
+//! internal; in-repo consumers only).
+
 use axum::{
-    extract::{Multipart, Path, Query, State},
+    extract::{Multipart, Query, State},
     http::HeaderMap,
-    routing::{delete, get, post},
+    routing::{get, post},
     Json, Router,
 };
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use uuid::Uuid;
 
+use crate::api::stories::{
+    at_identity_for, delete_author_record, own_dids, record_cid, write_record, AtId,
+};
+use crate::calendar;
 use crate::db;
 use crate::error::AppError;
 use crate::{auth, AppState};
 
-#[derive(Debug, Deserialize)]
-pub struct EventsQuery {
-    status: Option<String>,
-    limit: Option<i64>,
-    offset: Option<i64>,
-    q: Option<String>,
-    date_from: Option<String>,
-    date_to: Option<String>,
-    location: Option<String>,
+// ─── Response shapes ───────────────────────────────────────────────────
+
+#[derive(Debug, Serialize)]
+pub struct AuthorView {
+    pub did: String,
+    pub handle: String,
+    pub display_name: Option<String>,
+    pub avatar: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
 pub struct LocationView {
     pub name: Option<String>,
     pub address: Option<String>,
-    pub latitude: Option<f64>,
-    pub longitude: Option<f64>,
 }
 
+/// The read shape both surfaces render (spec: events/browse detail fields).
+/// `id` is the event's at-URI — the stable, portable key.
 #[derive(Debug, Serialize)]
-pub struct EventResponse {
+pub struct EventView {
     pub id: String,
+    pub cid: String,
     pub name: String,
-    pub content: Option<String>,
-    pub content_html: Option<String>,
-    pub start_time: String,
-    pub end_time: Option<String>,
+    pub description: Option<String>,
+    pub starts_at: Option<String>,
+    pub ends_at: Option<String>,
+    pub mode: Option<String>,
+    pub status: String,
     pub location: Option<LocationView>,
-    pub attributed_to: String,
-    pub source_url: Option<String>,
-    pub picture_url: Option<String>,
-    pub source: String,
+    pub image: Option<String>,
+    pub uris: serde_json::Value,
+    pub author: AuthorView,
     pub is_upcoming: bool,
+    /// Viewer's own response in UI vocabulary (going/maybe/not_going).
     pub rsvp_status: Option<String>,
-    pub likes_count: u32,
-    pub shares_count: u32,
+    pub rsvp_counts: calendar::RsvpCounts,
+    pub likes_count: i64,
     pub replies_count: u32,
-    pub reaction_counts: Option<HashMap<String, u32>>,
+    pub reaction_counts: Option<HashMap<String, i64>>,
     pub user_reaction: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
 pub struct EventsFeedResponse {
-    pub items: Vec<EventResponse>,
+    pub items: Vec<EventView>,
     pub has_more: bool,
 }
 
 #[derive(Debug, Deserialize)]
+pub struct EventsQuery {
+    status: Option<String>,
+    limit: Option<i64>,
+    q: Option<String>,
+    date_from: Option<String>,
+    date_to: Option<String>,
+    location: Option<String>,
+    /// Keyset cursor: the last item's sort key (RFC3339, or absent when the
+    /// cursor sits in the undated block of the "all" view).
+    cursor_starts_at: Option<String>,
+    cursor_uri: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UriQuery {
+    uri: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CommentsQuery {
+    uri: String,
+    limit: Option<i64>,
+    offset: Option<i64>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DeleteCommentQuery {
+    id: String,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct RsvpRequest {
+    uri: String,
+    /// UI vocabulary: going | maybe | not_going.
     status: String,
 }
 
 #[derive(Debug, Serialize)]
 pub struct RsvpResponse {
-    pub id: String,
-    pub event_id: String,
+    pub uri: String,
     pub status: String,
-}
-
-#[derive(Debug, Serialize)]
-pub struct AuthorView {
-    pub handle: String,
-    pub display_name: String,
-    pub avatar: Option<String>,
+    pub rsvp_counts: calendar::RsvpCounts,
 }
 
 #[derive(Debug, Serialize)]
@@ -87,152 +133,462 @@ pub struct EventCommentView {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct CommentsQuery {
-    limit: Option<i64>,
-    offset: Option<i64>,
+pub struct CommentRequest {
+    uri: String,
+    content: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ReactionRequest {
+    uri: String,
+    #[serde(default = "default_emoji")]
+    emoji: String,
+}
+
+fn default_emoji() -> String {
+    "❤️".to_string()
 }
 
 #[derive(Debug, Deserialize)]
 pub struct CreateEventRequest {
     name: String,
-    content: Option<String>,
-    start_time: String,
-    end_time: Option<String>,
+    #[serde(default)]
+    description: Option<String>,
+    #[serde(default)]
+    starts_at: Option<String>,
+    #[serde(default)]
+    ends_at: Option<String>,
+    /// Short (inperson/virtual/hybrid) or full lexicon token.
+    #[serde(default)]
+    mode: Option<String>,
+    /// Free-text venue/city; recorded in the record's locations as a named
+    /// map link (the address sub-lexicon requires structured country data we
+    /// cannot honestly invent from a string).
+    #[serde(default)]
     location: Option<String>,
+    /// Uploaded image URL → recorded as a `uris` entry `{uri, name:"image"}`.
+    #[serde(default)]
     picture_url: Option<String>,
-    visibility: Option<String>,
-    links: Option<String>,
 }
 
 pub fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/events", get(list_events).post(create_event))
+        .route(
+            "/api/events",
+            get(list_events).post(create_event).delete(delete_event_handler),
+        )
+        .route("/api/events/detail", get(event_detail))
         .route("/api/events/upload-image", post(upload_event_image))
         .route("/api/events/my-rsvps", get(my_rsvps))
-        .route("/api/events/{event_id}/rsvp", post(rsvp_event).delete(remove_rsvp))
-        .route("/api/events/{event_id}/reaction", post(add_reaction).delete(remove_reaction))
-        .route("/api/events/{event_id}/comments", get(list_comments).post(post_comment))
-        .route("/api/events/{event_id}/comments/{comment_id}", delete(delete_comment))
+        .route("/api/events/rsvp", post(rsvp_event).delete(remove_rsvp))
+        .route("/api/events/reactions", post(add_reaction).delete(remove_reaction))
+        .route(
+            "/api/events/comments",
+            get(list_comments).post(post_comment).delete(delete_comment),
+        )
 }
 
+// ─── Shared plumbing ───────────────────────────────────────────────────
+
 fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> {
-    let auth = headers
+    let token = headers
         .get("Authorization")
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.strip_prefix("Bearer "))
         .ok_or_else(|| AppError::Auth("Missing or invalid Authorization header".into()))?;
-
-    let claims = auth::validate_token(auth, secret)?;
+    let claims = auth::validate_token(token, secret)?;
     Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth("Invalid user ID in token".into()))
 }
 
-fn extract_location(location: &serde_json::Value) -> LocationView {
-    if let Some(name) = location.get("name").and_then(|v| v.as_str()) {
-        LocationView {
-            name: Some(name.to_string()),
-            address: location.get("address").and_then(|v| v.as_str()).map(|s| s.to_string()),
-            latitude: location.get("latitude").and_then(|v| v.as_f64()),
-            longitude: location.get("longitude").and_then(|v| v.as_f64()),
-        }
-    } else if let Some(name) = location.as_str() {
-        LocationView {
-            name: Some(name.to_string()),
-            address: None,
-            latitude: None,
-            longitude: None,
-        }
-    } else {
-        LocationView {
-            name: None,
-            address: None,
-            latitude: None,
-            longitude: None,
-        }
-    }
+/// Optional viewer: (user_id, viewer DIDs). Anonymous browse is public
+/// (spec: first page renders without sign-in); cookie sessions arrive as
+/// injected Bearer headers, so this one path serves both.
+fn optional_viewer(
+    headers: &HeaderMap,
+    secret: &str,
+) -> Option<Uuid> {
+    let token = headers
+        .get("Authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))?;
+    let claims = auth::validate_token(token, secret).ok()?;
+    Uuid::parse_str(&claims.sub).ok()
 }
 
-fn event_to_response(
-    e: &db::events::EventRow,
-    now: chrono::DateTime<chrono::Utc>,
-    reaction_counts: &HashMap<String, i64>,
-    user_reaction: Option<String>,
-    replies_count: u32,
-) -> EventResponse {
-    let location = e.location.as_ref().map(extract_location);
-    let total_likes: u32 = reaction_counts.values().sum::<i64>() as u32;
-    let counts_map: Option<HashMap<String, u32>> = if reaction_counts.is_empty() {
-        None
-    } else {
-        Some(reaction_counts.iter().map(|(k, v)| (k.clone(), *v as u32)).collect())
+/// Resolve the optional viewer to (user_id, viewer DIDs). Anonymous browse is
+/// public (spec: first page renders without sign-in); cookie sessions arrive
+/// as injected Bearer headers, so this one path serves both.
+async fn resolve_viewer(
+    state: &AppState,
+    headers: &HeaderMap,
+) -> Option<(Uuid, Vec<String>)> {
+    let uid = optional_viewer(headers, &state.config.jwt_secret)?;
+    Some((uid, own_dids(&state.db, uid).await))
+}
+
+/// at://did/collection/rkey → parts (None when not a well-formed at-URI).
+fn split_at_uri(uri: &str) -> Option<(String, String, String)> {
+    let rest = uri.strip_prefix("at://")?;
+    let mut parts = rest.splitn(3, '/');
+    let did = parts.next()?.to_string();
+    let collection = parts.next()?.to_string();
+    let rkey = parts.next()?.to_string();
+    if did.is_empty() || collection.is_empty() || rkey.is_empty() {
+        return None;
+    }
+    Some((did, collection, rkey))
+}
+
+/// Deterministic RSVP rkey so a status change replaces the same record
+/// (spec: response change replaces, never duplicates).
+fn rsvp_rkey(event_uri: &str) -> String {
+    let digest = Sha256::digest(event_uri.as_bytes());
+    format!("rsvp-{}", hex::encode(&digest)[..32].to_string())
+}
+
+/// One row shape for every read path; `lat` supplies best-effort profile
+/// display columns off the author's own posts (same posture as stories'
+/// author_info — handle resolution is cached, never blocking).
+const EVENT_SELECT: &str = r#"SELECT e.uri, e.cid, e.author_did, e.author_handle, e.name,
+       e.description, e.starts_at, e.ends_at, e.mode, e.status, e.location_text,
+       e.locations, e.uris, e.record_created_at,
+       lat.author_display_name, lat.author_avatar
+  FROM calendar_events e
+  LEFT JOIN LATERAL (
+      SELECT p.author_display_name, p.author_avatar
+      FROM appview_posts p
+      WHERE p.author_did = e.author_did AND p.author_display_name IS NOT NULL
+      ORDER BY p.created_at DESC
+      LIMIT 1
+  ) lat ON true"#;
+
+#[derive(Debug, sqlx::FromRow)]
+struct EventRowLite {
+    uri: String,
+    cid: String,
+    author_did: String,
+    author_handle: Option<String>,
+    name: String,
+    description: Option<String>,
+    starts_at: Option<chrono::DateTime<chrono::Utc>>,
+    ends_at: Option<chrono::DateTime<chrono::Utc>>,
+    mode: Option<String>,
+    status: String,
+    location_text: Option<String>,
+    locations: serde_json::Value,
+    uris: serde_json::Value,
+    record_created_at: Option<chrono::DateTime<chrono::Utc>>,
+    author_display_name: Option<String>,
+    author_avatar: Option<String>,
+}
+
+/// Attach counts/viewer state to a page of rows (one query per concern —
+/// no N+1, no remote calls: spec listing performance).
+async fn hydrate(
+    pool: &sqlx::PgPool,
+    rows: Vec<EventRowLite>,
+    viewer: Option<(Uuid, Vec<String>)>,
+) -> Result<Vec<EventView>, AppError> {
+    let uris: Vec<String> = rows.iter().map(|r| r.uri.clone()).collect();
+
+    let rsvp_counts = calendar::rsvp_counts_for_many(pool, &uris).await.unwrap_or_default();
+    let own_rsvps = match &viewer {
+        Some((_, dids)) if !dids.is_empty() => {
+            calendar::viewer_rsvps_for(pool, &uris, dids).await.unwrap_or_default()
+        }
+        _ => HashMap::new(),
     };
-    EventResponse {
-        id: e.id.to_string(),
-        name: e.name.clone(),
-        content: e.content.clone(),
-        content_html: e.content_html.clone(),
-        start_time: e.start_time.to_rfc3339(),
-        end_time: e.end_time.map(|t| t.to_rfc3339()),
-        location,
-        attributed_to: e.attributed_to.clone(),
-        source_url: e.source_url.clone(),
-        picture_url: e.picture_url.clone(),
-        source: e.source.clone(),
-        is_upcoming: e.start_time > now,
-        rsvp_status: None,
-        likes_count: total_likes,
-        shares_count: 0,
-        replies_count,
-        reaction_counts: counts_map,
-        user_reaction,
-    }
+    let reaction_counts = db::reactions::ReactionRow::counts_for_posts(pool, &uris)
+        .await
+        .unwrap_or_default();
+    let user_reactions = match &viewer {
+        Some((uid, _)) => {
+            db::reactions::ReactionRow::user_reactions_for_posts(pool, &uris, *uid)
+                .await
+                .unwrap_or_default()
+        }
+        None => HashMap::new(),
+    };
+    let comment_counts = db::event_comments::EventCommentRow::counts_for_events(pool, &uris)
+        .await
+        .unwrap_or_default();
+
+    let now = chrono::Utc::now();
+    let out = rows
+        .into_iter()
+        .map(|r| {
+            let rsvp_counts = rsvp_counts.get(&r.uri).copied().unwrap_or_default();
+            let rsvp_status = own_rsvps
+                .get(&r.uri)
+                .map(|s| calendar::rsvp_status_to_ui(s).to_string());
+            let counts = reaction_counts.get(&r.uri).cloned().unwrap_or_default();
+            let likes_count: i64 = counts.values().sum();
+            let uris_array = r.uris.as_array().cloned().unwrap_or_default();
+            let image = uris_array
+                .iter()
+                .find(|u| u.get("name").and_then(|n| n.as_str()) == Some("image"))
+                .and_then(|u| u.get("uri").and_then(|v| v.as_str()))
+                .map(|s| s.to_string());
+            let location = {
+                let name = r
+                    .locations
+                    .as_array()
+                    .and_then(|a| a.first())
+                    .and_then(|l| l.get("name").and_then(|n| n.as_str()))
+                    .map(|s| s.to_string());
+                if name.is_none() && r.location_text.is_none() {
+                    None
+                } else {
+                    Some(LocationView {
+                        name,
+                        address: r.location_text.clone(),
+                    })
+                }
+            };
+            // Honest attribution (spec: never fabricate a username): handle
+            // cache → DID fallback.
+            let handle = r
+                .author_handle
+                .clone()
+                .filter(|h| !h.is_empty())
+                .unwrap_or_else(|| r.author_did.clone());
+            EventView {
+                id: r.uri.clone(),
+                cid: r.cid,
+                name: r.name,
+                description: r.description,
+                starts_at: r.starts_at.map(|t| t.to_rfc3339()),
+                ends_at: r.ends_at.map(|t| t.to_rfc3339()),
+                mode: r.mode,
+                status: r.status,
+                location,
+                image,
+                uris: r.uris,
+                author: AuthorView {
+                    did: r.author_did,
+                    handle,
+                    display_name: r.author_display_name,
+                    avatar: r.author_avatar,
+                },
+                is_upcoming: r.starts_at.map(|t| t > now).unwrap_or(false),
+                rsvp_status,
+                rsvp_counts,
+                likes_count,
+                replies_count: *comment_counts.get(&r.uri).unwrap_or(&0) as u32,
+                reaction_counts: if counts.is_empty() { None } else { Some(counts) },
+                user_reaction: user_reactions.get(&r.uri).cloned(),
+            }
+        })
+        .collect();
+    Ok(out)
 }
 
-async fn create_event(
+/// Resolve the event exists → (author_did, cid) or 404.
+async fn load_event_meta(
+    pool: &sqlx::PgPool,
+    uri: &str,
+) -> Result<(String, String), AppError> {
+    let row: Option<(String, String)> =
+        sqlx::query_as("SELECT author_did, cid FROM calendar_events WHERE uri = $1")
+            .bind(uri)
+            .fetch_optional(pool)
+            .await
+            .map_err(AppError::from)?;
+    row.ok_or_else(|| AppError::NotFound("Event not found".into()))
+}
+
+// ─── Read surfaces (spec: events/browse) ───────────────────────────────
+
+async fn list_events(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Json(body): Json<CreateEventRequest>,
-) -> Result<Json<EventResponse>, AppError> {
-    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    Query(query): Query<EventsQuery>,
+) -> Result<Json<EventsFeedResponse>, AppError> {
+    let viewer = resolve_viewer(&state, &headers).await;
 
-    let start_time = chrono::DateTime::parse_from_rfc3339(&body.start_time)
+    let limit = query.limit.unwrap_or(20).clamp(1, 100);
+    let status = query.status.as_deref().unwrap_or("upcoming");
+
+    // WHERE pieces. Base condition first (never starts with AND); time
+    // filters bind against indexed columns only; the tsquery reuses the GIN
+    // expression verbatim and location rides the trgm index (spec: filters
+    // never degrade to unindexed scans).
+    let mut wheres: Vec<String> = Vec::new();
+    match status {
+        "upcoming" => wheres.push("e.starts_at >= now()".to_string()),
+        "past" => wheres.push("e.starts_at < now()".to_string()),
+        _ => wheres.push("true".to_string()), // "all" — undated included
+    }
+    if let Some(ts) = query
+        .cursor_starts_at
+        .as_ref()
+        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
         .map(|dt| dt.with_timezone(&chrono::Utc))
-        .map_err(|_| AppError::BadRequest("Invalid start_time format (use RFC3339)".into()))?;
+    {
+        let _ = ts;
+        match status {
+            "upcoming" => wheres.push(
+                "AND (e.starts_at, e.uri) > ($1::timestamptz, $2::text)".to_string(),
+            ),
+            "past" => wheres
+                .push("AND (e.starts_at, e.uri) < ($1::timestamptz, $2::text)".to_string()),
+            _ => {
+                // "all" orders starts_at ASC NULLS LAST: a dated cursor still
+                // has the whole undated block ahead of it.
+                wheres.push(
+                    "AND ((e.starts_at IS NOT NULL AND ((e.starts_at > $1::timestamptz) OR (e.starts_at = $1::timestamptz AND e.uri > $2::text))) OR e.starts_at IS NULL)"
+                        .to_string(),
+                );
+            }
+        }
+    } else if query.cursor_uri.is_some() && status == "all" {
+        // Cursor inside the undated block: after it, only later undated rows.
+        wheres.push("AND e.starts_at IS NULL AND e.uri > $2::text".to_string());
+    }
+    if query.q.as_deref().is_some_and(|s| !s.trim().is_empty()) {
+        wheres.push(
+            "AND to_tsvector('english', coalesce(e.name,'') || ' ' || coalesce(e.description,'')) @@ plainto_tsquery('english', $3)"
+                .to_string(),
+        );
+    }
+    if query.date_from.is_some() {
+        wheres.push("AND e.starts_at >= $4::timestamptz".to_string());
+    }
+    if query.date_to.is_some() {
+        wheres.push("AND e.starts_at < $5::timestamptz".to_string());
+    }
+    if query.location.as_deref().is_some_and(|s| !s.trim().is_empty()) {
+        wheres.push("AND e.location_text ILIKE '%' || $6::text || '%'".to_string());
+    }
 
-    let end_time = body.end_time
+    let order = match status {
+        "upcoming" => "ORDER BY e.starts_at ASC, e.record_created_at ASC NULLS LAST, e.uri ASC",
+        "past" => "ORDER BY e.starts_at DESC, e.record_created_at DESC NULLS LAST, e.uri ASC",
+        _ => "ORDER BY e.starts_at ASC NULLS LAST, e.record_created_at ASC NULLS LAST, e.uri ASC",
+    };
+    let sql = format!(
+        "{} WHERE {} {} LIMIT $7",
+        EVENT_SELECT,
+        if wheres.is_empty() {
+            "true".to_string()
+        } else {
+            wheres.join(" ")
+        },
+        order
+    );
+
+    let cursor_ts = query
+        .cursor_starts_at
+        .as_ref()
+        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+        .map(|dt| dt.with_timezone(&chrono::Utc));
+    let cursor_uri = query.cursor_uri.clone().unwrap_or_default();
+    let q_tsquery = query
+        .q
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+        .map(|s| s.to_string());
+    let date_from = query
+        .date_from
         .as_deref()
         .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
         .map(|dt| dt.with_timezone(&chrono::Utc));
+    let date_to = query
+        .date_to
+        .as_deref()
+        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+        .map(|dt| dt.with_timezone(&chrono::Utc));
+    let location = query.location.clone().filter(|s| !s.trim().is_empty());
 
-    let event_uuid = uuid::Uuid::new_v4();
-    let user = db::users::UserRow::find_by_id(&state.db, user_id)
-        .await?
-        .ok_or_else(|| AppError::NotFound("User not found".into()))?;
+    let rows = sqlx::query_as::<_, EventRowLite>(&sql)
+        .bind(cursor_ts)
+        .bind(cursor_uri)
+        .bind(q_tsquery)
+        .bind(date_from)
+        .bind(date_to)
+        .bind(location)
+        .bind(limit + 1)
+        .fetch_all(&state.db)
+        .await
+        .map_err(AppError::from)?;
 
-    let location_json = body.location.clone().map(|s| serde_json::json!({"name": s}));
+    let has_more = rows.len() as i64 > limit;
+    let rows: Vec<EventRowLite> = rows.into_iter().take(limit as usize).collect();
 
-    let ap_object_id = format!("https://{}/events/{}", state.config.domain, event_uuid);
-    let attributed_to = format!("https://{}/@{}", state.config.domain, user.username);
-
-    let row = db::events::EventRow::upsert(
-        &state.db,
-        &ap_object_id,
-        &attributed_to,
-        &body.name,
-        body.content.as_deref(),
-        body.content.as_deref(),
-        start_time,
-        end_time,
-        location_json.clone(),
-        None, // source_url
-        body.picture_url.as_deref(),
-        "bytescape",
-        user_id,
-    ).await.map_err(AppError::from)?;
-
-    let now = chrono::Utc::now();
-    let resp = event_to_response(&row, now, &HashMap::new(), None, 0);
-    Ok(Json(resp))
+    let items = hydrate(&state.db, rows, viewer).await?;
+    Ok(Json(EventsFeedResponse { items, has_more }))
 }
+
+async fn event_detail(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(query): Query<UriQuery>,
+) -> Result<Json<EventView>, AppError> {
+    let sql = format!("{} WHERE e.uri = $1", EVENT_SELECT);
+    let row = sqlx::query_as::<_, EventRowLite>(&sql)
+        .bind(&query.uri)
+        .fetch_optional(&state.db)
+        .await
+        .map_err(AppError::from)?
+        .ok_or_else(|| AppError::NotFound("Event not found".into()))?;
+
+    let viewer = resolve_viewer(&state, &headers).await;
+    let mut items = hydrate(&state.db, vec![row], viewer).await?;
+    items
+        .pop()
+        .map(Json)
+        .ok_or_else(|| AppError::NotFound("Event not found".into()))
+}
+
+async fn my_rsvps(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(query): Query<EventsQuery>,
+) -> Result<Json<EventsFeedResponse>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let dids = own_dids(&state.db, user_id).await;
+    if dids.is_empty() {
+        return Err(AppError::BadRequest("no AT identity linked to this account".into()));
+    }
+    let limit = query.limit.unwrap_or(50).clamp(1, 100);
+
+    // Latest RSVP per event for the viewer, newest first.
+    let rsvp_uris: Vec<String> = sqlx::query_scalar(
+        r#"SELECT DISTINCT ON (event_uri) event_uri
+           FROM calendar_rsvps
+           WHERE author_did = ANY($1)
+           ORDER BY event_uri, COALESCE(record_created_at, indexed_at) DESC, uri DESC"#,
+    )
+    .bind(&dids)
+    .fetch_all(&state.db)
+    .await
+    .map_err(AppError::from)?;
+    if rsvp_uris.is_empty() {
+        return Ok(Json(EventsFeedResponse {
+            items: Vec::new(),
+            has_more: false,
+        }));
+    }
+
+    let sql = format!("{} WHERE e.uri = ANY($1)", EVENT_SELECT);
+    let mut rows = sqlx::query_as::<_, EventRowLite>(&sql)
+        .bind(&rsvp_uris)
+        .fetch_all(&state.db)
+        .await
+        .map_err(AppError::from)?;
+    // Preserve the rsvp recency order from the first query.
+    let pos: HashMap<&String, usize> = rsvp_uris.iter().enumerate().map(|(i, u)| (u, i)).collect();
+    rows.sort_by_key(|r| pos.get(&r.uri).copied().unwrap_or(usize::MAX));
+    rows.truncate(limit as usize);
+
+    let items = hydrate(&state.db, rows, Some((user_id, dids))).await?;
+    Ok(Json(EventsFeedResponse {
+        items,
+        has_more: false,
+    }))
+}
+
+// ─── Write surfaces (spec: events/participate, events/records) ─────────
 
 async fn upload_event_image(
     State(state): State<AppState>,
@@ -240,267 +596,360 @@ async fn upload_event_image(
     mut multipart: Multipart,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let _user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let url = crate::api::profile::handle_image_upload(&state, &mut multipart, "events", 10 * 1024 * 1024).await?;
-    Ok(Json(serde_json::json!({"url": url})))
+    let url = crate::api::profile::handle_image_upload(
+        &state,
+        &mut multipart,
+        "events",
+        10 * 1024 * 1024,
+    )
+    .await?;
+    Ok(Json(serde_json::json!({ "url": url })))
 }
 
-async fn list_events(
+async fn create_event(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Query(query): Query<EventsQuery>,
-) -> Result<Json<EventsFeedResponse>, AppError> {
-    let status = query.status.as_deref().unwrap_or("upcoming");
-    let limit = query.limit.unwrap_or(20).min(100);
-    let offset = query.offset.unwrap_or(0);
+    Json(body): Json<CreateEventRequest>,
+) -> Result<Json<EventView>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
 
-    let maybe_user_id = headers
-        .get("Authorization")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.strip_prefix("Bearer "))
-        .and_then(|token| auth::validate_token(token, &state.config.jwt_secret).ok())
-        .and_then(|claims| Uuid::parse_str(&claims.sub).ok());
+    // Field-level validation before any write (spec: validation errors
+    // reject with a message and write no record).
+    let name = body.name.trim().to_string();
+    if name.is_empty() {
+        return Err(AppError::BadRequest("name is required".into()));
+    }
+    let parse_ts = |label: &str, v: Option<&String>| -> Result<Option<String>, AppError> {
+        match v.map(|s| s.trim()).filter(|s| !s.is_empty()) {
+            None => Ok(None),
+            Some(s) => chrono::DateTime::parse_from_rfc3339(s)
+                .map(|dt| Some(dt.with_timezone(&chrono::Utc).to_rfc3339()))
+                .map_err(|_| AppError::BadRequest(format!("{} must be RFC3339", label))),
+        }
+    };
+    let starts_at = parse_ts("starts_at", body.starts_at.as_ref())?;
+    let ends_at = parse_ts("ends_at", body.ends_at.as_ref())?;
+    if let (Some(s), Some(e)) = (&starts_at, &ends_at) {
+        if e < s {
+            return Err(AppError::BadRequest(
+                "end time must be after start time".into(),
+            ));
+        }
+    }
+    let mode = body
+        .mode
+        .as_deref()
+        .map(|m| m.trim())
+        .filter(|m| !m.is_empty())
+        .map(|m| {
+            if m.starts_with(calendar::EVENT_NSID) {
+                Ok(m.to_string())
+            } else {
+                match m {
+                    "inperson" | "virtual" | "hybrid" => {
+                        Ok(format!("{}#{}", calendar::EVENT_NSID, m))
+                    }
+                    _ => Err(AppError::BadRequest(
+                        "mode must be inperson, virtual, or hybrid".into(),
+                    )),
+                }
+            }
+        })
+        .transpose()?;
 
-    let events = db::events::EventRow::feed(
-        &state.db,
-        status,
-        limit,
-        offset,
-        query.q.as_deref(),
-        query.date_from.as_deref(),
-        query.date_to.as_deref(),
-        query.location.as_deref(),
-    )
-    .await?;
-
-    let total = db::events::EventRow::feed_count(
-        &state.db,
-        status,
-        query.q.as_deref(),
-        query.date_from.as_deref(),
-        query.date_to.as_deref(),
-        query.location.as_deref(),
-    )
-    .await?;
+    let id = at_identity_for(&state.db, user_id)
+        .await?
+        .ok_or_else(|| AppError::BadRequest("no AT identity linked to this account".into()))?;
+    let author_did = match &id {
+        AtId::Native(d) => d.clone(),
+        AtId::Linked(a) => a.external_id.clone(),
+    };
 
     let now = chrono::Utc::now();
+    let mut record = serde_json::json!({
+        "$type": calendar::EVENT_NSID,
+        "name": name,
+        "createdAt": now.to_rfc3339(),
+    });
+    if let Some(d) = body.description.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        record["description"] = serde_json::Value::String(d.replace('\u{0}', ""));
+    }
+    if let Some(s) = starts_at {
+        record["startsAt"] = serde_json::Value::String(s);
+    }
+    if let Some(e) = ends_at {
+        record["endsAt"] = serde_json::Value::String(e);
+    }
+    if let Some(m) = mode {
+        record["mode"] = serde_json::Value::String(m);
+    }
+    let mut locations: Vec<serde_json::Value> = Vec::new();
+    if let Some(loc) = body.location.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        // event#uri {uri, name}: a named map-search link — the address
+        // sub-lexicon demands structured country data a free-text venue
+        // cannot honestly provide, so the string travels as the display name.
+        locations.push(serde_json::json!({
+            "uri": format!("https://www.openstreetmap.org/search?query={}", urlencoding::encode(loc)),
+            "name": loc.replace('\u{0}', ""),
+        }));
+    }
+    if let Some(pic) = body.picture_url.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        record["uris"] = serde_json::json!([
+            {"uri": pic.replace('\u{0}', ""), "name": "image"}
+        ]);
+    }
+    if !locations.is_empty() {
+        record["locations"] = serde_json::Value::Array(locations);
+    }
 
-    let event_ids: Vec<String> = events.iter().map(|e| e.id.to_string()).collect();
-    let event_uuids: Vec<Uuid> = events.iter().map(|e| e.id).collect();
-
-    let reaction_counts_map = db::reactions::ReactionRow::counts_for_posts(&state.db, &event_ids).await.unwrap_or_default();
-    let user_reaction_map = if let Some(user_id) = maybe_user_id {
-        db::reactions::ReactionRow::user_reactions_for_posts(&state.db, &event_ids, user_id).await.unwrap_or_default()
-    } else {
-        HashMap::new()
+    let rkey = {
+        use rsky_common::tid::Ticker;
+        Ticker::new().next(None).0
     };
-    let comment_counts = db::event_comments::EventCommentRow::counts_for_events(&state.db, &event_uuids).await.unwrap_or_default();
+    write_record(&state.db, &state, &id, calendar::EVENT_NSID, &rkey, &record).await?;
+    let uri = format!("at://{}/{}/{}", author_did, calendar::EVENT_NSID, rkey);
 
-    let items: Vec<EventResponse> = events
-        .iter()
-        .map(|e| {
-            let counts = reaction_counts_map.get(&e.id.to_string()).cloned().unwrap_or_default();
-            let user_react = user_reaction_map.get(&e.id.to_string()).cloned();
-            let replies = *comment_counts.get(&e.id).unwrap_or(&0) as u32;
-            event_to_response(e, now, &counts, user_react, replies)
-        })
-        .collect();
+    // Write-through (spec: read-your-writes — no firehose wait).
+    let parsed = calendar::parse_event(&record, calendar::EVENT_NSID)
+        .ok_or_else(|| AppError::Internal("built record failed its own parse".into()))?;
+    calendar::upsert_event(&state.db, &uri, &record_cid(&record), &author_did, parsed).await
+        .map_err(AppError::from)?;
 
-    let returned = items.len() as i64;
-    let has_more = offset + returned < total;
-
-    Ok(Json(EventsFeedResponse { items, has_more }))
+    // Respond with the same hydrated shape the list/detail surfaces serve.
+    let sql = format!("{} WHERE e.uri = $1", EVENT_SELECT);
+    let row = sqlx::query_as::<_, EventRowLite>(&sql)
+        .bind(&uri)
+        .fetch_one(&state.db)
+        .await
+        .map_err(AppError::from)?;
+    let viewer_dids = own_dids(&state.db, user_id).await;
+    let mut items = hydrate(&state.db, vec![row], Some((user_id, viewer_dids))).await?;
+    items
+        .pop()
+        .map(Json)
+        .ok_or_else(|| AppError::Internal("created event missing from index".into()))
 }
 
 async fn rsvp_event(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Path(event_id): Path<String>,
     Json(body): Json<RsvpRequest>,
 ) -> Result<Json<RsvpResponse>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let event_id = Uuid::parse_str(&event_id)
-        .map_err(|_| AppError::BadRequest("Invalid event ID".into()))?;
+    let status = calendar::rsvp_status_to_lexicon(&body.status)
+        .ok_or_else(|| AppError::BadRequest("status must be going, maybe, or not_going".into()))?;
+    let (author_did, event_cid) = load_event_meta(&state.db, &body.uri).await?;
+    let _ = author_did;
 
-    let status = body.status.as_str();
-    if !matches!(status, "going" | "maybe" | "not_going") {
-        return Err(AppError::BadRequest(
-            "status must be 'going', 'maybe', or 'not_going'".into(),
-        ));
-    }
+    let id = at_identity_for(&state.db, user_id)
+        .await?
+        .ok_or_else(|| AppError::BadRequest("no AT identity linked to this account".into()))?;
 
-    let rsvp = db::event_rsvps::EventRsvpRow::upsert(&state.db, user_id, event_id, status).await?;
+    // Spec: strongRef (uri + cid) to the event; deterministic rkey replaces.
+    let record = serde_json::json!({
+        "$type": calendar::RSVP_NSID,
+        "subject": {"uri": body.uri, "cid": event_cid},
+        "status": status,
+    });
+    let rkey = rsvp_rkey(&body.uri);
+    write_record(&state.db, &state, &id, calendar::RSVP_NSID, &rkey, &record).await?;
+    let rsvp_uri = match &id {
+        AtId::Native(d) => format!("at://{}/{}/{}", d, calendar::RSVP_NSID, rkey),
+        AtId::Linked(a) => format!("at://{}/{}/{}", a.external_id, calendar::RSVP_NSID, rkey),
+    };
 
+    calendar::upsert_rsvp(
+        &state.db,
+        &rsvp_uri,
+        match &id {
+            AtId::Native(d) => d.as_str(),
+            AtId::Linked(a) => a.external_id.as_str(),
+        },
+        calendar::ParsedRsvp {
+            subject_uri: body.uri.clone(),
+            status: status.to_string(),
+            record_created_at: Some(chrono::Utc::now()),
+        },
+    )
+    .await
+    .map_err(AppError::from)?;
+
+    let counts = calendar::rsvp_counts(&state.db, &body.uri).await?;
     Ok(Json(RsvpResponse {
-        id: rsvp.id.to_string(),
-        event_id: rsvp.event_id.to_string(),
-        status: rsvp.status,
+        uri: rsvp_uri,
+        status: calendar::rsvp_status_to_ui(status).to_string(),
+        rsvp_counts: counts,
     }))
-}
-
-async fn my_rsvps(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-) -> Result<Json<EventsFeedResponse>, AppError> {
-    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-
-    let rsvps = db::event_rsvps::EventRsvpRow::list_for_user(&state.db, user_id).await?;
-
-    let now = chrono::Utc::now();
-
-    let event_ids: Vec<String> = rsvps.iter().map(|(_, e)| e.id.to_string()).collect();
-    let event_uuids: Vec<Uuid> = rsvps.iter().map(|(_, e)| e.id).collect();
-
-    let reaction_counts_map = db::reactions::ReactionRow::counts_for_posts(&state.db, &event_ids).await.unwrap_or_default();
-    let user_reaction_map = db::reactions::ReactionRow::user_reactions_for_posts(&state.db, &event_ids, user_id).await.unwrap_or_default();
-    let comment_counts = db::event_comments::EventCommentRow::counts_for_events(&state.db, &event_uuids).await.unwrap_or_default();
-
-    let items: Vec<EventResponse> = rsvps
-        .iter()
-        .map(|(rsvp, event)| {
-            let counts = reaction_counts_map.get(&event.id.to_string()).cloned().unwrap_or_default();
-            let user_react = user_reaction_map.get(&event.id.to_string()).cloned();
-            let replies = *comment_counts.get(&event.id).unwrap_or(&0) as u32;
-            let mut resp = event_to_response(event, now, &counts, user_react, replies);
-            resp.rsvp_status = Some(rsvp.status.clone());
-            resp
-        })
-        .collect();
-
-    Ok(Json(EventsFeedResponse { items, has_more: false }))
 }
 
 async fn remove_rsvp(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Path(event_id): Path<String>,
+    Query(query): Query<UriQuery>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let event_id = Uuid::parse_str(&event_id)
-        .map_err(|_| AppError::BadRequest("Invalid event ID".into()))?;
-
-    let deleted = db::event_rsvps::EventRsvpRow::delete(&state.db, user_id, event_id).await?;
-
-    Ok(Json(serde_json::json!({ "deleted": deleted > 0 })))
+    let id = at_identity_for(&state.db, user_id)
+        .await?
+        .ok_or_else(|| AppError::BadRequest("no AT identity linked to this account".into()))?;
+    let (did, rkey) = match &id {
+        AtId::Native(d) => (d.clone(), rsvp_rkey(&query.uri)),
+        AtId::Linked(a) => (a.external_id.clone(), rsvp_rkey(&query.uri)),
+    };
+    // Deletes only ever target the caller's own repo — a foreign RSVP's
+    // index row cannot be touched through this path.
+    let gone = delete_author_record(&state.db, &did, calendar::RSVP_NSID, &rkey).await;
+    if gone {
+        calendar::delete_rsvp(&state.db, &format!("at://{}/{}/{}", did, calendar::RSVP_NSID, rkey))
+            .await
+            .map_err(AppError::from)?;
+    }
+    Ok(Json(serde_json::json!({ "deleted": gone })))
 }
+
+/// Author-only: the record must exist, the caller's DID set must contain the
+/// record's author, and the delete hits the author's PDS first — the index
+/// row follows only when the record is really gone (no phantom state).
+async fn delete_event_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(query): Query<UriQuery>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let (did, collection, rkey) = split_at_uri(&query.uri)
+        .ok_or_else(|| AppError::BadRequest("uri must be an at:// URI".into()))?;
+    let (author_did, _) = load_event_meta(&state.db, &query.uri).await?;
+
+    let viewer_dids = own_dids(&state.db, user_id).await;
+    if !viewer_dids.contains(&author_did) {
+        // Spec: denied regardless of any local row — DID match only.
+        return Err(AppError::Forbidden(
+            "Only the event's author can delete it".into(),
+        ));
+    }
+    let gone = delete_author_record(&state.db, &did, &collection, &rkey).await;
+    if !gone {
+        return Err(AppError::Internal(
+            "could not delete the record on the author's PDS".into(),
+        ));
+    }
+    calendar::delete_event(&state.db, &query.uri).await.map_err(AppError::from)?;
+    Ok(Json(serde_json::json!({ "deleted": true })))
+}
+
+// ─── Reactions + comments (retained, re-keyed to at-URIs) ──────────────
 
 async fn add_reaction(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Path(event_id): Path<String>,
-    Json(body): Json<serde_json::Value>,
+    Json(body): Json<ReactionRequest>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let emoji = body.get("emoji").and_then(|v| v.as_str()).unwrap_or("❤️");
+    load_event_meta(&state.db, &body.uri).await?;
 
-    let event_uuid = Uuid::parse_str(&event_id)
-        .map_err(|_| AppError::BadRequest("Invalid event ID".into()))?;
-
-    // Verify event exists
-    sqlx::query("SELECT 1 FROM events WHERE id = $1")
-        .bind(event_uuid)
-        .fetch_optional(&state.db)
-        .await
-        .map_err(AppError::from)?
-        .ok_or_else(|| AppError::NotFound("Event not found".into()))?;
-
-    db::reactions::ReactionRow::upsert(&state.db, &event_id, user_id, emoji).await?;
-
-    let counts = db::reactions::ReactionRow::counts_for_posts(&state.db, std::slice::from_ref(&event_id)).await.unwrap_or_default();
-    let user_reaction = db::reactions::ReactionRow::user_reactions_for_posts(&state.db, std::slice::from_ref(&event_id), user_id).await.unwrap_or_default();
-
+    db::reactions::ReactionRow::upsert(&state.db, &body.uri, user_id, &body.emoji).await?;
+    let counts =
+        db::reactions::ReactionRow::counts_for_posts(&state.db, std::slice::from_ref(&body.uri))
+            .await
+            .unwrap_or_default();
+    let user_reaction = db::reactions::ReactionRow::user_reactions_for_posts(
+        &state.db,
+        std::slice::from_ref(&body.uri),
+        user_id,
+    )
+    .await
+    .unwrap_or_default();
     Ok(Json(serde_json::json!({
-        "reaction_counts": counts.get(&event_id).cloned(),
-        "user_reaction": user_reaction.get(&event_id).cloned(),
+        "reaction_counts": counts.get(&body.uri).cloned(),
+        "user_reaction": user_reaction.get(&body.uri).cloned(),
     })))
 }
 
 async fn remove_reaction(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Path(event_id): Path<String>,
+    Query(query): Query<UriQuery>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let _event_uuid = Uuid::parse_str(&event_id)
-        .map_err(|_| AppError::BadRequest("Invalid event ID".into()))?;
-
-    db::reactions::ReactionRow::delete(&state.db, &event_id, user_id).await?;
-
-    let counts = db::reactions::ReactionRow::counts_for_posts(&state.db, std::slice::from_ref(&event_id)).await.unwrap_or_default();
-    let user_reaction = db::reactions::ReactionRow::user_reactions_for_posts(&state.db, std::slice::from_ref(&event_id), user_id).await.unwrap_or_default();
-
+    db::reactions::ReactionRow::delete(&state.db, &query.uri, user_id).await?;
+    let counts =
+        db::reactions::ReactionRow::counts_for_posts(&state.db, std::slice::from_ref(&query.uri))
+            .await
+            .unwrap_or_default();
+    let user_reaction = db::reactions::ReactionRow::user_reactions_for_posts(
+        &state.db,
+        std::slice::from_ref(&query.uri),
+        user_id,
+    )
+    .await
+    .unwrap_or_default();
     Ok(Json(serde_json::json!({
-        "reaction_counts": counts.get(&event_id).cloned(),
-        "user_reaction": user_reaction.get(&event_id).cloned(),
+        "reaction_counts": counts.get(&query.uri).cloned(),
+        "user_reaction": user_reaction.get(&query.uri).cloned(),
     })))
+}
+
+async fn comment_author(
+    pool: &sqlx::PgPool,
+    user_id: Uuid,
+) -> AuthorView {
+    sqlx::query_as::<_, (String, Option<String>)>(
+        "SELECT username, display_name FROM users WHERE id = $1",
+    )
+    .bind(user_id)
+    .fetch_one(pool)
+    .await
+    .map(|(username, display_name)| AuthorView {
+        did: String::new(),
+        handle: username.clone(),
+        display_name: display_name.or(Some(username)),
+        avatar: None,
+    })
+    .unwrap_or(AuthorView {
+        did: String::new(),
+        handle: "unknown".into(),
+        display_name: Some("Unknown".into()),
+        avatar: None,
+    })
 }
 
 async fn list_comments(
     State(state): State<AppState>,
-    Path(event_id): Path<String>,
     Query(query): Query<CommentsQuery>,
 ) -> Result<Json<Vec<EventCommentView>>, AppError> {
-    let event_uuid = Uuid::parse_str(&event_id)
-        .map_err(|_| AppError::BadRequest("Invalid event ID".into()))?;
-
-    let limit = query.limit.unwrap_or(20).min(100);
-    let offset = query.offset.unwrap_or(0);
-
-    let rows = db::event_comments::EventCommentRow::list_for_event(&state.db, event_uuid, limit, offset).await?;
-
-    let mut comments = Vec::new();
+    load_event_meta(&state.db, &query.uri).await?;
+    let limit = query.limit.unwrap_or(20).clamp(1, 100);
+    let offset = query.offset.unwrap_or(0).max(0);
+    let rows =
+        db::event_comments::EventCommentRow::list_for_event(&state.db, &query.uri, limit, offset)
+            .await?;
+    let mut out = Vec::with_capacity(rows.len());
     for row in rows {
-        let author = sqlx::query_as::<_, (String, Option<String>)>(
-            "SELECT username, display_name FROM users WHERE id = $1"
-        )
-        .bind(row.user_id)
-        .fetch_one(&state.db)
-        .await
-        .map(|(username, display_name)| AuthorView {
-            handle: username.clone(),
-            display_name: display_name.unwrap_or(username),
-            avatar: None,
-        })
-        .unwrap_or(AuthorView { handle: "unknown".into(), display_name: "Unknown".into(), avatar: None });
-
-        comments.push(EventCommentView {
+        let author = comment_author(&state.db, row.user_id).await;
+        out.push(EventCommentView {
             id: row.id.to_string(),
             content: row.content,
             created_at: row.created_at.to_rfc3339(),
             author,
         });
     }
-
-    Ok(Json(comments))
+    Ok(Json(out))
 }
 
 async fn post_comment(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Path(event_id): Path<String>,
-    Json(body): Json<serde_json::Value>,
+    Json(body): Json<CommentRequest>,
 ) -> Result<Json<EventCommentView>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let event_uuid = Uuid::parse_str(&event_id)
-        .map_err(|_| AppError::BadRequest("Invalid event ID".into()))?;
-
-    let content = body.get("content").and_then(|v| v.as_str())
-        .ok_or_else(|| AppError::BadRequest("Missing content".into()))?;
-
-    let row = db::event_comments::EventCommentRow::create(&state.db, event_uuid, user_id, content).await?;
-
-    let author = sqlx::query_as::<_, (String, Option<String>)>(
-        "SELECT username, display_name FROM users WHERE id = $1"
-    )
-    .bind(user_id)
-    .fetch_one(&state.db)
-    .await
-    .map(|(username, display_name)| AuthorView {
-        handle: username.clone(),
-        display_name: display_name.unwrap_or(username),
-        avatar: None,
-    })
-    .unwrap_or(AuthorView { handle: "unknown".into(), display_name: "Unknown".into(), avatar: None });
-
+    load_event_meta(&state.db, &body.uri).await?;
+    let content = body.content.trim().replace('\u{0}', "");
+    if content.is_empty() {
+        return Err(AppError::BadRequest("content is required".into()));
+    }
+    let row =
+        db::event_comments::EventCommentRow::create(&state.db, &body.uri, user_id, &content)
+            .await?;
+    let author = comment_author(&state.db, user_id).await;
     Ok(Json(EventCommentView {
         id: row.id.to_string(),
         content: row.content,
@@ -512,14 +961,11 @@ async fn post_comment(
 async fn delete_comment(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Path((_event_id, comment_id)): Path<(String, String)>,
+    Query(query): Query<DeleteCommentQuery>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let comment_uuid = Uuid::parse_str(&comment_id)
-        .map_err(|_| AppError::BadRequest("Invalid comment ID".into()))?;
-
-    db::event_comments::EventCommentRow::delete(&state.db, comment_uuid, user_id).await?;
+    let comment_id =
+        Uuid::parse_str(&query.id).map_err(|_| AppError::BadRequest("Invalid comment ID".into()))?;
+    db::event_comments::EventCommentRow::delete(&state.db, comment_id, user_id).await?;
     Ok(Json(serde_json::json!({ "deleted": true })))
 }
-
-

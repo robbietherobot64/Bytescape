@@ -1,5 +1,13 @@
 # ATProto events integration — investigation notes (2026-10-26)
 
+> **Status update (2026-11-08): LANDED** — the "proper standalone build"
+> exists: `openspec/changes/add-events-standalone-site`. Network events now
+> flow through a dedicated relay arm (`appview/consumer.rs` → `calendar_events`)
+> plus a local-PDS arm and write-through; the standalone site is live on
+> `events.test.bytescape.social` (prod block ready in `deploy/Caddyfile`).
+> Historical catch-up lives in `ops/backfill-calendar-{authors.py,from-appview,from-local}`.
+> The pitfalls below were honored by that build and stay as the record.
+
 Status: **reverted** (side track; the feed is back to regular Bluesky posts).
 Kept here so the legitimate events build can start from knowledge, not archaeology.
 

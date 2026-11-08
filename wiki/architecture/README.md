@@ -14,7 +14,7 @@ records is the architecture direction — see *Data model* below.)
 
 ```mermaid
 flowchart TB
-  SPA["React SPA (bytescape-frontend)"] -->|REST API| API["Rust binary (bytescape-server)"]
+  SPA["React SPA (apps/web)"] -->|REST API| API["Rust binary (bytescape-server)"]
   API -->|signed commits / XRPC| PDS["PDS — user repositories (MST)"]
   PDS -->|firehose| CONSUMER["Firehose consumer"]
   CONSUMER --> PG[("Postgres — derived index")]
@@ -37,7 +37,7 @@ client metadata as static content — deliberately independent of app uptime.
 | Firehose consumer | `bytescape-server/src/appview/` | Ingests the network firehose into the derived index |
 | REST API | `bytescape-server/src/api/` | Auth (Bluesky OAuth), import, profiles, feed, community surfaces |
 | Data access | `bytescape-server/src/db/` + `migrations/` | Postgres schema and queries |
-| SPA | `bytescape-frontend/src/` | Screens (Profile, Feed, Import, …), widget grid, media-first post rendering |
+| SPA | `apps/web/src/` | Screens (Profile, Feed, Import, …), widget grid, media-first post rendering |
 | Deployment | `deploy/` | Server bootstrap (Caddy, Postgres, systemd), durable OAuth metadata |
 
 ## Data model, in one paragraph
