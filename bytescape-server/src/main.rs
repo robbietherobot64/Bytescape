@@ -2,6 +2,7 @@
 #![allow(clippy::too_many_arguments)]
 
 mod api;
+mod ap;
 mod appview;
 pub mod auth;
 mod calendar;
@@ -79,6 +80,31 @@ async fn main() {
         eprintln!("[AppView] Relay firehose consumer disabled (set APPVIEW_CONSUMER=true to enable)");
     }
 
+    // AP actor issuance for reclaimed ghost handles (Phase A). Behind
+    // AP_ACTORS_ENABLED. `AP_RECLAIM_HANDLES` = comma-separated legacy handles
+    // whose fediverse ghost actors (e.g. @lovingisliving@bytescape.social) must
+    // be reconciled to a live, controlled actor at their canonical id.
+    if crate::ap::ap_actors_enabled() {
+        let handles: Vec<String> = std::env::var("AP_RECLAIM_HANDLES")
+            .unwrap_or_default()
+            .split(',')
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect();
+        if !handles.is_empty() {
+            let state = state.clone();
+            tokio::spawn(async move {
+                match crate::ap::issue::reclaim_ghost_handles(&state, &handles).await {
+                    Ok(issued) if !issued.is_empty() => {
+                        eprintln!("[AP] Reclaimed actor(s) for: {}", issued.join(", "));
+                    }
+                    Ok(_) => {}
+                    Err(e) => eprintln!("[AP] Reclaim failed: {e}"),
+                }
+            });
+        }
+    }
+
     // Background task: process expired soft-deletions every hour
     {
         let db = db.clone();
@@ -104,6 +130,7 @@ async fn main() {
         .merge(pds::routes())
         .merge(appview::endpoints::routes())
         .merge(oauth_server::routes())
+        .merge(ap::routes())
         .merge(api::og::routes())
         .with_state(state);
 

@@ -1,0 +1,123 @@
+//! AP actor keypairs — RSA key generation and at-rest encryption.
+//!
+//! ActivityPub HTTP-signatures use RSA (most of the fediverse verifies
+//! RSA-SHA256), so the AP actor needs its **own** RSA keypair. This is distinct
+//! from the AT identity's Ed25519 key (`users.public_key`) and must never be
+//! swapped with it.
+//!
+//! The RSA private key is stored encrypted at rest using chacha20poly1305, keyed
+//! by a value derived from `JWT_SECRET` (reusing existing config; no new
+//! required env var). The public key is stored in the clear as PEM — it is, by
+//! definition, public (served in the actor document).
+
+use base64::Engine;
+use chacha20poly1305::aead::{Aead, KeyInit, OsRng};
+use chacha20poly1305::{AeadCore, ChaCha20Poly1305, Key, Nonce};
+use rsa::pkcs1::{DecodeRsaPrivateKey, DecodeRsaPublicKey, EncodeRsaPrivateKey, EncodeRsaPublicKey};
+use rsa::pkcs8::LineEnding;
+use rsa::{RsaPrivateKey, RsaPublicKey};
+use sha2::{Digest, Sha256};
+
+const RSA_BITS: usize = 2048;
+const NONCE_LEN: usize = 12;
+
+/// A generated AP actor keypair, in the shapes we persist + serve.
+pub struct ApKeypair {
+    /// RSA private key, PEM (PKCS#1). Encrypted before persisting.
+    pub private_pem: String,
+    /// RSA public key, PEM (PKCS#1). Persisted in the clear; served in the actor doc.
+    pub public_pem: String,
+}
+
+/// Generate a fresh 2048-bit RSA keypair for an AP actor.
+pub fn generate_keypair() -> Result<ApKeypair, String> {
+    let mut rng = OsRng;
+    let private = RsaPrivateKey::new(&mut rng, RSA_BITS).map_err(|e| format!("rsa keygen: {e}"))?;
+    let public = RsaPublicKey::from(&private);
+
+    let private_pem = private
+        .to_pkcs1_pem(LineEnding::LF)
+        .map_err(|e| format!("encode privkey: {e}"))?
+        .to_string();
+    let public_pem = public
+        .to_pkcs1_pem(LineEnding::LF)
+        .map_err(|e| format!("encode pubkey: {e}"))?
+        .to_string();
+
+    Ok(ApKeypair { private_pem, public_pem })
+}
+
+/// Derive a 32-byte chacha20poly1305 key from the config secret.
+fn aead_key(secret: &str) -> Key {
+    let mut hasher = Sha256::new();
+    hasher.update(b"bytescape.ap.actor.v1");
+    hasher.update(secret.as_bytes());
+    Key::from_slice(&hasher.finalize()).to_owned()
+}
+
+/// Encrypt the RSA private-key PEM for storage. Output is
+/// `base64(nonce || ciphertext)`.
+pub fn encrypt_private_key(private_pem: &str, secret: &str) -> Result<String, String> {
+    let cipher = ChaCha20Poly1305::new(&aead_key(secret));
+    let nonce = ChaCha20Poly1305::generate_nonce(&mut OsRng);
+    let ct = cipher
+        .encrypt(&nonce, private_pem.as_bytes())
+        .map_err(|_| "ap key encrypt failed".to_string())?;
+
+    let mut out = nonce.to_vec();
+    out.extend_from_slice(&ct);
+    Ok(base64::engine::general_purpose::STANDARD.encode(out))
+}
+
+/// Decrypt a stored (encrypted) RSA private-key PEM back to plaintext PEM.
+pub fn decrypt_private_key(stored: &str, secret: &str) -> Result<String, String> {
+    let raw = base64::engine::general_purpose::STANDARD
+        .decode(stored)
+        .map_err(|e| format!("ap key b64: {e}"))?;
+    if raw.len() < NONCE_LEN {
+        return Err("ap key ciphertext too short".into());
+    }
+    let (nonce, ct) = raw.split_at(NONCE_LEN);
+    let cipher = ChaCha20Poly1305::new(&aead_key(secret));
+    let pt = cipher
+        .decrypt(Nonce::from_slice(nonce), ct)
+        .map_err(|_| "ap key decrypt failed".to_string())?;
+    String::from_utf8(pt).map_err(|e| format!("ap key utf8: {e}"))
+}
+
+/// Parse an RSA private key from PEM (PKCS#1). Used when signing outbound
+/// activities (Phase C) — validated here so key handling is one code path.
+pub fn parse_private_key(pem: &str) -> Result<RsaPrivateKey, String> {
+    RsaPrivateKey::from_pkcs1_pem(pem).map_err(|e| format!("parse privkey: {e}"))
+}
+
+/// Parse an RSA public key from PEM (PKCS#1).
+pub fn parse_public_key(pem: &str) -> Result<RsaPublicKey, String> {
+    RsaPublicKey::from_pkcs1_pem(pem).map_err(|e| format!("parse pubkey: {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keypair_roundtrips_through_encryption() {
+        let kp = generate_keypair().expect("keygen");
+        assert!(kp.private_pem.contains("BEGIN RSA PRIVATE KEY"));
+        assert!(kp.public_pem.contains("BEGIN RSA PUBLIC KEY"));
+
+        let enc = encrypt_private_key(&kp.private_pem, "secret").expect("encrypt");
+        let dec = decrypt_private_key(&enc, "secret").expect("decrypt");
+        assert_eq!(dec, kp.private_pem);
+
+        // Wrong secret must fail.
+        assert!(decrypt_private_key(&enc, "other").is_err());
+    }
+
+    #[test]
+    fn generated_keypair_parses() {
+        let kp = generate_keypair().expect("keygen");
+        assert!(parse_private_key(&kp.private_pem).is_ok());
+        assert!(parse_public_key(&kp.public_pem).is_ok());
+    }
+}

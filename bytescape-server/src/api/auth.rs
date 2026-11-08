@@ -392,6 +392,14 @@ async fn signup(
         }
     }
 
+    // Mint the ActivityPub actor at account birth (dual-protocol identity),
+    // behind AP_ACTORS_ENABLED. Non-fatal: a failed issuance never blocks signup.
+    if crate::ap::ap_actors_enabled() {
+        if let Err(e) = crate::ap::issue::issue_actor_for_user(&state, user.id).await {
+            tracing::warn!("[AUTH] AP actor issuance failed (user still created): {e}");
+        }
+    }
+
     // When invite-only: return tokens immediately (no email verification)
     if skip_email_verify {
         let username = user.username.clone();

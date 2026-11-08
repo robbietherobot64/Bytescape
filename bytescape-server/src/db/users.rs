@@ -36,6 +36,14 @@ pub struct UserRow {
     pub visitor_count: i64,
     pub deleted_at: Option<chrono::DateTime<chrono::Utc>>,
     pub onboarded: bool,
+    // ActivityPub actor identity (Phase A). Nullable — set when an AP actor is
+    // minted/reclaimed for the account (behind AP_ACTORS_ENABLED).
+    pub ap_actor_id: Option<String>,
+    pub ap_inbox: Option<String>,
+    pub ap_outbox: Option<String>,
+    pub ap_private_key_pem: Option<String>,
+    pub ap_public_key_pem: Option<String>,
+    pub ap_enabled: bool,
 }
 
 impl UserRow {
@@ -254,6 +262,59 @@ impl UserRow {
             .execute(pool)
             .await?;
         Ok(())
+    }
+
+    /// Persist the minted/reclaimed ActivityPub actor identity for a user.
+    /// Called once per account when issuance runs (reclaim or fresh), behind
+    /// AP_ACTORS_ENABLED. `ap_private_key_pem` must already be encrypted at rest.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn set_ap_actor(
+        pool: &PgPool,
+        id: Uuid,
+        ap_actor_id: &str,
+        ap_inbox: &str,
+        ap_outbox: &str,
+        ap_private_key_pem: &str,
+        ap_public_key_pem: &str,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query(
+            "UPDATE users SET ap_actor_id=$1, ap_inbox=$2, ap_outbox=$3, \
+             ap_private_key_pem=$4, ap_public_key_pem=$5, ap_enabled=true, updated_at=now() \
+             WHERE id=$6",
+        )
+        .bind(ap_actor_id)
+        .bind(ap_inbox)
+        .bind(ap_outbox)
+        .bind(ap_private_key_pem)
+        .bind(ap_public_key_pem)
+        .bind(id)
+        .execute(pool)
+        .await?;
+        Ok(())
+    }
+
+    /// Find a user by their canonical AP actor id (e.g. `https://…/@alice`).
+    /// Used by WebFinger, actor-doc fetch, and alias reconciliation.
+    pub async fn find_by_ap_actor_id(
+        pool: &PgPool,
+        ap_actor_id: &str,
+    ) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as("SELECT * FROM users WHERE ap_actor_id = $1 AND ap_enabled = true")
+            .bind(ap_actor_id)
+            .fetch_optional(pool)
+            .await
+    }
+
+    /// Find a user by username for AP actor serving. Scoped to `ap_enabled` so a
+    /// disabled/unissued account never serves an actor document.
+    pub async fn find_ap_enabled_by_username(
+        pool: &PgPool,
+        username: &str,
+    ) -> Result<Option<Self>, sqlx::Error> {
+        sqlx::query_as("SELECT * FROM users WHERE username = $1 AND ap_enabled = true")
+            .bind(username)
+            .fetch_optional(pool)
+            .await
     }
 
     /// Set the avatar URL.

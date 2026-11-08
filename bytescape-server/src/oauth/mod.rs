@@ -1,6 +1,7 @@
 #![allow(dead_code)]
 
 pub mod bluesky;
+pub mod mastodon;
 
 use base64::Engine;
 use ed25519_dalek::Signer;
