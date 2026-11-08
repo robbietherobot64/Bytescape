@@ -15,9 +15,26 @@ bytescape.social {
 		file_server
 	}
 
-	@backend path /api/* /oauth/* /uploads/* /xrpc/*
+	@backend path /api/* /oauth/* /uploads/* /xrpc/* /.well-known/* /nodeinfo/* /users/* /actors/*
 	handle @backend {
 		reverse_proxy 127.0.0.1:8080
+	}
+
+	# ActivityPub actor doc at /@{user} — only when the client asks for AP
+	# (Accept: activity+json); browsers fall through to the SPA profile page.
+	# Content negotiation keeps the human profile page working while serving the
+	# fediverse actor at the canonical id https://bytescape.social/@{user}.
+	@ap_actor path /@*
+	handle @ap_actor {
+		@ap_negotiate header Accept *activity+json*
+		handle @ap_negotiate {
+			reverse_proxy 127.0.0.1:8080
+		}
+		handle {
+			root * /srv/bytescape/frontend
+			try_files {path} /index.html
+			file_server
+		}
 	}
 
 	@wiki path /wiki /wiki/*
