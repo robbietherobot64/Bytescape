@@ -185,6 +185,34 @@ were rejected as false alarms.
 - Small cleanups remain from the review (a shared emoji constant, a couple of
   duplicated code spots). None affect users.
 
+## What we just fixed (2026-11-07) — feed & account lifecycle (frozen)
+
+Final feed polish before the freeze, verified on test.bytescape.social and
+bytescape.social:
+
+- **Onboarding is account-scoped.** A server `users.onboarded` flag now drives
+  the onboarding gate (was browser localStorage, which a re-created account
+  inherited — onboarding was skipped and old interests leaked in). Fresh
+  accounts route through Import → interests picker; saving interests marks the
+  account onboarded. Returning logins no longer re-prompt onboarding after
+  logout (the OAuth callback marks returning users; the client only resets
+  state for new accounts).
+- **Account deletion really deletes.** `delete_account` purges the Bytescape
+  story (`com.bytescape.story`) and mirrored status from the AT Protocol repo
+  for every account, and wipes the whole repo for native accounts (Bluesky-
+  linked accounts keep their standard Bluesky records, per policy). A broken
+  query (the stories table has no `rkey` column) had silently swallowed the
+  purge; it now parses rkeys from record URIs. Covered by a regression test.
+- **The feed shows only your content.** The global-recent "approximation" that
+  injected up to 30 random network posts (no provenance) is deleted outright,
+  along with the discover fallbacks and stale snapshot cache. Missing snapshot
+  → real personalized pipeline runs and a terminal-style loader scrolls your
+  interests while it loads. Posts carry provenance chips (which feed/hashtag
+  matched).
+- **Hashtags survive onboarding.** Interest hashtags were deleted by the dead-
+  platform purge (they share the legacy `mastodon:{tag}` key format); they are
+  now exempt and appear immediately in the sidebar.
+
 ## Retired
 
 - **Software Factory** (session-tracking tooling) — decommissioned 2026-10-16. It never
@@ -195,14 +223,16 @@ were rejected as false alarms.
 
 ## Next actions
 
-The feed is frozen at MVP (2026-11-06) — no further feed development; reopening it is
-a deliberate call. The remaining work is elsewhere:
+The feed is frozen at MVP (2026-11-06, final polish 2026-11-07) — no further feed
+development; reopening it is a deliberate call. The remaining work is elsewhere:
 
-1. Stand up the test setup; add tests for likes, shares, and the hover card.
-2. Test the full "import your history" path end to end with a real Facebook export.
-3. Backlog from earlier planning: cut dead code (~6.5k lines), tighten security stubs,
+1. **Import pipeline polish (current focus).** Videos are missed when parsing
+   Instagram archives — fix and verify; other archive formats unverified.
+2. Stand up the test setup; add tests for likes, shares, and the hover card.
+3. Test the full "import your history" path end to end with a real Facebook export.
+4. Backlog from earlier planning: cut dead code (~6.5k lines), tighten security stubs,
    real migration tooling.
-4. Stories/federation continues (the dual-protocol plan in
+5. Stories/federation continues (the dual-protocol plan in
    `wiki/architecture/ap-pivot-plan.md` is still a plan).
 
 ## Open forks
