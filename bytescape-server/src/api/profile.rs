@@ -257,26 +257,35 @@ pub fn post_row_to_feed_post(row: &db::posts::PostRow, author_info: &AuthorInfo,
         .and_then(|v| v.as_str())
         .map(|s| s.to_string());
 
-    // Imported archive posts should say where they came from — "via Instagram
-    // archive" — instead of the generic "posted" a native post carries. Only
-    // set when the record didn't carry its own action_text.
-    let action_text = row.content.get("action_text")
+    // Imported archive posts must say where they came from — "via Instagram
+    // archive" — instead of reading as native Bytescape posts. The import
+    // parsers stamp a generic action ("posted"/"boosted"/"replied") into
+    // content.action_text, so for imported posts that generic placeholder is
+    // replaced by the archive-origin label. Meaningful actions ("updated his
+    // status", "added a photo") are kept alongside the origin.
+    let source_label = match row.source.as_str() {
+        "instagram" => "Instagram",
+        "facebook" => "Facebook",
+        "threads" => "Threads",
+        "mastodon" => "Mastodon",
+        other => other,
+    };
+    let stored_action = row.content.get("action_text")
         .and_then(|v| v.as_str())
-        .map(|s| s.to_string())
-        .or_else(|| {
-            if row.is_imported {
-                let src = match row.source.as_str() {
-                    "instagram" => "Instagram",
-                    "facebook" => "Facebook",
-                    "threads" => "Threads",
-                    "mastodon" => "Mastodon",
-                    other => other,
-                };
-                Some(format!("via {} archive", src))
-            } else {
-                None
-            }
-        });
+        .map(|s| s.to_string());
+    let action_text = if row.is_imported {
+        let generic = matches!(
+            stored_action.as_deref(),
+            None | Some("posted") | Some("boosted") | Some("replied")
+        );
+        if generic {
+            Some(format!("via {} archive", source_label))
+        } else {
+            stored_action
+        }
+    } else {
+        stored_action
+    };
 
     let link_url = row.content.get("link_url")
         .and_then(|v| v.as_str())
