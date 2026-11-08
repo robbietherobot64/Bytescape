@@ -83,6 +83,93 @@ fn resolve_media_zip_index(index: &HashMap<String, usize>, path: &str) -> Option
         .min()
 }
 
+/// Is this ZIP entry a parseable content JSON? Instagram GDPR exports carry
+/// `posts_1.json`, `reels.json`, `igtv_videos.json`, `stories.json`,
+/// `archived_posts.json`, `recently_deleted_content.json`,
+/// `profile_photos.json` (and multi-part `posts_2.json`, …) — all of which we
+/// import. Comment JSONs are excluded.
+fn is_content_json(name: &str) -> bool {
+    if !name.ends_with(".json") || name.contains("comments") {
+        return false;
+    }
+    let base = name.rsplit('/').next().unwrap_or(name);
+    base.starts_with("posts_")
+        || base.starts_with("reels")
+        || base.starts_with("igtv_videos")
+        || base.starts_with("stories")
+        || base.starts_with("archived_posts")
+        || base.starts_with("recently_deleted_content")
+        || base.starts_with("profile_photos")
+}
+
+/// Is this ZIP entry a parseable content HTML (legacy HTML-format exports)?
+fn is_content_html(name: &str) -> bool {
+    if !name.ends_with(".html") || name.contains("comments") {
+        return false;
+    }
+    let base = name.rsplit('/').next().unwrap_or(name);
+    base.starts_with("posts_")
+        || base.starts_with("reels")
+        || base.starts_with("igtv_videos")
+        || base.starts_with("stories")
+        || base.starts_with("archived_posts")
+        || base.starts_with("other_content")
+        || base.starts_with("profile_photos")
+}
+
+/// Flatten a content JSON document into its list of entry objects. Export
+/// files are either a bare array (`posts_1.json`) or a single-key wrapper
+/// object (`reels.json` → `{"ig_reels_media": [...]}`, `igtv_videos.json` →
+/// `{"ig_igtv_media": [...]}`, `stories.json` → `{"ig_stories": [...]}`).
+/// The wrapper key varies, so we take any array-valued member.
+fn content_entries(json_val: &serde_json::Value) -> Vec<serde_json::Value> {
+    if let Some(arr) = json_val.as_array() {
+        return arr.clone();
+    }
+    if let Some(obj) = json_val.as_object() {
+        for v in obj.values() {
+            if let Some(arr) = v.as_array() {
+                return arr.clone();
+            }
+        }
+    }
+    vec![json_val.clone()]
+}
+
+/// Pull the media file references out of one content entry. Handles both
+/// shapes: a `media` array of items each with a `uri`, and flat entries
+/// (story items) that carry a top-level `uri` with no `media` array.
+fn entry_media_paths(entry: &serde_json::Value) -> Vec<String> {
+    if let Some(arr) = entry.get("media").and_then(|v| v.as_array()) {
+        return arr
+            .iter()
+            .filter_map(|m| m.get("uri").and_then(|u| u.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string()))
+            .collect();
+    }
+    match entry.get("uri").and_then(|u| u.as_str()).filter(|s| !s.is_empty()) {
+        Some(u) => vec![u.to_string()],
+        None => Vec::new(),
+    }
+}
+
+/// Pull the entry's caption/title text (`title`, then first media `title`,
+/// then `caption`).
+fn entry_content_text(entry: &serde_json::Value) -> String {
+    entry.get("title")
+        .or_else(|| entry.get("media").and_then(|v| v.as_array()).and_then(|arr| arr.first()).and_then(|m| m.get("title")))
+        .or_else(|| entry.get("caption"))
+        .and_then(|v| v.as_str()).unwrap_or("").to_string()
+}
+
+/// Pull the entry's timestamp (entry-level `creation_timestamp`/`timestamp`,
+/// falling back to the first media item's).
+fn entry_timestamp(entry: &serde_json::Value) -> Option<chrono::DateTime<chrono::Utc>> {
+    entry.get("creation_timestamp")
+        .or_else(|| entry.get("timestamp"))
+        .or_else(|| entry.get("media").and_then(|v| v.as_array()).and_then(|arr| arr.first()).and_then(|m| m.get("creation_timestamp")))
+        .and_then(parse_ig_timestamp)
+}
+
 struct ParsedPost {
     content_text: String,
     original_ts: chrono::DateTime<chrono::Utc>,
@@ -166,15 +253,19 @@ pub async fn import_instagram_archive_from_path(
 
     let mut media_index: HashMap<String, usize> = HashMap::new();
     let mut posts_json_files: Vec<(usize, String)> = Vec::new();
+    let mut posts_html_files: Vec<(usize, String)> = Vec::new();
     for i in 0..archive.len() {
         if let Ok(entry) = archive.by_index(i) {
             let name = entry.name().to_string();
-            // Posts JSON first: real exports ship it at
-            // `your_instagram_activity/media/posts_1.json`, which also matches
-            // the media path pattern below — checking media first would
-            // swallow it.
-            if name.contains("posts_") && name.ends_with(".json") && !name.contains("comments") {
+            // Content JSON first: real exports ship them under
+            // `your_instagram_activity/media/`, which also matches the media
+            // path pattern below — checking media first would swallow them.
+            // This covers posts_*.json AND reels/igtv/stories/archived/
+            // profile_photos/recently_deleted JSON (videos live there).
+            if is_content_json(&name) {
                 posts_json_files.push((i, name));
+            } else if is_content_html(&name) {
+                posts_html_files.push((i, name));
             } else if (name.starts_with("media/") || name.contains("/media/")) && !entry.is_dir() {
                 media_index.insert(name.clone(), i);
             }
@@ -195,24 +286,40 @@ pub async fn import_instagram_archive_from_path(
             Ok(v) => v,
             Err(e) => { errors.push(format!("JSON parse error in {}: {}", path, e)); continue; }
         };
-        let posts_data: Vec<serde_json::Value> = if let Some(arr) = json_val.as_array() { arr.clone() } else { vec![json_val] };
+        let posts_data: Vec<serde_json::Value> = content_entries(&json_val);
         for post_val in &posts_data {
-            let content_text = post_val.get("title")
-                .or_else(|| post_val.get("media").and_then(|v| v.as_array()).and_then(|arr| arr.first()).and_then(|m| m.get("title")))
-                .or_else(|| post_val.get("caption"))
-                .and_then(|v| v.as_str()).unwrap_or("").to_string();
-            let zip_media_paths: Vec<String> = post_val.get("media").and_then(|v| v.as_array()).map(|arr|
-                arr.iter().filter_map(|m| m.get("uri").and_then(|u| u.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string())).collect()
-            ).unwrap_or_default();
-            // Caption-less posts with media are valid (photo posts) — only
-            // skip entries that carry neither text nor media, matching the
-            // HTML fallback path.
+            let content_text = entry_content_text(post_val);
+            let zip_media_paths: Vec<String> = entry_media_paths(post_val);
+            // Caption-less posts with media are valid (photo/video posts) —
+            // only skip entries that carry neither text nor media, matching
+            // the HTML fallback path.
             if content_text.trim().is_empty() && zip_media_paths.is_empty() { continue; }
-            let original_ts = post_val.get("creation_timestamp")
-                .or_else(|| post_val.get("media").and_then(|v| v.as_array()).and_then(|arr| arr.first()).and_then(|m| m.get("creation_timestamp")))
-                .or_else(|| post_val.get("timestamp"))
-                .and_then(parse_ig_timestamp).unwrap_or_else(chrono::Utc::now);
+            let original_ts = entry_timestamp(post_val).unwrap_or_else(chrono::Utc::now);
             parsed_posts.push(ParsedPost { content_text, original_ts, zip_media_paths });
+        }
+    }
+
+    // HTML fallback for legacy HTML-format exports (no content JSON): parse the
+    // content HTML files. The async path previously skipped these entirely, so
+    // an HTML-format Instagram export imported zero posts.
+    if parsed_posts.is_empty() {
+        for (idx, _path) in &posts_html_files {
+            let mut entry = match archive.by_index(*idx) { Ok(e) => e, Err(_) => continue };
+            let mut buf = Vec::new();
+            entry.read_to_end(&mut buf).ok();
+            if buf.is_empty() { continue; }
+            let html = String::from_utf8_lossy(&buf);
+            let noop = |_v: serde_json::Value| {};
+            let mut sync_parsed: Vec<SyncParsedPost> = Vec::new();
+            let sync_out = parse_instagram_threads_html(&html, &mut media_index, &noop, &mut sync_parsed);
+            for sp in sync_out {
+                if sp.content_text.trim().is_empty() && sp.zip_media_paths.is_empty() { continue; }
+                parsed_posts.push(ParsedPost {
+                    content_text: sp.content_text,
+                    original_ts: sp.original_ts,
+                    zip_media_paths: sp.zip_media_paths,
+                });
+            }
         }
     }
 
@@ -491,6 +598,8 @@ fn parse_instagram_threads_html(
     };
     let h2_sel = scraper::Selector::parse("h2._a6-h").unwrap();
     let img_sel = scraper::Selector::parse("img[src]").unwrap();
+    let video_sel = scraper::Selector::parse("video[src]").unwrap();
+    let source_sel = scraper::Selector::parse("video source[src]").unwrap();
     let a_sel = scraper::Selector::parse("a[href]").unwrap();
     let ts_sel = scraper::Selector::parse("div._a6-o").unwrap();
     let table_sel = scraper::Selector::parse("table").unwrap();
@@ -531,11 +640,18 @@ fn parse_instagram_threads_html(
             })
             .unwrap_or_default();
 
-        // Extract media from img src and a href
+        // Extract media from img src, video/source src, and a href
         let mut zip_media_paths = Vec::new();
         for img_el in entry.select(&img_sel) {
             if let Some(src) = img_el.value().attr("src") {
                 if !src.is_empty() && (src.contains("media/") || src.contains("/posts/")) {
+                    zip_media_paths.push(src.to_string());
+                }
+            }
+        }
+        for v_el in entry.select(&video_sel).chain(entry.select(&source_sel)) {
+            if let Some(src) = v_el.value().attr("src") {
+                if !src.is_empty() && (src.contains("media/") || src.contains("/posts/")) && !zip_media_paths.contains(&src.to_string()) {
                     zip_media_paths.push(src.to_string());
                 }
             }
@@ -822,11 +938,15 @@ pub fn parse_instagram_archive_sync(
         if (name.starts_with("media/") || name.contains("/media/posts/") || name.contains("/media/")) && !name.ends_with('/') {
             media_index.insert(name.clone(), i);
         }
-        if (name.contains("posts_") && name.ends_with(".json") && !name.contains("comments")) {
+        // Content JSON: posts_*.json plus reels/igtv/stories/archived/
+        // profile_photos/recently_deleted (videos live there).
+        if is_content_json(&name) {
             posts_json_files.push((i, name.clone()));
         }
-        // Only match posts_N.html (actual post data), skip posts.html (summary page)
-        if name.contains("posts_") && name.ends_with(".html") && !name.contains("comments") {
+        // Content HTML (legacy HTML-format exports): posts_N.html and the
+        // other content files (reels.html, stories.html, …). Skip summary
+        // pages like posts.html (no trailing _N).
+        if is_content_html(&name) {
             posts_html_files.push((i, name.clone()));
         }
     }
@@ -843,22 +963,14 @@ pub fn parse_instagram_archive_sync(
         entry.read_to_end(&mut buf).ok();
         if buf.is_empty() { continue; }
         if let Ok(json_val) = serde_json::from_slice::<serde_json::Value>(&buf) {
-            let posts_data: Vec<serde_json::Value> = if let Some(arr) = json_val.as_array() { arr.clone() } else { vec![json_val] };
+            let posts_data: Vec<serde_json::Value> = content_entries(&json_val);
             for post_val in &posts_data {
-                let content_text = post_val.get("title")
-                    .or_else(|| post_val.get("media").and_then(|v| v.as_array()).and_then(|arr| arr.first()).and_then(|m| m.get("title")))
-                    .or_else(|| post_val.get("caption"))
-                    .and_then(|v| v.as_str()).unwrap_or("").to_string();
-                let zip_media_paths: Vec<String> = post_val.get("media").and_then(|v| v.as_array()).map(|arr|
-                    arr.iter().filter_map(|m| m.get("uri").and_then(|u| u.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string())).collect()
-                ).unwrap_or_default();
-                // Caption-less photo posts are valid — only skip entries that
-                // carry neither text nor media, matching the HTML fallback path.
+                let content_text = entry_content_text(post_val);
+                let zip_media_paths: Vec<String> = entry_media_paths(post_val);
+                // Caption-less photo/video posts are valid — only skip entries
+                // that carry neither text nor media, matching the HTML fallback.
                 if content_text.trim().is_empty() && zip_media_paths.is_empty() { continue; }
-                let original_ts = post_val.get("creation_timestamp")
-                    .or_else(|| post_val.get("media").and_then(|v| v.as_array()).and_then(|arr| arr.first()).and_then(|m| m.get("creation_timestamp")))
-                    .or_else(|| post_val.get("timestamp"))
-                    .and_then(parse_ig_timestamp).unwrap_or_else(chrono::Utc::now);
+                let original_ts = entry_timestamp(post_val).unwrap_or_else(chrono::Utc::now);
 
                 send(serde_json::json!({
                     "type":"post",
@@ -1059,6 +1171,70 @@ pub(crate) mod fixtures {
         )
     }
 
+    // ── Instagram video fixture ──────────────────────────────────────────────
+    // Covers every place videos were historically dropped: a feed post with a
+    // .mp4 in `media[].uri`, a Reel in `reels.json` (wrapper key
+    // `ig_reels_media`), and a story in `stories.json` (flat top-level `uri`,
+    // no `media` array). The parser must surface all three.
+
+    pub const MP4_A: &[u8] = b"\x00\x00\x00\x18ftypmp42fixture-mp4-alpha-0123456789";
+    pub const MP4_B: &[u8] = b"\x00\x00\x00\x18ftypmp42fixture-mp4-bravo-0123456789";
+    pub const MP4_C: &[u8] = b"\x00\x00\x00\x18ftypmp42fixture-mp4-charlie-012345";
+
+    pub fn instagram_video_archive() -> FixtureZip {
+        // Feed post with a video in media[].
+        let posts_json = serde_json::json!([
+            {
+                "title": "Skate line downtown",
+                "creation_timestamp": 1729000000,
+                "media": [
+                    {"uri": "media/posts/202410/VID_0001.mp4",
+                     "creation_timestamp": 1729000000, "title": ""}
+                ]
+            }
+        ])
+        .to_string();
+
+        // Reels are wrapper-keyed (ig_reels_media), media[] with a .mp4.
+        let reels_json = serde_json::json!({
+            "ig_reels_media": [
+                {
+                    "title": "Sunset timelapse reel",
+                    "creation_timestamp": 1730000000,
+                    "media": [
+                        {"uri": "media/reels/202411/REEL_0001.mp4",
+                         "creation_timestamp": 1730000000, "title": ""}
+                    ]
+                }
+            ]
+        })
+        .to_string();
+
+        // Stories are wrapper-keyed (ig_stories) AND flat (top-level uri).
+        let stories_json = serde_json::json!({
+            "ig_stories": [
+                {"uri": "media/stories/202412/STORY_0001.mp4",
+                 "creation_timestamp": 1732000000}
+            ]
+        })
+        .to_string();
+
+        build_zip(
+            "instagram_video",
+            vec![
+                (format!("{}/your_instagram_activity/media/posts_1.json", IG_ROOT),
+                 posts_json.into_bytes()),
+                (format!("{}/your_instagram_activity/media/reels.json", IG_ROOT),
+                 reels_json.into_bytes()),
+                (format!("{}/your_instagram_activity/media/stories.json", IG_ROOT),
+                 stories_json.into_bytes()),
+                (format!("{}/media/posts/202410/VID_0001.mp4", IG_ROOT), MP4_A.to_vec()),
+                (format!("{}/media/reels/202411/REEL_0001.mp4", IG_ROOT), MP4_B.to_vec()),
+                (format!("{}/media/stories/202412/STORY_0001.mp4", IG_ROOT), MP4_C.to_vec()),
+            ],
+        )
+    }
+
     // ── Threads fixture ──────────────────────────────────────────────────────
     // Threads JSON export: `threads/threads_and_replies.json` (wrapper key
     // `text_post_app_text_posts`) plus `threads/following.json` /
@@ -1236,6 +1412,40 @@ mod tests {
         assert_eq!(events.iter().filter(|e| e["type"] == "post").count(), 4, "post events: {events:?}");
         assert_eq!(events.iter().filter(|e| e["type"] == "media").count(), 2, "media events: {events:?}");
 
+        cleanup_media_files(&posts);
+    }
+
+    // ─── R4: Instagram videos (feed post, reel, story) must import ──────────
+
+    #[test]
+    fn instagram_videos_from_all_sources() {
+        let fixture = fixtures::instagram_video_archive();
+        let (tx, _rx) = test_sender();
+        let (posts, errors) = parse_instagram_archive_sync(fixture.path().to_str().unwrap(), &tx);
+
+        assert!(errors.is_empty(), "parser errors: {errors:?}");
+        // 1 feed post + 1 reel + 1 story = 3 entries.
+        assert_eq!(posts.len(), 3, "expected 3 video entries, got {}", posts.len());
+
+        // Every entry carries its .mp4 as extracted media.
+        for (i, post) in posts.iter().enumerate() {
+            assert_eq!(post.media_urls.len(), 1, "entry {i} should have 1 video, got {:?}", post.media_urls);
+            let url = &post.media_urls[0];
+            assert!(url.ends_with(".mp4"), "entry {i} media should be an .mp4, got {url}");
+        }
+
+        // The story (flat top-level uri, no media[] array) must be present —
+        // this was the hardest gap. Its text is empty (stories carry no title).
+        let story = posts.iter().find(|p| p.content_text.is_empty())
+            .expect("story entry (no title) should be present");
+        assert_eq!(story.media_urls.len(), 1);
+
+        // Titles present for the feed post and reel.
+        let texts: Vec<&str> = posts.iter().map(|p| p.content_text.as_str()).collect();
+        assert!(texts.contains(&"Skate line downtown"), "feed post text missing: {texts:?}");
+        assert!(texts.contains(&"Sunset timelapse reel"), "reel text missing: {texts:?}");
+
+        assert_media_on_disk(&posts);
         cleanup_media_files(&posts);
     }
 

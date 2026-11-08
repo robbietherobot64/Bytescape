@@ -7,7 +7,7 @@
   live at `/srv/bytescape/{frontend,static}`. Every unmatched path falls
   through `try_files {path} /index.html`, so `/wiki` today returns the app
   shell. See proposal.md for motivation.
-- `wiki/` holds 25 markdown pages plus a hand-written `index.html` SPA that
+- `wiki/` holds 23 markdown pages plus a hand-written `index.html` SPA that
   fetches `.md` files and renders them client-side with `marked` from a CDN.
   Its nav registry hardcodes 3 pages; content links navigate the browser to
   raw markdown; links like `../VISION.md` resolve outside the wiki root.
@@ -53,7 +53,7 @@ the server and swaps it in over SSH.
   the swap itself is two renames on the same filesystem — near-atomic, and a
   crash between them is recoverable by hand from `wiki.prev`.
   Alternative considered: symlink-to-release-dir (fully atomic) — rejected as
-  over-engineering for a 25-page static tree; `wiki.prev` gives instant
+  over-engineering for a small static tree; `wiki.prev` gives instant
   rollback anyway.
 - **Transfer**: `rsync -az --delete` over SSH using the existing
   `DEPLOY_SSH_KEY` (decoded from the CI variable, same pattern as
@@ -167,7 +167,7 @@ wiki-publish:
 ## Risks / Trade-offs
 
 - **Publishing security-sensitive content** → `code-audit.md` is denylisted
-  in the build script and the spec forbids serving it; the other 24 pages +
+  in the build script and the spec forbids serving it; the other 22 pages +
   root docs were reviewed for secrets (STATUS/DECISIONS contain operational
   detail but no credentials). Residual: future wiki pages publish
   automatically — that is the feature; reviewers must treat `wiki/` as public.
