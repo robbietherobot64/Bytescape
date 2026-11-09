@@ -48,7 +48,7 @@ pub async fn issue_actor_for_user(
     // must not rotate keys — a key change breaks delivery continuity).
     let (private_pem, public_pem) = match (user.ap_private_key_pem.clone(), user.ap_public_key_pem.clone()) {
         (Some(enc_priv), Some(pub_pem)) => {
-            let priv_pem = keys::decrypt_private_key(&enc_priv, &state.config.jwt_secret)?;
+            let priv_pem = keys::private_key_pem(&enc_priv, &state.config.jwt_secret)?;
             (priv_pem, pub_pem)
         }
         _ => {
