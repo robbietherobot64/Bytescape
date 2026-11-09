@@ -13,6 +13,9 @@
 //! the flag off, no AP route is registered and the shipped app is unchanged.
 
 pub mod actor;
+pub mod backfill;
+pub mod follow_feed;
+pub mod ingest;
 pub mod issue;
 pub mod keys;
 pub mod webfinger;
@@ -43,4 +46,12 @@ pub fn routes() -> Router<AppState> {
 /// environment. `AP_ACTORS_ENABLED=true` turns issuance/serving on.
 pub fn ap_actors_enabled() -> bool {
     std::env::var("AP_ACTORS_ENABLED").map(|v| v.eq_ignore_ascii_case("true")) == Ok(true)
+}
+
+/// Is AP feed ingestion enabled? Reads the feature flag from the
+/// environment. `AP_INGEST_ENABLED=true` turns the Note/Story → `appview_*`
+/// mappers on; with the flag off every ingest entry point is a no-op and the
+/// shipped AT feed is unchanged.
+pub fn ap_ingest_enabled() -> bool {
+    std::env::var("AP_INGEST_ENABLED").map(|v| v.eq_ignore_ascii_case("true")) == Ok(true)
 }

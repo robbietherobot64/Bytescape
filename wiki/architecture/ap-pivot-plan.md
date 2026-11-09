@@ -1,7 +1,12 @@
 # ActivityPub Pivot — Pre-Task Plan (Wafrn as reference model)
 
-**Status:** planning draft, 2026-11-02. Direction is decided; mechanics have open
-questions below.
+**Status:** direction decided 2026-11-02; early phases now in active build as
+`openspec/changes/add-activitypub-integration` (identity first: unified AT+AP
+accounts with Bluesky / Mastodon / email sign-in, then flag-gated feed
+ingestion). Resolved there on 2026-11-08: identity model, sign-in paths,
+follow surface, ingestion model, ordering, and events dual-write. Still open:
+the five questions at the bottom of this page.
+
 **Decision:** Bytescape becomes a **dual-protocol platform** — native ActivityPub
 alongside AT Protocol. Rationale: Bluesky-class features (posts, likes, follows,
 feeds) work fine on AT Protocol, but the unique sections (stories, events,

@@ -7,7 +7,7 @@
 
 **Sources:**
 - v1 implementation: `apps/web/src/screens/` (v1 had basic archive viewing within the profile feed; no dedicated vault screen)
-- v2 constraints: `wiki/product/prd.md` (FR-5, FR-12; FR-1/FR-2/FR-3 import flow; FR-11 profile feed), `wiki/backend/database.md` (`archive_posts`, `import_sessions` tables), `wiki/architecture/decisions.md` (AD-01b dual PDS, AD-01c lexicons, AD-07 AtProtoClient)
+- v2 constraints: `wiki/product/prd.md` (FR-5, FR-12; FR-1/FR-2/FR-3 import flow; FR-11 profile feed), `wiki/architecture/database.md` (`archive_posts`, `import_sessions` tables), `wiki/architecture/decisions.md` (AD-01b dual PDS, AD-01c lexicons, AD-07 AtProtoClient)
 
 > **Scope decision:** The Vault is the dedicated screen for browsing imported archive content (`com.bytescape.archive.post` records). Archive posts do NOT appear in followers' feeds (FR-5) — the vault is the primary place users interact with their imported history. The media gallery tab within the vault satisfies FR-12's gallery-with-lightbox requirement for imported media. Live Bluesky post media appears in the profile feed's media filter (FR-12's "both imported and live" requirement for the general case) — the vault focuses on imported content only.
 

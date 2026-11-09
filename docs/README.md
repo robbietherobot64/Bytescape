@@ -73,8 +73,9 @@ the old kanban/plane stack.
   (`:1420`); the standalone Events site is `npm run dev:events` (`:1421`).
 - **Production:** Hetzner VPS `46.62.132.214`, provisioned by `deploy/setup-server.sh`;
   Caddy terminates TLS and serves the OAuth client metadata statically (it survives app
-  downtime); app runs as the `bytescape` systemd unit. Phase-1 login is Bluesky OAuth
-  only (native signups are deferred — `DECISIONS.md`, 2026-10-10).
+  downtime); app runs as the `bytescape` systemd unit. Sign-in is Bluesky OAuth;
+  native email sign-up exists behind the invite gate, and fediverse (Mastodon)
+  sign-in is landing with the ActivityPub integration.
 - Schema note: the migration runner skips a block of files on fresh databases —
-  `wiki/product/code-audit.md` "Landmines" lists the manual patches until real
-  migration tooling lands.
+  the manual patch list is tracked internally until real migration tooling
+  lands (roadmap item in `STATUS.md`).

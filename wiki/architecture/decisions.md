@@ -2,6 +2,10 @@
 
 These decisions were made before writing any code. They guide all implementation choices.
 
+> **Living record:** decisions superseded by later calls keep their original
+> text with a dated banner — history is not rewritten. Product-level decisions
+> live in `VISION.md` / `DECISIONS.md`.
+
 > **Note (2026-10-10):** this is the original decision record. Where implementation has
 > diverged from a decision (PDS-first storage for imports/community is partial; AD-02's
 > module tree and AD-05/AD-06's tooling lists drifted), the current truth is summarized
@@ -11,6 +15,12 @@ These decisions were made before writing any code. They guide all implementation
 ---
 
 ## AD-00: AT Protocol Only — No Mastodon/ActivityPub
+
+> **Superseded (2026-11-02):** Bytescape is now a **dual-protocol platform** —
+> native ActivityPub alongside AT Protocol (the Wafrn model). See
+> [`ap-pivot-plan.md`](ap-pivot-plan.md); the active build is
+> `openspec/changes/add-activitypub-integration`. Kept below as the original
+> rationale for the AT-first era.
 
 **Status:** Accepted
 **Date:** 2026-08-03
@@ -148,6 +158,10 @@ These are under `chat.bsky.group` — part of the chat system, not the main soci
 
 ### Why no Mobilizon?
 
+> **Update (2026-11-02):** Mobilizon (and Gancio) are now relevant as *sources*
+> — events federation rides the ActivityPub pivot; see
+> [`ap-pivot-plan.md`](ap-pivot-plan.md).
+
 Mobilizon is an ActivityPub platform. We are AT Protocol only (AD-00). No ActivityPub integration.
 
 ### How custom lexicons work
@@ -278,6 +292,9 @@ bytescape-server/src/
 ---
 
 ## AD-03: did:web Only (for now)
+
+> **Clarified:** this covers *Bytescape-hosted* accounts. Bluesky-linked
+> accounts use `did:plc` — see AD-01b.
 
 **Status:** Accepted
 

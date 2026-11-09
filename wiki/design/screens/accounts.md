@@ -7,7 +7,7 @@
 
 **Sources:**
 - v1 implementation: `apps/web/src/screens/SettingsScreen.tsx` (partial — account section buried in general settings; no standalone accounts screen), `src/components/AccountLinkCard.tsx` (minimal OAuth callback display)
-- v2 constraints: `wiki/product/prd.md` (FR-14, FR-27, FR-30), `wiki/backend/database.md` (`users`, `linked_accounts`, `pds_accounts`, `email_verifications`, `invite_codes` tables), `wiki/architecture/decisions.md` (AD-01b dual PDS, AD-03 did:web, AD-07 AtProtoClient, AD-13 invite-gated PDS hosting)
+- v2 constraints: `wiki/product/prd.md` (FR-14, FR-27, FR-30), `wiki/architecture/database.md` (`users`, `linked_accounts`, `pds_accounts`, `email_verifications`, `invite_codes` tables), `wiki/architecture/decisions.md` (AD-01b dual PDS, AD-03 did:web, AD-07 AtProtoClient, AD-13 invite-gated PDS hosting)
 
 > **Salvage verdict: LOW.** v1 has no standalone accounts screen — account management was a tab inside Settings that showed a Bluesky connect button and an email field. The v2 dual-PDS model (AD-01b) fundamentally changes what "account management" means: Bytescape-hosted users have signing keys, invite codes, and a `did:web` identity; Bluesky-hosted users have a `did:plc` identity and an OAuth token relationship. The screen is designed from scratch.
 

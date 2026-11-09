@@ -2287,7 +2287,7 @@ async fn interest_feed(
 
                     let post = FeedPost {
                         id: uri.clone(),
-                        source: "bluesky".to_string(),
+                        source: normalize::source_from_uri(&uri).to_string(),
                         author: AuthorInfo {
                             handle: normalize::format_handle(&display_handle),
                             display_name: author_display_name,
@@ -2453,7 +2453,7 @@ async fn sources_feed(
                 };
                 let post = FeedPost {
                     id: uri.clone(),
-                    source: "bluesky".to_string(),
+                    source: normalize::source_from_uri(&uri).to_string(),
                     author: AuthorInfo {
                         handle: normalize::format_handle(&display_handle),
                         display_name: author_display_name,
@@ -2651,7 +2651,7 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
 
         all_posts.push(FeedPost {
             id: uri.clone(),
-            source: "bluesky".to_string(),
+            source: normalize::source_from_uri(&uri).to_string(),
             author: AuthorInfo {
                 handle: normalize::format_handle(&display_handle),
                 display_name: author_display_name,
@@ -3128,7 +3128,7 @@ async fn appview_search_uncached(
 
                 Some(FeedPost {
                     id: uri.clone(),
-                    source: "bluesky".to_string(),
+                    source: normalize::source_from_uri(&uri).to_string(),
                     author: AuthorInfo {
                         handle: normalize::format_handle(&display_handle),
                         display_name: author_display_name,
@@ -3219,7 +3219,7 @@ async fn appview_author_feed(pool: &sqlx::PgPool, did: &str, limit: i64) -> Vec<
 
             Some(FeedPost {
                 id: uri.clone(),
-                source: "bluesky".to_string(),
+                source: normalize::source_from_uri(&uri).to_string(),
                 author: AuthorInfo {
                     handle: normalize::format_handle(&display_handle),
                     display_name: author_display_name,
