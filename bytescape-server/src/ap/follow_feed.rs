@@ -74,10 +74,14 @@ pub fn activities_from_outbox(v: &Value) -> Vec<Value> {
 /// (`Ok(0)` on the first fetch); only a client-build failure is an `Err`.
 /// No-op (`Ok(0)`) when `AP_INGEST_ENABLED` is off or `actor_url` is not
 /// `https://`.
+///
+/// `signer` (`(key_id, privkey_pem)`) signs each AP GET for authorized-fetch
+/// instances; `None` fetches unsigned.
 pub async fn ingest_from_actor_outbox(
     pool: &sqlx::PgPool,
     actor_url: &str,
     limit: usize,
+    signer: Option<&(String, String)>,
 ) -> Result<usize, String> {
     if !crate::ap::ap_ingest_enabled() || limit == 0 {
         return Ok(0);
@@ -90,7 +94,7 @@ pub async fn ingest_from_actor_outbox(
     // The fetched document may itself be a collection page (a contact's
     // profile URL can point straight at one); otherwise read the actor's
     // declared `outbox`, falling back to its first page, then `{actor}/outbox`.
-    let (mut url, mut page) = match get_json(&client, actor_url).await {
+    let (mut url, mut page) = match get_json(&client, actor_url, signer).await {
         Ok(doc)
             if doc
                 .get("orderedItems")
@@ -114,7 +118,7 @@ pub async fn ingest_from_actor_outbox(
     while pages < MAX_PAGES && walked < limit {
         let current = match page.take() {
             Some(p) => p,
-            None => match get_json(&client, &url).await {
+            None => match get_json(&client, &url, signer).await {
                 Ok(p) => p,
                 Err(e) => {
                     tracing::warn!("[AP] follow-feed outbox fetch {url} failed: {e}");
@@ -160,9 +164,14 @@ pub async fn ingest_from_actor_outbox(
 /// the open-ended hashtag pass (every step best-effort: a failed webfinger,
 /// outbox, or timeline fetch is logged and skipped, never fatal). Returns the
 /// total rows ingested; `Ok(0)` when the flag is off or nothing was found.
+///
+/// `user_id` + `jwt_secret` resolve the fetching user's AP signing identity
+/// (see [`crate::ap::keys::load_fetch_signer`]); without an issued actor every
+/// fetch goes out unsigned (warned).
 pub async fn populate_interests(
     pool: &sqlx::PgPool,
     user_id: uuid::Uuid,
+    jwt_secret: &str,
 ) -> Result<usize, String> {
     if !crate::ap::ap_ingest_enabled() {
         return Ok(0);
@@ -171,12 +180,14 @@ pub async fn populate_interests(
         .await
         .map_err(|e| format!("load user {user_id}: {e}"))?
         .ok_or_else(|| format!("user {user_id} not found"))?;
+    let signer = crate::ap::keys::load_fetch_signer(pool, user_id, jwt_secret).await;
+    let signer = signer.as_ref();
     let mut total = 0usize;
 
     // ── Follow surface: the AP actors behind imported Mastodon contacts ──
-    let (actor_urls, mut instances) = ap_contacts(pool, user_id).await;
+    let (actor_urls, mut instances) = ap_contacts(pool, user_id, signer).await;
     for actor_url in &actor_urls {
-        match ingest_from_actor_outbox(pool, actor_url, PER_CONTACT_LIMIT).await {
+        match ingest_from_actor_outbox(pool, actor_url, PER_CONTACT_LIMIT, signer).await {
             Ok(n) => total += n,
             Err(e) => tracing::warn!("[AP] follow-feed outbox {actor_url} failed: {e}"),
         }
@@ -194,7 +205,7 @@ pub async fn populate_interests(
         .collect();
     for tag in &tags {
         for instance in instances.iter().take(MAX_TAG_INSTANCES) {
-            match ingest_tag_timeline(pool, instance, tag, TAG_TIMELINE_LIMIT).await {
+            match ingest_tag_timeline(pool, instance, tag, TAG_TIMELINE_LIMIT, signer).await {
                 Ok(n) => total += n,
                 Err(e) => tracing::debug!("[AP] tag timeline {tag}@{instance} skipped: {e}"),
             }
@@ -213,8 +224,12 @@ pub async fn populate_interests(
 /// profile URL) is used directly — `ingest_from_actor_outbox` content-
 /// negotiates it to the actor document. Instance hosts are collected from
 /// both fields for the hashtag pass. All failures degrade to skipping that
-/// contact.
-async fn ap_contacts(pool: &sqlx::PgPool, user_id: uuid::Uuid) -> (Vec<String>, Vec<String>) {
+/// contact. `signer` signs the WebFinger lookups (see [`webfinger_actor`]).
+async fn ap_contacts(
+    pool: &sqlx::PgPool,
+    user_id: uuid::Uuid,
+    signer: Option<&(String, String)>,
+) -> (Vec<String>, Vec<String>) {
     let rows: Vec<(Option<String>, Option<String>)> = sqlx::query_as(
         r#"SELECT remote_handle, contact_platform_url
            FROM imported_contacts
@@ -243,7 +258,7 @@ async fn ap_contacts(pool: &sqlx::PgPool, user_id: uuid::Uuid) -> (Vec<String>, 
             .and_then(normalize_handle)
             .as_deref()
         {
-            Some(handle) => match webfinger_actor(handle).await {
+            Some(handle) => match webfinger_actor(handle, signer).await {
                 Ok(url) => Some(url),
                 Err(e) => {
                     tracing::debug!("[AP] follow-feed webfinger {handle} failed: {e}");
@@ -297,6 +312,7 @@ async fn ingest_tag_timeline(
     instance: &str,
     tag: &str,
     limit: usize,
+    signer: Option<&(String, String)>,
 ) -> Result<usize, String> {
     if limit == 0 {
         return Ok(0);
@@ -306,13 +322,18 @@ async fn ingest_tag_timeline(
         "https://{instance}/api/v1/timelines/tag/{}?limit={limit}",
         urlencoding::encode(tag)
     );
-    let resp = client
+    let mut req = client
         .get(&url)
         .header(reqwest::header::ACCEPT, "application/json")
-        .header(reqwest::header::USER_AGENT, USER_AGENT)
-        .send()
-        .await
-        .map_err(|e| format!("GET {url}: {e}"))?;
+        .header(reqwest::header::USER_AGENT, USER_AGENT);
+    for (name, value) in crate::ap::http_sig::signed_get_headers(
+        &url,
+        signer.map(|(k, p)| (k.as_str(), p.as_str())),
+        "application/json",
+    ) {
+        req = req.header(name, value);
+    }
+    let resp = req.send().await.map_err(|e| format!("GET {url}: {e}"))?;
     let status = resp.status();
     if !status.is_success() {
         return Err(format!("GET {url}: HTTP {status}"));
@@ -391,13 +412,16 @@ fn create_activity_from_rest_status(status: &Value) -> Option<Value> {
 
 /// Resolve `user@host` to the canonical AP actor URL via WebFinger
 /// (`/.well-known/webfinger` → the `rel="self"` activity+json link).
-async fn webfinger_actor(handle: &str) -> Result<String, String> {
+async fn webfinger_actor(
+    handle: &str,
+    signer: Option<&(String, String)>,
+) -> Result<String, String> {
     let (user, domain) = handle
         .split_once('@')
         .ok_or_else(|| format!("not a user@host handle: {handle}"))?;
     let resource = urlencoding::encode(&format!("{user}@{domain}")).to_string();
     let url = format!("https://{domain}/.well-known/webfinger?resource=acct:{resource}");
-    let doc = get_json(&http_client()?, &url).await?;
+    let doc = get_json(&http_client()?, &url, signer).await?;
     let href = doc
         .get("links")
         .and_then(Value::as_array)
@@ -485,13 +509,28 @@ fn http_client() -> Result<reqwest::Client, String> {
         .map_err(|e| format!("http client: {e}"))
 }
 
-async fn get_json(client: &reqwest::Client, url: &str) -> Result<Value, String> {
-    let resp = client
+/// GET `url` and parse the JSON body.
+///
+/// When `signer` is `Some((key_id, privkey_pem))` the request carries a
+/// draft-cavage `Signature` plus the `Host` / `Date` / `Accept` headers it
+/// covers (see [`crate::ap::http_sig::signed_get_headers`]); `None` sends the
+/// plain unsigned GET (the pre-signing behavior).
+async fn get_json(
+    client: &reqwest::Client,
+    url: &str,
+    signer: Option<&(String, String)>,
+) -> Result<Value, String> {
+    let mut req = client
         .get(url)
-        .header(reqwest::header::ACCEPT, ACCEPT)
-        .send()
-        .await
-        .map_err(|e| format!("GET {url}: {e}"))?;
+        .header(reqwest::header::ACCEPT, ACCEPT);
+    for (name, value) in crate::ap::http_sig::signed_get_headers(
+        url,
+        signer.map(|(k, p)| (k.as_str(), p.as_str())),
+        ACCEPT,
+    ) {
+        req = req.header(name, value);
+    }
+    let resp = req.send().await.map_err(|e| format!("GET {url}: {e}"))?;
     let status = resp.status();
     if !status.is_success() {
         return Err(format!("GET {url}: HTTP {status}"));

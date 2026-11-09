@@ -591,15 +591,20 @@ async fn oauth_complete(
             state.db.clone(),
             &linked.external_id,
             instance,
+            user.id,
+            state.config.jwt_secret.clone(),
         );
         // Also pull the user's AP contacts' + interest-hashtag content into the
         // feed (behind AP_INGEST_ENABLED). Non-fatal background task.
         {
             let db = state.db.clone();
             let uid = user.id;
+            let jwt_secret = state.config.jwt_secret.clone();
             tokio::spawn(async move {
                 if crate::ap::ap_ingest_enabled() {
-                    if let Err(e) = crate::ap::follow_feed::populate_interests(&db, uid).await {
+                    if let Err(e) =
+                        crate::ap::follow_feed::populate_interests(&db, uid, &jwt_secret).await
+                    {
                         tracing::warn!("[AP] populate_interests failed: {e}");
                     }
                 }
@@ -798,14 +803,19 @@ async fn mastodon_callback(
             state.db.clone(),
             &external_id,
             &pending.instance,
+            user.id,
+            state.config.jwt_secret.clone(),
         );
         // Also pull AP contacts + interest content into the feed (background).
         {
             let db = state.db.clone();
             let uid = user.id;
+            let jwt_secret = state.config.jwt_secret.clone();
             tokio::spawn(async move {
                 if crate::ap::ap_ingest_enabled() {
-                    if let Err(e) = crate::ap::follow_feed::populate_interests(&db, uid).await {
+                    if let Err(e) =
+                        crate::ap::follow_feed::populate_interests(&db, uid, &jwt_secret).await
+                    {
                         tracing::warn!("[AP] populate_interests failed: {e}");
                     }
                 }
