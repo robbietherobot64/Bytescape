@@ -31,7 +31,12 @@ export default function LoginFlow({ onComplete }: Props) {
   const [loading, setLoading] = useState(false);
   const [pendingTempToken, setPendingTempToken] = useState('');
   const [pendingProvider, setPendingProvider] = useState('');
-  const [invite, setInvite] = useState('');
+  // Invite code persists across reloads / OAuth redirects (sessionStorage) so a
+  // page reload mid-flow never forces re-entering it.
+  const [invite, setInvite] = useState(() => sessionStorage.getItem('bytescape_invite') || '');
+  useEffect(() => {
+    if (invite) sessionStorage.setItem('bytescape_invite', invite);
+  }, [invite]);
 
   // Handle OAuth callback — when Bluesky redirects back
   useEffect(() => {
@@ -123,6 +128,9 @@ export default function LoginFlow({ onComplete }: Props) {
 
   // After boot animation finishes → enter the app
   const handleBootDone = useCallback(() => {
+    // The invite code is consumed once the user is authenticated — drop it so it
+    // doesn't linger (e.g. on a shared machine) or leak into a later signup.
+    sessionStorage.removeItem('bytescape_invite');
     const u = userFromToken();
     onComplete(u?.username || 'user');
   }, [onComplete]);
