@@ -56,6 +56,7 @@ pub fn spawn_history_backfill(
     };
     tokio::spawn(async move {
         let signer = crate::ap::keys::load_fetch_signer(&pool, user_id, &jwt_secret).await;
+        tracing::warn!("[AP-DBG] backfill signer for {handle}: {}", if signer.is_some() { "SOME (signed)" } else { "NONE (unsigned)" });
         match backfill_handle(&pool, &handle, signer.as_ref()).await {
             Ok(n) => tracing::info!("[AP] history backfill for {handle}: {n} rows ingested"),
             Err(e) => tracing::warn!("[AP] history backfill failed for {handle}: {e}"),
@@ -229,6 +230,8 @@ async fn get_json(
     let resp = req.send().await.map_err(|e| format!("GET {url}: {e}"))?;
     let status = resp.status();
     if !status.is_success() {
+        let body = resp.text().await.unwrap_or_default();
+        tracing::warn!("[AP-DBG] GET {url} -> {status}; signer={} body={}", signer.is_some(), &body[..body.len().min(200)]);
         return Err(format!("GET {url}: HTTP {status}"));
     }
     resp.json().await.map_err(|e| format!("GET {url}: {e}"))
