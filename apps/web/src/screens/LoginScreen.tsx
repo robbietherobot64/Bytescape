@@ -264,7 +264,6 @@ function FediverseForm({ mode, invite, busy, error, setError, setBusy, onBack }:
   setBusy: (v: boolean) => void;
   onBack: () => void;
 }) {
-  const [username, setUsername] = useState('');
   const [instance, setInstance] = useState('');
 
   const submit = async (e: React.FormEvent) => {
@@ -279,9 +278,10 @@ function FediverseForm({ mode, invite, busy, error, setError, setBusy, onBack }:
     try {
       sessionStorage.setItem('oauth_signup_pending', mode === 'signup' ? 'true' : 'false');
       sessionStorage.setItem('oauth_method', 'mastodon');
-      // Accept a bare instance host or a full @user@instance handle.
+      // Accept a bare instance host or a full @user@instance handle. Identity is
+      // determined by the instance's OAuth, not a client-side username field.
       const host = inst.includes('@') ? inst.split('@').filter(Boolean).pop()! : inst;
-      const result = await oauthApi.mastodonStart(host, invite.trim(), username.trim());
+      const result = await oauthApi.mastodonStart(host, invite.trim());
       window.location.href = result.url;
     } catch (err: any) {
       setError(apiErrorDisplay(err));
@@ -292,8 +292,6 @@ function FediverseForm({ mode, invite, busy, error, setError, setBusy, onBack }:
   return (
     <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={headerStyle}>{mode === 'signup' ? 'Fediverse Signup' : 'Fediverse Login'}</div>
-      <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="username" aria-label="Username"
-        autoComplete="username" style={inputStyle} />
       <input value={instance} onChange={(e) => setInstance(e.target.value)} placeholder="instance (e.g. mastodon.social)"
         aria-label="Instance" style={inputStyle} />
       <button type="submit" className="btn" disabled={busy} style={primaryBtnStyle}>
