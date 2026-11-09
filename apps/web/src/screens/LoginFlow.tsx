@@ -148,7 +148,16 @@ export default function LoginFlow({ onComplete }: Props) {
         provider={pendingProvider}
         error={error}
         loading={loading}
-        onDone={() => setPhase('boot')}
+        onDone={() => {
+          // oauth_signup is always a FRESH account — reset onboarding state so
+          // the Import onboarding screen is shown (mirrors the oauth_complete
+          // fresh-account path + email finishFreshSignup).
+          localStorage.setItem('onboarding_complete', 'false');
+          localStorage.removeItem('bytescape_interests');
+          localStorage.removeItem('bytescape_interests_configured');
+          sessionStorage.removeItem('onboarding_route_done');
+          setPhase('boot');
+        }}
         onError={(m) => { setError(m); setPhase('landing'); }}
         setLoading={setLoading}
       />
