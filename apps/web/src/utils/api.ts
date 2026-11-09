@@ -468,6 +468,38 @@ export const oauthApi = {
       method: 'POST',
       body: JSON.stringify({ temp_token: tempToken, username, invite_code: inviteCode }),
     }),
+  // Mastodon / fediverse OAuth — instance-agnostic: the user supplies their
+  // instance host (or a full @user@instance handle). Returns the authorize URL.
+  mastodonStart: (instance: string, inviteCode?: string, usernameHint?: string) =>
+    api<{ url: string; state: string }>('/api/auth/mastodon/start', {
+      method: 'POST',
+      body: JSON.stringify({ instance, invite_code: inviteCode ?? '', username_hint: usernameHint ?? '' }),
+    }),
+};
+
+// ── Email auth (the migration-crowd primary path) ──
+export interface EmailSignupRequest {
+  username: string;
+  email: string;
+  password: string;
+  public_key: string;
+  invite_code?: string;
+}
+
+export const authApi = {
+  // Log in with an existing email + password account.
+  login: (email: string, password: string) =>
+    api<{ access_token: string; refresh_token: string; user_id: string; username: string }>(
+      '/api/auth/login',
+      { method: 'POST', body: JSON.stringify({ email, password }) },
+    ),
+  // Create a new email + password account. `publicKeyHex` comes from
+  // generateSigningKey(password). May return a pending state (email code).
+  signup: (req: EmailSignupRequest) =>
+    api<{ status: string; access_token?: string; refresh_token?: string; username?: string; code?: string }>(
+      '/api/auth/signup',
+      { method: 'POST', body: JSON.stringify(req) },
+    ),
 };
 
 // ── Error Display Helper ──

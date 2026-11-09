@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import TerminalBoot from '../components/TerminalBoot';
-import BlueskyLanding from './BlueskyLanding';
+import LoginScreen from './LoginScreen';
+import UsernameComplete from './UsernameComplete';
 import { userFromToken, apiErrorDisplay } from '../utils/api';
 
 // Error boundary to catch TerminalBoot crash and log the real error
@@ -18,7 +19,7 @@ class BootErrorBoundary extends Component<{ children: React.ReactNode }, { error
   }
 }
 
-type Phase = 'landing' | 'oauth-callback' | 'boot' | 'done';
+type Phase = 'landing' | 'oauth-callback' | 'complete' | 'boot' | 'done';
 
 interface Props {
   onComplete: (username: string) => void;
@@ -28,6 +29,8 @@ export default function LoginFlow({ onComplete }: Props) {
   const [phase, setPhase] = useState<Phase>('landing');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [pendingTempToken, setPendingTempToken] = useState('');
+  const [pendingProvider, setPendingProvider] = useState('');
 
   // Handle OAuth callback — when Bluesky redirects back
   useEffect(() => {
@@ -87,13 +90,16 @@ export default function LoginFlow({ onComplete }: Props) {
       return;
     }
 
-    // Legacy oauth_signup callback (should not happen with new flow, but handle gracefully)
+    // Legacy oauth_signup callback (Mastodon/Bluesky new signup) — complete with a chosen username.
     if (params.get('oauth_signup') === 'true') {
       window.history.replaceState({}, '', '/app');
       const tt = params.get('temp_token');
       if (tt) {
-        // Old flow — would need username completion. Redirect to landing for re-auth.
-        setError('Please sign in again to complete signup.');
+        setPendingTempToken(tt);
+        setPendingProvider(params.get('provider') || '');
+        setPhase('complete');
+      } else {
+        setError('Missing signup token. Please sign in again.');
         setPhase('landing');
       }
       return;
@@ -125,6 +131,21 @@ export default function LoginFlow({ onComplete }: Props) {
     return <BootErrorBoundary><TerminalBoot onComplete={handleBootDone} /></BootErrorBoundary>;
   }
 
-  // Phase: Landing — single Bluesky OAuth button
-  return <BlueskyLanding loading={loading} />;
+  // Phase: Complete — pick a username to finish a Mastodon/Bluesky new signup.
+  if (phase === 'complete') {
+    return (
+      <UsernameComplete
+        tempToken={pendingTempToken}
+        provider={pendingProvider}
+        error={error}
+        loading={loading}
+        onDone={() => setPhase('boot')}
+        onError={(m) => { setError(m); setPhase('landing'); }}
+        setLoading={setLoading}
+      />
+    );
+  }
+
+  // Phase: Landing — multi-provider login (email-first, Bluesky + fediverse secondary)
+  return <LoginScreen loading={loading} />;
 }
