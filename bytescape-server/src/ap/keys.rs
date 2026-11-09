@@ -129,13 +129,21 @@ pub async fn load_fetch_signer(
             return None;
         }
     };
-    match decrypt_private_key(&enc_pem, jwt_secret) {
-        Ok(privkey_pem) => Some((format!("{actor_id}#main-key"), privkey_pem)),
-        Err(e) => {
-            tracing::warn!("[AP] fetch signer decrypt failed for {user_id}: {e}");
-            None
+    // The stored key may be plaintext PEM (issued by an earlier path) or
+    // encrypted (issue_actor_for_user encrypts at rest). Handle both: a PEM
+    // marker means it is already plaintext; otherwise decrypt.
+    let privkey_pem = if enc_pem.trim_start().starts_with("-----BEGIN") {
+        enc_pem
+    } else {
+        match decrypt_private_key(&enc_pem, jwt_secret) {
+            Ok(p) => p,
+            Err(e) => {
+                tracing::warn!("[AP] fetch signer decrypt failed for {user_id}: {e}");
+                return None;
+            }
         }
-    }
+    };
+    Some((format!("{actor_id}#main-key"), privkey_pem))
 }
 
 #[cfg(test)]
