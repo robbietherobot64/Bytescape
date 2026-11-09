@@ -33,7 +33,10 @@ export default function UsernameComplete({ tempToken, provider, error, loading, 
       // oauth-complete requires a public_key (64-hex). Generate an Ed25519
       // signing key; the encrypted private key stays in client custody.
       const { publicKeyHex, encryptedPrivateKey } = await generateSigningKey(crypto.randomUUID());
-      const res = await oauthApi.completeSignup(tempToken, name, publicKeyHex);
+      // The invite code is persisted in sessionStorage by LoginFlow — pass it so
+      // the oauth-complete invite gate (consume_temp_token) is satisfied.
+      const invite = sessionStorage.getItem('bytescape_invite') || undefined;
+      const res = await oauthApi.completeSignup(tempToken, name, publicKeyHex, invite);
       localStorage.setItem('bytescape_enc_privkey', encryptedPrivateKey);
       setTokens(res.access_token, res.refresh_token);
       onDone();
