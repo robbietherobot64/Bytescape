@@ -187,6 +187,26 @@ fn push_candidate(entries: &mut Vec<RawEntry>, candidate: &str) {
     }
 }
 
+/// Unwrap an ActivityPub collection (`OrderedCollection`/`Collection`) to its
+/// inner items. Prefers `orderedItems`, then `items`. Returns `None` for
+/// non-collection values so the caller can treat them as a single entry.
+fn collection_items(v: &Value) -> Option<Vec<Value>> {
+    let obj = v.as_object()?;
+    let ty = obj.get("type").and_then(|t| t.as_str()).unwrap_or("");
+    let is_collection = matches!(ty, "OrderedCollection" | "Collection" | "OrderedCollectionPage" | "CollectionPage");
+    if !is_collection {
+        return None;
+    }
+    if let Some(Value::Array(a)) = obj.get("orderedItems") {
+        return Some(a.clone());
+    }
+    if let Some(Value::Array(a)) = obj.get("items") {
+        return Some(a.clone());
+    }
+    // Empty collection → no items (still a collection, just empty).
+    Some(Vec::new())
+}
+
 /// Parse a top-level JSON array leniently. Strict parse first; on failure,
 /// scan for balanced `{…}` entries so one corrupt entry (R5) does not lose the
 /// valid entries around it. Each element becomes `Valid` or `Invalid`.
@@ -194,7 +214,14 @@ fn scan_entries(data: &[u8]) -> Vec<RawEntry> {
     if let Ok(v) = serde_json::from_slice::<Value>(data) {
         return match v {
             Value::Array(a) => a.into_iter().map(RawEntry::Valid).collect(),
-            other => vec![RawEntry::Valid(other)],
+            // Mastodon/AP outbox & like/bookmark collections are wrapped in an
+            // OrderedCollection (or Collection): { type, orderedItems: [...] }.
+            // Unwrap to the inner activities, else the whole collection is seen
+            // as one non-post entry and silently dropped (0 posts, 0 errors).
+            other => match collection_items(&other) {
+                Some(items) => items.into_iter().map(RawEntry::Valid).collect(),
+                None => vec![RawEntry::Valid(other)],
+            },
         };
     }
     let text = String::from_utf8_lossy(data);
@@ -1347,6 +1374,41 @@ mod tests {
         assert_eq!(parsed.posts.len(), 0, "no foreign posts imported");
         assert_eq!(parsed.entries_seen, 0, "likes are not post attempts");
         assert!(parsed.errors.is_empty());
+    }
+
+    // R: a real Mastodon outbox.json is an OrderedCollection
+    // { type, orderedItems: [...] }, not a bare array. The parser must unwrap it,
+    // else the whole collection is treated as one non-post entry and dropped
+    // (0 posts, 0 errors — the "Import failed" symptom on real archives).
+    #[test]
+    fn ordered_collection_outbox_is_unwrapped_to_posts() {
+        let inner = serde_json::json!([
+            {
+                "type": "Create",
+                "object": { "type": "Note", "content": "<p>Hello</p>", "published": "2025-01-10T12:00:00.000Z" }
+            },
+            {
+                "type": "Announce",
+                "object": { "type": "Note", "content": "<p>Boosted</p>", "published": "2025-01-11T09:30:00.000Z" }
+            }
+        ]);
+        let wrapped = serde_json::json!({
+            "type": "OrderedCollection",
+            "id": "https://mastodon.example/users/alice/outbox",
+            "totalItems": 2,
+            "orderedItems": inner,
+        });
+        let parsed = parse_mastodon_activities(wrapped.to_string().as_bytes(), true, "outbox.json");
+        assert_eq!(parsed.posts.len(), 2, "OrderedCollection unwrapped: {:?}", parsed.errors);
+        assert!(parsed.errors.is_empty(), "errors: {:?}", parsed.errors);
+
+        // `items` (plain Collection) is also unwrapped.
+        let coll = serde_json::json!({
+            "type": "Collection",
+            "items": [ { "type": "Note", "content": "<p>Bare</p>", "published": "2025-01-12T12:00:00.000Z" } ],
+        });
+        let parsed2 = parse_mastodon_activities(coll.to_string().as_bytes(), true, "outbox.json");
+        assert_eq!(parsed2.posts.len(), 1, "Collection unwrapped");
     }
 
     fn unique_suffix() -> String {
