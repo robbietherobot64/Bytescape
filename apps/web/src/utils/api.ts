@@ -463,10 +463,10 @@ export const oauthApi = {
       `/api/auth/oauth-signup/bluesky${inviteCode ? `?invite_code=${encodeURIComponent(inviteCode)}` : ''}`,
       { method: 'POST' },
     ),
-  completeSignup: (tempToken: string, username: string, inviteCode?: string) =>
+  completeSignup: (tempToken: string, username: string, publicKey: string, inviteCode?: string) =>
     api<{ access_token: string; refresh_token: string }>('/api/auth/oauth-complete', {
       method: 'POST',
-      body: JSON.stringify({ temp_token: tempToken, username, invite_code: inviteCode }),
+      body: JSON.stringify({ temp_token: tempToken, username, public_key: publicKey, invite_code: inviteCode }),
     }),
   // Mastodon / fediverse OAuth — instance-agnostic: the user supplies their
   // instance host (or a full @user@instance handle). Returns the authorize URL.

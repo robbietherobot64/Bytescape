@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { oauthApi, apiErrorDisplay, setTokens } from '../utils/api';
+import { generateSigningKey } from '../utils/crypto';
 
 interface Props {
   tempToken: string;
@@ -29,7 +30,11 @@ export default function UsernameComplete({ tempToken, provider, error, loading, 
     }
     setLoading(true);
     try {
-      const res = await oauthApi.completeSignup(tempToken, name);
+      // oauth-complete requires a public_key (64-hex). Generate an Ed25519
+      // signing key; the encrypted private key stays in client custody.
+      const { publicKeyHex, encryptedPrivateKey } = await generateSigningKey(crypto.randomUUID());
+      const res = await oauthApi.completeSignup(tempToken, name, publicKeyHex);
+      localStorage.setItem('bytescape_enc_privkey', encryptedPrivateKey);
       setTokens(res.access_token, res.refresh_token);
       onDone();
     } catch (err: any) {
