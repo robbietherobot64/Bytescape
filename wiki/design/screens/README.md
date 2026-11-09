@@ -89,4 +89,4 @@ The specs above are designs; this is where each area is actually implemented tod
 | Notifications | `src/components/NotificationBell.tsx` (bell + polling) | `src/api/notifications.rs`, `src/db/notifications.rs` |
 | Following | `src/screens/FollowingScreen.tsx` | `src/api/follow.rs`, `src/db/follows.rs` |
 | Settings | *(no screen — appearance lives in ProfileScreen/ProfileToolbar)* | `src/api/settings.rs` (posting identities only) |
-| Database | — | `bytescape-server/migrations/`, `src/db/` (see `wiki/backend/database.md`) |
+| Database | — | `bytescape-server/migrations/`, `src/db/` (see `wiki/architecture/database.md`) |

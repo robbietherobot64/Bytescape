@@ -45,6 +45,21 @@ pub fn parse_bluesky_embeds(
                             Some(alt.to_string())
                         },
                     });
+                } else if let Some(raw_url) = e.get("url").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+                    // ActivityPub / non-Bluesky image: the embed carries a direct
+                    // media URL (no cid). Use it as-is so AP post media renders.
+                    media.push(MediaAttachment {
+                        url: raw_url.to_string(),
+                        thumbnail_url: Some(raw_url.to_string()),
+                        mime_type: Some("image/jpeg".to_string()),
+                        width: None,
+                        height: None,
+                        alt_text: if alt.is_empty() {
+                            None
+                        } else {
+                            Some(alt.to_string())
+                        },
+                    });
                 }
             }
             "video" => {
@@ -328,9 +343,10 @@ pub fn normalize_appview_post(
     };
 
     let ct = classify_content(&uri, &content, &media, &embed_info).to_string();
+    let source = source_from_uri(&uri);
     Some(FeedPost {
         id: uri.clone(),
-        source: "bluesky".to_string(),
+        source: source.to_string(),
         author: AuthorInfo {
             handle: format_handle(&handle),
             display_name: author_display_name.filter(|s| !s.is_empty()),
@@ -347,7 +363,7 @@ pub fn normalize_appview_post(
             .map(|c| c.to_rfc3339())
             .unwrap_or_default(),
         url: Some(uri.clone()),
-        thread_id: Some(format!("bluesky:{}", uri)),
+        thread_id: Some(format!("{}:{}", source, uri)),
         start_time: None,
         end_time: None,
         location: None,
@@ -357,7 +373,12 @@ pub fn normalize_appview_post(
         reaction_counts: None,
         user_reaction: None,
         cid: Some(cid),
-        author_url: Some(format!("https://bsky.app/profile/{}", author_did)),
+        author_url: Some(if uri.starts_with("https://") {
+            // AP row: author_did holds the AP actor URL; use it directly.
+            author_did.clone()
+        } else {
+            format!("https://bsky.app/profile/{}", author_did)
+        }),
         reposted_by: None,
         boosted_by: None,
         quoted_post_uri: None,
@@ -503,6 +524,22 @@ pub fn normalize_bluesky_api_post(item: &serde_json::Value) -> Option<FeedPost> 
     }
     built.nsfw = crate::api::feed::filter::is_nsfw_content(&check_text, &built.labels);
     Some(built)
+}
+
+/// Derive the feed `source` from a post's URI. AT Protocol posts use `at://`
+/// URIs → "bluesky". ActivityPub posts are ingested with their object URL
+/// (`https://…`) as the uri → "mastodon" (or "pixelfed" for story/photo objects).
+/// This is the single source-of-truth for `FeedPost.source`.
+pub fn source_from_uri(uri: &str) -> &'static str {
+    if uri.starts_with("https://") {
+        if uri.contains("/stories/") || uri.contains("pixelfed") {
+            "pixelfed"
+        } else {
+            "mastodon"
+        }
+    } else {
+        "bluesky"
+    }
 }
 
 /// Display handle: plain `@name` with no PDS suffix. Unresolvable sentinels

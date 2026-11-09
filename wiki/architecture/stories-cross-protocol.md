@@ -1,9 +1,13 @@
 # Stories — cross-protocol mapping (Pixelfed / ActivityPub)
 
-**Status:** reference for a future adapter layer. Bytescape does not implement
-ActivityPub; this document keeps an AP adapter mechanical if/when we build one.
-Target vocabulary: Pixelfed's federated `Story` object (PAE-06) and the FEP for
-Ephemeral Stories that Pixelfed Engineering has in preparation.
+**Status:** translation reference for the ActivityPub leg of stories — now
+active work: Pixelfed `Story` ingest is Phase B of
+`openspec/changes/add-activitypub-integration`, and this mapping is the
+contract between the wire object and `com.bytescape.story`. Written when the
+project was AT-only (2026-08); the "does not implement ActivityPub" framing
+below is historical. Target vocabulary: Pixelfed's federated `Story` object
+(PAE-06) and the FEP for Ephemeral Stories that Pixelfed Engineering has in
+preparation.
 
 Sources verified against `pixelfed/pixelfed` dev:
 `app/Util/ActivityPub/Validator/StoryValidator.php` (wire schema),

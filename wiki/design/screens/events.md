@@ -7,7 +7,7 @@
 
 **Sources:**
 - v1 implementation: none (v1 had no events feature)
-- v2 constraints: `wiki/product/prd.md` (FR-17), `wiki/backend/database.md` (`events`, `event_rsvps` tables), `wiki/architecture/decisions.md` (AD-00 AT Protocol only, AD-01 PDS-first writes, AD-01b dual PDS, AD-01c lexicons — `community.lexicon.calendar.event` + `community.lexicon.calendar.rsvp`)
+- v2 constraints: `wiki/product/prd.md` (FR-17), `wiki/architecture/database.md` (`events`, `event_rsvps` tables), `wiki/architecture/decisions.md` (AD-00 AT Protocol only, AD-01 PDS-first writes, AD-01b dual PDS, AD-01c lexicons — `community.lexicon.calendar.event` + `community.lexicon.calendar.rsvp`)
 - Interop references: [atmo.rsvp](https://github.com/flo-bit/atmo-events), [Smoke Signal](https://smokesignal.events)
 
 > **No v1 salvage.** Bytescape v1 had no events feature. This is a greenfield screen. Design is informed by the atmo.rsvp reference implementation and Smoke Signal's event-indexing model — both use the same `community.lexicon.calendar.event` and `community.lexicon.calendar.rsvp` lexicons that Bytescape adopts (AD-01c).

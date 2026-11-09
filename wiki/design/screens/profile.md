@@ -8,7 +8,7 @@
 **Sources:**
 - v1 implementation: `apps/web/src/screens/ProfileScreen.tsx` (638 lines), `src/components/profile/**` (18 files, ~2,050 lines), `src/components/profile/widgets/**` (15 files, ~1,575 lines), `src/styles.css` (profile sections)
 - v1 redesign spec: `_ref/artifacts/_bmad-output/evolution/specs/profile-layout-redesign-spec.md`
-- v2 constraints: `wiki/product/prd.md` (FR-9, FR-11, FR-24 launch scope), `wiki/backend/database.md` (users table), `wiki/architecture/decisions.md` (AD-01b dual PDS, AD-01c lexicons)
+- v2 constraints: `wiki/product/prd.md` (FR-9, FR-11, FR-24 launch scope), `wiki/architecture/database.md` (users table), `wiki/architecture/decisions.md` (AD-01b dual PDS, AD-01c lexicons)
 
 > **Decision 2026-08-09 — widget storage:** Widgets are NOT a custom lexicon. There are no `com.bytescape.widget.*` records. Widget layout, per-widget config, and themes live in the application database (`users.widget_layout`, `users.widget_themes`, `users.theme`, `users.custom_css`). Only profile identity (name, bio, avatar, banner) stays an `app.bsky.actor.profile` record. This overrides the PRD FR-9 consequence "one-record-per-widget pattern" — that pattern is dead. The v1 storage model (and the v1 save API path) is confirmed as the v2 model.
 

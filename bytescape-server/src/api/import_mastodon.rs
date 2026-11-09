@@ -52,7 +52,7 @@ static HEX_ENT_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"&#x([0-9a-fA-
 /// Convert ActivityPub HTML content (`<p>`, `<br>`, links) to plain text.
 /// Entity decoding is ordered so `&amp;` is resolved last — decoding it first
 /// would double-decode inputs like `&amp;lt;`.
-fn html_to_text(html: &str) -> String {
+pub(crate) fn html_to_text(html: &str) -> String {
     let s = HTML_BR_RE.replace_all(html, "\n");
     let s = HTML_P_CLOSE_RE.replace_all(&s, "\n");
     let s = HTML_TAG_RE.replace_all(&s, "");
@@ -100,7 +100,7 @@ fn html_to_text(html: &str) -> String {
 
 /// Derive `(user, instance)` from an actor URL such as
 /// `https://host/users/bob` or `https://host/@bob`.
-fn handle_from_url(url: &str) -> Option<(String, String)> {
+pub(crate) fn handle_from_url(url: &str) -> Option<(String, String)> {
     let u = url::Url::parse(url).ok()?;
     let host = u.host_str()?.to_lowercase();
     let path = u.path();
@@ -332,7 +332,7 @@ pub struct MastodonActivityParse {
     pub entries_seen: usize,
 }
 
-fn ts_of(v: &Value, keys: &[&str]) -> Option<DateTime<Utc>> {
+pub(crate) fn ts_of(v: &Value, keys: &[&str]) -> Option<DateTime<Utc>> {
     for k in keys {
         if let Some(s) = v.get(k).and_then(|x| x.as_str())
             && let Ok(dt) = DateTime::parse_from_rfc3339(s)
@@ -345,7 +345,7 @@ fn ts_of(v: &Value, keys: &[&str]) -> Option<DateTime<Utc>> {
 
 /// Attachment URLs from a Note (`attachment` AP form or `media_attachments`
 /// REST form). Recorded as references only — never fetched (spec R6).
-fn attachment_urls(note: &Value) -> Vec<String> {
+pub(crate) fn attachment_urls(note: &Value) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
     for key in ["attachment", "media_attachments"] {
@@ -388,7 +388,7 @@ fn attachment_urls(note: &Value) -> Vec<String> {
 
 /// Build a post from an embedded Note. `ts_sources` are tried in order for
 /// `published`/`created_at` (boosts prefer the Announce timestamp).
-fn post_from_note(
+pub(crate) fn post_from_note(
     note: &Value,
     ts_sources: &[&Value],
     is_boost: bool,

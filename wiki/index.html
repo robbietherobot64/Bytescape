@@ -254,7 +254,7 @@
     <nav class="sidebar">
         <div class="sidebar-header">
             <h1>Bytescape Wiki</h1>
-            <p>AT Protocol Social Platform</p>
+            <p>AT Protocol + ActivityPub</p>
         </div>
         <div id="nav-container"></div>
     </nav>
@@ -359,7 +359,7 @@
             return null;
         }
 
-        // Deep links may omit the .md extension (spec: #/getting-started/overview).
+        // Deep links may omit the .md extension (spec: #/users/overview).
         function normalizePath(path) {
             if (!path || path.endsWith('.md')) return path;
             if (PAGES.some(p => p.path === path + '.md')) return path + '.md';

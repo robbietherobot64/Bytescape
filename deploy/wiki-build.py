@@ -22,8 +22,14 @@ import sys
 from pathlib import Path
 
 # Files under wiki/ (relative, posix) that must never be published.
-# code-audit.md is a live vulnerability inventory — see proposal.md.
-DENYLIST = {"product/code-audit.md"}
+# - code-audit.md is a live vulnerability inventory (see add-hosted-wiki).
+# - prd.md is an archived reference superseded by VISION/mvp-scope.
+# - design/ holds internal v2 target-state screen specs (working docs).
+# Entries ending in "/" match a directory prefix; others match exactly.
+DENYLIST = ("product/code-audit.md", "product/prd.md", "design/")
+
+# Preferred sidebar section order; sections not listed sort after, alphabetically.
+SECTION_ORDER = ("Home", "Users", "Developers", "Docs", "Architecture", "Product")
 
 # Repository-root documents the wiki's own links reference; published at
 # these paths inside the staging tree so clamped links resolve.
@@ -40,6 +46,15 @@ def is_junk(rel: Path) -> bool:
     if any(part.startswith(".") for part in rel.parts):
         return True
     return rel.name.endswith(SWAP_SUFFIXES)
+
+
+def is_denied(rel: Path) -> bool:
+    """True for denylisted publish exclusions (exact paths + directory prefixes)."""
+    path = rel.as_posix()
+    return any(
+        path.startswith(entry) if entry.endswith("/") else path == entry
+        for entry in DENYLIST
+    )
 
 
 def title_of(text: str):
@@ -69,12 +84,16 @@ def section_of(rel: Path) -> str:
 
 
 def sort_key(entry):
-    """index.md first, then root-level pages, then sections alphabetically."""
+    """index.md first, then preferred section order, then alphabetical."""
     path = entry["path"]
+    section = entry["section"]
+    rank = (
+        SECTION_ORDER.index(section) if section in SECTION_ORDER else len(SECTION_ORDER)
+    )
     return (
         0 if path == "index.md" else 1,
-        0 if "/" not in path else 1,
-        entry["section"].lower(),
+        rank,
+        section.lower(),
         entry["title"].lower(),
         path,
     )
@@ -96,9 +115,7 @@ def build(repo_root: Path, out: Path) -> None:
         if not src.is_file():
             continue
         rel = src.relative_to(wiki)
-        if is_junk(rel):
-            continue
-        if rel.as_posix() in DENYLIST:
+        if is_junk(rel) or is_denied(rel):
             continue
         dst = out / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
@@ -142,7 +159,7 @@ def build(repo_root: Path, out: Path) -> None:
         if not f.is_file():
             continue
         rel = f.relative_to(out)
-        if rel.as_posix() in DENYLIST:
+        if is_denied(rel):
             problems.append(f"denylisted file staged: {rel}")
         if is_junk(rel):
             problems.append(f"junk file staged: {rel}")

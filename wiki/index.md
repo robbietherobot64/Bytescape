@@ -1,35 +1,41 @@
 # Bytescape Wiki
 
-**Import your history, find your friends, own your presence.** An AT Protocol social
-platform for walled-garden refugees — people leaving Facebook and Instagram who want a
-feature-rich home on the open web.
+**Import your history, find your friends, own your presence.** Bytescape is an
+open social platform for people leaving Facebook and Instagram — and for
+Bluesky users who want richer profiles and feeds than the default client
+offers. Built on AT Protocol, connecting you to Bluesky's network of 40+
+million people, with ActivityPub integration (the fediverse) rolling out now.
 
-This wiki is the public-facing reference for how the project works. Product truth and
-current status live in the repo root: [`VISION.md`](../VISION.md) (what we're building),
-[`STATUS.md`](../STATUS.md) (current phase), [`DECISIONS.md`](../DECISIONS.md) (decision
-log).
+Not designed to be addictive: utility over habit, a feed you control, a
+profile that's actually yours.
 
-## Browse
+## Using Bytescape
 
-| Topic | Page | What it covers |
-|---|---|---|
-| Product overview | [Getting started](getting-started/overview.md) | What Bytescape is, who it's for |
-| Architecture | [Architecture](architecture/README.md) | System design, components, decisions summary |
-| Decision record | [Architecture decisions](architecture/decisions.md) | Full AD-00…AD-06 detail with rationale |
-| Ship gates | [MVP scope & shelf](product/mvp-scope.md) | What ships next, density-based unlock gates |
-| Screen designs | [Design screens](design/screens/README.md) | Per-screen specs (profile, feed, import, …) |
-| Database | [Backend/database](backend/database.md) | Schema reference |
-| Project guide | [`docs/README.md`](../docs/README.md) | Where everything lives, tools, how to run |
+| | |
+|---|---|
+| [What Bytescape is](users/overview.md) | The product and what works today |
+| [FAQ](users/faq.md) | Accounts, sign-in, import, data ownership, moderation |
+| [Events](users/events.md) | The standalone events site |
 
-## The product in one paragraph
+## Developing
 
-Bytescape lets you **import** your Facebook/Instagram archive, **reconnect** with friends
-through two-way archive matching, and **customize** a profile worth showing — on a feed
-you control, with truthful provenance and no engagement-maximizing algorithm. It runs on
-AT Protocol: your content lives in your own PDS repository and federates with the wider
-network. Design principles and the success ladder: `VISION.md`.
+| | |
+|---|---|
+| [Getting started](developers/getting-started.md) | Workspace layout, local dev, tests |
+| [Contributing](developers/contributing.md) | How a change gets built here |
+| [Current work](developers/current-work.md) | Complete vs active sprints |
 
-## How to run it
+## Reference
 
-Local: Postgres + `cargo run` (server, :8080) + `npm run dev` (frontend, :1420).
-Details and production deployment: [`docs/README.md`](../docs/README.md).
+| | |
+|---|---|
+| [Architecture](architecture/README.md) | System design, components, decisions |
+| [Database](architecture/database.md) | Schema map (live schema) |
+| [MVP scope & shelf](product/mvp-scope.md) | What ships next, and its gates |
+
+## Project truth (repository root)
+
+- [VISION.md](VISION.md) — what we're building and why
+- [STATUS.md](STATUS.md) — current phase and next actions *(living truth)*
+- [DECISIONS.md](DECISIONS.md) — one dated line per decision
+- [Project guide](docs/README.md) — where everything lives in the repo

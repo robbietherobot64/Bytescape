@@ -7,7 +7,7 @@
 
 **Sources:**
 - v1 implementation: `apps/web/src/screens/FollowingScreen.tsx` (183 lines), `src/components/FeedLayout.tsx` (source sidebar sections), `src/components/CategorySidebar.tsx` (303 lines — per-category items/chips)
-- v2 constraints: `wiki/product/prd.md` (FR-10, FR-4, FR-26), `wiki/backend/database.md` (appview_follows, muted_accounts, import_sessions), `wiki/architecture/decisions.md` (AD-00 AT Protocol only, AD-01b dual PDS, AD-01c lexicons, AD-07 AtProtoClient)
+- v2 constraints: `wiki/product/prd.md` (FR-10, FR-4, FR-26), `wiki/architecture/database.md` (appview_follows, muted_accounts, import_sessions), `wiki/architecture/decisions.md` (AD-00 AT Protocol only, AD-01b dual PDS, AD-01c lexicons, AD-07 AtProtoClient)
 
 ---
 

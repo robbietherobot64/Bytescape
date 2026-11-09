@@ -7,7 +7,7 @@
 
 **Sources:**
 - v1 implementation: none (v1 had no marketplace)
-- v2 constraints: `wiki/product/prd.md` (FR-21 Marketplace), `wiki/backend/database.md` (`exchange_listings`, `exchange_categories`, `users` tables), `wiki/architecture/decisions.md` (AD-00 AT Protocol only, AD-01 PDS-first write model, AD-01b dual PDS, AD-01c lexicons, AD-01d chat, AD-07 AtProtoClient trait)
+- v2 constraints: `wiki/product/prd.md` (FR-21 Marketplace), `wiki/architecture/database.md` (`exchange_listings`, `exchange_categories`, `users` tables), `wiki/architecture/decisions.md` (AD-00 AT Protocol only, AD-01 PDS-first write model, AD-01b dual PDS, AD-01c lexicons, AD-01d chat, AD-07 AtProtoClient trait)
 - Format template: `wiki/design/screens/profile.md`
 
 ---

@@ -578,6 +578,35 @@ async fn oauth_complete(
         }
     }
 
+    // Backfill the linked Mastodon identity's own AP post history into the
+    // feed (behind AP_INGEST_ENABLED). Non-fatal background task: the tokens
+    // below are returned synchronously either way.
+    if linked.provider == "mastodon" {
+        let instance = linked
+            .metadata
+            .get("instance")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("");
+        crate::ap::backfill::spawn_history_backfill(
+            state.db.clone(),
+            &linked.external_id,
+            instance,
+        );
+        // Also pull the user's AP contacts' + interest-hashtag content into the
+        // feed (behind AP_INGEST_ENABLED). Non-fatal background task.
+        {
+            let db = state.db.clone();
+            let uid = user.id;
+            tokio::spawn(async move {
+                if crate::ap::ap_ingest_enabled() {
+                    if let Err(e) = crate::ap::follow_feed::populate_interests(&db, uid).await {
+                        tracing::warn!("[AP] populate_interests failed: {e}");
+                    }
+                }
+            });
+        }
+    }
+
     let manager = auth::RefreshTokenManager { db: state.db.clone() };
     let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
     let (refresh_token, _family) = manager.create(user.id).await?;
@@ -762,6 +791,26 @@ async fn mastodon_callback(
         let user = crate::db::users::UserRow::find_by_id(&state.db, user_id)
             .await?
             .ok_or_else(|| AppError::Auth("linked account has no user".into()))?;
+        // Backfill this identity's own AP post history in the background
+        // (behind AP_INGEST_ENABLED). Non-fatal: the tokens below are returned
+        // synchronously regardless of the outcome.
+        crate::ap::backfill::spawn_history_backfill(
+            state.db.clone(),
+            &external_id,
+            &pending.instance,
+        );
+        // Also pull AP contacts + interest content into the feed (background).
+        {
+            let db = state.db.clone();
+            let uid = user.id;
+            tokio::spawn(async move {
+                if crate::ap::ap_ingest_enabled() {
+                    if let Err(e) = crate::ap::follow_feed::populate_interests(&db, uid).await {
+                        tracing::warn!("[AP] populate_interests failed: {e}");
+                    }
+                }
+            });
+        }
         let manager = auth::RefreshTokenManager { db: state.db.clone() };
         let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
         let (refresh_token, _f) = manager.create(user.id).await?;
