@@ -34,10 +34,12 @@ pub fn sign_get(
         .map_err(|e| format!("load ap signing key: {e}"))?;
 
     // signing string per draft-cavage-http-signatures. Minimal header set
-    // (request-target) host date — the standard Mastodon verifies for GETs;
-    // including `accept` risks a reconstruction mismatch if any hop normalizes it.
+    // (request-target) host date — the standard Mastodon verifies for GETs.
+    // Mastodon reconstructs (request-target) with a LOWERCASE method, so the
+    // signing string must lowercase it too or verification fails.
     let signing_string = format!(
-        "(request-target): {method} {path_and_query}\nhost: {host}\ndate: {date}"
+        "(request-target): {} {path_and_query}\nhost: {host}\ndate: {date}",
+        method.to_lowercase()
     );
 
     let signing_key = SigningKey::<Sha256>::new(private);
@@ -148,7 +150,7 @@ mod tests {
         assert_eq!(sig_bytes.len(), 256, "2048-bit signature is 256 bytes");
 
         let signing_string = format!(
-            "(request-target): GET /users/alice/outbox\nhost: remote.test\ndate: {date}"
+            "(request-target): get /users/alice/outbox\nhost: remote.test\ndate: {date}"
         );
         let verifying_key = VerifyingKey::<Sha256>::new(parse_public_key(&kp.public_pem).expect("pubkey"));
         let signature = Signature::try_from(sig_bytes.as_slice()).expect("signature");
