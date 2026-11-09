@@ -1,96 +1,56 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { authApi, oauthApi, apiErrorDisplay, setTokens } from '../utils/api';
 import { generateSigningKey } from '../utils/crypto';
 
+/**
+ * Multi-screen login flow (first-run impression).
+ *
+ *   Landing        →  invite code + [Create Account] [Login]
+ *   Create Account →  [E-mail Signup] [Bluesky Signup] [Fediverse Signup]
+ *   Login          →  [E-mail Login]   [Bluesky Login]   [Fediverse Login]
+ *   Method screens →  the chosen method's actual form / OAuth redirect
+ *
+ * Visually identical between Create Account and Login; only the labels differ.
+ * All paths converge on the same account end-state. E-mail Login asks only
+ * email + password (existing user); E-mail Signup adds username.
+ */
+
+type Mode = 'signup' | 'login';
+type Screen =
+  | 'landing'
+  | 'choose'          // Create Account or Login (three method buttons)
+  | 'email'
+  | 'fediverse';
+
 interface Props {
   loading?: boolean;
+  /** Shared invite code captured on the landing screen. */
+  invite: string;
+  onInviteChange: (v: string) => void;
 }
 
-type Mode = 'login' | 'signup';
-
-/**
- * Multi-provider login — layout B (email-first for the migration crowd).
- *
- * Primary path: email + password (login / signup toggle) — the universal entry
- * for Facebook/Instagram refugees who have no Bluesky or Mastodon account.
- * Secondary paths: "or continue with" Bluesky (OAuth) and Mastodon/fediverse
- * (instance-agnostic OAuth). All three converge on the same account end-state.
- * A single shared invite-code field gates all paths.
- */
-export default function LoginScreen({ loading: externalLoading }: Props) {
-  const [invite, setInvite] = useState('');
+export default function LoginScreen({ loading: externalLoading, invite, onInviteChange }: Props) {
   const [mode, setMode] = useState<Mode>('signup');
+  const [screen, setScreen] = useState<Screen>('landing');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const ebusy = busy || !!externalLoading;
 
-  // Email fields
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [username, setUsername] = useState('');
-
-  // Mastodon / fediverse
-  const [instance, setInstance] = useState('');
-
-  const ebusy = busy || externalLoading;
-
-  const finish = (access: string, refresh: string, user?: string) => {
-    setTokens(access, refresh);
-    // Hand control back to the app shell (it re-checks session + onboarding).
-    window.location.href = user ? `/?welcome=${encodeURIComponent(user)}` : '/';
-  };
-
-  const handleEmail = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
+  const requireInvite = () => {
     if (!invite.trim()) {
       setError('Invite code required');
-      return;
+      return false;
     }
-    setBusy(true);
-    try {
-      if (mode === 'login') {
-        const res = await authApi.login(email.trim(), password);
-        finish(res.access_token, res.refresh_token, res.username);
-      } else {
-        // Generate an Ed25519 signing key (public_key + encrypted private key).
-        const { publicKeyHex, encryptedPrivateKey } = await generateSigningKey(password);
-        const res = await authApi.signup({
-          username: username.trim(),
-          email: email.trim(),
-          password,
-          public_key: publicKeyHex,
-          invite_code: invite.trim(),
-        });
-        if (res.status === 'active' && res.access_token && res.refresh_token) {
-          // Stash the encrypted private key for the account (client-side custody).
-          localStorage.setItem('bytescape_enc_privkey', encryptedPrivateKey);
-          finish(res.access_token, res.refresh_token, res.username);
-        } else {
-          // Pending email verification — surface the code if SMTP is off.
-          setBusy(false);
-          setError(
-            res.code
-              ? `Verification code (SMTP not configured): ${res.code}`
-              : 'Check your email for the verification code, then log in.',
-          );
-          setMode('login');
-        }
-      }
-    } catch (err: any) {
-      setError(apiErrorDisplay(err));
-      setBusy(false);
-    }
+    return true;
   };
 
+  // ── Bluesky OAuth (same flow for signup and login) ──
   const handleBluesky = async () => {
     setError('');
-    if (!invite.trim()) {
-      setError('Invite code required');
-      return;
-    }
+    if (!requireInvite()) return;
     setBusy(true);
     try {
-      sessionStorage.setItem('oauth_signup_pending', 'true');
+      sessionStorage.setItem('oauth_signup_pending', mode === 'signup' ? 'true' : 'false');
       sessionStorage.setItem('oauth_method', 'bluesky');
       const result = await oauthApi.blueskySignup(invite.trim());
       window.location.href = result.url;
@@ -100,24 +60,228 @@ export default function LoginScreen({ loading: externalLoading }: Props) {
     }
   };
 
-  const handleMastodon = async () => {
+  return (
+    <div className="fullscreen" style={wrapStyle}>
+      <div className="terminal-title" style={{ marginBottom: 4 }}>BYTESCAPE</div>
+      <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 24, fontFamily: 'var(--font-mono)' }}>
+        your home on the open web
+      </p>
+
+      <div style={{ width: 320, maxWidth: '100%' }}>
+        {screen === 'landing' && (
+          <Landing
+            invite={invite}
+            onInviteChange={onInviteChange}
+            onCreate={() => { setMode('signup'); setError(''); if (requireInvite()) setScreen('choose'); }}
+            onLogin={() => { setMode('login'); setError(''); if (requireInvite()) setScreen('choose'); }}
+          />
+        )}
+
+        {screen === 'choose' && (
+          <Choose
+            mode={mode}
+            onEmail={() => { setError(''); setScreen('email'); }}
+            onBluesky={handleBluesky}
+            onFediverse={() => { setError(''); setScreen('fediverse'); }}
+            onBack={() => { setError(''); setScreen('landing'); }}
+            busy={ebusy}
+          />
+        )}
+
+        {screen === 'email' && (
+          <EmailForm
+            mode={mode}
+            invite={invite}
+            busy={ebusy}
+            error={error}
+            setError={setError}
+            setBusy={setBusy}
+            onBack={() => { setError(''); setScreen('choose'); }}
+          />
+        )}
+
+        {screen === 'fediverse' && (
+          <FediverseForm
+            mode={mode}
+            invite={invite}
+            busy={ebusy}
+            error={error}
+            setError={setError}
+            setBusy={setBusy}
+            onBack={() => { setError(''); setScreen('choose'); }}
+          />
+        )}
+      </div>
+
+      {error && screen !== 'email' && screen !== 'fediverse' && (
+        <div className="error-text" style={{ marginTop: 14, maxWidth: 320, textAlign: 'center' }}>{'> '}{error}</div>
+      )}
+    </div>
+  );
+}
+
+// ── Landing: invite code + Create Account + Login ──
+function Landing({ invite, onInviteChange, onCreate, onLogin }: {
+  invite: string;
+  onInviteChange: (v: string) => void;
+  onCreate: () => void;
+  onLogin: () => void;
+}) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <input
+        value={invite}
+        onChange={(e) => onInviteChange(e.target.value)}
+        placeholder="invite code"
+        aria-label="Invite code"
+        style={inputStyle}
+      />
+      <button type="button" className="btn" onClick={onCreate} style={primaryBtnStyle}>Create Account</button>
+      <button type="button" className="btn" onClick={onLogin} style={secondaryBtnStyle}>Login</button>
+    </div>
+  );
+}
+
+// ── Choose a method (three buttons) — identical layout for both modes ──
+function Choose({ mode, onEmail, onBluesky, onFediverse, onBack, busy }: {
+  mode: Mode;
+  onEmail: () => void;
+  onBluesky: () => void;
+  onFediverse: () => void;
+  onBack: () => void;
+  busy: boolean;
+}) {
+  const label = (method: string) => (mode === 'signup' ? `${method} Signup` : `${method} Login`);
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <button type="button" className="btn" onClick={onEmail} disabled={busy} style={primaryBtnStyle}>
+        ✉️  {label('E-mail')}
+      </button>
+      <button type="button" className="btn" onClick={onBluesky} disabled={busy} style={secondaryBtnStyle}>
+        🦋  {label('Bluesky')}
+      </button>
+      <button type="button" className="btn" onClick={onFediverse} disabled={busy} style={secondaryBtnStyle}>
+        🐘  {label('Fediverse')}
+      </button>
+      <button type="button" onClick={onBack} style={linkBtnStyle}>&#8592; back</button>
+    </div>
+  );
+}
+
+// ── E-mail: signup (username + email + password) or login (email + password) ──
+function EmailForm({ mode, invite, busy, error, setError, setBusy, onBack }: {
+  mode: Mode;
+  invite: string;
+  busy: boolean;
+  error: string;
+  setError: (v: string) => void;
+  setBusy: (v: boolean) => void;
+  onBack: () => void;
+}) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState('');
+
+  // Fresh signup must reach the Import onboarding screen — mirror the OAuth
+  // fresh-account reset so a stale per-session guard never skips it.
+  const finishFreshSignup = (access: string, refresh: string) => {
+    setTokens(access, refresh);
+    localStorage.setItem('onboarding_complete', 'false');
+    localStorage.removeItem('bytescape_interests');
+    localStorage.removeItem('bytescape_interests_configured');
+    sessionStorage.removeItem('onboarding_route_done');
+    window.location.href = '/';
+  };
+
+  const finishLogin = (access: string, refresh: string) => {
+    setTokens(access, refresh);
+    sessionStorage.removeItem('onboarding_route_done');
+    window.location.href = '/';
+  };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
     setError('');
-    if (!invite.trim()) {
-      setError('Invite code required');
-      return;
+    setBusy(true);
+    try {
+      if (mode === 'login') {
+        const res = await authApi.login(email.trim(), password);
+        finishLogin(res.access_token, res.refresh_token);
+      } else {
+        const { publicKeyHex, encryptedPrivateKey } = await generateSigningKey(password);
+        const res = await authApi.signup({
+          username: username.trim(),
+          email: email.trim(),
+          password,
+          public_key: publicKeyHex,
+          invite_code: invite.trim(),
+        });
+        if (res.status === 'active' && res.access_token && res.refresh_token) {
+          localStorage.setItem('bytescape_enc_privkey', encryptedPrivateKey);
+          finishFreshSignup(res.access_token, res.refresh_token);
+        } else {
+          setBusy(false);
+          setError(
+            res.code
+              ? `Verification code (SMTP not configured): ${res.code}`
+              : 'Check your email for the verification code, then log in.',
+          );
+        }
+      }
+    } catch (err: any) {
+      setError(apiErrorDisplay(err));
+      setBusy(false);
     }
-    const raw = instance.trim();
-    if (!raw) {
-      setError('Enter your Mastodon instance (e.g. mastodon.social)');
+  };
+
+  return (
+    <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={headerStyle}>{mode === 'signup' ? 'E-mail Signup' : 'E-mail Login'}</div>
+      {mode === 'signup' && (
+        <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="username" aria-label="Username"
+          autoComplete="username" style={inputStyle} />
+      )}
+      <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="email" aria-label="Email"
+        autoComplete="email" style={inputStyle} />
+      <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="password" aria-label="Password"
+        autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} style={inputStyle} />
+      <button type="submit" className="btn" disabled={busy} style={primaryBtnStyle}>
+        {busy ? '> CONNECTING...' : mode === 'signup' ? 'Create account' : 'Log in'}
+      </button>
+      {error && <div className="error-text" style={{ marginTop: 4 }}>{'> '}{error}</div>}
+      <button type="button" onClick={onBack} style={linkBtnStyle}>&#8592; back</button>
+    </form>
+  );
+}
+
+// ── Fediverse: username + instance → official Mastodon OAuth linking flow ──
+function FediverseForm({ mode, invite, busy, error, setError, setBusy, onBack }: {
+  mode: Mode;
+  invite: string;
+  busy: boolean;
+  error: string;
+  setError: (v: string) => void;
+  setBusy: (v: boolean) => void;
+  onBack: () => void;
+}) {
+  const [username, setUsername] = useState('');
+  const [instance, setInstance] = useState('');
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    const inst = instance.trim();
+    if (!inst) {
+      setError('Enter your instance (e.g. mastodon.social)');
       return;
     }
     setBusy(true);
     try {
-      sessionStorage.setItem('oauth_signup_pending', 'true');
+      sessionStorage.setItem('oauth_signup_pending', mode === 'signup' ? 'true' : 'false');
       sessionStorage.setItem('oauth_method', 'mastodon');
-      // Accept a full @user@instance handle or a bare instance host.
-      const host = raw.includes('@') ? raw.split('@').filter(Boolean).pop()! : raw;
-      const result = await oauthApi.mastodonStart(host, invite.trim());
+      // Accept a bare instance host or a full @user@instance handle.
+      const host = inst.includes('@') ? inst.split('@').filter(Boolean).pop()! : inst;
+      const result = await oauthApi.mastodonStart(host, invite.trim(), username.trim());
       window.location.href = result.url;
     } catch (err: any) {
       setError(apiErrorDisplay(err));
@@ -126,144 +290,43 @@ export default function LoginScreen({ loading: externalLoading }: Props) {
   };
 
   return (
-    <div
-      className="fullscreen"
-      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', padding: 24 }}
-    >
-      <div className="terminal-title" style={{ marginBottom: 4 }}>BYTESCAPE</div>
-      <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 24, fontFamily: 'var(--font-mono)' }}>
-        your home on the open web
-      </p>
-
-      <div style={{ width: 300, maxWidth: '100%' }}>
-        <input
-          value={invite}
-          onChange={(e) => setInvite(e.target.value)}
-          placeholder="invite code"
-          aria-label="Invite code"
-          style={inputStyle}
-        />
-
-        <form onSubmit={handleEmail} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {mode === 'signup' && (
-            <input
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="username"
-              aria-label="Username"
-              autoComplete="username"
-              style={inputStyle}
-            />
-          )}
-          <input
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            type="email"
-            placeholder="email"
-            aria-label="Email"
-            autoComplete="email"
-            style={inputStyle}
-          />
-          <input
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            type="password"
-            placeholder="password"
-            aria-label="Password"
-            autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-            style={inputStyle}
-          />
-          <button type="submit" className="btn" disabled={ebusy} style={primaryBtnStyle}>
-            {ebusy ? '> CONNECTING...' : mode === 'signup' ? 'Create account' : 'Log in'}
-          </button>
-        </form>
-
-        <div style={{ textAlign: 'center', marginTop: 10, fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--text-muted)' }}>
-          {mode === 'signup' ? 'already have an account? ' : "don't have an account? "}
-          <button
-            type="button"
-            onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setError(''); }}
-            style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, textDecoration: 'underline' }}
-          >
-            {mode === 'signup' ? 'log in' : 'sign up'}
-          </button>
-        </div>
-
-        {/* Secondary paths — the same end, for fediverse / Bluesky users. */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '22px 0 14px' }}>
-          <div style={{ flex: 1, height: 1, background: 'var(--accent)', opacity: 0.35 }} />
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)' }}>or continue with</span>
-          <div style={{ flex: 1, height: 1, background: 'var(--accent)', opacity: 0.35 }} />
-        </div>
-
-        <button type="button" className="btn" onClick={handleBluesky} disabled={ebusy} style={secondaryBtnStyle}>
-          🦋  Bluesky
-        </button>
-
-        <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-          <input
-            value={instance}
-            onChange={(e) => setInstance(e.target.value)}
-            placeholder="@you@instance or instance"
-            aria-label="Fediverse instance"
-            style={{ ...inputStyle, flex: 1, marginBottom: 0, textAlign: 'left' }}
-          />
-          <button type="button" className="btn" onClick={handleMastodon} disabled={ebusy} style={{ ...secondaryBtnStyle, marginTop: 0, whiteSpace: 'nowrap' }}>
-            🐘  Fediverse
-          </button>
-        </div>
-      </div>
-
-      {error && (
-        <div className="error-text" style={{ marginTop: 14, maxWidth: 320, textAlign: 'center' }}>
-          {'>'} {error}
-        </div>
-      )}
-
-      <a
-        href="https://bsky.social"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="btn-link"
-        style={{ marginTop: 20, fontSize: 13, color: 'var(--text-muted)' }}
-      >
-        no account? get one at bsky.social — or just sign up with email
-      </a>
-    </div>
+    <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={headerStyle}>{mode === 'signup' ? 'Fediverse Signup' : 'Fediverse Login'}</div>
+      <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="username" aria-label="Username"
+        autoComplete="username" style={inputStyle} />
+      <input value={instance} onChange={(e) => setInstance(e.target.value)} placeholder="instance (e.g. mastodon.social)"
+        aria-label="Instance" style={inputStyle} />
+      <button type="submit" className="btn" disabled={busy} style={primaryBtnStyle}>
+        {busy ? '> CONNECTING...' : 'Continue'}
+      </button>
+      {error && <div className="error-text" style={{ marginTop: 4 }}>{'> '}{error}</div>}
+      <button type="button" onClick={onBack} style={linkBtnStyle}>&#8592; back</button>
+    </form>
   );
 }
 
+// ── shared styles ──
+const wrapStyle: React.CSSProperties = {
+  display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', padding: 24,
+};
 const inputStyle: React.CSSProperties = {
-  background: 'rgba(0,0,0,0.4)',
-  border: '1px solid var(--accent)',
-  color: 'var(--text)',
-  padding: '12px 16px',
-  marginBottom: 10,
-  fontFamily: 'var(--font-mono)',
-  fontSize: 15,
-  width: '100%',
-  textAlign: 'center',
-  boxSizing: 'border-box',
+  background: 'rgba(0,0,0,0.4)', border: '1px solid var(--accent)', color: 'var(--text)',
+  padding: '12px 16px', fontFamily: 'var(--font-mono)', fontSize: 15, width: '100%',
+  textAlign: 'center', boxSizing: 'border-box',
 };
-
 const primaryBtnStyle: React.CSSProperties = {
-  background: 'var(--accent)',
-  color: '#000',
-  border: 'none',
-  fontWeight: 600,
-  fontSize: 16,
-  padding: '13px 24px',
-  fontFamily: 'var(--font-retro)',
-  letterSpacing: 1,
-  cursor: 'pointer',
+  background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600, fontSize: 16,
+  padding: '13px 24px', fontFamily: 'var(--font-retro)', letterSpacing: 1, cursor: 'pointer', width: '100%',
 };
-
 const secondaryBtnStyle: React.CSSProperties = {
-  ...primaryBtnStyle,
-  background: 'transparent',
-  color: 'var(--accent)',
-  border: '1px solid var(--accent)',
-  width: '100%',
-  padding: '11px 16px',
-  fontSize: 15,
+  ...primaryBtnStyle, background: 'transparent', color: 'var(--accent)', border: '1px solid var(--accent)',
+  padding: '11px 16px', fontSize: 15,
+};
+const linkBtnStyle: React.CSSProperties = {
+  background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer',
+  fontFamily: 'var(--font-mono)', fontSize: 13, marginTop: 4,
+};
+const headerStyle: React.CSSProperties = {
+  color: 'var(--accent)', fontFamily: 'var(--font-retro)', fontSize: 18, letterSpacing: 1,
+  textAlign: 'center', marginBottom: 4,
 };

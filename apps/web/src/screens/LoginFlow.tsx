@@ -31,6 +31,7 @@ export default function LoginFlow({ onComplete }: Props) {
   const [loading, setLoading] = useState(false);
   const [pendingTempToken, setPendingTempToken] = useState('');
   const [pendingProvider, setPendingProvider] = useState('');
+  const [invite, setInvite] = useState('');
 
   // Handle OAuth callback — when Bluesky redirects back
   useEffect(() => {
@@ -147,5 +148,5 @@ export default function LoginFlow({ onComplete }: Props) {
   }
 
   // Phase: Landing — multi-provider login (email-first, Bluesky + fediverse secondary)
-  return <LoginScreen loading={loading} />;
+  return <LoginScreen loading={loading} invite={invite} onInviteChange={setInvite} />;
 }
