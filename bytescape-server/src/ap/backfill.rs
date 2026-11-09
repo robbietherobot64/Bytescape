@@ -35,7 +35,15 @@ const USER_AGENT: &str = "Bytescape/1.0 (+activitypub-backfill)";
 /// - Never fails sign-in: the task runs in the background; errors are logged.
 /// - `acct` may be a bare local username (`alice`); `instance` fills in the
 ///   missing domain so WebFinger can resolve it to an actor URL.
-pub fn spawn_history_backfill(pool: sqlx::PgPool, acct: &str, instance: &str) {
+/// - `user_id` is the fetching user: their issued AP actor signs every AP GET
+///   (authorized fetch); without one the fetches go out unsigned (warned).
+pub fn spawn_history_backfill(
+    pool: sqlx::PgPool,
+    acct: &str,
+    instance: &str,
+    user_id: uuid::Uuid,
+    jwt_secret: String,
+) {
     if !crate::ap::ap_ingest_enabled() {
         return;
     }
@@ -47,7 +55,8 @@ pub fn spawn_history_backfill(pool: sqlx::PgPool, acct: &str, instance: &str) {
         }
     };
     tokio::spawn(async move {
-        match backfill_handle(&pool, &handle).await {
+        let signer = crate::ap::keys::load_fetch_signer(&pool, user_id, &jwt_secret).await;
+        match backfill_handle(&pool, &handle, signer.as_ref()).await {
             Ok(n) => tracing::info!("[AP] history backfill for {handle}: {n} rows ingested"),
             Err(e) => tracing::warn!("[AP] history backfill failed for {handle}: {e}"),
         }
@@ -55,9 +64,13 @@ pub fn spawn_history_backfill(pool: sqlx::PgPool, acct: &str, instance: &str) {
 }
 
 /// Resolve `@user@instance` via WebFinger, then backfill that actor's outbox.
-async fn backfill_handle(pool: &sqlx::PgPool, handle: &str) -> Result<usize, String> {
-    let actor_url = actor_url_for_handle(handle).await?;
-    backfill_user_history(pool, &actor_url).await
+async fn backfill_handle(
+    pool: &sqlx::PgPool,
+    handle: &str,
+    signer: Option<&(String, String)>,
+) -> Result<usize, String> {
+    let actor_url = actor_url_for_handle(handle, signer).await?;
+    backfill_user_history(pool, &actor_url, signer).await
 }
 
 /// Fetch `actor_url`'s own AP outbox and ingest every activity on it via
@@ -70,16 +83,17 @@ async fn backfill_handle(pool: &sqlx::PgPool, handle: &str) -> Result<usize, Str
 pub async fn backfill_user_history(
     pool: &sqlx::PgPool,
     actor_url: &str,
+    signer: Option<&(String, String)>,
 ) -> Result<usize, String> {
     if !crate::ap::ap_ingest_enabled() {
         return Ok(0);
     }
     let client = http_client()?;
-    let mut url = resolve_outbox(&client, actor_url).await;
+    let mut url = resolve_outbox(&client, actor_url, signer).await;
     let mut total = 0usize;
     let mut pages = 0usize;
     while pages < MAX_PAGES {
-        let page = match get_json(&client, &url).await {
+        let page = match get_json(&client, &url, signer).await {
             Ok(p) => p,
             Err(e) => {
                 if pages == 0 {
@@ -113,8 +127,12 @@ pub async fn backfill_user_history(
 /// The actor document's declared `outbox`, falling back to `{actor}/outbox`.
 /// A failed actor fetch only means the fallback is tried — the outbox fetch
 /// itself reports the real error.
-async fn resolve_outbox(client: &reqwest::Client, actor_url: &str) -> String {
-    if let Ok(actor) = get_json(client, actor_url).await
+async fn resolve_outbox(
+    client: &reqwest::Client,
+    actor_url: &str,
+    signer: Option<&(String, String)>,
+) -> String {
+    if let Ok(actor) = get_json(client, actor_url, signer).await
         && let Some(href) = next_link(&actor, "outbox")
     {
         return href;
@@ -124,14 +142,17 @@ async fn resolve_outbox(client: &reqwest::Client, actor_url: &str) -> String {
 
 /// Resolve `user@host` to the canonical AP actor URL via WebFinger
 /// (`/.well-known/webfinger` → the `rel="self"` activity+json link).
-async fn actor_url_for_handle(handle: &str) -> Result<String, String> {
+async fn actor_url_for_handle(
+    handle: &str,
+    signer: Option<&(String, String)>,
+) -> Result<String, String> {
     let (user, domain) = handle
         .split_once('@')
         .ok_or_else(|| format!("not a user@host handle: {handle}"))?;
     let acct = format!("{user}@{domain}");
     let resource = urlencoding::encode(&acct);
     let url = format!("https://{domain}/.well-known/webfinger?resource=acct:{resource}");
-    let doc = get_json(&http_client()?, &url).await?;
+    let doc = get_json(&http_client()?, &url, signer).await?;
     doc.get("links")
         .and_then(Value::as_array)
         .and_then(|links| {
@@ -183,14 +204,29 @@ fn http_client() -> Result<reqwest::Client, String> {
         .map_err(|e| format!("http client: {e}"))
 }
 
-async fn get_json(client: &reqwest::Client, url: &str) -> Result<Value, String> {
-    let resp = client
+/// GET `url` and parse the JSON body.
+///
+/// When `signer` is `Some((key_id, privkey_pem))` the request carries a
+/// draft-cavage `Signature` plus the `Host` / `Date` / `Accept` headers it
+/// covers (see [`crate::ap::http_sig::signed_get_headers`]); `None` sends the
+/// plain unsigned GET (the pre-signing behavior).
+async fn get_json(
+    client: &reqwest::Client,
+    url: &str,
+    signer: Option<&(String, String)>,
+) -> Result<Value, String> {
+    let mut req = client
         .get(url)
         .header(reqwest::header::ACCEPT, ACCEPT)
-        .header(reqwest::header::USER_AGENT, USER_AGENT)
-        .send()
-        .await
-        .map_err(|e| format!("GET {url}: {e}"))?;
+        .header(reqwest::header::USER_AGENT, USER_AGENT);
+    for (name, value) in crate::ap::http_sig::signed_get_headers(
+        url,
+        signer.map(|(k, p)| (k.as_str(), p.as_str())),
+        ACCEPT,
+    ) {
+        req = req.header(name, value);
+    }
+    let resp = req.send().await.map_err(|e| format!("GET {url}: {e}"))?;
     let status = resp.status();
     if !status.is_success() {
         return Err(format!("GET {url}: HTTP {status}"));

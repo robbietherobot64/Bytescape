@@ -96,6 +96,48 @@ pub fn parse_public_key(pem: &str) -> Result<RsaPublicKey, String> {
     RsaPublicKey::from_pkcs1_pem(pem).map_err(|e| format!("parse pubkey: {e}"))
 }
 
+/// Load the fetch-signing identity for `user_id`: `(key_id, privkey_pem)`.
+///
+/// `key_id` is the issued actor's id plus the `#main-key` fragment — the same
+/// id [`crate::ap::actor`] serves as `publicKey.id`, so the remote can resolve
+/// it back to this user's public key. The private key is decrypted at rest via
+/// [`decrypt_private_key`] (`JWT_SECRET`-derived).
+///
+/// Returns `None` — and callers fall back to an unsigned fetch — when the user
+/// has no issued AP actor (`ap_actor_id` / `ap_private_key_pem` unset), the row
+/// can't be read, or decryption fails; each case is logged, never fatal.
+pub async fn load_fetch_signer(
+    pool: &sqlx::PgPool,
+    user_id: uuid::Uuid,
+    jwt_secret: &str,
+) -> Option<(String, String)> {
+    let row: Option<(Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT ap_actor_id, ap_private_key_pem FROM users WHERE id = $1",
+    )
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await
+    .map_err(|e| tracing::warn!("[AP] fetch signer load failed for {user_id}: {e}"))
+    .ok()?;
+
+    let (actor_id, enc_pem) = match row {
+        Some((Some(actor_id), Some(enc_pem))) => (actor_id, enc_pem),
+        _ => {
+            tracing::warn!(
+                "[AP] user {user_id} has no issued AP actor; AP fetches will be unsigned"
+            );
+            return None;
+        }
+    };
+    match decrypt_private_key(&enc_pem, jwt_secret) {
+        Ok(privkey_pem) => Some((format!("{actor_id}#main-key"), privkey_pem)),
+        Err(e) => {
+            tracing::warn!("[AP] fetch signer decrypt failed for {user_id}: {e}");
+            None
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

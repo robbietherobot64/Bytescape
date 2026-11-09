@@ -15,6 +15,7 @@
 pub mod actor;
 pub mod backfill;
 pub mod follow_feed;
+pub mod http_sig;
 pub mod ingest;
 pub mod issue;
 pub mod keys;
