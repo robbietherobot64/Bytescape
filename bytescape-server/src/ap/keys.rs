@@ -85,6 +85,16 @@ pub fn decrypt_private_key(stored: &str, secret: &str) -> Result<String, String>
     String::from_utf8(pt).map_err(|e| format!("ap key utf8: {e}"))
 }
 
+/// Load an AP private key from storage, handling both formats: plaintext PEM
+/// (starts with `-----BEGIN`) and encrypted (base64 chacha20poly1305). This
+/// unifies the read path — issue and fetch-signer both use it.
+pub fn private_key_pem(stored: &str, secret: &str) -> Result<String, String> {
+    if stored.trim_start().starts_with("-----BEGIN") {
+        return Ok(stored.to_string());
+    }
+    decrypt_private_key(stored, secret)
+}
+
 /// Parse an RSA private key from PEM (PKCS#1). Used when signing outbound
 /// activities (Phase C) — validated here so key handling is one code path.
 pub fn parse_private_key(pem: &str) -> Result<RsaPrivateKey, String> {
@@ -129,21 +139,14 @@ pub async fn load_fetch_signer(
             return None;
         }
     };
-    // The stored key may be plaintext PEM (issued by an earlier path) or
-    // encrypted (issue_actor_for_user encrypts at rest). Handle both: a PEM
-    // marker means it is already plaintext; otherwise decrypt.
-    let privkey_pem = if enc_pem.trim_start().starts_with("-----BEGIN") {
-        enc_pem
-    } else {
-        match decrypt_private_key(&enc_pem, jwt_secret) {
-            Ok(p) => p,
-            Err(e) => {
-                tracing::warn!("[AP] fetch signer decrypt failed for {user_id}: {e}");
-                return None;
-            }
+    // The stored key may be plaintext PEM or encrypted; private_key_pem handles both.
+    match private_key_pem(&enc_pem, jwt_secret) {
+        Ok(privkey_pem) => Some((format!("{actor_id}#main-key"), privkey_pem)),
+        Err(e) => {
+            tracing::warn!("[AP] fetch signer key load failed for {user_id}: {e}");
+            None
         }
-    };
-    Some((format!("{actor_id}#main-key"), privkey_pem))
+    }
 }
 
 #[cfg(test)]

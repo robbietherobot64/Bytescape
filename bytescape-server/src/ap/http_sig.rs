@@ -29,14 +29,15 @@ pub fn sign_get(
     path_and_query: &str,
     host: &str,
     date: &str,
-    accept: &str,
 ) -> Result<String, String> {
     let private = RsaPrivateKey::from_pkcs1_pem(privkey_pem)
         .map_err(|e| format!("load ap signing key: {e}"))?;
 
-    // signing string per draft-cavage-http-signatures
+    // signing string per draft-cavage-http-signatures. Minimal header set
+    // (request-target) host date — the standard Mastodon verifies for GETs;
+    // including `accept` risks a reconstruction mismatch if any hop normalizes it.
     let signing_string = format!(
-        "(request-target): {method} {path_and_query}\nhost: {host}\ndate: {date}\naccept: {accept}"
+        "(request-target): {method} {path_and_query}\nhost: {host}\ndate: {date}"
     );
 
     let signing_key = SigningKey::<Sha256>::new(private);
@@ -44,7 +45,7 @@ pub fn sign_get(
     let sig_b64 = base64::engine::general_purpose::STANDARD.encode(sig.to_bytes());
 
     Ok(format!(
-        r#"keyId="{key_id}",algorithm="rsa-sha256",headers="(request-target) host date accept",signature="{sig_b64}""#
+        r#"keyId="{key_id}",algorithm="rsa-sha256",headers="(request-target) host date",signature="{sig_b64}""#
     ))
 }
 
@@ -67,7 +68,7 @@ pub fn http_date() -> String {
 pub fn signed_get_headers(
     url: &str,
     signer: Option<(&str, &str)>,
-    accept: &str,
+    _accept: &str,
 ) -> Vec<(&'static str, String)> {
     let Some((key_id, privkey_pem)) = signer else {
         return Vec::new();
@@ -94,7 +95,7 @@ pub fn signed_get_headers(
         None => parsed.path().to_string(),
     };
     let date = http_date();
-    match sign_get(privkey_pem, key_id, "GET", &path_and_query, &host, &date, accept) {
+    match sign_get(privkey_pem, key_id, "GET", &path_and_query, &host, &date) {
         Ok(signature) => vec![("Signature", signature), ("Host", host), ("Date", date)],
         Err(e) => {
             tracing::warn!("[AP] signing GET {url} failed ({e}); sending unsigned");
@@ -115,7 +116,6 @@ mod tests {
         let kp = generate_keypair().expect("keygen");
         let key_id = "https://bytescape.test/@alice#main-key";
         let date = "Sun, 06 Nov 1994 08:49:37 GMT";
-        let accept = "application/activity+json";
 
         let header = sign_get(
             &kp.private_pem,
@@ -124,14 +124,13 @@ mod tests {
             "/users/alice/outbox",
             "remote.test",
             date,
-            accept,
         )
         .expect("sign");
 
         assert!(header.contains(&format!(r#"keyId="{key_id}""#)), "{header}");
         assert!(header.contains(r#"algorithm="rsa-sha256""#), "{header}");
         assert!(
-            header.contains(r#"headers="(request-target) host date accept""#),
+            header.contains(r#"headers="(request-target) host date""#),
             "{header}"
         );
 
@@ -149,7 +148,7 @@ mod tests {
         assert_eq!(sig_bytes.len(), 256, "2048-bit signature is 256 bytes");
 
         let signing_string = format!(
-            "(request-target): GET /users/alice/outbox\nhost: remote.test\ndate: {date}\naccept: {accept}"
+            "(request-target): GET /users/alice/outbox\nhost: remote.test\ndate: {date}"
         );
         let verifying_key = VerifyingKey::<Sha256>::new(parse_public_key(&kp.public_pem).expect("pubkey"));
         let signature = Signature::try_from(sig_bytes.as_slice()).expect("signature");
@@ -186,7 +185,7 @@ mod tests {
         assert!(date.ends_with(" GMT"), "HTTP-date must be GMT: {date}");
         let signature = get("Signature");
         assert!(signature.contains(r#"keyId="https://bytescape.test/@alice#main-key""#));
-        assert!(signature.contains(r#"headers="(request-target) host date accept""#));
+        assert!(signature.contains(r#"headers="(request-target) host date""#));
         assert!(signature.contains("signature=\""));
     }
 }
