@@ -809,6 +809,58 @@ async fn public_profile(
     Ok(Json(resp))
 }
 
+/// Resolve a user's imported remote posts through the linked-identity map.
+///
+/// The local username is a display label; the user's identity is the set of
+/// linked remote actors (linked_accounts.external_username / external_id).
+/// Imported history in `appview_posts` is attributed to the remote identity
+/// (e.g. `lovingisliving`), not the local username, so we match by every linked
+/// identity and fall back to the local username. This is the resolution layer
+/// from docs/design/identity-linkage.md.
+pub(crate) async fn identity_appview_posts(
+    db: &sqlx::PgPool,
+    user_id: Uuid,
+    local_username: &str,
+) -> Vec<FeedPost> {
+    let mut identities: Vec<String> = Vec::new();
+    if let Ok(accts) = crate::db::accounts::LinkedAccountRow::find_by_user(db, user_id).await {
+        for a in accts {
+            if !a.external_username.is_empty() {
+                identities.push(a.external_username.clone());
+            }
+            if !a.external_id.is_empty() {
+                identities.push(a.external_id.clone());
+            }
+        }
+    }
+    identities.push(local_username.trim().trim_start_matches('@').to_string());
+
+    let mut appview: Vec<FeedPost> = Vec::new();
+    for ident in &identities {
+        let rows: Vec<(String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>)> = sqlx::query_as(
+            r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, like_count, repost_count, reply_count
+               FROM appview_posts
+               WHERE (author_handle ILIKE '%' || $1 || '%' OR author_did ILIKE '%' || $1 || '%')
+                 AND reply_parent IS NULL
+               ORDER BY created_at DESC
+               LIMIT 50"#,
+        )
+        .bind(ident)
+        .fetch_all(db)
+        .await
+        .unwrap_or_default();
+        for (uri, cid, did, author_handle, avatar, display_name, text, created, embeds, likes, reposts, replies) in rows {
+            if let Some(p) = crate::api::feed::normalize::normalize_appview_post(
+                uri, cid, did, author_handle, avatar, display_name, text, created, embeds,
+                likes.unwrap_or(0), reposts.unwrap_or(0), replies.unwrap_or(0),
+            ) {
+                appview.push(p);
+            }
+        }
+    }
+    appview
+}
+
 async fn public_feed(
     State(state): State<AppState>,
     Path(username): Path<String>,
@@ -966,50 +1018,8 @@ async fn public_feed(
 
     // 3. Imported remote posts from the appview index, resolved through the
     // linked-identity map (design doc: the local username is a label; the
-    // linked remote actors are the identity). Match appview_posts by every
-    // linked external handle/id so imported history shows on the profile even
-    // though it's attributed to the remote identity (e.g. lovingisliving), not
-    // the local username.
-    {
-        let mut identities: Vec<String> = Vec::new();
-        if let Ok(accts) = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user.id).await {
-            for a in accts {
-                if !a.external_username.is_empty() {
-                    identities.push(a.external_username.clone());
-                }
-                if !a.external_id.is_empty() {
-                    identities.push(a.external_id.clone());
-                }
-            }
-        }
-        // Fallback: the local username itself (for posts attributed to it).
-        identities.push(user.username.trim().trim_start_matches('@').to_string());
-
-        let mut appview: Vec<FeedPost> = Vec::new();
-        for ident in &identities {
-            let rows: Vec<(String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>)> = sqlx::query_as(
-                r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, like_count, repost_count, reply_count
-                   FROM appview_posts
-                   WHERE (author_handle ILIKE '%' || $1 || '%' OR author_did ILIKE '%' || $1 || '%')
-                     AND reply_parent IS NULL
-                   ORDER BY created_at DESC
-                   LIMIT 50"#,
-            )
-            .bind(ident)
-            .fetch_all(&state.db)
-            .await
-            .unwrap_or_default();
-            for (uri, cid, did, author_handle, avatar, display_name, text, created, embeds, likes, reposts, replies) in rows {
-                if let Some(p) = crate::api::feed::normalize::normalize_appview_post(
-                    uri, cid, did, author_handle, avatar, display_name, text, created, embeds,
-                    likes.unwrap_or(0), reposts.unwrap_or(0), replies.unwrap_or(0),
-                ) {
-                    appview.push(p);
-                }
-            }
-        }
-        all_posts.extend(appview);
-    }
+    // linked remote actors are the identity).
+    all_posts.extend(identity_appview_posts(&state.db, user.id, &user.username).await);
 
     // 4. Deduplicate by post id
     let mut seen_ids = HashSet::new();
@@ -1565,4 +1575,90 @@ async fn relationships(
     }
 
     Ok(Json(serde_json::Value::Object(result)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    async fn connect_pool() -> Option<sqlx::PgPool> {
+        if std::env::var("DATABASE_URL").is_err() {
+            let _ = dotenvy::dotenv();
+            let _ = dotenvy::from_filename("bytescape-server/.env");
+        }
+        match std::env::var("DATABASE_URL") {
+            Ok(url) => {
+                let pool = sqlx::PgPool::connect(&url).await.expect("db connect");
+                // Fail fast rather than hang if the shared test DB is under
+                // write contention (e.g. a live appview consumer rewriting
+                // appview_posts). Keeps the test deterministic.
+                let _ = sqlx::query("SET statement_timeout = '20s'").execute(&pool).await;
+                Some(pool)
+            }
+            Err(_) => {
+                eprintln!("DATABASE_URL unset — skipping DB integration test");
+                None
+            }
+        }
+    }
+
+    /// Regression: the profile resolves imported remote posts through the
+    /// linked-identity map. A post attributed to the REMOTE identity
+    /// (e.g. `lovingisliving`) must appear on the profile of the local user
+    /// (e.g. `xxlovingislivingxx`) whose linked_accounts row names that remote
+    /// identity — even though the local username differs. This is the identity
+    /// resolution from docs/design/identity-linkage.md.
+    #[tokio::test]
+    async fn profile_resolves_posts_via_linked_identity() {
+        let Some(pool) = connect_pool().await else { return };
+
+        // Distinctive markers so the test is isolated and idempotent.
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let local_username = format!("proftest_{suffix}");
+        let remote_handle = format!("remoteperson_{suffix}");
+        let post_uri = format!("https://mastodon.test/users/{remote_handle}/statuses/{suffix}");
+
+        // Local user (the profile owner).
+        let pw = crate::auth::hash_password("x").expect("hash");
+        let user = crate::db::users::UserRow::create_active(&pool, &local_username, "", &pw, "pk")
+            .await
+            .expect("create user");
+
+        // Linked identity: the local user's remote identity is `remote_handle`.
+        crate::db::accounts::LinkedAccountRow::create(
+            &pool, user.id, "mastodon", &remote_handle, &remote_handle, "at", None, None, None,
+            &serde_json::json!({"instance": "mastodon.test"}),
+        )
+        .await
+        .expect("link identity");
+
+        // An imported remote post attributed to the REMOTE handle (not the
+        // local username) — the exact mismatch that used to hide history.
+        sqlx::query(
+            r#"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at)
+               VALUES ($1, $2, $3, $4, $5, now())"#,
+        )
+        .bind(&post_uri)
+        .bind(format!("cid_{suffix}"))
+        .bind(format!("https://mastodon.test/users/{remote_handle}"))
+        .bind(format!("@{remote_handle}@mastodon.test"))
+        .bind("imported remote post")
+        .execute(&pool)
+        .await
+        .expect("insert post");
+
+        // The resolution must find the post via the linked identity even though
+        // the local username (`local_username`) is not on the post at all.
+        let posts = identity_appview_posts(&pool, user.id, &local_username).await;
+        assert!(
+            posts.iter().any(|p| p.id == post_uri),
+            "linked-identity resolution must surface the remote-attributed post; got {} posts",
+            posts.len()
+        );
+
+        // Cleanup (best-effort).
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1").bind(&post_uri).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM linked_accounts WHERE user_id = $1").bind(user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user.id).execute(&pool).await;
+    }
 }
