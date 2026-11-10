@@ -15,7 +15,7 @@ pub fn start_handle_resolver(db: PgPool) {
             let dids: Vec<String> = sqlx::query_scalar(
                 "SELECT DISTINCT author_did FROM appview_posts \
                  WHERE author_handle IS NULL AND author_did IS NOT NULL \
-                 LIMIT 25",
+                 LIMIT 5",
             )
             .fetch_all(&db)
             .await
@@ -97,19 +97,34 @@ pub fn start_handle_resolver(db: PgPool) {
                                     // Backfill posts table (handles authoritatively;
                                     // avatar/display name opportunistically — the offline
                                     // avatar backfill owns the bulk of that work).
-                                    let _ = sqlx::query(
-                                        "UPDATE appview_posts \
-                                         SET author_handle = COALESCE(author_handle, $1), \
-                                             author_avatar = COALESCE($2, author_avatar), \
-                                             author_display_name = COALESCE($3, author_display_name) \
-                                         WHERE author_did = $4",
-                                    )
-                                    .bind(handle)
-                                    .bind(avatar)
-                                    .bind(display_name)
-                                    .bind(did)
-                                    .execute(&db)
-                                    .await;
+                                    // Bounded: a single author can have thousands of rows;
+                                    // without a statement_timeout one UPDATE can run for
+                                    // minutes and, under the firehose writer's row locks,
+                                    // starve every profile/feed read on the same table.
+                                    // SET LOCAL needs a transaction to take effect.
+                                    {
+                                        let mut tx = match db.begin().await {
+                                            Ok(t) => t,
+                                            Err(_) => continue,
+                                        };
+                                        let _ = sqlx::query("SET LOCAL statement_timeout = '5s'")
+                                            .execute(&mut *tx)
+                                            .await;
+                                        let _ = sqlx::query(
+                                            "UPDATE appview_posts \
+                                             SET author_handle = COALESCE(author_handle, $1), \
+                                                 author_avatar = COALESCE($2, author_avatar), \
+                                                 author_display_name = COALESCE($3, author_display_name) \
+                                             WHERE author_did = $4",
+                                        )
+                                        .bind(handle)
+                                        .bind(avatar)
+                                        .bind(display_name)
+                                        .bind(did)
+                                        .execute(&mut *tx)
+                                        .await;
+                                        let _ = tx.commit().await;
+                                    }
 
                                     resolved += 1;
                                 }
@@ -140,8 +155,12 @@ pub fn start_handle_resolver(db: PgPool) {
                 }
             }
 
-            // 4. Throttle: 5 s between batches.
-            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+            // 4. Throttle: 30 s between batches. This worker rewrites
+            // appview_posts rows (one heavy UPDATE per DID); running it tight
+            // saturates the table's IO/row-locks and starves every profile/feed
+            // read (the "Loading posts forever" hang). Background handle
+            // backfill is not latency-sensitive — yield the table generously.
+            tokio::time::sleep(std::time::Duration::from_secs(30)).await;
         }
     });
 }
