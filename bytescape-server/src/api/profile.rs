@@ -822,40 +822,71 @@ pub(crate) async fn identity_appview_posts(
     user_id: Uuid,
     local_username: &str,
 ) -> Vec<FeedPost> {
-    let mut identities: Vec<String> = Vec::new();
+    let mut identities: std::collections::HashSet<String> = std::collections::HashSet::new();
     if let Ok(accts) = crate::db::accounts::LinkedAccountRow::find_by_user(db, user_id).await {
         for a in accts {
             if !a.external_username.is_empty() {
-                identities.push(a.external_username.clone());
+                identities.insert(a.external_username.clone());
             }
             if !a.external_id.is_empty() {
-                identities.push(a.external_id.clone());
+                identities.insert(a.external_id.clone());
             }
         }
     }
-    identities.push(local_username.trim().trim_start_matches('@').to_string());
+    identities.insert(local_username.trim().trim_start_matches('@').to_string());
+    let idents: Vec<String> = identities.into_iter().collect();
+    if idents.is_empty() {
+        return Vec::new();
+    }
+
+    // ONE query for all identities (a per-identity loop issued N separate
+    // scans that serialized and summed to a multi-second profile hang under the
+    // firehose writer's IO churn). Prefix match on author_handle uses
+    // idx_appview_posts_author_handle (btree, fast). Handles may be stored bare
+    // (`lovingisliving@host`) or at-prefixed (`@lovingisliving@host`); match
+    // both, plus the actor-URL form. Bounded so a slow scan returns empty rather
+    // than hanging the request forever ("Loading posts...").
+    let rows: Vec<(String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>)> =
+        match async {
+            let mut tx = db.begin().await.ok()?;
+            let _ = sqlx::query("SET LOCAL statement_timeout = '6s'").execute(&mut *tx).await;
+            let rows = sqlx::query_as(
+                r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, like_count, repost_count, reply_count
+                   FROM appview_posts
+                   WHERE (
+                       author_handle = ANY($1)
+                       OR author_did = ANY($1)
+                       OR EXISTS (
+                           SELECT 1 FROM unnest($1::text[]) AS i(ident)
+                           WHERE author_handle LIKE ident || '@%'
+                              OR author_handle LIKE ident || '.%'
+                              OR author_handle LIKE '@' || ident || '@%'
+                              OR author_handle LIKE '@' || ident || '.%'
+                       )
+                   )
+                     AND reply_parent IS NULL
+                   ORDER BY created_at DESC
+                   LIMIT 100"#,
+            )
+            .bind(&idents)
+            .fetch_all(&mut *tx)
+            .await
+            .ok()?;
+            Some(rows)
+        }
+        .await
+        {
+            Some(rows) => rows,
+            None => return Vec::new(),
+        };
 
     let mut appview: Vec<FeedPost> = Vec::new();
-    for ident in &identities {
-        let rows: Vec<(String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>)> = sqlx::query_as(
-            r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, like_count, repost_count, reply_count
-               FROM appview_posts
-               WHERE (author_handle ILIKE '%' || $1 || '%' OR author_did ILIKE '%' || $1 || '%')
-                 AND reply_parent IS NULL
-               ORDER BY created_at DESC
-               LIMIT 50"#,
-        )
-        .bind(ident)
-        .fetch_all(db)
-        .await
-        .unwrap_or_default();
-        for (uri, cid, did, author_handle, avatar, display_name, text, created, embeds, likes, reposts, replies) in rows {
-            if let Some(p) = crate::api::feed::normalize::normalize_appview_post(
-                uri, cid, did, author_handle, avatar, display_name, text, created, embeds,
-                likes.unwrap_or(0), reposts.unwrap_or(0), replies.unwrap_or(0),
-            ) {
-                appview.push(p);
-            }
+    for (uri, cid, did, author_handle, avatar, display_name, text, created, embeds, likes, reposts, replies) in rows {
+        if let Some(p) = crate::api::feed::normalize::normalize_appview_post(
+            uri, cid, did, author_handle, avatar, display_name, text, created, embeds,
+            likes.unwrap_or(0), reposts.unwrap_or(0), replies.unwrap_or(0),
+        ) {
+            appview.push(p);
         }
     }
     appview
