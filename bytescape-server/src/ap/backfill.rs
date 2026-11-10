@@ -71,7 +71,7 @@ async fn backfill_handle(
     signer: Option<&(String, String)>,
 ) -> Result<usize, String> {
     let actor_url = actor_url_for_handle(handle, signer).await?;
-    backfill_user_history(pool, &actor_url, signer).await
+    backfill_user_history(pool, &actor_url, signer, Some(handle)).await
 }
 
 /// Fetch `actor_url`'s own AP outbox and ingest every activity on it via
@@ -85,6 +85,7 @@ pub async fn backfill_user_history(
     pool: &sqlx::PgPool,
     actor_url: &str,
     signer: Option<&(String, String)>,
+    handle_override: Option<&str>,
 ) -> Result<usize, String> {
     if !crate::ap::ap_ingest_enabled() {
         return Ok(0);
@@ -107,7 +108,7 @@ pub async fn backfill_user_history(
         pages += 1;
         if let Some(items) = page.get("orderedItems").and_then(Value::as_array) {
             for item in items {
-                match crate::ap::ingest::ingest_activity(pool, item).await {
+                match crate::ap::ingest::ingest_activity(pool, item, handle_override).await {
                     Ok(n) => total += n,
                     Err(e) => tracing::warn!("[AP] backfill entry skipped: {e}"),
                 }

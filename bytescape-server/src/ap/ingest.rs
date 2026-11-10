@@ -273,11 +273,18 @@ fn derive_handle(actor_url: &str) -> Option<String> {
 /// No-op when `AP_INGEST_ENABLED` is off, or when no handle can be derived
 /// from `actor_url` (a non-NULL `author_handle` is required by the feed's
 /// handle-resolver).
-pub async fn ingest_note(pool: &PgPool, note: &ApNote) -> Result<(), sqlx::Error> {
+pub async fn ingest_note(
+    pool: &PgPool,
+    note: &ApNote,
+    handle_override: Option<&str>,
+) -> Result<(), sqlx::Error> {
     if !crate::ap::ap_ingest_enabled() {
         return Ok(());
     }
-    let Some(handle) = derive_handle(&note.actor_url) else {
+    let Some(handle) = handle_override
+        .map(|h| h.to_string())
+        .or_else(|| derive_handle(&note.actor_url))
+    else {
         return Ok(());
     };
     // AP objects have no CID: the object URL is the stable id (same value as
@@ -362,7 +369,11 @@ pub async fn ingest_story(pool: &PgPool, story: &ApStory) -> Result<(), sqlx::Er
 /// Returns the number of rows ingested: `0` when `AP_INGEST_ENABLED` is off,
 /// the activity type is unrecognized, or the object fails to parse; `Err` on a
 /// DB failure (the message is the `sqlx::Error` display).
-pub async fn ingest_activity(pool: &PgPool, activity: &Value) -> Result<usize, String> {
+pub async fn ingest_activity(
+    pool: &PgPool,
+    activity: &Value,
+    handle_override: Option<&str>,
+) -> Result<usize, String> {
     if !crate::ap::ap_ingest_enabled() {
         return Ok(0);
     }
@@ -371,10 +382,10 @@ pub async fn ingest_activity(pool: &PgPool, activity: &Value) -> Result<usize, S
             if let Some(note) = parse_note(activity) {
                 // Skip early when no handle is derivable: ingest_note would
                 // no-op, and the count must reflect actual writes.
-                if derive_handle(&note.actor_url).is_none() {
+                if handle_override.is_none() && derive_handle(&note.actor_url).is_none() {
                     return Ok(0);
                 }
-                ingest_note(pool, &note).await.map_err(|e| e.to_string())?;
+                ingest_note(pool, &note, handle_override).await.map_err(|e| e.to_string())?;
                 return Ok(1);
             }
             if let Some(story) = parse_story(activity) {
@@ -531,11 +542,11 @@ mod tests {
             "published": "2026-11-03T09:00:00Z"
         });
 
-        let n1 = ingest_activity(&pool, &create).await.expect("ingest Create(Note)");
-        let n2 = ingest_activity(&pool, &create)
+        let n1 = ingest_activity(&pool, &create, None).await.expect("ingest Create(Note)");
+        let n2 = ingest_activity(&pool, &create, None)
             .await
             .expect("re-ingest Create(Note)");
-        let n3 = ingest_activity(&pool, &bare).await.expect("ingest bare Note");
+        let n3 = ingest_activity(&pool, &bare, None).await.expect("ingest bare Note");
 
         let rows: Vec<(String, Option<String>, Option<String>)> = sqlx::query_as(
             r#"SELECT uri, author_handle, text FROM appview_posts

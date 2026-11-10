@@ -964,11 +964,43 @@ async fn public_feed(
         }
     }
 
-    // 3. Deduplicate by post id
+    // 3. Fediverse (AP) posts from the appview index. Backfilled/ingested
+    // remote posts live in appview_posts (not `posts`), attributed by
+    // author_handle/author_did — include them so a fediverse author's profile
+    // shows their imported history, not just local + Bluesky content.
+    {
+        let author_clean = user.username.trim().trim_start_matches('@').to_string();
+        let appview: Vec<FeedPost> = sqlx::query_as::<
+            _,
+            (String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
+        >(
+            r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, like_count, repost_count, reply_count
+               FROM appview_posts
+               WHERE (author_handle ILIKE '%' || $1 || '%' OR author_did ILIKE '%' || $1 || '%')
+                 AND reply_parent IS NULL
+               ORDER BY created_at DESC
+               LIMIT 100"#,
+        )
+        .bind(&author_clean)
+        .fetch_all(&state.db)
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|(uri, cid, did, author_handle, avatar, display_name, text, created, embeds, likes, reposts, replies)| {
+            crate::api::feed::normalize::normalize_appview_post(
+                uri, cid, did, author_handle, avatar, display_name, text, created, embeds,
+                likes.unwrap_or(0), reposts.unwrap_or(0), replies.unwrap_or(0),
+            )
+        })
+        .collect();
+        all_posts.extend(appview);
+    }
+
+    // 4. Deduplicate by post id
     let mut seen_ids = HashSet::new();
     all_posts.retain(|p| seen_ids.insert(p.id.clone()));
 
-    // 4. Sort by created_at descending
+    // 5. Sort by created_at descending
     all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
 
     // 5. Set is_own for all posts on the user's profile

@@ -132,7 +132,7 @@ pub async fn ingest_from_actor_outbox(
             .take(limit - walked)
         {
             walked += 1;
-            match crate::ap::ingest::ingest_activity(pool, &activity).await {
+            match crate::ap::ingest::ingest_activity(pool, &activity, None).await {
                 Ok(n) => total += n,
                 Err(e) => tracing::warn!("[AP] follow-feed entry skipped: {e}"),
             }
@@ -350,7 +350,7 @@ async fn ingest_tag_timeline(
         let Some(activity) = create_activity_from_rest_status(status) else {
             continue;
         };
-        match crate::ap::ingest::ingest_activity(pool, &activity).await {
+        match crate::ap::ingest::ingest_activity(pool, &activity, None).await {
             Ok(n) => total += n,
             Err(e) => tracing::warn!("[AP] follow-feed tag entry skipped: {e}"),
         }

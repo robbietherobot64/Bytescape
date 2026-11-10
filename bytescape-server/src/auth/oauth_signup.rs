@@ -84,6 +84,7 @@ pub async fn consume_temp_token(
     secret: &str,
     require_invite: bool,
     invite_code: &str,
+    domain: &str,
 ) -> Result<(crate::db::users::UserRow, crate::db::accounts::LinkedAccountRow), AppError> {
     let claims = validate_temp_token(token, secret)?;
 
@@ -117,6 +118,20 @@ pub async fn consume_temp_token(
     let user = crate::db::users::UserRow::create_active(pool, username, "", &password_hash, public_key).await?;
     if require_invite && !invite_code.is_empty() {
         let _ = crate::db::invite_codes::InviteCodeRow::validate_and_consume(pool, invite_code, user.id).await;
+    }
+
+    // Publish the chosen username as a live AT Protocol handle (did:web) so it
+    // resolves on the atmosphere (.well-known/atproto-did) — same as email
+    // signup (api/auth.rs). Without this the handle is unresolvable and the
+    // user can't be found or attributed on Bluesky/the wider network. Non-fatal:
+    // a failed issuance never blocks OAuth signup.
+    match crate::pds::account::PdsAccount::create(pool, username, domain, Some(user.id)).await {
+        Ok(account) => {
+            tracing::info!("[OAUTH] Created PDS account: did={} handle={}", account.did, account.handle);
+        }
+        Err(e) => {
+            tracing::warn!("[OAUTH] PDS account creation failed (user still created): {}", e);
+        }
     }
 
     // Link the OAuth provider
