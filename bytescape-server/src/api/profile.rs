@@ -964,35 +964,50 @@ async fn public_feed(
         }
     }
 
-    // 3. Fediverse (AP) posts from the appview index. Backfilled/ingested
-    // remote posts live in appview_posts (not `posts`), attributed by
-    // author_handle/author_did — include them so a fediverse author's profile
-    // shows their imported history, not just local + Bluesky content.
+    // 3. Imported remote posts from the appview index, resolved through the
+    // linked-identity map (design doc: the local username is a label; the
+    // linked remote actors are the identity). Match appview_posts by every
+    // linked external handle/id so imported history shows on the profile even
+    // though it's attributed to the remote identity (e.g. lovingisliving), not
+    // the local username.
     {
-        let author_clean = user.username.trim().trim_start_matches('@').to_string();
-        let appview: Vec<FeedPost> = sqlx::query_as::<
-            _,
-            (String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
-        >(
-            r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, like_count, repost_count, reply_count
-               FROM appview_posts
-               WHERE (author_handle ILIKE '%' || $1 || '%' OR author_did ILIKE '%' || $1 || '%')
-                 AND reply_parent IS NULL
-               ORDER BY created_at DESC
-               LIMIT 100"#,
-        )
-        .bind(&author_clean)
-        .fetch_all(&state.db)
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(|(uri, cid, did, author_handle, avatar, display_name, text, created, embeds, likes, reposts, replies)| {
-            crate::api::feed::normalize::normalize_appview_post(
-                uri, cid, did, author_handle, avatar, display_name, text, created, embeds,
-                likes.unwrap_or(0), reposts.unwrap_or(0), replies.unwrap_or(0),
+        let mut identities: Vec<String> = Vec::new();
+        if let Ok(accts) = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user.id).await {
+            for a in accts {
+                if !a.external_username.is_empty() {
+                    identities.push(a.external_username.clone());
+                }
+                if !a.external_id.is_empty() {
+                    identities.push(a.external_id.clone());
+                }
+            }
+        }
+        // Fallback: the local username itself (for posts attributed to it).
+        identities.push(user.username.trim().trim_start_matches('@').to_string());
+
+        let mut appview: Vec<FeedPost> = Vec::new();
+        for ident in &identities {
+            let rows: Vec<(String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>)> = sqlx::query_as(
+                r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, like_count, repost_count, reply_count
+                   FROM appview_posts
+                   WHERE (author_handle ILIKE '%' || $1 || '%' OR author_did ILIKE '%' || $1 || '%')
+                     AND reply_parent IS NULL
+                   ORDER BY created_at DESC
+                   LIMIT 50"#,
             )
-        })
-        .collect();
+            .bind(ident)
+            .fetch_all(&state.db)
+            .await
+            .unwrap_or_default();
+            for (uri, cid, did, author_handle, avatar, display_name, text, created, embeds, likes, reposts, replies) in rows {
+                if let Some(p) = crate::api::feed::normalize::normalize_appview_post(
+                    uri, cid, did, author_handle, avatar, display_name, text, created, embeds,
+                    likes.unwrap_or(0), reposts.unwrap_or(0), replies.unwrap_or(0),
+                ) {
+                    appview.push(p);
+                }
+            }
+        }
         all_posts.extend(appview);
     }
 
