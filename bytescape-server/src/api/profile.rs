@@ -811,74 +811,64 @@ async fn public_profile(
 
 /// Resolve a user's imported remote posts through the linked-identity map.
 ///
-/// The local username is a display label; the user's identity is the set of
-/// linked remote actors (linked_accounts.external_username / external_id).
-/// Imported history in `appview_posts` is attributed to the remote identity
-/// (e.g. `lovingisliving`), not the local username, so we match by every linked
-/// identity and fall back to the local username. This is the resolution layer
-/// from docs/design/identity-linkage.md.
+/// Match complete handles and actor URLs rather than prefix-filtering the
+/// multi-million-row appview index. Mastodon links carry `metadata.instance`,
+/// which lets us reconstruct the exact persisted forms for both handle and DID.
 pub(crate) async fn identity_appview_posts(
     db: &sqlx::PgPool,
     user_id: Uuid,
     local_username: &str,
-) -> Vec<FeedPost> {
+) -> Result<Vec<FeedPost>, AppError> {
     let mut identities: std::collections::HashSet<String> = std::collections::HashSet::new();
-    if let Ok(accts) = crate::db::accounts::LinkedAccountRow::find_by_user(db, user_id).await {
-        for a in accts {
-            if !a.external_username.is_empty() {
-                identities.insert(a.external_username.clone());
+    let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(db, user_id)
+        .await
+        .map_err(AppError::Database)?;
+    for account in accounts {
+        let instance = account
+            .metadata
+            .get("instance")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim()
+            .trim_start_matches('@');
+        for raw in [&account.external_username, &account.external_id] {
+            let identity = raw.trim().trim_start_matches('@');
+            if identity.is_empty() {
+                continue;
             }
-            if !a.external_id.is_empty() {
-                identities.insert(a.external_id.clone());
+            identities.insert(identity.to_string());
+            let username = identity.split('@').next().unwrap_or(identity);
+            if !instance.is_empty() && !username.is_empty() {
+                identities.insert(format!("{username}@{instance}"));
+                identities.insert(format!("@{username}@{instance}"));
+                identities.insert(format!("https://{instance}/users/{username}"));
+                identities.insert(format!("https://{instance}/@{username}"));
             }
         }
     }
     identities.insert(local_username.trim().trim_start_matches('@').to_string());
     let idents: Vec<String> = identities.into_iter().collect();
-    if idents.is_empty() {
-        return Vec::new();
-    }
 
-    // ONE query for all identities (a per-identity loop issued N separate
-    // scans that serialized and summed to a multi-second profile hang under the
-    // firehose writer's IO churn). Prefix match on author_handle uses
-    // idx_appview_posts_author_handle (btree, fast). Handles may be stored bare
-    // (`lovingisliving@host`) or at-prefixed (`@lovingisliving@host`); match
-    // both, plus the actor-URL form. Bounded so a slow scan returns empty rather
-    // than hanging the request forever ("Loading posts...").
-    let rows: Vec<(String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>)> =
-        match async {
-            let mut tx = db.begin().await.ok()?;
-            let _ = sqlx::query("SET LOCAL statement_timeout = '6s'").execute(&mut *tx).await;
-            let rows = sqlx::query_as(
-                r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, like_count, repost_count, reply_count
-                   FROM appview_posts
-                   WHERE (
-                       author_handle = ANY($1)
-                       OR author_did = ANY($1)
-                       OR EXISTS (
-                           SELECT 1 FROM unnest($1::text[]) AS i(ident)
-                           WHERE author_handle LIKE ident || '@%'
-                              OR author_handle LIKE ident || '.%'
-                              OR author_handle LIKE '@' || ident || '@%'
-                              OR author_handle LIKE '@' || ident || '.%'
-                       )
-                   )
-                     AND reply_parent IS NULL
-                   ORDER BY created_at DESC
-                   LIMIT 100"#,
-            )
-            .bind(&idents)
-            .fetch_all(&mut *tx)
-            .await
-            .ok()?;
-            Some(rows)
-        }
+    // Both equality predicates have btree indexes. The former OR/EXISTS LIKE
+    // query degenerated into a created_at scan and hit the statement timeout.
+    let mut tx = db.begin().await.map_err(AppError::Database)?;
+    sqlx::query("SET LOCAL statement_timeout = '6s'")
+        .execute(&mut *tx)
         .await
-        {
-            Some(rows) => rows,
-            None => return Vec::new(),
-        };
+        .map_err(AppError::Database)?;
+    let rows: Vec<(String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>)> =
+        sqlx::query_as(
+            r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, like_count, repost_count, reply_count
+               FROM appview_posts
+               WHERE (author_handle = ANY($1) OR author_did = ANY($1))
+                 AND reply_parent IS NULL
+               ORDER BY created_at DESC
+               LIMIT 100"#,
+        )
+        .bind(&idents)
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(AppError::Database)?;
 
     let mut appview: Vec<FeedPost> = Vec::new();
     for (uri, cid, did, author_handle, avatar, display_name, text, created, embeds, likes, reposts, replies) in rows {
@@ -889,7 +879,7 @@ pub(crate) async fn identity_appview_posts(
             appview.push(p);
         }
     }
-    appview
+    Ok(appview)
 }
 
 async fn public_feed(
@@ -1050,7 +1040,7 @@ async fn public_feed(
     // 3. Imported remote posts from the appview index, resolved through the
     // linked-identity map (design doc: the local username is a label; the
     // linked remote actors are the identity).
-    all_posts.extend(identity_appview_posts(&state.db, user.id, &user.username).await);
+    all_posts.extend(identity_appview_posts(&state.db, user.id, &user.username).await?);
 
     // 4. Deduplicate by post id
     let mut seen_ids = HashSet::new();
@@ -1672,7 +1662,7 @@ mod tests {
         .bind(&post_uri)
         .bind(format!("cid_{suffix}"))
         .bind(format!("https://mastodon.test/users/{remote_handle}"))
-        .bind(format!("@{remote_handle}@mastodon.test"))
+        .bind(format!("{remote_handle}@mastodon.test"))
         .bind("imported remote post")
         .execute(&pool)
         .await
@@ -1680,7 +1670,7 @@ mod tests {
 
         // The resolution must find the post via the linked identity even though
         // the local username (`local_username`) is not on the post at all.
-        let posts = identity_appview_posts(&pool, user.id, &local_username).await;
+        let posts = identity_appview_posts(&pool, user.id, &local_username).await.expect("resolve linked identity");
         assert!(
             posts.iter().any(|p| p.id == post_uri),
             "linked-identity resolution must surface the remote-attributed post; got {} posts",
