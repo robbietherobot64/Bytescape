@@ -1085,15 +1085,22 @@ pub fn spawn_cache_warmer(pool: sqlx::PgPool) {
     });
 }
 
-/// Keep the firehose cache to 7 days. It grew to 9.2M rows / 13G and filled
+/// Keep the firehose cache to ~7 days. It grew to 9.2M rows / 13G and filled
 /// the disk (Postgres died with "No space left on device"); older content is
 /// served from the AT Protocol network anyway. Small batches keep WAL short
 /// so pruning works even on a nearly-full disk.
+///
+/// ONLY firehose (AT Protocol, `at://` URIs) rows are pruned. Imported /
+/// backfilled fediverse history (ActivityPub, `https://…/statuses/…` URIs) is
+/// the user's personal archive — its `created_at` is the original post date,
+/// often years old, so an age-based prune would delete it the moment it lands.
+/// That content is not served from the network on demand (it IS the import), so
+/// it must be retained regardless of age.
 async fn prune_old_posts(pool: &sqlx::PgPool) -> Result<u64, sqlx::Error> {
     let mut total = 0u64;
     for _ in 0..50 {
         let r = sqlx::query(
-            "WITH gone AS (SELECT uri FROM appview_posts WHERE created_at < now() - interval '5 days' LIMIT 20000)
+            "WITH gone AS (SELECT uri FROM appview_posts WHERE uri LIKE 'at://%' AND created_at < now() - interval '5 days' LIMIT 20000)
              DELETE FROM appview_posts p USING gone WHERE p.uri = gone.uri",
         )
         .execute(pool)

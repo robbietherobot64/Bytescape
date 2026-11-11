@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-08
+updated: 2026-11-11
 ---
 
 # Status
@@ -251,6 +251,18 @@ bytescape.social:
 - **Hashtags survive onboarding.** Interest hashtags were deleted by the dead-
   platform purge (they share the legacy `mastodon:{tag}` key format); they are
   now exempt and appear immediately in the sidebar.
+
+## What we just fixed (2026-11-11) — imported Mastodon history
+
+- Imported archive posts are exempt from stale-network retention pruning; all 16
+  re-imported Mastodon rows survived repeated live prune cycles on the test server.
+- Profile and Home now resolve a linked account's actor URL to its stored identity,
+  so the existing archive is returned instead of an empty feed. Home includes this
+  history in both seed and full responses, and the default platform filter no longer
+  hides Mastodon posts in the browser.
+- Verified live on `test.bytescape.social`: the profile renders the archive and Home
+  visibly includes the imported posts under "Imported history". Focused server
+  regressions cover the profile lookup and both Home response phases.
 
 ## Retired
 

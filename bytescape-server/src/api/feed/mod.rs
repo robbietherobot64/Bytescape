@@ -589,12 +589,18 @@ async fn combined_feed(
         .filter(|s| !s.is_empty())
         .collect();
 
+    let viewer = if let Some(uid) = user_id {
+        crate::db::users::UserRow::find_by_id(&state.db, uid)
+            .await
+            .ok()
+            .flatten()
+    } else {
+        None
+    };
     // If no interest IDs passed, load from user profile
     if interest_ids.is_empty() {
-        if let Some(uid) = user_id {
-            if let Ok(Some(user)) = crate::db::users::UserRow::find_by_id(&state.db, uid).await {
-                interest_ids = user.interests.clone();
-            }
+        if let Some(user) = viewer.as_ref() {
+            interest_ids = user.interests.clone();
         }
     }
 
@@ -778,6 +784,21 @@ async fn combined_feed(
         tracing::debug!("[FEED-T] personal {:?}", ft_personal.elapsed());
         let ft_pool = std::time::Instant::now();
         let ft_tail = std::time::Instant::now();
+        if !scoped && query.author.is_none() && cat_allowed("rss") {
+            if let Some(user) = viewer.as_ref() {
+                let mut imported = crate::api::profile::identity_appview_posts(
+                    &state.db,
+                    user.id,
+                    &user.username,
+                )
+                .await?;
+                for post in &mut imported {
+                    post.is_own = Some(true);
+                }
+                tag_sources(&mut imported, "import", "Imported history");
+                posts.extend(imported);
+            }
+        }
         // One integrated pool: index follows + per-tag hashtag content (with
         // live fallback) — sort mode ALONE decides the order (user direction
         // 2026-10-11: simple, unbiased; New = recency, Popular = engagement).
@@ -1145,6 +1166,25 @@ async fn combined_feed(
                         crate::api::profile::post_row_to_feed_post(&row, &author_info, None);
                     if seen_ids.insert(post.id.clone()) {
                         posts.push(post);
+                    }
+                }
+            }
+            if !scoped && query.author.is_none() {
+                if let Some(user) = viewer.as_ref() {
+                    let mut imported = crate::api::profile::identity_appview_posts(
+                        &state.db,
+                        user.id,
+                        &user.username,
+                    )
+                    .await?;
+                    for post in &mut imported {
+                        post.is_own = Some(true);
+                    }
+                    tag_sources(&mut imported, "import", "Imported history");
+                    for post in imported {
+                        if seen_ids.insert(post.id.clone()) {
+                            posts.push(post);
+                        }
                     }
                 }
             }
@@ -1575,8 +1615,12 @@ async fn combined_feed(
                 }
             }
         }
-        // Exclude own posts from feed
-        posts.retain(|post| post.is_own != Some(true));
+        // Own current posts stay out of the home feed; imported history is the
+        // explicit exception so linked Mastodon archives remain visible.
+        posts.retain(|post| {
+            post.is_own != Some(true)
+                || post.matched_sources.iter().any(|m| m.kind == "import")
+        });
     }
 
     // Follow state from the viewer's real follow graph — deterministic marks.
@@ -4056,4 +4100,105 @@ async fn list_follows(
         .collect();
 
     Ok(Json(serde_json::json!({ "follows": follows })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    async fn connect_pool() -> Option<sqlx::PgPool> {
+        if std::env::var("DATABASE_URL").is_err() {
+            let _ = dotenvy::dotenv();
+        }
+        let url = std::env::var("DATABASE_URL").ok()?;
+        Some(sqlx::PgPool::connect(&url).await.expect("db connect"))
+    }
+
+    #[tokio::test]
+    async fn combined_feed_includes_linked_mastodon_history_in_seed_and_full() {
+        let Some(pool) = connect_pool().await else { return };
+        let Ok(config) = crate::config::AppConfig::from_env() else {
+            eprintln!("config incomplete — skipping feed DB test");
+            return;
+        };
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: std::sync::Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
+        };
+
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let username = format!("feedimport_{suffix}");
+        let remote = format!("remote_{suffix}");
+        let post_uri = format!("https://mastodon.test/users/{remote}/statuses/{suffix}");
+        let user = db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        db::accounts::LinkedAccountRow::create(
+            &pool,
+            user.id,
+            "mastodon",
+            &remote,
+            &remote,
+            "unused",
+            None,
+            None,
+            None,
+            &serde_json::json!({"instance": "mastodon.test"}),
+        )
+        .await
+        .expect("link Mastodon identity");
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at)
+             VALUES ($1, $2, $3, $4, 'old imported Mastodon post', now() - interval '30 days')",
+        )
+        .bind(&post_uri)
+        .bind(format!("cid_{suffix}"))
+        .bind(format!("https://mastodon.test/users/{remote}"))
+        .bind(format!("{remote}@mastodon.test"))
+        .execute(&pool)
+        .await
+        .expect("insert imported history");
+
+        let token = auth::create_token(user.id, &username, &state.config.jwt_secret)
+            .expect("viewer token");
+        for phase in ["rebuild", "full"] {
+            let app = Router::new().merge(routes()).with_state(state.clone());
+            let request = axum::http::Request::builder()
+                .uri(format!("/api/feed/combined?phase={phase}"))
+                .header("Authorization", format!("Bearer {token}"))
+                .body(axum::body::Body::empty())
+                .expect("feed request");
+            let response = tower::ServiceExt::oneshot(app, request)
+                .await
+                .expect("feed response");
+            assert_eq!(response.status(), axum::http::StatusCode::OK, "{phase} status");
+            let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .expect("feed body");
+            let feed: FeedResponse = serde_json::from_slice(&body).expect("feed JSON");
+            assert!(
+                feed.items.iter().any(|p| p.id == post_uri && p.source == "mastodon" && p.is_own == Some(true)),
+                "{phase} phase must include the viewer's old linked Mastodon history; got {:?}",
+                feed.items.iter().map(|p| (&p.id, &p.source, p.is_own)).collect::<Vec<_>>()
+            );
+        }
+
+        let _ = sqlx::query("DELETE FROM feed_snapshots WHERE key LIKE $1")
+            .bind(format!("seed:{}|%", user.id))
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&post_uri)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM linked_accounts WHERE user_id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
+    }
 }

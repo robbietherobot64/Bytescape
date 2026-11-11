@@ -104,7 +104,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
 
   // Mobile toolbar state
   const [openDropdown, setOpenDropdown] = useState<'platforms' | null>(null);
-  const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set(['bytescape', 'bluesky']));
+  const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set(['bytescape', 'bluesky', 'mastodon', 'lemmy']));
   const toolbarRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown on click outside
