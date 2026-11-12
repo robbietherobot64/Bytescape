@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/api/accounts.rs",
   "language": "rust",
-  "sha256": "d9dbf19e32df28ae7ee72f2cc9c4b31170e8ad8aa565bc671633240eabe14c28",
+  "sha256": "9ab55b83ae265192477cca19a5998f692a2f18d28b2f4528fe34d8b0c795c8d2",
   "flows": [
     {
       "id": "flow-e0e86d93e560be78",
@@ -5508,7 +5508,7 @@
       "location": {
         "path": "bytescape-server/src/api/accounts.rs",
         "start_line": 547,
-        "end_line": 629
+        "end_line": 669
       },
       "nodes": [
         {
@@ -5518,7 +5518,7 @@
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
             "start_line": 547,
-            "end_line": 629
+            "end_line": 669
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5657,11 +5657,396 @@
         {
           "id": "flow-6d5df23a00a7532d:n7",
           "kind": "action",
-          "label": "// Clean up tables without FK constraints pointing to users",
+          "label": "// Purge Bytescape-authored content (stories + mirrored status) from the",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
             "start_line": 564,
             "end_line": 564
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Purge Bytescape-authored content (stories + mirrored status) from the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:n8",
+          "kind": "action",
+          "label": "// AT Protocol repo before the DB row goes away. Per deletion policy this",
+          "location": {
+            "path": "bytescape-server/src/api/accounts.rs",
+            "start_line": 565,
+            "end_line": 565
+          },
+          "evidence": "VERIFIED",
+          "detail": "// AT Protocol repo before the DB row goes away. Per deletion policy this",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:n9",
+          "kind": "action",
+          "label": "// removes com.bytescape.story + app.bsky.actor.status for BOTH native and",
+          "location": {
+            "path": "bytescape-server/src/api/accounts.rs",
+            "start_line": 566,
+            "end_line": 566
+          },
+          "evidence": "VERIFIED",
+          "detail": "// removes com.bytescape.story + app.bsky.actor.status for BOTH native and",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:n10",
+          "kind": "action",
+          "label": "// Bluesky-linked accounts; standard Bluesky records (app.bsky.feed.post)",
+          "location": {
+            "path": "bytescape-server/src/api/accounts.rs",
+            "start_line": 567,
+            "end_line": 567
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Bluesky-linked accounts; standard Bluesky records (app.bsky.feed.post)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:n11",
+          "kind": "action",
+          "label": "// are left intact for linked accounts (they belong to the user's Bluesky",
+          "location": {
+            "path": "bytescape-server/src/api/accounts.rs",
+            "start_line": 568,
+            "end_line": 568
+          },
+          "evidence": "VERIFIED",
+          "detail": "// are left intact for linked accounts (they belong to the user's Bluesky",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:n12",
+          "kind": "action",
+          "label": "// presence). Native accounts get their full repo wiped separately below.",
+          "location": {
+            "path": "bytescape-server/src/api/accounts.rs",
+            "start_line": 569,
+            "end_line": 569
+          },
+          "evidence": "VERIFIED",
+          "detail": "// presence). Native accounts get their full repo wiped separately below.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:n13",
+          "kind": "call",
+          "label": "Call sqlx::query_scalar( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all(&state.db) .awa...",
+          "location": {
+            "path": "bytescape-server/src/api/accounts.rs",
+            "start_line": 570,
+            "end_line": 576
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut dids: Vec<String> = sqlx::query_scalar( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all(&state.db) .await .unwrap_or_default();",
+          "metadata": {
+            "calls": [
+              "sqlx::query_scalar( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all(&state.db) .await .unwrap_or_default",
+              "sqlx::query_scalar( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all",
+              "sqlx::query_scalar( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind",
+              "sqlx::query_scalar"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query_scalar( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all(&state.db) .await .unwrap_or_default",
+              "bytescape-server.src.api:sqlx::query_scalar( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all",
+              "bytescape-server.src.api:sqlx::query_scalar( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind",
+              "bytescape-server.src.api:sqlx::query_scalar"
+            ]
+          }
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:n14",
+          "kind": "call",
+          "label": "Call sqlx::query_scalar( \"SELECT external_id FROM linked_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all(&sta...",
+          "location": {
+            "path": "bytescape-server/src/api/accounts.rs",
+            "start_line": 577,
+            "end_line": 583
+          },
+          "evidence": "VERIFIED",
+          "detail": "let linked_dids: Vec<String> = sqlx::query_scalar( \"SELECT external_id FROM linked_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all(&state.db) .await .unwrap_or_default();",
+          "metadata": {
+            "calls": [
+              "sqlx::query_scalar( \"SELECT external_id FROM linked_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all(&state.db) .await .unwrap_or_default",
+              "sqlx::query_scalar( \"SELECT external_id FROM linked_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all",
+              "sqlx::query_scalar( \"SELECT external_id FROM linked_accounts WHERE user_id = $1\", ) .bind",
+              "sqlx::query_scalar"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query_scalar( \"SELECT external_id FROM linked_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all(&state.db) .await .unwrap_or_default",
+              "bytescape-server.src.api:sqlx::query_scalar( \"SELECT external_id FROM linked_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all",
+              "bytescape-server.src.api:sqlx::query_scalar( \"SELECT external_id FROM linked_accounts WHERE user_id = $1\", ) .bind",
+              "bytescape-server.src.api:sqlx::query_scalar"
+            ]
+          }
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:n15",
+          "kind": "call",
+          "label": "Call dids.extend()",
+          "location": {
+            "path": "bytescape-server/src/api/accounts.rs",
+            "start_line": 584,
+            "end_line": 584
+          },
+          "evidence": "VERIFIED",
+          "detail": "dids.extend(linked_dids)",
+          "metadata": {
+            "calls": [
+              "dids.extend"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:dids.extend"
+            ]
+          }
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:n16",
+          "kind": "call",
+          "label": "Call dids.sort()",
+          "location": {
+            "path": "bytescape-server/src/api/accounts.rs",
+            "start_line": 585,
+            "end_line": 585
+          },
+          "evidence": "VERIFIED",
+          "detail": "dids.sort()",
+          "metadata": {
+            "calls": [
+              "dids.sort"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:dids.sort"
+            ]
+          }
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:n17",
+          "kind": "call",
+          "label": "Call dids.dedup()",
+          "location": {
+            "path": "bytescape-server/src/api/accounts.rs",
+            "start_line": 586,
+            "end_line": 586
+          },
+          "evidence": "VERIFIED",
+          "detail": "dids.dedup()",
+          "metadata": {
+            "calls": [
+              "dids.dedup"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:dids.dedup"
+            ]
+          }
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:n18",
+          "kind": "action",
+          "label": "Repeat: for did in &dids",
+          "location": {
+            "path": "bytescape-server/src/api/accounts.rs",
+            "start_line": 587,
+            "end_line": 589
+          },
+          "evidence": "INFERRED",
+          "detail": "for did in &dids { crate::api::stories::purge_author_content(&state.db, did).await; }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:n19",
+          "kind": "call",
+          "label": "Call crate::api::stories::purge_author_content()",
+          "location": {
+            "path": "bytescape-server/src/api/accounts.rs",
+            "start_line": 588,
+            "end_line": 588
+          },
+          "evidence": "VERIFIED",
+          "detail": "crate::api::stories::purge_author_content(&state.db, did).await",
+          "metadata": {
+            "calls": [
+              "crate::api::stories::purge_author_content"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:crate::api::stories::purge_author_content"
+            ]
+          }
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:n20",
+          "kind": "action",
+          "label": "// Native accounts: full repo wipe (Bytescape owns the PDS). Linked",
+          "location": {
+            "path": "bytescape-server/src/api/accounts.rs",
+            "start_line": 590,
+            "end_line": 590
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Native accounts: full repo wipe (Bytescape owns the PDS). Linked",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:n21",
+          "kind": "action",
+          "label": "// (Bluesky) accounts keep their standard records — only the Bytescape",
+          "location": {
+            "path": "bytescape-server/src/api/accounts.rs",
+            "start_line": 591,
+            "end_line": 591
+          },
+          "evidence": "VERIFIED",
+          "detail": "// (Bluesky) accounts keep their standard records — only the Bytescape",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:n22",
+          "kind": "action",
+          "label": "// story/status above were removed.",
+          "location": {
+            "path": "bytescape-server/src/api/accounts.rs",
+            "start_line": 592,
+            "end_line": 592
+          },
+          "evidence": "VERIFIED",
+          "detail": "// story/status above were removed.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:n23",
+          "kind": "call",
+          "label": "Call sqlx::query_scalar( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all(&state.db) .awa...",
+          "location": {
+            "path": "bytescape-server/src/api/accounts.rs",
+            "start_line": 593,
+            "end_line": 599
+          },
+          "evidence": "VERIFIED",
+          "detail": "let native_dids: Vec<String> = sqlx::query_scalar( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all(&state.db) .await .unwrap_or_default();",
+          "metadata": {
+            "calls": [
+              "sqlx::query_scalar( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all(&state.db) .await .unwrap_or_default",
+              "sqlx::query_scalar( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all",
+              "sqlx::query_scalar( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind",
+              "sqlx::query_scalar"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query_scalar( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all(&state.db) .await .unwrap_or_default",
+              "bytescape-server.src.api:sqlx::query_scalar( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all",
+              "bytescape-server.src.api:sqlx::query_scalar( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind",
+              "bytescape-server.src.api:sqlx::query_scalar"
+            ]
+          }
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:n24",
+          "kind": "action",
+          "label": "Repeat: for did in &native_dids",
+          "location": {
+            "path": "bytescape-server/src/api/accounts.rs",
+            "start_line": 600,
+            "end_line": 602
+          },
+          "evidence": "INFERRED",
+          "detail": "for did in &native_dids { crate::pds::purge_native_repo(&state.db, did).await; }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:n25",
+          "kind": "call",
+          "label": "Call crate::pds::purge_native_repo()",
+          "location": {
+            "path": "bytescape-server/src/api/accounts.rs",
+            "start_line": 601,
+            "end_line": 601
+          },
+          "evidence": "VERIFIED",
+          "detail": "crate::pds::purge_native_repo(&state.db, did).await",
+          "metadata": {
+            "calls": [
+              "crate::pds::purge_native_repo"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:crate::pds::purge_native_repo"
+            ]
+          }
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:n26",
+          "kind": "action",
+          "label": "// Clean up tables without FK constraints pointing to users",
+          "location": {
+            "path": "bytescape-server/src/api/accounts.rs",
+            "start_line": 604,
+            "end_line": 604
           },
           "evidence": "VERIFIED",
           "detail": "// Clean up tables without FK constraints pointing to users",
@@ -5671,13 +6056,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n8",
+          "id": "flow-6d5df23a00a7532d:n27",
           "kind": "action",
           "label": "// chat_messages: no FK to users, clean up by provider_account_id via linked_accounts",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 565,
-            "end_line": 565
+            "start_line": 605,
+            "end_line": 605
           },
           "evidence": "VERIFIED",
           "detail": "// chat_messages: no FK to users, clean up by provider_account_id via linked_accounts",
@@ -5687,13 +6072,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n9",
+          "id": "flow-6d5df23a00a7532d:n28",
           "kind": "call",
           "label": "Call sqlx::query_scalar( \"SELECT id::text FROM linked_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all(&state....",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 566,
-            "end_line": 572
+            "start_line": 606,
+            "end_line": 612
           },
           "evidence": "VERIFIED",
           "detail": "let linked_ids: Vec<String> = sqlx::query_scalar( \"SELECT id::text FROM linked_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_all(&state.db) .await .unwrap_or_default();",
@@ -5718,13 +6103,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n10",
+          "id": "flow-6d5df23a00a7532d:n29",
           "kind": "action",
           "label": "Repeat: for lid in &linked_ids",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 574,
-            "end_line": 580
+            "start_line": 614,
+            "end_line": 620
           },
           "evidence": "INFERRED",
           "detail": "for lid in &linked_ids { sqlx::query(\"DELETE FROM chat_messages WHERE provider_account_id = $1\") .bind(lid) .execute(&state.db) .await .ok(); }",
@@ -5737,13 +6122,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n11",
+          "id": "flow-6d5df23a00a7532d:n30",
           "kind": "call",
           "label": "Call sqlx::query(\"DELETE FROM chat_messages WHERE provider_account_id = $1\") .bind(lid) .execute(&state.db) .await .ok()",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 575,
-            "end_line": 579
+            "start_line": 615,
+            "end_line": 619
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM chat_messages WHERE provider_account_id = $1\") .bind(lid) .execute(&state.db) .await .ok()",
@@ -5765,13 +6150,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n12",
+          "id": "flow-6d5df23a00a7532d:n31",
           "kind": "action",
           "label": "// Also delete chat_messages where sender matches user's linked accounts",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 582,
-            "end_line": 582
+            "start_line": 622,
+            "end_line": 622
           },
           "evidence": "VERIFIED",
           "detail": "// Also delete chat_messages where sender matches user's linked accounts",
@@ -5781,13 +6166,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n13",
+          "id": "flow-6d5df23a00a7532d:n32",
           "kind": "action",
           "label": "// and matrix_room_members for user's linked accounts",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 583,
-            "end_line": 583
+            "start_line": 623,
+            "end_line": 623
           },
           "evidence": "VERIFIED",
           "detail": "// and matrix_room_members for user's linked accounts",
@@ -5797,13 +6182,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n14",
+          "id": "flow-6d5df23a00a7532d:n33",
           "kind": "action",
           "label": "// These are best-effort cleanups — failure should not block deletion",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 584,
-            "end_line": 584
+            "start_line": 624,
+            "end_line": 624
           },
           "evidence": "VERIFIED",
           "detail": "// These are best-effort cleanups — failure should not block deletion",
@@ -5813,13 +6198,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n15",
+          "id": "flow-6d5df23a00a7532d:n34",
           "kind": "action",
           "label": "// Delete cached feed posts (FK cascade should handle this, but be defensive)",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 586,
-            "end_line": 586
+            "start_line": 626,
+            "end_line": 626
           },
           "evidence": "VERIFIED",
           "detail": "// Delete cached feed posts (FK cascade should handle this, but be defensive)",
@@ -5829,13 +6214,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n16",
+          "id": "flow-6d5df23a00a7532d:n35",
           "kind": "call",
           "label": "Call sqlx::query(\"DELETE FROM cached_posts WHERE user_id = $1\") .bind(user_id) .execute(&state.db) .await .ok()",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 587,
-            "end_line": 591
+            "start_line": 627,
+            "end_line": 631
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM cached_posts WHERE user_id = $1\") .bind(user_id) .execute(&state.db) .await .ok()",
@@ -5857,13 +6242,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n17",
+          "id": "flow-6d5df23a00a7532d:n36",
           "kind": "action",
           "label": "// Now cascade-delete the user — all FK cascades fire",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 593,
-            "end_line": 593
+            "start_line": 633,
+            "end_line": 633
           },
           "evidence": "VERIFIED",
           "detail": "// Now cascade-delete the user — all FK cascades fire",
@@ -5873,13 +6258,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n18",
+          "id": "flow-6d5df23a00a7532d:n37",
           "kind": "call",
           "label": "Call sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user_id) .execute(&state.db) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 594,
-            "end_line": 598
+            "start_line": 634,
+            "end_line": 638
           },
           "evidence": "VERIFIED",
           "detail": "let result = sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user_id) .execute(&state.db) .await .map_err(|e| AppError::Internal(format!(\"Failed to delete account: {}\", e)))?;",
@@ -5901,13 +6286,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n19",
+          "id": "flow-6d5df23a00a7532d:n38",
           "kind": "decision",
           "label": "result.rows_affected() == 0",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 600,
-            "end_line": 600
+            "start_line": 640,
+            "end_line": 640
           },
           "evidence": "VERIFIED",
           "detail": "result.rows_affected() == 0",
@@ -5936,13 +6321,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n20",
+          "id": "flow-6d5df23a00a7532d:n39",
           "kind": "call",
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 601,
-            "end_line": 601
+            "start_line": 641,
+            "end_line": 641
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::NotFound(\"User not found\".into()))",
@@ -5962,13 +6347,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n21",
+          "id": "flow-6d5df23a00a7532d:n40",
           "kind": "terminal",
           "label": "Return Err(AppError::NotFound(\"User not found\".into()))",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 601,
-            "end_line": 601
+            "start_line": 641,
+            "end_line": 641
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::NotFound(\"User not found\".into()))",
@@ -5978,13 +6363,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n22",
+          "id": "flow-6d5df23a00a7532d:n41",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 604,
-            "end_line": 609
+            "start_line": 644,
+            "end_line": 649
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({ \"ok\": true, \"message\": \"Account permanently deleted\", \"immediate\": true, \"username\": username, })))",
@@ -6002,13 +6387,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n23",
+          "id": "flow-6d5df23a00a7532d:n42",
           "kind": "action",
           "label": "// Soft-delete with 30-day grace period",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 611,
-            "end_line": 611
+            "start_line": 651,
+            "end_line": 651
           },
           "evidence": "VERIFIED",
           "detail": "// Soft-delete with 30-day grace period",
@@ -6018,13 +6403,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n24",
+          "id": "flow-6d5df23a00a7532d:n43",
           "kind": "call",
           "label": "Call chrono::Utc::now()",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 612,
-            "end_line": 612
+            "start_line": 652,
+            "end_line": 652
           },
           "evidence": "VERIFIED",
           "detail": "let delete_at = chrono::Utc::now() + chrono::Duration::days(30);",
@@ -6042,13 +6427,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n25",
+          "id": "flow-6d5df23a00a7532d:n44",
           "kind": "call",
           "label": "Call crate::db::users::UserRow::soft_delete(&state.db, user_id, delete_at) .await? .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 613,
-            "end_line": 615
+            "start_line": 653,
+            "end_line": 655
           },
           "evidence": "VERIFIED",
           "detail": "let _updated = crate::db::users::UserRow::soft_delete(&state.db, user_id, delete_at) .await? .ok_or_else(|| AppError::NotFound(\"User not found\".into()))?;",
@@ -6069,13 +6454,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n26",
+          "id": "flow-6d5df23a00a7532d:n45",
           "kind": "action",
           "label": "// Revoke all refresh tokens",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 617,
-            "end_line": 617
+            "start_line": 657,
+            "end_line": 657
           },
           "evidence": "VERIFIED",
           "detail": "// Revoke all refresh tokens",
@@ -6085,13 +6470,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n27",
+          "id": "flow-6d5df23a00a7532d:n46",
           "kind": "call",
           "label": "Call state.db.clone()",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 618,
-            "end_line": 618
+            "start_line": 658,
+            "end_line": 658
           },
           "evidence": "VERIFIED",
           "detail": "let manager = auth::RefreshTokenManager { db: state.db.clone() };",
@@ -6107,13 +6492,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n28",
+          "id": "flow-6d5df23a00a7532d:n47",
           "kind": "call",
           "label": "Call manager.revoke_all_for_user()",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 619,
-            "end_line": 619
+            "start_line": 659,
+            "end_line": 659
           },
           "evidence": "VERIFIED",
           "detail": "let _ = manager.revoke_all_for_user(user_id).await;",
@@ -6129,13 +6514,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n29",
+          "id": "flow-6d5df23a00a7532d:n48",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 621,
-            "end_line": 627
+            "start_line": 661,
+            "end_line": 667
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({ \"ok\": true, \"message\": \"Account scheduled for deletion\", \"scheduled\": delete_at.to_rfc3339(), \"override_available\": true, \"username\": username, })))",
@@ -6153,13 +6538,13 @@
           }
         },
         {
-          "id": "flow-6d5df23a00a7532d:n30",
+          "id": "flow-6d5df23a00a7532d:n49",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
             "start_line": 547,
-            "end_line": 629
+            "end_line": 669
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -6237,77 +6622,77 @@
           "id": "flow-6d5df23a00a7532d:e10",
           "source": "flow-6d5df23a00a7532d:n10",
           "target": "flow-6d5df23a00a7532d:n11",
-          "label": "Iteration",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-6d5df23a00a7532d:e11",
-          "source": "flow-6d5df23a00a7532d:n10",
-          "target": "flow-6d5df23a00a7532d:n12",
-          "label": "Done",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-6d5df23a00a7532d:e12",
           "source": "flow-6d5df23a00a7532d:n11",
           "target": "flow-6d5df23a00a7532d:n12",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-6d5df23a00a7532d:e13",
+          "id": "flow-6d5df23a00a7532d:e12",
           "source": "flow-6d5df23a00a7532d:n12",
           "target": "flow-6d5df23a00a7532d:n13",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-6d5df23a00a7532d:e14",
+          "id": "flow-6d5df23a00a7532d:e13",
           "source": "flow-6d5df23a00a7532d:n13",
           "target": "flow-6d5df23a00a7532d:n14",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-6d5df23a00a7532d:e15",
+          "id": "flow-6d5df23a00a7532d:e14",
           "source": "flow-6d5df23a00a7532d:n14",
           "target": "flow-6d5df23a00a7532d:n15",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-6d5df23a00a7532d:e16",
+          "id": "flow-6d5df23a00a7532d:e15",
           "source": "flow-6d5df23a00a7532d:n15",
           "target": "flow-6d5df23a00a7532d:n16",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-6d5df23a00a7532d:e17",
+          "id": "flow-6d5df23a00a7532d:e16",
           "source": "flow-6d5df23a00a7532d:n16",
           "target": "flow-6d5df23a00a7532d:n17",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-6d5df23a00a7532d:e18",
+          "id": "flow-6d5df23a00a7532d:e17",
           "source": "flow-6d5df23a00a7532d:n17",
           "target": "flow-6d5df23a00a7532d:n18",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-6d5df23a00a7532d:e19",
+          "id": "flow-6d5df23a00a7532d:e18",
           "source": "flow-6d5df23a00a7532d:n18",
           "target": "flow-6d5df23a00a7532d:n19",
-          "label": "",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e19",
+          "source": "flow-6d5df23a00a7532d:n18",
+          "target": "flow-6d5df23a00a7532d:n20",
+          "label": "Done",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-6d5df23a00a7532d:e20",
           "source": "flow-6d5df23a00a7532d:n19",
           "target": "flow-6d5df23a00a7532d:n20",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
@@ -6319,16 +6704,16 @@
         },
         {
           "id": "flow-6d5df23a00a7532d:e22",
-          "source": "flow-6d5df23a00a7532d:n19",
+          "source": "flow-6d5df23a00a7532d:n21",
           "target": "flow-6d5df23a00a7532d:n22",
-          "label": "No",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-6d5df23a00a7532d:e23",
-          "source": "flow-6d5df23a00a7532d:n6",
+          "source": "flow-6d5df23a00a7532d:n22",
           "target": "flow-6d5df23a00a7532d:n23",
-          "label": "No",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
@@ -6342,41 +6727,41 @@
           "id": "flow-6d5df23a00a7532d:e25",
           "source": "flow-6d5df23a00a7532d:n24",
           "target": "flow-6d5df23a00a7532d:n25",
-          "label": "",
+          "label": "Iteration",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-6d5df23a00a7532d:e26",
+          "source": "flow-6d5df23a00a7532d:n24",
+          "target": "flow-6d5df23a00a7532d:n26",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e27",
           "source": "flow-6d5df23a00a7532d:n25",
           "target": "flow-6d5df23a00a7532d:n26",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-6d5df23a00a7532d:e27",
+          "id": "flow-6d5df23a00a7532d:e28",
           "source": "flow-6d5df23a00a7532d:n26",
           "target": "flow-6d5df23a00a7532d:n27",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-6d5df23a00a7532d:e28",
+          "id": "flow-6d5df23a00a7532d:e29",
           "source": "flow-6d5df23a00a7532d:n27",
           "target": "flow-6d5df23a00a7532d:n28",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-6d5df23a00a7532d:e29",
+          "id": "flow-6d5df23a00a7532d:e30",
           "source": "flow-6d5df23a00a7532d:n28",
           "target": "flow-6d5df23a00a7532d:n29",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-6d5df23a00a7532d:e30",
-          "source": "flow-6d5df23a00a7532d:n22",
-          "target": "flow-6d5df23a00a7532d:n30",
           "label": "",
           "evidence": "VERIFIED"
         },
@@ -6384,6 +6769,153 @@
           "id": "flow-6d5df23a00a7532d:e31",
           "source": "flow-6d5df23a00a7532d:n29",
           "target": "flow-6d5df23a00a7532d:n30",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e32",
+          "source": "flow-6d5df23a00a7532d:n29",
+          "target": "flow-6d5df23a00a7532d:n31",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e33",
+          "source": "flow-6d5df23a00a7532d:n30",
+          "target": "flow-6d5df23a00a7532d:n31",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e34",
+          "source": "flow-6d5df23a00a7532d:n31",
+          "target": "flow-6d5df23a00a7532d:n32",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e35",
+          "source": "flow-6d5df23a00a7532d:n32",
+          "target": "flow-6d5df23a00a7532d:n33",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e36",
+          "source": "flow-6d5df23a00a7532d:n33",
+          "target": "flow-6d5df23a00a7532d:n34",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e37",
+          "source": "flow-6d5df23a00a7532d:n34",
+          "target": "flow-6d5df23a00a7532d:n35",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e38",
+          "source": "flow-6d5df23a00a7532d:n35",
+          "target": "flow-6d5df23a00a7532d:n36",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e39",
+          "source": "flow-6d5df23a00a7532d:n36",
+          "target": "flow-6d5df23a00a7532d:n37",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e40",
+          "source": "flow-6d5df23a00a7532d:n37",
+          "target": "flow-6d5df23a00a7532d:n38",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e41",
+          "source": "flow-6d5df23a00a7532d:n38",
+          "target": "flow-6d5df23a00a7532d:n39",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e42",
+          "source": "flow-6d5df23a00a7532d:n39",
+          "target": "flow-6d5df23a00a7532d:n40",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e43",
+          "source": "flow-6d5df23a00a7532d:n38",
+          "target": "flow-6d5df23a00a7532d:n41",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e44",
+          "source": "flow-6d5df23a00a7532d:n6",
+          "target": "flow-6d5df23a00a7532d:n42",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e45",
+          "source": "flow-6d5df23a00a7532d:n42",
+          "target": "flow-6d5df23a00a7532d:n43",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e46",
+          "source": "flow-6d5df23a00a7532d:n43",
+          "target": "flow-6d5df23a00a7532d:n44",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e47",
+          "source": "flow-6d5df23a00a7532d:n44",
+          "target": "flow-6d5df23a00a7532d:n45",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e48",
+          "source": "flow-6d5df23a00a7532d:n45",
+          "target": "flow-6d5df23a00a7532d:n46",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e49",
+          "source": "flow-6d5df23a00a7532d:n46",
+          "target": "flow-6d5df23a00a7532d:n47",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e50",
+          "source": "flow-6d5df23a00a7532d:n47",
+          "target": "flow-6d5df23a00a7532d:n48",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e51",
+          "source": "flow-6d5df23a00a7532d:n41",
+          "target": "flow-6d5df23a00a7532d:n49",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6d5df23a00a7532d:e52",
+          "source": "flow-6d5df23a00a7532d:n48",
+          "target": "flow-6d5df23a00a7532d:n49",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -6406,8 +6938,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/accounts.rs",
-        "start_line": 632,
-        "end_line": 648
+        "start_line": 672,
+        "end_line": 688
       },
       "nodes": [
         {
@@ -6416,8 +6948,8 @@
           "label": "restore_account",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 632,
-            "end_line": 648
+            "start_line": 672,
+            "end_line": 688
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -6433,8 +6965,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 636,
-            "end_line": 636
+            "start_line": 676,
+            "end_line": 676
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -6455,8 +6987,8 @@
           "label": "Call crate::db::users::UserRow::restore(&state.db, user_id) .await? .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 638,
-            "end_line": 640
+            "start_line": 678,
+            "end_line": 680
           },
           "evidence": "VERIFIED",
           "detail": "let restored = crate::db::users::UserRow::restore(&state.db, user_id) .await? .ok_or_else(|| AppError::BadRequest(\"Account is not deleted or cannot be restored\".into()))?;",
@@ -6479,8 +7011,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 642,
-            "end_line": 647
+            "start_line": 682,
+            "end_line": 687
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({ \"ok\": true, \"message\": \"Account restored\", \"user_id\": restored.id.to_string(), \"username\": restored.username, })))",
@@ -6503,8 +7035,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/accounts.rs",
-            "start_line": 632,
-            "end_line": 648
+            "start_line": 672,
+            "end_line": 688
           },
           "evidence": "INFERRED",
           "detail": "",

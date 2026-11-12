@@ -1,0 +1,563 @@
+{
+  "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+  "language": "typescript",
+  "sha256": "dfa13932641321d040ca1d9bfaf964df29bf384aa106fe12fe740abe4bf873d2",
+  "flows": [
+    {
+      "id": "flow-f8888333374989e0",
+      "name": "ProfileFeed",
+      "symbol": "apps.web.src.components.profile.ProfileFeed:ProfileFeed",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+        "start_line": 12,
+        "end_line": 270
+      },
+      "nodes": [
+        {
+          "id": "flow-f8888333374989e0:n1",
+          "kind": "entry",
+          "label": "Component: ProfileFeed",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+            "start_line": 12,
+            "end_line": 270
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.profile.ProfileFeed:ProfileFeed",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f8888333374989e0:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+            "start_line": 13,
+            "end_line": 13
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [posts, setPosts] = useState<FeedPost[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileFeed:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-f8888333374989e0:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+            "start_line": 14,
+            "end_line": 14
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loading, setLoading] = useState(true);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileFeed:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-f8888333374989e0:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+            "start_line": 15,
+            "end_line": 15
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [hasMore, setHasMore] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileFeed:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-f8888333374989e0:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+            "start_line": 16,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [cursor, setCursor] = useState<string | undefined>();",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileFeed:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-f8888333374989e0:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+            "start_line": 17,
+            "end_line": 17
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [dropdownOpen, setDropdownOpen] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileFeed:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-f8888333374989e0:n7",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+            "start_line": 18,
+            "end_line": 18
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [showComposer, setShowComposer] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileFeed:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-f8888333374989e0:n8",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+            "start_line": 19,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [showImport, setShowImport] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileFeed:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-f8888333374989e0:n9",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+            "start_line": 20,
+            "end_line": 20
+          },
+          "evidence": "VERIFIED",
+          "detail": "const dropdownRef = useRef<HTMLDivElement>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileFeed:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-f8888333374989e0:n10",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+            "start_line": 22,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "const loadPosts = useCallback(async () => { setLoading(true); try { const data: FeedResponse = await profileApi.feed(username, 20, 0); setPosts(data.items); setHasMore(data.has_more); setCursor(data.cursor); } catch { // silent } finally { setLoading(false); } }, [username]);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileFeed:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-f8888333374989e0:n11",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+            "start_line": 36,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { loadPosts(); }, [loadPosts]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileFeed:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-f8888333374989e0:n12",
+          "kind": "action",
+          "label": "// Close dropdown on outside click or Escape (but not during a tour)",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+            "start_line": 40,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Close dropdown on outside click or Escape (but not during a tour)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f8888333374989e0:n13",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+            "start_line": 41,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (!dropdownOpen) return; const isTourActive = localStorage.getItem('onboarding_complete') !== 'true'; const handleClick = (e: MouseEvent) => { if (isTourActive) return; // don't dismiss during tour if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) { setDropdownOpen(false); } }; const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !isTourActive) setDropdownOpen(false); }; document.addEventListener('mousedown', handleClick); document.ad...",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileFeed:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-f8888333374989e0:n14",
+          "kind": "action",
+          "label": "// Listen for tour-driven dropdown open",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+            "start_line": 61,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Listen for tour-driven dropdown open",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f8888333374989e0:n15",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+            "start_line": 62,
+            "end_line": 70
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const handler = (e: Event) => { const detail = (e as CustomEvent).detail; if (detail?.action === 'openDropdown') setDropdownOpen(true); if (detail?.action === 'openImport') { setDropdownOpen(false); setShowImport(true); } }; window.addEventListener('bytescape:tourAction', handler); return () => window.removeEventListener('bytescape:tourAction', handler); }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileFeed:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-f8888333374989e0:n16",
+          "kind": "action",
+          "label": "// Listen for closeAllModals event (from tour advance)",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+            "start_line": 72,
+            "end_line": 72
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Listen for closeAllModals event (from tour advance)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f8888333374989e0:n17",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+            "start_line": 73,
+            "end_line": 81
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const handler = () => { setDropdownOpen(false); setShowImport(false); setShowComposer(false); }; window.addEventListener('bytescape:closeAllModals', handler); return () => window.removeEventListener('bytescape:closeAllModals', handler); }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileFeed:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-f8888333374989e0:n18",
+          "kind": "call",
+          "label": "Call posts.map()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+            "start_line": 83,
+            "end_line": 269
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div style={{ background: 'var(--surface)', border: '1px solid var(--border-color)', borderRadius: 6, padding: 16, position: 'relative', }} > {/* [+] button — own profile only */} {isOwnProfile && ( <div ref={dropdownRef} style={{ position: 'absolute', top: 12, right: 12 }}> <button data-tour=\"import-button\" onClick={() => setDropdownOpen(prev => !prev)} style={{ width: 32, height: 32, borderRadius: 4, background: dropdownOpen ? 'var(--accent)' : 'var(--surface-secondary)', border: '1p...",
+          "metadata": {
+            "calls": [
+              "posts.map",
+              "createPortal",
+              "createPortal"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileFeed:posts.map",
+              "apps.web.src.components.profile.ProfileFeed:createPortal",
+              "apps.web.src.components.profile.ProfileFeed:createPortal"
+            ]
+          }
+        },
+        {
+          "id": "flow-f8888333374989e0:n19",
+          "kind": "terminal",
+          "label": "Return ( <div style={{ background: 'var(--surface)', border: '1px solid var(--border-color)', borderRadius: 6, padding:...",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileFeed.tsx",
+            "start_line": 83,
+            "end_line": 269
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div style={{ background: 'var(--surface)', border: '1px solid var(--border-color)', borderRadius: 6, padding: 16, position: 'relative', }} > {/* [+] button — own profile only */} {isOwnProfile && ( <div ref={dropdownRef} style={{ position: 'absolute', top: 12, right: 12 }}> <button data-tour=\"import-button\" onClick={() => setDropdownOpen(prev => !prev)} style={{ width: 32, height: 32, borderRadius: 4, background: dropdownOpen ? 'var(--accent)' : 'var(--surface-secondary)', border: '1p...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f8888333374989e0:e1",
+          "source": "flow-f8888333374989e0:n1",
+          "target": "flow-f8888333374989e0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8888333374989e0:e2",
+          "source": "flow-f8888333374989e0:n2",
+          "target": "flow-f8888333374989e0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8888333374989e0:e3",
+          "source": "flow-f8888333374989e0:n3",
+          "target": "flow-f8888333374989e0:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8888333374989e0:e4",
+          "source": "flow-f8888333374989e0:n4",
+          "target": "flow-f8888333374989e0:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8888333374989e0:e5",
+          "source": "flow-f8888333374989e0:n5",
+          "target": "flow-f8888333374989e0:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8888333374989e0:e6",
+          "source": "flow-f8888333374989e0:n6",
+          "target": "flow-f8888333374989e0:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8888333374989e0:e7",
+          "source": "flow-f8888333374989e0:n7",
+          "target": "flow-f8888333374989e0:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8888333374989e0:e8",
+          "source": "flow-f8888333374989e0:n8",
+          "target": "flow-f8888333374989e0:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8888333374989e0:e9",
+          "source": "flow-f8888333374989e0:n9",
+          "target": "flow-f8888333374989e0:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8888333374989e0:e10",
+          "source": "flow-f8888333374989e0:n10",
+          "target": "flow-f8888333374989e0:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8888333374989e0:e11",
+          "source": "flow-f8888333374989e0:n11",
+          "target": "flow-f8888333374989e0:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8888333374989e0:e12",
+          "source": "flow-f8888333374989e0:n12",
+          "target": "flow-f8888333374989e0:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8888333374989e0:e13",
+          "source": "flow-f8888333374989e0:n13",
+          "target": "flow-f8888333374989e0:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8888333374989e0:e14",
+          "source": "flow-f8888333374989e0:n14",
+          "target": "flow-f8888333374989e0:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8888333374989e0:e15",
+          "source": "flow-f8888333374989e0:n15",
+          "target": "flow-f8888333374989e0:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8888333374989e0:e16",
+          "source": "flow-f8888333374989e0:n16",
+          "target": "flow-f8888333374989e0:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8888333374989e0:e17",
+          "source": "flow-f8888333374989e0:n17",
+          "target": "flow-f8888333374989e0:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f8888333374989e0:e18",
+          "source": "flow-f8888333374989e0:n18",
+          "target": "flow-f8888333374989e0:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts",
+    "apps/web/src/components/ComposerModal.tsx",
+    "apps/web/src/components/ImportStep.tsx"
+  ]
+}

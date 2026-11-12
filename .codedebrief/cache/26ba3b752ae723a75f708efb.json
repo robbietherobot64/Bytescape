@@ -1,0 +1,813 @@
+{
+  "path": "apps/web/src/components/AuthorHoverCard.tsx",
+  "language": "typescript",
+  "sha256": "3630ee3ab26434842fec5dde4e39ad8413e0173f5cf5237aa8a9d7eb9f7f317f",
+  "flows": [
+    {
+      "id": "flow-e6d14c9235c1adeb",
+      "name": "AuthorHoverCard",
+      "symbol": "apps.web.src.components.AuthorHoverCard:AuthorHoverCard",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/AuthorHoverCard.tsx",
+        "start_line": 31,
+        "end_line": 233
+      },
+      "nodes": [
+        {
+          "id": "flow-e6d14c9235c1adeb:n1",
+          "kind": "entry",
+          "label": "Component: AuthorHoverCard",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 31,
+            "end_line": 233
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.AuthorHoverCard:AuthorHoverCard",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 32,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [open, setOpen] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.AuthorHoverCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 33,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [profile, setProfile] = useState<CardProfile | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.AuthorHoverCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 34,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loading, setLoading] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.AuthorHoverCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 35,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [followState, setFollowState] = useState<'none' | 'pending' | 'following'>( isFollowing ? 'following' : 'none' );",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.AuthorHoverCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 38,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [followPending, setFollowPending] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.AuthorHoverCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n7",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 39,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "const loadedRef = useRef(false);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.AuthorHoverCard:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n8",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 40,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "const touchedRef = useRef(false);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.AuthorHoverCard:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n9",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 41,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "const openTimer = useRef<number | null>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.AuthorHoverCard:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n10",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 42,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "const closeTimer = useRef<number | null>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.AuthorHoverCard:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n11",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "const wrapperRef = useRef<HTMLSpanElement>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.AuthorHoverCard:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n12",
+          "kind": "call",
+          "label": "Call handle.replace(/^@+/, '').trim()",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 44,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "const username = handle.replace(/^@+/, '').trim();",
+          "metadata": {
+            "calls": [
+              "handle.replace(/^@+/, '').trim",
+              "handle.replace"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.AuthorHoverCard:handle.replace(/^@+/, '').trim",
+              "apps.web.src.components.AuthorHoverCard:handle.replace"
+            ]
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n13",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 46,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { loadedRef.current = false; touchedRef.current = false; setProfile(null); setFollowState(isFollowing ? 'following' : 'none'); }, [username, isFollowing]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.AuthorHoverCard:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n14",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 53,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => () => { if (openTimer.current !== null) window.clearTimeout(openTimer.current); if (closeTimer.current !== null) window.clearTimeout(closeTimer.current); }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.AuthorHoverCard:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n15",
+          "kind": "action",
+          "label": "// Enrich from the local profile endpoint when the handle is a Bytescape",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 58,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Enrich from the local profile endpoint when the handle is a Bytescape",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n16",
+          "kind": "action",
+          "label": "// user; external Bluesky handles 404 and keep the post-provided baseline.",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 59,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "// user; external Bluesky handles 404 and keep the post-provided baseline.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n17",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 60,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (!open || loadedRef.current || !username) return; loadedRef.current = true; setLoading(true); profileApi.get(username) .then((p: ProfileData) => { setProfile({ display_name: p.display_name || username, avatar_url: p.avatar_url, is_own_profile: !!p.is_own_profile, }); if (!touchedRef.current) setFollowState(p.is_following ? 'following' : 'none'); }) .catch(() => { // Failed attempt must not pin the card forever — allow a retry. loadedRef.current = false; }) .finally(() => se...",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.AuthorHoverCard:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n18",
+          "kind": "action",
+          "label": "Set enter",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 80,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "const enter = () => { if (closeTimer.current !== null) { window.clearTimeout(closeTimer.current); closeTimer.current = null; } if (openTimer.current !== null) return; openTimer.current = window.setTimeout(() => { openTimer.current = null; setOpen(true); }, OPEN_DELAY); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n19",
+          "kind": "action",
+          "label": "Set leave",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 92,
+            "end_line": 102
+          },
+          "evidence": "VERIFIED",
+          "detail": "const leave = () => { if (openTimer.current !== null) { window.clearTimeout(openTimer.current); openTimer.current = null; } if (closeTimer.current !== null) window.clearTimeout(closeTimer.current); closeTimer.current = window.setTimeout(() => { closeTimer.current = null; setOpen(false); }, CLOSE_DELAY); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n20",
+          "kind": "action",
+          "label": "// Follow through the feed routes (same contract as PostCard's FollowButton):",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 104,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Follow through the feed routes (same contract as PostCard's FollowButton):",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n21",
+          "kind": "action",
+          "label": "// they resolve external Bluesky handles server-side; /api/profile/* only",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 105,
+            "end_line": 105
+          },
+          "evidence": "VERIFIED",
+          "detail": "// they resolve external Bluesky handles server-side; /api/profile/* only",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n22",
+          "kind": "action",
+          "label": "// knows local users and would fail for the dominant reshare case.",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 106,
+            "end_line": 106
+          },
+          "evidence": "VERIFIED",
+          "detail": "// knows local users and would fail for the dominant reshare case.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n23",
+          "kind": "action",
+          "label": "Set toggleFollow",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 107,
+            "end_line": 137
+          },
+          "evidence": "VERIFIED",
+          "detail": "const toggleFollow = async () => { if (followPending || followState === 'pending') return; const prev = followState; const next = followState === 'following' ? 'none' : 'following'; touchedRef.current = true; setFollowPending(true); setFollowState(next); try { const token = localStorage.getItem('bytescape_token'); const res = await fetch(`${API}/api/feed/${next === 'following' ? 'follow' : 'unfollow'}`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'applicatio...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n24",
+          "kind": "decision",
+          "label": "!username || username === 'unknown'",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 139,
+            "end_line": 139
+          },
+          "evidence": "VERIFIED",
+          "detail": "!username || username === 'unknown'",
+          "metadata": {
+            "condition": "!username || username === 'unknown'",
+            "domain": "",
+            "values": [
+              "unknown"
+            ],
+            "subject": "username || username",
+            "operator": "==",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n25",
+          "kind": "terminal",
+          "label": "Return <>{children}</>",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 139,
+            "end_line": 139
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <>{children}</>;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n26",
+          "kind": "action",
+          "label": "Set name",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 141,
+            "end_line": 141
+          },
+          "evidence": "VERIFIED",
+          "detail": "const name = profile?.display_name || displayName || username;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n27",
+          "kind": "action",
+          "label": "Set avatar",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 142,
+            "end_line": 142
+          },
+          "evidence": "VERIFIED",
+          "detail": "const avatar = profile?.avatar_url || avatarUrl || null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n28",
+          "kind": "call",
+          "label": "Call name[0]?.toUpperCase()",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 144,
+            "end_line": 232
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <span ref={wrapperRef} onMouseEnter={enter} onMouseLeave={leave} onClick={(e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent('bytescape:viewProfile', { detail: { handle, source }, })); }} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', cursor: 'pointer' }} > {children} {open && ( <div onMouseEnter={enter} onMouseLeave={(e) => { // A card -> username move stays inside the wrapper but fires only // the card's mouseleave; without this guard the...",
+          "metadata": {
+            "calls": [
+              "name[0]?.toUpperCase"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.AuthorHoverCard:name[0]?.toUpperCase"
+            ]
+          }
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:n29",
+          "kind": "terminal",
+          "label": "Return ( <span ref={wrapperRef} onMouseEnter={enter} onMouseLeave={leave} onClick={(e) => { e.stopPropagation(); window...",
+          "location": {
+            "path": "apps/web/src/components/AuthorHoverCard.tsx",
+            "start_line": 144,
+            "end_line": 232
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <span ref={wrapperRef} onMouseEnter={enter} onMouseLeave={leave} onClick={(e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent('bytescape:viewProfile', { detail: { handle, source }, })); }} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', cursor: 'pointer' }} > {children} {open && ( <div onMouseEnter={enter} onMouseLeave={(e) => { // A card -> username move stays inside the wrapper but fires only // the card's mouseleave; without this guard the...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e6d14c9235c1adeb:e1",
+          "source": "flow-e6d14c9235c1adeb:n1",
+          "target": "flow-e6d14c9235c1adeb:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e2",
+          "source": "flow-e6d14c9235c1adeb:n2",
+          "target": "flow-e6d14c9235c1adeb:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e3",
+          "source": "flow-e6d14c9235c1adeb:n3",
+          "target": "flow-e6d14c9235c1adeb:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e4",
+          "source": "flow-e6d14c9235c1adeb:n4",
+          "target": "flow-e6d14c9235c1adeb:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e5",
+          "source": "flow-e6d14c9235c1adeb:n5",
+          "target": "flow-e6d14c9235c1adeb:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e6",
+          "source": "flow-e6d14c9235c1adeb:n6",
+          "target": "flow-e6d14c9235c1adeb:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e7",
+          "source": "flow-e6d14c9235c1adeb:n7",
+          "target": "flow-e6d14c9235c1adeb:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e8",
+          "source": "flow-e6d14c9235c1adeb:n8",
+          "target": "flow-e6d14c9235c1adeb:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e9",
+          "source": "flow-e6d14c9235c1adeb:n9",
+          "target": "flow-e6d14c9235c1adeb:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e10",
+          "source": "flow-e6d14c9235c1adeb:n10",
+          "target": "flow-e6d14c9235c1adeb:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e11",
+          "source": "flow-e6d14c9235c1adeb:n11",
+          "target": "flow-e6d14c9235c1adeb:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e12",
+          "source": "flow-e6d14c9235c1adeb:n12",
+          "target": "flow-e6d14c9235c1adeb:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e13",
+          "source": "flow-e6d14c9235c1adeb:n13",
+          "target": "flow-e6d14c9235c1adeb:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e14",
+          "source": "flow-e6d14c9235c1adeb:n14",
+          "target": "flow-e6d14c9235c1adeb:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e15",
+          "source": "flow-e6d14c9235c1adeb:n15",
+          "target": "flow-e6d14c9235c1adeb:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e16",
+          "source": "flow-e6d14c9235c1adeb:n16",
+          "target": "flow-e6d14c9235c1adeb:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e17",
+          "source": "flow-e6d14c9235c1adeb:n17",
+          "target": "flow-e6d14c9235c1adeb:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e18",
+          "source": "flow-e6d14c9235c1adeb:n18",
+          "target": "flow-e6d14c9235c1adeb:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e19",
+          "source": "flow-e6d14c9235c1adeb:n19",
+          "target": "flow-e6d14c9235c1adeb:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e20",
+          "source": "flow-e6d14c9235c1adeb:n20",
+          "target": "flow-e6d14c9235c1adeb:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e21",
+          "source": "flow-e6d14c9235c1adeb:n21",
+          "target": "flow-e6d14c9235c1adeb:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e22",
+          "source": "flow-e6d14c9235c1adeb:n22",
+          "target": "flow-e6d14c9235c1adeb:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e23",
+          "source": "flow-e6d14c9235c1adeb:n23",
+          "target": "flow-e6d14c9235c1adeb:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e24",
+          "source": "flow-e6d14c9235c1adeb:n24",
+          "target": "flow-e6d14c9235c1adeb:n25",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e25",
+          "source": "flow-e6d14c9235c1adeb:n24",
+          "target": "flow-e6d14c9235c1adeb:n26",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e26",
+          "source": "flow-e6d14c9235c1adeb:n26",
+          "target": "flow-e6d14c9235c1adeb:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e27",
+          "source": "flow-e6d14c9235c1adeb:n27",
+          "target": "flow-e6d14c9235c1adeb:n28",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e6d14c9235c1adeb:e28",
+          "source": "flow-e6d14c9235c1adeb:n28",
+          "target": "flow-e6d14c9235c1adeb:n29",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts"
+  ]
+}

@@ -1,8 +1,110 @@
 {
   "path": "bytescape-server/src/db/users.rs",
   "language": "rust",
-  "sha256": "81fd9a2fd32843c6e00131fa45c8126c8ec0d46cfb9d55f66ff66050d3dbdf47",
+  "sha256": "fa9849a02536a11b5658e5daf444132a5936299c6f75a9cb49fd303008d07ad7",
   "flows": [
+    {
+      "id": "flow-b5679f2d97e2087e",
+      "name": "UserRow.set_onboarded",
+      "symbol": "bytescape-server.src.db:UserRow.set_onboarded",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 50,
+        "end_line": 61
+      },
+      "nodes": [
+        {
+          "id": "flow-b5679f2d97e2087e:n1",
+          "kind": "entry",
+          "label": "UserRow.set_onboarded",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 50,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:UserRow.set_onboarded",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b5679f2d97e2087e:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE users SET onboarded = $1 WHERE id = $2\") .bind(onboarded) .bind(user_id) .execute(db) .await ....",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 55,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE users SET onboarded = $1 WHERE id = $2\") .bind(onboarded) .bind(user_id) .execute(db) .await .map(|_| ())",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE users SET onboarded = $1 WHERE id = $2\") .bind(onboarded) .bind(user_id) .execute(db) .await .map",
+              "sqlx::query(\"UPDATE users SET onboarded = $1 WHERE id = $2\") .bind(onboarded) .bind(user_id) .execute",
+              "sqlx::query(\"UPDATE users SET onboarded = $1 WHERE id = $2\") .bind(onboarded) .bind",
+              "sqlx::query(\"UPDATE users SET onboarded = $1 WHERE id = $2\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"UPDATE users SET onboarded = $1 WHERE id = $2\") .bind(onboarded) .bind(user_id) .execute(db) .await .map",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE users SET onboarded = $1 WHERE id = $2\") .bind(onboarded) .bind(user_id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE users SET onboarded = $1 WHERE id = $2\") .bind(onboarded) .bind",
+              "bytescape-server.src.db:sqlx::query(\"UPDATE users SET onboarded = $1 WHERE id = $2\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-b5679f2d97e2087e:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 50,
+            "end_line": 61
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b5679f2d97e2087e:e1",
+          "source": "flow-b5679f2d97e2087e:n1",
+          "target": "flow-b5679f2d97e2087e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b5679f2d97e2087e:e2",
+          "source": "flow-b5679f2d97e2087e:n2",
+          "target": "flow-b5679f2d97e2087e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
     {
       "id": "flow-d4a816055e72b924",
       "name": "UserRow.set_interests",
@@ -13,8 +115,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/users.rs",
-        "start_line": 41,
-        "end_line": 52
+        "start_line": 63,
+        "end_line": 74
       },
       "nodes": [
         {
@@ -23,8 +125,8 @@
           "label": "UserRow.set_interests",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 41,
-            "end_line": 52
+            "start_line": 63,
+            "end_line": 74
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +142,8 @@
           "label": "Call sqlx::query(\"UPDATE users SET interests = $1 WHERE id = $2\") .bind(interests) .bind(user_id) .execute(db) .await ....",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 46,
-            "end_line": 51
+            "start_line": 68,
+            "end_line": 73
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"UPDATE users SET interests = $1 WHERE id = $2\") .bind(interests) .bind(user_id) .execute(db) .await .map(|_| ())",
@@ -70,8 +172,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 41,
-            "end_line": 52
+            "start_line": 63,
+            "end_line": 74
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -115,8 +217,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/users.rs",
-        "start_line": 55,
-        "end_line": 77
+        "start_line": 77,
+        "end_line": 99
       },
       "nodes": [
         {
@@ -125,8 +227,8 @@
           "label": "UserRow.create",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 55,
-            "end_line": 77
+            "start_line": 77,
+            "end_line": 99
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -142,8 +244,8 @@
           "label": "Call sqlx::query_as( r#\" INSERT INTO users (username, display_name, email, password_hash, public_key, status) VALUES ($...",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 62,
-            "end_line": 76
+            "start_line": 84,
+            "end_line": 98
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_as( r#\" INSERT INTO users (username, display_name, email, password_hash, public_key, status) VALUES ($1, $2, $3, $4, $5, $6) RETURNING * \"#, ) .bind(username) .bind(username) // display_name defaults to username .bind(email) .bind(password_hash) .bind(public_key) .bind(\"pending\") .fetch_one(pool) .await",
@@ -181,8 +283,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 55,
-            "end_line": 77
+            "start_line": 77,
+            "end_line": 99
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -226,8 +328,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/users.rs",
-        "start_line": 80,
-        "end_line": 105
+        "start_line": 102,
+        "end_line": 127
       },
       "nodes": [
         {
@@ -236,8 +338,8 @@
           "label": "UserRow.create_active",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 80,
-            "end_line": 105
+            "start_line": 102,
+            "end_line": 127
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -253,8 +355,8 @@
           "label": "// OAuth-only accounts have no email; store NULL (not '') so the",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 87,
-            "end_line": 87
+            "start_line": 109,
+            "end_line": 109
           },
           "evidence": "VERIFIED",
           "detail": "// OAuth-only accounts have no email; store NULL (not '') so the",
@@ -269,8 +371,8 @@
           "label": "// UNIQUE(email) constraint doesn't reject the 2nd+ user.",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 88,
-            "end_line": 88
+            "start_line": 110,
+            "end_line": 110
           },
           "evidence": "VERIFIED",
           "detail": "// UNIQUE(email) constraint doesn't reject the 2nd+ user.",
@@ -285,8 +387,8 @@
           "label": "Call email.is_empty()",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 89,
-            "end_line": 89
+            "start_line": 111,
+            "end_line": 111
           },
           "evidence": "VERIFIED",
           "detail": "let email_opt: Option<&str> = if email.is_empty() { None } else { Some(email) };",
@@ -309,8 +411,8 @@
           "label": "Call sqlx::query_as( r#\" INSERT INTO users (username, display_name, email, password_hash, public_key, status) VALUES ($...",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 90,
-            "end_line": 104
+            "start_line": 112,
+            "end_line": 126
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_as( r#\" INSERT INTO users (username, display_name, email, password_hash, public_key, status) VALUES ($1, $2, $3, $4, $5, $6) RETURNING * \"#, ) .bind(username) .bind(username) .bind(email_opt) .bind(password_hash) .bind(public_key) .bind(\"active\") .fetch_one(pool) .await",
@@ -348,8 +450,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 80,
-            "end_line": 105
+            "start_line": 102,
+            "end_line": 127
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -414,8 +516,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/users.rs",
-        "start_line": 108,
-        "end_line": 119
+        "start_line": 130,
+        "end_line": 141
       },
       "nodes": [
         {
@@ -424,8 +526,8 @@
           "label": "UserRow.activate_user",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 108,
-            "end_line": 119
+            "start_line": 130,
+            "end_line": 141
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -441,8 +543,8 @@
           "label": "Call sqlx::query_as( r#\" UPDATE users SET status = 'active', updated_at = NOW() WHERE id = $1 AND status = 'pending' RE...",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 109,
-            "end_line": 118
+            "start_line": 131,
+            "end_line": 140
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_as( r#\" UPDATE users SET status = 'active', updated_at = NOW() WHERE id = $1 AND status = 'pending' RETURNING * \"#, ) .bind(user_id) .fetch_optional(pool) .await",
@@ -470,8 +572,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 108,
-            "end_line": 119
+            "start_line": 130,
+            "end_line": 141
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -515,8 +617,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/users.rs",
-        "start_line": 122,
-        "end_line": 127
+        "start_line": 144,
+        "end_line": 149
       },
       "nodes": [
         {
@@ -525,8 +627,8 @@
           "label": "UserRow.find_by_id",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 122,
-            "end_line": 127
+            "start_line": 144,
+            "end_line": 149
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -542,8 +644,8 @@
           "label": "Call sqlx::query_as(\"SELECT * FROM users WHERE id = $1\") .bind(id) .fetch_optional()",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 123,
-            "end_line": 126
+            "start_line": 145,
+            "end_line": 148
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_as(\"SELECT * FROM users WHERE id = $1\") .bind(id) .fetch_optional(pool) .await",
@@ -571,8 +673,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 122,
-            "end_line": 127
+            "start_line": 144,
+            "end_line": 149
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -616,8 +718,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/users.rs",
-        "start_line": 130,
-        "end_line": 135
+        "start_line": 152,
+        "end_line": 157
       },
       "nodes": [
         {
@@ -626,8 +728,8 @@
           "label": "UserRow.find_by_email",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 130,
-            "end_line": 135
+            "start_line": 152,
+            "end_line": 157
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -643,8 +745,8 @@
           "label": "Call sqlx::query_as(\"SELECT * FROM users WHERE email = $1\") .bind(email) .fetch_optional()",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 131,
-            "end_line": 134
+            "start_line": 153,
+            "end_line": 156
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_as(\"SELECT * FROM users WHERE email = $1\") .bind(email) .fetch_optional(pool) .await",
@@ -672,8 +774,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 130,
-            "end_line": 135
+            "start_line": 152,
+            "end_line": 157
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -717,8 +819,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/users.rs",
-        "start_line": 138,
-        "end_line": 143
+        "start_line": 160,
+        "end_line": 165
       },
       "nodes": [
         {
@@ -727,8 +829,8 @@
           "label": "UserRow.find_by_username",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 138,
-            "end_line": 143
+            "start_line": 160,
+            "end_line": 165
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -744,8 +846,8 @@
           "label": "Call sqlx::query_as(\"SELECT * FROM users WHERE username = $1\") .bind(username) .fetch_optional()",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 139,
-            "end_line": 142
+            "start_line": 161,
+            "end_line": 164
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_as(\"SELECT * FROM users WHERE username = $1\") .bind(username) .fetch_optional(pool) .await",
@@ -773,8 +875,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 138,
-            "end_line": 143
+            "start_line": 160,
+            "end_line": 165
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -818,8 +920,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/users.rs",
-        "start_line": 146,
-        "end_line": 212
+        "start_line": 168,
+        "end_line": 237
       },
       "nodes": [
         {
@@ -828,8 +930,8 @@
           "label": "UserRow.update_profile",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 146,
-            "end_line": 212
+            "start_line": 168,
+            "end_line": 237
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -845,8 +947,8 @@
           "label": "Call sqlx::query_as( r#\" UPDATE users SET display_name = COALESCE($1, display_name), bio = COALESCE($2, bio), theme = C...",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 167,
-            "end_line": 211
+            "start_line": 189,
+            "end_line": 236
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_as( r#\" UPDATE users SET display_name = COALESCE($1, display_name), bio = COALESCE($2, bio), theme = COALESCE($3, theme), custom_css = COALESCE($4, custom_css), avatar_url = COALESCE($5, avatar_url), header_url = COALESCE($6, header_url), location = COALESCE($7, location), website = COALESCE($8, website), pronouns = COALESCE($9, pronouns), relationship_status = COALESCE($10, relationship_status), birthday = COALESCE($11, birthday), occupation = COALESCE($12, occupation), interests =...",
@@ -905,8 +1007,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 146,
-            "end_line": 212
+            "start_line": 168,
+            "end_line": 237
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -950,8 +1052,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/users.rs",
-        "start_line": 215,
-        "end_line": 226
+        "start_line": 240,
+        "end_line": 251
       },
       "nodes": [
         {
@@ -960,8 +1062,8 @@
           "label": "UserRow.store_encrypted_privkey",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 215,
-            "end_line": 226
+            "start_line": 240,
+            "end_line": 251
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -977,8 +1079,8 @@
           "label": "Call sqlx::query(\"UPDATE users SET encrypted_privkey = $1 WHERE id = $2\") .bind(encrypted_privkey) .bind(id) .execute()",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 220,
-            "end_line": 224
+            "start_line": 245,
+            "end_line": 249
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"UPDATE users SET encrypted_privkey = $1 WHERE id = $2\") .bind(encrypted_privkey) .bind(id) .execute(pool) .await?",
@@ -1005,8 +1107,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 225,
-            "end_line": 225
+            "start_line": 250,
+            "end_line": 250
           },
           "evidence": "VERIFIED",
           "detail": "Ok(())",
@@ -1027,8 +1129,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 215,
-            "end_line": 226
+            "start_line": 240,
+            "end_line": 251
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1079,8 +1181,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/users.rs",
-        "start_line": 229,
-        "end_line": 240
+        "start_line": 254,
+        "end_line": 265
       },
       "nodes": [
         {
@@ -1089,8 +1191,8 @@
           "label": "UserRow.store_recovery_escrow",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 229,
-            "end_line": 240
+            "start_line": 254,
+            "end_line": 265
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1106,8 +1208,8 @@
           "label": "Call sqlx::query(\"UPDATE users SET recovery_escrow = $1 WHERE id = $2\") .bind(escrow) .bind(id) .execute()",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 234,
-            "end_line": 238
+            "start_line": 259,
+            "end_line": 263
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"UPDATE users SET recovery_escrow = $1 WHERE id = $2\") .bind(escrow) .bind(id) .execute(pool) .await?",
@@ -1134,8 +1236,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 239,
-            "end_line": 239
+            "start_line": 264,
+            "end_line": 264
           },
           "evidence": "VERIFIED",
           "detail": "Ok(())",
@@ -1156,8 +1258,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 229,
-            "end_line": 240
+            "start_line": 254,
+            "end_line": 265
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1199,6 +1301,345 @@
       }
     },
     {
+      "id": "flow-1bd16938832da2cc",
+      "name": "UserRow.set_ap_actor",
+      "symbol": "bytescape-server.src.db:UserRow.set_ap_actor",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 271,
+        "end_line": 294
+      },
+      "nodes": [
+        {
+          "id": "flow-1bd16938832da2cc:n1",
+          "kind": "entry",
+          "label": "UserRow.set_ap_actor",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 271,
+            "end_line": 294
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:UserRow.set_ap_actor",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1bd16938832da2cc:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"UPDATE users SET ap_actor_id=$1, ap_inbox=$2, ap_outbox=$3, \\ ap_private_key_pem=$4, ap_public_key_p...",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 280,
+            "end_line": 292
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"UPDATE users SET ap_actor_id=$1, ap_inbox=$2, ap_outbox=$3, \\ ap_private_key_pem=$4, ap_public_key_pem=$5, ap_enabled=true, updated_at=now() \\ WHERE id=$6\", ) .bind(ap_actor_id) .bind(ap_inbox) .bind(ap_outbox) .bind(ap_private_key_pem) .bind(ap_public_key_pem) .bind(id) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"UPDATE users SET ap_actor_id=$1, ap_inbox=$2, ap_outbox=$3, \\ ap_private_key_pem=$4, ap_public_key_pem=$5, ap_enabled=true, updated_at=now() \\ WHERE id=$6\", ) .bind(ap_actor_id) .bind(ap_inbox) .bind(ap_outbox) .bind(ap_private_key_pem) .bind(ap_public_key_pem) .bind(id) .execute",
+              "sqlx::query( \"UPDATE users SET ap_actor_id=$1, ap_inbox=$2, ap_outbox=$3, \\ ap_private_key_pem=$4, ap_public_key_pem=$5, ap_enabled=true, updated_at=now() \\ WHERE id=$6\", ) .bind(ap_actor_id) .bind(ap_inbox) .bind(ap_outbox) .bind(ap_private_key_pem) .bind(ap_public_key_pem) .bind",
+              "sqlx::query( \"UPDATE users SET ap_actor_id=$1, ap_inbox=$2, ap_outbox=$3, \\ ap_private_key_pem=$4, ap_public_key_pem=$5, ap_enabled=true, updated_at=now() \\ WHERE id=$6\", ) .bind(ap_actor_id) .bind(ap_inbox) .bind(ap_outbox) .bind(ap_private_key_pem) .bind",
+              "sqlx::query( \"UPDATE users SET ap_actor_id=$1, ap_inbox=$2, ap_outbox=$3, \\ ap_private_key_pem=$4, ap_public_key_pem=$5, ap_enabled=true, updated_at=now() \\ WHERE id=$6\", ) .bind(ap_actor_id) .bind(ap_inbox) .bind(ap_outbox) .bind",
+              "sqlx::query( \"UPDATE users SET ap_actor_id=$1, ap_inbox=$2, ap_outbox=$3, \\ ap_private_key_pem=$4, ap_public_key_pem=$5, ap_enabled=true, updated_at=now() \\ WHERE id=$6\", ) .bind(ap_actor_id) .bind(ap_inbox) .bind",
+              "sqlx::query( \"UPDATE users SET ap_actor_id=$1, ap_inbox=$2, ap_outbox=$3, \\ ap_private_key_pem=$4, ap_public_key_pem=$5, ap_enabled=true, updated_at=now() \\ WHERE id=$6\", ) .bind(ap_actor_id) .bind",
+              "sqlx::query( \"UPDATE users SET ap_actor_id=$1, ap_inbox=$2, ap_outbox=$3, \\ ap_private_key_pem=$4, ap_public_key_pem=$5, ap_enabled=true, updated_at=now() \\ WHERE id=$6\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"UPDATE users SET ap_actor_id=$1, ap_inbox=$2, ap_outbox=$3, \\ ap_private_key_pem=$4, ap_public_key_pem=$5, ap_enabled=true, updated_at=now() \\ WHERE id=$6\", ) .bind(ap_actor_id) .bind(ap_inbox) .bind(ap_outbox) .bind(ap_private_key_pem) .bind(ap_public_key_pem) .bind(id) .execute",
+              "bytescape-server.src.db:sqlx::query( \"UPDATE users SET ap_actor_id=$1, ap_inbox=$2, ap_outbox=$3, \\ ap_private_key_pem=$4, ap_public_key_pem=$5, ap_enabled=true, updated_at=now() \\ WHERE id=$6\", ) .bind(ap_actor_id) .bind(ap_inbox) .bind(ap_outbox) .bind(ap_private_key_pem) .bind(ap_public_key_pem) .bind",
+              "bytescape-server.src.db:sqlx::query( \"UPDATE users SET ap_actor_id=$1, ap_inbox=$2, ap_outbox=$3, \\ ap_private_key_pem=$4, ap_public_key_pem=$5, ap_enabled=true, updated_at=now() \\ WHERE id=$6\", ) .bind(ap_actor_id) .bind(ap_inbox) .bind(ap_outbox) .bind(ap_private_key_pem) .bind",
+              "bytescape-server.src.db:sqlx::query( \"UPDATE users SET ap_actor_id=$1, ap_inbox=$2, ap_outbox=$3, \\ ap_private_key_pem=$4, ap_public_key_pem=$5, ap_enabled=true, updated_at=now() \\ WHERE id=$6\", ) .bind(ap_actor_id) .bind(ap_inbox) .bind(ap_outbox) .bind",
+              "bytescape-server.src.db:sqlx::query( \"UPDATE users SET ap_actor_id=$1, ap_inbox=$2, ap_outbox=$3, \\ ap_private_key_pem=$4, ap_public_key_pem=$5, ap_enabled=true, updated_at=now() \\ WHERE id=$6\", ) .bind(ap_actor_id) .bind(ap_inbox) .bind",
+              "bytescape-server.src.db:sqlx::query( \"UPDATE users SET ap_actor_id=$1, ap_inbox=$2, ap_outbox=$3, \\ ap_private_key_pem=$4, ap_public_key_pem=$5, ap_enabled=true, updated_at=now() \\ WHERE id=$6\", ) .bind(ap_actor_id) .bind",
+              "bytescape-server.src.db:sqlx::query( \"UPDATE users SET ap_actor_id=$1, ap_inbox=$2, ap_outbox=$3, \\ ap_private_key_pem=$4, ap_public_key_pem=$5, ap_enabled=true, updated_at=now() \\ WHERE id=$6\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-1bd16938832da2cc:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 293,
+            "end_line": 293
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-1bd16938832da2cc:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 271,
+            "end_line": 294
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1bd16938832da2cc:e1",
+          "source": "flow-1bd16938832da2cc:n1",
+          "target": "flow-1bd16938832da2cc:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1bd16938832da2cc:e2",
+          "source": "flow-1bd16938832da2cc:n2",
+          "target": "flow-1bd16938832da2cc:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1bd16938832da2cc:e3",
+          "source": "flow-1bd16938832da2cc:n3",
+          "target": "flow-1bd16938832da2cc:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ecf1303da415b1e4",
+      "name": "UserRow.find_by_ap_actor_id",
+      "symbol": "bytescape-server.src.db:UserRow.find_by_ap_actor_id",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 298,
+        "end_line": 306
+      },
+      "nodes": [
+        {
+          "id": "flow-ecf1303da415b1e4:n1",
+          "kind": "entry",
+          "label": "UserRow.find_by_ap_actor_id",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 298,
+            "end_line": 306
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:UserRow.find_by_ap_actor_id",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ecf1303da415b1e4:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM users WHERE ap_actor_id = $1 AND ap_enabled = true\") .bind(ap_actor_id) .fetch_optio...",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 302,
+            "end_line": 305
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM users WHERE ap_actor_id = $1 AND ap_enabled = true\") .bind(ap_actor_id) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM users WHERE ap_actor_id = $1 AND ap_enabled = true\") .bind(ap_actor_id) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM users WHERE ap_actor_id = $1 AND ap_enabled = true\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM users WHERE ap_actor_id = $1 AND ap_enabled = true\") .bind(ap_actor_id) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM users WHERE ap_actor_id = $1 AND ap_enabled = true\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-ecf1303da415b1e4:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 298,
+            "end_line": 306
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ecf1303da415b1e4:e1",
+          "source": "flow-ecf1303da415b1e4:n1",
+          "target": "flow-ecf1303da415b1e4:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ecf1303da415b1e4:e2",
+          "source": "flow-ecf1303da415b1e4:n2",
+          "target": "flow-ecf1303da415b1e4:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-04494bd233e5d975",
+      "name": "UserRow.find_ap_enabled_by_username",
+      "symbol": "bytescape-server.src.db:UserRow.find_ap_enabled_by_username",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/users.rs",
+        "start_line": 310,
+        "end_line": 318
+      },
+      "nodes": [
+        {
+          "id": "flow-04494bd233e5d975:n1",
+          "kind": "entry",
+          "label": "UserRow.find_ap_enabled_by_username",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 310,
+            "end_line": 318
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:UserRow.find_ap_enabled_by_username",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-04494bd233e5d975:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT * FROM users WHERE username = $1 AND ap_enabled = true\") .bind(username) .fetch_optional()",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 314,
+            "end_line": 317
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as(\"SELECT * FROM users WHERE username = $1 AND ap_enabled = true\") .bind(username) .fetch_optional(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT * FROM users WHERE username = $1 AND ap_enabled = true\") .bind(username) .fetch_optional",
+              "sqlx::query_as(\"SELECT * FROM users WHERE username = $1 AND ap_enabled = true\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM users WHERE username = $1 AND ap_enabled = true\") .bind(username) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as(\"SELECT * FROM users WHERE username = $1 AND ap_enabled = true\") .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-04494bd233e5d975:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/users.rs",
+            "start_line": 310,
+            "end_line": 318
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-04494bd233e5d975:e1",
+          "source": "flow-04494bd233e5d975:n1",
+          "target": "flow-04494bd233e5d975:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-04494bd233e5d975:e2",
+          "source": "flow-04494bd233e5d975:n2",
+          "target": "flow-04494bd233e5d975:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
       "id": "flow-4b33c92b09cdf6e6",
       "name": "UserRow.set_avatar",
       "symbol": "bytescape-server.src.db:UserRow.set_avatar",
@@ -1208,8 +1649,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/users.rs",
-        "start_line": 243,
-        "end_line": 254
+        "start_line": 321,
+        "end_line": 332
       },
       "nodes": [
         {
@@ -1218,8 +1659,8 @@
           "label": "UserRow.set_avatar",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 243,
-            "end_line": 254
+            "start_line": 321,
+            "end_line": 332
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1235,8 +1676,8 @@
           "label": "Call sqlx::query(\"UPDATE users SET avatar_url = $1 WHERE id = $2\") .bind(url) .bind(id) .execute()",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 248,
-            "end_line": 252
+            "start_line": 326,
+            "end_line": 330
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"UPDATE users SET avatar_url = $1 WHERE id = $2\") .bind(url) .bind(id) .execute(pool) .await?",
@@ -1263,8 +1704,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 253,
-            "end_line": 253
+            "start_line": 331,
+            "end_line": 331
           },
           "evidence": "VERIFIED",
           "detail": "Ok(())",
@@ -1285,8 +1726,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 243,
-            "end_line": 254
+            "start_line": 321,
+            "end_line": 332
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1337,8 +1778,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/users.rs",
-        "start_line": 257,
-        "end_line": 268
+        "start_line": 335,
+        "end_line": 346
       },
       "nodes": [
         {
@@ -1347,8 +1788,8 @@
           "label": "UserRow.set_header_url",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 257,
-            "end_line": 268
+            "start_line": 335,
+            "end_line": 346
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1364,8 +1805,8 @@
           "label": "Call sqlx::query(\"UPDATE users SET header_url = $1 WHERE id = $2\") .bind(url) .bind(id) .execute()",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 262,
-            "end_line": 266
+            "start_line": 340,
+            "end_line": 344
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"UPDATE users SET header_url = $1 WHERE id = $2\") .bind(url) .bind(id) .execute(pool) .await?",
@@ -1392,8 +1833,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 267,
-            "end_line": 267
+            "start_line": 345,
+            "end_line": 345
           },
           "evidence": "VERIFIED",
           "detail": "Ok(())",
@@ -1414,8 +1855,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 257,
-            "end_line": 268
+            "start_line": 335,
+            "end_line": 346
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1466,8 +1907,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/users.rs",
-        "start_line": 271,
-        "end_line": 283
+        "start_line": 349,
+        "end_line": 361
       },
       "nodes": [
         {
@@ -1476,8 +1917,8 @@
           "label": "UserRow.soft_delete",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 271,
-            "end_line": 283
+            "start_line": 349,
+            "end_line": 361
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1493,8 +1934,8 @@
           "label": "Call sqlx::query_as( r#\" UPDATE users SET deleted_at = $2, status = 'deleted', updated_at = NOW() WHERE id = $1 AND del...",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 272,
-            "end_line": 282
+            "start_line": 350,
+            "end_line": 360
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_as( r#\" UPDATE users SET deleted_at = $2, status = 'deleted', updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING * \"#, ) .bind(user_id) .bind(delete_at) .fetch_optional(pool) .await",
@@ -1524,8 +1965,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 271,
-            "end_line": 283
+            "start_line": 349,
+            "end_line": 361
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1569,8 +2010,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/users.rs",
-        "start_line": 286,
-        "end_line": 297
+        "start_line": 364,
+        "end_line": 375
       },
       "nodes": [
         {
@@ -1579,8 +2020,8 @@
           "label": "UserRow.restore",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 286,
-            "end_line": 297
+            "start_line": 364,
+            "end_line": 375
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1596,8 +2037,8 @@
           "label": "Call sqlx::query_as( r#\" UPDATE users SET deleted_at = NULL, status = 'active', updated_at = NOW() WHERE id = $1 AND de...",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 287,
-            "end_line": 296
+            "start_line": 365,
+            "end_line": 374
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_as( r#\" UPDATE users SET deleted_at = NULL, status = 'active', updated_at = NOW() WHERE id = $1 AND deleted_at IS NOT NULL RETURNING * \"#, ) .bind(user_id) .fetch_optional(pool) .await",
@@ -1625,8 +2066,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 286,
-            "end_line": 297
+            "start_line": 364,
+            "end_line": 375
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1670,8 +2111,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/users.rs",
-        "start_line": 300,
-        "end_line": 305
+        "start_line": 378,
+        "end_line": 383
       },
       "nodes": [
         {
@@ -1680,8 +2121,8 @@
           "label": "UserRow.purge_expired",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 300,
-            "end_line": 305
+            "start_line": 378,
+            "end_line": 383
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1697,8 +2138,8 @@
           "label": "Call sqlx::query(\"DELETE FROM users WHERE deleted_at IS NOT NULL AND deleted_at < NOW()\") .execute()",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 301,
-            "end_line": 303
+            "start_line": 379,
+            "end_line": 381
           },
           "evidence": "VERIFIED",
           "detail": "let result = sqlx::query(\"DELETE FROM users WHERE deleted_at IS NOT NULL AND deleted_at < NOW()\") .execute(pool) .await?;",
@@ -1721,8 +2162,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 304,
-            "end_line": 304
+            "start_line": 382,
+            "end_line": 382
           },
           "evidence": "VERIFIED",
           "detail": "Ok(result.rows_affected())",
@@ -1745,8 +2186,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 300,
-            "end_line": 305
+            "start_line": 378,
+            "end_line": 383
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1797,8 +2238,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/users.rs",
-        "start_line": 308,
-        "end_line": 312
+        "start_line": 386,
+        "end_line": 390
       },
       "nodes": [
         {
@@ -1807,8 +2248,8 @@
           "label": "UserRow.count",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 308,
-            "end_line": 312
+            "start_line": 386,
+            "end_line": 390
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1824,8 +2265,8 @@
           "label": "Call sqlx::query_scalar(\"SELECT COUNT(*) FROM users\") .fetch_one()",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 309,
-            "end_line": 311
+            "start_line": 387,
+            "end_line": 389
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_scalar(\"SELECT COUNT(*) FROM users\") .fetch_one(pool) .await",
@@ -1851,8 +2292,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 308,
-            "end_line": 312
+            "start_line": 386,
+            "end_line": 390
           },
           "evidence": "INFERRED",
           "detail": "",

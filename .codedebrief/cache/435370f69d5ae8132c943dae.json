@@ -1,0 +1,1989 @@
+{
+  "path": "apps/web/src/components/stories/StoryViewer.tsx",
+  "language": "typescript",
+  "sha256": "491fa5175baad694a8d70b8c9b01a6a3156479fae994b2a96aaa6d5845e32407",
+  "flows": [
+    {
+      "id": "flow-23b29e413c592de1",
+      "name": "ageOf",
+      "symbol": "apps.web.src.components.stories.StoryViewer:ageOf",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/stories/StoryViewer.tsx",
+        "start_line": 8,
+        "end_line": 14
+      },
+      "nodes": [
+        {
+          "id": "flow-23b29e413c592de1:n1",
+          "kind": "entry",
+          "label": "ageOf",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 8,
+            "end_line": 14
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.stories.StoryViewer:ageOf",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-23b29e413c592de1:n2",
+          "kind": "call",
+          "label": "Call Math.max()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 9,
+            "end_line": 9
+          },
+          "evidence": "VERIFIED",
+          "detail": "const mins = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));",
+          "metadata": {
+            "calls": [
+              "Math.max",
+              "Math.floor",
+              "Date.now",
+              "new Date(iso).getTime"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:Math.max",
+              "apps.web.src.components.stories.StoryViewer:Math.floor",
+              "apps.web.src.components.stories.StoryViewer:Date.now",
+              "apps.web.src.components.stories.StoryViewer:new Date(iso).getTime"
+            ]
+          }
+        },
+        {
+          "id": "flow-23b29e413c592de1:n3",
+          "kind": "decision",
+          "label": "mins < 60",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 10,
+            "end_line": 10
+          },
+          "evidence": "VERIFIED",
+          "detail": "mins < 60",
+          "metadata": {
+            "condition": "mins < 60",
+            "domain": "",
+            "values": [],
+            "subject": "mins < 60",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-23b29e413c592de1:n4",
+          "kind": "terminal",
+          "label": "Return `${mins}m`",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 10,
+            "end_line": 10
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${mins}m`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-23b29e413c592de1:n5",
+          "kind": "call",
+          "label": "Call Math.floor()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 11,
+            "end_line": 11
+          },
+          "evidence": "VERIFIED",
+          "detail": "const h = Math.floor(mins / 60);",
+          "metadata": {
+            "calls": [
+              "Math.floor"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:Math.floor"
+            ]
+          }
+        },
+        {
+          "id": "flow-23b29e413c592de1:n6",
+          "kind": "decision",
+          "label": "h < 24",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 12,
+            "end_line": 12
+          },
+          "evidence": "VERIFIED",
+          "detail": "h < 24",
+          "metadata": {
+            "condition": "h < 24",
+            "domain": "",
+            "values": [],
+            "subject": "h < 24",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-23b29e413c592de1:n7",
+          "kind": "terminal",
+          "label": "Return `${h}h`",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 12,
+            "end_line": 12
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${h}h`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-23b29e413c592de1:n8",
+          "kind": "call",
+          "label": "Call Math.floor()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 13,
+            "end_line": 13
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${Math.floor(h / 24)}d`;",
+          "metadata": {
+            "calls": [
+              "Math.floor"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:Math.floor"
+            ]
+          }
+        },
+        {
+          "id": "flow-23b29e413c592de1:n9",
+          "kind": "terminal",
+          "label": "Return `${Math.floor(h / 24)}d`",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 13,
+            "end_line": 13
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${Math.floor(h / 24)}d`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-23b29e413c592de1:e1",
+          "source": "flow-23b29e413c592de1:n1",
+          "target": "flow-23b29e413c592de1:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-23b29e413c592de1:e2",
+          "source": "flow-23b29e413c592de1:n2",
+          "target": "flow-23b29e413c592de1:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-23b29e413c592de1:e3",
+          "source": "flow-23b29e413c592de1:n3",
+          "target": "flow-23b29e413c592de1:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-23b29e413c592de1:e4",
+          "source": "flow-23b29e413c592de1:n3",
+          "target": "flow-23b29e413c592de1:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-23b29e413c592de1:e5",
+          "source": "flow-23b29e413c592de1:n5",
+          "target": "flow-23b29e413c592de1:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-23b29e413c592de1:e6",
+          "source": "flow-23b29e413c592de1:n6",
+          "target": "flow-23b29e413c592de1:n7",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-23b29e413c592de1:e7",
+          "source": "flow-23b29e413c592de1:n6",
+          "target": "flow-23b29e413c592de1:n8",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-23b29e413c592de1:e8",
+          "source": "flow-23b29e413c592de1:n8",
+          "target": "flow-23b29e413c592de1:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-7c24568d60d08d51",
+      "name": "displaySecs",
+      "symbol": "apps.web.src.components.stories.StoryViewer:displaySecs",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/stories/StoryViewer.tsx",
+        "start_line": 17,
+        "end_line": 19
+      },
+      "nodes": [
+        {
+          "id": "flow-7c24568d60d08d51:n1",
+          "kind": "entry",
+          "label": "displaySecs",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 17,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.stories.StoryViewer:displaySecs",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7c24568d60d08d51:n2",
+          "kind": "terminal",
+          "label": "Return it.media?.[0]?.duration || 5",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 18,
+            "end_line": 18
+          },
+          "evidence": "VERIFIED",
+          "detail": "return it.media?.[0]?.duration || 5;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7c24568d60d08d51:e1",
+          "source": "flow-7c24568d60d08d51:n1",
+          "target": "flow-7c24568d60d08d51:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-87eb4025d41fe8a1",
+      "name": "StoryMedia",
+      "symbol": "apps.web.src.components.stories.StoryViewer:StoryMedia",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/stories/StoryViewer.tsx",
+        "start_line": 21,
+        "end_line": 91
+      },
+      "nodes": [
+        {
+          "id": "flow-87eb4025d41fe8a1:n1",
+          "kind": "entry",
+          "label": "Component: StoryMedia",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 21,
+            "end_line": 91
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.stories.StoryViewer:StoryMedia",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-87eb4025d41fe8a1:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 22,
+            "end_line": 22
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [muted, setMuted] = useState(true);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-87eb4025d41fe8a1:n3",
+          "kind": "call",
+          "label": "Call storyMediaUrl()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 23,
+            "end_line": 23
+          },
+          "evidence": "VERIFIED",
+          "detail": "const url = storyMediaUrl(authorDid, media);",
+          "metadata": {
+            "calls": [
+              "storyMediaUrl"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:storyMediaUrl"
+            ]
+          }
+        },
+        {
+          "id": "flow-87eb4025d41fe8a1:n4",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 25,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const el = videoRef.current; if (!el) return; // Kick playback explicitly: for large relayed videos Chrome defers the // autoplay attribute well past canplay, leaving the story frozen on the // first frame (\"never loads\"). play() starts the moment data allows — // the element is still muted here, so autoplay policy permits it. const kick = () => el.play().catch(() => {}); if (url.endsWith('.m3u8')) { import('hls.js').then(({ default: Hls }) => { if (Hls.isSupported()) { const....",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-87eb4025d41fe8a1:n5",
+          "kind": "decision",
+          "label": "media.type === 'video'",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 51,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "media.type === 'video'",
+          "metadata": {
+            "condition": "media.type === 'video'",
+            "domain": "type",
+            "values": [
+              "video"
+            ],
+            "subject": "media.type",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-87eb4025d41fe8a1:n6",
+          "kind": "terminal",
+          "label": "Return ( <> <video ref={videoRef} className=\"story-media\" autoPlay preload=\"auto\" muted={muted} playsInline onEnded={on...",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 52,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <> <video ref={videoRef} className=\"story-media\" autoPlay preload=\"auto\" muted={muted} playsInline onEnded={onEnded} onTimeUpdate={(e) => onTimeUpdate?.(e.currentTarget.currentTime, e.currentTarget.duration || 0)} onPlay={() => { // The viewer opens on a tap, so unmuted playback is allowed in // the gesture context. If the browser refuses, the toggle below // still gives manual control. const el = videoRef.current; if (el && el.muted) { el.muted = false; setMuted(false); } }} /> <butto...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-87eb4025d41fe8a1:n7",
+          "kind": "terminal",
+          "label": "Return <img className=\"story-media\" src={url} alt={media.alt || ''} />",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 90,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <img className=\"story-media\" src={url} alt={media.alt || ''} />;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-87eb4025d41fe8a1:e1",
+          "source": "flow-87eb4025d41fe8a1:n1",
+          "target": "flow-87eb4025d41fe8a1:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-87eb4025d41fe8a1:e2",
+          "source": "flow-87eb4025d41fe8a1:n2",
+          "target": "flow-87eb4025d41fe8a1:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-87eb4025d41fe8a1:e3",
+          "source": "flow-87eb4025d41fe8a1:n3",
+          "target": "flow-87eb4025d41fe8a1:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-87eb4025d41fe8a1:e4",
+          "source": "flow-87eb4025d41fe8a1:n4",
+          "target": "flow-87eb4025d41fe8a1:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-87eb4025d41fe8a1:e5",
+          "source": "flow-87eb4025d41fe8a1:n5",
+          "target": "flow-87eb4025d41fe8a1:n6",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-87eb4025d41fe8a1:e6",
+          "source": "flow-87eb4025d41fe8a1:n5",
+          "target": "flow-87eb4025d41fe8a1:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-5b8843109e6aba25",
+      "name": "StatusCardBody",
+      "symbol": "apps.web.src.components.stories.StoryViewer:StatusCardBody",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/stories/StoryViewer.tsx",
+        "start_line": 93,
+        "end_line": 147
+      },
+      "nodes": [
+        {
+          "id": "flow-5b8843109e6aba25:n1",
+          "kind": "entry",
+          "label": "Component: StatusCardBody",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 93,
+            "end_line": 147
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.stories.StoryViewer:StatusCardBody",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5b8843109e6aba25:n2",
+          "kind": "action",
+          "label": "Set bg",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 94,
+            "end_line": 94
+          },
+          "evidence": "VERIFIED",
+          "detail": "const bg = item.style?.bg;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5b8843109e6aba25:n3",
+          "kind": "action",
+          "label": "Set style",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 95,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "const style: CSSProperties = bg?.image ? { backgroundImage: `url(${bg.image})`, backgroundSize: 'cover', backgroundPosition: 'center' } : { background: bg?.color || 'linear-gradient(135deg, #0a2a0a, #003311)' };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5b8843109e6aba25:n4",
+          "kind": "call",
+          "label": "Call ageOf()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 98,
+            "end_line": 146
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"story-status-card\" style={style}> {item.is_live ? ( <div className=\"story-status-text\">🔴 Live · started {ageOf(item.created_at)} ago</div> ) : ( <div className=\"story-status-text\">{item.text || '…'}</div> )} {item.is_live && item.text && item.text !== 'Live now' && ( <div className=\"story-status-title\">{item.text}</div> )} {item.music_url && (item.music_url.includes('soundcloud.com') || item.music_url.includes('bandcamp.com')) && ( item.music_url.includes('soundcloud.co...",
+          "metadata": {
+            "calls": [
+              "ageOf",
+              "item.music_url.includes",
+              "item.music_url.includes",
+              "item.music_url.includes",
+              "encodeURIComponent",
+              "item.music_url.includes",
+              "item.music_url.includes",
+              "hostOf"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:ageOf",
+              "apps.web.src.components.stories.StoryViewer:item.music_url.includes",
+              "apps.web.src.components.stories.StoryViewer:item.music_url.includes",
+              "apps.web.src.components.stories.StoryViewer:item.music_url.includes",
+              "apps.web.src.components.stories.StoryViewer:encodeURIComponent",
+              "apps.web.src.components.stories.StoryViewer:item.music_url.includes",
+              "apps.web.src.components.stories.StoryViewer:item.music_url.includes",
+              "apps.web.src.components.stories.StoryViewer:hostOf"
+            ]
+          }
+        },
+        {
+          "id": "flow-5b8843109e6aba25:n5",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"story-status-card\" style={style}> {item.is_live ? ( <div className=\"story-status-text\">🔴 Live...",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 98,
+            "end_line": 146
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"story-status-card\" style={style}> {item.is_live ? ( <div className=\"story-status-text\">🔴 Live · started {ageOf(item.created_at)} ago</div> ) : ( <div className=\"story-status-text\">{item.text || '…'}</div> )} {item.is_live && item.text && item.text !== 'Live now' && ( <div className=\"story-status-title\">{item.text}</div> )} {item.music_url && (item.music_url.includes('soundcloud.com') || item.music_url.includes('bandcamp.com')) && ( item.music_url.includes('soundcloud.co...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5b8843109e6aba25:e1",
+          "source": "flow-5b8843109e6aba25:n1",
+          "target": "flow-5b8843109e6aba25:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5b8843109e6aba25:e2",
+          "source": "flow-5b8843109e6aba25:n2",
+          "target": "flow-5b8843109e6aba25:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5b8843109e6aba25:e3",
+          "source": "flow-5b8843109e6aba25:n3",
+          "target": "flow-5b8843109e6aba25:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5b8843109e6aba25:e4",
+          "source": "flow-5b8843109e6aba25:n4",
+          "target": "flow-5b8843109e6aba25:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-5f47ce16421adae4",
+      "name": "hostOf",
+      "symbol": "apps.web.src.components.stories.StoryViewer:hostOf",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/stories/StoryViewer.tsx",
+        "start_line": 149,
+        "end_line": 155
+      },
+      "nodes": [
+        {
+          "id": "flow-5f47ce16421adae4:n1",
+          "kind": "entry",
+          "label": "hostOf",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 149,
+            "end_line": 155
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.stories.StoryViewer:hostOf",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5f47ce16421adae4:n2",
+          "kind": "decision",
+          "label": "Operation succeeds?",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 150,
+            "end_line": 154
+          },
+          "evidence": "INFERRED",
+          "detail": "try { return new URL(url).hostname.replace(/^www\\./, ''); } catch { return 'stream'; }",
+          "metadata": {
+            "condition": "exception boundary",
+            "domain": "error",
+            "values": [],
+            "subject": "exception",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Success",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "Error",
+                "outcome": "returns",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5f47ce16421adae4:n3",
+          "kind": "call",
+          "label": "Call new URL(url).hostname.replace()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 151,
+            "end_line": 151
+          },
+          "evidence": "VERIFIED",
+          "detail": "return new URL(url).hostname.replace(/^www\\./, '');",
+          "metadata": {
+            "calls": [
+              "new URL(url).hostname.replace"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:new URL(url).hostname.replace"
+            ]
+          }
+        },
+        {
+          "id": "flow-5f47ce16421adae4:n4",
+          "kind": "terminal",
+          "label": "Return new URL(url).hostname.replace(/^www\\./, '')",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 151,
+            "end_line": 151
+          },
+          "evidence": "VERIFIED",
+          "detail": "return new URL(url).hostname.replace(/^www\\./, '');",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5f47ce16421adae4:n5",
+          "kind": "terminal",
+          "label": "Return 'stream'",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 153,
+            "end_line": 153
+          },
+          "evidence": "VERIFIED",
+          "detail": "return 'stream';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5f47ce16421adae4:e1",
+          "source": "flow-5f47ce16421adae4:n1",
+          "target": "flow-5f47ce16421adae4:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5f47ce16421adae4:e2",
+          "source": "flow-5f47ce16421adae4:n2",
+          "target": "flow-5f47ce16421adae4:n3",
+          "label": "Success",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5f47ce16421adae4:e3",
+          "source": "flow-5f47ce16421adae4:n3",
+          "target": "flow-5f47ce16421adae4:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5f47ce16421adae4:e4",
+          "source": "flow-5f47ce16421adae4:n2",
+          "target": "flow-5f47ce16421adae4:n5",
+          "label": "Error",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-398c1fd6ddceb565",
+      "name": "StoryViewer",
+      "symbol": "apps.web.src.components.stories.StoryViewer:StoryViewer",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/stories/StoryViewer.tsx",
+        "start_line": 157,
+        "end_line": 461
+      },
+      "nodes": [
+        {
+          "id": "flow-398c1fd6ddceb565:n1",
+          "kind": "entry",
+          "label": "Component: StoryViewer",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 157,
+            "end_line": 461
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.stories.StoryViewer:StoryViewer",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 168,
+            "end_line": 168
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [gi, setGi] = useState(startGroup);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 169,
+            "end_line": 169
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [ii, setIi] = useState(startItem);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 170,
+            "end_line": 170
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [showComments, setShowComments] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 171,
+            "end_line": 171
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [comments, setComments] = useState<StoryComment[] | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 172,
+            "end_line": 172
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [commentText, setCommentText] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n7",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 173,
+            "end_line": 173
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [localCounts, setLocalCounts] = useState<Record<string, { like: number; repost: number; reply: number }>>({});",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n8",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 174,
+            "end_line": 174
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [ownReactions, setOwnReactions] = useState<Record<string, string>>({});",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n9",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 175,
+            "end_line": 175
+          },
+          "evidence": "VERIFIED",
+          "detail": "const timerRef = useRef<number | null>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n10",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 176,
+            "end_line": 176
+          },
+          "evidence": "VERIFIED",
+          "detail": "const mediaRef = useRef<HTMLVideoElement | null>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n11",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 177,
+            "end_line": 177
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [mt, setMt] = useState(0);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n12",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 178,
+            "end_line": 178
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [md, setMd] = useState(0);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n13",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 180,
+            "end_line": 183
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleTime = useCallback((t: number, d: number) => { setMt(t); setMd(d); }, []);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n14",
+          "kind": "action",
+          "label": "// Clicking the story (media or letterbox) pauses/resumes.",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 185,
+            "end_line": 185
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Clicking the story (media or letterbox) pauses/resumes.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n15",
+          "kind": "action",
+          "label": "Set togglePlayPause",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 186,
+            "end_line": 191
+          },
+          "evidence": "VERIFIED",
+          "detail": "const togglePlayPause = () => { const el = mediaRef.current; if (!el) return; if (el.paused) el.play().catch(() => {}); else el.pause(); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n16",
+          "kind": "action",
+          "label": "// Clicking the tracker seeks within the current video item; clicking",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 193,
+            "end_line": 193
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Clicking the tracker seeks within the current video item; clicking",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n17",
+          "kind": "action",
+          "label": "// another item's segment jumps to that item.",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 194,
+            "end_line": 194
+          },
+          "evidence": "VERIFIED",
+          "detail": "// another item's segment jumps to that item.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n18",
+          "kind": "action",
+          "label": "Set scrubTo",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 195,
+            "end_line": 205
+          },
+          "evidence": "VERIFIED",
+          "detail": "const scrubTo = (e: React.MouseEvent<HTMLDivElement>, idx: number) => { if (idx !== ii) { setIi(idx); return; } const el = mediaRef.current; if (!el || !Number.isFinite(el.duration) || el.duration <= 0) return; const rect = e.currentTarget.getBoundingClientRect(); const frac = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)); el.currentTime = frac * el.duration; };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n19",
+          "kind": "action",
+          "label": "Set group",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 207,
+            "end_line": 207
+          },
+          "evidence": "VERIFIED",
+          "detail": "const group = groups[gi];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n20",
+          "kind": "action",
+          "label": "Set item",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 208,
+            "end_line": 208
+          },
+          "evidence": "VERIFIED",
+          "detail": "const item: StoryItem | undefined = group?.items[ii];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n21",
+          "kind": "action",
+          "label": "Set countsFor",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 210,
+            "end_line": 217
+          },
+          "evidence": "VERIFIED",
+          "detail": "const countsFor = (uri: string) => { const l = localCounts[uri]; return { like: (item && item.uri === uri ? item.like_count : 0) + (l?.like ?? 0), repost: (item && item.uri === uri ? item.repost_count : 0) + (l?.repost ?? 0), reply: (item && item.uri === uri ? item.reply_count : 0) + (l?.reply ?? 0), }; };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n22",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 219,
+            "end_line": 227
+          },
+          "evidence": "VERIFIED",
+          "detail": "const next = useCallback(() => { setShowComments(false); if (!group) return; if (ii < group.items.length - 1) setIi(ii + 1); else if (gi < groups.length - 1) { setGi(gi + 1); setIi(0); } else onClose(); }, [gi, ii, group, groups.length, onClose]);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n23",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 229,
+            "end_line": 237
+          },
+          "evidence": "VERIFIED",
+          "detail": "const prev = useCallback(() => { setShowComments(false); if (ii > 0) setIi(ii - 1); else if (gi > 0) { const p = gi - 1; setGi(p); setIi(Math.max(0, groups[p].items.length - 1)); } }, [gi, ii, groups]);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n24",
+          "kind": "action",
+          "label": "// Auto-advance: per-item display duration (ms/1000) or default 5s; pauses",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 239,
+            "end_line": 239
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Auto-advance: per-item display duration (ms/1000) or default 5s; pauses",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n25",
+          "kind": "action",
+          "label": "// while comments are open. Status cards never auto-advance: they carry",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 240,
+            "end_line": 240
+          },
+          "evidence": "VERIFIED",
+          "detail": "// while comments are open. Status cards never auto-advance: they carry",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n26",
+          "kind": "action",
+          "label": "// reading/link content and the timer would close the viewer mid-click.",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 241,
+            "end_line": 241
+          },
+          "evidence": "VERIFIED",
+          "detail": "// reading/link content and the timer would close the viewer mid-click.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n27",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 242,
+            "end_line": 253
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (!item || showComments) return; if (item.kind === 'status') return; // Videos advance when playback finishes (StoryMedia onEnded); images // and text hold for their duration or 5s. if (item.media?.[0]?.type === 'video') return; const secs = displaySecs(item); timerRef.current = window.setTimeout(next, secs * 1000); return () => { if (timerRef.current) window.clearTimeout(timerRef.current); }; }, [item, showComments, next]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n28",
+          "kind": "action",
+          "label": "// Mark seen as items play; reset the tracker per item.",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 255,
+            "end_line": 255
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Mark seen as items play; reset the tracker per item.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n29",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 256,
+            "end_line": 260
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { setMt(0); setMd(0); if (item) storiesApi.seen(item.uri).catch(() => {}); }, [item]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n30",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 262,
+            "end_line": 270
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') prev(); }; window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey); }, [next, prev, onClose]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n31",
+          "kind": "decision",
+          "label": "!group || !item",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 272,
+            "end_line": 272
+          },
+          "evidence": "VERIFIED",
+          "detail": "!group || !item",
+          "metadata": {
+            "condition": "!group || !item",
+            "domain": "",
+            "values": [],
+            "subject": "group || !item",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n32",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 272,
+            "end_line": 272
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n33",
+          "kind": "call",
+          "label": "Call countsFor()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 273,
+            "end_line": 273
+          },
+          "evidence": "VERIFIED",
+          "detail": "const counts = countsFor(item.uri);",
+          "metadata": {
+            "calls": [
+              "countsFor"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:countsFor"
+            ]
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n34",
+          "kind": "action",
+          "label": "Set authorName",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 274,
+            "end_line": 274
+          },
+          "evidence": "VERIFIED",
+          "detail": "const authorName = group.author.display_name || group.author.handle;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n35",
+          "kind": "action",
+          "label": "Set react",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 276,
+            "end_line": 286
+          },
+          "evidence": "VERIFIED",
+          "detail": "const react = async (emoji: string) => { if (!item.can_react) return; try { const res = await storiesApi.react(item.uri, emoji); const total = Object.values(res.reaction_counts || {}).reduce((a, b) => a + b, 0); setLocalCounts((m) => ({ ...m, [item.uri]: { like: total - item.like_count, repost: 0, reply: 0 } })); setOwnReactions((m) => ({ ...m, [item.uri]: res.user_reaction || '' })); } catch { /* keep viewing */ } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n36",
+          "kind": "action",
+          "label": "Set openComments",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 288,
+            "end_line": 298
+          },
+          "evidence": "VERIFIED",
+          "detail": "const openComments = async () => { if (!item.can_reply) return; setShowComments(true); if (comments === null) { try { setComments(await storiesApi.comments(item.uri)); } catch { setComments([]); } } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n37",
+          "kind": "action",
+          "label": "Set sendComment",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 300,
+            "end_line": 318
+          },
+          "evidence": "VERIFIED",
+          "detail": "const sendComment = async () => { const text = commentText.trim(); if (!text || !item) return; setCommentText(''); try { await storiesApi.comment(item.uri, text); setComments(await storiesApi.comments(item.uri)); setLocalCounts((m) => ({ ...m, [item.uri]: { like: m[item.uri]?.like ?? 0, repost: m[item.uri]?.repost ?? 0, reply: (m[item.uri]?.reply ?? 0) + 1, }, })); } catch { /* keep viewing */ } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n38",
+          "kind": "action",
+          "label": "Set reshare",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 320,
+            "end_line": 334
+          },
+          "evidence": "VERIFIED",
+          "detail": "const reshare = async () => { try { await storiesApi.reshare(item.uri); setLocalCounts((m) => ({ ...m, [item.uri]: { like: m[item.uri]?.like ?? 0, repost: (m[item.uri]?.repost ?? 0) + 1, reply: m[item.uri]?.reply ?? 0, }, })); } catch { /* keep viewing */ } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n39",
+          "kind": "call",
+          "label": "Call group.items.map()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 336,
+            "end_line": 460
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"story-viewer-overlay\" role=\"dialog\" aria-label=\"Stories\" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} > <div className=\"story-viewer\"> <div className=\"story-progress-row\"> {group.items.map((it, idx) => { const isVideo = it.media?.[0]?.type === 'video'; const fill = idx < ii ? { width: '100%' } : idx === ii ? isVideo ? { width: `${md > 0 ? Math.min(100, (mt / md) * 100) : 0}%`, animation: 'none' } : { animationDuration: `${displaySecs(it)}s` } : unde...",
+          "metadata": {
+            "calls": [
+              "group.items.map",
+              "authorName[1]?.toUpperCase",
+              "ageOf",
+              "REACTIONS.map",
+              "(comments || []).map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryViewer:group.items.map",
+              "apps.web.src.components.stories.StoryViewer:authorName[1]?.toUpperCase",
+              "apps.web.src.components.stories.StoryViewer:ageOf",
+              "apps.web.src.components.stories.StoryViewer:REACTIONS.map",
+              "apps.web.src.components.stories.StoryViewer:(comments || []).map"
+            ]
+          }
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:n40",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"story-viewer-overlay\" role=\"dialog\" aria-label=\"Stories\" onClick={(e) => { if (e.target === e....",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryViewer.tsx",
+            "start_line": 336,
+            "end_line": 460
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"story-viewer-overlay\" role=\"dialog\" aria-label=\"Stories\" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} > <div className=\"story-viewer\"> <div className=\"story-progress-row\"> {group.items.map((it, idx) => { const isVideo = it.media?.[0]?.type === 'video'; const fill = idx < ii ? { width: '100%' } : idx === ii ? isVideo ? { width: `${md > 0 ? Math.min(100, (mt / md) * 100) : 0}%`, animation: 'none' } : { animationDuration: `${displaySecs(it)}s` } : unde...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-398c1fd6ddceb565:e1",
+          "source": "flow-398c1fd6ddceb565:n1",
+          "target": "flow-398c1fd6ddceb565:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e2",
+          "source": "flow-398c1fd6ddceb565:n2",
+          "target": "flow-398c1fd6ddceb565:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e3",
+          "source": "flow-398c1fd6ddceb565:n3",
+          "target": "flow-398c1fd6ddceb565:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e4",
+          "source": "flow-398c1fd6ddceb565:n4",
+          "target": "flow-398c1fd6ddceb565:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e5",
+          "source": "flow-398c1fd6ddceb565:n5",
+          "target": "flow-398c1fd6ddceb565:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e6",
+          "source": "flow-398c1fd6ddceb565:n6",
+          "target": "flow-398c1fd6ddceb565:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e7",
+          "source": "flow-398c1fd6ddceb565:n7",
+          "target": "flow-398c1fd6ddceb565:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e8",
+          "source": "flow-398c1fd6ddceb565:n8",
+          "target": "flow-398c1fd6ddceb565:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e9",
+          "source": "flow-398c1fd6ddceb565:n9",
+          "target": "flow-398c1fd6ddceb565:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e10",
+          "source": "flow-398c1fd6ddceb565:n10",
+          "target": "flow-398c1fd6ddceb565:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e11",
+          "source": "flow-398c1fd6ddceb565:n11",
+          "target": "flow-398c1fd6ddceb565:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e12",
+          "source": "flow-398c1fd6ddceb565:n12",
+          "target": "flow-398c1fd6ddceb565:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e13",
+          "source": "flow-398c1fd6ddceb565:n13",
+          "target": "flow-398c1fd6ddceb565:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e14",
+          "source": "flow-398c1fd6ddceb565:n14",
+          "target": "flow-398c1fd6ddceb565:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e15",
+          "source": "flow-398c1fd6ddceb565:n15",
+          "target": "flow-398c1fd6ddceb565:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e16",
+          "source": "flow-398c1fd6ddceb565:n16",
+          "target": "flow-398c1fd6ddceb565:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e17",
+          "source": "flow-398c1fd6ddceb565:n17",
+          "target": "flow-398c1fd6ddceb565:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e18",
+          "source": "flow-398c1fd6ddceb565:n18",
+          "target": "flow-398c1fd6ddceb565:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e19",
+          "source": "flow-398c1fd6ddceb565:n19",
+          "target": "flow-398c1fd6ddceb565:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e20",
+          "source": "flow-398c1fd6ddceb565:n20",
+          "target": "flow-398c1fd6ddceb565:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e21",
+          "source": "flow-398c1fd6ddceb565:n21",
+          "target": "flow-398c1fd6ddceb565:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e22",
+          "source": "flow-398c1fd6ddceb565:n22",
+          "target": "flow-398c1fd6ddceb565:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e23",
+          "source": "flow-398c1fd6ddceb565:n23",
+          "target": "flow-398c1fd6ddceb565:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e24",
+          "source": "flow-398c1fd6ddceb565:n24",
+          "target": "flow-398c1fd6ddceb565:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e25",
+          "source": "flow-398c1fd6ddceb565:n25",
+          "target": "flow-398c1fd6ddceb565:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e26",
+          "source": "flow-398c1fd6ddceb565:n26",
+          "target": "flow-398c1fd6ddceb565:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e27",
+          "source": "flow-398c1fd6ddceb565:n27",
+          "target": "flow-398c1fd6ddceb565:n28",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e28",
+          "source": "flow-398c1fd6ddceb565:n28",
+          "target": "flow-398c1fd6ddceb565:n29",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e29",
+          "source": "flow-398c1fd6ddceb565:n29",
+          "target": "flow-398c1fd6ddceb565:n30",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e30",
+          "source": "flow-398c1fd6ddceb565:n30",
+          "target": "flow-398c1fd6ddceb565:n31",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e31",
+          "source": "flow-398c1fd6ddceb565:n31",
+          "target": "flow-398c1fd6ddceb565:n32",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e32",
+          "source": "flow-398c1fd6ddceb565:n31",
+          "target": "flow-398c1fd6ddceb565:n33",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e33",
+          "source": "flow-398c1fd6ddceb565:n33",
+          "target": "flow-398c1fd6ddceb565:n34",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e34",
+          "source": "flow-398c1fd6ddceb565:n34",
+          "target": "flow-398c1fd6ddceb565:n35",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e35",
+          "source": "flow-398c1fd6ddceb565:n35",
+          "target": "flow-398c1fd6ddceb565:n36",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e36",
+          "source": "flow-398c1fd6ddceb565:n36",
+          "target": "flow-398c1fd6ddceb565:n37",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e37",
+          "source": "flow-398c1fd6ddceb565:n37",
+          "target": "flow-398c1fd6ddceb565:n38",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e38",
+          "source": "flow-398c1fd6ddceb565:n38",
+          "target": "flow-398c1fd6ddceb565:n39",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-398c1fd6ddceb565:e39",
+          "source": "flow-398c1fd6ddceb565:n39",
+          "target": "flow-398c1fd6ddceb565:n40",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts"
+  ]
+}

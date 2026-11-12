@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/db/imported_contacts.rs",
   "language": "rust",
-  "sha256": "9b3f9125e7fae8a1e5f39050bc37bf2ef49f9ed0162d05bfe50727e2b9cfa830",
+  "sha256": "10cf23cfbafd4c67547c2fd18ba5e64a134a7ac0c78b3fd8ecbffd870123e1ea",
   "flows": [
     {
       "id": "flow-3beefe712cb05c0b",
@@ -125,7 +125,7 @@
       "location": {
         "path": "bytescape-server/src/db/imported_contacts.rs",
         "start_line": 46,
-        "end_line": 72
+        "end_line": 74
       },
       "nodes": [
         {
@@ -135,7 +135,7 @@
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
             "start_line": 46,
-            "end_line": 72
+            "end_line": 74
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -241,10 +241,10 @@
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
             "start_line": 54,
-            "end_line": 70
+            "end_line": 72
           },
           "evidence": "INFERRED",
-          "detail": "for c in contacts { let _ = sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind(c.import_session_id) .execute(pool) .await?; count += 1; }",
+          "detail": "for c in contacts { let _ = sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind(c.remote_handle.as_deref()) .bind(c.direction.as_deref()) .bind(c.import_session_id) .execute(pool) .await?; count += 1; }",
           "metadata": {
             "loop": true,
             "body_outcome": "falls_through",
@@ -260,36 +260,44 @@
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
             "start_line": 55,
-            "end_line": 68
+            "end_line": 70
           },
           "evidence": "VERIFIED",
-          "detail": "let _ = sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind(c.import_session_id) .execute(pool) .await?;",
+          "detail": "let _ = sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind(c.remote_handle.as_deref()) .bind(c.direction.as_deref()) .bind(c.import_session_id) .execute(pool) .await?;",
           "metadata": {
             "calls": [
-              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind(c.import_session_id) .execute",
-              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind",
-              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind",
-              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind",
-              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind",
-              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind",
-              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind",
+              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind(c.remote_handle.as_deref()) .bind(c.direction.as_deref()) .bind(c.import_session_id) .execute",
+              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind(c.remote_handle.as_deref()) .bind(c.direction.as_deref()) .bind",
+              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind(c.remote_handle.as_deref()) .bind",
+              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind",
+              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind",
+              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind",
+              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind",
+              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind(c.user_id) .bind",
+              "sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind",
               "sqlx::query",
               "c.contact_handle.as_deref",
-              "c.contact_platform_url.as_deref"
+              "c.contact_platform_url.as_deref",
+              "c.remote_handle.as_deref",
+              "c.direction.as_deref"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind(c.import_session_id) .execute",
-              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind",
-              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind",
-              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind",
-              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind",
-              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind(c.user_id) .bind",
-              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, import_session_id) VALUES ($1, $2, $3, $4, $5, $6) \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind(c.remote_handle.as_deref()) .bind(c.direction.as_deref()) .bind(c.import_session_id) .execute",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind(c.remote_handle.as_deref()) .bind(c.direction.as_deref()) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind(c.remote_handle.as_deref()) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind(&c.source) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind(c.contact_platform_url.as_deref()) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind(c.contact_handle.as_deref()) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind(c.user_id) .bind(&c.contact_name) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind(c.user_id) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" INSERT INTO imported_contacts (user_id, contact_name, contact_handle, contact_platform_url, source, remote_handle, direction, import_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) \"#, ) .bind",
               "bytescape-server.src.db:sqlx::query",
               "bytescape-server.src.db:c.contact_handle.as_deref",
-              "bytescape-server.src.db:c.contact_platform_url.as_deref"
+              "bytescape-server.src.db:c.contact_platform_url.as_deref",
+              "bytescape-server.src.db:c.remote_handle.as_deref",
+              "bytescape-server.src.db:c.direction.as_deref"
             ]
           }
         },
@@ -299,8 +307,8 @@
           "label": "count += 1",
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
-            "start_line": 69,
-            "end_line": 69
+            "start_line": 71,
+            "end_line": 71
           },
           "evidence": "VERIFIED",
           "detail": "count += 1",
@@ -315,8 +323,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
-            "start_line": 71,
-            "end_line": 71
+            "start_line": 73,
+            "end_line": 73
           },
           "evidence": "VERIFIED",
           "detail": "Ok(count)",
@@ -338,7 +346,7 @@
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
             "start_line": 46,
-            "end_line": 72
+            "end_line": 74
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -438,8 +446,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/imported_contacts.rs",
-        "start_line": 74,
-        "end_line": 84
+        "start_line": 76,
+        "end_line": 86
       },
       "nodes": [
         {
@@ -448,8 +456,8 @@
           "label": "ImportedContactRow.count_by_session",
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
-            "start_line": 74,
-            "end_line": 84
+            "start_line": 76,
+            "end_line": 86
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -465,8 +473,8 @@
           "label": "Call sqlx::query_scalar( \"SELECT COUNT(*) FROM imported_contacts WHERE import_session_id = $1\", ) .bind(session_id) .fe...",
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
-            "start_line": 78,
-            "end_line": 83
+            "start_line": 80,
+            "end_line": 85
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_scalar( \"SELECT COUNT(*) FROM imported_contacts WHERE import_session_id = $1\", ) .bind(session_id) .fetch_one(pool) .await",
@@ -494,8 +502,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
-            "start_line": 74,
-            "end_line": 84
+            "start_line": 76,
+            "end_line": 86
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -539,8 +547,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/imported_contacts.rs",
-        "start_line": 86,
-        "end_line": 98
+        "start_line": 88,
+        "end_line": 100
       },
       "nodes": [
         {
@@ -549,8 +557,8 @@
           "label": "ImportedContactRow.count_by_session_and_user",
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
-            "start_line": 86,
-            "end_line": 98
+            "start_line": 88,
+            "end_line": 100
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -566,8 +574,8 @@
           "label": "Call sqlx::query_scalar( \"SELECT COUNT(*) FROM imported_contacts WHERE import_session_id = $1 AND user_id = $2\", ) .bin...",
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
-            "start_line": 91,
-            "end_line": 97
+            "start_line": 93,
+            "end_line": 99
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_scalar( \"SELECT COUNT(*) FROM imported_contacts WHERE import_session_id = $1 AND user_id = $2\", ) .bind(session_id) .bind(user_id) .fetch_one(pool) .await",
@@ -597,8 +605,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
-            "start_line": 86,
-            "end_line": 98
+            "start_line": 88,
+            "end_line": 100
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -642,8 +650,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/imported_contacts.rs",
-        "start_line": 100,
-        "end_line": 147
+        "start_line": 102,
+        "end_line": 149
       },
       "nodes": [
         {
@@ -652,8 +660,8 @@
           "label": "ImportedContactRow.categorize_contacts",
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
-            "start_line": 100,
-            "end_line": 147
+            "start_line": 102,
+            "end_line": 149
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -669,8 +677,8 @@
           "label": "// Mark matched contacts",
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
-            "start_line": 105,
-            "end_line": 105
+            "start_line": 107,
+            "end_line": 107
           },
           "evidence": "VERIFIED",
           "detail": "// Mark matched contacts",
@@ -685,8 +693,8 @@
           "label": "Call sqlx::query( r#\"UPDATE imported_contacts SET category = 'matched' WHERE import_session_id = $1 AND user_id = $2 AN...",
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
-            "start_line": 106,
-            "end_line": 118
+            "start_line": 108,
+            "end_line": 120
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( r#\"UPDATE imported_contacts SET category = 'matched' WHERE import_session_id = $1 AND user_id = $2 AND EXISTS ( SELECT 1 FROM social_graph_matches WHERE (user_a_id = $2 OR user_b_id = $2) AND source = imported_contacts.source )\"#, ) .bind(session_id) .bind(user_id) .execute(pool) .await?",
@@ -713,8 +721,8 @@
           "label": "// Mark RSS candidates (Mastodon contacts with handles)",
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
-            "start_line": 120,
-            "end_line": 120
+            "start_line": 122,
+            "end_line": 122
           },
           "evidence": "VERIFIED",
           "detail": "// Mark RSS candidates (Mastodon contacts with handles)",
@@ -729,8 +737,8 @@
           "label": "Call sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id =...",
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
-            "start_line": 121,
-            "end_line": 131
+            "start_line": 123,
+            "end_line": 133
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id = $2 AND category = 'unreachable' AND source = 'mastodon' AND contact_handle IS NOT NULL\"#, ) .bind(session_id) .bind(user_id) .execute(pool) .await?",
@@ -757,8 +765,8 @@
           "label": "// Mark Reddit contacts as RSS candidates",
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
-            "start_line": 133,
-            "end_line": 133
+            "start_line": 135,
+            "end_line": 135
           },
           "evidence": "VERIFIED",
           "detail": "// Mark Reddit contacts as RSS candidates",
@@ -773,8 +781,8 @@
           "label": "Call sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id =...",
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
-            "start_line": 134,
-            "end_line": 144
+            "start_line": 136,
+            "end_line": 146
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( r#\"UPDATE imported_contacts SET category = 'rss_candidate' WHERE import_session_id = $1 AND user_id = $2 AND category = 'unreachable' AND source = 'reddit' AND contact_handle IS NOT NULL\"#, ) .bind(session_id) .bind(user_id) .execute(pool) .await?",
@@ -801,8 +809,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
-            "start_line": 146,
-            "end_line": 146
+            "start_line": 148,
+            "end_line": 148
           },
           "evidence": "VERIFIED",
           "detail": "Ok(())",
@@ -823,8 +831,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/imported_contacts.rs",
-            "start_line": 100,
-            "end_line": 147
+            "start_line": 102,
+            "end_line": 149
           },
           "evidence": "INFERRED",
           "detail": "",

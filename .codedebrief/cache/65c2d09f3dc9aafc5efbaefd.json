@@ -1,0 +1,79 @@
+{
+  "path": "apps/web/src/components/profile/widgets/WidgetStats.tsx",
+  "language": "typescript",
+  "sha256": "6ccb19b6d3bd5ef30f6fe36675242ea0d2831b58bd9c6d07d423f3d84bfdf33f",
+  "flows": [
+    {
+      "id": "flow-19257388a026587e",
+      "name": "WidgetStats",
+      "symbol": "apps.web.src.components.profile.widgets.WidgetStats:WidgetStats",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/profile/widgets/WidgetStats.tsx",
+        "start_line": 8,
+        "end_line": 16
+      },
+      "nodes": [
+        {
+          "id": "flow-19257388a026587e:n1",
+          "kind": "entry",
+          "label": "Component: WidgetStats",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetStats.tsx",
+            "start_line": 8,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.profile.widgets.WidgetStats:WidgetStats",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-19257388a026587e:n2",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"profile-stats\"> <span className=\"profile-stat\"><strong>{profile.posts_count}</strong> posts</s...",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetStats.tsx",
+            "start_line": 9,
+            "end_line": 15
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"profile-stats\"> <span className=\"profile-stat\"><strong>{profile.posts_count}</strong> posts</span> <span className=\"profile-stat\"><strong>{profile.followers_count}</strong> followers</span> <span className=\"profile-stat\"><strong>{profile.following_count}</strong> following</span> </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-19257388a026587e:e1",
+          "source": "flow-19257388a026587e:n1",
+          "target": "flow-19257388a026587e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts"
+  ]
+}

@@ -1,0 +1,298 @@
+{
+  "path": "apps/web/src/components/SidebarNav.tsx",
+  "language": "typescript",
+  "sha256": "866d249bb6ffe0e47a45062684feb9a766d323e3645d7b7bbda04438cc53de79",
+  "flows": [
+    {
+      "id": "flow-29fe32df88f929d7",
+      "name": "Badge",
+      "symbol": "apps.web.src.components.SidebarNav:Badge",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/SidebarNav.tsx",
+        "start_line": 30,
+        "end_line": 33
+      },
+      "nodes": [
+        {
+          "id": "flow-29fe32df88f929d7:n1",
+          "kind": "entry",
+          "label": "Component: Badge",
+          "location": {
+            "path": "apps/web/src/components/SidebarNav.tsx",
+            "start_line": 30,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.SidebarNav:Badge",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-29fe32df88f929d7:n2",
+          "kind": "decision",
+          "label": "!count",
+          "location": {
+            "path": "apps/web/src/components/SidebarNav.tsx",
+            "start_line": 31,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "!count",
+          "metadata": {
+            "condition": "!count",
+            "domain": "",
+            "values": [],
+            "subject": "count",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-29fe32df88f929d7:n3",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "apps/web/src/components/SidebarNav.tsx",
+            "start_line": 31,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-29fe32df88f929d7:n4",
+          "kind": "terminal",
+          "label": "Return <span className=\"nav-badge\">{count > 99 ? '99+' : count}</span>",
+          "location": {
+            "path": "apps/web/src/components/SidebarNav.tsx",
+            "start_line": 32,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <span className=\"nav-badge\">{count > 99 ? '99+' : count}</span>;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-29fe32df88f929d7:e1",
+          "source": "flow-29fe32df88f929d7:n1",
+          "target": "flow-29fe32df88f929d7:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-29fe32df88f929d7:e2",
+          "source": "flow-29fe32df88f929d7:n2",
+          "target": "flow-29fe32df88f929d7:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-29fe32df88f929d7:e3",
+          "source": "flow-29fe32df88f929d7:n2",
+          "target": "flow-29fe32df88f929d7:n4",
+          "label": "No",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-bacd050d355c906f",
+      "name": "SidebarNav",
+      "symbol": "apps.web.src.components.SidebarNav:SidebarNav",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/SidebarNav.tsx",
+        "start_line": 42,
+        "end_line": 74
+      },
+      "nodes": [
+        {
+          "id": "flow-bacd050d355c906f:n1",
+          "kind": "entry",
+          "label": "Component: SidebarNav",
+          "location": {
+            "path": "apps/web/src/components/SidebarNav.tsx",
+            "start_line": 42,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.SidebarNav:SidebarNav",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bacd050d355c906f:n2",
+          "kind": "call",
+          "label": "Call React.useState()",
+          "location": {
+            "path": "apps/web/src/components/SidebarNav.tsx",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [unread, setUnread] = React.useState(0);",
+          "metadata": {
+            "calls": [
+              "React.useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.SidebarNav:React.useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-bacd050d355c906f:n3",
+          "kind": "call",
+          "label": "Call React.useEffect()",
+          "location": {
+            "path": "apps/web/src/components/SidebarNav.tsx",
+            "start_line": 44,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "React.useEffect(() => { const onUnread = (e: Event) => setUnread((e as CustomEvent).detail?.count || 0); window.addEventListener('bytescape:chatUnread', onUnread as EventListener); return () => window.removeEventListener('bytescape:chatUnread', onUnread as EventListener); }, []);",
+          "metadata": {
+            "calls": [
+              "React.useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.SidebarNav:React.useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-bacd050d355c906f:n4",
+          "kind": "call",
+          "label": "Call NAV_ITEMS.map()",
+          "location": {
+            "path": "apps/web/src/components/SidebarNav.tsx",
+            "start_line": 49,
+            "end_line": 73
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <nav className=\"sidebar-nav\"> {NAV_ITEMS.map((item) => ( <button key={item.tab} className={`sidebar-nav-item${activeTab === item.tab ? ' active' : ''}${item.disabled ? ' disabled' : ''}`} disabled={item.disabled} onClick={() => onNavigate(item.tab)} > <span className=\"sidebar-nav-icon\">{TAB_ICONS[item.tab]}</span> {item.label} {item.tab === 'Events' && <Badge count={eventCount} />} </button> ))} <button className=\"chat-launcher sidebar-chat-launcher\" onClick={() => window.dispatchEvent...",
+          "metadata": {
+            "calls": [
+              "NAV_ITEMS.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.SidebarNav:NAV_ITEMS.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-bacd050d355c906f:n5",
+          "kind": "terminal",
+          "label": "Return ( <nav className=\"sidebar-nav\"> {NAV_ITEMS.map((item) => ( <button key={item.tab} className={`sidebar-nav-item${...",
+          "location": {
+            "path": "apps/web/src/components/SidebarNav.tsx",
+            "start_line": 49,
+            "end_line": 73
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <nav className=\"sidebar-nav\"> {NAV_ITEMS.map((item) => ( <button key={item.tab} className={`sidebar-nav-item${activeTab === item.tab ? ' active' : ''}${item.disabled ? ' disabled' : ''}`} disabled={item.disabled} onClick={() => onNavigate(item.tab)} > <span className=\"sidebar-nav-icon\">{TAB_ICONS[item.tab]}</span> {item.label} {item.tab === 'Events' && <Badge count={eventCount} />} </button> ))} <button className=\"chat-launcher sidebar-chat-launcher\" onClick={() => window.dispatchEvent...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-bacd050d355c906f:e1",
+          "source": "flow-bacd050d355c906f:n1",
+          "target": "flow-bacd050d355c906f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bacd050d355c906f:e2",
+          "source": "flow-bacd050d355c906f:n2",
+          "target": "flow-bacd050d355c906f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bacd050d355c906f:e3",
+          "source": "flow-bacd050d355c906f:n3",
+          "target": "flow-bacd050d355c906f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bacd050d355c906f:e4",
+          "source": "flow-bacd050d355c906f:n4",
+          "target": "flow-bacd050d355c906f:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/components/tabs.ts"
+  ]
+}

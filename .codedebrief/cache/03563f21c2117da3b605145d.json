@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/api/stories.rs",
   "language": "rust",
-  "sha256": "3af4bc4a99b703c97a63f2612510038c8603c77f2d8cedd74be0fb86da54d929",
+  "sha256": "42dc8429392cdc3dd7c13fc0b99d8e1e2faabcbfa59ac0e4856deee87ca3ceee",
   "flows": [
     {
       "id": "flow-e0e86d93e560be78",
@@ -624,7 +624,7 @@
       "language": "rust",
       "framework": "generic",
       "entry_kind": "function",
-      "is_entrypoint": false,
+      "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
         "start_line": 137,
@@ -6701,24 +6701,27 @@
         {
           "id": "flow-a640d2542390f671:n6",
           "kind": "call",
-          "label": "Call crate::db::accounts::LinkedAccountRow::find_by_user(db, user_id) .await? .into_iter() .next()",
+          "label": "Call crate::db::accounts::LinkedAccountRow::find_by_user(db, user_id) .await? .into_iter() .find()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
             "start_line": 738,
             "end_line": 741
           },
           "evidence": "VERIFIED",
-          "detail": "let acct = crate::db::accounts::LinkedAccountRow::find_by_user(db, user_id) .await? .into_iter() .next();",
+          "detail": "let acct = crate::db::accounts::LinkedAccountRow::find_by_user(db, user_id) .await? .into_iter() .find(|a| a.provider == \"bluesky\");",
           "metadata": {
             "calls": [
-              "crate::db::accounts::LinkedAccountRow::find_by_user(db, user_id) .await? .into_iter() .next",
+              "crate::db::accounts::LinkedAccountRow::find_by_user(db, user_id) .await? .into_iter() .find",
               "crate::db::accounts::LinkedAccountRow::find_by_user(db, user_id) .await? .into_iter",
               "crate::db::accounts::LinkedAccountRow::find_by_user"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
             "qualified_calls": [
-              "bytescape-server.src.api:crate::db::accounts::LinkedAccountRow::find_by_user(db, user_id) .await? .into_iter() .next",
+              "bytescape-server.src.api:crate::db::accounts::LinkedAccountRow::find_by_user(db, user_id) .await? .into_iter() .find",
               "bytescape-server.src.api:crate::db::accounts::LinkedAccountRow::find_by_user(db, user_id) .await? .into_iter",
               "bytescape-server.src.api:crate::db::accounts::LinkedAccountRow::find_by_user"
             ]
@@ -8472,7 +8475,7 @@
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
         "start_line": 858,
-        "end_line": 903
+        "end_line": 912
       },
       "nodes": [
         {
@@ -8482,7 +8485,7 @@
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
             "start_line": 858,
-            "end_line": 903
+            "end_line": 912
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -8499,7 +8502,7 @@
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
             "start_line": 866,
-            "end_line": 902
+            "end_line": 911
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -8680,26 +8683,52 @@
         },
         {
           "id": "flow-4ef76fecf4a53ece:n9",
-          "kind": "call",
-          "label": "Call crate::oauth::bluesky::repo_write(db, acct, \"com.atproto.repo.createRecord\", &body) .await .map_err()",
+          "kind": "decision",
+          "label": "Switch on crate::oauth::bluesky::repo_write(db, acct, \"com.atproto.repo.createRecord\", &body) .await",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
             "start_line": 888,
-            "end_line": 899
+            "end_line": 909
           },
           "evidence": "VERIFIED",
-          "detail": "crate::oauth::bluesky::repo_write(db, acct, \"com.atproto.repo.createRecord\", &body) .await .map_err(|e| { if e.contains(\"ScopeMissingError\") { AppError::BadRequest( \"Your Bluesky authorization is missing story permissions. Reconnect your Bluesky account (Accounts → Add → Bluesky) to grant them.\" .into(), ) } else { AppError::Internal(format!(\"external createRecord failed: {}\", e)) } })?",
+          "detail": "",
           "metadata": {
-            "calls": [
-              "crate::oauth::bluesky::repo_write(db, acct, \"com.atproto.repo.createRecord\", &body) .await .map_err",
-              "crate::oauth::bluesky::repo_write"
+            "condition": "crate::oauth::bluesky::repo_write(db, acct, \"com.atproto.repo.createRecord\", &body) .await",
+            "domain": "",
+            "values": [
+              "Err(e)",
+              "Ok(_)",
+              "e.contains(\"RecordAlreadyExists\") || e.contains(\"already a value\")",
+              "e.contains(\"ScopeMissingError\")"
+            ],
+            "subject": "crate::oauth::bluesky::repo_write(db, acct, \"com.atproto.repo.createRecord\", &body) .await",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Ok(_)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Err(e) if e.contains(\"RecordAlreadyExists\") || e.contains(\"already a value\")",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Err(e) if e.contains(\"ScopeMissingError\")",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Err(e)",
+                "outcome": "falls_through",
+                "implicit": false
+              }
             ],
             "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api:crate::oauth::bluesky::repo_write(db, acct, \"com.atproto.repo.createRecord\", &body) .await .map_err",
-              "bytescape-server.src.api:crate::oauth::bluesky::repo_write"
-            ]
+            "reaches_terminal": true
           }
         },
         {
@@ -8708,8 +8737,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 900,
-            "end_line": 900
+            "start_line": 891,
+            "end_line": 891
           },
           "evidence": "VERIFIED",
           "detail": "Ok(())",
@@ -8726,12 +8755,91 @@
         },
         {
           "id": "flow-4ef76fecf4a53ece:n11",
+          "kind": "call",
+          "label": "Call crate::oauth::bluesky::repo_write(db, acct, \"com.atproto.repo.putRecord\", &body) .await .map(|_| ()) .map_err()",
+          "location": {
+            "path": "bytescape-server/src/api/stories.rs",
+            "start_line": 896,
+            "end_line": 899
+          },
+          "evidence": "VERIFIED",
+          "detail": "crate::oauth::bluesky::repo_write(db, acct, \"com.atproto.repo.putRecord\", &body) .await .map(|_| ()) .map_err(|e| AppError::Internal(format!(\"external putRecord failed: {}\", e)))",
+          "metadata": {
+            "calls": [
+              "crate::oauth::bluesky::repo_write(db, acct, \"com.atproto.repo.putRecord\", &body) .await .map(|_| ()) .map_err",
+              "crate::oauth::bluesky::repo_write(db, acct, \"com.atproto.repo.putRecord\", &body) .await .map",
+              "crate::oauth::bluesky::repo_write"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:crate::oauth::bluesky::repo_write(db, acct, \"com.atproto.repo.putRecord\", &body) .await .map(|_| ()) .map_err",
+              "bytescape-server.src.api:crate::oauth::bluesky::repo_write(db, acct, \"com.atproto.repo.putRecord\", &body) .await .map",
+              "bytescape-server.src.api:crate::oauth::bluesky::repo_write"
+            ]
+          }
+        },
+        {
+          "id": "flow-4ef76fecf4a53ece:n12",
+          "kind": "call",
+          "label": "Call AppError::BadRequest()",
+          "location": {
+            "path": "bytescape-server/src/api/stories.rs",
+            "start_line": 901,
+            "end_line": 904
+          },
+          "evidence": "VERIFIED",
+          "detail": "Err(AppError::BadRequest( \"Your Bluesky authorization is missing write permissions. Reconnect your Bluesky account (Accounts → Add → Bluesky) to grant them.\" .into(), ))",
+          "metadata": {
+            "calls": [
+              "Err",
+              "AppError::BadRequest",
+              "\"Your Bluesky authorization is missing write permissions. Reconnect your Bluesky account (Accounts → Add → Bluesky) to grant them.\" .into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:Err",
+              "bytescape-server.src.api:AppError::BadRequest",
+              "bytescape-server.src.api:\"Your Bluesky authorization is missing write permissions. Reconnect your Bluesky account (Accounts → Add → Bluesky) to grant them.\" .into"
+            ]
+          }
+        },
+        {
+          "id": "flow-4ef76fecf4a53ece:n13",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/api/stories.rs",
+            "start_line": 905,
+            "end_line": 908
+          },
+          "evidence": "VERIFIED",
+          "detail": "Err(AppError::Internal(format!( \"external createRecord failed: {}\", e )))",
+          "metadata": {
+            "calls": [
+              "Err",
+              "AppError::Internal"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Err",
+              "bytescape-server.src.api:AppError::Internal"
+            ]
+          }
+        },
+        {
+          "id": "flow-4ef76fecf4a53ece:n14",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
             "start_line": 858,
-            "end_line": 903
+            "end_line": 912
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -8802,34 +8910,76 @@
           "id": "flow-4ef76fecf4a53ece:e9",
           "source": "flow-4ef76fecf4a53ece:n9",
           "target": "flow-4ef76fecf4a53ece:n10",
-          "label": "",
+          "label": "Ok(_)",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-4ef76fecf4a53ece:e10",
-          "source": "flow-4ef76fecf4a53ece:n4",
+          "source": "flow-4ef76fecf4a53ece:n9",
           "target": "flow-4ef76fecf4a53ece:n11",
-          "label": "",
+          "label": "Err(e) if e.contains(\"RecordAlreadyExists\") || e.contains(\"already a value\")",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-4ef76fecf4a53ece:e11",
-          "source": "flow-4ef76fecf4a53ece:n6",
-          "target": "flow-4ef76fecf4a53ece:n11",
-          "label": "",
+          "source": "flow-4ef76fecf4a53ece:n9",
+          "target": "flow-4ef76fecf4a53ece:n12",
+          "label": "Err(e) if e.contains(\"ScopeMissingError\")",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-4ef76fecf4a53ece:e12",
-          "source": "flow-4ef76fecf4a53ece:n7",
-          "target": "flow-4ef76fecf4a53ece:n11",
-          "label": "",
+          "source": "flow-4ef76fecf4a53ece:n9",
+          "target": "flow-4ef76fecf4a53ece:n13",
+          "label": "Err(e)",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-4ef76fecf4a53ece:e13",
+          "source": "flow-4ef76fecf4a53ece:n4",
+          "target": "flow-4ef76fecf4a53ece:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4ef76fecf4a53ece:e14",
+          "source": "flow-4ef76fecf4a53ece:n6",
+          "target": "flow-4ef76fecf4a53ece:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4ef76fecf4a53ece:e15",
+          "source": "flow-4ef76fecf4a53ece:n7",
+          "target": "flow-4ef76fecf4a53ece:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4ef76fecf4a53ece:e16",
           "source": "flow-4ef76fecf4a53ece:n10",
-          "target": "flow-4ef76fecf4a53ece:n11",
+          "target": "flow-4ef76fecf4a53ece:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4ef76fecf4a53ece:e17",
+          "source": "flow-4ef76fecf4a53ece:n11",
+          "target": "flow-4ef76fecf4a53ece:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4ef76fecf4a53ece:e18",
+          "source": "flow-4ef76fecf4a53ece:n12",
+          "target": "flow-4ef76fecf4a53ece:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4ef76fecf4a53ece:e19",
+          "source": "flow-4ef76fecf4a53ece:n13",
+          "target": "flow-4ef76fecf4a53ece:n14",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -8849,11 +8999,11 @@
       "language": "rust",
       "framework": "generic",
       "entry_kind": "function",
-      "is_entrypoint": false,
+      "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 907,
-        "end_line": 938
+        "start_line": 916,
+        "end_line": 947
       },
       "nodes": [
         {
@@ -8862,8 +9012,8 @@
           "label": "delete_author_record",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 907,
-            "end_line": 938
+            "start_line": 916,
+            "end_line": 947
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -8879,8 +9029,8 @@
           "label": "Switch on crate::pds::delete_record_internal(db, did, collection, rkey).await",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 913,
-            "end_line": 920
+            "start_line": 922,
+            "end_line": 929
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -8923,8 +9073,8 @@
           "label": "Return true",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 914,
-            "end_line": 914
+            "start_line": 923,
+            "end_line": 923
           },
           "evidence": "VERIFIED",
           "detail": "return true",
@@ -8939,8 +9089,8 @@
           "label": "warn!(\"[STORIES] native deleteRecord failed for {}/{}: {}\", did, rkey, e)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 917,
-            "end_line": 917
+            "start_line": 926,
+            "end_line": 926
           },
           "evidence": "VERIFIED",
           "detail": "warn!(\"[STORIES] native deleteRecord failed for {}/{}: {}\", did, rkey, e)",
@@ -8955,8 +9105,8 @@
           "label": "Return false",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 918,
-            "end_line": 918
+            "start_line": 927,
+            "end_line": 927
           },
           "evidence": "VERIFIED",
           "detail": "return false",
@@ -8971,8 +9121,8 @@
           "label": "Call sqlx::query_as(\"SELECT * FROM linked_accounts WHERE external_id = $1 LIMIT 1\") .bind(did) .fetch_optional(db) .awa...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 921,
-            "end_line": 927
+            "start_line": 930,
+            "end_line": 936
           },
           "evidence": "VERIFIED",
           "detail": "let acct: Option<crate::db::accounts::LinkedAccountRow> = sqlx::query_as(\"SELECT * FROM linked_accounts WHERE external_id = $1 LIMIT 1\") .bind(did) .fetch_optional(db) .await .ok() .flatten();",
@@ -9004,8 +9154,8 @@
           "label": "let Some(acct) = acct",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 928,
-            "end_line": 928
+            "start_line": 937,
+            "end_line": 937
           },
           "evidence": "VERIFIED",
           "detail": "let Some(acct) = acct",
@@ -9039,8 +9189,8 @@
           "label": "Call crate::oauth::bluesky::delete_record(db, &acct, collection, rkey) .await .map_err(|e| { warn!(\"[STORIES] external...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 929,
-            "end_line": 935
+            "start_line": 938,
+            "end_line": 944
           },
           "evidence": "VERIFIED",
           "detail": "return crate::oauth::bluesky::delete_record(db, &acct, collection, rkey) .await .map_err(|e| { warn!(\"[STORIES] external deleteRecord failed for {}/{}: {}\", did, rkey, e); e }) .is_ok()",
@@ -9065,8 +9215,8 @@
           "label": "Return crate::oauth::bluesky::delete_record(db, &acct, collection, rkey) .await .map_err(|e| { warn!(\"[STORIES] externa...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 929,
-            "end_line": 935
+            "start_line": 938,
+            "end_line": 944
           },
           "evidence": "VERIFIED",
           "detail": "return crate::oauth::bluesky::delete_record(db, &acct, collection, rkey) .await .map_err(|e| { warn!(\"[STORIES] external deleteRecord failed for {}/{}: {}\", did, rkey, e); e }) .is_ok()",
@@ -9081,8 +9231,8 @@
           "label": "false",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 937,
-            "end_line": 937
+            "start_line": 946,
+            "end_line": 946
           },
           "evidence": "VERIFIED",
           "detail": "false",
@@ -9097,8 +9247,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 907,
-            "end_line": 938
+            "start_line": 916,
+            "end_line": 947
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -9198,8 +9348,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 954,
-        "end_line": 1098
+        "start_line": 963,
+        "end_line": 1107
       },
       "nodes": [
         {
@@ -9208,8 +9358,8 @@
           "label": "create_story_handler",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 954,
-            "end_line": 1098
+            "start_line": 963,
+            "end_line": 1107
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -9225,8 +9375,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 959,
-            "end_line": 959
+            "start_line": 968,
+            "end_line": 968
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -9247,8 +9397,8 @@
           "label": "req.media_urls.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 960,
-            "end_line": 960
+            "start_line": 969,
+            "end_line": 969
           },
           "evidence": "VERIFIED",
           "detail": "req.media_urls.is_empty()",
@@ -9282,8 +9432,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 961,
-            "end_line": 961
+            "start_line": 970,
+            "end_line": 970
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"at least one media item required\".into()))",
@@ -9311,8 +9461,8 @@
           "label": "Return Err(AppError::BadRequest(\"at least one media item required\".into()))",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 961,
-            "end_line": 961
+            "start_line": 970,
+            "end_line": 970
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"at least one media item required\".into()))",
@@ -9327,8 +9477,8 @@
           "label": "Call at_identity_for(&state.db, user_id) .await? .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 963,
-            "end_line": 965
+            "start_line": 972,
+            "end_line": 974
           },
           "evidence": "VERIFIED",
           "detail": "let id = at_identity_for(&state.db, user_id) .await? .ok_or_else(|| AppError::BadRequest(\"no AT identity linked to this account\".into()))?;",
@@ -9351,8 +9501,8 @@
           "label": "Call parse_rfc3339_opt()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 967,
-            "end_line": 967
+            "start_line": 976,
+            "end_line": 976
           },
           "evidence": "VERIFIED",
           "detail": "let active_from = parse_rfc3339_opt(req.active_from.as_ref())?;",
@@ -9375,8 +9525,8 @@
           "label": "Call parse_rfc3339_opt()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 968,
-            "end_line": 968
+            "start_line": 977,
+            "end_line": 977
           },
           "evidence": "VERIFIED",
           "detail": "let expires_at = parse_rfc3339_opt(req.expires_at.as_ref())?;",
@@ -9399,8 +9549,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 970,
-            "end_line": 970
+            "start_line": 979,
+            "end_line": 979
           },
           "evidence": "VERIFIED",
           "detail": "let mut record_items = Vec::new();",
@@ -9421,8 +9571,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 971,
-            "end_line": 971
+            "start_line": 980,
+            "end_line": 980
           },
           "evidence": "VERIFIED",
           "detail": "let mut media_items = Vec::new();",
@@ -9443,8 +9593,8 @@
           "label": "Repeat: for (i, url) in req.media_urls.iter().enumerate()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 972,
-            "end_line": 993
+            "start_line": 981,
+            "end_line": 1002
           },
           "evidence": "INFERRED",
           "detail": "for (i, url) in req.media_urls.iter().enumerate() { if i == 6 { break; } let (bytes, mime) = match load_archive_media(&state.db, user_id, url).await { Some(pair) => pair, None => load_media_bytes(url).await?, }; let (cid, size) = upload_story_blob(&state.db, &id, &bytes, &mime).await?; let kind = if mime.starts_with(\"video\") { \"video\" } else { \"image\" }; let alt = req.alts.as_ref().and_then(|a| a.get(i)).cloned().unwrap_or_default(); let duration = req.durations.as_ref().and_then(|d| d.get(i).c...",
@@ -9462,8 +9612,8 @@
           "label": "Handle internal condition: i == 6",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 973,
-            "end_line": 975
+            "start_line": 982,
+            "end_line": 984
           },
           "evidence": "INFERRED",
           "detail": "if i == 6 { break; }",
@@ -9478,8 +9628,8 @@
           "label": "Call load_archive_media()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 976,
-            "end_line": 979
+            "start_line": 985,
+            "end_line": 988
           },
           "evidence": "VERIFIED",
           "detail": "let (bytes, mime) = match load_archive_media(&state.db, user_id, url).await { Some(pair) => pair, None => load_media_bytes(url).await?, };",
@@ -9505,8 +9655,8 @@
           "label": "Call upload_story_blob()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 980,
-            "end_line": 980
+            "start_line": 989,
+            "end_line": 989
           },
           "evidence": "VERIFIED",
           "detail": "let (cid, size) = upload_story_blob(&state.db, &id, &bytes, &mime).await?;",
@@ -9527,8 +9677,8 @@
           "label": "Call mime.starts_with()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 981,
-            "end_line": 981
+            "start_line": 990,
+            "end_line": 990
           },
           "evidence": "VERIFIED",
           "detail": "let kind = if mime.starts_with(\"video\") { \"video\" } else { \"image\" };",
@@ -9549,8 +9699,8 @@
           "label": "Call req.alts.as_ref().and_then(|a| a.get(i)).cloned().unwrap_or_default()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 982,
-            "end_line": 982
+            "start_line": 991,
+            "end_line": 991
           },
           "evidence": "VERIFIED",
           "detail": "let alt = req.alts.as_ref().and_then(|a| a.get(i)).cloned().unwrap_or_default();",
@@ -9577,8 +9727,8 @@
           "label": "Call req.durations.as_ref().and_then(|d| d.get(i).copied()).flatten().map()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 983,
-            "end_line": 983
+            "start_line": 992,
+            "end_line": 992
           },
           "evidence": "VERIFIED",
           "detail": "let duration = req.durations.as_ref().and_then(|d| d.get(i).copied()).flatten().map(|d| d.clamp(1, 300));",
@@ -9605,8 +9755,8 @@
           "label": "Call record_items.push()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 984,
-            "end_line": 988
+            "start_line": 993,
+            "end_line": 997
           },
           "evidence": "VERIFIED",
           "detail": "record_items.push(serde_json::json!({ kind: {\"$type\": \"blob\", \"ref\": {\"$link\": cid}, \"mimeType\": mime, \"size\": size}, \"alt\": alt, \"duration\": duration, }))",
@@ -9627,8 +9777,8 @@
           "label": "// The index serves the flat media shape the consumer produces.",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 989,
-            "end_line": 989
+            "start_line": 998,
+            "end_line": 998
           },
           "evidence": "VERIFIED",
           "detail": "// The index serves the flat media shape the consumer produces.",
@@ -9643,8 +9793,8 @@
           "label": "Call media_items.push()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 990,
-            "end_line": 992
+            "start_line": 999,
+            "end_line": 1001
           },
           "evidence": "VERIFIED",
           "detail": "media_items.push(serde_json::json!({ \"type\": kind, \"cid\": cid, \"mime_type\": mime, \"alt\": alt, \"duration\": duration, }))",
@@ -9665,8 +9815,8 @@
           "label": "Call chrono::Utc::now()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 995,
-            "end_line": 995
+            "start_line": 1004,
+            "end_line": 1004
           },
           "evidence": "VERIFIED",
           "detail": "let now = chrono::Utc::now();",
@@ -9687,8 +9837,8 @@
           "label": "Call req.text.as_deref().map(|t| t.replace('\\u{0}', \"\")).filter()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 996,
-            "end_line": 996
+            "start_line": 1005,
+            "end_line": 1005
           },
           "evidence": "VERIFIED",
           "detail": "let text = req.text.as_deref().map(|t| t.replace('\\u{0}', \"\")).filter(|t| !t.is_empty());",
@@ -9713,8 +9863,8 @@
           "label": "let record = serde_json::json!({ \"$type\": \"com.bytescape.story\", \"createdAt\": now.to_rfc3...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 997,
-            "end_line": 1007
+            "start_line": 1006,
+            "end_line": 1016
           },
           "evidence": "VERIFIED",
           "detail": "let record = serde_json::json!({ \"$type\": \"com.bytescape.story\", \"createdAt\": now.to_rfc3339(), \"expiresAt\": expires_at.map(|t| t.to_rfc3339()), \"activeFrom\": active_from.map(|t| t.to_rfc3339()), \"pinned\": req.pinned.unwrap_or(false), \"text\": text, \"items\": record_items, \"canReact\": true, \"canReply\": true, });",
@@ -9729,8 +9879,8 @@
           "label": "Call Ticker::new().next()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1008,
-            "end_line": 1011
+            "start_line": 1017,
+            "end_line": 1020
           },
           "evidence": "VERIFIED",
           "detail": "let rkey = { use rsky_common::tid::Ticker; Ticker::new().next(None).0 };",
@@ -9753,8 +9903,8 @@
           "label": "Call d.clone()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1012,
-            "end_line": 1015
+            "start_line": 1021,
+            "end_line": 1024
           },
           "evidence": "VERIFIED",
           "detail": "let author_did = match &id { AtId::Native(d) => d.clone(), AtId::Linked(a) => a.external_id.clone(), };",
@@ -9777,8 +9927,8 @@
           "label": "Call write_record()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1016,
-            "end_line": 1016
+            "start_line": 1025,
+            "end_line": 1025
           },
           "evidence": "VERIFIED",
           "detail": "write_record(&state.db, &state, &id, \"com.bytescape.story\", &rkey, &record).await?",
@@ -9799,8 +9949,8 @@
           "label": "let uri = format!(\"at://{}/com.bytescape.story/{}\", author_did, rkey)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1017,
-            "end_line": 1017
+            "start_line": 1026,
+            "end_line": 1026
           },
           "evidence": "VERIFIED",
           "detail": "let uri = format!(\"at://{}/com.bytescape.story/{}\", author_did, rkey);",
@@ -9815,8 +9965,8 @@
           "label": "// Self-index (firehose loopback is not guaranteed for our own PDS).",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1019,
-            "end_line": 1019
+            "start_line": 1028,
+            "end_line": 1028
           },
           "evidence": "VERIFIED",
           "detail": "// Self-index (firehose loopback is not guaranteed for our own PDS).",
@@ -9831,8 +9981,8 @@
           "label": "Call serde_json::Value::Array()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1020,
-            "end_line": 1020
+            "start_line": 1029,
+            "end_line": 1029
           },
           "evidence": "VERIFIED",
           "detail": "let media = serde_json::Value::Array(media_items);",
@@ -9853,8 +10003,8 @@
           "label": "Call crate::appview::consumer::upsert_story_row()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1021,
-            "end_line": 1035
+            "start_line": 1030,
+            "end_line": 1044
           },
           "evidence": "VERIFIED",
           "detail": "crate::appview::consumer::upsert_story_row( &state.db, &uri, &record_cid(&record), &author_did, now, active_from, expires_at, req.pinned.unwrap_or(false), text.clone(), &media, true, true, ) .await?",
@@ -9881,8 +10031,8 @@
           "label": "// Consume the transient upload rows: the story's media lives in the",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1037,
-            "end_line": 1037
+            "start_line": 1046,
+            "end_line": 1046
           },
           "evidence": "VERIFIED",
           "detail": "// Consume the transient upload rows: the story's media lives in the",
@@ -9897,8 +10047,8 @@
           "label": "// author's PDS repo now, and every composer attempt leaves a full-size",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1038,
-            "end_line": 1038
+            "start_line": 1047,
+            "end_line": 1047
           },
           "evidence": "VERIFIED",
           "detail": "// author's PDS repo now, and every composer attempt leaves a full-size",
@@ -9913,8 +10063,8 @@
           "label": "// `media` row that would otherwise clutter the Vault as an orphan file.",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1039,
-            "end_line": 1039
+            "start_line": 1048,
+            "end_line": 1048
           },
           "evidence": "VERIFIED",
           "detail": "// `media` row that would otherwise clutter the Vault as an orphan file.",
@@ -9929,8 +10079,8 @@
           "label": "Repeat: for url in &req.media_urls",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1040,
-            "end_line": 1054
+            "start_line": 1049,
+            "end_line": 1063
           },
           "evidence": "INFERRED",
           "detail": "for url in &req.media_urls { let Some(key) = url.strip_prefix(\"/uploads/\") else { continue; }; let deleted: Option<(String,)> = sqlx::query_as( \"DELETE FROM media WHERE storage_url = $1 AND user_id = $2 AND post_id IS NULL RETURNING storage_url\", ) .bind(url) .bind(user_id) .fetch_optional(&state.db) .await?; if deleted.is_some() { let _ = std::fs::remove_file(format!(\"./uploads/{}\", key)); } }",
@@ -9948,8 +10098,8 @@
           "label": "Call url.strip_prefix()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1041,
-            "end_line": 1043
+            "start_line": 1050,
+            "end_line": 1052
           },
           "evidence": "VERIFIED",
           "detail": "let Some(key) = url.strip_prefix(\"/uploads/\") else { continue; };",
@@ -9970,8 +10120,8 @@
           "label": "Call sqlx::query_as( \"DELETE FROM media WHERE storage_url = $1 AND user_id = $2 AND post_id IS NULL RETURNING storage_u...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1044,
-            "end_line": 1050
+            "start_line": 1053,
+            "end_line": 1059
           },
           "evidence": "VERIFIED",
           "detail": "let deleted: Option<(String,)> = sqlx::query_as( \"DELETE FROM media WHERE storage_url = $1 AND user_id = $2 AND post_id IS NULL RETURNING storage_url\", ) .bind(url) .bind(user_id) .fetch_optional(&state.db) .await?;",
@@ -10001,8 +10151,8 @@
           "label": "deleted.is_some()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1051,
-            "end_line": 1051
+            "start_line": 1060,
+            "end_line": 1060
           },
           "evidence": "VERIFIED",
           "detail": "deleted.is_some()",
@@ -10036,8 +10186,8 @@
           "label": "Call std::fs::remove_file()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1052,
-            "end_line": 1052
+            "start_line": 1061,
+            "end_line": 1061
           },
           "evidence": "VERIFIED",
           "detail": "let _ = std::fs::remove_file(format!(\"./uploads/{}\", key));",
@@ -10058,8 +10208,8 @@
           "label": "// Caption mirror into the status (24h, cross-app visibility). Same-text",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1056,
-            "end_line": 1056
+            "start_line": 1065,
+            "end_line": 1065
           },
           "evidence": "VERIFIED",
           "detail": "// Caption mirror into the status (24h, cross-app visibility). Same-text",
@@ -10074,8 +10224,8 @@
           "label": "// dedupe keeps it from doubling in our own rail. Skipped while a live",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1057,
-            "end_line": 1057
+            "start_line": 1066,
+            "end_line": 1066
           },
           "evidence": "VERIFIED",
           "detail": "// dedupe keeps it from doubling in our own rail. Skipped while a live",
@@ -10090,8 +10240,8 @@
           "label": "// status is active: the mirror writes an app.bsky.actor.status record to",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1058,
-            "end_line": 1058
+            "start_line": 1067,
+            "end_line": 1067
           },
           "evidence": "VERIFIED",
           "detail": "// status is active: the mirror writes an app.bsky.actor.status record to",
@@ -10106,8 +10256,8 @@
           "label": "// the PDS, which the firehose consumer re-upserts unconditionally, so a",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1059,
-            "end_line": 1059
+            "start_line": 1068,
+            "end_line": 1068
           },
           "evidence": "VERIFIED",
           "detail": "// the PDS, which the firehose consumer re-upserts unconditionally, so a",
@@ -10122,8 +10272,8 @@
           "label": "// record-level skip is the only complete guard.",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1060,
-            "end_line": 1060
+            "start_line": 1069,
+            "end_line": 1069
           },
           "evidence": "VERIFIED",
           "detail": "// record-level skip is the only complete guard.",
@@ -10138,8 +10288,8 @@
           "label": "Call sqlx::query_scalar::<_, bool>( \"SELECT EXISTS(SELECT 1 FROM appview_status WHERE author_did = $1 AND is_live AND e...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1061,
-            "end_line": 1067
+            "start_line": 1070,
+            "end_line": 1076
           },
           "evidence": "VERIFIED",
           "detail": "let live_status = sqlx::query_scalar::<_, bool>( \"SELECT EXISTS(SELECT 1 FROM appview_status WHERE author_did = $1 AND is_live AND expires_at > now())\", ) .bind(&author_did) .fetch_one(&state.db) .await .unwrap_or(false);",
@@ -10169,8 +10319,8 @@
           "label": "let (Some(caption), false) = (text.clone(), live_status)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1068,
-            "end_line": 1068
+            "start_line": 1077,
+            "end_line": 1077
           },
           "evidence": "VERIFIED",
           "detail": "let (Some(caption), false) = (text.clone(), live_status)",
@@ -10204,8 +10354,8 @@
           "label": "let status_record = serde_json::json!({ \"$type\": \"app.bsky.actor.status\", \"status\": capti...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1069,
-            "end_line": 1074
+            "start_line": 1078,
+            "end_line": 1083
           },
           "evidence": "VERIFIED",
           "detail": "let status_record = serde_json::json!({ \"$type\": \"app.bsky.actor.status\", \"status\": caption, \"createdAt\": now.to_rfc3339(), \"durationMinutes\": 1440, });",
@@ -10220,8 +10370,8 @@
           "label": "let Err(e) = write_record(&state.db, &state, &id, \"app.bsky.actor.status\", \"self\", &status_record).await",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1075,
-            "end_line": 1075
+            "start_line": 1084,
+            "end_line": 1084
           },
           "evidence": "VERIFIED",
           "detail": "let Err(e) = write_record(&state.db, &state, &id, \"app.bsky.actor.status\", \"self\", &status_record).await",
@@ -10255,8 +10405,8 @@
           "label": "warn!(\"[STORIES] caption mirror failed for {}: {}\", uri, e)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1076,
-            "end_line": 1076
+            "start_line": 1085,
+            "end_line": 1085
           },
           "evidence": "VERIFIED",
           "detail": "warn!(\"[STORIES] caption mirror failed for {}: {}\", uri, e)",
@@ -10271,8 +10421,8 @@
           "label": "Call chrono::Duration::minutes()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1078,
-            "end_line": 1078
+            "start_line": 1087,
+            "end_line": 1087
           },
           "evidence": "VERIFIED",
           "detail": "let expires = now + chrono::Duration::minutes(1440);",
@@ -10293,8 +10443,8 @@
           "label": "Call sqlx::query( \"INSERT INTO appview_status (author_did, cid, status, expires_at, is_live) VALUES ($1, $2, $3, $4, fa...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1079,
-            "end_line": 1093
+            "start_line": 1088,
+            "end_line": 1102
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query( \"INSERT INTO appview_status (author_did, cid, status, expires_at, is_live) VALUES ($1, $2, $3, $4, false) ON CONFLICT (author_did) DO UPDATE SET cid = EXCLUDED.cid, status = EXCLUDED.status, expires_at = EXCLUDED.expires_at, is_live = false, updated_at = now(), created_at = now(), like_count = 0, repost_count = 0, reply_count = 0 WHERE appview_status.is_live = false OR appview_status.expires_at < now()\", ) .bind(&author_did) .bind(record_cid(&status_record)) .bind(&caption)...",
@@ -10327,8 +10477,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1097,
-            "end_line": 1097
+            "start_line": 1106,
+            "end_line": 1106
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({\"uri\": uri})))",
@@ -10351,8 +10501,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 954,
-            "end_line": 1098
+            "start_line": 963,
+            "end_line": 1107
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -10774,8 +10924,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 1109,
-        "end_line": 1171
+        "start_line": 1118,
+        "end_line": 1180
       },
       "nodes": [
         {
@@ -10784,8 +10934,8 @@
           "label": "set_status_handler",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1109,
-            "end_line": 1171
+            "start_line": 1118,
+            "end_line": 1180
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -10801,8 +10951,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1114,
-            "end_line": 1114
+            "start_line": 1123,
+            "end_line": 1123
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -10823,8 +10973,8 @@
           "label": "Call req.text.replace()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1115,
-            "end_line": 1115
+            "start_line": 1124,
+            "end_line": 1124
           },
           "evidence": "VERIFIED",
           "detail": "let text = req.text.replace('\\u{0}', \"\");",
@@ -10845,8 +10995,8 @@
           "label": "text.trim().is_empty()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1116,
-            "end_line": 1116
+            "start_line": 1125,
+            "end_line": 1125
           },
           "evidence": "VERIFIED",
           "detail": "text.trim().is_empty()",
@@ -10880,8 +11030,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1117,
-            "end_line": 1117
+            "start_line": 1126,
+            "end_line": 1126
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"text required\".into()))",
@@ -10909,8 +11059,8 @@
           "label": "Return Err(AppError::BadRequest(\"text required\".into()))",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1117,
-            "end_line": 1117
+            "start_line": 1126,
+            "end_line": 1126
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"text required\".into()))",
@@ -10925,8 +11075,8 @@
           "label": "Call req.duration_minutes.unwrap_or(1440).clamp()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1119,
-            "end_line": 1119
+            "start_line": 1128,
+            "end_line": 1128
           },
           "evidence": "VERIFIED",
           "detail": "let minutes = req.duration_minutes.unwrap_or(1440).clamp(1, 1440);",
@@ -10949,8 +11099,8 @@
           "label": "Call at_identity_for(&state.db, user_id) .await? .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1120,
-            "end_line": 1122
+            "start_line": 1129,
+            "end_line": 1131
           },
           "evidence": "VERIFIED",
           "detail": "let id = at_identity_for(&state.db, user_id) .await? .ok_or_else(|| AppError::BadRequest(\"no AT identity linked to this account\".into()))?;",
@@ -10973,8 +11123,8 @@
           "label": "Call chrono::Utc::now()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1124,
-            "end_line": 1124
+            "start_line": 1133,
+            "end_line": 1133
           },
           "evidence": "VERIFIED",
           "detail": "let now = chrono::Utc::now();",
@@ -10995,8 +11145,8 @@
           "label": "let mut record = serde_json::json!({ \"$type\": \"app.bsky.actor.status\", \"status\": text, \"c...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1125,
-            "end_line": 1130
+            "start_line": 1134,
+            "end_line": 1139
           },
           "evidence": "VERIFIED",
           "detail": "let mut record = serde_json::json!({ \"$type\": \"app.bsky.actor.status\", \"status\": text, \"createdAt\": now.to_rfc3339(), \"durationMinutes\": minutes, });",
@@ -11011,8 +11161,8 @@
           "label": "let Some(uri) = req.embed_uri.as_deref().filter(|u| !u.is_empty())",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1131,
-            "end_line": 1131
+            "start_line": 1140,
+            "end_line": 1140
           },
           "evidence": "VERIFIED",
           "detail": "let Some(uri) = req.embed_uri.as_deref().filter(|u| !u.is_empty())",
@@ -11046,8 +11196,8 @@
           "label": "record[\"embed\"] = serde_json::json!({ \"$type\": \"app.bsky.embed.external\", \"external\": {\"u...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1132,
-            "end_line": 1135
+            "start_line": 1141,
+            "end_line": 1144
           },
           "evidence": "VERIFIED",
           "detail": "record[\"embed\"] = serde_json::json!({ \"$type\": \"app.bsky.embed.external\", \"external\": {\"uri\": uri, \"title\": \"\", \"description\": \"\"} })",
@@ -11062,8 +11212,8 @@
           "label": "Call write_record()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1137,
-            "end_line": 1137
+            "start_line": 1146,
+            "end_line": 1146
           },
           "evidence": "VERIFIED",
           "detail": "write_record(&state.db, &state, &id, \"app.bsky.actor.status\", \"self\", &record).await?",
@@ -11084,8 +11234,8 @@
           "label": "Call d.clone()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1139,
-            "end_line": 1142
+            "start_line": 1148,
+            "end_line": 1151
           },
           "evidence": "VERIFIED",
           "detail": "let author_did = match &id { AtId::Native(d) => d.clone(), AtId::Linked(a) => a.external_id.clone(), };",
@@ -11108,8 +11258,8 @@
           "label": "Call chrono::Duration::minutes()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1143,
-            "end_line": 1143
+            "start_line": 1152,
+            "end_line": 1152
           },
           "evidence": "VERIFIED",
           "detail": "let expires = now + chrono::Duration::minutes(minutes);",
@@ -11130,8 +11280,8 @@
           "label": "// New cid = new status instance: counts reset (the consumer arm enforces",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1144,
-            "end_line": 1144
+            "start_line": 1153,
+            "end_line": 1153
           },
           "evidence": "VERIFIED",
           "detail": "// New cid = new status instance: counts reset (the consumer arm enforces",
@@ -11146,8 +11296,8 @@
           "label": "// the same rule when other apps replace the record).",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1145,
-            "end_line": 1145
+            "start_line": 1154,
+            "end_line": 1154
           },
           "evidence": "VERIFIED",
           "detail": "// the same rule when other apps replace the record).",
@@ -11162,8 +11312,8 @@
           "label": "Call sqlx::query( \"INSERT INTO appview_status (author_did, cid, status, music_url, expires_at, is_live) VALUES ($1, $2,...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1146,
-            "end_line": 1160
+            "start_line": 1155,
+            "end_line": 1169
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"INSERT INTO appview_status (author_did, cid, status, music_url, expires_at, is_live) VALUES ($1, $2, $3, $4, $5, false) ON CONFLICT (author_did) DO UPDATE SET cid = EXCLUDED.cid, status = EXCLUDED.status, music_url = EXCLUDED.music_url, is_live = false, expires_at = EXCLUDED.expires_at, updated_at = now(), created_at = now(), like_count = 0, repost_count = 0, reply_count = 0\", ) .bind(&author_did) .bind(record_cid(&record)) .bind(&text) .bind(req.embed_uri.as_deref().filter(|u| !u...",
@@ -11202,8 +11352,8 @@
           "label": "let Some(style) = req.style",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1162,
-            "end_line": 1162
+            "start_line": 1171,
+            "end_line": 1171
           },
           "evidence": "VERIFIED",
           "detail": "let Some(style) = req.style",
@@ -11237,8 +11387,8 @@
           "label": "Call sqlx::query(\"UPDATE users SET status_style = $1 WHERE id = $2\") .bind(style) .bind(user_id) .execute()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1163,
-            "end_line": 1167
+            "start_line": 1172,
+            "end_line": 1176
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"UPDATE users SET status_style = $1 WHERE id = $2\") .bind(style) .bind(user_id) .execute(&state.db) .await?",
@@ -11265,8 +11415,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1170,
-            "end_line": 1170
+            "start_line": 1179,
+            "end_line": 1179
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({\"ok\": true})))",
@@ -11289,8 +11439,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1109,
-            "end_line": 1171
+            "start_line": 1118,
+            "end_line": 1180
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -11481,8 +11631,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 1174,
-        "end_line": 1184
+        "start_line": 1183,
+        "end_line": 1193
       },
       "nodes": [
         {
@@ -11491,8 +11641,8 @@
           "label": "split_at_uri",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1174,
-            "end_line": 1184
+            "start_line": 1183,
+            "end_line": 1193
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -11508,8 +11658,8 @@
           "label": "Call uri.strip_prefix()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1175,
-            "end_line": 1175
+            "start_line": 1184,
+            "end_line": 1184
           },
           "evidence": "VERIFIED",
           "detail": "let rest = uri.strip_prefix(\"at://\")?;",
@@ -11530,8 +11680,8 @@
           "label": "Call rest.splitn()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1176,
-            "end_line": 1176
+            "start_line": 1185,
+            "end_line": 1185
           },
           "evidence": "VERIFIED",
           "detail": "let mut parts = rest.splitn(3, '/');",
@@ -11552,8 +11702,8 @@
           "label": "Call parts.next()?.to_string()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1177,
-            "end_line": 1177
+            "start_line": 1186,
+            "end_line": 1186
           },
           "evidence": "VERIFIED",
           "detail": "let did = parts.next()?.to_string();",
@@ -11576,8 +11726,8 @@
           "label": "Call parts.next()?.to_string()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1178,
-            "end_line": 1178
+            "start_line": 1187,
+            "end_line": 1187
           },
           "evidence": "VERIFIED",
           "detail": "let collection = parts.next()?.to_string();",
@@ -11600,8 +11750,8 @@
           "label": "Call parts.next()?.to_string()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1179,
-            "end_line": 1179
+            "start_line": 1188,
+            "end_line": 1188
           },
           "evidence": "VERIFIED",
           "detail": "let rkey = parts.next()?.to_string();",
@@ -11624,8 +11774,8 @@
           "label": "did.is_empty() || collection.is_empty() || rkey.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1180,
-            "end_line": 1180
+            "start_line": 1189,
+            "end_line": 1189
           },
           "evidence": "VERIFIED",
           "detail": "did.is_empty() || collection.is_empty() || rkey.is_empty()",
@@ -11659,8 +11809,8 @@
           "label": "Return None",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1181,
-            "end_line": 1181
+            "start_line": 1190,
+            "end_line": 1190
           },
           "evidence": "VERIFIED",
           "detail": "return None",
@@ -11675,8 +11825,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1183,
-            "end_line": 1183
+            "start_line": 1192,
+            "end_line": 1192
           },
           "evidence": "VERIFIED",
           "detail": "Some((did, collection, rkey))",
@@ -11697,8 +11847,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1174,
-            "end_line": 1184
+            "start_line": 1183,
+            "end_line": 1193
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -11791,8 +11941,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 1194,
-        "end_line": 1225
+        "start_line": 1203,
+        "end_line": 1234
       },
       "nodes": [
         {
@@ -11801,8 +11951,8 @@
           "label": "delete_story_handler",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1194,
-            "end_line": 1225
+            "start_line": 1203,
+            "end_line": 1234
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -11818,8 +11968,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1199,
-            "end_line": 1199
+            "start_line": 1208,
+            "end_line": 1208
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -11840,8 +11990,8 @@
           "label": "Call split_at_uri(&req.uri) .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1200,
-            "end_line": 1201
+            "start_line": 1209,
+            "end_line": 1210
           },
           "evidence": "VERIFIED",
           "detail": "let (did, collection, rkey) = split_at_uri(&req.uri) .ok_or_else(|| AppError::BadRequest(\"invalid at:// uri\".into()))?;",
@@ -11864,8 +12014,8 @@
           "label": "collection != \"com.bytescape.story\" && collection != \"app.bsky.actor.status\"",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1202,
-            "end_line": 1202
+            "start_line": 1211,
+            "end_line": 1211
           },
           "evidence": "VERIFIED",
           "detail": "collection != \"com.bytescape.story\" && collection != \"app.bsky.actor.status\"",
@@ -11902,8 +12052,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1203,
-            "end_line": 1203
+            "start_line": 1212,
+            "end_line": 1212
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"not a story or status record\".into()))",
@@ -11931,8 +12081,8 @@
           "label": "Return Err(AppError::BadRequest(\"not a story or status record\".into()))",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1203,
-            "end_line": 1203
+            "start_line": 1212,
+            "end_line": 1212
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"not a story or status record\".into()))",
@@ -11947,8 +12097,8 @@
           "label": "Call own_dids()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1205,
-            "end_line": 1205
+            "start_line": 1214,
+            "end_line": 1214
           },
           "evidence": "VERIFIED",
           "detail": "let own = own_dids(&state.db, user_id).await;",
@@ -11969,8 +12119,8 @@
           "label": "!own.contains(&did)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1206,
-            "end_line": 1206
+            "start_line": 1215,
+            "end_line": 1215
           },
           "evidence": "VERIFIED",
           "detail": "!own.contains(&did)",
@@ -12004,8 +12154,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1207,
-            "end_line": 1207
+            "start_line": 1216,
+            "end_line": 1216
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Forbidden(\"not your record\".into()))",
@@ -12030,8 +12180,8 @@
           "label": "Return Err(AppError::Forbidden(\"not your record\".into()))",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1207,
-            "end_line": 1207
+            "start_line": 1216,
+            "end_line": 1216
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Forbidden(\"not your record\".into()))",
@@ -12046,8 +12196,8 @@
           "label": "Call delete_author_record()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1210,
-            "end_line": 1210
+            "start_line": 1219,
+            "end_line": 1219
           },
           "evidence": "VERIFIED",
           "detail": "delete_author_record(&state.db, &did, &collection, &rkey).await",
@@ -12071,8 +12221,8 @@
           "label": "collection == \"com.bytescape.story\"",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1212,
-            "end_line": 1212
+            "start_line": 1221,
+            "end_line": 1221
           },
           "evidence": "VERIFIED",
           "detail": "collection == \"com.bytescape.story\"",
@@ -12108,8 +12258,8 @@
           "label": "Call sqlx::query(\"DELETE FROM appview_stories WHERE uri = $1\") .bind(&req.uri) .execute()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1213,
-            "end_line": 1216
+            "start_line": 1222,
+            "end_line": 1225
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM appview_stories WHERE uri = $1\") .bind(&req.uri) .execute(&state.db) .await?",
@@ -12134,8 +12284,8 @@
           "label": "Call remove_archive_dir()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1217,
-            "end_line": 1217
+            "start_line": 1226,
+            "end_line": 1226
           },
           "evidence": "VERIFIED",
           "detail": "remove_archive_dir(&did, &rkey)",
@@ -12156,8 +12306,8 @@
           "label": "Call sqlx::query(\"DELETE FROM appview_status WHERE author_did = $1\") .bind(&did) .execute()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1219,
-            "end_line": 1222
+            "start_line": 1228,
+            "end_line": 1231
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM appview_status WHERE author_did = $1\") .bind(&did) .execute(&state.db) .await?",
@@ -12182,8 +12332,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1224,
-            "end_line": 1224
+            "start_line": 1233,
+            "end_line": 1233
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({\"ok\": true})))",
@@ -12206,8 +12356,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1194,
-            "end_line": 1225
+            "start_line": 1203,
+            "end_line": 1234
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -12356,8 +12506,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 1229,
-        "end_line": 1232
+        "start_line": 1238,
+        "end_line": 1241
       },
       "nodes": [
         {
@@ -12366,8 +12516,8 @@
           "label": "archive_dir",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1229,
-            "end_line": 1232
+            "start_line": 1238,
+            "end_line": 1241
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -12383,8 +12533,8 @@
           "label": "let safe = |s: &str| s.replace([':', '/', '\\\\'], \"_\")",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1230,
-            "end_line": 1230
+            "start_line": 1239,
+            "end_line": 1239
           },
           "evidence": "VERIFIED",
           "detail": "let safe = |s: &str| s.replace([':', '/', '\\\\'], \"_\");",
@@ -12399,8 +12549,8 @@
           "label": "format!(\"./private_stories/{}/{}\", safe(did), safe(rkey))",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1231,
-            "end_line": 1231
+            "start_line": 1240,
+            "end_line": 1240
           },
           "evidence": "VERIFIED",
           "detail": "format!(\"./private_stories/{}/{}\", safe(did), safe(rkey))",
@@ -12415,8 +12565,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1229,
-            "end_line": 1232
+            "start_line": 1238,
+            "end_line": 1241
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -12458,6 +12608,426 @@
       }
     },
     {
+      "id": "flow-ccb16639a59862a2",
+      "name": "purge_author_content",
+      "symbol": "bytescape-server.src.api:purge_author_content",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/stories.rs",
+        "start_line": 1252,
+        "end_line": 1281
+      },
+      "nodes": [
+        {
+          "id": "flow-ccb16639a59862a2:n1",
+          "kind": "entry",
+          "label": "purge_author_content",
+          "location": {
+            "path": "bytescape-server/src/api/stories.rs",
+            "start_line": 1252,
+            "end_line": 1281
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:purge_author_content",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ccb16639a59862a2:n2",
+          "kind": "action",
+          "label": "// Delete story records (com.bytescape.story) — both the PDS record and the",
+          "location": {
+            "path": "bytescape-server/src/api/stories.rs",
+            "start_line": 1253,
+            "end_line": 1253
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Delete story records (com.bytescape.story) — both the PDS record and the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ccb16639a59862a2:n3",
+          "kind": "action",
+          "label": "// local index row + private media archive. The rkey is parsed from the uri",
+          "location": {
+            "path": "bytescape-server/src/api/stories.rs",
+            "start_line": 1254,
+            "end_line": 1254
+          },
+          "evidence": "VERIFIED",
+          "detail": "// local index row + private media archive. The rkey is parsed from the uri",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ccb16639a59862a2:n4",
+          "kind": "action",
+          "label": "// (appview_stories has no rkey column).",
+          "location": {
+            "path": "bytescape-server/src/api/stories.rs",
+            "start_line": 1255,
+            "end_line": 1255
+          },
+          "evidence": "VERIFIED",
+          "detail": "// (appview_stories has no rkey column).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ccb16639a59862a2:n5",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, (String,)>( \"SELECT uri FROM appview_stories WHERE author_did = $1\", ) .bind(did) .fetch_all(d...",
+          "location": {
+            "path": "bytescape-server/src/api/stories.rs",
+            "start_line": 1256,
+            "end_line": 1262
+          },
+          "evidence": "VERIFIED",
+          "detail": "let story_uris: Vec<(String,)> = sqlx::query_as::<_, (String,)>( \"SELECT uri FROM appview_stories WHERE author_did = $1\", ) .bind(did) .fetch_all(db) .await .unwrap_or_default();",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, (String,)>( \"SELECT uri FROM appview_stories WHERE author_did = $1\", ) .bind(did) .fetch_all(db) .await .unwrap_or_default",
+              "sqlx::query_as::<_, (String,)>( \"SELECT uri FROM appview_stories WHERE author_did = $1\", ) .bind(did) .fetch_all",
+              "sqlx::query_as::<_, (String,)>( \"SELECT uri FROM appview_stories WHERE author_did = $1\", ) .bind",
+              "sqlx::query_as::<_, (String,)>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query_as::<_, (String,)>( \"SELECT uri FROM appview_stories WHERE author_did = $1\", ) .bind(did) .fetch_all(db) .await .unwrap_or_default",
+              "bytescape-server.src.api:sqlx::query_as::<_, (String,)>( \"SELECT uri FROM appview_stories WHERE author_did = $1\", ) .bind(did) .fetch_all",
+              "bytescape-server.src.api:sqlx::query_as::<_, (String,)>( \"SELECT uri FROM appview_stories WHERE author_did = $1\", ) .bind",
+              "bytescape-server.src.api:sqlx::query_as::<_, (String,)>"
+            ]
+          }
+        },
+        {
+          "id": "flow-ccb16639a59862a2:n6",
+          "kind": "action",
+          "label": "Repeat: for (uri,) in story_uris",
+          "location": {
+            "path": "bytescape-server/src/api/stories.rs",
+            "start_line": 1263,
+            "end_line": 1273
+          },
+          "evidence": "INFERRED",
+          "detail": "for (uri,) in story_uris { let rkey = split_at_uri(&uri) .map(|(_, _, rkey)| rkey) .unwrap_or_else(|| uri.rsplit('/').next().unwrap_or_default().to_string()); delete_author_record(db, did, \"com.bytescape.story\", &rkey).await; let _ = sqlx::query(\"DELETE FROM appview_stories WHERE uri = $1\") .bind(&uri) .execute(db) .await; remove_archive_dir(did, &rkey); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ccb16639a59862a2:n7",
+          "kind": "call",
+          "label": "Call split_at_uri(&uri) .map(|(_, _, rkey)| rkey) .unwrap_or_else()",
+          "location": {
+            "path": "bytescape-server/src/api/stories.rs",
+            "start_line": 1264,
+            "end_line": 1266
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rkey = split_at_uri(&uri) .map(|(_, _, rkey)| rkey) .unwrap_or_else(|| uri.rsplit('/').next().unwrap_or_default().to_string());",
+          "metadata": {
+            "calls": [
+              "split_at_uri(&uri) .map(|(_, _, rkey)| rkey) .unwrap_or_else",
+              "split_at_uri(&uri) .map",
+              "split_at_uri"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:split_at_uri(&uri) .map(|(_, _, rkey)| rkey) .unwrap_or_else",
+              "bytescape-server.src.api:split_at_uri(&uri) .map",
+              "bytescape-server.src.api:split_at_uri"
+            ]
+          }
+        },
+        {
+          "id": "flow-ccb16639a59862a2:n8",
+          "kind": "call",
+          "label": "Call delete_author_record()",
+          "location": {
+            "path": "bytescape-server/src/api/stories.rs",
+            "start_line": 1267,
+            "end_line": 1267
+          },
+          "evidence": "VERIFIED",
+          "detail": "delete_author_record(db, did, \"com.bytescape.story\", &rkey).await",
+          "metadata": {
+            "calls": [
+              "delete_author_record"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:delete_author_record"
+            ]
+          }
+        },
+        {
+          "id": "flow-ccb16639a59862a2:n9",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM appview_stories WHERE uri = $1\") .bind(&uri) .execute()",
+          "location": {
+            "path": "bytescape-server/src/api/stories.rs",
+            "start_line": 1268,
+            "end_line": 1271
+          },
+          "evidence": "VERIFIED",
+          "detail": "let _ = sqlx::query(\"DELETE FROM appview_stories WHERE uri = $1\") .bind(&uri) .execute(db) .await;",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM appview_stories WHERE uri = $1\") .bind(&uri) .execute",
+              "sqlx::query(\"DELETE FROM appview_stories WHERE uri = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query(\"DELETE FROM appview_stories WHERE uri = $1\") .bind(&uri) .execute",
+              "bytescape-server.src.api:sqlx::query(\"DELETE FROM appview_stories WHERE uri = $1\") .bind",
+              "bytescape-server.src.api:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-ccb16639a59862a2:n10",
+          "kind": "call",
+          "label": "Call remove_archive_dir()",
+          "location": {
+            "path": "bytescape-server/src/api/stories.rs",
+            "start_line": 1272,
+            "end_line": 1272
+          },
+          "evidence": "VERIFIED",
+          "detail": "remove_archive_dir(did, &rkey)",
+          "metadata": {
+            "calls": [
+              "remove_archive_dir"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:remove_archive_dir"
+            ]
+          }
+        },
+        {
+          "id": "flow-ccb16639a59862a2:n11",
+          "kind": "action",
+          "label": "// Delete the mirrored status record (app.bsky.actor.status/self).",
+          "location": {
+            "path": "bytescape-server/src/api/stories.rs",
+            "start_line": 1275,
+            "end_line": 1275
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Delete the mirrored status record (app.bsky.actor.status/self).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ccb16639a59862a2:n12",
+          "kind": "call",
+          "label": "Call delete_author_record()",
+          "location": {
+            "path": "bytescape-server/src/api/stories.rs",
+            "start_line": 1276,
+            "end_line": 1276
+          },
+          "evidence": "VERIFIED",
+          "detail": "delete_author_record(db, did, \"app.bsky.actor.status\", \"self\").await",
+          "metadata": {
+            "calls": [
+              "delete_author_record"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api:delete_author_record"
+            ]
+          }
+        },
+        {
+          "id": "flow-ccb16639a59862a2:n13",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM appview_status WHERE author_did = $1\") .bind(did) .execute()",
+          "location": {
+            "path": "bytescape-server/src/api/stories.rs",
+            "start_line": 1277,
+            "end_line": 1280
+          },
+          "evidence": "VERIFIED",
+          "detail": "let _ = sqlx::query(\"DELETE FROM appview_status WHERE author_did = $1\") .bind(did) .execute(db) .await;",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM appview_status WHERE author_did = $1\") .bind(did) .execute",
+              "sqlx::query(\"DELETE FROM appview_status WHERE author_did = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query(\"DELETE FROM appview_status WHERE author_did = $1\") .bind(did) .execute",
+              "bytescape-server.src.api:sqlx::query(\"DELETE FROM appview_status WHERE author_did = $1\") .bind",
+              "bytescape-server.src.api:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-ccb16639a59862a2:n14",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/stories.rs",
+            "start_line": 1252,
+            "end_line": 1281
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ccb16639a59862a2:e1",
+          "source": "flow-ccb16639a59862a2:n1",
+          "target": "flow-ccb16639a59862a2:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ccb16639a59862a2:e2",
+          "source": "flow-ccb16639a59862a2:n2",
+          "target": "flow-ccb16639a59862a2:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ccb16639a59862a2:e3",
+          "source": "flow-ccb16639a59862a2:n3",
+          "target": "flow-ccb16639a59862a2:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ccb16639a59862a2:e4",
+          "source": "flow-ccb16639a59862a2:n4",
+          "target": "flow-ccb16639a59862a2:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ccb16639a59862a2:e5",
+          "source": "flow-ccb16639a59862a2:n5",
+          "target": "flow-ccb16639a59862a2:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ccb16639a59862a2:e6",
+          "source": "flow-ccb16639a59862a2:n6",
+          "target": "flow-ccb16639a59862a2:n7",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ccb16639a59862a2:e7",
+          "source": "flow-ccb16639a59862a2:n7",
+          "target": "flow-ccb16639a59862a2:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ccb16639a59862a2:e8",
+          "source": "flow-ccb16639a59862a2:n8",
+          "target": "flow-ccb16639a59862a2:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ccb16639a59862a2:e9",
+          "source": "flow-ccb16639a59862a2:n9",
+          "target": "flow-ccb16639a59862a2:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ccb16639a59862a2:e10",
+          "source": "flow-ccb16639a59862a2:n6",
+          "target": "flow-ccb16639a59862a2:n11",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ccb16639a59862a2:e11",
+          "source": "flow-ccb16639a59862a2:n10",
+          "target": "flow-ccb16639a59862a2:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ccb16639a59862a2:e12",
+          "source": "flow-ccb16639a59862a2:n11",
+          "target": "flow-ccb16639a59862a2:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ccb16639a59862a2:e13",
+          "source": "flow-ccb16639a59862a2:n12",
+          "target": "flow-ccb16639a59862a2:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ccb16639a59862a2:e14",
+          "source": "flow-ccb16639a59862a2:n13",
+          "target": "flow-ccb16639a59862a2:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
       "id": "flow-c893e916c5c203dd",
       "name": "remove_archive_dir",
       "symbol": "bytescape-server.src.api:remove_archive_dir",
@@ -12467,8 +13037,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 1234,
-        "end_line": 1236
+        "start_line": 1283,
+        "end_line": 1285
       },
       "nodes": [
         {
@@ -12477,8 +13047,8 @@
           "label": "remove_archive_dir",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1234,
-            "end_line": 1236
+            "start_line": 1283,
+            "end_line": 1285
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -12494,8 +13064,8 @@
           "label": "Call std::fs::remove_dir_all()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1235,
-            "end_line": 1235
+            "start_line": 1284,
+            "end_line": 1284
           },
           "evidence": "VERIFIED",
           "detail": "let _ = std::fs::remove_dir_all(archive_dir(did, rkey));",
@@ -12518,8 +13088,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1234,
-            "end_line": 1236
+            "start_line": 1283,
+            "end_line": 1285
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -12563,8 +13133,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 1246,
-        "end_line": 1283
+        "start_line": 1295,
+        "end_line": 1332
       },
       "nodes": [
         {
@@ -12573,8 +13143,8 @@
           "label": "archive_media_handler",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1246,
-            "end_line": 1283
+            "start_line": 1295,
+            "end_line": 1332
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -12590,8 +13160,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1251,
-            "end_line": 1251
+            "start_line": 1300,
+            "end_line": 1300
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -12612,8 +13182,8 @@
           "label": "Call split_at_uri(&q.uri) .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1252,
-            "end_line": 1253
+            "start_line": 1301,
+            "end_line": 1302
           },
           "evidence": "VERIFIED",
           "detail": "let (did, _collection, rkey) = split_at_uri(&q.uri) .ok_or_else(|| AppError::BadRequest(\"invalid at:// uri\".into()))?;",
@@ -12636,8 +13206,8 @@
           "label": "Call own_dids()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1254,
-            "end_line": 1254
+            "start_line": 1303,
+            "end_line": 1303
           },
           "evidence": "VERIFIED",
           "detail": "let own = own_dids(&state.db, user_id).await;",
@@ -12658,8 +13228,8 @@
           "label": "!own.contains(&did)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1255,
-            "end_line": 1255
+            "start_line": 1304,
+            "end_line": 1304
           },
           "evidence": "VERIFIED",
           "detail": "!own.contains(&did)",
@@ -12693,8 +13263,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1256,
-            "end_line": 1256
+            "start_line": 1305,
+            "end_line": 1305
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Forbidden(\"archive is owner-only\".into()))",
@@ -12719,8 +13289,8 @@
           "label": "Return Err(AppError::Forbidden(\"archive is owner-only\".into()))",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1256,
-            "end_line": 1256
+            "start_line": 1305,
+            "end_line": 1305
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Forbidden(\"archive is owner-only\".into()))",
@@ -12735,8 +13305,8 @@
           "label": "Call sqlx::query_as(\"SELECT archive_media FROM appview_stories WHERE uri = $1 AND archived\") .bind(&q.uri) .fetch_optio...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1258,
-            "end_line": 1262
+            "start_line": 1307,
+            "end_line": 1311
           },
           "evidence": "VERIFIED",
           "detail": "let row: Option<(Option<serde_json::Value>,)> = sqlx::query_as(\"SELECT archive_media FROM appview_stories WHERE uri = $1 AND archived\") .bind(&q.uri) .fetch_optional(&state.db) .await?;",
@@ -12764,8 +13334,8 @@
           "label": "Call row .and_then(|(v,)| v) .and_then(|v| v.as_array().cloned()) .unwrap_or_default()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1263,
-            "end_line": 1266
+            "start_line": 1312,
+            "end_line": 1315
           },
           "evidence": "VERIFIED",
           "detail": "let entries = row .and_then(|(v,)| v) .and_then(|v| v.as_array().cloned()) .unwrap_or_default();",
@@ -12790,8 +13360,8 @@
           "label": "Call entries .iter() .find(|e| e.get(\"cid\").and_then(|c| c.as_str()) == Some(q.cid.as_str())) .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1267,
-            "end_line": 1270
+            "start_line": 1316,
+            "end_line": 1319
           },
           "evidence": "VERIFIED",
           "detail": "let entry = entries .iter() .find(|e| e.get(\"cid\").and_then(|c| c.as_str()) == Some(q.cid.as_str())) .ok_or_else(|| AppError::NotFound(\"archive media not found\".into()))?;",
@@ -12819,8 +13389,8 @@
           "label": "Call entry .get(\"mime_type\") .and_then(|m| m.as_str()) .unwrap_or(\"application/octet-stream\") .to_string()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1271,
-            "end_line": 1275
+            "start_line": 1320,
+            "end_line": 1324
           },
           "evidence": "VERIFIED",
           "detail": "let mime = entry .get(\"mime_type\") .and_then(|m| m.as_str()) .unwrap_or(\"application/octet-stream\") .to_string();",
@@ -12847,8 +13417,8 @@
           "label": "let path = format!(\"{}/{}\", archive_dir(&did, &rkey), q.cid)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1276,
-            "end_line": 1276
+            "start_line": 1325,
+            "end_line": 1325
           },
           "evidence": "VERIFIED",
           "detail": "let path = format!(\"{}/{}\", archive_dir(&did, &rkey), q.cid);",
@@ -12863,8 +13433,8 @@
           "label": "Call std::fs::read(&path).map_err()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1277,
-            "end_line": 1278
+            "start_line": 1326,
+            "end_line": 1327
           },
           "evidence": "VERIFIED",
           "detail": "let bytes = std::fs::read(&path).map_err(|_| AppError::NotFound(\"archive media not found\".into()))?;",
@@ -12887,8 +13457,8 @@
           "label": "Call axum::response::Response::builder() .header(axum::http::header::CONTENT_TYPE, mime) .body(axum::body::Body::from(b...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1279,
-            "end_line": 1282
+            "start_line": 1328,
+            "end_line": 1331
           },
           "evidence": "VERIFIED",
           "detail": "axum::response::Response::builder() .header(axum::http::header::CONTENT_TYPE, mime) .body(axum::body::Body::from(bytes)) .map_err(|e| AppError::Internal(format!(\"response build failed: {}\", e)))",
@@ -12917,8 +13487,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1246,
-            "end_line": 1283
+            "start_line": 1295,
+            "end_line": 1332
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -13046,8 +13616,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 1287,
-        "end_line": 1305
+        "start_line": 1336,
+        "end_line": 1354
       },
       "nodes": [
         {
@@ -13056,8 +13626,8 @@
           "label": "archive_delete_handler",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1287,
-            "end_line": 1305
+            "start_line": 1336,
+            "end_line": 1354
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -13073,8 +13643,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1292,
-            "end_line": 1292
+            "start_line": 1341,
+            "end_line": 1341
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -13095,8 +13665,8 @@
           "label": "Call split_at_uri(&req.uri) .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1293,
-            "end_line": 1294
+            "start_line": 1342,
+            "end_line": 1343
           },
           "evidence": "VERIFIED",
           "detail": "let (did, _collection, rkey) = split_at_uri(&req.uri) .ok_or_else(|| AppError::BadRequest(\"invalid at:// uri\".into()))?;",
@@ -13119,8 +13689,8 @@
           "label": "Call own_dids()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1295,
-            "end_line": 1295
+            "start_line": 1344,
+            "end_line": 1344
           },
           "evidence": "VERIFIED",
           "detail": "let own = own_dids(&state.db, user_id).await;",
@@ -13141,8 +13711,8 @@
           "label": "!own.contains(&did)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1296,
-            "end_line": 1296
+            "start_line": 1345,
+            "end_line": 1345
           },
           "evidence": "VERIFIED",
           "detail": "!own.contains(&did)",
@@ -13176,8 +13746,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1297,
-            "end_line": 1297
+            "start_line": 1346,
+            "end_line": 1346
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Forbidden(\"not your record\".into()))",
@@ -13202,8 +13772,8 @@
           "label": "Return Err(AppError::Forbidden(\"not your record\".into()))",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1297,
-            "end_line": 1297
+            "start_line": 1346,
+            "end_line": 1346
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Forbidden(\"not your record\".into()))",
@@ -13218,8 +13788,8 @@
           "label": "Call sqlx::query(\"DELETE FROM appview_stories WHERE uri = $1\") .bind(&req.uri) .execute()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1299,
-            "end_line": 1302
+            "start_line": 1348,
+            "end_line": 1351
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM appview_stories WHERE uri = $1\") .bind(&req.uri) .execute(&state.db) .await?",
@@ -13244,8 +13814,8 @@
           "label": "Call remove_archive_dir()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1303,
-            "end_line": 1303
+            "start_line": 1352,
+            "end_line": 1352
           },
           "evidence": "VERIFIED",
           "detail": "remove_archive_dir(&did, &rkey)",
@@ -13266,8 +13836,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1304,
-            "end_line": 1304
+            "start_line": 1353,
+            "end_line": 1353
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({\"ok\": true})))",
@@ -13290,8 +13860,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1287,
-            "end_line": 1305
+            "start_line": 1336,
+            "end_line": 1354
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -13391,8 +13961,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 1312,
-        "end_line": 1358
+        "start_line": 1361,
+        "end_line": 1407
       },
       "nodes": [
         {
@@ -13401,8 +13971,8 @@
           "label": "fetch_blob_for_archive",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1312,
-            "end_line": 1358
+            "start_line": 1361,
+            "end_line": 1407
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -13418,8 +13988,8 @@
           "label": "let Ok(Some(row)) = crate::pds::get_blob_internal(db, did, cid).await",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1313,
-            "end_line": 1313
+            "start_line": 1362,
+            "end_line": 1362
           },
           "evidence": "VERIFIED",
           "detail": "let Ok(Some(row)) = crate::pds::get_blob_internal(db, did, cid).await",
@@ -13453,8 +14023,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1314,
-            "end_line": 1314
+            "start_line": 1363,
+            "end_line": 1363
           },
           "evidence": "VERIFIED",
           "detail": "return Some(row)",
@@ -13475,8 +14045,8 @@
           "label": "Return Some(row)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1314,
-            "end_line": 1314
+            "start_line": 1363,
+            "end_line": 1363
           },
           "evidence": "VERIFIED",
           "detail": "return Some(row)",
@@ -13491,8 +14061,8 @@
           "label": "Call sqlx::query_as(\"SELECT * FROM linked_accounts WHERE external_id = $1 LIMIT 1\") .bind(did) .fetch_optional(db) .awa...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1316,
-            "end_line": 1323
+            "start_line": 1365,
+            "end_line": 1372
           },
           "evidence": "VERIFIED",
           "detail": "let acct: Option<crate::db::accounts::LinkedAccountRow> = sqlx::query_as(\"SELECT * FROM linked_accounts WHERE external_id = $1 LIMIT 1\") .bind(did) .fetch_optional(db) .await .ok() .flatten() .filter(|a: &crate::db::accounts::LinkedAccountRow| a.provider == \"bluesky\");",
@@ -13526,8 +14096,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1324,
-            "end_line": 1324
+            "start_line": 1373,
+            "end_line": 1373
           },
           "evidence": "VERIFIED",
           "detail": "let mut bases: Vec<String> = Vec::new();",
@@ -13548,8 +14118,8 @@
           "label": "Handle internal condition: let Some(a) = &acct",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1325,
-            "end_line": 1327
+            "start_line": 1374,
+            "end_line": 1376
           },
           "evidence": "INFERRED",
           "detail": "if let Some(a) = &acct { bases.push(crate::oauth::bluesky::get_pds_url(&a.metadata)); }",
@@ -13564,8 +14134,8 @@
           "label": "Call bases.push()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1328,
-            "end_line": 1328
+            "start_line": 1377,
+            "end_line": 1377
           },
           "evidence": "VERIFIED",
           "detail": "bases.push(\"https://bsky.network\".to_string())",
@@ -13588,8 +14158,8 @@
           "label": "Repeat: for base in bases",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1329,
-            "end_line": 1356
+            "start_line": 1378,
+            "end_line": 1405
           },
           "evidence": "INFERRED",
           "detail": "for base in bases { let url = format!( \"{}/xrpc/com.atproto.sync.getBlob?did={}&cid={}\", base, urlencoding::encode(did), urlencoding::encode(cid) ); let Ok(resp) = reqwest::Client::new() .get(&url) .timeout(std::time::Duration::from_secs(300)) .send() .await else { continue; }; if !resp.status().is_success() { continue; } let mime = resp .headers() .get(axum::http::header::CONTENT_TYPE) .and_then(|v| v.to_str().ok()) .unwrap_or(\"application/octet-stream\") .to_string(); if let Ok(bytes) = resp.b...",
@@ -13607,8 +14177,8 @@
           "label": "let url = format!( \"{}/xrpc/com.atproto.sync.getBlob?did={}&cid={}\", base, urlencoding::e...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1330,
-            "end_line": 1335
+            "start_line": 1379,
+            "end_line": 1384
           },
           "evidence": "VERIFIED",
           "detail": "let url = format!( \"{}/xrpc/com.atproto.sync.getBlob?did={}&cid={}\", base, urlencoding::encode(did), urlencoding::encode(cid) );",
@@ -13623,8 +14193,8 @@
           "label": "Call reqwest::Client::new() .get(&url) .timeout(std::time::Duration::from_secs(300)) .send()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1336,
-            "end_line": 1343
+            "start_line": 1385,
+            "end_line": 1392
           },
           "evidence": "VERIFIED",
           "detail": "let Ok(resp) = reqwest::Client::new() .get(&url) .timeout(std::time::Duration::from_secs(300)) .send() .await else { continue; };",
@@ -13656,8 +14226,8 @@
           "label": "!resp.status().is_success()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1344,
-            "end_line": 1344
+            "start_line": 1393,
+            "end_line": 1393
           },
           "evidence": "VERIFIED",
           "detail": "!resp.status().is_success()",
@@ -13691,8 +14261,8 @@
           "label": "continue",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1345,
-            "end_line": 1345
+            "start_line": 1394,
+            "end_line": 1394
           },
           "evidence": "VERIFIED",
           "detail": "continue",
@@ -13707,8 +14277,8 @@
           "label": "Call resp .headers() .get(axum::http::header::CONTENT_TYPE) .and_then(|v| v.to_str().ok()) .unwrap_or(\"application/octe...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1347,
-            "end_line": 1352
+            "start_line": 1396,
+            "end_line": 1401
           },
           "evidence": "VERIFIED",
           "detail": "let mime = resp .headers() .get(axum::http::header::CONTENT_TYPE) .and_then(|v| v.to_str().ok()) .unwrap_or(\"application/octet-stream\") .to_string();",
@@ -13737,8 +14307,8 @@
           "label": "let Ok(bytes) = resp.bytes().await",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1353,
-            "end_line": 1353
+            "start_line": 1402,
+            "end_line": 1402
           },
           "evidence": "VERIFIED",
           "detail": "let Ok(bytes) = resp.bytes().await",
@@ -13772,8 +14342,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1354,
-            "end_line": 1354
+            "start_line": 1403,
+            "end_line": 1403
           },
           "evidence": "VERIFIED",
           "detail": "return Some((mime, bytes.to_vec()))",
@@ -13796,8 +14366,8 @@
           "label": "Return Some((mime, bytes.to_vec()))",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1354,
-            "end_line": 1354
+            "start_line": 1403,
+            "end_line": 1403
           },
           "evidence": "VERIFIED",
           "detail": "return Some((mime, bytes.to_vec()))",
@@ -13812,8 +14382,8 @@
           "label": "None",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1357,
-            "end_line": 1357
+            "start_line": 1406,
+            "end_line": 1406
           },
           "evidence": "VERIFIED",
           "detail": "None",
@@ -13828,8 +14398,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1312,
-            "end_line": 1358
+            "start_line": 1361,
+            "end_line": 1407
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -13999,8 +14569,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 1366,
-        "end_line": 1451
+        "start_line": 1415,
+        "end_line": 1500
       },
       "nodes": [
         {
@@ -14009,8 +14579,8 @@
           "label": "run_story_transitions",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1366,
-            "end_line": 1451
+            "start_line": 1415,
+            "end_line": 1500
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -14026,8 +14596,8 @@
           "label": "Call sqlx::query_as( \"SELECT uri, author_did, media, transition_attempts FROM appview_stories WHERE NOT archived AND ex...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1367,
-            "end_line": 1376
+            "start_line": 1416,
+            "end_line": 1425
           },
           "evidence": "VERIFIED",
           "detail": "let rows: Vec<(String, String, Option<serde_json::Value>, i32)> = sqlx::query_as( \"SELECT uri, author_did, media, transition_attempts FROM appview_stories WHERE NOT archived AND expires_at IS NOT NULL AND expires_at < now() AND transition_attempts < $1 ORDER BY expires_at LIMIT $2\", ) .bind(TRANSITION_MAX_ATTEMPTS) .bind(TRANSITION_BATCH) .fetch_all(db) .await?;",
@@ -14057,8 +14627,8 @@
           "label": "Repeat: for (uri, did, media, attempts) in rows",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1378,
-            "end_line": 1449
+            "start_line": 1427,
+            "end_line": 1498
           },
           "evidence": "INFERRED",
           "detail": "for (uri, did, media, attempts) in rows { let Some((_d, _c, rkey)) = split_at_uri(&uri) else { warn!(\"[STORIES] transition: unparseable uri {}\", uri); continue; }; let entries: Vec<serde_json::Value> = media .and_then(|m| m.as_array().cloned()) .unwrap_or_default(); let dir = archive_dir(&did, &rkey); let mut archive_entries = Vec::new(); let mut copy_ok = true; for e in &entries { let cid = match e.get(\"cid\").and_then(|c| c.as_str()) { Some(c) => c.to_string(), None => continue, }; match fetch...",
@@ -14076,8 +14646,8 @@
           "label": "Call split_at_uri()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1379,
-            "end_line": 1382
+            "start_line": 1428,
+            "end_line": 1431
           },
           "evidence": "VERIFIED",
           "detail": "let Some((_d, _c, rkey)) = split_at_uri(&uri) else { warn!(\"[STORIES] transition: unparseable uri {}\", uri); continue; };",
@@ -14098,8 +14668,8 @@
           "label": "Call media .and_then(|m| m.as_array().cloned()) .unwrap_or_default()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1383,
-            "end_line": 1385
+            "start_line": 1432,
+            "end_line": 1434
           },
           "evidence": "VERIFIED",
           "detail": "let entries: Vec<serde_json::Value> = media .and_then(|m| m.as_array().cloned()) .unwrap_or_default();",
@@ -14122,8 +14692,8 @@
           "label": "Call archive_dir()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1386,
-            "end_line": 1386
+            "start_line": 1435,
+            "end_line": 1435
           },
           "evidence": "VERIFIED",
           "detail": "let dir = archive_dir(&did, &rkey);",
@@ -14144,8 +14714,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1387,
-            "end_line": 1387
+            "start_line": 1436,
+            "end_line": 1436
           },
           "evidence": "VERIFIED",
           "detail": "let mut archive_entries = Vec::new();",
@@ -14166,8 +14736,8 @@
           "label": "let mut copy_ok = true",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1388,
-            "end_line": 1388
+            "start_line": 1437,
+            "end_line": 1437
           },
           "evidence": "VERIFIED",
           "detail": "let mut copy_ok = true;",
@@ -14182,8 +14752,8 @@
           "label": "Repeat: for e in &entries",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1389,
-            "end_line": 1415
+            "start_line": 1438,
+            "end_line": 1464
           },
           "evidence": "INFERRED",
           "detail": "for e in &entries { let cid = match e.get(\"cid\").and_then(|c| c.as_str()) { Some(c) => c.to_string(), None => continue, }; match fetch_blob_for_archive(db, &did, &cid).await { Some((mime, bytes)) => { if std::fs::create_dir_all(&dir).is_err() { copy_ok = false; break; } let path = format!(\"{}/{}\", dir, cid); if std::fs::write(&path, &bytes).is_err() { copy_ok = false; break; } let mut entry = e.clone(); entry[\"mime_type\"] = serde_json::Value::String(mime); archive_entries.push(entry); } None =>...",
@@ -14201,8 +14771,8 @@
           "label": "Call e.get(\"cid\").and_then()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1390,
-            "end_line": 1393
+            "start_line": 1439,
+            "end_line": 1442
           },
           "evidence": "VERIFIED",
           "detail": "let cid = match e.get(\"cid\").and_then(|c| c.as_str()) { Some(c) => c.to_string(), None => continue, };",
@@ -14227,8 +14797,8 @@
           "label": "Switch on fetch_blob_for_archive(db, &did, &cid).await",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1394,
-            "end_line": 1414
+            "start_line": 1443,
+            "end_line": 1463
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -14265,8 +14835,8 @@
           "label": "std::fs::create_dir_all(&dir).is_err()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1396,
-            "end_line": 1396
+            "start_line": 1445,
+            "end_line": 1445
           },
           "evidence": "VERIFIED",
           "detail": "std::fs::create_dir_all(&dir).is_err()",
@@ -14300,8 +14870,8 @@
           "label": "copy_ok = false",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1397,
-            "end_line": 1397
+            "start_line": 1446,
+            "end_line": 1446
           },
           "evidence": "VERIFIED",
           "detail": "copy_ok = false",
@@ -14316,8 +14886,8 @@
           "label": "break",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1398,
-            "end_line": 1398
+            "start_line": 1447,
+            "end_line": 1447
           },
           "evidence": "VERIFIED",
           "detail": "break",
@@ -14332,8 +14902,8 @@
           "label": "let path = format!(\"{}/{}\", dir, cid)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1400,
-            "end_line": 1400
+            "start_line": 1449,
+            "end_line": 1449
           },
           "evidence": "VERIFIED",
           "detail": "let path = format!(\"{}/{}\", dir, cid);",
@@ -14348,8 +14918,8 @@
           "label": "std::fs::write(&path, &bytes).is_err()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1401,
-            "end_line": 1401
+            "start_line": 1450,
+            "end_line": 1450
           },
           "evidence": "VERIFIED",
           "detail": "std::fs::write(&path, &bytes).is_err()",
@@ -14383,8 +14953,8 @@
           "label": "copy_ok = false",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1402,
-            "end_line": 1402
+            "start_line": 1451,
+            "end_line": 1451
           },
           "evidence": "VERIFIED",
           "detail": "copy_ok = false",
@@ -14399,8 +14969,8 @@
           "label": "break",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1403,
-            "end_line": 1403
+            "start_line": 1452,
+            "end_line": 1452
           },
           "evidence": "VERIFIED",
           "detail": "break",
@@ -14415,8 +14985,8 @@
           "label": "Call e.clone()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1405,
-            "end_line": 1405
+            "start_line": 1454,
+            "end_line": 1454
           },
           "evidence": "VERIFIED",
           "detail": "let mut entry = e.clone();",
@@ -14437,8 +15007,8 @@
           "label": "Call serde_json::Value::String()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1406,
-            "end_line": 1406
+            "start_line": 1455,
+            "end_line": 1455
           },
           "evidence": "VERIFIED",
           "detail": "entry[\"mime_type\"] = serde_json::Value::String(mime)",
@@ -14459,8 +15029,8 @@
           "label": "Call archive_entries.push()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1407,
-            "end_line": 1407
+            "start_line": 1456,
+            "end_line": 1456
           },
           "evidence": "VERIFIED",
           "detail": "archive_entries.push(entry)",
@@ -14481,8 +15051,8 @@
           "label": "warn!(\"[STORIES] transition: blob {} for {} unreachable\", cid, uri)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1410,
-            "end_line": 1410
+            "start_line": 1459,
+            "end_line": 1459
           },
           "evidence": "VERIFIED",
           "detail": "warn!(\"[STORIES] transition: blob {} for {} unreachable\", cid, uri)",
@@ -14497,8 +15067,8 @@
           "label": "copy_ok = false",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1411,
-            "end_line": 1411
+            "start_line": 1460,
+            "end_line": 1460
           },
           "evidence": "VERIFIED",
           "detail": "copy_ok = false",
@@ -14513,8 +15083,8 @@
           "label": "break",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1412,
-            "end_line": 1412
+            "start_line": 1461,
+            "end_line": 1461
           },
           "evidence": "VERIFIED",
           "detail": "break",
@@ -14529,8 +15099,8 @@
           "label": "!copy_ok",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1416,
-            "end_line": 1416
+            "start_line": 1465,
+            "end_line": 1465
           },
           "evidence": "VERIFIED",
           "detail": "!copy_ok",
@@ -14564,8 +15134,8 @@
           "label": "Call sqlx::query( \"UPDATE appview_stories SET transition_attempts = transition_attempts + 1 WHERE uri = $1\", ) .bind(&u...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1417,
-            "end_line": 1422
+            "start_line": 1466,
+            "end_line": 1471
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"UPDATE appview_stories SET transition_attempts = transition_attempts + 1 WHERE uri = $1\", ) .bind(&uri) .execute(db) .await?",
@@ -14590,8 +15160,8 @@
           "label": "continue",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1423,
-            "end_line": 1423
+            "start_line": 1472,
+            "end_line": 1472
           },
           "evidence": "VERIFIED",
           "detail": "continue",
@@ -14606,8 +15176,8 @@
           "label": "// Persist the private archive item, then remove the public record.",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1426,
-            "end_line": 1426
+            "start_line": 1475,
+            "end_line": 1475
           },
           "evidence": "VERIFIED",
           "detail": "// Persist the private archive item, then remove the public record.",
@@ -14622,8 +15192,8 @@
           "label": "Call sqlx::query( \"UPDATE appview_stories SET archive_media = $1, transition_attempts = transition_attempts + 1 WHERE u...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1427,
-            "end_line": 1433
+            "start_line": 1476,
+            "end_line": 1482
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"UPDATE appview_stories SET archive_media = $1, transition_attempts = transition_attempts + 1 WHERE uri = $2\", ) .bind(serde_json::Value::Array(archive_entries)) .bind(&uri) .execute(db) .await?",
@@ -14652,8 +15222,8 @@
           "label": "delete_author_record(db, &did, \"com.bytescape.story\", &rkey).await",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1435,
-            "end_line": 1435
+            "start_line": 1484,
+            "end_line": 1484
           },
           "evidence": "VERIFIED",
           "detail": "delete_author_record(db, &did, \"com.bytescape.story\", &rkey).await",
@@ -14687,8 +15257,8 @@
           "label": "Call sqlx::query(\"UPDATE appview_stories SET archived = true WHERE uri = $1\") .bind(&uri) .execute()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1436,
-            "end_line": 1439
+            "start_line": 1485,
+            "end_line": 1488
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"UPDATE appview_stories SET archived = true WHERE uri = $1\") .bind(&uri) .execute(db) .await?",
@@ -14713,8 +15283,8 @@
           "label": "Call sqlx::query(\"UPDATE appview_stories SET archived = true WHERE uri = $1\") .bind(&uri) .execute()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1440,
-            "end_line": 1448
+            "start_line": 1489,
+            "end_line": 1497
           },
           "evidence": "VERIFIED",
           "detail": "else if attempts + 1 >= TRANSITION_MAX_ATTEMPTS { // Copy is safe; the record could not be removed (no/expired write // auth). Reduce to metadata and surface for follow-up. sqlx::query(\"UPDATE appview_stories SET archived = true WHERE uri = $1\") .bind(&uri) .execute(db) .await?; warn!(\"[STORIES] STUCK expiry: record {} not deletable after {} attempts\", uri, attempts + 1); }",
@@ -14739,8 +15309,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1450,
-            "end_line": 1450
+            "start_line": 1499,
+            "end_line": 1499
           },
           "evidence": "VERIFIED",
           "detail": "Ok(())",
@@ -14761,8 +15331,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1366,
-            "end_line": 1451
+            "start_line": 1415,
+            "end_line": 1500
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -15072,8 +15642,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 1454,
-        "end_line": 1464
+        "start_line": 1503,
+        "end_line": 1513
       },
       "nodes": [
         {
@@ -15082,8 +15652,8 @@
           "label": "spawn_story_transitions",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1454,
-            "end_line": 1464
+            "start_line": 1503,
+            "end_line": 1513
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -15099,8 +15669,8 @@
           "label": "Call tokio::spawn()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1455,
-            "end_line": 1463
+            "start_line": 1504,
+            "end_line": 1512
           },
           "evidence": "VERIFIED",
           "detail": "tokio::spawn(async move { let mut tick = tokio::time::interval(std::time::Duration::from_secs(600)); loop { tick.tick().await; if let Err(e) = run_story_transitions(&db).await { tracing::warn!(\"[STORIES] transition sweep failed: {}\", e); } } })",
@@ -15129,8 +15699,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1454,
-            "end_line": 1464
+            "start_line": 1503,
+            "end_line": 1513
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -15174,8 +15744,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 1473,
-        "end_line": 1500
+        "start_line": 1522,
+        "end_line": 1549
       },
       "nodes": [
         {
@@ -15184,8 +15754,8 @@
           "label": "story_from_json",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1473,
-            "end_line": 1500
+            "start_line": 1522,
+            "end_line": 1549
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -15201,8 +15771,8 @@
           "label": "Call parse_rfc3339_opt(v.get(\"createdAt\").and_then(|t| t.as_str()).map(|s| s.to_string()).as_ref()).ok().flatten()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1474,
-            "end_line": 1474
+            "start_line": 1523,
+            "end_line": 1523
           },
           "evidence": "VERIFIED",
           "detail": "let created = parse_rfc3339_opt(v.get(\"createdAt\").and_then(|t| t.as_str()).map(|s| s.to_string()).as_ref()).ok().flatten()?;",
@@ -15235,8 +15805,8 @@
           "label": "Call parse_rfc3339_opt(v.get(\"activeFrom\").and_then(|t| t.as_str()).map(|s| s.to_string()).as_ref()).ok().flatten()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1475,
-            "end_line": 1475
+            "start_line": 1524,
+            "end_line": 1524
           },
           "evidence": "VERIFIED",
           "detail": "let active_from = parse_rfc3339_opt(v.get(\"activeFrom\").and_then(|t| t.as_str()).map(|s| s.to_string()).as_ref()).ok().flatten();",
@@ -15269,8 +15839,8 @@
           "label": "Call parse_rfc3339_opt(v.get(\"expiresAt\").and_then(|t| t.as_str()).map(|s| s.to_string()).as_ref()).ok().flatten()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1476,
-            "end_line": 1476
+            "start_line": 1525,
+            "end_line": 1525
           },
           "evidence": "VERIFIED",
           "detail": "let expires_at = parse_rfc3339_opt(v.get(\"expiresAt\").and_then(|t| t.as_str()).map(|s| s.to_string()).as_ref()).ok().flatten();",
@@ -15303,8 +15873,8 @@
           "label": "Call v.get(\"pinned\").and_then(|b| b.as_bool()).unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1477,
-            "end_line": 1477
+            "start_line": 1526,
+            "end_line": 1526
           },
           "evidence": "VERIFIED",
           "detail": "let pinned = v.get(\"pinned\").and_then(|b| b.as_bool()).unwrap_or(false);",
@@ -15329,8 +15899,8 @@
           "label": "Call v.get(\"text\").and_then(|t| t.as_str()).map(|s| s.replace('\\u{0}', \"\")).filter()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1478,
-            "end_line": 1478
+            "start_line": 1527,
+            "end_line": 1527
           },
           "evidence": "VERIFIED",
           "detail": "let text = v.get(\"text\").and_then(|t| t.as_str()).map(|s| s.replace('\\u{0}', \"\")).filter(|s| !s.is_empty());",
@@ -15357,8 +15927,8 @@
           "label": "Call v.get(\"canReact\").and_then(|b| b.as_bool()).unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1479,
-            "end_line": 1479
+            "start_line": 1528,
+            "end_line": 1528
           },
           "evidence": "VERIFIED",
           "detail": "let can_react = v.get(\"canReact\").and_then(|b| b.as_bool()).unwrap_or(true);",
@@ -15383,8 +15953,8 @@
           "label": "Call v.get(\"canReply\").and_then(|b| b.as_bool()).unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1480,
-            "end_line": 1480
+            "start_line": 1529,
+            "end_line": 1529
           },
           "evidence": "VERIFIED",
           "detail": "let can_reply = v.get(\"canReply\").and_then(|b| b.as_bool()).unwrap_or(true);",
@@ -15409,8 +15979,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1481,
-            "end_line": 1481
+            "start_line": 1530,
+            "end_line": 1530
           },
           "evidence": "VERIFIED",
           "detail": "let mut items = Vec::new();",
@@ -15431,8 +16001,8 @@
           "label": "Repeat: for it in v.get(\"items\")?.as_array()?",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1482,
-            "end_line": 1495
+            "start_line": 1531,
+            "end_line": 1544
           },
           "evidence": "INFERRED",
           "detail": "for it in v.get(\"items\")?.as_array()? { if items.len() == 6 { break; } let blob = [\"image\", \"video\", \"blob\"].iter().find_map(|k| it.get(*k))?; let cid = blob.get(\"ref\")?.get(\"$link\")?.as_str()?.to_string(); let mime = blob.get(\"mimeType\").and_then(|m| m.as_str()).unwrap_or(\"\").to_string(); let kind = if mime.starts_with(\"video\") { \"video\" } else { \"image\" }; let alt = it.get(\"alt\").and_then(|a| a.as_str()).unwrap_or(\"\"); let duration = it.get(\"duration\").and_then(|d| d.as_i64()).map(|d| d.clamp...",
@@ -15450,8 +16020,8 @@
           "label": "Handle internal condition: items.len() == 6",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1483,
-            "end_line": 1485
+            "start_line": 1532,
+            "end_line": 1534
           },
           "evidence": "INFERRED",
           "detail": "if items.len() == 6 { break; }",
@@ -15466,8 +16036,8 @@
           "label": "Call [\"image\", \"video\", \"blob\"].iter().find_map()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1486,
-            "end_line": 1486
+            "start_line": 1535,
+            "end_line": 1535
           },
           "evidence": "VERIFIED",
           "detail": "let blob = [\"image\", \"video\", \"blob\"].iter().find_map(|k| it.get(*k))?;",
@@ -15493,8 +16063,8 @@
           "label": "Call blob.get(\"ref\")?.get(\"$link\")?.as_str()?.to_string()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1487,
-            "end_line": 1487
+            "start_line": 1536,
+            "end_line": 1536
           },
           "evidence": "VERIFIED",
           "detail": "let cid = blob.get(\"ref\")?.get(\"$link\")?.as_str()?.to_string();",
@@ -15521,8 +16091,8 @@
           "label": "Call blob.get(\"mimeType\").and_then(|m| m.as_str()).unwrap_or(\"\").to_string()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1488,
-            "end_line": 1488
+            "start_line": 1537,
+            "end_line": 1537
           },
           "evidence": "VERIFIED",
           "detail": "let mime = blob.get(\"mimeType\").and_then(|m| m.as_str()).unwrap_or(\"\").to_string();",
@@ -15549,8 +16119,8 @@
           "label": "Call mime.starts_with()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1489,
-            "end_line": 1489
+            "start_line": 1538,
+            "end_line": 1538
           },
           "evidence": "VERIFIED",
           "detail": "let kind = if mime.starts_with(\"video\") { \"video\" } else { \"image\" };",
@@ -15571,8 +16141,8 @@
           "label": "Call it.get(\"alt\").and_then(|a| a.as_str()).unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1490,
-            "end_line": 1490
+            "start_line": 1539,
+            "end_line": 1539
           },
           "evidence": "VERIFIED",
           "detail": "let alt = it.get(\"alt\").and_then(|a| a.as_str()).unwrap_or(\"\");",
@@ -15597,8 +16167,8 @@
           "label": "Call it.get(\"duration\").and_then(|d| d.as_i64()).map()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1491,
-            "end_line": 1491
+            "start_line": 1540,
+            "end_line": 1540
           },
           "evidence": "VERIFIED",
           "detail": "let duration = it.get(\"duration\").and_then(|d| d.as_i64()).map(|d| d.clamp(1, 300));",
@@ -15623,8 +16193,8 @@
           "label": "Call items.push()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1492,
-            "end_line": 1494
+            "start_line": 1541,
+            "end_line": 1543
           },
           "evidence": "VERIFIED",
           "detail": "items.push(serde_json::json!({ \"type\": kind, \"cid\": cid, \"mime_type\": mime, \"alt\": alt, \"duration\": duration, }))",
@@ -15645,8 +16215,8 @@
           "label": "items.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1496,
-            "end_line": 1496
+            "start_line": 1545,
+            "end_line": 1545
           },
           "evidence": "VERIFIED",
           "detail": "items.is_empty()",
@@ -15680,8 +16250,8 @@
           "label": "Return None",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1497,
-            "end_line": 1497
+            "start_line": 1546,
+            "end_line": 1546
           },
           "evidence": "VERIFIED",
           "detail": "return None",
@@ -15696,8 +16266,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1499,
-            "end_line": 1499
+            "start_line": 1548,
+            "end_line": 1548
           },
           "evidence": "VERIFIED",
           "detail": "Some((String::new(), created, active_from, expires_at, pinned, text, serde_json::Value::Array(items), can_react, can_reply))",
@@ -15722,8 +16292,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1473,
-            "end_line": 1500
+            "start_line": 1522,
+            "end_line": 1549
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -15907,8 +16477,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 1505,
-        "end_line": 1569
+        "start_line": 1554,
+        "end_line": 1618
       },
       "nodes": [
         {
@@ -15917,8 +16487,8 @@
           "label": "catchup_stories_for",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1505,
-            "end_line": 1569
+            "start_line": 1554,
+            "end_line": 1618
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -15934,8 +16504,8 @@
           "label": "dids.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1506,
-            "end_line": 1506
+            "start_line": 1555,
+            "end_line": 1555
           },
           "evidence": "VERIFIED",
           "detail": "dids.is_empty()",
@@ -15969,8 +16539,8 @@
           "label": "Return",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1507,
-            "end_line": 1507
+            "start_line": 1556,
+            "end_line": 1556
           },
           "evidence": "VERIFIED",
           "detail": "return",
@@ -15985,8 +16555,8 @@
           "label": "Call sqlx::query_scalar( \"SELECT DISTINCT author_did FROM appview_stories WHERE author_did = ANY($1)\", ) .bind(dids) .f...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1509,
-            "end_line": 1515
+            "start_line": 1558,
+            "end_line": 1564
           },
           "evidence": "VERIFIED",
           "detail": "let have: Vec<String> = sqlx::query_scalar( \"SELECT DISTINCT author_did FROM appview_stories WHERE author_did = ANY($1)\", ) .bind(dids) .fetch_all(db) .await .unwrap_or_default();",
@@ -16016,8 +16586,8 @@
           "label": "Call dids.iter().filter(|d| !have.contains(d)).collect()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1516,
-            "end_line": 1516
+            "start_line": 1565,
+            "end_line": 1565
           },
           "evidence": "VERIFIED",
           "detail": "let missing: Vec<&String> = dids.iter().filter(|d| !have.contains(d)).collect();",
@@ -16042,8 +16612,8 @@
           "label": "!missing.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1517,
-            "end_line": 1517
+            "start_line": 1566,
+            "end_line": 1566
           },
           "evidence": "VERIFIED",
           "detail": "!missing.is_empty()",
@@ -16077,8 +16647,8 @@
           "label": "warn!( \"[STORIES] catch-up: {} circle authors missing from index, sweeping up to 40\", mis...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1518,
-            "end_line": 1521
+            "start_line": 1567,
+            "end_line": 1570
           },
           "evidence": "VERIFIED",
           "detail": "warn!( \"[STORIES] catch-up: {} circle authors missing from index, sweeping up to 40\", missing.len() )",
@@ -16093,8 +16663,8 @@
           "label": "// Sweep a real slice per pass and fetch in parallel. The old shape (3",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1524,
-            "end_line": 1524
+            "start_line": 1573,
+            "end_line": 1573
           },
           "evidence": "VERIFIED",
           "detail": "// Sweep a real slice per pass and fetch in parallel. The old shape (3",
@@ -16109,8 +16679,8 @@
           "label": "// serial authors, 5s each) starved the crawl — with hundreds of circle",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1525,
-            "end_line": 1525
+            "start_line": 1574,
+            "end_line": 1574
           },
           "evidence": "VERIFIED",
           "detail": "// serial authors, 5s each) starved the crawl — with hundreds of circle",
@@ -16125,8 +16695,8 @@
           "label": "// authors the target story never got reached, so its ring \"just wasn't",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1526,
-            "end_line": 1526
+            "start_line": 1575,
+            "end_line": 1575
           },
           "evidence": "VERIFIED",
           "detail": "// authors the target story never got reached, so its ring \"just wasn't",
@@ -16141,8 +16711,8 @@
           "label": "// there\". The CATCHUP_TRIED cooldown makes each pass advance through",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1527,
-            "end_line": 1527
+            "start_line": 1576,
+            "end_line": 1576
           },
           "evidence": "VERIFIED",
           "detail": "// there\". The CATCHUP_TRIED cooldown makes each pass advance through",
@@ -16157,8 +16727,8 @@
           "label": "// fresh authors instead of re-trying the same head of the list.",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1528,
-            "end_line": 1528
+            "start_line": 1577,
+            "end_line": 1577
           },
           "evidence": "VERIFIED",
           "detail": "// fresh authors instead of re-trying the same head of the list.",
@@ -16173,8 +16743,8 @@
           "label": "let mut budget = 40usize",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1529,
-            "end_line": 1529
+            "start_line": 1578,
+            "end_line": 1578
           },
           "evidence": "VERIFIED",
           "detail": "let mut budget = 40usize;",
@@ -16189,8 +16759,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1530,
-            "end_line": 1530
+            "start_line": 1579,
+            "end_line": 1579
           },
           "evidence": "VERIFIED",
           "detail": "let mut sweep: Vec<String> = Vec::new();",
@@ -16211,8 +16781,8 @@
           "label": "// Missing authors first (first-time fetch), then known ones so their NEW",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1531,
-            "end_line": 1531
+            "start_line": 1580,
+            "end_line": 1580
           },
           "evidence": "VERIFIED",
           "detail": "// Missing authors first (first-time fetch), then known ones so their NEW",
@@ -16227,8 +16797,8 @@
           "label": "// stories arrive too — skipping authors already in the index left their",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1532,
-            "end_line": 1532
+            "start_line": 1581,
+            "end_line": 1581
           },
           "evidence": "VERIFIED",
           "detail": "// stories arrive too — skipping authors already in the index left their",
@@ -16243,8 +16813,8 @@
           "label": "// fresh stories unfetched forever. The CATCHUP_TRIED cooldown bounds every",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1533,
-            "end_line": 1533
+            "start_line": 1582,
+            "end_line": 1582
           },
           "evidence": "VERIFIED",
           "detail": "// fresh stories unfetched forever. The CATCHUP_TRIED cooldown bounds every",
@@ -16259,8 +16829,8 @@
           "label": "// author to one fetch per 10min either way.",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1534,
-            "end_line": 1534
+            "start_line": 1583,
+            "end_line": 1583
           },
           "evidence": "VERIFIED",
           "detail": "// author to one fetch per 10min either way.",
@@ -16275,8 +16845,8 @@
           "label": "Repeat: for did in missing .iter() .copied() .chain(dids.iter().filter(|d| have.contains(d)))",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1535,
-            "end_line": 1559
+            "start_line": 1584,
+            "end_line": 1608
           },
           "evidence": "INFERRED",
           "detail": "for did in missing .iter() .copied() .chain(dids.iter().filter(|d| have.contains(d))) { if budget == 0 { break; } { let mut tried = match CATCHUP_TRIED.lock() { Ok(t) => t, Err(_) => return, }; if tried .get(did) .map(|t| t.elapsed() < std::time::Duration::from_secs(600)) .unwrap_or(false) { continue; } tried.insert(did.clone(), std::time::Instant::now()); } budget -= 1; sweep.push(did.clone()); }",
@@ -16294,8 +16864,8 @@
           "label": "Handle internal condition: budget == 0",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1540,
-            "end_line": 1542
+            "start_line": 1589,
+            "end_line": 1591
           },
           "evidence": "INFERRED",
           "detail": "if budget == 0 { break; }",
@@ -16310,8 +16880,8 @@
           "label": "Call tried.insert()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1543,
-            "end_line": 1556
+            "start_line": 1592,
+            "end_line": 1605
           },
           "evidence": "VERIFIED",
           "detail": "{ let mut tried = match CATCHUP_TRIED.lock() { Ok(t) => t, Err(_) => return, }; if tried .get(did) .map(|t| t.elapsed() < std::time::Duration::from_secs(600)) .unwrap_or(false) { continue; } tried.insert(did.clone(), std::time::Instant::now()); }",
@@ -16347,8 +16917,8 @@
           "label": "budget -= 1",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1557,
-            "end_line": 1557
+            "start_line": 1606,
+            "end_line": 1606
           },
           "evidence": "VERIFIED",
           "detail": "budget -= 1",
@@ -16363,8 +16933,8 @@
           "label": "Call sweep.push()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1558,
-            "end_line": 1558
+            "start_line": 1607,
+            "end_line": 1607
           },
           "evidence": "VERIFIED",
           "detail": "sweep.push(did.clone())",
@@ -16387,8 +16957,8 @@
           "label": "// Fetch in bounded parallel batches: a fully parallel sweep opens 40",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1560,
-            "end_line": 1560
+            "start_line": 1609,
+            "end_line": 1609
           },
           "evidence": "VERIFIED",
           "detail": "// Fetch in bounded parallel batches: a fully parallel sweep opens 40",
@@ -16403,8 +16973,8 @@
           "label": "// concurrent DB round-trips and starves the pool the rail response",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1561,
-            "end_line": 1561
+            "start_line": 1610,
+            "end_line": 1610
           },
           "evidence": "VERIFIED",
           "detail": "// concurrent DB round-trips and starves the pool the rail response",
@@ -16419,8 +16989,8 @@
           "label": "// itself needs (queueing behind it cost 7-11s per request). Five at a",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1562,
-            "end_line": 1562
+            "start_line": 1611,
+            "end_line": 1611
           },
           "evidence": "VERIFIED",
           "detail": "// itself needs (queueing behind it cost 7-11s per request). Five at a",
@@ -16435,8 +17005,8 @@
           "label": "// time keeps the pool healthy while still sweeping far faster than the",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1563,
-            "end_line": 1563
+            "start_line": 1612,
+            "end_line": 1612
           },
           "evidence": "VERIFIED",
           "detail": "// time keeps the pool healthy while still sweeping far faster than the",
@@ -16451,8 +17021,8 @@
           "label": "// old serial crawl.",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1564,
-            "end_line": 1564
+            "start_line": 1613,
+            "end_line": 1613
           },
           "evidence": "VERIFIED",
           "detail": "// old serial crawl.",
@@ -16467,8 +17037,8 @@
           "label": "Repeat: for batch in sweep.chunks(5)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1565,
-            "end_line": 1568
+            "start_line": 1614,
+            "end_line": 1617
           },
           "evidence": "INFERRED",
           "detail": "for batch in sweep.chunks(5) { let futs = batch.iter().cloned().map(|did| catchup_one(db, did, self_port)); futures::future::join_all(futs).await; }",
@@ -16486,8 +17056,8 @@
           "label": "Call batch.iter().cloned().map()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1566,
-            "end_line": 1566
+            "start_line": 1615,
+            "end_line": 1615
           },
           "evidence": "VERIFIED",
           "detail": "let futs = batch.iter().cloned().map(|did| catchup_one(db, did, self_port));",
@@ -16512,8 +17082,8 @@
           "label": "Call futures::future::join_all()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1567,
-            "end_line": 1567
+            "start_line": 1616,
+            "end_line": 1616
           },
           "evidence": "VERIFIED",
           "detail": "futures::future::join_all(futs).await",
@@ -16534,8 +17104,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1505,
-            "end_line": 1569
+            "start_line": 1554,
+            "end_line": 1618
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -16803,8 +17373,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 1572,
-        "end_line": 1640
+        "start_line": 1621,
+        "end_line": 1689
       },
       "nodes": [
         {
@@ -16813,8 +17383,8 @@
           "label": "catchup_one",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1572,
-            "end_line": 1640
+            "start_line": 1621,
+            "end_line": 1689
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -16830,8 +17400,8 @@
           "label": "Call sqlx::query_as(\"SELECT did FROM pds_accounts WHERE did = $1\") .bind(&did) .fetch_optional(db) .await .unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1573,
-            "end_line": 1577
+            "start_line": 1622,
+            "end_line": 1626
           },
           "evidence": "VERIFIED",
           "detail": "let native: Option<(String,)> = sqlx::query_as(\"SELECT did FROM pds_accounts WHERE did = $1\") .bind(&did) .fetch_optional(db) .await .unwrap_or(None);",
@@ -16861,8 +17431,8 @@
           "label": "Call native.is_some()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1578,
-            "end_line": 1593
+            "start_line": 1627,
+            "end_line": 1642
           },
           "evidence": "VERIFIED",
           "detail": "let base = if native.is_some() { format!(\"http://127.0.0.1:{}\", self_port) } else { // Fetch from the author's actual PDS — bsky.social only serves // repos it hosts, so asking it about foreign dids 400s and the // story never enters the index. let http = reqwest::Client::builder() .connect_timeout(std::time::Duration::from_secs(10)) .timeout(std::time::Duration::from_secs(20)) .build() .map(|c| c) .unwrap_or_default(); crate::oauth::bluesky::resolve_pds_endpoint(&http, &did) .await .unwrap_or_...",
@@ -16903,8 +17473,8 @@
           "label": "let url = format!( \"{}/xrpc/com.atproto.repo.listRecords?repo={}&collection=com.bytescape...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1594,
-            "end_line": 1597
+            "start_line": 1643,
+            "end_line": 1646
           },
           "evidence": "VERIFIED",
           "detail": "let url = format!( \"{}/xrpc/com.atproto.repo.listRecords?repo={}&collection=com.bytescape.story&limit=50\", base, did );",
@@ -16919,8 +17489,8 @@
           "label": "Call reqwest::Client::new() .get(&url) .timeout(std::time::Duration::from_secs(15)) .send()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1598,
-            "end_line": 1602
+            "start_line": 1647,
+            "end_line": 1651
           },
           "evidence": "VERIFIED",
           "detail": "let resp = reqwest::Client::new() .get(&url) .timeout(std::time::Duration::from_secs(15)) .send() .await;",
@@ -16952,8 +17522,8 @@
           "label": "Switch on resp",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1603,
-            "end_line": 1639
+            "start_line": 1652,
+            "end_line": 1688
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -16996,8 +17566,8 @@
           "label": "Switch on resp.json::<serde_json::Value>().await",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1605,
-            "end_line": 1635
+            "start_line": 1654,
+            "end_line": 1684
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -17034,8 +17604,8 @@
           "label": "let Some(records) = body.get(\"records\").and_then(|r| r.as_array())",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1607,
-            "end_line": 1607
+            "start_line": 1656,
+            "end_line": 1656
           },
           "evidence": "VERIFIED",
           "detail": "let Some(records) = body.get(\"records\").and_then(|r| r.as_array())",
@@ -17069,8 +17639,8 @@
           "label": "Repeat: for rec in records",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1608,
-            "end_line": 1631
+            "start_line": 1657,
+            "end_line": 1680
           },
           "evidence": "INFERRED",
           "detail": "for rec in records { // listRecords entries nest the record under \"value\". let value = rec.get(\"value\").unwrap_or(rec); match story_from_json(value) { Some((_, created, active_from, expires_at, pinned, text, items, can_react, can_reply)) => { let rkey = rec .get(\"uri\") .and_then(|u| u.as_str()) .and_then(|u| u.rsplit('/').next()) .unwrap_or(\"\") .to_string(); let uri = format!(\"at://{}/com.bytescape.story/{}\", did, rkey); if let Err(e) = crate::appview::consumer::upsert_story_row( db, &uri, \"\",....",
@@ -17088,8 +17658,8 @@
           "label": "// listRecords entries nest the record under \"value\".",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1609,
-            "end_line": 1609
+            "start_line": 1658,
+            "end_line": 1658
           },
           "evidence": "VERIFIED",
           "detail": "// listRecords entries nest the record under \"value\".",
@@ -17104,8 +17674,8 @@
           "label": "Call rec.get(\"value\").unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1610,
-            "end_line": 1610
+            "start_line": 1659,
+            "end_line": 1659
           },
           "evidence": "VERIFIED",
           "detail": "let value = rec.get(\"value\").unwrap_or(rec);",
@@ -17128,8 +17698,8 @@
           "label": "Switch on story_from_json(value)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1611,
-            "end_line": 1630
+            "start_line": 1660,
+            "end_line": 1679
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -17166,8 +17736,8 @@
           "label": "Call rec .get(\"uri\") .and_then(|u| u.as_str()) .and_then(|u| u.rsplit('/').next()) .unwrap_or(\"\") .to_string()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1613,
-            "end_line": 1618
+            "start_line": 1662,
+            "end_line": 1667
           },
           "evidence": "VERIFIED",
           "detail": "let rkey = rec .get(\"uri\") .and_then(|u| u.as_str()) .and_then(|u| u.rsplit('/').next()) .unwrap_or(\"\") .to_string();",
@@ -17196,8 +17766,8 @@
           "label": "let uri = format!(\"at://{}/com.bytescape.story/{}\", did, rkey)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1619,
-            "end_line": 1619
+            "start_line": 1668,
+            "end_line": 1668
           },
           "evidence": "VERIFIED",
           "detail": "let uri = format!(\"at://{}/com.bytescape.story/{}\", did, rkey);",
@@ -17212,8 +17782,8 @@
           "label": "let Err(e) = crate::appview::consumer::upsert_story_row( db, &uri, \"\", &did, created, active_from, expires_at, pinned,...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1620,
-            "end_line": 1624
+            "start_line": 1669,
+            "end_line": 1673
           },
           "evidence": "VERIFIED",
           "detail": "let Err(e) = crate::appview::consumer::upsert_story_row( db, &uri, \"\", &did, created, active_from, expires_at, pinned, text, &items, can_react, can_reply, ) .await",
@@ -17247,8 +17817,8 @@
           "label": "warn!(\"[STORIES] catch-up upsert failed for {}: {}\", uri, e)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1626,
-            "end_line": 1626
+            "start_line": 1675,
+            "end_line": 1675
           },
           "evidence": "VERIFIED",
           "detail": "warn!(\"[STORIES] catch-up upsert failed for {}: {}\", uri, e)",
@@ -17263,8 +17833,8 @@
           "label": "warn!(\"[STORIES] catch-up: malformed story record from {}\", did)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1629,
-            "end_line": 1629
+            "start_line": 1678,
+            "end_line": 1678
           },
           "evidence": "VERIFIED",
           "detail": "warn!(\"[STORIES] catch-up: malformed story record from {}\", did)",
@@ -17279,8 +17849,8 @@
           "label": "warn!(\"[STORIES] catch-up: bad listRecords body from {}: {}\", did, e)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1634,
-            "end_line": 1634
+            "start_line": 1683,
+            "end_line": 1683
           },
           "evidence": "VERIFIED",
           "detail": "warn!(\"[STORIES] catch-up: bad listRecords body from {}: {}\", did, e)",
@@ -17295,8 +17865,8 @@
           "label": "warn!(\"[STORIES] catch-up: listRecords {} for {}\", resp.status(), did)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1637,
-            "end_line": 1637
+            "start_line": 1686,
+            "end_line": 1686
           },
           "evidence": "VERIFIED",
           "detail": "warn!(\"[STORIES] catch-up: listRecords {} for {}\", resp.status(), did)",
@@ -17311,8 +17881,8 @@
           "label": "warn!(\"[STORIES] catch-up: listRecords fetch failed for {}: {}\", did, e)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1638,
-            "end_line": 1638
+            "start_line": 1687,
+            "end_line": 1687
           },
           "evidence": "VERIFIED",
           "detail": "warn!(\"[STORIES] catch-up: listRecords fetch failed for {}: {}\", did, e)",
@@ -17327,8 +17897,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1572,
-            "end_line": 1640
+            "start_line": 1621,
+            "end_line": 1689
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -17547,8 +18117,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 1646,
-        "end_line": 1667
+        "start_line": 1695,
+        "end_line": 1716
       },
       "nodes": [
         {
@@ -17557,8 +18127,8 @@
           "label": "item",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1646,
-            "end_line": 1667
+            "start_line": 1695,
+            "end_line": 1716
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -17574,8 +18144,8 @@
           "label": "Call created.into()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1647,
-            "end_line": 1666
+            "start_line": 1696,
+            "end_line": 1715
           },
           "evidence": "VERIFIED",
           "detail": "StoryItem { kind: kind.into(), uri: uri.into(), author_did: did.into(), created_at: created.into(), expires_at: Some(\"2099-01-01T00:00:00+00:00\".into()), active_from: None, pinned: false, text: text.map(|t| t.into()), media: None, music_url: None, is_live: false, style: None, can_react: true, can_reply: true, like_count: 0, repost_count: 0, reply_count: 0, state: Some(\"active\".into()), }",
@@ -17612,8 +18182,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1646,
-            "end_line": 1667
+            "start_line": 1695,
+            "end_line": 1716
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -17657,8 +18227,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 1670,
-        "end_line": 1687
+        "start_line": 1719,
+        "end_line": 1736
       },
       "nodes": [
         {
@@ -17667,8 +18237,8 @@
           "label": "groups_order_and_dedupe",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1670,
-            "end_line": 1687
+            "start_line": 1719,
+            "end_line": 1736
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -17684,8 +18254,8 @@
           "label": "let items = vec![ item(\"story\", \"did:plc:a\", \"at://did:plc:a/com.bytescape.story/1\", \"202...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1671,
-            "end_line": 1677
+            "start_line": 1720,
+            "end_line": 1726
           },
           "evidence": "VERIFIED",
           "detail": "let items = vec![ item(\"story\", \"did:plc:a\", \"at://did:plc:a/com.bytescape.story/1\", \"2026-11-01T10:00:00+00:00\", Some(\"flyer\")), item(\"story\", \"did:plc:a\", \"at://did:plc:a/com.bytescape.story/2\", \"2026-11-02T10:00:00+00:00\", None), // Caption mirror of story 1 — must be suppressed. item(\"status\", \"did:plc:a\", \"at://did:plc:a/app.bsky.actor.status/self\", \"2026-11-01T10:05:00+00:00\", Some(\"flyer\")), item(\"story\", \"did:plc:b\", \"at://did:plc:b/com.bytescape.story/9\", \"2026-11-03T10:00:00+00:00\", N...",
@@ -17700,8 +18270,8 @@
           "label": "Call HashMap::new()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1678,
-            "end_line": 1678
+            "start_line": 1727,
+            "end_line": 1727
           },
           "evidence": "VERIFIED",
           "detail": "let authors = HashMap::new();",
@@ -17722,8 +18292,8 @@
           "label": "Call std::collections::HashSet::new()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1679,
-            "end_line": 1679
+            "start_line": 1728,
+            "end_line": 1728
           },
           "evidence": "VERIFIED",
           "detail": "let seen = std::collections::HashSet::new();",
@@ -17744,8 +18314,8 @@
           "label": "Call assemble_groups()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1680,
-            "end_line": 1680
+            "start_line": 1729,
+            "end_line": 1729
           },
           "evidence": "VERIFIED",
           "detail": "let groups = assemble_groups(items, &authors, &seen);",
@@ -17766,8 +18336,8 @@
           "label": "assert_eq!(groups.len(), 2)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1681,
-            "end_line": 1681
+            "start_line": 1730,
+            "end_line": 1730
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(groups.len(), 2)",
@@ -17782,8 +18352,8 @@
           "label": "// did:plc:b has the most recent item overall.",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1682,
-            "end_line": 1682
+            "start_line": 1731,
+            "end_line": 1731
           },
           "evidence": "VERIFIED",
           "detail": "// did:plc:b has the most recent item overall.",
@@ -17798,8 +18368,8 @@
           "label": "assert_eq!(groups[0].author.did, \"did:plc:b\")",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1683,
-            "end_line": 1683
+            "start_line": 1732,
+            "end_line": 1732
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(groups[0].author.did, \"did:plc:b\")",
@@ -17814,8 +18384,8 @@
           "label": "let a = &groups[1]",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1684,
-            "end_line": 1684
+            "start_line": 1733,
+            "end_line": 1733
           },
           "evidence": "VERIFIED",
           "detail": "let a = &groups[1];",
@@ -17830,8 +18400,8 @@
           "label": "assert_eq!(a.items.len(), 2, \"mirror status suppressed\")",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1685,
-            "end_line": 1685
+            "start_line": 1734,
+            "end_line": 1734
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(a.items.len(), 2, \"mirror status suppressed\")",
@@ -17846,8 +18416,8 @@
           "label": "assert_eq!(a.items[0].uri, \"at://did:plc:a/com.bytescape.story/2\")",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1686,
-            "end_line": 1686
+            "start_line": 1735,
+            "end_line": 1735
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(a.items[0].uri, \"at://did:plc:a/com.bytescape.story/2\")",
@@ -17862,8 +18432,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1670,
-            "end_line": 1687
+            "start_line": 1719,
+            "end_line": 1736
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -17970,8 +18540,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 1690,
-        "end_line": 1699
+        "start_line": 1739,
+        "end_line": 1748
       },
       "nodes": [
         {
@@ -17980,8 +18550,8 @@
           "label": "pinned_items_lead_the_group",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1690,
-            "end_line": 1699
+            "start_line": 1739,
+            "end_line": 1748
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -17997,8 +18567,8 @@
           "label": "Call item()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1691,
-            "end_line": 1691
+            "start_line": 1740,
+            "end_line": 1740
           },
           "evidence": "VERIFIED",
           "detail": "let mut p = item(\"story\", \"did:plc:a\", \"at://did:plc:a/com.bytescape.story/p\", \"2026-11-01T00:00:00+00:00\", None);",
@@ -18019,8 +18589,8 @@
           "label": "p.pinned = true",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1692,
-            "end_line": 1692
+            "start_line": 1741,
+            "end_line": 1741
           },
           "evidence": "VERIFIED",
           "detail": "p.pinned = true",
@@ -18035,8 +18605,8 @@
           "label": "let items = vec![ item(\"story\", \"did:plc:a\", \"at://did:plc:a/com.bytescape.story/n\", \"202...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1693,
-            "end_line": 1696
+            "start_line": 1742,
+            "end_line": 1745
           },
           "evidence": "VERIFIED",
           "detail": "let items = vec![ item(\"story\", \"did:plc:a\", \"at://did:plc:a/com.bytescape.story/n\", \"2026-11-02T00:00:00+00:00\", None), p, ];",
@@ -18051,8 +18621,8 @@
           "label": "Call assemble_groups()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1697,
-            "end_line": 1697
+            "start_line": 1746,
+            "end_line": 1746
           },
           "evidence": "VERIFIED",
           "detail": "let groups = assemble_groups(items, &HashMap::new(), &std::collections::HashSet::new());",
@@ -18077,8 +18647,8 @@
           "label": "assert_eq!(groups[0].items[0].uri, \"at://did:plc:a/com.bytescape.story/p\")",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1698,
-            "end_line": 1698
+            "start_line": 1747,
+            "end_line": 1747
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(groups[0].items[0].uri, \"at://did:plc:a/com.bytescape.story/p\")",
@@ -18093,8 +18663,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1690,
-            "end_line": 1699
+            "start_line": 1739,
+            "end_line": 1748
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -18166,8 +18736,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 1702,
-        "end_line": 1709
+        "start_line": 1751,
+        "end_line": 1758
       },
       "nodes": [
         {
@@ -18176,8 +18746,8 @@
           "label": "state_classification",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1702,
-            "end_line": 1709
+            "start_line": 1751,
+            "end_line": 1758
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -18193,8 +18763,8 @@
           "label": "Call item()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1703,
-            "end_line": 1703
+            "start_line": 1752,
+            "end_line": 1752
           },
           "evidence": "VERIFIED",
           "detail": "let mut i = item(\"story\", \"d\", \"u\", \"2026-11-01T00:00:00+00:00\", None);",
@@ -18215,8 +18785,8 @@
           "label": "assert_eq!(story_state(&i), \"active\")",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1704,
-            "end_line": 1704
+            "start_line": 1753,
+            "end_line": 1753
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(story_state(&i), \"active\")",
@@ -18231,8 +18801,8 @@
           "label": "i.expires_at = None",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1705,
-            "end_line": 1705
+            "start_line": 1754,
+            "end_line": 1754
           },
           "evidence": "VERIFIED",
           "detail": "i.expires_at = None",
@@ -18247,8 +18817,8 @@
           "label": "assert_eq!(story_state(&i), \"never\")",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1706,
-            "end_line": 1706
+            "start_line": 1755,
+            "end_line": 1755
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(story_state(&i), \"never\")",
@@ -18263,8 +18833,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1707,
-            "end_line": 1707
+            "start_line": 1756,
+            "end_line": 1756
           },
           "evidence": "VERIFIED",
           "detail": "i.active_from = Some(\"2099-01-01T00:00:00+00:00\".into())",
@@ -18287,8 +18857,8 @@
           "label": "assert_eq!(story_state(&i), \"scheduled\")",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1708,
-            "end_line": 1708
+            "start_line": 1757,
+            "end_line": 1757
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(story_state(&i), \"scheduled\")",
@@ -18303,8 +18873,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1702,
-            "end_line": 1709
+            "start_line": 1751,
+            "end_line": 1758
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -18383,8 +18953,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 1712,
-        "end_line": 1733
+        "start_line": 1761,
+        "end_line": 1782
       },
       "nodes": [
         {
@@ -18393,8 +18963,8 @@
           "label": "catchup_parses_listrecords_story",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1712,
-            "end_line": 1733
+            "start_line": 1761,
+            "end_line": 1782
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -18410,8 +18980,8 @@
           "label": "let v = serde_json::json!({ \"uri\": \"at://did:plc:x/com.bytescape.story/abc\", \"value\": { \"...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1713,
-            "end_line": 1722
+            "start_line": 1762,
+            "end_line": 1771
           },
           "evidence": "VERIFIED",
           "detail": "let v = serde_json::json!({ \"uri\": \"at://did:plc:x/com.bytescape.story/abc\", \"value\": { \"createdAt\": \"2026-11-01T12:00:00Z\", \"expiresAt\": \"2026-11-02T12:00:00Z\", \"text\": \"hi\", \"pinned\": true, \"items\": [{\"image\": {\"ref\": {\"$link\": \"bafy1\"}, \"mimeType\": \"image/jpeg\"}, \"alt\": \"a\", \"duration\": 5}] } });",
@@ -18426,8 +18996,8 @@
           "label": "// listRecords wraps the record in \"value\".",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1723,
-            "end_line": 1723
+            "start_line": 1772,
+            "end_line": 1772
           },
           "evidence": "VERIFIED",
           "detail": "// listRecords wraps the record in \"value\".",
@@ -18442,8 +19012,8 @@
           "label": "Call v.get(\"value\").unwrap()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1724,
-            "end_line": 1724
+            "start_line": 1773,
+            "end_line": 1773
           },
           "evidence": "VERIFIED",
           "detail": "let rec = v.get(\"value\").unwrap();",
@@ -18466,8 +19036,8 @@
           "label": "Call story_from_json(rec).unwrap()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1725,
-            "end_line": 1725
+            "start_line": 1774,
+            "end_line": 1774
           },
           "evidence": "VERIFIED",
           "detail": "let (_u, created, _af, exp, pinned, text, items, cr, cp) = story_from_json(rec).unwrap();",
@@ -18490,8 +19060,8 @@
           "label": "assert_eq!(created.to_rfc3339(), \"2026-11-01T12:00:00+00:00\")",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1726,
-            "end_line": 1726
+            "start_line": 1775,
+            "end_line": 1775
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(created.to_rfc3339(), \"2026-11-01T12:00:00+00:00\")",
@@ -18506,8 +19076,8 @@
           "label": "assert_eq!(exp.unwrap().to_rfc3339(), \"2026-11-02T12:00:00+00:00\")",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1727,
-            "end_line": 1727
+            "start_line": 1776,
+            "end_line": 1776
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(exp.unwrap().to_rfc3339(), \"2026-11-02T12:00:00+00:00\")",
@@ -18522,8 +19092,8 @@
           "label": "assert!(pinned && cr && cp)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1728,
-            "end_line": 1728
+            "start_line": 1777,
+            "end_line": 1777
           },
           "evidence": "VERIFIED",
           "detail": "assert!(pinned && cr && cp)",
@@ -18538,8 +19108,8 @@
           "label": "assert_eq!(text.as_deref(), Some(\"hi\"))",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1729,
-            "end_line": 1729
+            "start_line": 1778,
+            "end_line": 1778
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(text.as_deref(), Some(\"hi\"))",
@@ -18554,8 +19124,8 @@
           "label": "assert_eq!(items[0][\"cid\"], \"bafy1\")",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1730,
-            "end_line": 1730
+            "start_line": 1779,
+            "end_line": 1779
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(items[0][\"cid\"], \"bafy1\")",
@@ -18570,8 +19140,8 @@
           "label": "// Malformed (no items) is rejected.",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1731,
-            "end_line": 1731
+            "start_line": 1780,
+            "end_line": 1780
           },
           "evidence": "VERIFIED",
           "detail": "// Malformed (no items) is rejected.",
@@ -18586,8 +19156,8 @@
           "label": "assert!(story_from_json(&serde_json::json!({\"createdAt\": \"2026-11-01T12:00:00Z\", \"items\":...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1732,
-            "end_line": 1732
+            "start_line": 1781,
+            "end_line": 1781
           },
           "evidence": "VERIFIED",
           "detail": "assert!(story_from_json(&serde_json::json!({\"createdAt\": \"2026-11-01T12:00:00Z\", \"items\": []})).is_none())",
@@ -18602,8 +19172,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1712,
-            "end_line": 1733
+            "start_line": 1761,
+            "end_line": 1782
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -18717,8 +19287,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/stories.rs",
-        "start_line": 1739,
-        "end_line": 1795
+        "start_line": 1788,
+        "end_line": 1844
       },
       "nodes": [
         {
@@ -18727,8 +19297,8 @@
           "label": "transition_caps_without_write_auth",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1739,
-            "end_line": 1795
+            "start_line": 1788,
+            "end_line": 1844
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -18744,8 +19314,8 @@
           "label": "Call std::env::var()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1740,
-            "end_line": 1743
+            "start_line": 1789,
+            "end_line": 1792
           },
           "evidence": "VERIFIED",
           "detail": "let Ok(url) = std::env::var(\"DATABASE_URL\") else { eprintln!(\"DATABASE_URL unset — skipping DB integration test\"); return; };",
@@ -18766,8 +19336,8 @@
           "label": "Call PgPool::connect(&url).await.expect()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1744,
-            "end_line": 1744
+            "start_line": 1793,
+            "end_line": 1793
           },
           "evidence": "VERIFIED",
           "detail": "let pool = PgPool::connect(&url).await.expect(\"db connect\");",
@@ -18790,8 +19360,8 @@
           "label": "Call std::time::SystemTime::now() .duration_since(std::time::UNIX_EPOCH) .unwrap() .as_millis()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1745,
-            "end_line": 1748
+            "start_line": 1794,
+            "end_line": 1797
           },
           "evidence": "VERIFIED",
           "detail": "let stamp = std::time::SystemTime::now() .duration_since(std::time::UNIX_EPOCH) .unwrap() .as_millis();",
@@ -18818,8 +19388,8 @@
           "label": "let did = format!(\"did:plc:noauth{}\", stamp)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1749,
-            "end_line": 1749
+            "start_line": 1798,
+            "end_line": 1798
           },
           "evidence": "VERIFIED",
           "detail": "let did = format!(\"did:plc:noauth{}\", stamp);",
@@ -18834,8 +19404,8 @@
           "label": "let uri = format!(\"at://{}/com.bytescape.story/x1\", did)",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1750,
-            "end_line": 1750
+            "start_line": 1799,
+            "end_line": 1799
           },
           "evidence": "VERIFIED",
           "detail": "let uri = format!(\"at://{}/com.bytescape.story/x1\", did);",
@@ -18850,8 +19420,8 @@
           "label": "// Expired story with a media entry pointing at an unreachable blob.",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1752,
-            "end_line": 1752
+            "start_line": 1801,
+            "end_line": 1801
           },
           "evidence": "VERIFIED",
           "detail": "// Expired story with a media entry pointing at an unreachable blob.",
@@ -18866,8 +19436,8 @@
           "label": "Call sqlx::query( \"INSERT INTO appview_stories (uri, cid, author_did, created_at, expires_at, media) VALUES ($1, 'c', $...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1753,
-            "end_line": 1762
+            "start_line": 1802,
+            "end_line": 1811
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"INSERT INTO appview_stories (uri, cid, author_did, created_at, expires_at, media) VALUES ($1, 'c', $2, now() - interval '2 days', now() - interval '1 hour', '[{\\\"type\\\":\\\"image\\\",\\\"cid\\\":\\\"bafyUNREACHABLE\\\",\\\"mime_type\\\":\\\"image/jpeg\\\",\\\"alt\\\":\\\"\\\"}]')\", ) .bind(&uri) .bind(&did) .execute(&pool) .await .unwrap()",
@@ -18896,8 +19466,8 @@
           "label": "// Read-time filter hides it immediately (the guarantee).",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1764,
-            "end_line": 1764
+            "start_line": 1813,
+            "end_line": 1813
           },
           "evidence": "VERIFIED",
           "detail": "// Read-time filter hides it immediately (the guarantee).",
@@ -18912,8 +19482,8 @@
           "label": "Call sqlx::query_scalar( \"SELECT count(*) FROM appview_stories WHERE uri = $1 AND NOT archived AND (expires_at IS NULL...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1765,
-            "end_line": 1772
+            "start_line": 1814,
+            "end_line": 1821
           },
           "evidence": "VERIFIED",
           "detail": "let visible: i64 = sqlx::query_scalar( \"SELECT count(*) FROM appview_stories WHERE uri = $1 AND NOT archived AND (expires_at IS NULL OR expires_at > now())\", ) .bind(&uri) .fetch_one(&pool) .await .unwrap();",
@@ -18943,8 +19513,8 @@
           "label": "assert_eq!(visible, 0, \"expired story hidden at read time\")",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1773,
-            "end_line": 1773
+            "start_line": 1822,
+            "end_line": 1822
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(visible, 0, \"expired story hidden at read time\")",
@@ -18959,8 +19529,8 @@
           "label": "// Sweep until the attempts cap trips (copy fails each round — the",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1775,
-            "end_line": 1775
+            "start_line": 1824,
+            "end_line": 1824
           },
           "evidence": "VERIFIED",
           "detail": "// Sweep until the attempts cap trips (copy fails each round — the",
@@ -18975,8 +19545,8 @@
           "label": "// blob is unreachable).",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1776,
-            "end_line": 1776
+            "start_line": 1825,
+            "end_line": 1825
           },
           "evidence": "VERIFIED",
           "detail": "// blob is unreachable).",
@@ -18991,8 +19561,8 @@
           "label": "Repeat: for _ in 0..5",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1777,
-            "end_line": 1779
+            "start_line": 1826,
+            "end_line": 1828
           },
           "evidence": "INFERRED",
           "detail": "for _ in 0..5 { run_story_transitions(&pool).await.expect(\"sweep\"); }",
@@ -19010,8 +19580,8 @@
           "label": "Call run_story_transitions(&pool).await.expect()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1778,
-            "end_line": 1778
+            "start_line": 1827,
+            "end_line": 1827
           },
           "evidence": "VERIFIED",
           "detail": "run_story_transitions(&pool).await.expect(\"sweep\")",
@@ -19034,8 +19604,8 @@
           "label": "Call sqlx::query_as( \"SELECT archived, transition_attempts FROM appview_stories WHERE uri = $1\", ) .bind(&uri) .fetch_o...",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1780,
-            "end_line": 1786
+            "start_line": 1829,
+            "end_line": 1835
           },
           "evidence": "VERIFIED",
           "detail": "let (archived, attempts): (bool, i32) = sqlx::query_as( \"SELECT archived, transition_attempts FROM appview_stories WHERE uri = $1\", ) .bind(&uri) .fetch_one(&pool) .await .unwrap();",
@@ -19065,8 +19635,8 @@
           "label": "assert_eq!(attempts, 5, \"each sweep recorded an attempt\")",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1787,
-            "end_line": 1787
+            "start_line": 1836,
+            "end_line": 1836
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(attempts, 5, \"each sweep recorded an attempt\")",
@@ -19081,8 +19651,8 @@
           "label": "assert!(!archived, \"no archive without a verified media copy\")",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1788,
-            "end_line": 1788
+            "start_line": 1837,
+            "end_line": 1837
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!archived, \"no archive without a verified media copy\")",
@@ -19097,8 +19667,8 @@
           "label": "// Cleanup.",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1789,
-            "end_line": 1789
+            "start_line": 1838,
+            "end_line": 1838
           },
           "evidence": "VERIFIED",
           "detail": "// Cleanup.",
@@ -19113,8 +19683,8 @@
           "label": "Call sqlx::query(\"DELETE FROM appview_stories WHERE uri = $1\") .bind(&uri) .execute(&pool) .await .unwrap()",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1790,
-            "end_line": 1794
+            "start_line": 1839,
+            "end_line": 1843
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM appview_stories WHERE uri = $1\") .bind(&uri) .execute(&pool) .await .unwrap()",
@@ -19141,8 +19711,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/stories.rs",
-            "start_line": 1739,
-            "end_line": 1795
+            "start_line": 1788,
+            "end_line": 1844
           },
           "evidence": "INFERRED",
           "detail": "",

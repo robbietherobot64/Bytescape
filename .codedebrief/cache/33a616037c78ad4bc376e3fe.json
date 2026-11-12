@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/api/import.rs",
   "language": "rust",
-  "sha256": "a663299ca411b16a3bc9d8a52e59d27059fcc7248e18651d4f6bdb4d740c52dc",
+  "sha256": "58a247cc1603c8c159b4fc95cfd92b0c8367e67f95e3dd0f6863c2169ed13311",
   "flows": [
     {
       "id": "flow-e0e86d93e560be78",
@@ -284,7 +284,7 @@
       "location": {
         "path": "bytescape-server/src/api/import.rs",
         "start_line": 45,
-        "end_line": 152
+        "end_line": 159
       },
       "nodes": [
         {
@@ -294,7 +294,7 @@
           "location": {
             "path": "bytescape-server/src/api/import.rs",
             "start_line": 45,
-            "end_line": 152
+            "end_line": 159
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -680,10 +680,10 @@
           "location": {
             "path": "bytescape-server/src/api/import.rs",
             "start_line": 86,
-            "end_line": 111
+            "end_line": 114
           },
           "evidence": "VERIFIED",
-          "detail": "let source = { let std_file = std::fs::File::open(&temp_path) .map_err(|e| AppError::BadRequest(format!(\"Failed to open file: {}\", e)))?; let mut archive = zip::ZipArchive::new(std_file) .map_err(|e| AppError::BadRequest(format!(\"Invalid ZIP: {}\", e)))?; let mut detected = String::new(); let len = archive.len(); for i in 0..len { if let Ok(entry) = archive.by_index(i) { let name = entry.name(); // Facebook exports: root dir is user-specific, content is under .../posts/, .../posts_and_comments/....",
+          "detail": "let source = { let std_file = std::fs::File::open(&temp_path) .map_err(|e| AppError::BadRequest(format!(\"Failed to open file: {}\", e)))?; let mut archive = zip::ZipArchive::new(std_file) .map_err(|e| AppError::BadRequest(format!(\"Invalid ZIP: {}\", e)))?; let mut detected = String::new(); let len = archive.len(); for i in 0..len { if let Ok(entry) = archive.by_index(i) { let name = entry.name(); // Mastodon GDPR archives: outbox.json / actor.json at any depth. if name.ends_with(\"outbox.json\") ||...",
           "metadata": {
             "calls": [
               "std::fs::File::open(&temp_path) .map_err",
@@ -694,6 +694,9 @@
               "archive.len",
               "archive.by_index",
               "entry.name",
+              "name.ends_with",
+              "name.ends_with",
+              "\"mastodon\".to_string",
               "name.contains",
               "name.contains",
               "name.contains",
@@ -720,6 +723,9 @@
               "bytescape-server.src.api:archive.len",
               "bytescape-server.src.api:archive.by_index",
               "bytescape-server.src.api:entry.name",
+              "bytescape-server.src.api:name.ends_with",
+              "bytescape-server.src.api:name.ends_with",
+              "bytescape-server.src.api:\"mastodon\".to_string",
               "bytescape-server.src.api:name.contains",
               "bytescape-server.src.api:name.contains",
               "bytescape-server.src.api:name.contains",
@@ -743,8 +749,8 @@
           "label": "source.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 113,
-            "end_line": 113
+            "start_line": 116,
+            "end_line": 116
           },
           "evidence": "VERIFIED",
           "detail": "source.is_empty()",
@@ -778,8 +784,8 @@
           "label": "Call tokio::fs::remove_file(&temp_path).await.ok()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 114,
-            "end_line": 114
+            "start_line": 117,
+            "end_line": 117
           },
           "evidence": "VERIFIED",
           "detail": "tokio::fs::remove_file(&temp_path).await.ok()",
@@ -802,16 +808,16 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 115,
-            "end_line": 115
+            "start_line": 118,
+            "end_line": 118
           },
           "evidence": "VERIFIED",
-          "detail": "return Err(AppError::BadRequest(\"Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.\".into()))",
+          "detail": "return Err(AppError::BadRequest(\"Could not detect archive source. Expected Facebook, Instagram, Threads, or Mastodon ZIP.\".into()))",
           "metadata": {
             "calls": [
               "Err",
               "AppError::BadRequest",
-              "\"Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.\".into"
+              "\"Could not detect archive source. Expected Facebook, Instagram, Threads, or Mastodon ZIP.\".into"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
@@ -821,21 +827,21 @@
             "qualified_calls": [
               "bytescape-server.src.api:Err",
               "bytescape-server.src.api:AppError::BadRequest",
-              "bytescape-server.src.api:\"Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.\".into"
+              "bytescape-server.src.api:\"Could not detect archive source. Expected Facebook, Instagram, Threads, or Mastodon ZIP.\".into"
             ]
           }
         },
         {
           "id": "flow-ca500b223acbf9be:n23",
           "kind": "terminal",
-          "label": "Return Err(AppError::BadRequest(\"Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.\".into()...",
+          "label": "Return Err(AppError::BadRequest(\"Could not detect archive source. Expected Facebook, Instagram, Threads, or Mastodon ZI...",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 115,
-            "end_line": 115
+            "start_line": 118,
+            "end_line": 118
           },
           "evidence": "VERIFIED",
-          "detail": "return Err(AppError::BadRequest(\"Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.\".into()))",
+          "detail": "return Err(AppError::BadRequest(\"Could not detect archive source. Expected Facebook, Instagram, Threads, or Mastodon ZIP.\".into()))",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -847,8 +853,8 @@
           "label": "// Delegate to the appropriate handler",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 118,
-            "end_line": 118
+            "start_line": 121,
+            "end_line": 121
           },
           "evidence": "VERIFIED",
           "detail": "// Delegate to the appropriate handler",
@@ -863,17 +869,18 @@
           "label": "Call AppError::BadRequest()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 119,
-            "end_line": 137
+            "start_line": 122,
+            "end_line": 144
           },
           "evidence": "VERIFIED",
-          "detail": "let result = match source.as_str() { \"facebook\" => { crate::api::import_facebook::import_facebook_archive_from_path( &state, user_id, &temp_path).await } \"instagram\" => { crate::api::import_instagram::import_instagram_archive_from_path( &state, user_id, &temp_path).await } \"threads\" => { // Threads uses the same parser as Instagram (both Meta JSON format) crate::api::import_instagram::import_instagram_archive_from_path( &state, user_id, &temp_path).await } _ => { tokio::fs::remove_file(&temp_pa...",
+          "detail": "let result = match source.as_str() { \"facebook\" => { crate::api::import_facebook::import_facebook_archive_from_path( &state, user_id, &temp_path).await } \"instagram\" => { crate::api::import_instagram::import_instagram_archive_from_path( &state, user_id, &temp_path).await } \"threads\" => { // Threads uses the same parser as Instagram (both Meta JSON format) crate::api::import_instagram::import_instagram_archive_from_path( &state, user_id, &temp_path).await } \"mastodon\" => { crate::api::import_mas...",
           "metadata": {
             "calls": [
               "source.as_str",
               "crate::api::import_facebook::import_facebook_archive_from_path",
               "crate::api::import_instagram::import_instagram_archive_from_path",
               "crate::api::import_instagram::import_instagram_archive_from_path",
+              "crate::api::import_mastodon::import_mastodon_archive_from_path",
               "tokio::fs::remove_file(&temp_path).await.ok",
               "tokio::fs::remove_file",
               "Err",
@@ -889,6 +896,7 @@
               "bytescape-server.src.api:crate::api::import_facebook::import_facebook_archive_from_path",
               "bytescape-server.src.api:crate::api::import_instagram::import_instagram_archive_from_path",
               "bytescape-server.src.api:crate::api::import_instagram::import_instagram_archive_from_path",
+              "bytescape-server.src.api:crate::api::import_mastodon::import_mastodon_archive_from_path",
               "bytescape-server.src.api:tokio::fs::remove_file(&temp_path).await.ok",
               "bytescape-server.src.api:tokio::fs::remove_file",
               "bytescape-server.src.api:Err",
@@ -902,8 +910,8 @@
           "label": "Call tokio::fs::remove_file(&temp_path).await.ok()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 139,
-            "end_line": 139
+            "start_line": 146,
+            "end_line": 146
           },
           "evidence": "VERIFIED",
           "detail": "tokio::fs::remove_file(&temp_path).await.ok()",
@@ -926,8 +934,8 @@
           "label": "Switch on result",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 141,
-            "end_line": 151
+            "start_line": 148,
+            "end_line": 158
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -964,8 +972,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 143,
-            "end_line": 148
+            "start_line": 150,
+            "end_line": 155
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(ImportResponse { imported, session_id, source, errors, }))",
@@ -988,8 +996,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 150,
-            "end_line": 150
+            "start_line": 157,
+            "end_line": 157
           },
           "evidence": "VERIFIED",
           "detail": "Err(e)",
@@ -1011,7 +1019,7 @@
           "location": {
             "path": "bytescape-server/src/api/import.rs",
             "start_line": 45,
-            "end_line": 152
+            "end_line": 159
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1272,8 +1280,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/import.rs",
-        "start_line": 154,
-        "end_line": 569
+        "start_line": 161,
+        "end_line": 610
       },
       "nodes": [
         {
@@ -1282,8 +1290,8 @@
           "label": "unified_import_stream",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 154,
-            "end_line": 569
+            "start_line": 161,
+            "end_line": 610
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1299,8 +1307,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 162,
-            "end_line": 162
+            "start_line": 169,
+            "end_line": 169
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -1321,8 +1329,8 @@
           "label": "let temp_path = format!(\"/tmp/bytescape_import_{}.zip\", Uuid::new_v4())",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 164,
-            "end_line": 164
+            "start_line": 171,
+            "end_line": 171
           },
           "evidence": "VERIFIED",
           "detail": "let temp_path = format!(\"/tmp/bytescape_import_{}.zip\", Uuid::new_v4());",
@@ -1337,8 +1345,8 @@
           "label": "Call tokio::fs::File::create(&temp_path) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 165,
-            "end_line": 167
+            "start_line": 172,
+            "end_line": 174
           },
           "evidence": "VERIFIED",
           "detail": "let mut temp_file = tokio::fs::File::create(&temp_path) .await .map_err(|e| AppError::Internal(format!(\"Failed to create temp file: {}\", e)))?;",
@@ -1361,8 +1369,8 @@
           "label": "let mut found_field = false",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 169,
-            "end_line": 169
+            "start_line": 176,
+            "end_line": 176
           },
           "evidence": "VERIFIED",
           "detail": "let mut found_field = false;",
@@ -1377,8 +1385,8 @@
           "label": "Call String::new()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 170,
-            "end_line": 170
+            "start_line": 177,
+            "end_line": 177
           },
           "evidence": "VERIFIED",
           "detail": "let mut original_filename = String::new();",
@@ -1399,8 +1407,8 @@
           "label": "Repeat: while let Some(mut field) = multipart .next_field() .await .map_err(|e| AppError::BadReques...",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 171,
-            "end_line": 191
+            "start_line": 178,
+            "end_line": 198
           },
           "evidence": "INFERRED",
           "detail": "while let Some(mut field) = multipart .next_field() .await .map_err(|e| AppError::BadRequest(format!(\"Multipart error: {}\", e)))? { if field.name() == Some(\"file\") { found_field = true; if let Some(name) = field.file_name() { original_filename = name.to_string(); } while let Some(chunk) = field .chunk() .await .map_err(|e| AppError::BadRequest(format!(\"Stream error: {}\", e)))? { temp_file.write_all(&chunk).await .map_err(|e| AppError::Internal(format!(\"Write error: {}\", e)))?; } break; } }",
@@ -1418,8 +1426,8 @@
           "label": "field.name() == Some(\"file\")",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 176,
-            "end_line": 176
+            "start_line": 183,
+            "end_line": 183
           },
           "evidence": "VERIFIED",
           "detail": "field.name() == Some(\"file\")",
@@ -1455,8 +1463,8 @@
           "label": "found_field = true",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 177,
-            "end_line": 177
+            "start_line": 184,
+            "end_line": 184
           },
           "evidence": "VERIFIED",
           "detail": "found_field = true",
@@ -1471,8 +1479,8 @@
           "label": "Handle internal condition: let Some(name) = field.file_name()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 178,
-            "end_line": 180
+            "start_line": 185,
+            "end_line": 187
           },
           "evidence": "INFERRED",
           "detail": "if let Some(name) = field.file_name() { original_filename = name.to_string(); }",
@@ -1487,8 +1495,8 @@
           "label": "Repeat: while let Some(chunk) = field .chunk() .await .map_err(|e| AppError::BadRequest(format!(\"St...",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 181,
-            "end_line": 188
+            "start_line": 188,
+            "end_line": 195
           },
           "evidence": "INFERRED",
           "detail": "while let Some(chunk) = field .chunk() .await .map_err(|e| AppError::BadRequest(format!(\"Stream error: {}\", e)))? { temp_file.write_all(&chunk).await .map_err(|e| AppError::Internal(format!(\"Write error: {}\", e)))?; }",
@@ -1506,8 +1514,8 @@
           "label": "Call temp_file.write_all(&chunk).await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 186,
-            "end_line": 187
+            "start_line": 193,
+            "end_line": 194
           },
           "evidence": "VERIFIED",
           "detail": "temp_file.write_all(&chunk).await .map_err(|e| AppError::Internal(format!(\"Write error: {}\", e)))?",
@@ -1530,8 +1538,8 @@
           "label": "break",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 189,
-            "end_line": 189
+            "start_line": 196,
+            "end_line": 196
           },
           "evidence": "VERIFIED",
           "detail": "break",
@@ -1546,8 +1554,8 @@
           "label": "!found_field",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 193,
-            "end_line": 193
+            "start_line": 200,
+            "end_line": 200
           },
           "evidence": "VERIFIED",
           "detail": "!found_field",
@@ -1581,8 +1589,8 @@
           "label": "Call tokio::fs::remove_file(&temp_path).await.ok()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 194,
-            "end_line": 194
+            "start_line": 201,
+            "end_line": 201
           },
           "evidence": "VERIFIED",
           "detail": "tokio::fs::remove_file(&temp_path).await.ok()",
@@ -1605,8 +1613,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 195,
-            "end_line": 195
+            "start_line": 202,
+            "end_line": 202
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"No file provided\".into()))",
@@ -1634,8 +1642,8 @@
           "label": "Return Err(AppError::BadRequest(\"No file provided\".into()))",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 195,
-            "end_line": 195
+            "start_line": 202,
+            "end_line": 202
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"No file provided\".into()))",
@@ -1650,8 +1658,8 @@
           "label": "Call temp_file.sync_all().await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 198,
-            "end_line": 199
+            "start_line": 205,
+            "end_line": 206
           },
           "evidence": "VERIFIED",
           "detail": "temp_file.sync_all().await .map_err(|e| AppError::Internal(format!(\"Failed to flush temp file: {}\", e)))?",
@@ -1674,8 +1682,8 @@
           "label": "// Detect source by peeking at ZIP contents",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 201,
-            "end_line": 201
+            "start_line": 208,
+            "end_line": 208
           },
           "evidence": "VERIFIED",
           "detail": "// Detect source by peeking at ZIP contents",
@@ -1690,11 +1698,11 @@
           "label": "Call std::fs::File::open(&temp_path) .map_err()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 202,
-            "end_line": 226
+            "start_line": 209,
+            "end_line": 236
           },
           "evidence": "VERIFIED",
-          "detail": "let source = { let std_file = std::fs::File::open(&temp_path) .map_err(|e| AppError::BadRequest(format!(\"Failed to open file: {}\", e)))?; let mut archive = zip::ZipArchive::new(std_file) .map_err(|e| AppError::BadRequest(format!(\"Invalid ZIP: {}\", e)))?; let mut detected = String::new(); let len = archive.len(); for i in 0..len { if let Ok(entry) = archive.by_index(i) { let name = entry.name(); if name.contains(\"/posts/\") || name.contains(\"/posts_and_comments/\") || name.contains(\"your_facebook_...",
+          "detail": "let source = { let std_file = std::fs::File::open(&temp_path) .map_err(|e| AppError::BadRequest(format!(\"Failed to open file: {}\", e)))?; let mut archive = zip::ZipArchive::new(std_file) .map_err(|e| AppError::BadRequest(format!(\"Invalid ZIP: {}\", e)))?; let mut detected = String::new(); let len = archive.len(); for i in 0..len { if let Ok(entry) = archive.by_index(i) { let name = entry.name(); if name.ends_with(\"outbox.json\") || name.ends_with(\"actor.json\") { detected = \"mastodon\".to_string();...",
           "metadata": {
             "calls": [
               "std::fs::File::open(&temp_path) .map_err",
@@ -1705,6 +1713,9 @@
               "archive.len",
               "archive.by_index",
               "entry.name",
+              "name.ends_with",
+              "name.ends_with",
+              "\"mastodon\".to_string",
               "name.contains",
               "name.contains",
               "name.contains",
@@ -1731,6 +1742,9 @@
               "bytescape-server.src.api:archive.len",
               "bytescape-server.src.api:archive.by_index",
               "bytescape-server.src.api:entry.name",
+              "bytescape-server.src.api:name.ends_with",
+              "bytescape-server.src.api:name.ends_with",
+              "bytescape-server.src.api:\"mastodon\".to_string",
               "bytescape-server.src.api:name.contains",
               "bytescape-server.src.api:name.contains",
               "bytescape-server.src.api:name.contains",
@@ -1754,8 +1768,8 @@
           "label": "source.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 228,
-            "end_line": 228
+            "start_line": 238,
+            "end_line": 238
           },
           "evidence": "VERIFIED",
           "detail": "source.is_empty()",
@@ -1789,8 +1803,8 @@
           "label": "Call tokio::fs::remove_file(&temp_path).await.ok()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 229,
-            "end_line": 229
+            "start_line": 239,
+            "end_line": 239
           },
           "evidence": "VERIFIED",
           "detail": "tokio::fs::remove_file(&temp_path).await.ok()",
@@ -1813,16 +1827,16 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 230,
-            "end_line": 232
+            "start_line": 240,
+            "end_line": 242
           },
           "evidence": "VERIFIED",
-          "detail": "return Err(AppError::BadRequest( \"Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.\".into(), ))",
+          "detail": "return Err(AppError::BadRequest( \"Could not detect archive source. Expected Facebook, Instagram, Threads, or Mastodon ZIP.\".into(), ))",
           "metadata": {
             "calls": [
               "Err",
               "AppError::BadRequest",
-              "\"Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.\".into"
+              "\"Could not detect archive source. Expected Facebook, Instagram, Threads, or Mastodon ZIP.\".into"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
@@ -1832,21 +1846,21 @@
             "qualified_calls": [
               "bytescape-server.src.api:Err",
               "bytescape-server.src.api:AppError::BadRequest",
-              "bytescape-server.src.api:\"Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.\".into"
+              "bytescape-server.src.api:\"Could not detect archive source. Expected Facebook, Instagram, Threads, or Mastodon ZIP.\".into"
             ]
           }
         },
         {
           "id": "flow-c6b1a062fef1fe7c:n24",
           "kind": "terminal",
-          "label": "Return Err(AppError::BadRequest( \"Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.\".into(...",
+          "label": "Return Err(AppError::BadRequest( \"Could not detect archive source. Expected Facebook, Instagram, Threads, or Mastodon Z...",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 230,
-            "end_line": 232
+            "start_line": 240,
+            "end_line": 242
           },
           "evidence": "VERIFIED",
-          "detail": "return Err(AppError::BadRequest( \"Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.\".into(), ))",
+          "detail": "return Err(AppError::BadRequest( \"Could not detect archive source. Expected Facebook, Instagram, Threads, or Mastodon ZIP.\".into(), ))",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -1858,8 +1872,8 @@
           "label": "// Detect source from ZIP contents",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 235,
-            "end_line": 235
+            "start_line": 245,
+            "end_line": 245
           },
           "evidence": "VERIFIED",
           "detail": "// Detect source from ZIP contents",
@@ -1874,11 +1888,11 @@
           "label": "Call AppError::BadRequest()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 236,
-            "end_line": 260
+            "start_line": 246,
+            "end_line": 273
           },
           "evidence": "VERIFIED",
-          "detail": "let source = { let file = std::fs::File::open(&temp_path).map_err(|e| AppError::Internal(format!(\"Failed to open temp file: {}\", e)))?; let mut zip = zip::ZipArchive::new(file).map_err(|e| AppError::BadRequest(format!(\"Invalid ZIP: {}\", e)))?; let mut detected = String::new(); for i in 0..zip.len() { let name = { let entry = zip.by_index(i).map_err(|e| AppError::Internal(format!(\"ZIP read error: {}\", e)))?; entry.name().to_string() }; if name.contains(\"your_facebook_activity/\") { detected = \"fa...",
+          "detail": "let source = { let file = std::fs::File::open(&temp_path).map_err(|e| AppError::Internal(format!(\"Failed to open temp file: {}\", e)))?; let mut zip = zip::ZipArchive::new(file).map_err(|e| AppError::BadRequest(format!(\"Invalid ZIP: {}\", e)))?; let mut detected = String::new(); for i in 0..zip.len() { let name = { let entry = zip.by_index(i).map_err(|e| AppError::Internal(format!(\"ZIP read error: {}\", e)))?; entry.name().to_string() }; if name.ends_with(\"outbox.json\") || name.ends_with(\"actor.js...",
           "metadata": {
             "calls": [
               "std::fs::File::open(&temp_path).map_err",
@@ -1891,6 +1905,9 @@
               "zip.by_index",
               "entry.name().to_string",
               "entry.name",
+              "name.ends_with",
+              "name.ends_with",
+              "\"mastodon\".to_string",
               "name.contains",
               "\"facebook\".to_string",
               "name.contains",
@@ -1902,7 +1919,7 @@
               "detected.is_empty",
               "Err",
               "AppError::BadRequest",
-              "\"Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.\".into"
+              "\"Could not detect archive source. Expected Facebook, Instagram, Threads, or Mastodon ZIP.\".into"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
@@ -1920,6 +1937,9 @@
               "bytescape-server.src.api:zip.by_index",
               "bytescape-server.src.api:entry.name().to_string",
               "bytescape-server.src.api:entry.name",
+              "bytescape-server.src.api:name.ends_with",
+              "bytescape-server.src.api:name.ends_with",
+              "bytescape-server.src.api:\"mastodon\".to_string",
               "bytescape-server.src.api:name.contains",
               "bytescape-server.src.api:\"facebook\".to_string",
               "bytescape-server.src.api:name.contains",
@@ -1931,7 +1951,7 @@
               "bytescape-server.src.api:detected.is_empty",
               "bytescape-server.src.api:Err",
               "bytescape-server.src.api:AppError::BadRequest",
-              "bytescape-server.src.api:\"Could not detect archive source. Expected Facebook, Instagram, or Threads ZIP.\".into"
+              "bytescape-server.src.api:\"Could not detect archive source. Expected Facebook, Instagram, Threads, or Mastodon ZIP.\".into"
             ]
           }
         },
@@ -1941,8 +1961,8 @@
           "label": "// Use a tokio unbounded channel — UnboundedSender is Send + Sync,",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 262,
-            "end_line": 262
+            "start_line": 275,
+            "end_line": 275
           },
           "evidence": "VERIFIED",
           "detail": "// Use a tokio unbounded channel — UnboundedSender is Send + Sync,",
@@ -1957,8 +1977,8 @@
           "label": "// so it can be used from a std::thread::spawn context",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 263,
-            "end_line": 263
+            "start_line": 276,
+            "end_line": 276
           },
           "evidence": "VERIFIED",
           "detail": "// so it can be used from a std::thread::spawn context",
@@ -1973,8 +1993,8 @@
           "label": "Call tokio::sync::mpsc::unbounded_channel::<String>()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 264,
-            "end_line": 264
+            "start_line": 277,
+            "end_line": 277
           },
           "evidence": "VERIFIED",
           "detail": "let (tx, rx) = tokio::sync::mpsc::unbounded_channel::<String>();",
@@ -1995,8 +2015,8 @@
           "label": "// Capture the tokio runtime handle BEFORE spawning the thread",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 266,
-            "end_line": 266
+            "start_line": 279,
+            "end_line": 279
           },
           "evidence": "VERIFIED",
           "detail": "// Capture the tokio runtime handle BEFORE spawning the thread",
@@ -2011,8 +2031,8 @@
           "label": "Call tokio::runtime::Handle::current()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 267,
-            "end_line": 267
+            "start_line": 280,
+            "end_line": 280
           },
           "evidence": "VERIFIED",
           "detail": "let runtime_handle = tokio::runtime::Handle::current();",
@@ -2033,8 +2053,8 @@
           "label": "Call temp_path.clone()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 269,
-            "end_line": 269
+            "start_line": 282,
+            "end_line": 282
           },
           "evidence": "VERIFIED",
           "detail": "let temp_path_clone = temp_path.clone();",
@@ -2055,8 +2075,8 @@
           "label": "Call original_filename.clone()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 270,
-            "end_line": 270
+            "start_line": 283,
+            "end_line": 283
           },
           "evidence": "VERIFIED",
           "detail": "let original_filename_clone = original_filename.clone();",
@@ -2077,8 +2097,8 @@
           "label": "Call state.clone()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 271,
-            "end_line": 271
+            "start_line": 284,
+            "end_line": 284
           },
           "evidence": "VERIFIED",
           "detail": "let state_clone = state.clone();",
@@ -2099,8 +2119,8 @@
           "label": "Call tx.clone()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 272,
-            "end_line": 272
+            "start_line": 285,
+            "end_line": 285
           },
           "evidence": "VERIFIED",
           "detail": "let tx_clone = tx.clone();",
@@ -2121,8 +2141,8 @@
           "label": "Call source.clone()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 273,
-            "end_line": 273
+            "start_line": 286,
+            "end_line": 286
           },
           "evidence": "VERIFIED",
           "detail": "let source_clone = source.clone();",
@@ -2143,8 +2163,8 @@
           "label": "// Spawn the heavy parsing in a real OS thread — completely outside tokio",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 275,
-            "end_line": 275
+            "start_line": 288,
+            "end_line": 288
           },
           "evidence": "VERIFIED",
           "detail": "// Spawn the heavy parsing in a real OS thread — completely outside tokio",
@@ -2159,8 +2179,8 @@
           "label": "Call std::thread::spawn()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 276,
-            "end_line": 563
+            "start_line": 289,
+            "end_line": 604
           },
           "evidence": "VERIFIED",
           "detail": "std::thread::spawn(move || { let (posts, errors) = match source_clone.as_str() { \"facebook\" => { crate::api::import_facebook::parse_facebook_archive_sync( &temp_path_clone, &crate::api::import::tokio_to_std_sender(&tx_clone), ) } \"threads\" => { crate::api::import_instagram::parse_threads_archive_sync( &temp_path_clone, &crate::api::import::tokio_to_std_sender(&tx_clone), ) } \"instagram\" => { crate::api::import_instagram::parse_instagram_archive_sync( &temp_path_clone, &crate::api::import::tokio...",
@@ -2181,8 +2201,8 @@
           "label": "Call UnboundedReceiverStream::new(rx) .map()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 565,
-            "end_line": 566
+            "start_line": 606,
+            "end_line": 607
           },
           "evidence": "VERIFIED",
           "detail": "let stream = UnboundedReceiverStream::new(rx) .map(|json| Ok::<Event, Infallible>(Event::default().data(json)));",
@@ -2205,8 +2225,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 568,
-            "end_line": 568
+            "start_line": 609,
+            "end_line": 609
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Sse::new(stream).keep_alive(KeepAlive::default()))",
@@ -2233,8 +2253,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 154,
-            "end_line": 569
+            "start_line": 161,
+            "end_line": 610
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2565,8 +2585,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/import.rs",
-        "start_line": 608,
-        "end_line": 718
+        "start_line": 653,
+        "end_line": 785
       },
       "nodes": [
         {
@@ -2575,8 +2595,8 @@
           "label": "parse_archive_owner_handle",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 608,
-            "end_line": 718
+            "start_line": 653,
+            "end_line": 785
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2592,8 +2612,8 @@
           "label": "Call std::fs::File::open(temp_path).ok()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 609,
-            "end_line": 609
+            "start_line": 654,
+            "end_line": 654
           },
           "evidence": "VERIFIED",
           "detail": "let file = std::fs::File::open(temp_path).ok()?;",
@@ -2616,8 +2636,8 @@
           "label": "Call zip::ZipArchive::new(file).ok()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 610,
-            "end_line": 610
+            "start_line": 655,
+            "end_line": 655
           },
           "evidence": "VERIFIED",
           "detail": "let mut archive = zip::ZipArchive::new(file).ok()?;",
@@ -2640,8 +2660,8 @@
           "label": "Switch on source",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 612,
-            "end_line": 717
+            "start_line": 657,
+            "end_line": 784
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2651,6 +2671,7 @@
             "values": [
               "\"facebook\"",
               "\"instagram\"",
+              "\"mastodon\"",
               "\"threads\""
             ],
             "subject": "source",
@@ -2674,6 +2695,11 @@
                 "implicit": false
               },
               {
+                "label": "\"mastodon\"",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
                 "label": "default",
                 "outcome": "falls_through",
                 "implicit": false
@@ -2689,8 +2715,8 @@
           "label": "Repeat: for i in 0..archive.len()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 614,
-            "end_line": 658
+            "start_line": 659,
+            "end_line": 703
           },
           "evidence": "INFERRED",
           "detail": "for i in 0..archive.len() { let name = { let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue }; entry.name().to_string() }; // JSON format if name.ends_with(\"personal_information.json\") && name.contains(\"threads\") { let mut buf = Vec::new(); if let Ok(mut entry) = archive.by_index(i) { entry.read_to_end(&mut buf).ok(); } if let Ok(json_val) = serde_json::from_slice::<serde_json::Value>(&buf) { let profile = json_val.get(\"text_post_app_text_post_app_profile\") .and_then(|v| v.a...",
@@ -2708,8 +2734,8 @@
           "label": "Call archive.by_index()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 615,
-            "end_line": 618
+            "start_line": 660,
+            "end_line": 663
           },
           "evidence": "VERIFIED",
           "detail": "let name = { let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue }; entry.name().to_string() };",
@@ -2734,8 +2760,8 @@
           "label": "// JSON format",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 619,
-            "end_line": 619
+            "start_line": 664,
+            "end_line": 664
           },
           "evidence": "VERIFIED",
           "detail": "// JSON format",
@@ -2750,8 +2776,8 @@
           "label": "Handle internal condition: name.ends_with(\"personal_information.json\") && name.contains(\"threads\")",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 620,
-            "end_line": 643
+            "start_line": 665,
+            "end_line": 688
           },
           "evidence": "INFERRED",
           "detail": "if name.ends_with(\"personal_information.json\") && name.contains(\"threads\") { let mut buf = Vec::new(); if let Ok(mut entry) = archive.by_index(i) { entry.read_to_end(&mut buf).ok(); } if let Ok(json_val) = serde_json::from_slice::<serde_json::Value>(&buf) { let profile = json_val.get(\"text_post_app_text_post_app_profile\") .and_then(|v| v.as_array()) .and_then(|arr| arr.first()); if let Some(p) = profile { let handle = p.get(\"string_map_data\") .and_then(|m| m.get(\"Username\")) .and_then(|u| u.get...",
@@ -2766,8 +2792,8 @@
           "label": "// HTML format",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 644,
-            "end_line": 644
+            "start_line": 689,
+            "end_line": 689
           },
           "evidence": "VERIFIED",
           "detail": "// HTML format",
@@ -2782,8 +2808,8 @@
           "label": "name.ends_with(\"personal_information.html\") && name.contains(\"threads\")",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 645,
-            "end_line": 645
+            "start_line": 690,
+            "end_line": 690
           },
           "evidence": "VERIFIED",
           "detail": "name.ends_with(\"personal_information.html\") && name.contains(\"threads\")",
@@ -2817,8 +2843,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 646,
-            "end_line": 646
+            "start_line": 691,
+            "end_line": 691
           },
           "evidence": "VERIFIED",
           "detail": "let mut buf = Vec::new();",
@@ -2839,8 +2865,8 @@
           "label": "Handle internal condition: let Ok(mut entry) = archive.by_index(i)",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 647,
-            "end_line": 649
+            "start_line": 692,
+            "end_line": 694
           },
           "evidence": "INFERRED",
           "detail": "if let Ok(mut entry) = archive.by_index(i) { entry.read_to_end(&mut buf).ok(); }",
@@ -2855,8 +2881,8 @@
           "label": "Call String::from_utf8_lossy()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 650,
-            "end_line": 650
+            "start_line": 695,
+            "end_line": 695
           },
           "evidence": "VERIFIED",
           "detail": "let html = String::from_utf8_lossy(&buf);",
@@ -2877,8 +2903,8 @@
           "label": "// Extract Username: \"Username<div><div>handle</div></div>\"",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 651,
-            "end_line": 651
+            "start_line": 696,
+            "end_line": 696
           },
           "evidence": "VERIFIED",
           "detail": "// Extract Username: \"Username<div><div>handle</div></div>\"",
@@ -2893,8 +2919,8 @@
           "label": "Call extract_html_field()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 652,
-            "end_line": 652
+            "start_line": 697,
+            "end_line": 697
           },
           "evidence": "VERIFIED",
           "detail": "let handle = extract_html_field(&html, \"Username\");",
@@ -2915,8 +2941,8 @@
           "label": "Call extract_html_field()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 653,
-            "end_line": 653
+            "start_line": 698,
+            "end_line": 698
           },
           "evidence": "VERIFIED",
           "detail": "let display_name = extract_html_field(&html, \"Name\");",
@@ -2937,8 +2963,8 @@
           "label": "handle.is_some() || display_name.is_some()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 654,
-            "end_line": 654
+            "start_line": 699,
+            "end_line": 699
           },
           "evidence": "VERIFIED",
           "detail": "handle.is_some() || display_name.is_some()",
@@ -2972,8 +2998,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 655,
-            "end_line": 655
+            "start_line": 700,
+            "end_line": 700
           },
           "evidence": "VERIFIED",
           "detail": "return Some(OwnerIdentity { handle, display_name, profile_url: None })",
@@ -2994,8 +3020,8 @@
           "label": "Return Some(OwnerIdentity { handle, display_name, profile_url: None })",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 655,
-            "end_line": 655
+            "start_line": 700,
+            "end_line": 700
           },
           "evidence": "VERIFIED",
           "detail": "return Some(OwnerIdentity { handle, display_name, profile_url: None })",
@@ -3010,8 +3036,8 @@
           "label": "None",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 659,
-            "end_line": 659
+            "start_line": 704,
+            "end_line": 704
           },
           "evidence": "VERIFIED",
           "detail": "None",
@@ -3026,8 +3052,8 @@
           "label": "// Extract handle from original filename: instagram-{handle}-{date}-{id}.zip",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 662,
-            "end_line": 662
+            "start_line": 707,
+            "end_line": 707
           },
           "evidence": "VERIFIED",
           "detail": "// Extract handle from original filename: instagram-{handle}-{date}-{id}.zip",
@@ -3042,8 +3068,8 @@
           "label": "let Some(start) = original_filename.find(\"instagram-\")",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 663,
-            "end_line": 663
+            "start_line": 708,
+            "end_line": 708
           },
           "evidence": "VERIFIED",
           "detail": "let Some(start) = original_filename.find(\"instagram-\")",
@@ -3077,8 +3103,8 @@
           "label": "let rest = &original_filename[start + 10..]",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 664,
-            "end_line": 664
+            "start_line": 709,
+            "end_line": 709
           },
           "evidence": "VERIFIED",
           "detail": "let rest = &original_filename[start + 10..];",
@@ -3093,8 +3119,8 @@
           "label": "// skip \"instagram-\"",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 664,
-            "end_line": 664
+            "start_line": 709,
+            "end_line": 709
           },
           "evidence": "VERIFIED",
           "detail": "// skip \"instagram-\"",
@@ -3109,8 +3135,8 @@
           "label": "// Handle is everything before the date pattern (YYYY-MM-DD)",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 665,
-            "end_line": 665
+            "start_line": 710,
+            "end_line": 710
           },
           "evidence": "VERIFIED",
           "detail": "// Handle is everything before the date pattern (YYYY-MM-DD)",
@@ -3125,8 +3151,8 @@
           "label": "let Some(date_start) = rest.find(|c: char| c.is_ascii_digit())",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 666,
-            "end_line": 666
+            "start_line": 711,
+            "end_line": 711
           },
           "evidence": "VERIFIED",
           "detail": "let Some(date_start) = rest.find(|c: char| c.is_ascii_digit())",
@@ -3160,8 +3186,8 @@
           "label": "Call rest[..date_start].trim_end_matches('-').to_string()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 667,
-            "end_line": 667
+            "start_line": 712,
+            "end_line": 712
           },
           "evidence": "VERIFIED",
           "detail": "let handle = rest[..date_start].trim_end_matches('-').to_string();",
@@ -3184,8 +3210,8 @@
           "label": "!handle.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 668,
-            "end_line": 668
+            "start_line": 713,
+            "end_line": 713
           },
           "evidence": "VERIFIED",
           "detail": "!handle.is_empty()",
@@ -3219,8 +3245,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 669,
-            "end_line": 669
+            "start_line": 714,
+            "end_line": 714
           },
           "evidence": "VERIFIED",
           "detail": "return Some(OwnerIdentity { handle: Some(handle), display_name: None, profile_url: None })",
@@ -3243,8 +3269,8 @@
           "label": "Return Some(OwnerIdentity { handle: Some(handle), display_name: None, profile_url: None })",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 669,
-            "end_line": 669
+            "start_line": 714,
+            "end_line": 714
           },
           "evidence": "VERIFIED",
           "detail": "return Some(OwnerIdentity { handle: Some(handle), display_name: None, profile_url: None })",
@@ -3259,8 +3285,8 @@
           "label": "None",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 673,
-            "end_line": 673
+            "start_line": 718,
+            "end_line": 718
           },
           "evidence": "VERIFIED",
           "detail": "None",
@@ -3275,8 +3301,8 @@
           "label": "Repeat: for i in 0..archive.len()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 676,
-            "end_line": 713
+            "start_line": 721,
+            "end_line": 758
           },
           "evidence": "INFERRED",
           "detail": "for i in 0..archive.len() { let name = { let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue }; entry.name().to_string() }; // JSON format if name.ends_with(\"profile_information.json\") && name.contains(\"personal_information\") { let mut buf = Vec::new(); if let Ok(mut entry) = archive.by_index(i) { entry.read_to_end(&mut buf).ok(); } if let Ok(json_val) = serde_json::from_slice::<serde_json::Value>(&buf) { let profile = json_val.get(\"profile_v2\"); if let Some(p) = profile { le...",
@@ -3294,8 +3320,8 @@
           "label": "Call archive.by_index()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 677,
-            "end_line": 680
+            "start_line": 722,
+            "end_line": 725
           },
           "evidence": "VERIFIED",
           "detail": "let name = { let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue }; entry.name().to_string() };",
@@ -3320,8 +3346,8 @@
           "label": "// JSON format",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 681,
-            "end_line": 681
+            "start_line": 726,
+            "end_line": 726
           },
           "evidence": "VERIFIED",
           "detail": "// JSON format",
@@ -3336,8 +3362,8 @@
           "label": "name.ends_with(\"profile_information.json\") && name.contains(\"personal_information\")",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 682,
-            "end_line": 682
+            "start_line": 727,
+            "end_line": 727
           },
           "evidence": "VERIFIED",
           "detail": "name.ends_with(\"profile_information.json\") && name.contains(\"personal_information\")",
@@ -3371,8 +3397,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 683,
-            "end_line": 683
+            "start_line": 728,
+            "end_line": 728
           },
           "evidence": "VERIFIED",
           "detail": "let mut buf = Vec::new();",
@@ -3393,8 +3419,8 @@
           "label": "Handle internal condition: let Ok(mut entry) = archive.by_index(i)",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 684,
-            "end_line": 686
+            "start_line": 729,
+            "end_line": 731
           },
           "evidence": "INFERRED",
           "detail": "if let Ok(mut entry) = archive.by_index(i) { entry.read_to_end(&mut buf).ok(); }",
@@ -3409,8 +3435,8 @@
           "label": "let Ok(json_val) = serde_json::from_slice::<serde_json::Value>(&buf)",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 687,
-            "end_line": 687
+            "start_line": 732,
+            "end_line": 732
           },
           "evidence": "VERIFIED",
           "detail": "let Ok(json_val) = serde_json::from_slice::<serde_json::Value>(&buf)",
@@ -3444,8 +3470,8 @@
           "label": "Call json_val.get()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 688,
-            "end_line": 688
+            "start_line": 733,
+            "end_line": 733
           },
           "evidence": "VERIFIED",
           "detail": "let profile = json_val.get(\"profile_v2\");",
@@ -3466,8 +3492,8 @@
           "label": "let Some(p) = profile",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 689,
-            "end_line": 689
+            "start_line": 734,
+            "end_line": 734
           },
           "evidence": "VERIFIED",
           "detail": "let Some(p) = profile",
@@ -3501,8 +3527,8 @@
           "label": "Call p.get(\"name\") .and_then(|n| n.get(\"full_name\")) .and_then(|v| v.as_str()) .map()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 690,
-            "end_line": 693
+            "start_line": 735,
+            "end_line": 738
           },
           "evidence": "VERIFIED",
           "detail": "let full_name = p.get(\"name\") .and_then(|n| n.get(\"full_name\")) .and_then(|v| v.as_str()) .map(|s| s.to_string());",
@@ -3529,8 +3555,8 @@
           "label": "Call p.get(\"profile_uri\") .and_then(|v| v.as_str()) .map()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 694,
-            "end_line": 696
+            "start_line": 739,
+            "end_line": 741
           },
           "evidence": "VERIFIED",
           "detail": "let profile_uri = p.get(\"profile_uri\") .and_then(|v| v.as_str()) .map(|s| s.to_string());",
@@ -3555,8 +3581,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 697,
-            "end_line": 697
+            "start_line": 742,
+            "end_line": 742
           },
           "evidence": "VERIFIED",
           "detail": "return Some(OwnerIdentity { handle: None, display_name: full_name, profile_url: profile_uri })",
@@ -3577,8 +3603,8 @@
           "label": "Return Some(OwnerIdentity { handle: None, display_name: full_name, profile_url: profile_uri })",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 697,
-            "end_line": 697
+            "start_line": 742,
+            "end_line": 742
           },
           "evidence": "VERIFIED",
           "detail": "return Some(OwnerIdentity { handle: None, display_name: full_name, profile_url: profile_uri })",
@@ -3593,8 +3619,8 @@
           "label": "// HTML format — extract name from profile page",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 701,
-            "end_line": 701
+            "start_line": 746,
+            "end_line": 746
           },
           "evidence": "VERIFIED",
           "detail": "// HTML format — extract name from profile page",
@@ -3609,8 +3635,8 @@
           "label": "name.ends_with(\"profile_information.html\") && name.contains(\"personal_information\")",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 702,
-            "end_line": 702
+            "start_line": 747,
+            "end_line": 747
           },
           "evidence": "VERIFIED",
           "detail": "name.ends_with(\"profile_information.html\") && name.contains(\"personal_information\")",
@@ -3644,8 +3670,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 703,
-            "end_line": 703
+            "start_line": 748,
+            "end_line": 748
           },
           "evidence": "VERIFIED",
           "detail": "let mut buf = Vec::new();",
@@ -3666,8 +3692,8 @@
           "label": "Handle internal condition: let Ok(mut entry) = archive.by_index(i)",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 704,
-            "end_line": 706
+            "start_line": 749,
+            "end_line": 751
           },
           "evidence": "INFERRED",
           "detail": "if let Ok(mut entry) = archive.by_index(i) { entry.read_to_end(&mut buf).ok(); }",
@@ -3682,8 +3708,8 @@
           "label": "Call String::from_utf8_lossy()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 707,
-            "end_line": 707
+            "start_line": 752,
+            "end_line": 752
           },
           "evidence": "VERIFIED",
           "detail": "let html = String::from_utf8_lossy(&buf);",
@@ -3704,8 +3730,8 @@
           "label": "Call extract_html_field()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 708,
-            "end_line": 708
+            "start_line": 753,
+            "end_line": 753
           },
           "evidence": "VERIFIED",
           "detail": "let display_name = extract_html_field(&html, \"Full Name\");",
@@ -3726,8 +3752,8 @@
           "label": "display_name.is_some()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 709,
-            "end_line": 709
+            "start_line": 754,
+            "end_line": 754
           },
           "evidence": "VERIFIED",
           "detail": "display_name.is_some()",
@@ -3761,8 +3787,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 710,
-            "end_line": 710
+            "start_line": 755,
+            "end_line": 755
           },
           "evidence": "VERIFIED",
           "detail": "return Some(OwnerIdentity { handle: None, display_name, profile_url: None })",
@@ -3783,8 +3809,8 @@
           "label": "Return Some(OwnerIdentity { handle: None, display_name, profile_url: None })",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 710,
-            "end_line": 710
+            "start_line": 755,
+            "end_line": 755
           },
           "evidence": "VERIFIED",
           "detail": "return Some(OwnerIdentity { handle: None, display_name, profile_url: None })",
@@ -3799,8 +3825,8 @@
           "label": "None",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 714,
-            "end_line": 714
+            "start_line": 759,
+            "end_line": 759
           },
           "evidence": "VERIFIED",
           "detail": "None",
@@ -3812,11 +3838,206 @@
         {
           "id": "flow-7ddec734c517b31e:n55",
           "kind": "action",
+          "label": "Repeat: for i in 0..archive.len()",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 762,
+            "end_line": 780
+          },
+          "evidence": "INFERRED",
+          "detail": "for i in 0..archive.len() { let name = { let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue }; entry.name().to_string() }; if name.rsplit('/').next() == Some(\"actor.json\") { let mut buf = Vec::new(); if let Ok(mut entry) = archive.by_index(i) { entry.read_to_end(&mut buf).ok(); } if let Some(owner) = crate::api::import_mastodon::parse_mastodon_actor(&buf) { return Some(OwnerIdentity { handle: Some(owner.handle), display_name: owner.display_name, profile_url: owner.profile_ur...",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7ddec734c517b31e:n56",
+          "kind": "call",
+          "label": "Call archive.by_index()",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 763,
+            "end_line": 766
+          },
+          "evidence": "VERIFIED",
+          "detail": "let name = { let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue }; entry.name().to_string() };",
+          "metadata": {
+            "calls": [
+              "archive.by_index",
+              "entry.name().to_string",
+              "entry.name"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:archive.by_index",
+              "bytescape-server.src.api:entry.name().to_string",
+              "bytescape-server.src.api:entry.name"
+            ]
+          }
+        },
+        {
+          "id": "flow-7ddec734c517b31e:n57",
+          "kind": "decision",
+          "label": "name.rsplit('/').next() == Some(\"actor.json\")",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 767,
+            "end_line": 767
+          },
+          "evidence": "VERIFIED",
+          "detail": "name.rsplit('/').next() == Some(\"actor.json\")",
+          "metadata": {
+            "condition": "name.rsplit('/').next() == Some(\"actor.json\")",
+            "domain": "",
+            "values": [
+              "Some"
+            ],
+            "subject": "name.rsplit('/').next()",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7ddec734c517b31e:n58",
+          "kind": "call",
+          "label": "Call Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 768,
+            "end_line": 768
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut buf = Vec::new();",
+          "metadata": {
+            "calls": [
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-7ddec734c517b31e:n59",
+          "kind": "action",
+          "label": "Handle internal condition: let Ok(mut entry) = archive.by_index(i)",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 769,
+            "end_line": 771
+          },
+          "evidence": "INFERRED",
+          "detail": "if let Ok(mut entry) = archive.by_index(i) { entry.read_to_end(&mut buf).ok(); }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7ddec734c517b31e:n60",
+          "kind": "decision",
+          "label": "let Some(owner) = crate::api::import_mastodon::parse_mastodon_actor(&buf)",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 772,
+            "end_line": 772
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(owner) = crate::api::import_mastodon::parse_mastodon_actor(&buf)",
+          "metadata": {
+            "condition": "let Some(owner) = crate::api::import_mastodon::parse_mastodon_actor(&buf)",
+            "domain": "",
+            "values": [],
+            "subject": "let Some(owner) = crate::api::import_mastodon::parse_mastodon_actor(&buf)",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7ddec734c517b31e:n61",
+          "kind": "call",
+          "label": "Call Some()",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 773,
+            "end_line": 777
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(OwnerIdentity { handle: Some(owner.handle), display_name: owner.display_name, profile_url: owner.profile_url, })",
+          "metadata": {
+            "calls": [
+              "Some",
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:Some",
+              "bytescape-server.src.api:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-7ddec734c517b31e:n62",
+          "kind": "terminal",
+          "label": "Return Some(OwnerIdentity { handle: Some(owner.handle), display_name: owner.display_name, profile_url: owner.profile_ur...",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 773,
+            "end_line": 777
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(OwnerIdentity { handle: Some(owner.handle), display_name: owner.display_name, profile_url: owner.profile_url, })",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7ddec734c517b31e:n63",
+          "kind": "action",
           "label": "None",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 716,
-            "end_line": 716
+            "start_line": 781,
+            "end_line": 781
           },
           "evidence": "VERIFIED",
           "detail": "None",
@@ -3826,13 +4047,29 @@
           }
         },
         {
-          "id": "flow-7ddec734c517b31e:n56",
+          "id": "flow-7ddec734c517b31e:n64",
+          "kind": "action",
+          "label": "None",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 783,
+            "end_line": 783
+          },
+          "evidence": "VERIFIED",
+          "detail": "None",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7ddec734c517b31e:n65",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 608,
-            "end_line": 718
+            "start_line": 653,
+            "end_line": 785
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4274,34 +4511,118 @@
           "id": "flow-7ddec734c517b31e:e62",
           "source": "flow-7ddec734c517b31e:n4",
           "target": "flow-7ddec734c517b31e:n55",
-          "label": "default",
+          "label": "\"mastodon\"",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-7ddec734c517b31e:e63",
-          "source": "flow-7ddec734c517b31e:n20",
+          "source": "flow-7ddec734c517b31e:n55",
           "target": "flow-7ddec734c517b31e:n56",
-          "label": "",
+          "label": "Iteration",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-7ddec734c517b31e:e64",
-          "source": "flow-7ddec734c517b31e:n31",
-          "target": "flow-7ddec734c517b31e:n56",
+          "source": "flow-7ddec734c517b31e:n56",
+          "target": "flow-7ddec734c517b31e:n57",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-7ddec734c517b31e:e65",
-          "source": "flow-7ddec734c517b31e:n54",
-          "target": "flow-7ddec734c517b31e:n56",
-          "label": "",
+          "source": "flow-7ddec734c517b31e:n57",
+          "target": "flow-7ddec734c517b31e:n58",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-7ddec734c517b31e:e66",
+          "source": "flow-7ddec734c517b31e:n58",
+          "target": "flow-7ddec734c517b31e:n59",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ddec734c517b31e:e67",
+          "source": "flow-7ddec734c517b31e:n59",
+          "target": "flow-7ddec734c517b31e:n60",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ddec734c517b31e:e68",
+          "source": "flow-7ddec734c517b31e:n60",
+          "target": "flow-7ddec734c517b31e:n61",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ddec734c517b31e:e69",
+          "source": "flow-7ddec734c517b31e:n61",
+          "target": "flow-7ddec734c517b31e:n62",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ddec734c517b31e:e70",
           "source": "flow-7ddec734c517b31e:n55",
-          "target": "flow-7ddec734c517b31e:n56",
+          "target": "flow-7ddec734c517b31e:n63",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ddec734c517b31e:e71",
+          "source": "flow-7ddec734c517b31e:n60",
+          "target": "flow-7ddec734c517b31e:n63",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ddec734c517b31e:e72",
+          "source": "flow-7ddec734c517b31e:n57",
+          "target": "flow-7ddec734c517b31e:n63",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ddec734c517b31e:e73",
+          "source": "flow-7ddec734c517b31e:n4",
+          "target": "flow-7ddec734c517b31e:n64",
+          "label": "default",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ddec734c517b31e:e74",
+          "source": "flow-7ddec734c517b31e:n20",
+          "target": "flow-7ddec734c517b31e:n65",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ddec734c517b31e:e75",
+          "source": "flow-7ddec734c517b31e:n31",
+          "target": "flow-7ddec734c517b31e:n65",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ddec734c517b31e:e76",
+          "source": "flow-7ddec734c517b31e:n54",
+          "target": "flow-7ddec734c517b31e:n65",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ddec734c517b31e:e77",
+          "source": "flow-7ddec734c517b31e:n63",
+          "target": "flow-7ddec734c517b31e:n65",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ddec734c517b31e:e78",
+          "source": "flow-7ddec734c517b31e:n64",
+          "target": "flow-7ddec734c517b31e:n65",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -4324,8 +4645,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/import.rs",
-        "start_line": 728,
-        "end_line": 740
+        "start_line": 795,
+        "end_line": 807
       },
       "nodes": [
         {
@@ -4334,8 +4655,8 @@
           "label": "extract_html_field",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 728,
-            "end_line": 740
+            "start_line": 795,
+            "end_line": 807
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4351,8 +4672,8 @@
           "label": "let search = format!(\"{}<div><div>\", field_name)",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 729,
-            "end_line": 729
+            "start_line": 796,
+            "end_line": 796
           },
           "evidence": "VERIFIED",
           "detail": "let search = format!(\"{}<div><div>\", field_name);",
@@ -4367,8 +4688,8 @@
           "label": "let Some(idx) = html.find(&search)",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 730,
-            "end_line": 730
+            "start_line": 797,
+            "end_line": 797
           },
           "evidence": "VERIFIED",
           "detail": "let Some(idx) = html.find(&search)",
@@ -4402,8 +4723,8 @@
           "label": "Call search.len()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 731,
-            "end_line": 731
+            "start_line": 798,
+            "end_line": 798
           },
           "evidence": "VERIFIED",
           "detail": "let rest = &html[idx + search.len()..];",
@@ -4424,8 +4745,8 @@
           "label": "let Some(end) = rest.find(\"</div>\")",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 732,
-            "end_line": 732
+            "start_line": 799,
+            "end_line": 799
           },
           "evidence": "VERIFIED",
           "detail": "let Some(end) = rest.find(\"</div>\")",
@@ -4459,8 +4780,8 @@
           "label": "Call rest[..end].trim().to_string()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 733,
-            "end_line": 733
+            "start_line": 800,
+            "end_line": 800
           },
           "evidence": "VERIFIED",
           "detail": "let value = rest[..end].trim().to_string();",
@@ -4483,8 +4804,8 @@
           "label": "!value.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 734,
-            "end_line": 734
+            "start_line": 801,
+            "end_line": 801
           },
           "evidence": "VERIFIED",
           "detail": "!value.is_empty()",
@@ -4518,8 +4839,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 735,
-            "end_line": 735
+            "start_line": 802,
+            "end_line": 802
           },
           "evidence": "VERIFIED",
           "detail": "return Some(value)",
@@ -4540,8 +4861,8 @@
           "label": "Return Some(value)",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 735,
-            "end_line": 735
+            "start_line": 802,
+            "end_line": 802
           },
           "evidence": "VERIFIED",
           "detail": "return Some(value)",
@@ -4556,8 +4877,8 @@
           "label": "None",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 739,
-            "end_line": 739
+            "start_line": 806,
+            "end_line": 806
           },
           "evidence": "VERIFIED",
           "detail": "None",
@@ -4572,8 +4893,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 728,
-            "end_line": 740
+            "start_line": 795,
+            "end_line": 807
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4684,11 +5005,11 @@
       "language": "rust",
       "framework": "generic",
       "entry_kind": "function",
-      "is_entrypoint": false,
+      "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/import.rs",
-        "start_line": 742,
-        "end_line": 798
+        "start_line": 809,
+        "end_line": 878
       },
       "nodes": [
         {
@@ -4697,8 +5018,8 @@
           "label": "parse_contacts_from_archive",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 742,
-            "end_line": 798
+            "start_line": 809,
+            "end_line": 878
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4714,8 +5035,8 @@
           "label": "Call std::fs::File::open()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 743,
-            "end_line": 746
+            "start_line": 810,
+            "end_line": 813
           },
           "evidence": "VERIFIED",
           "detail": "let file = match std::fs::File::open(temp_path) { Ok(f) => f, Err(_) => return vec![], };",
@@ -4736,8 +5057,8 @@
           "label": "Call zip::ZipArchive::new()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 747,
-            "end_line": 750
+            "start_line": 814,
+            "end_line": 817
           },
           "evidence": "VERIFIED",
           "detail": "let mut archive = match zip::ZipArchive::new(file) { Ok(a) => a, Err(_) => return vec![], };",
@@ -4758,8 +5079,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 752,
-            "end_line": 752
+            "start_line": 819,
+            "end_line": 819
           },
           "evidence": "VERIFIED",
           "detail": "let mut contacts = Vec::new();",
@@ -4780,11 +5101,11 @@
           "label": "Repeat: for i in 0..archive.len()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 754,
-            "end_line": 795
+            "start_line": 821,
+            "end_line": 875
           },
           "evidence": "INFERRED",
-          "detail": "for i in 0..archive.len() { let name = { let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue }; entry.name().to_string() }; let mut buf = Vec::new(); let mut entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue }; if entry.read_to_end(&mut buf).is_err() { continue; } if buf.is_empty() { continue; } match source { \"facebook\" => { if name.ends_with(\"your_friends.json\") && (name.contains(\"connections/friends/\") || name.contains(\"friends/\")) { contacts.extend(crate:...",
+          "detail": "for i in 0..archive.len() { let name = { let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue }; entry.name().to_string() }; let mut buf = Vec::new(); let mut entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue }; if entry.read_to_end(&mut buf).is_err() { continue; } if buf.is_empty() { continue; } // File component only: the `followers_and_following/` folder name // itself contains \"followers\", so match the filename, not the path. let fname = name.rsplit('/').n...",
           "metadata": {
             "loop": true,
             "body_outcome": "falls_through",
@@ -4799,8 +5120,8 @@
           "label": "Call archive.by_index()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 755,
-            "end_line": 758
+            "start_line": 822,
+            "end_line": 825
           },
           "evidence": "VERIFIED",
           "detail": "let name = { let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue }; entry.name().to_string() };",
@@ -4825,8 +5146,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 760,
-            "end_line": 760
+            "start_line": 827,
+            "end_line": 827
           },
           "evidence": "VERIFIED",
           "detail": "let mut buf = Vec::new();",
@@ -4847,8 +5168,8 @@
           "label": "Call archive.by_index()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 761,
-            "end_line": 761
+            "start_line": 828,
+            "end_line": 828
           },
           "evidence": "VERIFIED",
           "detail": "let mut entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };",
@@ -4869,8 +5190,8 @@
           "label": "Handle internal condition: entry.read_to_end(&mut buf).is_err()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 762,
-            "end_line": 762
+            "start_line": 829,
+            "end_line": 829
           },
           "evidence": "INFERRED",
           "detail": "if entry.read_to_end(&mut buf).is_err() { continue; }",
@@ -4885,8 +5206,8 @@
           "label": "Handle internal condition: buf.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 763,
-            "end_line": 763
+            "start_line": 830,
+            "end_line": 830
           },
           "evidence": "INFERRED",
           "detail": "if buf.is_empty() { continue; }",
@@ -4897,12 +5218,70 @@
         },
         {
           "id": "flow-57e4735d40590b0d:n11",
+          "kind": "action",
+          "label": "// File component only: the `followers_and_following/` folder name",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 832,
+            "end_line": 832
+          },
+          "evidence": "VERIFIED",
+          "detail": "// File component only: the `followers_and_following/` folder name",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-57e4735d40590b0d:n12",
+          "kind": "action",
+          "label": "// itself contains \"followers\", so match the filename, not the path.",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 833,
+            "end_line": 833
+          },
+          "evidence": "VERIFIED",
+          "detail": "// itself contains \"followers\", so match the filename, not the path.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-57e4735d40590b0d:n13",
+          "kind": "call",
+          "label": "Call name.rsplit('/').next().unwrap_or()",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 834,
+            "end_line": 834
+          },
+          "evidence": "VERIFIED",
+          "detail": "let fname = name.rsplit('/').next().unwrap_or(\"\");",
+          "metadata": {
+            "calls": [
+              "name.rsplit('/').next().unwrap_or",
+              "name.rsplit('/').next",
+              "name.rsplit"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:name.rsplit('/').next().unwrap_or",
+              "bytescape-server.src.api:name.rsplit('/').next",
+              "bytescape-server.src.api:name.rsplit"
+            ]
+          }
+        },
+        {
+          "id": "flow-57e4735d40590b0d:n14",
           "kind": "decision",
           "label": "Switch on source",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 765,
-            "end_line": 794
+            "start_line": 836,
+            "end_line": 874
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4912,6 +5291,7 @@
             "values": [
               "\"facebook\"",
               "\"instagram\"",
+              "\"mastodon\"",
               "\"threads\""
             ],
             "subject": "source",
@@ -4935,6 +5315,11 @@
                 "implicit": false
               },
               {
+                "label": "\"mastodon\"",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
                 "label": "default",
                 "outcome": "empty",
                 "implicit": false
@@ -4945,13 +5330,13 @@
           }
         },
         {
-          "id": "flow-57e4735d40590b0d:n12",
+          "id": "flow-57e4735d40590b0d:n15",
           "kind": "action",
           "label": "Handle internal condition: name.ends_with(\"your_friends.json\") && (name.contains(\"connections/friends/\") || name.contai...",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 767,
-            "end_line": 773
+            "start_line": 838,
+            "end_line": 844
           },
           "evidence": "INFERRED",
           "detail": "if name.ends_with(\"your_friends.json\") && (name.contains(\"connections/friends/\") || name.contains(\"friends/\")) { contacts.extend(crate::api::import_facebook::parse_facebook_friends_json(&buf)); } else if name.ends_with(\"who_you've_followed.json\") && name.contains(\"followers/\") { contacts.extend(crate::api::import_facebook::parse_facebook_following_json(&buf)); } else if name.ends_with(\"your_friends.html\") && (name.contains(\"connections/friends/\") || name.contains(\"friends/\")) { contacts.extend(...",
@@ -4961,45 +5346,77 @@
           }
         },
         {
-          "id": "flow-57e4735d40590b0d:n13",
+          "id": "flow-57e4735d40590b0d:n16",
           "kind": "action",
-          "label": "Handle internal condition: name.ends_with(\"following.json\") && name.contains(\"followers_and_following\")",
+          "label": "Handle internal condition: fname == \"following.json\" && name.contains(\"followers_and_following\")",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 776,
-            "end_line": 782
+            "start_line": 847,
+            "end_line": 854
           },
           "evidence": "INFERRED",
-          "detail": "if name.ends_with(\"following.json\") && name.contains(\"followers_and_following\") { contacts.extend(crate::api::import_instagram::parse_instagram_following_json(&buf)); } else if name.ends_with(\"followers_1.json\") && name.contains(\"followers_and_following\") { contacts.extend(crate::api::import_instagram::parse_instagram_followers_json(&buf)); } else if (name.ends_with(\"following.html\") || name.ends_with(\"followers.html\")) && name.contains(\"followers_and_following\") { contacts.extend(crate::api::i...",
+          "detail": "if fname == \"following.json\" && name.contains(\"followers_and_following\") { contacts.extend(crate::api::import_instagram::parse_instagram_following_json(&buf)); } else if fname.starts_with(\"followers\") && fname.ends_with(\".json\") && name.contains(\"followers_and_following\") { // followers.json (older exports), followers_1.json, followers_2.json (shards) contacts.extend(crate::api::import_instagram::parse_instagram_followers_json(&buf)); } else if (fname == \"following.html\" || fname == \"followers....",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
           }
         },
         {
-          "id": "flow-57e4735d40590b0d:n14",
+          "id": "flow-57e4735d40590b0d:n17",
           "kind": "action",
-          "label": "Handle internal condition: name.ends_with(\"following.json\") && name.contains(\"threads\")",
+          "label": "Handle internal condition: fname == \"following.json\" && name.contains(\"threads\")",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 785,
-            "end_line": 791
+            "start_line": 857,
+            "end_line": 863
           },
           "evidence": "INFERRED",
-          "detail": "if name.ends_with(\"following.json\") && name.contains(\"threads\") { contacts.extend(crate::api::import_instagram::parse_threads_following_json(&buf)); } else if name.ends_with(\"followers.json\") && name.contains(\"threads\") { contacts.extend(crate::api::import_instagram::parse_threads_followers_json(&buf)); } else if (name.ends_with(\"following.html\") || name.ends_with(\"followers.html\")) && name.contains(\"threads\") { contacts.extend(crate::api::import_instagram::parse_threads_follow_html(&buf)); }",
+          "detail": "if fname == \"following.json\" && name.contains(\"threads\") { contacts.extend(crate::api::import_instagram::parse_threads_following_json(&buf)); } else if fname == \"followers.json\" && name.contains(\"threads\") { contacts.extend(crate::api::import_instagram::parse_threads_followers_json(&buf)); } else if (fname == \"following.html\" || fname == \"followers.html\") && name.contains(\"threads\") { contacts.extend(crate::api::import_instagram::parse_follow_html(&buf, \"threads\")); }",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
           }
         },
         {
-          "id": "flow-57e4735d40590b0d:n15",
+          "id": "flow-57e4735d40590b0d:n18",
+          "kind": "action",
+          "label": "// GDPR archives keep these at the root (or one folder deep).",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 866,
+            "end_line": 866
+          },
+          "evidence": "VERIFIED",
+          "detail": "// GDPR archives keep these at the root (or one folder deep).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-57e4735d40590b0d:n19",
+          "kind": "action",
+          "label": "Handle internal condition: fname == \"following.json\"",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 867,
+            "end_line": 871
+          },
+          "evidence": "INFERRED",
+          "detail": "if fname == \"following.json\" { contacts.extend(crate::api::import_mastodon::parse_mastodon_following_json(&buf)); } else if fname == \"followers.json\" { contacts.extend(crate::api::import_mastodon::parse_mastodon_followers_json(&buf)); }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-57e4735d40590b0d:n20",
           "kind": "action",
           "label": "contacts",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 797,
-            "end_line": 797
+            "start_line": 877,
+            "end_line": 877
           },
           "evidence": "VERIFIED",
           "detail": "contacts",
@@ -5009,13 +5426,13 @@
           }
         },
         {
-          "id": "flow-57e4735d40590b0d:n16",
+          "id": "flow-57e4735d40590b0d:n21",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 742,
-            "end_line": 798
+            "start_line": 809,
+            "end_line": 878
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5100,62 +5517,104 @@
           "id": "flow-57e4735d40590b0d:e11",
           "source": "flow-57e4735d40590b0d:n11",
           "target": "flow-57e4735d40590b0d:n12",
-          "label": "\"facebook\"",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-57e4735d40590b0d:e12",
-          "source": "flow-57e4735d40590b0d:n11",
+          "source": "flow-57e4735d40590b0d:n12",
           "target": "flow-57e4735d40590b0d:n13",
-          "label": "\"instagram\"",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-57e4735d40590b0d:e13",
-          "source": "flow-57e4735d40590b0d:n11",
+          "source": "flow-57e4735d40590b0d:n13",
           "target": "flow-57e4735d40590b0d:n14",
-          "label": "\"threads\"",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-57e4735d40590b0d:e14",
-          "source": "flow-57e4735d40590b0d:n5",
+          "source": "flow-57e4735d40590b0d:n14",
           "target": "flow-57e4735d40590b0d:n15",
-          "label": "Done",
+          "label": "\"facebook\"",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-57e4735d40590b0d:e15",
-          "source": "flow-57e4735d40590b0d:n12",
-          "target": "flow-57e4735d40590b0d:n15",
-          "label": "",
+          "source": "flow-57e4735d40590b0d:n14",
+          "target": "flow-57e4735d40590b0d:n16",
+          "label": "\"instagram\"",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-57e4735d40590b0d:e16",
-          "source": "flow-57e4735d40590b0d:n13",
-          "target": "flow-57e4735d40590b0d:n15",
-          "label": "",
+          "source": "flow-57e4735d40590b0d:n14",
+          "target": "flow-57e4735d40590b0d:n17",
+          "label": "\"threads\"",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-57e4735d40590b0d:e17",
           "source": "flow-57e4735d40590b0d:n14",
-          "target": "flow-57e4735d40590b0d:n15",
-          "label": "",
+          "target": "flow-57e4735d40590b0d:n18",
+          "label": "\"mastodon\"",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-57e4735d40590b0d:e18",
-          "source": "flow-57e4735d40590b0d:n11",
-          "target": "flow-57e4735d40590b0d:n15",
-          "label": "default",
+          "source": "flow-57e4735d40590b0d:n18",
+          "target": "flow-57e4735d40590b0d:n19",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-57e4735d40590b0d:e19",
+          "source": "flow-57e4735d40590b0d:n5",
+          "target": "flow-57e4735d40590b0d:n20",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-57e4735d40590b0d:e20",
           "source": "flow-57e4735d40590b0d:n15",
-          "target": "flow-57e4735d40590b0d:n16",
+          "target": "flow-57e4735d40590b0d:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-57e4735d40590b0d:e21",
+          "source": "flow-57e4735d40590b0d:n16",
+          "target": "flow-57e4735d40590b0d:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-57e4735d40590b0d:e22",
+          "source": "flow-57e4735d40590b0d:n17",
+          "target": "flow-57e4735d40590b0d:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-57e4735d40590b0d:e23",
+          "source": "flow-57e4735d40590b0d:n19",
+          "target": "flow-57e4735d40590b0d:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-57e4735d40590b0d:e24",
+          "source": "flow-57e4735d40590b0d:n14",
+          "target": "flow-57e4735d40590b0d:n20",
+          "label": "default",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-57e4735d40590b0d:e25",
+          "source": "flow-57e4735d40590b0d:n20",
+          "target": "flow-57e4735d40590b0d:n21",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -5178,8 +5637,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/import.rs",
-        "start_line": 804,
-        "end_line": 806
+        "start_line": 884,
+        "end_line": 886
       },
       "nodes": [
         {
@@ -5188,8 +5647,8 @@
           "label": "StdSyncSender.send",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 804,
-            "end_line": 806
+            "start_line": 884,
+            "end_line": 886
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5205,8 +5664,8 @@
           "label": "Call self.0.send()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 805,
-            "end_line": 805
+            "start_line": 885,
+            "end_line": 885
           },
           "evidence": "VERIFIED",
           "detail": "let _ = self.0.send(msg);",
@@ -5230,8 +5689,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 804,
-            "end_line": 806
+            "start_line": 884,
+            "end_line": 886
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5272,11 +5731,11 @@
       "language": "rust",
       "framework": "generic",
       "entry_kind": "function",
-      "is_entrypoint": false,
+      "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/import.rs",
-        "start_line": 810,
-        "end_line": 812
+        "start_line": 890,
+        "end_line": 892
       },
       "nodes": [
         {
@@ -5285,8 +5744,8 @@
           "label": "tokio_to_std_sender",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 810,
-            "end_line": 812
+            "start_line": 890,
+            "end_line": 892
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5302,8 +5761,8 @@
           "label": "Call StdSyncSender()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 811,
-            "end_line": 811
+            "start_line": 891,
+            "end_line": 891
           },
           "evidence": "VERIFIED",
           "detail": "StdSyncSender(tx.clone())",
@@ -5326,8 +5785,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 810,
-            "end_line": 812
+            "start_line": 890,
+            "end_line": 892
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5371,8 +5830,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/import.rs",
-        "start_line": 850,
-        "end_line": 960
+        "start_line": 930,
+        "end_line": 1040
       },
       "nodes": [
         {
@@ -5381,8 +5840,8 @@
           "label": "social_graph_handler",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 850,
-            "end_line": 960
+            "start_line": 930,
+            "end_line": 1040
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5398,8 +5857,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 855,
-            "end_line": 855
+            "start_line": 935,
+            "end_line": 935
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -5420,8 +5879,8 @@
           "label": "Call Uuid::parse_str(&session_id) .map_err()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 856,
-            "end_line": 857
+            "start_line": 936,
+            "end_line": 937
           },
           "evidence": "VERIFIED",
           "detail": "let session_uuid = Uuid::parse_str(&session_id) .map_err(|_| AppError::BadRequest(\"Invalid session ID\".into()))?;",
@@ -5444,8 +5903,8 @@
           "label": "// Verify the session belongs to this user",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 859,
-            "end_line": 859
+            "start_line": 939,
+            "end_line": 939
           },
           "evidence": "VERIFIED",
           "detail": "// Verify the session belongs to this user",
@@ -5460,8 +5919,8 @@
           "label": "Call db::imports::ImportRow::find_by_id(&state.db, session_uuid) .await .map_err(AppError::Database)? .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 860,
-            "end_line": 863
+            "start_line": 940,
+            "end_line": 943
           },
           "evidence": "VERIFIED",
           "detail": "let session = db::imports::ImportRow::find_by_id(&state.db, session_uuid) .await .map_err(AppError::Database)? .ok_or_else(|| AppError::NotFound(\"Import session not found\".into()))?;",
@@ -5486,8 +5945,8 @@
           "label": "session.user_id != user_id",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 865,
-            "end_line": 865
+            "start_line": 945,
+            "end_line": 945
           },
           "evidence": "VERIFIED",
           "detail": "session.user_id != user_id",
@@ -5523,8 +5982,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 866,
-            "end_line": 866
+            "start_line": 946,
+            "end_line": 946
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Forbidden(\"This import session does not belong to you\".into()))",
@@ -5549,8 +6008,8 @@
           "label": "Return Err(AppError::Forbidden(\"This import session does not belong to you\".into()))",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 866,
-            "end_line": 866
+            "start_line": 946,
+            "end_line": 946
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Forbidden(\"This import session does not belong to you\".into()))",
@@ -5565,8 +6024,8 @@
           "label": "// Count total contacts",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 869,
-            "end_line": 869
+            "start_line": 949,
+            "end_line": 949
           },
           "evidence": "VERIFIED",
           "detail": "// Count total contacts",
@@ -5581,8 +6040,8 @@
           "label": "Call db::imported_contacts::ImportedContactRow::count_by_session_and_user( &state.db, session_uuid, user_id, ).await.ma...",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 870,
-            "end_line": 872
+            "start_line": 950,
+            "end_line": 952
           },
           "evidence": "VERIFIED",
           "detail": "let total_contacts = db::imported_contacts::ImportedContactRow::count_by_session_and_user( &state.db, session_uuid, user_id, ).await.map_err(AppError::Database)?;",
@@ -5605,8 +6064,8 @@
           "label": "// Get matches",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 874,
-            "end_line": 874
+            "start_line": 954,
+            "end_line": 954
           },
           "evidence": "VERIFIED",
           "detail": "// Get matches",
@@ -5621,8 +6080,8 @@
           "label": "Call db::social_graph_matches::SocialGraphMatchRow::find_by_session_user( &state.db, session_uuid, user_id, ).await.map...",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 875,
-            "end_line": 877
+            "start_line": 955,
+            "end_line": 957
           },
           "evidence": "VERIFIED",
           "detail": "let matches = db::social_graph_matches::SocialGraphMatchRow::find_by_session_user( &state.db, session_uuid, user_id, ).await.map_err(AppError::Database)?;",
@@ -5645,8 +6104,8 @@
           "label": "let mut handle_matched = 0i64",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 879,
-            "end_line": 879
+            "start_line": 959,
+            "end_line": 959
           },
           "evidence": "VERIFIED",
           "detail": "let mut handle_matched = 0i64;",
@@ -5661,8 +6120,8 @@
           "label": "let mut name_matched = 0i64",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 880,
-            "end_line": 880
+            "start_line": 960,
+            "end_line": 960
           },
           "evidence": "VERIFIED",
           "detail": "let mut name_matched = 0i64;",
@@ -5677,8 +6136,8 @@
           "label": "Call matches.iter().map(|m| { let handle = format!(\"@{}\", m.username); match m.match_type.as_str() { \"handle_match\" =>...",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 881,
-            "end_line": 897
+            "start_line": 961,
+            "end_line": 977
           },
           "evidence": "VERIFIED",
           "detail": "let match_entries: Vec<SocialMatchEntry> = matches.iter().map(|m| { let handle = format!(\"@{}\", m.username); match m.match_type.as_str() { \"handle_match\" => handle_matched += 1, \"name_match\" => name_matched += 1, _ => {} } SocialMatchEntry { user_id: m.matched_user_id.to_string(), display_name: m.display_name.clone(), handle, avatar: m.avatar_url.clone(), match_type: m.match_type.clone(), confidence: m.confidence.clone(), source: m.source.clone(), } }).collect();",
@@ -5703,8 +6162,8 @@
           "label": "// Get unmatched contacts that have handles",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 899,
-            "end_line": 899
+            "start_line": 979,
+            "end_line": 979
           },
           "evidence": "VERIFIED",
           "detail": "// Get unmatched contacts that have handles",
@@ -5719,8 +6178,8 @@
           "label": "Call sqlx::query_as::<_, UnmatchedContactRow>( r#\" SELECT contact_name, contact_handle, source FROM imported_contacts W...",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 900,
-            "end_line": 917
+            "start_line": 980,
+            "end_line": 997
           },
           "evidence": "VERIFIED",
           "detail": "let unmatched = sqlx::query_as::<_, UnmatchedContactRow>( r#\" SELECT contact_name, contact_handle, source FROM imported_contacts WHERE user_id = $1 AND import_session_id = $2 AND contact_handle IS NOT NULL AND NOT EXISTS ( SELECT 1 FROM social_graph_matches WHERE (user_a_id = $1 OR user_b_id = $1) AND source = imported_contacts.source ) \"#, ) .bind(user_id) .bind(session_uuid) .fetch_all(&state.db) .await .map_err(AppError::Database)?;",
@@ -5752,8 +6211,8 @@
           "label": "Call unmatched.into_iter().map(|u| { UnmatchedContact { contact_name: u.contact_name, contact_handle: u.contact_handle,...",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 919,
-            "end_line": 925
+            "start_line": 999,
+            "end_line": 1005
           },
           "evidence": "VERIFIED",
           "detail": "let unmatched_with_handles: Vec<UnmatchedContact> = unmatched.into_iter().map(|u| { UnmatchedContact { contact_name: u.contact_name, contact_handle: u.contact_handle, source: u.source, } }).collect();",
@@ -5778,8 +6237,8 @@
           "label": "// Get RSS candidates",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 927,
-            "end_line": 927
+            "start_line": 1007,
+            "end_line": 1007
           },
           "evidence": "VERIFIED",
           "detail": "// Get RSS candidates",
@@ -5794,8 +6253,8 @@
           "label": "Call sqlx::query_as::<_, (String, Option<String>, String)>( r#\"SELECT contact_name, contact_handle, source FROM importe...",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 928,
-            "end_line": 937
+            "start_line": 1008,
+            "end_line": 1017
           },
           "evidence": "VERIFIED",
           "detail": "let rss_rows = sqlx::query_as::<_, (String, Option<String>, String)>( r#\"SELECT contact_name, contact_handle, source FROM imported_contacts WHERE user_id = $1 AND import_session_id = $2 AND category = 'rss_candidate'\"#, ) .bind(user_id) .bind(session_uuid) .fetch_all(&state.db) .await .map_err(AppError::Database)?;",
@@ -5827,8 +6286,8 @@
           "label": "Call rss_rows.into_iter().map(|(name, handle, source)| { let feed_url = derive_rss_url(&source, handle.as_deref()); Rss...",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 939,
-            "end_line": 947
+            "start_line": 1019,
+            "end_line": 1027
           },
           "evidence": "VERIFIED",
           "detail": "let rss_candidates: Vec<RssCandidate> = rss_rows.into_iter().map(|(name, handle, source)| { let feed_url = derive_rss_url(&source, handle.as_deref()); RssCandidate { contact_name: name, contact_handle: handle, source, feed_url, } }).collect();",
@@ -5853,8 +6312,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 949,
-            "end_line": 959
+            "start_line": 1029,
+            "end_line": 1039
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(SocialGraphResponse { stats: SocialGraphStats { total_contacts, matched_count: matches.len() as i64, handle_matched, name_matched, }, matches: match_entries, rss_candidates, unmatched_with_handles, }))",
@@ -5879,8 +6338,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 850,
-            "end_line": 960
+            "start_line": 930,
+            "end_line": 1040
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -6064,8 +6523,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/import.rs",
-        "start_line": 977,
-        "end_line": 996
+        "start_line": 1057,
+        "end_line": 1076
       },
       "nodes": [
         {
@@ -6074,8 +6533,8 @@
           "label": "derive_rss_url",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 977,
-            "end_line": 996
+            "start_line": 1057,
+            "end_line": 1076
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -6091,8 +6550,8 @@
           "label": "Call handle.unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 978,
-            "end_line": 978
+            "start_line": 1058,
+            "end_line": 1058
           },
           "evidence": "VERIFIED",
           "detail": "let h = handle.unwrap_or(\"\");",
@@ -6113,8 +6572,8 @@
           "label": "Switch on source",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 979,
-            "end_line": 995
+            "start_line": 1059,
+            "end_line": 1075
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -6156,8 +6615,8 @@
           "label": "format!( \"https://www.reddit.com/user/{}/submitted/.rss\", h.trim_start_matches('/') )",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 980,
-            "end_line": 983
+            "start_line": 1060,
+            "end_line": 1063
           },
           "evidence": "VERIFIED",
           "detail": "format!( \"https://www.reddit.com/user/{}/submitted/.rss\", h.trim_start_matches('/') )",
@@ -6172,8 +6631,8 @@
           "label": "// Handle is typically @user@instance",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 985,
-            "end_line": 985
+            "start_line": 1065,
+            "end_line": 1065
           },
           "evidence": "VERIFIED",
           "detail": "// Handle is typically @user@instance",
@@ -6188,8 +6647,8 @@
           "label": "Call h.trim_start_matches('@').split('@').collect()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 986,
-            "end_line": 986
+            "start_line": 1066,
+            "end_line": 1066
           },
           "evidence": "VERIFIED",
           "detail": "let parts: Vec<&str> = h.trim_start_matches('@').split('@').collect();",
@@ -6214,8 +6673,8 @@
           "label": "Handle internal condition: parts.len() == 2",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 987,
-            "end_line": 991
+            "start_line": 1067,
+            "end_line": 1071
           },
           "evidence": "INFERRED",
           "detail": "if parts.len() == 2 { format!(\"https://{}/users/{}.atom\", parts[1], parts[0]) } else { String::new() }",
@@ -6230,8 +6689,8 @@
           "label": "Call String::new()",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 994,
-            "end_line": 994
+            "start_line": 1074,
+            "end_line": 1074
           },
           "evidence": "VERIFIED",
           "detail": "String::new()",
@@ -6252,8 +6711,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import.rs",
-            "start_line": 977,
-            "end_line": 996
+            "start_line": 1057,
+            "end_line": 1076
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -6331,6 +6790,899 @@
           "id": "flow-76386321bf3b3d1c:e10",
           "source": "flow-76386321bf3b3d1c:n8",
           "target": "flow-76386321bf3b3d1c:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-cc74d00bb22e2f58",
+      "name": "instagram_fixture_contact_extraction",
+      "symbol": "bytescape-server.src.api:instagram_fixture_contact_extraction",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/import.rs",
+        "start_line": 1086,
+        "end_line": 1105
+      },
+      "nodes": [
+        {
+          "id": "flow-cc74d00bb22e2f58:n1",
+          "kind": "entry",
+          "label": "instagram_fixture_contact_extraction",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1086,
+            "end_line": 1105
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:instagram_fixture_contact_extraction",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:n2",
+          "kind": "call",
+          "label": "Call fixtures::instagram_archive()",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1087,
+            "end_line": 1087
+          },
+          "evidence": "VERIFIED",
+          "detail": "let fixture = fixtures::instagram_archive();",
+          "metadata": {
+            "calls": [
+              "fixtures::instagram_archive"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:fixtures::instagram_archive"
+            ]
+          }
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:n3",
+          "kind": "call",
+          "label": "Call parse_contacts_from_archive()",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1088,
+            "end_line": 1088
+          },
+          "evidence": "VERIFIED",
+          "detail": "let contacts = parse_contacts_from_archive(fixture.path().to_str().unwrap(), \"instagram\");",
+          "metadata": {
+            "calls": [
+              "parse_contacts_from_archive",
+              "fixture.path().to_str().unwrap",
+              "fixture.path().to_str",
+              "fixture.path"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:parse_contacts_from_archive",
+              "bytescape-server.src.api:fixture.path().to_str().unwrap",
+              "bytescape-server.src.api:fixture.path().to_str",
+              "bytescape-server.src.api:fixture.path"
+            ]
+          }
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:n4",
+          "kind": "action",
+          "label": "assert_eq!(contacts.len(), 5, \"3 following + 2 followers, got {contacts:?}\")",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1090,
+            "end_line": 1090
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts.len(), 5, \"3 following + 2 followers, got {contacts:?}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:n5",
+          "kind": "action",
+          "label": "assert!(contacts.iter().all(|c| c.source == \"instagram\"), \"all instagram contacts tagged...",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1091,
+            "end_line": 1092
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(contacts.iter().all(|c| c.source == \"instagram\"), \"all instagram contacts tagged instagram: {contacts:?}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:n6",
+          "kind": "action",
+          "label": "// following rows carry name + handle",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1094,
+            "end_line": 1094
+          },
+          "evidence": "VERIFIED",
+          "detail": "// following rows carry name + handle",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:n7",
+          "kind": "action",
+          "label": "assert_eq!(contacts[0].contact_name, \"Alice Artist\")",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1095,
+            "end_line": 1095
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[0].contact_name, \"Alice Artist\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:n8",
+          "kind": "action",
+          "label": "assert_eq!(contacts[0].contact_handle.as_deref(), Some(\"alice_artist\"))",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1096,
+            "end_line": 1096
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[0].contact_handle.as_deref(), Some(\"alice_artist\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:n9",
+          "kind": "action",
+          "label": "assert_eq!(contacts[1].contact_name, \"Bob Builder\")",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1097,
+            "end_line": 1097
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[1].contact_name, \"Bob Builder\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:n10",
+          "kind": "action",
+          "label": "assert_eq!(contacts[2].contact_name, \"Carol Cooks\")",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1098,
+            "end_line": 1098
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[2].contact_name, \"Carol Cooks\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:n11",
+          "kind": "action",
+          "label": "// follower rows have no name — the handle doubles as the name",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1100,
+            "end_line": 1100
+          },
+          "evidence": "VERIFIED",
+          "detail": "// follower rows have no name — the handle doubles as the name",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:n12",
+          "kind": "action",
+          "label": "assert_eq!(contacts[3].contact_name, \"dave_reads\")",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1101,
+            "end_line": 1101
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[3].contact_name, \"dave_reads\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:n13",
+          "kind": "action",
+          "label": "assert_eq!(contacts[3].contact_handle.as_deref(), Some(\"dave_reads\"))",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1102,
+            "end_line": 1102
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[3].contact_handle.as_deref(), Some(\"dave_reads\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:n14",
+          "kind": "action",
+          "label": "assert_eq!(contacts[4].contact_name, \"erin_writes\")",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1103,
+            "end_line": 1103
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[4].contact_name, \"erin_writes\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:n15",
+          "kind": "action",
+          "label": "assert_eq!(contacts[4].contact_handle.as_deref(), Some(\"erin_writes\"))",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1104,
+            "end_line": 1104
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[4].contact_handle.as_deref(), Some(\"erin_writes\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:n16",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1086,
+            "end_line": 1105
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-cc74d00bb22e2f58:e1",
+          "source": "flow-cc74d00bb22e2f58:n1",
+          "target": "flow-cc74d00bb22e2f58:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:e2",
+          "source": "flow-cc74d00bb22e2f58:n2",
+          "target": "flow-cc74d00bb22e2f58:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:e3",
+          "source": "flow-cc74d00bb22e2f58:n3",
+          "target": "flow-cc74d00bb22e2f58:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:e4",
+          "source": "flow-cc74d00bb22e2f58:n4",
+          "target": "flow-cc74d00bb22e2f58:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:e5",
+          "source": "flow-cc74d00bb22e2f58:n5",
+          "target": "flow-cc74d00bb22e2f58:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:e6",
+          "source": "flow-cc74d00bb22e2f58:n6",
+          "target": "flow-cc74d00bb22e2f58:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:e7",
+          "source": "flow-cc74d00bb22e2f58:n7",
+          "target": "flow-cc74d00bb22e2f58:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:e8",
+          "source": "flow-cc74d00bb22e2f58:n8",
+          "target": "flow-cc74d00bb22e2f58:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:e9",
+          "source": "flow-cc74d00bb22e2f58:n9",
+          "target": "flow-cc74d00bb22e2f58:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:e10",
+          "source": "flow-cc74d00bb22e2f58:n10",
+          "target": "flow-cc74d00bb22e2f58:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:e11",
+          "source": "flow-cc74d00bb22e2f58:n11",
+          "target": "flow-cc74d00bb22e2f58:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:e12",
+          "source": "flow-cc74d00bb22e2f58:n12",
+          "target": "flow-cc74d00bb22e2f58:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:e13",
+          "source": "flow-cc74d00bb22e2f58:n13",
+          "target": "flow-cc74d00bb22e2f58:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:e14",
+          "source": "flow-cc74d00bb22e2f58:n14",
+          "target": "flow-cc74d00bb22e2f58:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc74d00bb22e2f58:e15",
+          "source": "flow-cc74d00bb22e2f58:n15",
+          "target": "flow-cc74d00bb22e2f58:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b72422dc5e296433",
+      "name": "threads_fixture_contact_extraction",
+      "symbol": "bytescape-server.src.api:threads_fixture_contact_extraction",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/import.rs",
+        "start_line": 1108,
+        "end_line": 1118
+      },
+      "nodes": [
+        {
+          "id": "flow-b72422dc5e296433:n1",
+          "kind": "entry",
+          "label": "threads_fixture_contact_extraction",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1108,
+            "end_line": 1118
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:threads_fixture_contact_extraction",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b72422dc5e296433:n2",
+          "kind": "call",
+          "label": "Call fixtures::threads_archive()",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1109,
+            "end_line": 1109
+          },
+          "evidence": "VERIFIED",
+          "detail": "let fixture = fixtures::threads_archive();",
+          "metadata": {
+            "calls": [
+              "fixtures::threads_archive"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:fixtures::threads_archive"
+            ]
+          }
+        },
+        {
+          "id": "flow-b72422dc5e296433:n3",
+          "kind": "call",
+          "label": "Call parse_contacts_from_archive()",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1110,
+            "end_line": 1110
+          },
+          "evidence": "VERIFIED",
+          "detail": "let contacts = parse_contacts_from_archive(fixture.path().to_str().unwrap(), \"threads\");",
+          "metadata": {
+            "calls": [
+              "parse_contacts_from_archive",
+              "fixture.path().to_str().unwrap",
+              "fixture.path().to_str",
+              "fixture.path"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:parse_contacts_from_archive",
+              "bytescape-server.src.api:fixture.path().to_str().unwrap",
+              "bytescape-server.src.api:fixture.path().to_str",
+              "bytescape-server.src.api:fixture.path"
+            ]
+          }
+        },
+        {
+          "id": "flow-b72422dc5e296433:n4",
+          "kind": "action",
+          "label": "assert_eq!(contacts.len(), 5, \"3 following + 2 followers, got {contacts:?}\")",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1112,
+            "end_line": 1112
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts.len(), 5, \"3 following + 2 followers, got {contacts:?}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b72422dc5e296433:n5",
+          "kind": "action",
+          "label": "assert!(contacts.iter().all(|c| c.source == \"threads\"), \"all threads contacts tagged thre...",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1113,
+            "end_line": 1114
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(contacts.iter().all(|c| c.source == \"threads\"), \"all threads contacts tagged threads: {contacts:?}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b72422dc5e296433:n6",
+          "kind": "action",
+          "label": "assert_eq!(contacts[0].contact_name, \"Garden Gal\")",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1115,
+            "end_line": 1115
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[0].contact_name, \"Garden Gal\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b72422dc5e296433:n7",
+          "kind": "action",
+          "label": "assert_eq!(contacts[0].contact_handle.as_deref(), Some(\"garden_gal\"))",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1116,
+            "end_line": 1116
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[0].contact_handle.as_deref(), Some(\"garden_gal\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b72422dc5e296433:n8",
+          "kind": "action",
+          "label": "assert_eq!(contacts[3].contact_name, \"Follower One\")",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1117,
+            "end_line": 1117
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[3].contact_name, \"Follower One\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b72422dc5e296433:n9",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1108,
+            "end_line": 1118
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b72422dc5e296433:e1",
+          "source": "flow-b72422dc5e296433:n1",
+          "target": "flow-b72422dc5e296433:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b72422dc5e296433:e2",
+          "source": "flow-b72422dc5e296433:n2",
+          "target": "flow-b72422dc5e296433:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b72422dc5e296433:e3",
+          "source": "flow-b72422dc5e296433:n3",
+          "target": "flow-b72422dc5e296433:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b72422dc5e296433:e4",
+          "source": "flow-b72422dc5e296433:n4",
+          "target": "flow-b72422dc5e296433:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b72422dc5e296433:e5",
+          "source": "flow-b72422dc5e296433:n5",
+          "target": "flow-b72422dc5e296433:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b72422dc5e296433:e6",
+          "source": "flow-b72422dc5e296433:n6",
+          "target": "flow-b72422dc5e296433:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b72422dc5e296433:e7",
+          "source": "flow-b72422dc5e296433:n7",
+          "target": "flow-b72422dc5e296433:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b72422dc5e296433:e8",
+          "source": "flow-b72422dc5e296433:n8",
+          "target": "flow-b72422dc5e296433:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-2ef6f5e58a7e1dce",
+      "name": "instagram_html_follow_file_produces_contacts",
+      "symbol": "bytescape-server.src.api:instagram_html_follow_file_produces_contacts",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/import.rs",
+        "start_line": 1124,
+        "end_line": 1134
+      },
+      "nodes": [
+        {
+          "id": "flow-2ef6f5e58a7e1dce:n1",
+          "kind": "entry",
+          "label": "instagram_html_follow_file_produces_contacts",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1124,
+            "end_line": 1134
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:instagram_html_follow_file_produces_contacts",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2ef6f5e58a7e1dce:n2",
+          "kind": "call",
+          "label": "Call fixtures::instagram_follow_html_archive()",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1125,
+            "end_line": 1125
+          },
+          "evidence": "VERIFIED",
+          "detail": "let fixture = fixtures::instagram_follow_html_archive();",
+          "metadata": {
+            "calls": [
+              "fixtures::instagram_follow_html_archive"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:fixtures::instagram_follow_html_archive"
+            ]
+          }
+        },
+        {
+          "id": "flow-2ef6f5e58a7e1dce:n3",
+          "kind": "call",
+          "label": "Call parse_contacts_from_archive()",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1126,
+            "end_line": 1126
+          },
+          "evidence": "VERIFIED",
+          "detail": "let contacts = parse_contacts_from_archive(fixture.path().to_str().unwrap(), \"instagram\");",
+          "metadata": {
+            "calls": [
+              "parse_contacts_from_archive",
+              "fixture.path().to_str().unwrap",
+              "fixture.path().to_str",
+              "fixture.path"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:parse_contacts_from_archive",
+              "bytescape-server.src.api:fixture.path().to_str().unwrap",
+              "bytescape-server.src.api:fixture.path().to_str",
+              "bytescape-server.src.api:fixture.path"
+            ]
+          }
+        },
+        {
+          "id": "flow-2ef6f5e58a7e1dce:n4",
+          "kind": "action",
+          "label": "assert_eq!(contacts.len(), 2, \"2 HTML follow entries, got {contacts:?}\")",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1128,
+            "end_line": 1128
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts.len(), 2, \"2 HTML follow entries, got {contacts:?}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2ef6f5e58a7e1dce:n5",
+          "kind": "action",
+          "label": "assert!(contacts.iter().all(|c| c.source == \"instagram\"), \"instagram HTML contacts must b...",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1129,
+            "end_line": 1130
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(contacts.iter().all(|c| c.source == \"instagram\"), \"instagram HTML contacts must be tagged instagram: {contacts:?}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2ef6f5e58a7e1dce:n6",
+          "kind": "action",
+          "label": "assert_eq!(contacts[0].contact_name, \"HTML Person One\")",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1131,
+            "end_line": 1131
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[0].contact_name, \"HTML Person One\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2ef6f5e58a7e1dce:n7",
+          "kind": "action",
+          "label": "assert_eq!(contacts[0].contact_handle.as_deref(), Some(\"html_person_one\"))",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1132,
+            "end_line": 1132
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[0].contact_handle.as_deref(), Some(\"html_person_one\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2ef6f5e58a7e1dce:n8",
+          "kind": "action",
+          "label": "assert_eq!(contacts[1].contact_name, \"HTML Person Two\")",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1133,
+            "end_line": 1133
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(contacts[1].contact_name, \"HTML Person Two\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2ef6f5e58a7e1dce:n9",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/import.rs",
+            "start_line": 1124,
+            "end_line": 1134
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2ef6f5e58a7e1dce:e1",
+          "source": "flow-2ef6f5e58a7e1dce:n1",
+          "target": "flow-2ef6f5e58a7e1dce:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2ef6f5e58a7e1dce:e2",
+          "source": "flow-2ef6f5e58a7e1dce:n2",
+          "target": "flow-2ef6f5e58a7e1dce:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2ef6f5e58a7e1dce:e3",
+          "source": "flow-2ef6f5e58a7e1dce:n3",
+          "target": "flow-2ef6f5e58a7e1dce:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2ef6f5e58a7e1dce:e4",
+          "source": "flow-2ef6f5e58a7e1dce:n4",
+          "target": "flow-2ef6f5e58a7e1dce:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2ef6f5e58a7e1dce:e5",
+          "source": "flow-2ef6f5e58a7e1dce:n5",
+          "target": "flow-2ef6f5e58a7e1dce:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2ef6f5e58a7e1dce:e6",
+          "source": "flow-2ef6f5e58a7e1dce:n6",
+          "target": "flow-2ef6f5e58a7e1dce:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2ef6f5e58a7e1dce:e7",
+          "source": "flow-2ef6f5e58a7e1dce:n7",
+          "target": "flow-2ef6f5e58a7e1dce:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2ef6f5e58a7e1dce:e8",
+          "source": "flow-2ef6f5e58a7e1dce:n8",
+          "target": "flow-2ef6f5e58a7e1dce:n9",
           "label": "",
           "evidence": "VERIFIED"
         }

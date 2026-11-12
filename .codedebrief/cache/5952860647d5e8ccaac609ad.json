@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/db/imports.rs",
   "language": "rust",
-  "sha256": "4e18089885f8162f3c03313db88a838e161099cececa88afd584fda6907cd3ed",
+  "sha256": "de69458d534c14c20250f203d6cc7587eaf4a038164251edd45a51ea69602a5b",
   "flows": [
     {
       "id": "flow-43d02cfb7562adec",
@@ -814,6 +814,174 @@
           "id": "flow-49a1c7348101a09f:e3",
           "source": "flow-49a1c7348101a09f:n3",
           "target": "flow-49a1c7348101a09f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-8539f65530edc0f2",
+      "name": "ImportRow.complete_with_errors",
+      "symbol": "bytescape-server.src.db:ImportRow.complete_with_errors",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/imports.rs",
+        "start_line": 133,
+        "end_line": 167
+      },
+      "nodes": [
+        {
+          "id": "flow-8539f65530edc0f2:n1",
+          "kind": "entry",
+          "label": "ImportRow.complete_with_errors",
+          "location": {
+            "path": "bytescape-server/src/db/imports.rs",
+            "start_line": 133,
+            "end_line": 167
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ImportRow.complete_with_errors",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-8539f65530edc0f2:n2",
+          "kind": "action",
+          "label": "let metadata = serde_json::json!({ \"skipped\": errors, \"error_count\": errors.len(), })",
+          "location": {
+            "path": "bytescape-server/src/db/imports.rs",
+            "start_line": 142,
+            "end_line": 145
+          },
+          "evidence": "VERIFIED",
+          "detail": "let metadata = serde_json::json!({ \"skipped\": errors, \"error_count\": errors.len(), });",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-8539f65530edc0f2:n3",
+          "kind": "call",
+          "label": "Call sqlx::query( r#\" UPDATE import_sessions SET status = 'completed', total_posts = $1, imported_posts = $2, total_med...",
+          "location": {
+            "path": "bytescape-server/src/db/imports.rs",
+            "start_line": 146,
+            "end_line": 165
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( r#\" UPDATE import_sessions SET status = 'completed', total_posts = $1, imported_posts = $2, total_media = $3, imported_media = $4, error_message = $5, metadata = metadata || $6::jsonb, completed_at = NOW() WHERE id = $7 \"#, ) .bind(total_posts) .bind(imported_posts) .bind(total_media) .bind(imported_media) .bind(if errors.is_empty() { None } else { Some(errors.join(\"; \")) }) .bind(metadata) .bind(id) .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( r#\" UPDATE import_sessions SET status = 'completed', total_posts = $1, imported_posts = $2, total_media = $3, imported_media = $4, error_message = $5, metadata = metadata || $6::jsonb, completed_at = NOW() WHERE id = $7 \"#, ) .bind(total_posts) .bind(imported_posts) .bind(total_media) .bind(imported_media) .bind(if errors.is_empty() { None } else { Some(errors.join(\"; \")) }) .bind(metadata) .bind(id) .execute",
+              "sqlx::query( r#\" UPDATE import_sessions SET status = 'completed', total_posts = $1, imported_posts = $2, total_media = $3, imported_media = $4, error_message = $5, metadata = metadata || $6::jsonb, completed_at = NOW() WHERE id = $7 \"#, ) .bind(total_posts) .bind(imported_posts) .bind(total_media) .bind(imported_media) .bind(if errors.is_empty() { None } else { Some(errors.join(\"; \")) }) .bind(metadata) .bind",
+              "sqlx::query( r#\" UPDATE import_sessions SET status = 'completed', total_posts = $1, imported_posts = $2, total_media = $3, imported_media = $4, error_message = $5, metadata = metadata || $6::jsonb, completed_at = NOW() WHERE id = $7 \"#, ) .bind(total_posts) .bind(imported_posts) .bind(total_media) .bind(imported_media) .bind(if errors.is_empty() { None } else { Some(errors.join(\"; \")) }) .bind",
+              "sqlx::query( r#\" UPDATE import_sessions SET status = 'completed', total_posts = $1, imported_posts = $2, total_media = $3, imported_media = $4, error_message = $5, metadata = metadata || $6::jsonb, completed_at = NOW() WHERE id = $7 \"#, ) .bind(total_posts) .bind(imported_posts) .bind(total_media) .bind(imported_media) .bind",
+              "sqlx::query( r#\" UPDATE import_sessions SET status = 'completed', total_posts = $1, imported_posts = $2, total_media = $3, imported_media = $4, error_message = $5, metadata = metadata || $6::jsonb, completed_at = NOW() WHERE id = $7 \"#, ) .bind(total_posts) .bind(imported_posts) .bind(total_media) .bind",
+              "sqlx::query( r#\" UPDATE import_sessions SET status = 'completed', total_posts = $1, imported_posts = $2, total_media = $3, imported_media = $4, error_message = $5, metadata = metadata || $6::jsonb, completed_at = NOW() WHERE id = $7 \"#, ) .bind(total_posts) .bind(imported_posts) .bind",
+              "sqlx::query( r#\" UPDATE import_sessions SET status = 'completed', total_posts = $1, imported_posts = $2, total_media = $3, imported_media = $4, error_message = $5, metadata = metadata || $6::jsonb, completed_at = NOW() WHERE id = $7 \"#, ) .bind(total_posts) .bind",
+              "sqlx::query( r#\" UPDATE import_sessions SET status = 'completed', total_posts = $1, imported_posts = $2, total_media = $3, imported_media = $4, error_message = $5, metadata = metadata || $6::jsonb, completed_at = NOW() WHERE id = $7 \"#, ) .bind",
+              "sqlx::query",
+              "errors.is_empty",
+              "Some",
+              "errors.join"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( r#\" UPDATE import_sessions SET status = 'completed', total_posts = $1, imported_posts = $2, total_media = $3, imported_media = $4, error_message = $5, metadata = metadata || $6::jsonb, completed_at = NOW() WHERE id = $7 \"#, ) .bind(total_posts) .bind(imported_posts) .bind(total_media) .bind(imported_media) .bind(if errors.is_empty() { None } else { Some(errors.join(\"; \")) }) .bind(metadata) .bind(id) .execute",
+              "bytescape-server.src.db:sqlx::query( r#\" UPDATE import_sessions SET status = 'completed', total_posts = $1, imported_posts = $2, total_media = $3, imported_media = $4, error_message = $5, metadata = metadata || $6::jsonb, completed_at = NOW() WHERE id = $7 \"#, ) .bind(total_posts) .bind(imported_posts) .bind(total_media) .bind(imported_media) .bind(if errors.is_empty() { None } else { Some(errors.join(\"; \")) }) .bind(metadata) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" UPDATE import_sessions SET status = 'completed', total_posts = $1, imported_posts = $2, total_media = $3, imported_media = $4, error_message = $5, metadata = metadata || $6::jsonb, completed_at = NOW() WHERE id = $7 \"#, ) .bind(total_posts) .bind(imported_posts) .bind(total_media) .bind(imported_media) .bind(if errors.is_empty() { None } else { Some(errors.join(\"; \")) }) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" UPDATE import_sessions SET status = 'completed', total_posts = $1, imported_posts = $2, total_media = $3, imported_media = $4, error_message = $5, metadata = metadata || $6::jsonb, completed_at = NOW() WHERE id = $7 \"#, ) .bind(total_posts) .bind(imported_posts) .bind(total_media) .bind(imported_media) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" UPDATE import_sessions SET status = 'completed', total_posts = $1, imported_posts = $2, total_media = $3, imported_media = $4, error_message = $5, metadata = metadata || $6::jsonb, completed_at = NOW() WHERE id = $7 \"#, ) .bind(total_posts) .bind(imported_posts) .bind(total_media) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" UPDATE import_sessions SET status = 'completed', total_posts = $1, imported_posts = $2, total_media = $3, imported_media = $4, error_message = $5, metadata = metadata || $6::jsonb, completed_at = NOW() WHERE id = $7 \"#, ) .bind(total_posts) .bind(imported_posts) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" UPDATE import_sessions SET status = 'completed', total_posts = $1, imported_posts = $2, total_media = $3, imported_media = $4, error_message = $5, metadata = metadata || $6::jsonb, completed_at = NOW() WHERE id = $7 \"#, ) .bind(total_posts) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" UPDATE import_sessions SET status = 'completed', total_posts = $1, imported_posts = $2, total_media = $3, imported_media = $4, error_message = $5, metadata = metadata || $6::jsonb, completed_at = NOW() WHERE id = $7 \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query",
+              "bytescape-server.src.db:errors.is_empty",
+              "bytescape-server.src.db:Some",
+              "bytescape-server.src.db:errors.join"
+            ]
+          }
+        },
+        {
+          "id": "flow-8539f65530edc0f2:n4",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/imports.rs",
+            "start_line": 166,
+            "end_line": 166
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-8539f65530edc0f2:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/imports.rs",
+            "start_line": 133,
+            "end_line": 167
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-8539f65530edc0f2:e1",
+          "source": "flow-8539f65530edc0f2:n1",
+          "target": "flow-8539f65530edc0f2:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8539f65530edc0f2:e2",
+          "source": "flow-8539f65530edc0f2:n2",
+          "target": "flow-8539f65530edc0f2:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8539f65530edc0f2:e3",
+          "source": "flow-8539f65530edc0f2:n3",
+          "target": "flow-8539f65530edc0f2:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8539f65530edc0f2:e4",
+          "source": "flow-8539f65530edc0f2:n4",
+          "target": "flow-8539f65530edc0f2:n5",
           "label": "",
           "evidence": "VERIFIED"
         }

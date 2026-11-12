@@ -1,0 +1,2056 @@
+{
+  "path": "apps/web/src/App.tsx",
+  "language": "typescript",
+  "sha256": "7546d4bcc88559cb037ebc7d22ce4896a3f16db66f20e7e5be28d7917f43dd8d",
+  "flows": [
+    {
+      "id": "flow-b26d399a5a58310d",
+      "name": "LoadingSpinner",
+      "symbol": "apps.web.src.App:LoadingSpinner",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/App.tsx",
+        "start_line": 27,
+        "end_line": 33
+      },
+      "nodes": [
+        {
+          "id": "flow-b26d399a5a58310d:n1",
+          "kind": "entry",
+          "label": "Component: LoadingSpinner",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 27,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.App:LoadingSpinner",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b26d399a5a58310d:n2",
+          "kind": "terminal",
+          "label": "Return ( <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 40 }}> <div style={{ c...",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 28,
+            "end_line": 32
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 40 }}> <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>Loading...</div> </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b26d399a5a58310d:e1",
+          "source": "flow-b26d399a5a58310d:n1",
+          "target": "flow-b26d399a5a58310d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-7503efc209429bb3",
+      "name": "ErrorBoundary.constructor",
+      "symbol": "apps.web.src.App:ErrorBoundary.constructor",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/App.tsx",
+        "start_line": 38,
+        "end_line": 38
+      },
+      "nodes": [
+        {
+          "id": "flow-7503efc209429bb3:n1",
+          "kind": "entry",
+          "label": "ErrorBoundary.constructor",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 38,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.App:ErrorBoundary.constructor",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7503efc209429bb3:n2",
+          "kind": "call",
+          "label": "Call super()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 38,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "super(props);",
+          "metadata": {
+            "calls": [
+              "super"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:super"
+            ]
+          }
+        },
+        {
+          "id": "flow-7503efc209429bb3:n3",
+          "kind": "action",
+          "label": "this.state = { error: null }",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 38,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "this.state = { error: null };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7503efc209429bb3:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 38,
+            "end_line": 38
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7503efc209429bb3:e1",
+          "source": "flow-7503efc209429bb3:n1",
+          "target": "flow-7503efc209429bb3:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7503efc209429bb3:e2",
+          "source": "flow-7503efc209429bb3:n2",
+          "target": "flow-7503efc209429bb3:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7503efc209429bb3:e3",
+          "source": "flow-7503efc209429bb3:n3",
+          "target": "flow-7503efc209429bb3:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-bc1d46dd04af2c82",
+      "name": "ErrorBoundary.getDerivedStateFromError",
+      "symbol": "apps.web.src.App:ErrorBoundary.getDerivedStateFromError",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/App.tsx",
+        "start_line": 39,
+        "end_line": 39
+      },
+      "nodes": [
+        {
+          "id": "flow-bc1d46dd04af2c82:n1",
+          "kind": "entry",
+          "label": "ErrorBoundary.getDerivedStateFromError",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 39,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.App:ErrorBoundary.getDerivedStateFromError",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bc1d46dd04af2c82:n2",
+          "kind": "terminal",
+          "label": "Return { error }",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 39,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "return { error };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-bc1d46dd04af2c82:e1",
+          "source": "flow-bc1d46dd04af2c82:n1",
+          "target": "flow-bc1d46dd04af2c82:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-d8a23edc23e50ed2",
+      "name": "ErrorBoundary.render",
+      "symbol": "apps.web.src.App:ErrorBoundary.render",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/App.tsx",
+        "start_line": 40,
+        "end_line": 48
+      },
+      "nodes": [
+        {
+          "id": "flow-d8a23edc23e50ed2:n1",
+          "kind": "entry",
+          "label": "ErrorBoundary.render",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 40,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.App:ErrorBoundary.render",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d8a23edc23e50ed2:n2",
+          "kind": "decision",
+          "label": "this.state.error",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 41,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "this.state.error",
+          "metadata": {
+            "condition": "this.state.error",
+            "domain": "state",
+            "values": [],
+            "subject": "this.state.error",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d8a23edc23e50ed2:n3",
+          "kind": "terminal",
+          "label": "Return ( <div style={{ padding: 20, color: '#ff3333', background: '#111', height: '100%', fontFamily: 'monospace' }}> <...",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 41,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div style={{ padding: 20, color: '#ff3333', background: '#111', height: '100%', fontFamily: 'monospace' }}> <h2>Component Crash</h2> <pre>{this.state.error.stack || this.state.error.message}</pre> </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d8a23edc23e50ed2:n4",
+          "kind": "terminal",
+          "label": "Return this.props.children",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 47,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "return this.props.children;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-d8a23edc23e50ed2:e1",
+          "source": "flow-d8a23edc23e50ed2:n1",
+          "target": "flow-d8a23edc23e50ed2:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d8a23edc23e50ed2:e2",
+          "source": "flow-d8a23edc23e50ed2:n2",
+          "target": "flow-d8a23edc23e50ed2:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d8a23edc23e50ed2:e3",
+          "source": "flow-d8a23edc23e50ed2:n2",
+          "target": "flow-d8a23edc23e50ed2:n4",
+          "label": "No",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-dfb3fcd154d598b2",
+      "name": "getInitialPhase",
+      "symbol": "apps.web.src.App:getInitialPhase",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/App.tsx",
+        "start_line": 58,
+        "end_line": 64
+      },
+      "nodes": [
+        {
+          "id": "flow-dfb3fcd154d598b2:n1",
+          "kind": "entry",
+          "label": "getInitialPhase",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 58,
+            "end_line": 64
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.App:getInitialPhase",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-dfb3fcd154d598b2:n2",
+          "kind": "call",
+          "label": "Call localStorage.getItem()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 59,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "const token = localStorage.getItem('bytescape_token');",
+          "metadata": {
+            "calls": [
+              "localStorage.getItem"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:localStorage.getItem"
+            ]
+          }
+        },
+        {
+          "id": "flow-dfb3fcd154d598b2:n3",
+          "kind": "decision",
+          "label": "token",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "token",
+          "metadata": {
+            "condition": "token",
+            "domain": "",
+            "values": [],
+            "subject": "token",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-dfb3fcd154d598b2:n4",
+          "kind": "terminal",
+          "label": "Return 'app'",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "return 'app';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-dfb3fcd154d598b2:n5",
+          "kind": "call",
+          "label": "Call localStorage.getItem()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 61,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "const refresh = localStorage.getItem('bytescape_refresh_token');",
+          "metadata": {
+            "calls": [
+              "localStorage.getItem"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:localStorage.getItem"
+            ]
+          }
+        },
+        {
+          "id": "flow-dfb3fcd154d598b2:n6",
+          "kind": "decision",
+          "label": "refresh",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 62,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "refresh",
+          "metadata": {
+            "condition": "refresh",
+            "domain": "",
+            "values": [],
+            "subject": "refresh",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-dfb3fcd154d598b2:n7",
+          "kind": "terminal",
+          "label": "Return 'checking'",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 62,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "return 'checking';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-dfb3fcd154d598b2:n8",
+          "kind": "terminal",
+          "label": "Return 'login'",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 63,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "return 'login';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-dfb3fcd154d598b2:e1",
+          "source": "flow-dfb3fcd154d598b2:n1",
+          "target": "flow-dfb3fcd154d598b2:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dfb3fcd154d598b2:e2",
+          "source": "flow-dfb3fcd154d598b2:n2",
+          "target": "flow-dfb3fcd154d598b2:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dfb3fcd154d598b2:e3",
+          "source": "flow-dfb3fcd154d598b2:n3",
+          "target": "flow-dfb3fcd154d598b2:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dfb3fcd154d598b2:e4",
+          "source": "flow-dfb3fcd154d598b2:n3",
+          "target": "flow-dfb3fcd154d598b2:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dfb3fcd154d598b2:e5",
+          "source": "flow-dfb3fcd154d598b2:n5",
+          "target": "flow-dfb3fcd154d598b2:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dfb3fcd154d598b2:e6",
+          "source": "flow-dfb3fcd154d598b2:n6",
+          "target": "flow-dfb3fcd154d598b2:n7",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-dfb3fcd154d598b2:e7",
+          "source": "flow-dfb3fcd154d598b2:n6",
+          "target": "flow-dfb3fcd154d598b2:n8",
+          "label": "No",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b8e9947042a9bc9d",
+      "name": "App",
+      "symbol": "apps.web.src.App:App",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/App.tsx",
+        "start_line": 66,
+        "end_line": 471
+      },
+      "nodes": [
+        {
+          "id": "flow-b8e9947042a9bc9d:n1",
+          "kind": "entry",
+          "label": "Component: App",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 66,
+            "end_line": 471
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.App:App",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n2",
+          "kind": "call",
+          "label": "Call React.useState()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 67,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [phase, setPhase] = React.useState<AppPhase>(getInitialPhase);",
+          "metadata": {
+            "calls": [
+              "React.useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:React.useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n3",
+          "kind": "call",
+          "label": "Call React.useState()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 68,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [openTabs, setOpenTabs] = React.useState<TabName[]>(['Feed']);",
+          "metadata": {
+            "calls": [
+              "React.useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:React.useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n4",
+          "kind": "call",
+          "label": "Call React.useState()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 69,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [activeTab, setActiveTab] = React.useState<TabName>('Feed');",
+          "metadata": {
+            "calls": [
+              "React.useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:React.useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 70,
+            "end_line": 70
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [notification, setNotification] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 71,
+            "end_line": 71
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [toast, setToast] = useState<{ message: string; type: string } | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n7",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 72,
+            "end_line": 72
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [eventCount, setEventCount] = useState(0);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n8",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 73,
+            "end_line": 73
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [viewedProfile, setViewedProfile] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n9",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 74,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [mobileMoreOpen, setMobileMoreOpen] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n10",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 75,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [eventsViewer, setEventsViewer] = useState<EventsViewer | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n11",
+          "kind": "action",
+          "label": "// Events tab identity: session fetch keyed on phase — runs on boot with a",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 77,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Events tab identity: session fetch keyed on phase — runs on boot with a",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n12",
+          "kind": "action",
+          "label": "// live token and again after an in-place login (no remount happens then).",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 78,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "// live token and again after an in-place login (no remount happens then).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n13",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 79,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (phase !== 'app') return; if (!localStorage.getItem('bytescape_token')) { setEventsViewer(null); return; } let alive = true; eventsApi .session() .then((s) => { if (alive) setEventsViewer({ username: s.username, dids: s.dids }); }) .catch(() => { if (alive) setEventsViewer(null); }); return () => { alive = false; }; }, [phase]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n14",
+          "kind": "action",
+          "label": "// On mount: if no token but refresh token exists, try to auto-refresh",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 99,
+            "end_line": 99
+          },
+          "evidence": "VERIFIED",
+          "detail": "// On mount: if no token but refresh token exists, try to auto-refresh",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n15",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 100,
+            "end_line": 110
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (phase === 'checking') { refreshAccessToken().then((newToken) => { if (newToken) { setPhase('app'); } else { setPhase('login'); } }); } }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n16",
+          "kind": "action",
+          "label": "// Capture `next` before any login round trip. The Bluesky OAuth return",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 112,
+            "end_line": 112
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Capture `next` before any login round trip. The Bluesky OAuth return",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n17",
+          "kind": "action",
+          "label": "// URL is built server-side (`/?oauth_complete=…`) and drops query params,",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 113,
+            "end_line": 113
+          },
+          "evidence": "VERIFIED",
+          "detail": "// URL is built server-side (`/?oauth_complete=…`) and drops query params,",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n18",
+          "kind": "action",
+          "label": "// so sessionStorage is what carries the destination across the hop.",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 114,
+            "end_line": 114
+          },
+          "evidence": "VERIFIED",
+          "detail": "// so sessionStorage is what carries the destination across the hop.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n19",
+          "kind": "action",
+          "label": "// Declaration order matters: stash runs before the redirect effect below.",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 115,
+            "end_line": 115
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Declaration order matters: stash runs before the redirect effect below.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n20",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 116,
+            "end_line": 121
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const raw = new URLSearchParams(window.location.search).get('next'); if (!raw) return; sessionStorage.setItem(SSO_NEXT_KEY, raw); window.history.replaceState({}, '', window.location.pathname); }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n21",
+          "kind": "action",
+          "label": "// Once a session exists — on arrival or after any completed login — hop",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 123,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Once a session exists — on arrival or after any completed login — hop",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n22",
+          "kind": "action",
+          "label": "// back to the stashed destination. Validated at read time: only",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 124,
+            "end_line": 124
+          },
+          "evidence": "VERIFIED",
+          "detail": "// back to the stashed destination. Validated at read time: only",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n23",
+          "kind": "action",
+          "label": "// bytescape.social (+ subdomains) or loopback; external origins ignored",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 125,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "// bytescape.social (+ subdomains) or loopback; external origins ignored",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n24",
+          "kind": "action",
+          "label": "// (spec: events/session), including values written same-origin into",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 126,
+            "end_line": 126
+          },
+          "evidence": "VERIFIED",
+          "detail": "// (spec: events/session), including values written same-origin into",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n25",
+          "kind": "action",
+          "label": "// sessionStorage after the stash ran.",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 127,
+            "end_line": 127
+          },
+          "evidence": "VERIFIED",
+          "detail": "// sessionStorage after the stash ran.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n26",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 128,
+            "end_line": 165
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (phase !== 'app') return; const next = sessionStorage.getItem(SSO_NEXT_KEY); if (!next) return; sessionStorage.removeItem(SSO_NEXT_KEY); try { const u = new URL(next, window.location.origin); const host = u.hostname; if ( host === 'localhost' || host === '127.0.0.1' || host === 'bytescape.social' || host.endsWith('.bytescape.social') ) { // Re-mint family cookies before leaving (spec: idle origin resumes): // the destination rides the cookie, and its own refresh may be idle...",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n27",
+          "kind": "action",
+          "label": "// On mount: check for redirect flags set by Welcome/first-session screen",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 167,
+            "end_line": 167
+          },
+          "evidence": "VERIFIED",
+          "detail": "// On mount: check for redirect flags set by Welcome/first-session screen",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n28",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 168,
+            "end_line": 207
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (phase === 'app') { const redirectTab = localStorage.getItem('bytescape_redirect_tab'); if (redirectTab) { localStorage.removeItem('bytescape_redirect_tab'); if (!openTabs.includes(redirectTab as TabName)) { setOpenTabs(prev => [...prev, redirectTab as TabName]); } setActiveTab(redirectTab as TabName); } else { // Onboarding entry: route to the Import screen for accounts that have // not completed onboarding. The AUTHORITATIVE signal is the server // `users.onboarded` flag....",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n29",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 209,
+            "end_line": 233
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const params = new URLSearchParams(window.location.search); const provider = params.get('provider'); const success = params.get('success'); const error = params.get('error'); if (provider && success === 'true') { window.history.replaceState({}, '', '/app'); const pName = provider.charAt(0).toUpperCase() + provider.slice(1); setNotification(`${pName} account linked successfully!`); if (!openTabs.includes('Accounts')) { setOpenTabs(prev => [...prev, 'Accounts']); } setActiveTab(...",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n30",
+          "kind": "action",
+          "label": "// Situational badge: events notifications (RSVPs, event updates) on the",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 235,
+            "end_line": 235
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Situational badge: events notifications (RSVPs, event updates) on the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n31",
+          "kind": "action",
+          "label": "// Events nav item. Message unread counts badge the chat launcher itself.",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 236,
+            "end_line": 236
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Events nav item. Message unread counts badge the chat launcher itself.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n32",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 237,
+            "end_line": 258
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { let alive = true; const poll = () => { api<Array<{ type?: string; read?: boolean }>>('/api/notifications') .then((list) => { if (!alive) return; const events = (Array.isArray(list) ? list : []).filter( (n) => !n.read && /event|rsvp|invite/i.test(n.type || ''), ); setEventCount(events.length); }) .catch(() => {}); }; poll(); const interval = setInterval(poll, 60000); window.addEventListener('bytescape:notificationsChanged', poll); return () => { alive = false; clearInterval(int...",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n33",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 260,
+            "end_line": 268
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const handler = () => { const provider = localStorage.getItem('last_linked_provider') || 'Account'; setNotification(`${provider} linked successfully!`); setTimeout(() => setNotification(null), 5000); }; window.addEventListener('bytescape:accountLinked', handler); return () => window.removeEventListener('bytescape:accountLinked', handler); }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n34",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 270,
+            "end_line": 274
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const handler = () => setViewedProfile(null); window.addEventListener('bytescape:viewOwnProfile', handler); return () => window.removeEventListener('bytescape:viewOwnProfile', handler); }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n35",
+          "kind": "action",
+          "label": "// Interaction-failure toasts must work on every tab — this listener lives",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 276,
+            "end_line": 276
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Interaction-failure toasts must work on every tab — this listener lives",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n36",
+          "kind": "action",
+          "label": "// on the always-mounted App root (it was FeedLayout-only, which unmounts",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 277,
+            "end_line": 277
+          },
+          "evidence": "VERIFIED",
+          "detail": "// on the always-mounted App root (it was FeedLayout-only, which unmounts",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n37",
+          "kind": "action",
+          "label": "// away from the Feed tab and silently dropped the errors).",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 278,
+            "end_line": 278
+          },
+          "evidence": "VERIFIED",
+          "detail": "// away from the Feed tab and silently dropped the errors).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n38",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 279,
+            "end_line": 287
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const handler = (e: Event) => { const detail = (e as CustomEvent).detail; setToast(detail); setTimeout(() => setToast(null), 3000); }; window.addEventListener('bytescape:toast', handler); return () => window.removeEventListener('bytescape:toast', handler); }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n39",
+          "kind": "action",
+          "label": "// Handle tour navigation to feed",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 289,
+            "end_line": 289
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Handle tour navigation to feed",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n40",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 290,
+            "end_line": 299
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const handler = () => { if (!openTabs.includes('Feed')) { setOpenTabs(prev => [...prev, 'Feed']); } setActiveTab('Feed'); }; window.addEventListener('bytescape:navigateToFeed', handler); return () => window.removeEventListener('bytescape:navigateToFeed', handler); }, [openTabs]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n41",
+          "kind": "call",
+          "label": "Call React.useCallback()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 301,
+            "end_line": 305
+          },
+          "evidence": "VERIFIED",
+          "detail": "const openTab = React.useCallback((tab: TabName) => { setOpenTabs(prev => prev.includes(tab) ? prev : [...prev, tab]); setActiveTab(tab); if (tab === 'Profile') setViewedProfile(null); }, []);",
+          "metadata": {
+            "calls": [
+              "React.useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:React.useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n42",
+          "kind": "call",
+          "label": "Call React.useCallback()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 307,
+            "end_line": 312
+          },
+          "evidence": "VERIFIED",
+          "detail": "const selectTab = React.useCallback((tab: TabName) => { setActiveTab(tab); if (!openTabs.includes(tab)) { setOpenTabs(prev => [...prev, tab]); } }, [openTabs]);",
+          "metadata": {
+            "calls": [
+              "React.useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:React.useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n43",
+          "kind": "call",
+          "label": "Call React.useState()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 314,
+            "end_line": 314
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [interestsRequest, setInterestsRequest] = React.useState(0);",
+          "metadata": {
+            "calls": [
+              "React.useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:React.useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n44",
+          "kind": "call",
+          "label": "Call React.useCallback()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 315,
+            "end_line": 323
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleInterests = React.useCallback(() => { if (!openTabs.includes('Feed')) openTab('Feed'); setActiveTab('Feed'); // Prop signal, not a window event: FeedScreen unmounts away from the // Feed tab, so a synchronous event fired here could land before the // listener existed and silently open nothing (the \"Edit interests // shows the feed\" bug). A prop arrives with the first render. setInterestsRequest(n => n + 1); }, [openTabs, openTab]);",
+          "metadata": {
+            "calls": [
+              "React.useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:React.useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n45",
+          "kind": "call",
+          "label": "Call React.useCallback()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 325,
+            "end_line": 330
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleLogout = React.useCallback(async () => { const { disposeMatrixClient } = await import('./utils/matrix'); disposeMatrixClient(); localStorage.clear(); window.location.reload(); }, []);",
+          "metadata": {
+            "calls": [
+              "React.useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:React.useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n46",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 332,
+            "end_line": 350
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const handler = (e: Event) => { const { handle, source } = (e as CustomEvent).detail; const cleanHandle = (handle || '').replace(/^@+/, '').trim(); if (!cleanHandle) return; const parts = cleanHandle.split('@').filter(Boolean); if (parts.length >= 2) { const username = parts[0]; const domain = parts[parts.length - 1]; window.open(`https://${domain}/@${username}`, '_blank'); } else { setViewedProfile(cleanHandle); setOpenTabs(prev => prev.includes('Profile') ? prev : [...prev,....",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n47",
+          "kind": "decision",
+          "label": "phase === 'login'",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 352,
+            "end_line": 352
+          },
+          "evidence": "VERIFIED",
+          "detail": "phase === 'login'",
+          "metadata": {
+            "condition": "phase === 'login'",
+            "domain": "",
+            "values": [
+              "login"
+            ],
+            "subject": "phase",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n48",
+          "kind": "terminal",
+          "label": "Return ( <ErrorBoundary> <LoginFlow onComplete={() => setPhase('app')} /> </ErrorBoundary> )",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 353,
+            "end_line": 357
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <ErrorBoundary> <LoginFlow onComplete={() => setPhase('app')} /> </ErrorBoundary> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n49",
+          "kind": "decision",
+          "label": "phase === 'checking'",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 360,
+            "end_line": 360
+          },
+          "evidence": "VERIFIED",
+          "detail": "phase === 'checking'",
+          "metadata": {
+            "condition": "phase === 'checking'",
+            "domain": "",
+            "values": [
+              "checking"
+            ],
+            "subject": "phase",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n50",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"fullscreen\" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDire...",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 361,
+            "end_line": 366
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"fullscreen\" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}> <div className=\"terminal-title\" style={{ marginBottom: 16 }}>RESTORING SESSION</div> <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>Checking credentials...</div> </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n51",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"app\"> {notification && ( <div className=\"notification\" style={{ position: 'fixed', top: 60, le...",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 369,
+            "end_line": 470
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"app\"> {notification && ( <div className=\"notification\" style={{ position: 'fixed', top: 60, left: '50%', transform: 'translateX(-50%)', background: '#2d5a2d', color: '#fff', padding: '8px 16px', borderRadius: 8, zIndex: 1000, fontSize: 14, }}> {notification} </div> )} {toast && ( <div className={`toast toast-${toast.type}`}> {toast.message} </div> )} <SidebarNav activeTab={activeTab} onNavigate={selectTab} eventCount={eventCount} onLogout={handleLogout} /> <ChatDock />....",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b8e9947042a9bc9d:e1",
+          "source": "flow-b8e9947042a9bc9d:n1",
+          "target": "flow-b8e9947042a9bc9d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e2",
+          "source": "flow-b8e9947042a9bc9d:n2",
+          "target": "flow-b8e9947042a9bc9d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e3",
+          "source": "flow-b8e9947042a9bc9d:n3",
+          "target": "flow-b8e9947042a9bc9d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e4",
+          "source": "flow-b8e9947042a9bc9d:n4",
+          "target": "flow-b8e9947042a9bc9d:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e5",
+          "source": "flow-b8e9947042a9bc9d:n5",
+          "target": "flow-b8e9947042a9bc9d:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e6",
+          "source": "flow-b8e9947042a9bc9d:n6",
+          "target": "flow-b8e9947042a9bc9d:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e7",
+          "source": "flow-b8e9947042a9bc9d:n7",
+          "target": "flow-b8e9947042a9bc9d:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e8",
+          "source": "flow-b8e9947042a9bc9d:n8",
+          "target": "flow-b8e9947042a9bc9d:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e9",
+          "source": "flow-b8e9947042a9bc9d:n9",
+          "target": "flow-b8e9947042a9bc9d:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e10",
+          "source": "flow-b8e9947042a9bc9d:n10",
+          "target": "flow-b8e9947042a9bc9d:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e11",
+          "source": "flow-b8e9947042a9bc9d:n11",
+          "target": "flow-b8e9947042a9bc9d:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e12",
+          "source": "flow-b8e9947042a9bc9d:n12",
+          "target": "flow-b8e9947042a9bc9d:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e13",
+          "source": "flow-b8e9947042a9bc9d:n13",
+          "target": "flow-b8e9947042a9bc9d:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e14",
+          "source": "flow-b8e9947042a9bc9d:n14",
+          "target": "flow-b8e9947042a9bc9d:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e15",
+          "source": "flow-b8e9947042a9bc9d:n15",
+          "target": "flow-b8e9947042a9bc9d:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e16",
+          "source": "flow-b8e9947042a9bc9d:n16",
+          "target": "flow-b8e9947042a9bc9d:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e17",
+          "source": "flow-b8e9947042a9bc9d:n17",
+          "target": "flow-b8e9947042a9bc9d:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e18",
+          "source": "flow-b8e9947042a9bc9d:n18",
+          "target": "flow-b8e9947042a9bc9d:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e19",
+          "source": "flow-b8e9947042a9bc9d:n19",
+          "target": "flow-b8e9947042a9bc9d:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e20",
+          "source": "flow-b8e9947042a9bc9d:n20",
+          "target": "flow-b8e9947042a9bc9d:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e21",
+          "source": "flow-b8e9947042a9bc9d:n21",
+          "target": "flow-b8e9947042a9bc9d:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e22",
+          "source": "flow-b8e9947042a9bc9d:n22",
+          "target": "flow-b8e9947042a9bc9d:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e23",
+          "source": "flow-b8e9947042a9bc9d:n23",
+          "target": "flow-b8e9947042a9bc9d:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e24",
+          "source": "flow-b8e9947042a9bc9d:n24",
+          "target": "flow-b8e9947042a9bc9d:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e25",
+          "source": "flow-b8e9947042a9bc9d:n25",
+          "target": "flow-b8e9947042a9bc9d:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e26",
+          "source": "flow-b8e9947042a9bc9d:n26",
+          "target": "flow-b8e9947042a9bc9d:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e27",
+          "source": "flow-b8e9947042a9bc9d:n27",
+          "target": "flow-b8e9947042a9bc9d:n28",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e28",
+          "source": "flow-b8e9947042a9bc9d:n28",
+          "target": "flow-b8e9947042a9bc9d:n29",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e29",
+          "source": "flow-b8e9947042a9bc9d:n29",
+          "target": "flow-b8e9947042a9bc9d:n30",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e30",
+          "source": "flow-b8e9947042a9bc9d:n30",
+          "target": "flow-b8e9947042a9bc9d:n31",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e31",
+          "source": "flow-b8e9947042a9bc9d:n31",
+          "target": "flow-b8e9947042a9bc9d:n32",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e32",
+          "source": "flow-b8e9947042a9bc9d:n32",
+          "target": "flow-b8e9947042a9bc9d:n33",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e33",
+          "source": "flow-b8e9947042a9bc9d:n33",
+          "target": "flow-b8e9947042a9bc9d:n34",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e34",
+          "source": "flow-b8e9947042a9bc9d:n34",
+          "target": "flow-b8e9947042a9bc9d:n35",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e35",
+          "source": "flow-b8e9947042a9bc9d:n35",
+          "target": "flow-b8e9947042a9bc9d:n36",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e36",
+          "source": "flow-b8e9947042a9bc9d:n36",
+          "target": "flow-b8e9947042a9bc9d:n37",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e37",
+          "source": "flow-b8e9947042a9bc9d:n37",
+          "target": "flow-b8e9947042a9bc9d:n38",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e38",
+          "source": "flow-b8e9947042a9bc9d:n38",
+          "target": "flow-b8e9947042a9bc9d:n39",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e39",
+          "source": "flow-b8e9947042a9bc9d:n39",
+          "target": "flow-b8e9947042a9bc9d:n40",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e40",
+          "source": "flow-b8e9947042a9bc9d:n40",
+          "target": "flow-b8e9947042a9bc9d:n41",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e41",
+          "source": "flow-b8e9947042a9bc9d:n41",
+          "target": "flow-b8e9947042a9bc9d:n42",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e42",
+          "source": "flow-b8e9947042a9bc9d:n42",
+          "target": "flow-b8e9947042a9bc9d:n43",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e43",
+          "source": "flow-b8e9947042a9bc9d:n43",
+          "target": "flow-b8e9947042a9bc9d:n44",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e44",
+          "source": "flow-b8e9947042a9bc9d:n44",
+          "target": "flow-b8e9947042a9bc9d:n45",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e45",
+          "source": "flow-b8e9947042a9bc9d:n45",
+          "target": "flow-b8e9947042a9bc9d:n46",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e46",
+          "source": "flow-b8e9947042a9bc9d:n46",
+          "target": "flow-b8e9947042a9bc9d:n47",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e47",
+          "source": "flow-b8e9947042a9bc9d:n47",
+          "target": "flow-b8e9947042a9bc9d:n48",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e48",
+          "source": "flow-b8e9947042a9bc9d:n47",
+          "target": "flow-b8e9947042a9bc9d:n49",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e49",
+          "source": "flow-b8e9947042a9bc9d:n49",
+          "target": "flow-b8e9947042a9bc9d:n50",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e50",
+          "source": "flow-b8e9947042a9bc9d:n49",
+          "target": "flow-b8e9947042a9bc9d:n51",
+          "label": "No",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {
+    "AppPhase": [
+      "login",
+      "app",
+      "checking"
+    ]
+  },
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/screens/LoginFlow.tsx",
+    "apps/web/src/screens/FeedScreen.tsx",
+    "apps/web/src/utils/api.ts",
+    "apps/web/src/components/SidebarNav.tsx",
+    "apps/web/src/components/ChatDock.tsx",
+    "apps/web/src/components/tabs.ts",
+    "apps/web/src/components/MobileNav.tsx"
+  ]
+}

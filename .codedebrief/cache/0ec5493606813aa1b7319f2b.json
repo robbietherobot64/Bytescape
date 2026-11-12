@@ -1,0 +1,271 @@
+{
+  "path": "apps/web/src/components/profile/widgets/WidgetWall.tsx",
+  "language": "typescript",
+  "sha256": "5929c0ecd04fc5aec1b7dea6a7d5861948fca8903f978677f33a003bc377f56a",
+  "flows": [
+    {
+      "id": "flow-adb57ae2916c92ae",
+      "name": "WidgetWall",
+      "symbol": "apps.web.src.components.profile.widgets.WidgetWall:WidgetWall",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/profile/widgets/WidgetWall.tsx",
+        "start_line": 12,
+        "end_line": 57
+      },
+      "nodes": [
+        {
+          "id": "flow-adb57ae2916c92ae:n1",
+          "kind": "entry",
+          "label": "Component: WidgetWall",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetWall.tsx",
+            "start_line": 12,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.profile.widgets.WidgetWall:WidgetWall",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-adb57ae2916c92ae:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetWall.tsx",
+            "start_line": 13,
+            "end_line": 13
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [posts, setPosts] = useState<WallPost[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetWall:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-adb57ae2916c92ae:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetWall.tsx",
+            "start_line": 14,
+            "end_line": 14
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [hasMore, setHasMore] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetWall:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-adb57ae2916c92ae:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetWall.tsx",
+            "start_line": 15,
+            "end_line": 15
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loading, setLoading] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetWall:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-adb57ae2916c92ae:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetWall.tsx",
+            "start_line": 16,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [offset, setOffset] = useState(0);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetWall:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-adb57ae2916c92ae:n6",
+          "kind": "action",
+          "label": "Set loadWall",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetWall.tsx",
+            "start_line": 18,
+            "end_line": 36
+          },
+          "evidence": "VERIFIED",
+          "detail": "const loadWall = async (reset = false) => { const off = reset ? 0 : offset; setLoading(true); try { const data = await profileApi.wall(username, 50, off); if (reset) { setPosts(data.items); setOffset(data.items.length); } else { setPosts(prev => [...prev, ...data.items]); setOffset(prev => prev + data.items.length); } setHasMore(data.has_more); } catch { setHasMore(false); } finally { setLoading(false); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-adb57ae2916c92ae:n7",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetWall.tsx",
+            "start_line": 38,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { loadWall(true); }, [username]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetWall:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-adb57ae2916c92ae:n8",
+          "kind": "action",
+          "label": "Set handlePost",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetWall.tsx",
+            "start_line": 42,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handlePost = async (content: string) => { const post = await profileApi.postWall(username, content); setPosts(prev => [post, ...prev]); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-adb57ae2916c92ae:n9",
+          "kind": "terminal",
+          "label": "Return ( <ProfileWall posts={posts} hasMore={hasMore} loading={loading} onLoadMore={() => loadWall(false)} onPost={hand...",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetWall.tsx",
+            "start_line": 47,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <ProfileWall posts={posts} hasMore={hasMore} loading={loading} onLoadMore={() => loadWall(false)} onPost={handlePost} canPost={isOwn || isFollowing} /> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-adb57ae2916c92ae:e1",
+          "source": "flow-adb57ae2916c92ae:n1",
+          "target": "flow-adb57ae2916c92ae:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-adb57ae2916c92ae:e2",
+          "source": "flow-adb57ae2916c92ae:n2",
+          "target": "flow-adb57ae2916c92ae:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-adb57ae2916c92ae:e3",
+          "source": "flow-adb57ae2916c92ae:n3",
+          "target": "flow-adb57ae2916c92ae:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-adb57ae2916c92ae:e4",
+          "source": "flow-adb57ae2916c92ae:n4",
+          "target": "flow-adb57ae2916c92ae:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-adb57ae2916c92ae:e5",
+          "source": "flow-adb57ae2916c92ae:n5",
+          "target": "flow-adb57ae2916c92ae:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-adb57ae2916c92ae:e6",
+          "source": "flow-adb57ae2916c92ae:n6",
+          "target": "flow-adb57ae2916c92ae:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-adb57ae2916c92ae:e7",
+          "source": "flow-adb57ae2916c92ae:n7",
+          "target": "flow-adb57ae2916c92ae:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-adb57ae2916c92ae:e8",
+          "source": "flow-adb57ae2916c92ae:n8",
+          "target": "flow-adb57ae2916c92ae:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts",
+    "apps/web/src/components/profile/ProfileWall.tsx"
+  ]
+}

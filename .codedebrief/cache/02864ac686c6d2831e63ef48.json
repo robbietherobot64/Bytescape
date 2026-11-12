@@ -1,0 +1,2577 @@
+{
+  "path": "apps/web/src/utils/api.ts",
+  "language": "typescript",
+  "sha256": "3b538c3af28220b43705312c6cd06401b36c7423b8a5105f7d9e0a94168aef49",
+  "flows": [
+    {
+      "id": "flow-6f50d2b80b826b9b",
+      "name": "refreshAccessToken",
+      "symbol": "apps.web.src.utils.api:refreshAccessToken",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/api.ts",
+        "start_line": 5,
+        "end_line": 31
+      },
+      "nodes": [
+        {
+          "id": "flow-6f50d2b80b826b9b:n1",
+          "kind": "entry",
+          "label": "refreshAccessToken",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 5,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.api:refreshAccessToken",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6f50d2b80b826b9b:n2",
+          "kind": "decision",
+          "label": "refreshPromise",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 6,
+            "end_line": 6
+          },
+          "evidence": "VERIFIED",
+          "detail": "refreshPromise",
+          "metadata": {
+            "condition": "refreshPromise",
+            "domain": "",
+            "values": [],
+            "subject": "refreshPromise",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6f50d2b80b826b9b:n3",
+          "kind": "terminal",
+          "label": "Return refreshPromise",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 6,
+            "end_line": 6
+          },
+          "evidence": "VERIFIED",
+          "detail": "return refreshPromise;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6f50d2b80b826b9b:n4",
+          "kind": "call",
+          "label": "Call (async () => { try { const refresh = localStorage.getItem('bytescape_refresh_token'); if (!refresh) return null; c...",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 7,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "refreshPromise = (async () => { try { const refresh = localStorage.getItem('bytescape_refresh_token'); if (!refresh) return null; const res = await fetch(`${API}/api/auth/refresh`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: refresh }), }); if (!res.ok) { clearToken(); window.location.href = '/app'; return null; } const data = await res.json(); setTokens(data.access_token, data.refresh_token); return data.access_token; } catch { retur...",
+          "metadata": {
+            "calls": [
+              "(async () => { try { const refresh = localStorage.getItem('bytescape_refresh_token'); if (!refresh) return null; const res = await fetch(`${API}/api/auth/refresh`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: refresh }), }); if (!res.ok) { clearToken(); window.location.href = '/app'; return null; } const data = await res.json(); setTokens(data.access_token, data.refresh_token); return data.access_token; } catch { return null; } finally..."
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:(async () => { try { const refresh = localStorage.getItem('bytescape_refresh_token'); if (!refresh) return null; const res = await fetch(`${API}/api/auth/refresh`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: refresh }), }); if (!res.ok) { clearToken(); window.location.href = '/app'; return null; } const data = await res.json(); setTokens(data.access_token, data.refresh_token); return data.access_token; } catch { return null; } finally..."
+            ]
+          }
+        },
+        {
+          "id": "flow-6f50d2b80b826b9b:n5",
+          "kind": "terminal",
+          "label": "Return refreshPromise",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 30,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "return refreshPromise;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-6f50d2b80b826b9b:e1",
+          "source": "flow-6f50d2b80b826b9b:n1",
+          "target": "flow-6f50d2b80b826b9b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6f50d2b80b826b9b:e2",
+          "source": "flow-6f50d2b80b826b9b:n2",
+          "target": "flow-6f50d2b80b826b9b:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6f50d2b80b826b9b:e3",
+          "source": "flow-6f50d2b80b826b9b:n2",
+          "target": "flow-6f50d2b80b826b9b:n4",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6f50d2b80b826b9b:e4",
+          "source": "flow-6f50d2b80b826b9b:n4",
+          "target": "flow-6f50d2b80b826b9b:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-f4d5d55a032fb2e1",
+      "name": "api",
+      "symbol": "apps.web.src.utils.api:api",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/api.ts",
+        "start_line": 33,
+        "end_line": 57
+      },
+      "nodes": [
+        {
+          "id": "flow-f4d5d55a032fb2e1:n1",
+          "kind": "entry",
+          "label": "api",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 33,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.api:api",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n2",
+          "kind": "action",
+          "label": "Set h",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 34,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "const h: Record<string, string> = { 'Content-Type': 'application/json' };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n3",
+          "kind": "call",
+          "label": "Call localStorage.getItem()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 35,
+            "end_line": 35
+          },
+          "evidence": "VERIFIED",
+          "detail": "const t = localStorage.getItem('bytescape_token');",
+          "metadata": {
+            "calls": [
+              "localStorage.getItem"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:localStorage.getItem"
+            ]
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n4",
+          "kind": "action",
+          "label": "Handle internal condition: t",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 36,
+            "end_line": 36
+          },
+          "evidence": "INFERRED",
+          "detail": "if (t) h['Authorization'] = `Bearer ${t}`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n5",
+          "kind": "call",
+          "label": "Call fetch()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 37,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "let res = await fetch(`${API}${path}`, { ...opts, headers: { ...h, ...(opts?.headers as Record<string, string> || {}) } });",
+          "metadata": {
+            "calls": [
+              "fetch"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "apps.web.src.utils.api:fetch"
+            ]
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n6",
+          "kind": "action",
+          "label": "// Auto-refresh on 401",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 39,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Auto-refresh on 401",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n7",
+          "kind": "decision",
+          "label": "res.status === 401",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 40,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "res.status === 401",
+          "metadata": {
+            "condition": "res.status === 401",
+            "domain": "status",
+            "values": [],
+            "subject": "res.status",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n8",
+          "kind": "call",
+          "label": "Call refreshAccessToken()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 41,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "const newToken = await refreshAccessToken();",
+          "metadata": {
+            "calls": [
+              "refreshAccessToken"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:refreshAccessToken"
+            ]
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n9",
+          "kind": "decision",
+          "label": "newToken",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 42,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "newToken",
+          "metadata": {
+            "condition": "newToken",
+            "domain": "",
+            "values": [],
+            "subject": "newToken",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n10",
+          "kind": "action",
+          "label": "h['Authorization'] = `Bearer ${newToken}`",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "h['Authorization'] = `Bearer ${newToken}`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n11",
+          "kind": "call",
+          "label": "Call fetch()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 44,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "res = await fetch(`${API}${path}`, { ...opts, headers: { ...h, ...(opts?.headers as Record<string, string> || {}) } });",
+          "metadata": {
+            "calls": [
+              "fetch"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "apps.web.src.utils.api:fetch"
+            ]
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n12",
+          "kind": "decision",
+          "label": "!res.ok",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 48,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "!res.ok",
+          "metadata": {
+            "condition": "!res.ok",
+            "domain": "",
+            "values": [],
+            "subject": "res.ok",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "raises",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n13",
+          "kind": "call",
+          "label": "Call res.text()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 49,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "let msg = await res.text();",
+          "metadata": {
+            "calls": [
+              "res.text"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:res.text"
+            ]
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n14",
+          "kind": "decision",
+          "label": "Operation succeeds?",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 50,
+            "end_line": 50
+          },
+          "evidence": "INFERRED",
+          "detail": "try { const j = JSON.parse(msg); msg = j.message || j.error || msg; } catch {}",
+          "metadata": {
+            "condition": "exception boundary",
+            "domain": "error",
+            "values": [],
+            "subject": "exception",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Success",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Error",
+                "outcome": "empty",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n15",
+          "kind": "call",
+          "label": "Call JSON.parse()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 50,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "const j = JSON.parse(msg);",
+          "metadata": {
+            "calls": [
+              "JSON.parse"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:JSON.parse"
+            ]
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n16",
+          "kind": "action",
+          "label": "msg = j.message || j.error || msg",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 50,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "msg = j.message || j.error || msg;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n17",
+          "kind": "error",
+          "label": "Throw new Error(msg)",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 51,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "throw new Error(msg);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n18",
+          "kind": "decision",
+          "label": "res.headers.get('content-type')?.includes('application/json')",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 53,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "res.headers.get('content-type')?.includes('application/json')",
+          "metadata": {
+            "condition": "res.headers.get('content-type')?.includes('application/json')",
+            "domain": "type",
+            "values": [],
+            "subject": "res.headers.get('content-type')?.includes('application/json')",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n19",
+          "kind": "call",
+          "label": "Call res.json()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 54,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "return res.json();",
+          "metadata": {
+            "calls": [
+              "res.json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:res.json"
+            ]
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n20",
+          "kind": "terminal",
+          "label": "Return res.json()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 54,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "return res.json();",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n21",
+          "kind": "call",
+          "label": "Call res.text()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 56,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "return res.text() as any;",
+          "metadata": {
+            "calls": [
+              "res.text"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:res.text"
+            ]
+          }
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:n22",
+          "kind": "terminal",
+          "label": "Return res.text() as any",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 56,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "return res.text() as any;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f4d5d55a032fb2e1:e1",
+          "source": "flow-f4d5d55a032fb2e1:n1",
+          "target": "flow-f4d5d55a032fb2e1:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e2",
+          "source": "flow-f4d5d55a032fb2e1:n2",
+          "target": "flow-f4d5d55a032fb2e1:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e3",
+          "source": "flow-f4d5d55a032fb2e1:n3",
+          "target": "flow-f4d5d55a032fb2e1:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e4",
+          "source": "flow-f4d5d55a032fb2e1:n4",
+          "target": "flow-f4d5d55a032fb2e1:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e5",
+          "source": "flow-f4d5d55a032fb2e1:n5",
+          "target": "flow-f4d5d55a032fb2e1:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e6",
+          "source": "flow-f4d5d55a032fb2e1:n6",
+          "target": "flow-f4d5d55a032fb2e1:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e7",
+          "source": "flow-f4d5d55a032fb2e1:n7",
+          "target": "flow-f4d5d55a032fb2e1:n8",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e8",
+          "source": "flow-f4d5d55a032fb2e1:n8",
+          "target": "flow-f4d5d55a032fb2e1:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e9",
+          "source": "flow-f4d5d55a032fb2e1:n9",
+          "target": "flow-f4d5d55a032fb2e1:n10",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e10",
+          "source": "flow-f4d5d55a032fb2e1:n10",
+          "target": "flow-f4d5d55a032fb2e1:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e11",
+          "source": "flow-f4d5d55a032fb2e1:n11",
+          "target": "flow-f4d5d55a032fb2e1:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e12",
+          "source": "flow-f4d5d55a032fb2e1:n9",
+          "target": "flow-f4d5d55a032fb2e1:n12",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e13",
+          "source": "flow-f4d5d55a032fb2e1:n7",
+          "target": "flow-f4d5d55a032fb2e1:n12",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e14",
+          "source": "flow-f4d5d55a032fb2e1:n12",
+          "target": "flow-f4d5d55a032fb2e1:n13",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e15",
+          "source": "flow-f4d5d55a032fb2e1:n13",
+          "target": "flow-f4d5d55a032fb2e1:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e16",
+          "source": "flow-f4d5d55a032fb2e1:n14",
+          "target": "flow-f4d5d55a032fb2e1:n15",
+          "label": "Success",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e17",
+          "source": "flow-f4d5d55a032fb2e1:n15",
+          "target": "flow-f4d5d55a032fb2e1:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e18",
+          "source": "flow-f4d5d55a032fb2e1:n16",
+          "target": "flow-f4d5d55a032fb2e1:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e19",
+          "source": "flow-f4d5d55a032fb2e1:n14",
+          "target": "flow-f4d5d55a032fb2e1:n17",
+          "label": "Error",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e20",
+          "source": "flow-f4d5d55a032fb2e1:n12",
+          "target": "flow-f4d5d55a032fb2e1:n18",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e21",
+          "source": "flow-f4d5d55a032fb2e1:n18",
+          "target": "flow-f4d5d55a032fb2e1:n19",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e22",
+          "source": "flow-f4d5d55a032fb2e1:n19",
+          "target": "flow-f4d5d55a032fb2e1:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e23",
+          "source": "flow-f4d5d55a032fb2e1:n18",
+          "target": "flow-f4d5d55a032fb2e1:n21",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f4d5d55a032fb2e1:e24",
+          "source": "flow-f4d5d55a032fb2e1:n21",
+          "target": "flow-f4d5d55a032fb2e1:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-18e1bda7b1cd3027",
+      "name": "apiRaw",
+      "symbol": "apps.web.src.utils.api:apiRaw",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/api.ts",
+        "start_line": 59,
+        "end_line": 74
+      },
+      "nodes": [
+        {
+          "id": "flow-18e1bda7b1cd3027:n1",
+          "kind": "entry",
+          "label": "apiRaw",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 59,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.api:apiRaw",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:n2",
+          "kind": "action",
+          "label": "Set h",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "const h: Record<string, string> = {};",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:n3",
+          "kind": "call",
+          "label": "Call localStorage.getItem()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 61,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "const t = localStorage.getItem('bytescape_token');",
+          "metadata": {
+            "calls": [
+              "localStorage.getItem"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:localStorage.getItem"
+            ]
+          }
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:n4",
+          "kind": "action",
+          "label": "Handle internal condition: t",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 62,
+            "end_line": 62
+          },
+          "evidence": "INFERRED",
+          "detail": "if (t) h['Authorization'] = `Bearer ${t}`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:n5",
+          "kind": "call",
+          "label": "Call fetch()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 63,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "let res = await fetch(`${API}${path}`, { ...opts, headers: { ...h, ...(opts?.headers as Record<string, string> || {}) } });",
+          "metadata": {
+            "calls": [
+              "fetch"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "apps.web.src.utils.api:fetch"
+            ]
+          }
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:n6",
+          "kind": "decision",
+          "label": "res.status === 401",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 65,
+            "end_line": 65
+          },
+          "evidence": "VERIFIED",
+          "detail": "res.status === 401",
+          "metadata": {
+            "condition": "res.status === 401",
+            "domain": "status",
+            "values": [],
+            "subject": "res.status",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:n7",
+          "kind": "call",
+          "label": "Call refreshAccessToken()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 66,
+            "end_line": 66
+          },
+          "evidence": "VERIFIED",
+          "detail": "const newToken = await refreshAccessToken();",
+          "metadata": {
+            "calls": [
+              "refreshAccessToken"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:refreshAccessToken"
+            ]
+          }
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:n8",
+          "kind": "decision",
+          "label": "newToken",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 67,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "newToken",
+          "metadata": {
+            "condition": "newToken",
+            "domain": "",
+            "values": [],
+            "subject": "newToken",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:n9",
+          "kind": "action",
+          "label": "h['Authorization'] = `Bearer ${newToken}`",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 68,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "h['Authorization'] = `Bearer ${newToken}`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:n10",
+          "kind": "call",
+          "label": "Call fetch()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 69,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "res = await fetch(`${API}${path}`, { ...opts, headers: { ...h, ...(opts?.headers as Record<string, string> || {}) } });",
+          "metadata": {
+            "calls": [
+              "fetch"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "apps.web.src.utils.api:fetch"
+            ]
+          }
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:n11",
+          "kind": "terminal",
+          "label": "Return res",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 73,
+            "end_line": 73
+          },
+          "evidence": "VERIFIED",
+          "detail": "return res;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-18e1bda7b1cd3027:e1",
+          "source": "flow-18e1bda7b1cd3027:n1",
+          "target": "flow-18e1bda7b1cd3027:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:e2",
+          "source": "flow-18e1bda7b1cd3027:n2",
+          "target": "flow-18e1bda7b1cd3027:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:e3",
+          "source": "flow-18e1bda7b1cd3027:n3",
+          "target": "flow-18e1bda7b1cd3027:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:e4",
+          "source": "flow-18e1bda7b1cd3027:n4",
+          "target": "flow-18e1bda7b1cd3027:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:e5",
+          "source": "flow-18e1bda7b1cd3027:n5",
+          "target": "flow-18e1bda7b1cd3027:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:e6",
+          "source": "flow-18e1bda7b1cd3027:n6",
+          "target": "flow-18e1bda7b1cd3027:n7",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:e7",
+          "source": "flow-18e1bda7b1cd3027:n7",
+          "target": "flow-18e1bda7b1cd3027:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:e8",
+          "source": "flow-18e1bda7b1cd3027:n8",
+          "target": "flow-18e1bda7b1cd3027:n9",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:e9",
+          "source": "flow-18e1bda7b1cd3027:n9",
+          "target": "flow-18e1bda7b1cd3027:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:e10",
+          "source": "flow-18e1bda7b1cd3027:n10",
+          "target": "flow-18e1bda7b1cd3027:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:e11",
+          "source": "flow-18e1bda7b1cd3027:n8",
+          "target": "flow-18e1bda7b1cd3027:n11",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-18e1bda7b1cd3027:e12",
+          "source": "flow-18e1bda7b1cd3027:n6",
+          "target": "flow-18e1bda7b1cd3027:n11",
+          "label": "No",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-0f06f57b0c2a76bf",
+      "name": "setTokens",
+      "symbol": "apps.web.src.utils.api:setTokens",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/api.ts",
+        "start_line": 76,
+        "end_line": 79
+      },
+      "nodes": [
+        {
+          "id": "flow-0f06f57b0c2a76bf:n1",
+          "kind": "entry",
+          "label": "setTokens",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 76,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.api:setTokens",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0f06f57b0c2a76bf:n2",
+          "kind": "call",
+          "label": "Call localStorage.setItem()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 77,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "localStorage.setItem('bytescape_token', access);",
+          "metadata": {
+            "calls": [
+              "localStorage.setItem"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:localStorage.setItem"
+            ]
+          }
+        },
+        {
+          "id": "flow-0f06f57b0c2a76bf:n3",
+          "kind": "call",
+          "label": "Call localStorage.setItem()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 78,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "localStorage.setItem('bytescape_refresh_token', refresh);",
+          "metadata": {
+            "calls": [
+              "localStorage.setItem"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:localStorage.setItem"
+            ]
+          }
+        },
+        {
+          "id": "flow-0f06f57b0c2a76bf:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 76,
+            "end_line": 79
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-0f06f57b0c2a76bf:e1",
+          "source": "flow-0f06f57b0c2a76bf:n1",
+          "target": "flow-0f06f57b0c2a76bf:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0f06f57b0c2a76bf:e2",
+          "source": "flow-0f06f57b0c2a76bf:n2",
+          "target": "flow-0f06f57b0c2a76bf:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0f06f57b0c2a76bf:e3",
+          "source": "flow-0f06f57b0c2a76bf:n3",
+          "target": "flow-0f06f57b0c2a76bf:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-db1d4ff0f212b782",
+      "name": "getToken",
+      "symbol": "apps.web.src.utils.api:getToken",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/api.ts",
+        "start_line": 80,
+        "end_line": 80
+      },
+      "nodes": [
+        {
+          "id": "flow-db1d4ff0f212b782:n1",
+          "kind": "entry",
+          "label": "getToken",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 80,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.api:getToken",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-db1d4ff0f212b782:n2",
+          "kind": "call",
+          "label": "Call localStorage.getItem()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 80,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "return localStorage.getItem('bytescape_token');",
+          "metadata": {
+            "calls": [
+              "localStorage.getItem"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:localStorage.getItem"
+            ]
+          }
+        },
+        {
+          "id": "flow-db1d4ff0f212b782:n3",
+          "kind": "terminal",
+          "label": "Return localStorage.getItem('bytescape_token')",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 80,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "return localStorage.getItem('bytescape_token');",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-db1d4ff0f212b782:e1",
+          "source": "flow-db1d4ff0f212b782:n1",
+          "target": "flow-db1d4ff0f212b782:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-db1d4ff0f212b782:e2",
+          "source": "flow-db1d4ff0f212b782:n2",
+          "target": "flow-db1d4ff0f212b782:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-535a02142c4ea7b0",
+      "name": "clearToken",
+      "symbol": "apps.web.src.utils.api:clearToken",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/api.ts",
+        "start_line": 81,
+        "end_line": 84
+      },
+      "nodes": [
+        {
+          "id": "flow-535a02142c4ea7b0:n1",
+          "kind": "entry",
+          "label": "clearToken",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 81,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.api:clearToken",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-535a02142c4ea7b0:n2",
+          "kind": "call",
+          "label": "Call localStorage.removeItem()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 82,
+            "end_line": 82
+          },
+          "evidence": "VERIFIED",
+          "detail": "localStorage.removeItem('bytescape_token');",
+          "metadata": {
+            "calls": [
+              "localStorage.removeItem"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:localStorage.removeItem"
+            ]
+          }
+        },
+        {
+          "id": "flow-535a02142c4ea7b0:n3",
+          "kind": "call",
+          "label": "Call localStorage.removeItem()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 83,
+            "end_line": 83
+          },
+          "evidence": "VERIFIED",
+          "detail": "localStorage.removeItem('bytescape_refresh_token');",
+          "metadata": {
+            "calls": [
+              "localStorage.removeItem"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:localStorage.removeItem"
+            ]
+          }
+        },
+        {
+          "id": "flow-535a02142c4ea7b0:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 81,
+            "end_line": 84
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-535a02142c4ea7b0:e1",
+          "source": "flow-535a02142c4ea7b0:n1",
+          "target": "flow-535a02142c4ea7b0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-535a02142c4ea7b0:e2",
+          "source": "flow-535a02142c4ea7b0:n2",
+          "target": "flow-535a02142c4ea7b0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-535a02142c4ea7b0:e3",
+          "source": "flow-535a02142c4ea7b0:n3",
+          "target": "flow-535a02142c4ea7b0:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-cdbce1551d20de0f",
+      "name": "userFromToken",
+      "symbol": "apps.web.src.utils.api:userFromToken",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "hook",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/api.ts",
+        "start_line": 86,
+        "end_line": 91
+      },
+      "nodes": [
+        {
+          "id": "flow-cdbce1551d20de0f:n1",
+          "kind": "entry",
+          "label": "Hook: userFromToken",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 86,
+            "end_line": 91
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.api:userFromToken",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cdbce1551d20de0f:n2",
+          "kind": "decision",
+          "label": "Operation succeeds?",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 87,
+            "end_line": 90
+          },
+          "evidence": "INFERRED",
+          "detail": "try { const t = getToken(); if (!t) return null; return JSON.parse(atob(t.split('.')[1])); } catch { return null; }",
+          "metadata": {
+            "condition": "exception boundary",
+            "domain": "error",
+            "values": [],
+            "subject": "exception",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Success",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "Error",
+                "outcome": "returns",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cdbce1551d20de0f:n3",
+          "kind": "call",
+          "label": "Call getToken()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 88,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "const t = getToken();",
+          "metadata": {
+            "calls": [
+              "getToken"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:getToken"
+            ]
+          }
+        },
+        {
+          "id": "flow-cdbce1551d20de0f:n4",
+          "kind": "decision",
+          "label": "!t",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 88,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "!t",
+          "metadata": {
+            "condition": "!t",
+            "domain": "",
+            "values": [],
+            "subject": "t",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cdbce1551d20de0f:n5",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 88,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cdbce1551d20de0f:n6",
+          "kind": "call",
+          "label": "Call JSON.parse()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 89,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "return JSON.parse(atob(t.split('.')[1]));",
+          "metadata": {
+            "calls": [
+              "JSON.parse",
+              "atob",
+              "t.split"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:JSON.parse",
+              "apps.web.src.utils.api:atob",
+              "apps.web.src.utils.api:t.split"
+            ]
+          }
+        },
+        {
+          "id": "flow-cdbce1551d20de0f:n7",
+          "kind": "terminal",
+          "label": "Return JSON.parse(atob(t.split('.')[1]))",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 89,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "return JSON.parse(atob(t.split('.')[1]));",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cdbce1551d20de0f:n8",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 90,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-cdbce1551d20de0f:e1",
+          "source": "flow-cdbce1551d20de0f:n1",
+          "target": "flow-cdbce1551d20de0f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cdbce1551d20de0f:e2",
+          "source": "flow-cdbce1551d20de0f:n2",
+          "target": "flow-cdbce1551d20de0f:n3",
+          "label": "Success",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cdbce1551d20de0f:e3",
+          "source": "flow-cdbce1551d20de0f:n3",
+          "target": "flow-cdbce1551d20de0f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cdbce1551d20de0f:e4",
+          "source": "flow-cdbce1551d20de0f:n4",
+          "target": "flow-cdbce1551d20de0f:n5",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cdbce1551d20de0f:e5",
+          "source": "flow-cdbce1551d20de0f:n4",
+          "target": "flow-cdbce1551d20de0f:n6",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cdbce1551d20de0f:e6",
+          "source": "flow-cdbce1551d20de0f:n6",
+          "target": "flow-cdbce1551d20de0f:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cdbce1551d20de0f:e7",
+          "source": "flow-cdbce1551d20de0f:n2",
+          "target": "flow-cdbce1551d20de0f:n8",
+          "label": "Error",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-2010a7a445b6715e",
+      "name": "currentUserHandle",
+      "symbol": "apps.web.src.utils.api:currentUserHandle",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/api.ts",
+        "start_line": 93,
+        "end_line": 96
+      },
+      "nodes": [
+        {
+          "id": "flow-2010a7a445b6715e:n1",
+          "kind": "entry",
+          "label": "currentUserHandle",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 93,
+            "end_line": 96
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.api:currentUserHandle",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2010a7a445b6715e:n2",
+          "kind": "call",
+          "label": "Call userFromToken()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 94,
+            "end_line": 94
+          },
+          "evidence": "VERIFIED",
+          "detail": "const u = userFromToken();",
+          "metadata": {
+            "calls": [
+              "userFromToken"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:userFromToken"
+            ]
+          }
+        },
+        {
+          "id": "flow-2010a7a445b6715e:n3",
+          "kind": "terminal",
+          "label": "Return u?.username || null",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 95,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "return u?.username || null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2010a7a445b6715e:e1",
+          "source": "flow-2010a7a445b6715e:n1",
+          "target": "flow-2010a7a445b6715e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2010a7a445b6715e:e2",
+          "source": "flow-2010a7a445b6715e:n2",
+          "target": "flow-2010a7a445b6715e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-326754dfeae2ad08",
+      "name": "interactionFailedToast",
+      "symbol": "apps.web.src.utils.api:interactionFailedToast",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/api.ts",
+        "start_line": 516,
+        "end_line": 520
+      },
+      "nodes": [
+        {
+          "id": "flow-326754dfeae2ad08:n1",
+          "kind": "entry",
+          "label": "interactionFailedToast",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 516,
+            "end_line": 520
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.api:interactionFailedToast",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-326754dfeae2ad08:n2",
+          "kind": "call",
+          "label": "Call window.dispatchEvent()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 517,
+            "end_line": 519
+          },
+          "evidence": "VERIFIED",
+          "detail": "window.dispatchEvent(new CustomEvent('bytescape:toast', { detail: { type: 'error', message: 'Interaction failed — the action was not saved' }, }));",
+          "metadata": {
+            "calls": [
+              "window.dispatchEvent"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "apps.web.src.utils.api:window.dispatchEvent"
+            ]
+          }
+        },
+        {
+          "id": "flow-326754dfeae2ad08:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 516,
+            "end_line": 520
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-326754dfeae2ad08:e1",
+          "source": "flow-326754dfeae2ad08:n1",
+          "target": "flow-326754dfeae2ad08:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-326754dfeae2ad08:e2",
+          "source": "flow-326754dfeae2ad08:n2",
+          "target": "flow-326754dfeae2ad08:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-33d8540b74981743",
+      "name": "apiErrorDisplay",
+      "symbol": "apps.web.src.utils.api:apiErrorDisplay",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/api.ts",
+        "start_line": 522,
+        "end_line": 532
+      },
+      "nodes": [
+        {
+          "id": "flow-33d8540b74981743:n1",
+          "kind": "entry",
+          "label": "apiErrorDisplay",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 522,
+            "end_line": 532
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.api:apiErrorDisplay",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-33d8540b74981743:n2",
+          "kind": "decision",
+          "label": "typeof error === 'string'",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 523,
+            "end_line": 523
+          },
+          "evidence": "VERIFIED",
+          "detail": "typeof error === 'string'",
+          "metadata": {
+            "condition": "typeof error === 'string'",
+            "domain": "",
+            "values": [
+              "string"
+            ],
+            "subject": "typeof error",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-33d8540b74981743:n3",
+          "kind": "action",
+          "label": "Set known",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 524,
+            "end_line": 524
+          },
+          "evidence": "VERIFIED",
+          "detail": "const known = ERROR_MESSAGES[error];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-33d8540b74981743:n4",
+          "kind": "decision",
+          "label": "known",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 525,
+            "end_line": 525
+          },
+          "evidence": "VERIFIED",
+          "detail": "known",
+          "metadata": {
+            "condition": "known",
+            "domain": "",
+            "values": [],
+            "subject": "known",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-33d8540b74981743:n5",
+          "kind": "terminal",
+          "label": "Return known",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 525,
+            "end_line": 525
+          },
+          "evidence": "VERIFIED",
+          "detail": "return known;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-33d8540b74981743:n6",
+          "kind": "terminal",
+          "label": "Return error",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 526,
+            "end_line": 526
+          },
+          "evidence": "VERIFIED",
+          "detail": "return error;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-33d8540b74981743:n7",
+          "kind": "decision",
+          "label": "error && typeof error === 'object' && 'message' in error",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 528,
+            "end_line": 528
+          },
+          "evidence": "VERIFIED",
+          "detail": "error && typeof error === 'object' && 'message' in error",
+          "metadata": {
+            "condition": "error && typeof error === 'object' && 'message' in error",
+            "domain": "",
+            "values": [
+              "error",
+              "object"
+            ],
+            "subject": "error && typeof error",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-33d8540b74981743:n8",
+          "kind": "terminal",
+          "label": "Return (error as any).message || 'An error occurred'",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 529,
+            "end_line": 529
+          },
+          "evidence": "VERIFIED",
+          "detail": "return (error as any).message || 'An error occurred';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-33d8540b74981743:n9",
+          "kind": "terminal",
+          "label": "Return 'An error occurred'",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 531,
+            "end_line": 531
+          },
+          "evidence": "VERIFIED",
+          "detail": "return 'An error occurred';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-33d8540b74981743:e1",
+          "source": "flow-33d8540b74981743:n1",
+          "target": "flow-33d8540b74981743:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-33d8540b74981743:e2",
+          "source": "flow-33d8540b74981743:n2",
+          "target": "flow-33d8540b74981743:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-33d8540b74981743:e3",
+          "source": "flow-33d8540b74981743:n3",
+          "target": "flow-33d8540b74981743:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-33d8540b74981743:e4",
+          "source": "flow-33d8540b74981743:n4",
+          "target": "flow-33d8540b74981743:n5",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-33d8540b74981743:e5",
+          "source": "flow-33d8540b74981743:n4",
+          "target": "flow-33d8540b74981743:n6",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-33d8540b74981743:e6",
+          "source": "flow-33d8540b74981743:n2",
+          "target": "flow-33d8540b74981743:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-33d8540b74981743:e7",
+          "source": "flow-33d8540b74981743:n7",
+          "target": "flow-33d8540b74981743:n8",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-33d8540b74981743:e8",
+          "source": "flow-33d8540b74981743:n7",
+          "target": "flow-33d8540b74981743:n9",
+          "label": "No",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-482b62f4737a0288",
+      "name": "storyMediaUrl",
+      "symbol": "apps.web.src.utils.api:storyMediaUrl",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/api.ts",
+        "start_line": 983,
+        "end_line": 988
+      },
+      "nodes": [
+        {
+          "id": "flow-482b62f4737a0288:n1",
+          "kind": "entry",
+          "label": "storyMediaUrl",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 983,
+            "end_line": 988
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.api:storyMediaUrl",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-482b62f4737a0288:n2",
+          "kind": "action",
+          "label": "// One uniform path: our getBlob route serves native authors from the local",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 984,
+            "end_line": 984
+          },
+          "evidence": "VERIFIED",
+          "detail": "// One uniform path: our getBlob route serves native authors from the local",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-482b62f4737a0288:n3",
+          "kind": "action",
+          "label": "// blob store and relays linked authors' blobs from their own PDS. (Bluesky's",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 985,
+            "end_line": 985
+          },
+          "evidence": "VERIFIED",
+          "detail": "// blob store and relays linked authors' blobs from their own PDS. (Bluesky's",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-482b62f4737a0288:n4",
+          "kind": "action",
+          "label": "// CDN only serves feed-pipeline media — story blobs have no HLS rendition.)",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 986,
+            "end_line": 986
+          },
+          "evidence": "VERIFIED",
+          "detail": "// CDN only serves feed-pipeline media — story blobs have no HLS rendition.)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-482b62f4737a0288:n5",
+          "kind": "call",
+          "label": "Call encodeURIComponent()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 987,
+            "end_line": 987
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${API}/xrpc/com.atproto.sync.getBlob?did=${encodeURIComponent(authorDid)}&cid=${encodeURIComponent(m.cid)}`;",
+          "metadata": {
+            "calls": [
+              "encodeURIComponent",
+              "encodeURIComponent"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:encodeURIComponent",
+              "apps.web.src.utils.api:encodeURIComponent"
+            ]
+          }
+        },
+        {
+          "id": "flow-482b62f4737a0288:n6",
+          "kind": "terminal",
+          "label": "Return `${API}/xrpc/com.atproto.sync.getBlob?did=${encodeURIComponent(authorDid)}&cid=${encodeURIComponent(m.cid)}`",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 987,
+            "end_line": 987
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${API}/xrpc/com.atproto.sync.getBlob?did=${encodeURIComponent(authorDid)}&cid=${encodeURIComponent(m.cid)}`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-482b62f4737a0288:e1",
+          "source": "flow-482b62f4737a0288:n1",
+          "target": "flow-482b62f4737a0288:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-482b62f4737a0288:e2",
+          "source": "flow-482b62f4737a0288:n2",
+          "target": "flow-482b62f4737a0288:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-482b62f4737a0288:e3",
+          "source": "flow-482b62f4737a0288:n3",
+          "target": "flow-482b62f4737a0288:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-482b62f4737a0288:e4",
+          "source": "flow-482b62f4737a0288:n4",
+          "target": "flow-482b62f4737a0288:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-482b62f4737a0288:e5",
+          "source": "flow-482b62f4737a0288:n5",
+          "target": "flow-482b62f4737a0288:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-253eab9e90b5a2d5",
+      "name": "isStoryQuoteUri",
+      "symbol": "apps.web.src.utils.api:isStoryQuoteUri",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/api.ts",
+        "start_line": 990,
+        "end_line": 992
+      },
+      "nodes": [
+        {
+          "id": "flow-253eab9e90b5a2d5:n1",
+          "kind": "entry",
+          "label": "isStoryQuoteUri",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 990,
+            "end_line": 992
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.api:isStoryQuoteUri",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-253eab9e90b5a2d5:n2",
+          "kind": "call",
+          "label": "Call uri.includes()",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 991,
+            "end_line": 991
+          },
+          "evidence": "VERIFIED",
+          "detail": "return !!uri && uri.includes('/com.bytescape.story/');",
+          "metadata": {
+            "calls": [
+              "uri.includes"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.api:uri.includes"
+            ]
+          }
+        },
+        {
+          "id": "flow-253eab9e90b5a2d5:n3",
+          "kind": "terminal",
+          "label": "Return !!uri && uri.includes('/com.bytescape.story/')",
+          "location": {
+            "path": "apps/web/src/utils/api.ts",
+            "start_line": 991,
+            "end_line": 991
+          },
+          "evidence": "VERIFIED",
+          "detail": "return !!uri && uri.includes('/com.bytescape.story/');",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-253eab9e90b5a2d5:e1",
+          "source": "flow-253eab9e90b5a2d5:n1",
+          "target": "flow-253eab9e90b5a2d5:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-253eab9e90b5a2d5:e2",
+          "source": "flow-253eab9e90b5a2d5:n2",
+          "target": "flow-253eab9e90b5a2d5:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

@@ -1,0 +1,283 @@
+{
+  "path": "apps/web/src/components/PostChips.tsx",
+  "language": "typescript",
+  "sha256": "fb990315a939a419143445937ef25406422245a7d8f6b0a0e21f493254dc2616",
+  "flows": [
+    {
+      "id": "flow-865cae06f96abeb6",
+      "name": "PostChips",
+      "symbol": "apps.web.src.components.PostChips:PostChips",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/PostChips.tsx",
+        "start_line": 12,
+        "end_line": 70
+      },
+      "nodes": [
+        {
+          "id": "flow-865cae06f96abeb6:n1",
+          "kind": "entry",
+          "label": "Component: PostChips",
+          "location": {
+            "path": "apps/web/src/components/PostChips.tsx",
+            "start_line": 12,
+            "end_line": 70
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.PostChips:PostChips",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-865cae06f96abeb6:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/PostChips.tsx",
+            "start_line": 13,
+            "end_line": 13
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [expanded, setExpanded] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.PostChips:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-865cae06f96abeb6:n3",
+          "kind": "decision",
+          "label": "!sources || sources.length === 0",
+          "location": {
+            "path": "apps/web/src/components/PostChips.tsx",
+            "start_line": 14,
+            "end_line": 14
+          },
+          "evidence": "VERIFIED",
+          "detail": "!sources || sources.length === 0",
+          "metadata": {
+            "condition": "!sources || sources.length === 0",
+            "domain": "",
+            "values": [],
+            "subject": "sources || sources.length",
+            "operator": "==",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-865cae06f96abeb6:n4",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "apps/web/src/components/PostChips.tsx",
+            "start_line": 14,
+            "end_line": 14
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-865cae06f96abeb6:n5",
+          "kind": "call",
+          "label": "Call [...sources].sort()",
+          "location": {
+            "path": "apps/web/src/components/PostChips.tsx",
+            "start_line": 16,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "const sorted = [...sources].sort((a, b) => a.rank - b.rank);",
+          "metadata": {
+            "calls": [
+              "[...sources].sort"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.PostChips:[...sources].sort"
+            ]
+          }
+        },
+        {
+          "id": "flow-865cae06f96abeb6:n6",
+          "kind": "call",
+          "label": "Call sorted.slice()",
+          "location": {
+            "path": "apps/web/src/components/PostChips.tsx",
+            "start_line": 17,
+            "end_line": 17
+          },
+          "evidence": "VERIFIED",
+          "detail": "const shown = expanded ? sorted : sorted.slice(0, maxInline);",
+          "metadata": {
+            "calls": [
+              "sorted.slice"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.PostChips:sorted.slice"
+            ]
+          }
+        },
+        {
+          "id": "flow-865cae06f96abeb6:n7",
+          "kind": "action",
+          "label": "Set overflow",
+          "location": {
+            "path": "apps/web/src/components/PostChips.tsx",
+            "start_line": 18,
+            "end_line": 18
+          },
+          "evidence": "VERIFIED",
+          "detail": "const overflow = sorted.length - shown.length;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-865cae06f96abeb6:n8",
+          "kind": "call",
+          "label": "Call shown.map()",
+          "location": {
+            "path": "apps/web/src/components/PostChips.tsx",
+            "start_line": 20,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"post-chips\" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '6px 0 2px' }}> {shown.map((m, i) => ( <button key={`${m.kind}:${m.label}:${i}`} className=\"post-chip\" title={m.kind === 'discover' ? 'From discovery — not one of your sources' : `Open everything from ${m.label}`} style={{ background: 'var(--surface-secondary, rgba(255,255,255,0.05))', border: m.kind === 'discover' ? '1px dashed var(--border-dim, var(--border-color))' : '1px solid var(--border-color...",
+          "metadata": {
+            "calls": [
+              "shown.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.PostChips:shown.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-865cae06f96abeb6:n9",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"post-chips\" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '6px 0 2px' }}> {shown...",
+          "location": {
+            "path": "apps/web/src/components/PostChips.tsx",
+            "start_line": 20,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"post-chips\" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '6px 0 2px' }}> {shown.map((m, i) => ( <button key={`${m.kind}:${m.label}:${i}`} className=\"post-chip\" title={m.kind === 'discover' ? 'From discovery — not one of your sources' : `Open everything from ${m.label}`} style={{ background: 'var(--surface-secondary, rgba(255,255,255,0.05))', border: m.kind === 'discover' ? '1px dashed var(--border-dim, var(--border-color))' : '1px solid var(--border-color...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-865cae06f96abeb6:e1",
+          "source": "flow-865cae06f96abeb6:n1",
+          "target": "flow-865cae06f96abeb6:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-865cae06f96abeb6:e2",
+          "source": "flow-865cae06f96abeb6:n2",
+          "target": "flow-865cae06f96abeb6:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-865cae06f96abeb6:e3",
+          "source": "flow-865cae06f96abeb6:n3",
+          "target": "flow-865cae06f96abeb6:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-865cae06f96abeb6:e4",
+          "source": "flow-865cae06f96abeb6:n3",
+          "target": "flow-865cae06f96abeb6:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-865cae06f96abeb6:e5",
+          "source": "flow-865cae06f96abeb6:n5",
+          "target": "flow-865cae06f96abeb6:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-865cae06f96abeb6:e6",
+          "source": "flow-865cae06f96abeb6:n6",
+          "target": "flow-865cae06f96abeb6:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-865cae06f96abeb6:e7",
+          "source": "flow-865cae06f96abeb6:n7",
+          "target": "flow-865cae06f96abeb6:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-865cae06f96abeb6:e8",
+          "source": "flow-865cae06f96abeb6:n8",
+          "target": "flow-865cae06f96abeb6:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/feedPrefs.ts"
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/api/mod.rs",
   "language": "rust",
-  "sha256": "2d2bcdcbd9fc3780970a116ddfd26e7f9dd1f3ac0a1cf341b3f5a2cb88488a51",
+  "sha256": "eeed00c7b0ca6921128d1305ab274d46d461e953595203d91d4378e41b503887",
   "flows": [
     {
       "id": "flow-e0e86d93e560be78",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/mod.rs",
-        "start_line": 46,
-        "end_line": 76
+        "start_line": 47,
+        "end_line": 78
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "routes",
           "location": {
             "path": "bytescape-server/src/api/mod.rs",
-            "start_line": 46,
-            "end_line": 76
+            "start_line": 47,
+            "end_line": 78
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,13 +40,14 @@
           "label": "Call Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_...",
           "location": {
             "path": "bytescape-server/src/api/mod.rs",
-            "start_line": 47,
-            "end_line": 75
+            "start_line": 48,
+            "end_line": 77
           },
           "evidence": "VERIFIED",
           "detail": "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
           "metadata": {
             "calls": [
+              "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
               "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
               "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
               "Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
@@ -95,6 +96,7 @@
               "import::routes",
               "import_facebook::routes",
               "import_instagram::routes",
+              "import_mastodon::routes",
               "google_import::routes",
               "forums::routes",
               "follow::routes",
@@ -108,6 +110,7 @@
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
+              "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
               "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
               "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
               "bytescape-server.src.api:Router::new() .route(\"/.well-known/matrix/client\", get(matrix::matrix_well_known)) .route(\"/caddy/ask\", get(caddy_ask)) .route(\"/api/health\", get(health_check)) .merge(auth::routes()) .merge(profile::routes()) .merge(feed::routes()) .merge(feedgen::routes()) .merge(vault::routes()) .merge(identity::routes()) .merge(oauth::routes()) .merge(accounts::routes()) .merge(subscriptions::routes()) .merge(events::routes()) .merge(bluesky_chat::routes()) .merge(posts::routes()) .merge(rss::routes()) .mer...",
@@ -156,6 +159,7 @@
               "bytescape-server.src.api:import::routes",
               "bytescape-server.src.api:import_facebook::routes",
               "bytescape-server.src.api:import_instagram::routes",
+              "bytescape-server.src.api:import_mastodon::routes",
               "bytescape-server.src.api:google_import::routes",
               "bytescape-server.src.api:forums::routes",
               "bytescape-server.src.api:follow::routes",
@@ -174,8 +178,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/mod.rs",
-            "start_line": 46,
-            "end_line": 76
+            "start_line": 47,
+            "end_line": 78
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -219,8 +223,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/mod.rs",
-        "start_line": 78,
-        "end_line": 83
+        "start_line": 80,
+        "end_line": 85
       },
       "nodes": [
         {
@@ -229,8 +233,8 @@
           "label": "health_check",
           "location": {
             "path": "bytescape-server/src/api/mod.rs",
-            "start_line": 78,
-            "end_line": 83
+            "start_line": 80,
+            "end_line": 85
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -246,8 +250,8 @@
           "label": "Switch on sqlx::query(\"SELECT 1\").fetch_one(&state.db).await",
           "location": {
             "path": "bytescape-server/src/api/mod.rs",
-            "start_line": 79,
-            "end_line": 82
+            "start_line": 81,
+            "end_line": 84
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -284,8 +288,8 @@
           "label": "Call Json()",
           "location": {
             "path": "bytescape-server/src/api/mod.rs",
-            "start_line": 80,
-            "end_line": 80
+            "start_line": 82,
+            "end_line": 82
           },
           "evidence": "VERIFIED",
           "detail": "(StatusCode::OK, Json(json!({\"status\": \"ok\", \"database\": \"connected\"})))",
@@ -306,8 +310,8 @@
           "label": "Call Json()",
           "location": {
             "path": "bytescape-server/src/api/mod.rs",
-            "start_line": 81,
-            "end_line": 81
+            "start_line": 83,
+            "end_line": 83
           },
           "evidence": "VERIFIED",
           "detail": "(StatusCode::SERVICE_UNAVAILABLE, Json(json!({\"status\": \"error\", \"message\": e.to_string()})))",
@@ -328,8 +332,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/mod.rs",
-            "start_line": 78,
-            "end_line": 83
+            "start_line": 80,
+            "end_line": 85
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -394,8 +398,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/mod.rs",
-        "start_line": 94,
-        "end_line": 111
+        "start_line": 96,
+        "end_line": 113
       },
       "nodes": [
         {
@@ -404,8 +408,8 @@
           "label": "caddy_ask",
           "location": {
             "path": "bytescape-server/src/api/mod.rs",
-            "start_line": 94,
-            "end_line": 111
+            "start_line": 96,
+            "end_line": 113
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -421,8 +425,8 @@
           "label": "let mut apexes: Vec<&str> = vec![state.config.domain.as_str()]",
           "location": {
             "path": "bytescape-server/src/api/mod.rs",
-            "start_line": 98,
-            "end_line": 98
+            "start_line": 100,
+            "end_line": 100
           },
           "evidence": "VERIFIED",
           "detail": "let mut apexes: Vec<&str> = vec![state.config.domain.as_str()];",
@@ -437,8 +441,8 @@
           "label": "Call apexes.extend()",
           "location": {
             "path": "bytescape-server/src/api/mod.rs",
-            "start_line": 99,
-            "end_line": 99
+            "start_line": 101,
+            "end_line": 101
           },
           "evidence": "VERIFIED",
           "detail": "apexes.extend(state.config.tls_ask_extra_domains.iter().map(String::as_str))",
@@ -463,8 +467,8 @@
           "label": "Repeat: for apex in apexes",
           "location": {
             "path": "bytescape-server/src/api/mod.rs",
-            "start_line": 100,
-            "end_line": 109
+            "start_line": 102,
+            "end_line": 111
           },
           "evidence": "INFERRED",
           "detail": "for apex in apexes { if params.domain == apex { return StatusCode::OK; } if let Some(label) = params.domain.strip_suffix(&format!(\".{}\", apex)) { if !label.is_empty() && !label.contains('.') { return StatusCode::OK; } } }",
@@ -482,8 +486,8 @@
           "label": "params.domain == apex",
           "location": {
             "path": "bytescape-server/src/api/mod.rs",
-            "start_line": 101,
-            "end_line": 101
+            "start_line": 103,
+            "end_line": 103
           },
           "evidence": "VERIFIED",
           "detail": "params.domain == apex",
@@ -519,8 +523,8 @@
           "label": "Return StatusCode::OK",
           "location": {
             "path": "bytescape-server/src/api/mod.rs",
-            "start_line": 102,
-            "end_line": 102
+            "start_line": 104,
+            "end_line": 104
           },
           "evidence": "VERIFIED",
           "detail": "return StatusCode::OK",
@@ -535,8 +539,8 @@
           "label": "let Some(label) = params.domain.strip_suffix(&format!(\".{}\", apex))",
           "location": {
             "path": "bytescape-server/src/api/mod.rs",
-            "start_line": 104,
-            "end_line": 104
+            "start_line": 106,
+            "end_line": 106
           },
           "evidence": "VERIFIED",
           "detail": "let Some(label) = params.domain.strip_suffix(&format!(\".{}\", apex))",
@@ -570,8 +574,8 @@
           "label": "!label.is_empty() && !label.contains('.')",
           "location": {
             "path": "bytescape-server/src/api/mod.rs",
-            "start_line": 105,
-            "end_line": 105
+            "start_line": 107,
+            "end_line": 107
           },
           "evidence": "VERIFIED",
           "detail": "!label.is_empty() && !label.contains('.')",
@@ -605,8 +609,8 @@
           "label": "Return StatusCode::OK",
           "location": {
             "path": "bytescape-server/src/api/mod.rs",
-            "start_line": 106,
-            "end_line": 106
+            "start_line": 108,
+            "end_line": 108
           },
           "evidence": "VERIFIED",
           "detail": "return StatusCode::OK",
@@ -621,8 +625,8 @@
           "label": "StatusCode::NOT_FOUND",
           "location": {
             "path": "bytescape-server/src/api/mod.rs",
-            "start_line": 110,
-            "end_line": 110
+            "start_line": 112,
+            "end_line": 112
           },
           "evidence": "VERIFIED",
           "detail": "StatusCode::NOT_FOUND",
@@ -637,8 +641,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/mod.rs",
-            "start_line": 94,
-            "end_line": 111
+            "start_line": 96,
+            "end_line": 113
           },
           "evidence": "INFERRED",
           "detail": "",

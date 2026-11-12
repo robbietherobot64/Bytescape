@@ -1,0 +1,1866 @@
+{
+  "path": "bytescape-server/src/ap/http_sig.rs",
+  "language": "rust",
+  "sha256": "6815261ac60f91eeaeae9c6b90383c2ab091f30abd2bbfcb8241c39d03ad9a03",
+  "flows": [
+    {
+      "id": "flow-4fa9e2e2ec9d6aa7",
+      "name": "sign_get",
+      "symbol": "bytescape-server.src.ap:sign_get",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/http_sig.rs",
+        "start_line": 25,
+        "end_line": 52
+      },
+      "nodes": [
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:n1",
+          "kind": "entry",
+          "label": "sign_get",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 25,
+            "end_line": 52
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:sign_get",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:n2",
+          "kind": "call",
+          "label": "Call RsaPrivateKey::from_pkcs1_pem(privkey_pem) .map_err()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 33,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "let private = RsaPrivateKey::from_pkcs1_pem(privkey_pem) .map_err(|e| format!(\"load ap signing key: {e}\"))?;",
+          "metadata": {
+            "calls": [
+              "RsaPrivateKey::from_pkcs1_pem(privkey_pem) .map_err",
+              "RsaPrivateKey::from_pkcs1_pem"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:RsaPrivateKey::from_pkcs1_pem(privkey_pem) .map_err",
+              "bytescape-server.src.ap:RsaPrivateKey::from_pkcs1_pem"
+            ]
+          }
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:n3",
+          "kind": "action",
+          "label": "// signing string per draft-cavage-http-signatures. Minimal header set",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 36,
+            "end_line": 36
+          },
+          "evidence": "VERIFIED",
+          "detail": "// signing string per draft-cavage-http-signatures. Minimal header set",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:n4",
+          "kind": "action",
+          "label": "// (request-target) host date — the standard Mastodon verifies for GETs.",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 37,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "// (request-target) host date — the standard Mastodon verifies for GETs.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:n5",
+          "kind": "action",
+          "label": "// Mastodon reconstructs (request-target) with a LOWERCASE method, so the",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 38,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Mastodon reconstructs (request-target) with a LOWERCASE method, so the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:n6",
+          "kind": "action",
+          "label": "// signing string must lowercase it too or verification fails.",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 39,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "// signing string must lowercase it too or verification fails.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:n7",
+          "kind": "action",
+          "label": "let signing_string = format!( \"(request-target): {} {path_and_query}\\nhost: {host}\\ndate:...",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 40,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "let signing_string = format!( \"(request-target): {} {path_and_query}\\nhost: {host}\\ndate: {date}\", method.to_lowercase() );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:n8",
+          "kind": "call",
+          "label": "Call SigningKey::<Sha256>::new()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 45,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "let signing_key = SigningKey::<Sha256>::new(private);",
+          "metadata": {
+            "calls": [
+              "SigningKey::<Sha256>::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:SigningKey::<Sha256>::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:n9",
+          "kind": "call",
+          "label": "Call signing_key.sign()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 46,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "let sig = signing_key.sign(signing_string.as_bytes());",
+          "metadata": {
+            "calls": [
+              "signing_key.sign",
+              "signing_string.as_bytes"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:signing_key.sign",
+              "bytescape-server.src.ap:signing_string.as_bytes"
+            ]
+          }
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:n10",
+          "kind": "call",
+          "label": "Call base64::engine::general_purpose::STANDARD.encode()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 47,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "let sig_b64 = base64::engine::general_purpose::STANDARD.encode(sig.to_bytes());",
+          "metadata": {
+            "calls": [
+              "base64::engine::general_purpose::STANDARD.encode",
+              "sig.to_bytes"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:base64::engine::general_purpose::STANDARD.encode",
+              "bytescape-server.src.ap:sig.to_bytes"
+            ]
+          }
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:n11",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 49,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(format!( r#\"keyId=\"{key_id}\",algorithm=\"rsa-sha256\",headers=\"(request-target) host date\",signature=\"{sig_b64}\"\"# ))",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:n12",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 25,
+            "end_line": 52
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:e1",
+          "source": "flow-4fa9e2e2ec9d6aa7:n1",
+          "target": "flow-4fa9e2e2ec9d6aa7:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:e2",
+          "source": "flow-4fa9e2e2ec9d6aa7:n2",
+          "target": "flow-4fa9e2e2ec9d6aa7:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:e3",
+          "source": "flow-4fa9e2e2ec9d6aa7:n3",
+          "target": "flow-4fa9e2e2ec9d6aa7:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:e4",
+          "source": "flow-4fa9e2e2ec9d6aa7:n4",
+          "target": "flow-4fa9e2e2ec9d6aa7:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:e5",
+          "source": "flow-4fa9e2e2ec9d6aa7:n5",
+          "target": "flow-4fa9e2e2ec9d6aa7:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:e6",
+          "source": "flow-4fa9e2e2ec9d6aa7:n6",
+          "target": "flow-4fa9e2e2ec9d6aa7:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:e7",
+          "source": "flow-4fa9e2e2ec9d6aa7:n7",
+          "target": "flow-4fa9e2e2ec9d6aa7:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:e8",
+          "source": "flow-4fa9e2e2ec9d6aa7:n8",
+          "target": "flow-4fa9e2e2ec9d6aa7:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:e9",
+          "source": "flow-4fa9e2e2ec9d6aa7:n9",
+          "target": "flow-4fa9e2e2ec9d6aa7:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:e10",
+          "source": "flow-4fa9e2e2ec9d6aa7:n10",
+          "target": "flow-4fa9e2e2ec9d6aa7:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4fa9e2e2ec9d6aa7:e11",
+          "source": "flow-4fa9e2e2ec9d6aa7:n11",
+          "target": "flow-4fa9e2e2ec9d6aa7:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-cc77f1ad38421861",
+      "name": "http_date",
+      "symbol": "bytescape-server.src.ap:http_date",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/http_sig.rs",
+        "start_line": 57,
+        "end_line": 61
+      },
+      "nodes": [
+        {
+          "id": "flow-cc77f1ad38421861:n1",
+          "kind": "entry",
+          "label": "http_date",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 57,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:http_date",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cc77f1ad38421861:n2",
+          "kind": "call",
+          "label": "Call chrono::Utc::now() .format(\"%a, %d %b %Y %H:%M:%S GMT\") .to_string()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 58,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "chrono::Utc::now() .format(\"%a, %d %b %Y %H:%M:%S GMT\") .to_string()",
+          "metadata": {
+            "calls": [
+              "chrono::Utc::now() .format(\"%a, %d %b %Y %H:%M:%S GMT\") .to_string",
+              "chrono::Utc::now() .format",
+              "chrono::Utc::now"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:chrono::Utc::now() .format(\"%a, %d %b %Y %H:%M:%S GMT\") .to_string",
+              "bytescape-server.src.ap:chrono::Utc::now() .format",
+              "bytescape-server.src.ap:chrono::Utc::now"
+            ]
+          }
+        },
+        {
+          "id": "flow-cc77f1ad38421861:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 57,
+            "end_line": 61
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-cc77f1ad38421861:e1",
+          "source": "flow-cc77f1ad38421861:n1",
+          "target": "flow-cc77f1ad38421861:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cc77f1ad38421861:e2",
+          "source": "flow-cc77f1ad38421861:n2",
+          "target": "flow-cc77f1ad38421861:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-75618f091688bcdf",
+      "name": "signed_get_headers",
+      "symbol": "bytescape-server.src.ap:signed_get_headers",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/http_sig.rs",
+        "start_line": 70,
+        "end_line": 107
+      },
+      "nodes": [
+        {
+          "id": "flow-75618f091688bcdf:n1",
+          "kind": "entry",
+          "label": "signed_get_headers",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 70,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:signed_get_headers",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75618f091688bcdf:n2",
+          "kind": "call",
+          "label": "Call Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 75,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some((key_id, privkey_pem)) = signer else { return Vec::new(); };",
+          "metadata": {
+            "calls": [
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-75618f091688bcdf:n3",
+          "kind": "call",
+          "label": "Call url::Url::parse()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 78,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "let parsed = match url::Url::parse(url) { Ok(u) => u, Err(e) => { tracing::warn!(\"[AP] cannot parse {url} for signing ({e}); sending unsigned\"); return Vec::new(); } };",
+          "metadata": {
+            "calls": [
+              "url::Url::parse",
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:url::Url::parse",
+              "bytescape-server.src.ap:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-75618f091688bcdf:n4",
+          "kind": "call",
+          "label": "Call parsed.host_str()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 85,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(host_base) = parsed.host_str() else { tracing::warn!(\"[AP] no host in {url}; sending unsigned\"); return Vec::new(); };",
+          "metadata": {
+            "calls": [
+              "parsed.host_str",
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:parsed.host_str",
+              "bytescape-server.src.ap:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-75618f091688bcdf:n5",
+          "kind": "action",
+          "label": "// Match the Host header hyper would send: host plus port only when the",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 89,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Match the Host header hyper would send: host plus port only when the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75618f091688bcdf:n6",
+          "kind": "action",
+          "label": "// port is non-default for the scheme (the url crate strips default ports).",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 90,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "// port is non-default for the scheme (the url crate strips default ports).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75618f091688bcdf:n7",
+          "kind": "call",
+          "label": "Call parsed.port()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 91,
+            "end_line": 94
+          },
+          "evidence": "VERIFIED",
+          "detail": "let host = match parsed.port() { Some(port) => format!(\"{host_base}:{port}\"), None => host_base.to_string(), };",
+          "metadata": {
+            "calls": [
+              "parsed.port",
+              "host_base.to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:parsed.port",
+              "bytescape-server.src.ap:host_base.to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-75618f091688bcdf:n8",
+          "kind": "call",
+          "label": "Call parsed.query()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 95,
+            "end_line": 98
+          },
+          "evidence": "VERIFIED",
+          "detail": "let path_and_query = match parsed.query() { Some(q) => format!(\"{}?{q}\", parsed.path()), None => parsed.path().to_string(), };",
+          "metadata": {
+            "calls": [
+              "parsed.query",
+              "parsed.path().to_string",
+              "parsed.path"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.ap:parsed.query",
+              "bytescape-server.src.ap:parsed.path().to_string",
+              "bytescape-server.src.ap:parsed.path"
+            ]
+          }
+        },
+        {
+          "id": "flow-75618f091688bcdf:n9",
+          "kind": "call",
+          "label": "Call http_date()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 99,
+            "end_line": 99
+          },
+          "evidence": "VERIFIED",
+          "detail": "let date = http_date();",
+          "metadata": {
+            "calls": [
+              "http_date"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:http_date"
+            ]
+          }
+        },
+        {
+          "id": "flow-75618f091688bcdf:n10",
+          "kind": "decision",
+          "label": "Switch on sign_get(privkey_pem, key_id, \"GET\", &path_and_query, &host, &date)",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 100,
+            "end_line": 106
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "sign_get(privkey_pem, key_id, \"GET\", &path_and_query, &host, &date)",
+            "domain": "",
+            "values": [
+              "Err(e)",
+              "Ok(signature)"
+            ],
+            "subject": "sign_get(privkey_pem, key_id, \"GET\", &path_and_query, &host, &date)",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Ok(signature)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Err(e)",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75618f091688bcdf:n11",
+          "kind": "action",
+          "label": "vec![(\"Signature\", signature), (\"Host\", host), (\"Date\", date)]",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 101,
+            "end_line": 101
+          },
+          "evidence": "VERIFIED",
+          "detail": "vec![(\"Signature\", signature), (\"Host\", host), (\"Date\", date)]",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75618f091688bcdf:n12",
+          "kind": "action",
+          "label": "tracing::warn!(\"[AP] signing GET {url} failed ({e}); sending unsigned\")",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 103,
+            "end_line": 103
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::warn!(\"[AP] signing GET {url} failed ({e}); sending unsigned\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75618f091688bcdf:n13",
+          "kind": "call",
+          "label": "Call Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 104,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "Vec::new()",
+          "metadata": {
+            "calls": [
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-75618f091688bcdf:n14",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 70,
+            "end_line": 107
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-75618f091688bcdf:e1",
+          "source": "flow-75618f091688bcdf:n1",
+          "target": "flow-75618f091688bcdf:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75618f091688bcdf:e2",
+          "source": "flow-75618f091688bcdf:n2",
+          "target": "flow-75618f091688bcdf:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75618f091688bcdf:e3",
+          "source": "flow-75618f091688bcdf:n3",
+          "target": "flow-75618f091688bcdf:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75618f091688bcdf:e4",
+          "source": "flow-75618f091688bcdf:n4",
+          "target": "flow-75618f091688bcdf:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75618f091688bcdf:e5",
+          "source": "flow-75618f091688bcdf:n5",
+          "target": "flow-75618f091688bcdf:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75618f091688bcdf:e6",
+          "source": "flow-75618f091688bcdf:n6",
+          "target": "flow-75618f091688bcdf:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75618f091688bcdf:e7",
+          "source": "flow-75618f091688bcdf:n7",
+          "target": "flow-75618f091688bcdf:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75618f091688bcdf:e8",
+          "source": "flow-75618f091688bcdf:n8",
+          "target": "flow-75618f091688bcdf:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75618f091688bcdf:e9",
+          "source": "flow-75618f091688bcdf:n9",
+          "target": "flow-75618f091688bcdf:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75618f091688bcdf:e10",
+          "source": "flow-75618f091688bcdf:n10",
+          "target": "flow-75618f091688bcdf:n11",
+          "label": "Ok(signature)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75618f091688bcdf:e11",
+          "source": "flow-75618f091688bcdf:n10",
+          "target": "flow-75618f091688bcdf:n12",
+          "label": "Err(e)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75618f091688bcdf:e12",
+          "source": "flow-75618f091688bcdf:n12",
+          "target": "flow-75618f091688bcdf:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75618f091688bcdf:e13",
+          "source": "flow-75618f091688bcdf:n11",
+          "target": "flow-75618f091688bcdf:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75618f091688bcdf:e14",
+          "source": "flow-75618f091688bcdf:n13",
+          "target": "flow-75618f091688bcdf:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-040fae3953bf5e8d",
+      "name": "sign_get_builds_draft_cavage_signature_header",
+      "symbol": "bytescape-server.src.ap:sign_get_builds_draft_cavage_signature_header",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/ap/http_sig.rs",
+        "start_line": 117,
+        "end_line": 160
+      },
+      "nodes": [
+        {
+          "id": "flow-040fae3953bf5e8d:n1",
+          "kind": "entry",
+          "label": "sign_get_builds_draft_cavage_signature_header",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 117,
+            "end_line": 160
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:sign_get_builds_draft_cavage_signature_header",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:n2",
+          "kind": "call",
+          "label": "Call generate_keypair().expect()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 118,
+            "end_line": 118
+          },
+          "evidence": "VERIFIED",
+          "detail": "let kp = generate_keypair().expect(\"keygen\");",
+          "metadata": {
+            "calls": [
+              "generate_keypair().expect",
+              "generate_keypair"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:generate_keypair().expect",
+              "bytescape-server.src.ap:generate_keypair"
+            ]
+          }
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:n3",
+          "kind": "action",
+          "label": "let key_id = \"https://bytescape.test/@alice#main-key\"",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 119,
+            "end_line": 119
+          },
+          "evidence": "VERIFIED",
+          "detail": "let key_id = \"https://bytescape.test/@alice#main-key\";",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:n4",
+          "kind": "action",
+          "label": "let date = \"Sun, 06 Nov 1994 08:49:37 GMT\"",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 120,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "let date = \"Sun, 06 Nov 1994 08:49:37 GMT\";",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:n5",
+          "kind": "call",
+          "label": "Call sign_get( &kp.private_pem, key_id, \"GET\", \"/users/alice/outbox\", \"remote.test\", date, ) .expect()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 122,
+            "end_line": 130
+          },
+          "evidence": "VERIFIED",
+          "detail": "let header = sign_get( &kp.private_pem, key_id, \"GET\", \"/users/alice/outbox\", \"remote.test\", date, ) .expect(\"sign\");",
+          "metadata": {
+            "calls": [
+              "sign_get( &kp.private_pem, key_id, \"GET\", \"/users/alice/outbox\", \"remote.test\", date, ) .expect",
+              "sign_get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:sign_get( &kp.private_pem, key_id, \"GET\", \"/users/alice/outbox\", \"remote.test\", date, ) .expect",
+              "bytescape-server.src.ap:sign_get"
+            ]
+          }
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:n6",
+          "kind": "action",
+          "label": "assert!(header.contains(&format!(r#\"keyId=\"{key_id}\"\"#)), \"{header}\")",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 132,
+            "end_line": 132
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(header.contains(&format!(r#\"keyId=\"{key_id}\"\"#)), \"{header}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:n7",
+          "kind": "action",
+          "label": "assert!(header.contains(r#\"algorithm=\"rsa-sha256\"\"#), \"{header}\")",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 133,
+            "end_line": 133
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(header.contains(r#\"algorithm=\"rsa-sha256\"\"#), \"{header}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:n8",
+          "kind": "action",
+          "label": "assert!( header.contains(r#\"headers=\"(request-target) host date\"\"#), \"{header}\" )",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 134,
+            "end_line": 137
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!( header.contains(r#\"headers=\"(request-target) host date\"\"#), \"{header}\" )",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:n9",
+          "kind": "action",
+          "label": "// signature=\"<base64>\" decodes to a 2048-bit (256-byte) RSA signature",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 139,
+            "end_line": 139
+          },
+          "evidence": "VERIFIED",
+          "detail": "// signature=\"<base64>\" decodes to a 2048-bit (256-byte) RSA signature",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:n10",
+          "kind": "action",
+          "label": "// that verifies against the actor's public key over the exact",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 140,
+            "end_line": 140
+          },
+          "evidence": "VERIFIED",
+          "detail": "// that verifies against the actor's public key over the exact",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:n11",
+          "kind": "action",
+          "label": "// draft-cavage signing string.",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 141,
+            "end_line": 141
+          },
+          "evidence": "VERIFIED",
+          "detail": "// draft-cavage signing string.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:n12",
+          "kind": "call",
+          "label": "Call header .split(\"signature=\\\"\") .nth(1) .and_then(|rest| rest.split('\"').next()) .expect()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 142,
+            "end_line": 146
+          },
+          "evidence": "VERIFIED",
+          "detail": "let sig_b64 = header .split(\"signature=\\\"\") .nth(1) .and_then(|rest| rest.split('\"').next()) .expect(\"signature field\");",
+          "metadata": {
+            "calls": [
+              "header .split(\"signature=\\\"\") .nth(1) .and_then(|rest| rest.split('\"').next()) .expect",
+              "header .split(\"signature=\\\"\") .nth(1) .and_then",
+              "header .split(\"signature=\\\"\") .nth",
+              "header .split"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:header .split(\"signature=\\\"\") .nth(1) .and_then(|rest| rest.split('\"').next()) .expect",
+              "bytescape-server.src.ap:header .split(\"signature=\\\"\") .nth(1) .and_then",
+              "bytescape-server.src.ap:header .split(\"signature=\\\"\") .nth",
+              "bytescape-server.src.ap:header .split"
+            ]
+          }
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:n13",
+          "kind": "call",
+          "label": "Call base64::engine::general_purpose::STANDARD .decode(sig_b64) .expect()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 147,
+            "end_line": 149
+          },
+          "evidence": "VERIFIED",
+          "detail": "let sig_bytes = base64::engine::general_purpose::STANDARD .decode(sig_b64) .expect(\"base64 signature\");",
+          "metadata": {
+            "calls": [
+              "base64::engine::general_purpose::STANDARD .decode(sig_b64) .expect",
+              "base64::engine::general_purpose::STANDARD .decode"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:base64::engine::general_purpose::STANDARD .decode(sig_b64) .expect",
+              "bytescape-server.src.ap:base64::engine::general_purpose::STANDARD .decode"
+            ]
+          }
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:n14",
+          "kind": "action",
+          "label": "assert_eq!(sig_bytes.len(), 256, \"2048-bit signature is 256 bytes\")",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 150,
+            "end_line": 150
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(sig_bytes.len(), 256, \"2048-bit signature is 256 bytes\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:n15",
+          "kind": "action",
+          "label": "let signing_string = format!( \"(request-target): get /users/alice/outbox\\nhost: remote.te...",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 152,
+            "end_line": 154
+          },
+          "evidence": "VERIFIED",
+          "detail": "let signing_string = format!( \"(request-target): get /users/alice/outbox\\nhost: remote.test\\ndate: {date}\" );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:n16",
+          "kind": "call",
+          "label": "Call VerifyingKey::<Sha256>::new()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 155,
+            "end_line": 155
+          },
+          "evidence": "VERIFIED",
+          "detail": "let verifying_key = VerifyingKey::<Sha256>::new(parse_public_key(&kp.public_pem).expect(\"pubkey\"));",
+          "metadata": {
+            "calls": [
+              "VerifyingKey::<Sha256>::new",
+              "parse_public_key(&kp.public_pem).expect",
+              "parse_public_key"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:VerifyingKey::<Sha256>::new",
+              "bytescape-server.src.ap:parse_public_key(&kp.public_pem).expect",
+              "bytescape-server.src.ap:parse_public_key"
+            ]
+          }
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:n17",
+          "kind": "call",
+          "label": "Call Signature::try_from(sig_bytes.as_slice()).expect()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 156,
+            "end_line": 156
+          },
+          "evidence": "VERIFIED",
+          "detail": "let signature = Signature::try_from(sig_bytes.as_slice()).expect(\"signature\");",
+          "metadata": {
+            "calls": [
+              "Signature::try_from(sig_bytes.as_slice()).expect",
+              "Signature::try_from",
+              "sig_bytes.as_slice"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Signature::try_from(sig_bytes.as_slice()).expect",
+              "bytescape-server.src.ap:Signature::try_from",
+              "bytescape-server.src.ap:sig_bytes.as_slice"
+            ]
+          }
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:n18",
+          "kind": "call",
+          "label": "Call verifying_key .verify(signing_string.as_bytes(), &signature) .expect()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 157,
+            "end_line": 159
+          },
+          "evidence": "VERIFIED",
+          "detail": "verifying_key .verify(signing_string.as_bytes(), &signature) .expect(\"signature verifies\")",
+          "metadata": {
+            "calls": [
+              "verifying_key .verify(signing_string.as_bytes(), &signature) .expect",
+              "verifying_key .verify",
+              "signing_string.as_bytes"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:verifying_key .verify(signing_string.as_bytes(), &signature) .expect",
+              "bytescape-server.src.ap:verifying_key .verify",
+              "bytescape-server.src.ap:signing_string.as_bytes"
+            ]
+          }
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:n19",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 117,
+            "end_line": 160
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-040fae3953bf5e8d:e1",
+          "source": "flow-040fae3953bf5e8d:n1",
+          "target": "flow-040fae3953bf5e8d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:e2",
+          "source": "flow-040fae3953bf5e8d:n2",
+          "target": "flow-040fae3953bf5e8d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:e3",
+          "source": "flow-040fae3953bf5e8d:n3",
+          "target": "flow-040fae3953bf5e8d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:e4",
+          "source": "flow-040fae3953bf5e8d:n4",
+          "target": "flow-040fae3953bf5e8d:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:e5",
+          "source": "flow-040fae3953bf5e8d:n5",
+          "target": "flow-040fae3953bf5e8d:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:e6",
+          "source": "flow-040fae3953bf5e8d:n6",
+          "target": "flow-040fae3953bf5e8d:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:e7",
+          "source": "flow-040fae3953bf5e8d:n7",
+          "target": "flow-040fae3953bf5e8d:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:e8",
+          "source": "flow-040fae3953bf5e8d:n8",
+          "target": "flow-040fae3953bf5e8d:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:e9",
+          "source": "flow-040fae3953bf5e8d:n9",
+          "target": "flow-040fae3953bf5e8d:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:e10",
+          "source": "flow-040fae3953bf5e8d:n10",
+          "target": "flow-040fae3953bf5e8d:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:e11",
+          "source": "flow-040fae3953bf5e8d:n11",
+          "target": "flow-040fae3953bf5e8d:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:e12",
+          "source": "flow-040fae3953bf5e8d:n12",
+          "target": "flow-040fae3953bf5e8d:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:e13",
+          "source": "flow-040fae3953bf5e8d:n13",
+          "target": "flow-040fae3953bf5e8d:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:e14",
+          "source": "flow-040fae3953bf5e8d:n14",
+          "target": "flow-040fae3953bf5e8d:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:e15",
+          "source": "flow-040fae3953bf5e8d:n15",
+          "target": "flow-040fae3953bf5e8d:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:e16",
+          "source": "flow-040fae3953bf5e8d:n16",
+          "target": "flow-040fae3953bf5e8d:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:e17",
+          "source": "flow-040fae3953bf5e8d:n17",
+          "target": "flow-040fae3953bf5e8d:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-040fae3953bf5e8d:e18",
+          "source": "flow-040fae3953bf5e8d:n18",
+          "target": "flow-040fae3953bf5e8d:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-cbdffff336ae979d",
+      "name": "signed_get_headers_empty_without_signer_or_on_bad_url",
+      "symbol": "bytescape-server.src.ap:signed_get_headers_empty_without_signer_or_on_bad_url",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/ap/http_sig.rs",
+        "start_line": 163,
+        "end_line": 168
+      },
+      "nodes": [
+        {
+          "id": "flow-cbdffff336ae979d:n1",
+          "kind": "entry",
+          "label": "signed_get_headers_empty_without_signer_or_on_bad_url",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 163,
+            "end_line": 168
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:signed_get_headers_empty_without_signer_or_on_bad_url",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cbdffff336ae979d:n2",
+          "kind": "action",
+          "label": "// Unsigned fallback: no headers attached at all.",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 164,
+            "end_line": 164
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Unsigned fallback: no headers attached at all.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cbdffff336ae979d:n3",
+          "kind": "action",
+          "label": "assert!(signed_get_headers(\"https://x.test/a\", None, \"application/json\").is_empty())",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 165,
+            "end_line": 165
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(signed_get_headers(\"https://x.test/a\", None, \"application/json\").is_empty())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cbdffff336ae979d:n4",
+          "kind": "action",
+          "label": "// Unparseable URL with a signer → warn + unsigned rather than fail.",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 166,
+            "end_line": 166
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Unparseable URL with a signer → warn + unsigned rather than fail.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cbdffff336ae979d:n5",
+          "kind": "action",
+          "label": "assert!(signed_get_headers(\"not a url\", Some((\"k\", \"pem\")), \"application/json\").is_empty(...",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 167,
+            "end_line": 167
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(signed_get_headers(\"not a url\", Some((\"k\", \"pem\")), \"application/json\").is_empty())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cbdffff336ae979d:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 163,
+            "end_line": 168
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-cbdffff336ae979d:e1",
+          "source": "flow-cbdffff336ae979d:n1",
+          "target": "flow-cbdffff336ae979d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cbdffff336ae979d:e2",
+          "source": "flow-cbdffff336ae979d:n2",
+          "target": "flow-cbdffff336ae979d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cbdffff336ae979d:e3",
+          "source": "flow-cbdffff336ae979d:n3",
+          "target": "flow-cbdffff336ae979d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cbdffff336ae979d:e4",
+          "source": "flow-cbdffff336ae979d:n4",
+          "target": "flow-cbdffff336ae979d:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cbdffff336ae979d:e5",
+          "source": "flow-cbdffff336ae979d:n5",
+          "target": "flow-cbdffff336ae979d:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-d7fea89116daf737",
+      "name": "signed_get_headers_covers_request_target_host_date",
+      "symbol": "bytescape-server.src.ap:signed_get_headers_covers_request_target_host_date",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/ap/http_sig.rs",
+        "start_line": 171,
+        "end_line": 192
+      },
+      "nodes": [
+        {
+          "id": "flow-d7fea89116daf737:n1",
+          "kind": "entry",
+          "label": "signed_get_headers_covers_request_target_host_date",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 171,
+            "end_line": 192
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:signed_get_headers_covers_request_target_host_date",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d7fea89116daf737:n2",
+          "kind": "call",
+          "label": "Call generate_keypair().expect()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 172,
+            "end_line": 172
+          },
+          "evidence": "VERIFIED",
+          "detail": "let kp = generate_keypair().expect(\"keygen\");",
+          "metadata": {
+            "calls": [
+              "generate_keypair().expect",
+              "generate_keypair"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:generate_keypair().expect",
+              "bytescape-server.src.ap:generate_keypair"
+            ]
+          }
+        },
+        {
+          "id": "flow-d7fea89116daf737:n3",
+          "kind": "call",
+          "label": "Call signed_get_headers()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 173,
+            "end_line": 177
+          },
+          "evidence": "VERIFIED",
+          "detail": "let headers = signed_get_headers( \"https://remote.test:8443/users/alice/outbox?page=2\", Some((\"https://bytescape.test/@alice#main-key\", &kp.private_pem)), \"application/activity+json\", );",
+          "metadata": {
+            "calls": [
+              "signed_get_headers",
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:signed_get_headers",
+              "bytescape-server.src.ap:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-d7fea89116daf737:n4",
+          "kind": "action",
+          "label": "let get = |name: &str| { headers .iter() .find(|(n, _)| *n == name) .map(|(_, v)| v.as_st...",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 178,
+            "end_line": 184
+          },
+          "evidence": "VERIFIED",
+          "detail": "let get = |name: &str| { headers .iter() .find(|(n, _)| *n == name) .map(|(_, v)| v.as_str()) .unwrap_or_else(|| panic!(\"missing {name} header\")) };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d7fea89116daf737:n5",
+          "kind": "action",
+          "label": "assert_eq!(get(\"Host\"), \"remote.test:8443\")",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 185,
+            "end_line": 185
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(get(\"Host\"), \"remote.test:8443\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d7fea89116daf737:n6",
+          "kind": "call",
+          "label": "Call get()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 186,
+            "end_line": 186
+          },
+          "evidence": "VERIFIED",
+          "detail": "let date = get(\"Date\");",
+          "metadata": {
+            "calls": [
+              "get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:get"
+            ]
+          }
+        },
+        {
+          "id": "flow-d7fea89116daf737:n7",
+          "kind": "action",
+          "label": "assert!(date.ends_with(\" GMT\"), \"HTTP-date must be GMT: {date}\")",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 187,
+            "end_line": 187
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(date.ends_with(\" GMT\"), \"HTTP-date must be GMT: {date}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d7fea89116daf737:n8",
+          "kind": "call",
+          "label": "Call get()",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 188,
+            "end_line": 188
+          },
+          "evidence": "VERIFIED",
+          "detail": "let signature = get(\"Signature\");",
+          "metadata": {
+            "calls": [
+              "get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:get"
+            ]
+          }
+        },
+        {
+          "id": "flow-d7fea89116daf737:n9",
+          "kind": "action",
+          "label": "assert!(signature.contains(r#\"keyId=\"https://bytescape.test/@alice#main-key\"\"#))",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 189,
+            "end_line": 189
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(signature.contains(r#\"keyId=\"https://bytescape.test/@alice#main-key\"\"#))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d7fea89116daf737:n10",
+          "kind": "action",
+          "label": "assert!(signature.contains(r#\"headers=\"(request-target) host date\"\"#))",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 190,
+            "end_line": 190
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(signature.contains(r#\"headers=\"(request-target) host date\"\"#))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d7fea89116daf737:n11",
+          "kind": "action",
+          "label": "assert!(signature.contains(\"signature=\\\"\"))",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 191,
+            "end_line": 191
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(signature.contains(\"signature=\\\"\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d7fea89116daf737:n12",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/http_sig.rs",
+            "start_line": 171,
+            "end_line": 192
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-d7fea89116daf737:e1",
+          "source": "flow-d7fea89116daf737:n1",
+          "target": "flow-d7fea89116daf737:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d7fea89116daf737:e2",
+          "source": "flow-d7fea89116daf737:n2",
+          "target": "flow-d7fea89116daf737:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d7fea89116daf737:e3",
+          "source": "flow-d7fea89116daf737:n3",
+          "target": "flow-d7fea89116daf737:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d7fea89116daf737:e4",
+          "source": "flow-d7fea89116daf737:n4",
+          "target": "flow-d7fea89116daf737:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d7fea89116daf737:e5",
+          "source": "flow-d7fea89116daf737:n5",
+          "target": "flow-d7fea89116daf737:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d7fea89116daf737:e6",
+          "source": "flow-d7fea89116daf737:n6",
+          "target": "flow-d7fea89116daf737:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d7fea89116daf737:e7",
+          "source": "flow-d7fea89116daf737:n7",
+          "target": "flow-d7fea89116daf737:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d7fea89116daf737:e8",
+          "source": "flow-d7fea89116daf737:n8",
+          "target": "flow-d7fea89116daf737:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d7fea89116daf737:e9",
+          "source": "flow-d7fea89116daf737:n9",
+          "target": "flow-d7fea89116daf737:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d7fea89116daf737:e10",
+          "source": "flow-d7fea89116daf737:n10",
+          "target": "flow-d7fea89116daf737:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d7fea89116daf737:e11",
+          "source": "flow-d7fea89116daf737:n11",
+          "target": "flow-d7fea89116daf737:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

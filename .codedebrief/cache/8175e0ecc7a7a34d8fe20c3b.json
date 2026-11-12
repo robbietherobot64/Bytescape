@@ -1,0 +1,426 @@
+{
+  "path": "apps/web/src/components/TerminalLoader.tsx",
+  "language": "typescript",
+  "sha256": "a69e5eb9054a89744b61b0338a73b07fa0bc7ea0c7c3c5c9660fdf614dfcd682",
+  "flows": [
+    {
+      "id": "flow-ae57dc3f3fd8c206",
+      "name": "TerminalLoader",
+      "symbol": "apps.web.src.components.TerminalLoader:TerminalLoader",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/TerminalLoader.tsx",
+        "start_line": 9,
+        "end_line": 38
+      },
+      "nodes": [
+        {
+          "id": "flow-ae57dc3f3fd8c206:n1",
+          "kind": "entry",
+          "label": "Component: TerminalLoader",
+          "location": {
+            "path": "apps/web/src/components/TerminalLoader.tsx",
+            "start_line": 9,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.TerminalLoader:TerminalLoader",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ae57dc3f3fd8c206:n2",
+          "kind": "call",
+          "label": "Call buildLines()",
+          "location": {
+            "path": "apps/web/src/components/TerminalLoader.tsx",
+            "start_line": 10,
+            "end_line": 10
+          },
+          "evidence": "VERIFIED",
+          "detail": "const lines = buildLines(sources);",
+          "metadata": {
+            "calls": [
+              "buildLines"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.TerminalLoader:buildLines"
+            ]
+          }
+        },
+        {
+          "id": "flow-ae57dc3f3fd8c206:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/TerminalLoader.tsx",
+            "start_line": 11,
+            "end_line": 11
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [visible, setVisible] = useState(1);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.TerminalLoader:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ae57dc3f3fd8c206:n4",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/TerminalLoader.tsx",
+            "start_line": 13,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { setVisible(1); const id = setInterval(() => { setVisible(v => (v >= lines.length ? lines.length : v + 1)); }, 260); return () => clearInterval(id); }, [lines.length]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.TerminalLoader:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-ae57dc3f3fd8c206:n5",
+          "kind": "call",
+          "label": "Call lines.slice(0, visible).map()",
+          "location": {
+            "path": "apps/web/src/components/TerminalLoader.tsx",
+            "start_line": 21,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"terminal-loader\" aria-busy=\"true\" aria-live=\"polite\"> <div className=\"terminal-loader-inner\"> {lines.slice(0, visible).map((l, i) => ( <div key={i} className={l.kind === 'ok' ? 'tl-ok' : l.kind === 'sys' ? 'tl-sys' : 'tl-item'}> <span className=\"tl-glyph\"> {l.kind === 'ok' ? '✓' : l.kind === 'sys' ? '›' : '+'} </span>{' '} {l.text} </div> ))} <div className=\"tl-cursor\"> <span className=\"tl-glyph\">›</span> <span className=\"tl-blink\">█</span> </div> </div> </div> );",
+          "metadata": {
+            "calls": [
+              "lines.slice(0, visible).map",
+              "lines.slice"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.TerminalLoader:lines.slice(0, visible).map",
+              "apps.web.src.components.TerminalLoader:lines.slice"
+            ]
+          }
+        },
+        {
+          "id": "flow-ae57dc3f3fd8c206:n6",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"terminal-loader\" aria-busy=\"true\" aria-live=\"polite\"> <div className=\"terminal-loader-inner\">...",
+          "location": {
+            "path": "apps/web/src/components/TerminalLoader.tsx",
+            "start_line": 21,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"terminal-loader\" aria-busy=\"true\" aria-live=\"polite\"> <div className=\"terminal-loader-inner\"> {lines.slice(0, visible).map((l, i) => ( <div key={i} className={l.kind === 'ok' ? 'tl-ok' : l.kind === 'sys' ? 'tl-sys' : 'tl-item'}> <span className=\"tl-glyph\"> {l.kind === 'ok' ? '✓' : l.kind === 'sys' ? '›' : '+'} </span>{' '} {l.text} </div> ))} <div className=\"tl-cursor\"> <span className=\"tl-glyph\">›</span> <span className=\"tl-blink\">█</span> </div> </div> </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ae57dc3f3fd8c206:e1",
+          "source": "flow-ae57dc3f3fd8c206:n1",
+          "target": "flow-ae57dc3f3fd8c206:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ae57dc3f3fd8c206:e2",
+          "source": "flow-ae57dc3f3fd8c206:n2",
+          "target": "flow-ae57dc3f3fd8c206:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ae57dc3f3fd8c206:e3",
+          "source": "flow-ae57dc3f3fd8c206:n3",
+          "target": "flow-ae57dc3f3fd8c206:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ae57dc3f3fd8c206:e4",
+          "source": "flow-ae57dc3f3fd8c206:n4",
+          "target": "flow-ae57dc3f3fd8c206:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ae57dc3f3fd8c206:e5",
+          "source": "flow-ae57dc3f3fd8c206:n5",
+          "target": "flow-ae57dc3f3fd8c206:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-f300cdef0d43d79e",
+      "name": "buildLines",
+      "symbol": "apps.web.src.components.TerminalLoader:buildLines",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/TerminalLoader.tsx",
+        "start_line": 42,
+        "end_line": 58
+      },
+      "nodes": [
+        {
+          "id": "flow-f300cdef0d43d79e:n1",
+          "kind": "entry",
+          "label": "buildLines",
+          "location": {
+            "path": "apps/web/src/components/TerminalLoader.tsx",
+            "start_line": 42,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.TerminalLoader:buildLines",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f300cdef0d43d79e:n2",
+          "kind": "action",
+          "label": "Set jargon",
+          "location": {
+            "path": "apps/web/src/components/TerminalLoader.tsx",
+            "start_line": 43,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "const jargon = [ 'resolving atproto handles', 'hydrating pds index', 'merging firehose deltas', 'reconciling graph follows', 'querying appview cursor', 'normalizing provenance tags', 'deduplicating record cids', ];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f300cdef0d43d79e:n3",
+          "kind": "call",
+          "label": "Call sources.filter(Boolean).slice()",
+          "location": {
+            "path": "apps/web/src/components/TerminalLoader.tsx",
+            "start_line": 52,
+            "end_line": 52
+          },
+          "evidence": "VERIFIED",
+          "detail": "const src = sources.filter(Boolean).slice(0, 6);",
+          "metadata": {
+            "calls": [
+              "sources.filter(Boolean).slice",
+              "sources.filter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.TerminalLoader:sources.filter(Boolean).slice",
+              "apps.web.src.components.TerminalLoader:sources.filter"
+            ]
+          }
+        },
+        {
+          "id": "flow-f300cdef0d43d79e:n4",
+          "kind": "action",
+          "label": "Set lines",
+          "location": {
+            "path": "apps/web/src/components/TerminalLoader.tsx",
+            "start_line": 53,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "const lines: Line[] = [{ text: 'bytescape feed :: assembling personalized stream', kind: 'sys' }];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f300cdef0d43d79e:n5",
+          "kind": "call",
+          "label": "Call src.forEach()",
+          "location": {
+            "path": "apps/web/src/components/TerminalLoader.tsx",
+            "start_line": 54,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "src.forEach(s => lines.push({ text: `loading ${s}`, kind: 'item' }));",
+          "metadata": {
+            "calls": [
+              "src.forEach"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.TerminalLoader:src.forEach"
+            ]
+          }
+        },
+        {
+          "id": "flow-f300cdef0d43d79e:n6",
+          "kind": "call",
+          "label": "Call jargon.forEach()",
+          "location": {
+            "path": "apps/web/src/components/TerminalLoader.tsx",
+            "start_line": 55,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "jargon.forEach(j => lines.push({ text: j, kind: 'sys' }));",
+          "metadata": {
+            "calls": [
+              "jargon.forEach"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.TerminalLoader:jargon.forEach"
+            ]
+          }
+        },
+        {
+          "id": "flow-f300cdef0d43d79e:n7",
+          "kind": "call",
+          "label": "Call lines.push()",
+          "location": {
+            "path": "apps/web/src/components/TerminalLoader.tsx",
+            "start_line": 56,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "lines.push({ text: 'personalized feed ready', kind: 'ok' });",
+          "metadata": {
+            "calls": [
+              "lines.push"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.TerminalLoader:lines.push"
+            ]
+          }
+        },
+        {
+          "id": "flow-f300cdef0d43d79e:n8",
+          "kind": "terminal",
+          "label": "Return lines",
+          "location": {
+            "path": "apps/web/src/components/TerminalLoader.tsx",
+            "start_line": 57,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "return lines;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f300cdef0d43d79e:e1",
+          "source": "flow-f300cdef0d43d79e:n1",
+          "target": "flow-f300cdef0d43d79e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f300cdef0d43d79e:e2",
+          "source": "flow-f300cdef0d43d79e:n2",
+          "target": "flow-f300cdef0d43d79e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f300cdef0d43d79e:e3",
+          "source": "flow-f300cdef0d43d79e:n3",
+          "target": "flow-f300cdef0d43d79e:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f300cdef0d43d79e:e4",
+          "source": "flow-f300cdef0d43d79e:n4",
+          "target": "flow-f300cdef0d43d79e:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f300cdef0d43d79e:e5",
+          "source": "flow-f300cdef0d43d79e:n5",
+          "target": "flow-f300cdef0d43d79e:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f300cdef0d43d79e:e6",
+          "source": "flow-f300cdef0d43d79e:n6",
+          "target": "flow-f300cdef0d43d79e:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f300cdef0d43d79e:e7",
+          "source": "flow-f300cdef0d43d79e:n7",
+          "target": "flow-f300cdef0d43d79e:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

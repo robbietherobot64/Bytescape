@@ -1,0 +1,193 @@
+{
+  "path": "apps/web/src/components/TerminalMenu.tsx",
+  "language": "typescript",
+  "sha256": "9942d9eddff29aca5122dc3b3ad2a9b031321a86b72d89617fc9b0a0ea9db24b",
+  "flows": [
+    {
+      "id": "flow-c33647b6c1e98461",
+      "name": "TerminalMenu",
+      "symbol": "apps.web.src.components.TerminalMenu:TerminalMenu",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/TerminalMenu.tsx",
+        "start_line": 16,
+        "end_line": 67
+      },
+      "nodes": [
+        {
+          "id": "flow-c33647b6c1e98461:n1",
+          "kind": "entry",
+          "label": "Component: TerminalMenu",
+          "location": {
+            "path": "apps/web/src/components/TerminalMenu.tsx",
+            "start_line": 16,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.TerminalMenu:TerminalMenu",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c33647b6c1e98461:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/TerminalMenu.tsx",
+            "start_line": 17,
+            "end_line": 17
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [highlighted, setHighlighted] = useState(0);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.TerminalMenu:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-c33647b6c1e98461:n3",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "apps/web/src/components/TerminalMenu.tsx",
+            "start_line": 19,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleKey = useCallback((e: KeyboardEvent) => { try { if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); setHighlighted(prev => Math.min(prev + 1, options.length - 1)); } else if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); setHighlighted(prev => Math.max(prev - 1, 0)); } else if (e.key === 'Enter') { e.preventDefault(); onSelect(options[highlighted].id); } else if (e.key === 'Escape' && onBack) { e.preventDefault(); onBack(); } } catch (err) { console.error...",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.TerminalMenu:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-c33647b6c1e98461:n4",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/TerminalMenu.tsx",
+            "start_line": 39,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { window.addEventListener('keydown', handleKey); return () => window.removeEventListener('keydown', handleKey); }, [handleKey]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.TerminalMenu:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-c33647b6c1e98461:n5",
+          "kind": "call",
+          "label": "Call options.map()",
+          "location": {
+            "path": "apps/web/src/components/TerminalMenu.tsx",
+            "start_line": 44,
+            "end_line": 66
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"fullscreen\"> <div className=\"terminal-title\">BYTESCAPE</div> {title && <div style={{ color: 'var(--text-muted)', marginBottom: 16, fontSize: 13 }}>{title}</div>} <div className=\"terminal-menu\"> {options.map((opt, i) => ( <div key={opt.id} className={`terminal-option ${i === highlighted ? 'highlighted' : ''}`} onClick={() => { setHighlighted(i); onSelect(opt.id); }} style={{ cursor: 'pointer' }} > <span className=\"arrow\">{i === highlighted ? '▸' : ' '}</span> <span class...",
+          "metadata": {
+            "calls": [
+              "options.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.TerminalMenu:options.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-c33647b6c1e98461:n6",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"fullscreen\"> <div className=\"terminal-title\">BYTESCAPE</div> {title && <div style={{ color: 'v...",
+          "location": {
+            "path": "apps/web/src/components/TerminalMenu.tsx",
+            "start_line": 44,
+            "end_line": 66
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"fullscreen\"> <div className=\"terminal-title\">BYTESCAPE</div> {title && <div style={{ color: 'var(--text-muted)', marginBottom: 16, fontSize: 13 }}>{title}</div>} <div className=\"terminal-menu\"> {options.map((opt, i) => ( <div key={opt.id} className={`terminal-option ${i === highlighted ? 'highlighted' : ''}`} onClick={() => { setHighlighted(i); onSelect(opt.id); }} style={{ cursor: 'pointer' }} > <span className=\"arrow\">{i === highlighted ? '▸' : ' '}</span> <span class...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c33647b6c1e98461:e1",
+          "source": "flow-c33647b6c1e98461:n1",
+          "target": "flow-c33647b6c1e98461:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c33647b6c1e98461:e2",
+          "source": "flow-c33647b6c1e98461:n2",
+          "target": "flow-c33647b6c1e98461:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c33647b6c1e98461:e3",
+          "source": "flow-c33647b6c1e98461:n3",
+          "target": "flow-c33647b6c1e98461:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c33647b6c1e98461:e4",
+          "source": "flow-c33647b6c1e98461:n4",
+          "target": "flow-c33647b6c1e98461:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c33647b6c1e98461:e5",
+          "source": "flow-c33647b6c1e98461:n5",
+          "target": "flow-c33647b6c1e98461:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

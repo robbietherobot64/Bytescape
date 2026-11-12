@@ -1,0 +1,1771 @@
+{
+  "path": "bytescape-server/src/oauth/mastodon.rs",
+  "language": "rust",
+  "sha256": "38ceda00d389cd286bd799ed608edc7d9c5268a9ede29cd7b0ad0537006f3f46",
+  "flows": [
+    {
+      "id": "flow-8288ea712dcbc00d",
+      "name": "normalize_instance",
+      "symbol": "bytescape-server.src.oauth:normalize_instance",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/oauth/mastodon.rs",
+        "start_line": 41,
+        "end_line": 51
+      },
+      "nodes": [
+        {
+          "id": "flow-8288ea712dcbc00d:n1",
+          "kind": "entry",
+          "label": "normalize_instance",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 41,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.oauth:normalize_instance",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-8288ea712dcbc00d:n2",
+          "kind": "call",
+          "label": "Call raw .trim() .trim_start_matches(\"https://\") .trim_start_matches(\"http://\") .trim_end_matches()",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 42,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "let trimmed = raw .trim() .trim_start_matches(\"https://\") .trim_start_matches(\"http://\") .trim_end_matches('/');",
+          "metadata": {
+            "calls": [
+              "raw .trim() .trim_start_matches(\"https://\") .trim_start_matches(\"http://\") .trim_end_matches",
+              "raw .trim() .trim_start_matches(\"https://\") .trim_start_matches",
+              "raw .trim() .trim_start_matches",
+              "raw .trim"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth:raw .trim() .trim_start_matches(\"https://\") .trim_start_matches(\"http://\") .trim_end_matches",
+              "bytescape-server.src.oauth:raw .trim() .trim_start_matches(\"https://\") .trim_start_matches",
+              "bytescape-server.src.oauth:raw .trim() .trim_start_matches",
+              "bytescape-server.src.oauth:raw .trim"
+            ]
+          }
+        },
+        {
+          "id": "flow-8288ea712dcbc00d:n3",
+          "kind": "decision",
+          "label": "trimmed.is_empty() || !trimmed.contains('.') || trimmed.contains('/')",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 47,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "trimmed.is_empty() || !trimmed.contains('.') || trimmed.contains('/')",
+          "metadata": {
+            "condition": "trimmed.is_empty() || !trimmed.contains('.') || trimmed.contains('/')",
+            "domain": "",
+            "values": [],
+            "subject": "trimmed.is_empty() || !trimmed.contains('.') || trimmed.contains('/')",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-8288ea712dcbc00d:n4",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 48,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(format!(\"invalid instance host: {raw}\"))",
+          "metadata": {
+            "calls": [
+              "Err"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth:Err"
+            ]
+          }
+        },
+        {
+          "id": "flow-8288ea712dcbc00d:n5",
+          "kind": "terminal",
+          "label": "Return Err(format!(\"invalid instance host: {raw}\"))",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 48,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(format!(\"invalid instance host: {raw}\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-8288ea712dcbc00d:n6",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 50,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(trimmed.to_lowercase())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "trimmed.to_lowercase"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth:Ok",
+              "bytescape-server.src.oauth:trimmed.to_lowercase"
+            ]
+          }
+        },
+        {
+          "id": "flow-8288ea712dcbc00d:n7",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 41,
+            "end_line": 51
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-8288ea712dcbc00d:e1",
+          "source": "flow-8288ea712dcbc00d:n1",
+          "target": "flow-8288ea712dcbc00d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8288ea712dcbc00d:e2",
+          "source": "flow-8288ea712dcbc00d:n2",
+          "target": "flow-8288ea712dcbc00d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8288ea712dcbc00d:e3",
+          "source": "flow-8288ea712dcbc00d:n3",
+          "target": "flow-8288ea712dcbc00d:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8288ea712dcbc00d:e4",
+          "source": "flow-8288ea712dcbc00d:n4",
+          "target": "flow-8288ea712dcbc00d:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8288ea712dcbc00d:e5",
+          "source": "flow-8288ea712dcbc00d:n3",
+          "target": "flow-8288ea712dcbc00d:n6",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-8288ea712dcbc00d:e6",
+          "source": "flow-8288ea712dcbc00d:n6",
+          "target": "flow-8288ea712dcbc00d:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-49b867e61a18bb1e",
+      "name": "split_handle",
+      "symbol": "bytescape-server.src.oauth:split_handle",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/oauth/mastodon.rs",
+        "start_line": 54,
+        "end_line": 61
+      },
+      "nodes": [
+        {
+          "id": "flow-49b867e61a18bb1e:n1",
+          "kind": "entry",
+          "label": "split_handle",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 54,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.oauth:split_handle",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-49b867e61a18bb1e:n2",
+          "kind": "call",
+          "label": "Call raw.trim().trim_start_matches()",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 55,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "let trimmed = raw.trim().trim_start_matches('@');",
+          "metadata": {
+            "calls": [
+              "raw.trim().trim_start_matches",
+              "raw.trim"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth:raw.trim().trim_start_matches",
+              "bytescape-server.src.oauth:raw.trim"
+            ]
+          }
+        },
+        {
+          "id": "flow-49b867e61a18bb1e:n3",
+          "kind": "call",
+          "label": "Call trimmed.split_once()",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 56,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "let (user, instance) = trimmed.split_once('@')?;",
+          "metadata": {
+            "calls": [
+              "trimmed.split_once"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth:trimmed.split_once"
+            ]
+          }
+        },
+        {
+          "id": "flow-49b867e61a18bb1e:n4",
+          "kind": "decision",
+          "label": "user.is_empty() || instance.is_empty() || instance.contains('@')",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 57,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "user.is_empty() || instance.is_empty() || instance.contains('@')",
+          "metadata": {
+            "condition": "user.is_empty() || instance.is_empty() || instance.contains('@')",
+            "domain": "",
+            "values": [],
+            "subject": "user.is_empty() || instance.is_empty() || instance.contains('@')",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-49b867e61a18bb1e:n5",
+          "kind": "terminal",
+          "label": "Return None",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 58,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "return None",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-49b867e61a18bb1e:n6",
+          "kind": "call",
+          "label": "Call Some()",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "Some((user.to_string(), normalize_instance(instance).ok()?))",
+          "metadata": {
+            "calls": [
+              "Some",
+              "user.to_string",
+              "normalize_instance(instance).ok",
+              "normalize_instance"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth:Some",
+              "bytescape-server.src.oauth:user.to_string",
+              "bytescape-server.src.oauth:normalize_instance(instance).ok",
+              "bytescape-server.src.oauth:normalize_instance"
+            ]
+          }
+        },
+        {
+          "id": "flow-49b867e61a18bb1e:n7",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 54,
+            "end_line": 61
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-49b867e61a18bb1e:e1",
+          "source": "flow-49b867e61a18bb1e:n1",
+          "target": "flow-49b867e61a18bb1e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-49b867e61a18bb1e:e2",
+          "source": "flow-49b867e61a18bb1e:n2",
+          "target": "flow-49b867e61a18bb1e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-49b867e61a18bb1e:e3",
+          "source": "flow-49b867e61a18bb1e:n3",
+          "target": "flow-49b867e61a18bb1e:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-49b867e61a18bb1e:e4",
+          "source": "flow-49b867e61a18bb1e:n4",
+          "target": "flow-49b867e61a18bb1e:n5",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-49b867e61a18bb1e:e5",
+          "source": "flow-49b867e61a18bb1e:n4",
+          "target": "flow-49b867e61a18bb1e:n6",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-49b867e61a18bb1e:e6",
+          "source": "flow-49b867e61a18bb1e:n6",
+          "target": "flow-49b867e61a18bb1e:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-9fde548b6cc7c9c7",
+      "name": "start",
+      "symbol": "bytescape-server.src.oauth:start",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/oauth/mastodon.rs",
+        "start_line": 65,
+        "end_line": 115
+      },
+      "nodes": [
+        {
+          "id": "flow-9fde548b6cc7c9c7:n1",
+          "kind": "entry",
+          "label": "start",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 65,
+            "end_line": 115
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.oauth:start",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:n2",
+          "kind": "call",
+          "label": "Call normalize_instance()",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 73,
+            "end_line": 73
+          },
+          "evidence": "VERIFIED",
+          "detail": "let instance = normalize_instance(instance)?;",
+          "metadata": {
+            "calls": [
+              "normalize_instance"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth:normalize_instance"
+            ]
+          }
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:n3",
+          "kind": "action",
+          "label": "// Mastodon app registration (POST /api/v1/apps). Scopes: read identity.",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 75,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Mastodon app registration (POST /api/v1/apps). Scopes: read identity.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:n4",
+          "kind": "call",
+          "label": "Call http .post(format!(\"https://{instance}/api/v1/apps\")) .json(&json!({ \"client_name\": client_name, \"redirect_uris\":...",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 76,
+            "end_line": 91
+          },
+          "evidence": "VERIFIED",
+          "detail": "let app: Value = http .post(format!(\"https://{instance}/api/v1/apps\")) .json(&json!({ \"client_name\": client_name, \"redirect_uris\": redirect_uri, \"scopes\": \"read\", \"website\": redirect_uri, })) .send() .await .map_err(|e| format!(\"app registration request: {e}\"))? .error_for_status() .map_err(|e| format!(\"app registration rejected: {e}\"))? .json() .await .map_err(|e| format!(\"app registration parse: {e}\"))?;",
+          "metadata": {
+            "calls": [
+              "http .post(format!(\"https://{instance}/api/v1/apps\")) .json(&json!({ \"client_name\": client_name, \"redirect_uris\": redirect_uri, \"scopes\": \"read\", \"website\": redirect_uri, })) .send() .await .map_err(|e| format!(\"app registration request: {e}\"))? .error_for_status() .map_err(|e| format!(\"app registration rejected: {e}\"))? .json() .await .map_err",
+              "http .post(format!(\"https://{instance}/api/v1/apps\")) .json(&json!({ \"client_name\": client_name, \"redirect_uris\": redirect_uri, \"scopes\": \"read\", \"website\": redirect_uri, })) .send() .await .map_err(|e| format!(\"app registration request: {e}\"))? .error_for_status() .map_err(|e| format!(\"app registration rejected: {e}\"))? .json",
+              "http .post(format!(\"https://{instance}/api/v1/apps\")) .json(&json!({ \"client_name\": client_name, \"redirect_uris\": redirect_uri, \"scopes\": \"read\", \"website\": redirect_uri, })) .send() .await .map_err(|e| format!(\"app registration request: {e}\"))? .error_for_status() .map_err",
+              "http .post(format!(\"https://{instance}/api/v1/apps\")) .json(&json!({ \"client_name\": client_name, \"redirect_uris\": redirect_uri, \"scopes\": \"read\", \"website\": redirect_uri, })) .send() .await .map_err(|e| format!(\"app registration request: {e}\"))? .error_for_status",
+              "http .post(format!(\"https://{instance}/api/v1/apps\")) .json(&json!({ \"client_name\": client_name, \"redirect_uris\": redirect_uri, \"scopes\": \"read\", \"website\": redirect_uri, })) .send() .await .map_err",
+              "http .post(format!(\"https://{instance}/api/v1/apps\")) .json(&json!({ \"client_name\": client_name, \"redirect_uris\": redirect_uri, \"scopes\": \"read\", \"website\": redirect_uri, })) .send",
+              "http .post(format!(\"https://{instance}/api/v1/apps\")) .json",
+              "http .post"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.oauth:http .post(format!(\"https://{instance}/api/v1/apps\")) .json(&json!({ \"client_name\": client_name, \"redirect_uris\": redirect_uri, \"scopes\": \"read\", \"website\": redirect_uri, })) .send() .await .map_err(|e| format!(\"app registration request: {e}\"))? .error_for_status() .map_err(|e| format!(\"app registration rejected: {e}\"))? .json() .await .map_err",
+              "bytescape-server.src.oauth:http .post(format!(\"https://{instance}/api/v1/apps\")) .json(&json!({ \"client_name\": client_name, \"redirect_uris\": redirect_uri, \"scopes\": \"read\", \"website\": redirect_uri, })) .send() .await .map_err(|e| format!(\"app registration request: {e}\"))? .error_for_status() .map_err(|e| format!(\"app registration rejected: {e}\"))? .json",
+              "bytescape-server.src.oauth:http .post(format!(\"https://{instance}/api/v1/apps\")) .json(&json!({ \"client_name\": client_name, \"redirect_uris\": redirect_uri, \"scopes\": \"read\", \"website\": redirect_uri, })) .send() .await .map_err(|e| format!(\"app registration request: {e}\"))? .error_for_status() .map_err",
+              "bytescape-server.src.oauth:http .post(format!(\"https://{instance}/api/v1/apps\")) .json(&json!({ \"client_name\": client_name, \"redirect_uris\": redirect_uri, \"scopes\": \"read\", \"website\": redirect_uri, })) .send() .await .map_err(|e| format!(\"app registration request: {e}\"))? .error_for_status",
+              "bytescape-server.src.oauth:http .post(format!(\"https://{instance}/api/v1/apps\")) .json(&json!({ \"client_name\": client_name, \"redirect_uris\": redirect_uri, \"scopes\": \"read\", \"website\": redirect_uri, })) .send() .await .map_err",
+              "bytescape-server.src.oauth:http .post(format!(\"https://{instance}/api/v1/apps\")) .json(&json!({ \"client_name\": client_name, \"redirect_uris\": redirect_uri, \"scopes\": \"read\", \"website\": redirect_uri, })) .send",
+              "bytescape-server.src.oauth:http .post(format!(\"https://{instance}/api/v1/apps\")) .json",
+              "bytescape-server.src.oauth:http .post"
+            ]
+          }
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:n5",
+          "kind": "call",
+          "label": "Call app[\"client_id\"].as_str().ok_or(\"missing client_id\")?.to_string()",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 93,
+            "end_line": 93
+          },
+          "evidence": "VERIFIED",
+          "detail": "let client_id = app[\"client_id\"].as_str().ok_or(\"missing client_id\")?.to_string();",
+          "metadata": {
+            "calls": [
+              "app[\"client_id\"].as_str().ok_or(\"missing client_id\")?.to_string",
+              "app[\"client_id\"].as_str().ok_or",
+              "app[\"client_id\"].as_str"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth:app[\"client_id\"].as_str().ok_or(\"missing client_id\")?.to_string",
+              "bytescape-server.src.oauth:app[\"client_id\"].as_str().ok_or",
+              "bytescape-server.src.oauth:app[\"client_id\"].as_str"
+            ]
+          }
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:n6",
+          "kind": "call",
+          "label": "Call app[\"client_secret\"].as_str().ok_or(\"missing client_secret\")?.to_string()",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 94,
+            "end_line": 94
+          },
+          "evidence": "VERIFIED",
+          "detail": "let client_secret = app[\"client_secret\"].as_str().ok_or(\"missing client_secret\")?.to_string();",
+          "metadata": {
+            "calls": [
+              "app[\"client_secret\"].as_str().ok_or(\"missing client_secret\")?.to_string",
+              "app[\"client_secret\"].as_str().ok_or",
+              "app[\"client_secret\"].as_str"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth:app[\"client_secret\"].as_str().ok_or(\"missing client_secret\")?.to_string",
+              "bytescape-server.src.oauth:app[\"client_secret\"].as_str().ok_or",
+              "bytescape-server.src.oauth:app[\"client_secret\"].as_str"
+            ]
+          }
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:n7",
+          "kind": "call",
+          "label": "Call generate_code_verifier()",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 95,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "let code_verifier = generate_code_verifier();",
+          "metadata": {
+            "calls": [
+              "generate_code_verifier"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth:generate_code_verifier"
+            ]
+          }
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:n8",
+          "kind": "call",
+          "label": "Call uuid::Uuid::new_v4().to_string()",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 97,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "let state = uuid::Uuid::new_v4().to_string();",
+          "metadata": {
+            "calls": [
+              "uuid::Uuid::new_v4().to_string",
+              "uuid::Uuid::new_v4"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth:uuid::Uuid::new_v4().to_string",
+              "bytescape-server.src.oauth:uuid::Uuid::new_v4"
+            ]
+          }
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:n9",
+          "kind": "call",
+          "label": "Call PENDING.lock().insert()",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 98,
+            "end_line": 108
+          },
+          "evidence": "VERIFIED",
+          "detail": "PENDING.lock().insert( state.clone(), PendingMastodon { instance: instance.clone(), app_client_id: client_id.clone(), app_client_secret: client_secret.clone(), code_verifier: code_verifier.clone(), invite_code: invite_code.to_string(), username_hint: username_hint.to_string(), }, )",
+          "metadata": {
+            "calls": [
+              "PENDING.lock().insert",
+              "PENDING.lock",
+              "state.clone",
+              "instance.clone",
+              "client_id.clone",
+              "client_secret.clone",
+              "code_verifier.clone",
+              "invite_code.to_string",
+              "username_hint.to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.oauth:PENDING.lock().insert",
+              "bytescape-server.src.oauth:PENDING.lock",
+              "bytescape-server.src.oauth:state.clone",
+              "bytescape-server.src.oauth:instance.clone",
+              "bytescape-server.src.oauth:client_id.clone",
+              "bytescape-server.src.oauth:client_secret.clone",
+              "bytescape-server.src.oauth:code_verifier.clone",
+              "bytescape-server.src.oauth:invite_code.to_string",
+              "bytescape-server.src.oauth:username_hint.to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:n10",
+          "kind": "action",
+          "label": "let authorize_url = format!( \"https://{instance}/oauth/authorize?response_type=code&clien...",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 110,
+            "end_line": 113
+          },
+          "evidence": "VERIFIED",
+          "detail": "let authorize_url = format!( \"https://{instance}/oauth/authorize?response_type=code&client_id={client_id}\\ &redirect_uri={redirect_uri}&scope=read&state={state}\" );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:n11",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 114,
+            "end_line": 114
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok((state, authorize_url))",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:n12",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 65,
+            "end_line": 115
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9fde548b6cc7c9c7:e1",
+          "source": "flow-9fde548b6cc7c9c7:n1",
+          "target": "flow-9fde548b6cc7c9c7:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:e2",
+          "source": "flow-9fde548b6cc7c9c7:n2",
+          "target": "flow-9fde548b6cc7c9c7:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:e3",
+          "source": "flow-9fde548b6cc7c9c7:n3",
+          "target": "flow-9fde548b6cc7c9c7:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:e4",
+          "source": "flow-9fde548b6cc7c9c7:n4",
+          "target": "flow-9fde548b6cc7c9c7:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:e5",
+          "source": "flow-9fde548b6cc7c9c7:n5",
+          "target": "flow-9fde548b6cc7c9c7:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:e6",
+          "source": "flow-9fde548b6cc7c9c7:n6",
+          "target": "flow-9fde548b6cc7c9c7:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:e7",
+          "source": "flow-9fde548b6cc7c9c7:n7",
+          "target": "flow-9fde548b6cc7c9c7:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:e8",
+          "source": "flow-9fde548b6cc7c9c7:n8",
+          "target": "flow-9fde548b6cc7c9c7:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:e9",
+          "source": "flow-9fde548b6cc7c9c7:n9",
+          "target": "flow-9fde548b6cc7c9c7:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:e10",
+          "source": "flow-9fde548b6cc7c9c7:n10",
+          "target": "flow-9fde548b6cc7c9c7:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9fde548b6cc7c9c7:e11",
+          "source": "flow-9fde548b6cc7c9c7:n11",
+          "target": "flow-9fde548b6cc7c9c7:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-086f38e6804e68ab",
+      "name": "consume_pending",
+      "symbol": "bytescape-server.src.oauth:consume_pending",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/oauth/mastodon.rs",
+        "start_line": 118,
+        "end_line": 120
+      },
+      "nodes": [
+        {
+          "id": "flow-086f38e6804e68ab:n1",
+          "kind": "entry",
+          "label": "consume_pending",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 118,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.oauth:consume_pending",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-086f38e6804e68ab:n2",
+          "kind": "call",
+          "label": "Call PENDING.lock().remove()",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 119,
+            "end_line": 119
+          },
+          "evidence": "VERIFIED",
+          "detail": "PENDING.lock().remove(state)",
+          "metadata": {
+            "calls": [
+              "PENDING.lock().remove",
+              "PENDING.lock"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth:PENDING.lock().remove",
+              "bytescape-server.src.oauth:PENDING.lock"
+            ]
+          }
+        },
+        {
+          "id": "flow-086f38e6804e68ab:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 118,
+            "end_line": 120
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-086f38e6804e68ab:e1",
+          "source": "flow-086f38e6804e68ab:n1",
+          "target": "flow-086f38e6804e68ab:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-086f38e6804e68ab:e2",
+          "source": "flow-086f38e6804e68ab:n2",
+          "target": "flow-086f38e6804e68ab:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-19adb06b11d8df28",
+      "name": "exchange_code",
+      "symbol": "bytescape-server.src.oauth:exchange_code",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/oauth/mastodon.rs",
+        "start_line": 130,
+        "end_line": 153
+      },
+      "nodes": [
+        {
+          "id": "flow-19adb06b11d8df28:n1",
+          "kind": "entry",
+          "label": "exchange_code",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 130,
+            "end_line": 153
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.oauth:exchange_code",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-19adb06b11d8df28:n2",
+          "kind": "call",
+          "label": "Call http.post(format!(\"https://{}/oauth/token\", pending.instance)) .json(&json!({ \"grant_type\": \"authorization_code\",...",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 136,
+            "end_line": 152
+          },
+          "evidence": "VERIFIED",
+          "detail": "http.post(format!(\"https://{}/oauth/token\", pending.instance)) .json(&json!({ \"grant_type\": \"authorization_code\", \"code\": code, \"client_id\": pending.app_client_id, \"client_secret\": pending.app_client_secret, \"redirect_uri\": redirect_uri, \"scope\": \"read\", })) .send() .await .map_err(|e| format!(\"token request: {e}\"))? .error_for_status() .map_err(|e| format!(\"token exchange rejected: {e}\"))? .json() .await .map_err(|e| format!(\"token parse: {e}\"))",
+          "metadata": {
+            "calls": [
+              "http.post(format!(\"https://{}/oauth/token\", pending.instance)) .json(&json!({ \"grant_type\": \"authorization_code\", \"code\": code, \"client_id\": pending.app_client_id, \"client_secret\": pending.app_client_secret, \"redirect_uri\": redirect_uri, \"scope\": \"read\", })) .send() .await .map_err(|e| format!(\"token request: {e}\"))? .error_for_status() .map_err(|e| format!(\"token exchange rejected: {e}\"))? .json() .await .map_err",
+              "http.post(format!(\"https://{}/oauth/token\", pending.instance)) .json(&json!({ \"grant_type\": \"authorization_code\", \"code\": code, \"client_id\": pending.app_client_id, \"client_secret\": pending.app_client_secret, \"redirect_uri\": redirect_uri, \"scope\": \"read\", })) .send() .await .map_err(|e| format!(\"token request: {e}\"))? .error_for_status() .map_err(|e| format!(\"token exchange rejected: {e}\"))? .json",
+              "http.post(format!(\"https://{}/oauth/token\", pending.instance)) .json(&json!({ \"grant_type\": \"authorization_code\", \"code\": code, \"client_id\": pending.app_client_id, \"client_secret\": pending.app_client_secret, \"redirect_uri\": redirect_uri, \"scope\": \"read\", })) .send() .await .map_err(|e| format!(\"token request: {e}\"))? .error_for_status() .map_err",
+              "http.post(format!(\"https://{}/oauth/token\", pending.instance)) .json(&json!({ \"grant_type\": \"authorization_code\", \"code\": code, \"client_id\": pending.app_client_id, \"client_secret\": pending.app_client_secret, \"redirect_uri\": redirect_uri, \"scope\": \"read\", })) .send() .await .map_err(|e| format!(\"token request: {e}\"))? .error_for_status",
+              "http.post(format!(\"https://{}/oauth/token\", pending.instance)) .json(&json!({ \"grant_type\": \"authorization_code\", \"code\": code, \"client_id\": pending.app_client_id, \"client_secret\": pending.app_client_secret, \"redirect_uri\": redirect_uri, \"scope\": \"read\", })) .send() .await .map_err",
+              "http.post(format!(\"https://{}/oauth/token\", pending.instance)) .json(&json!({ \"grant_type\": \"authorization_code\", \"code\": code, \"client_id\": pending.app_client_id, \"client_secret\": pending.app_client_secret, \"redirect_uri\": redirect_uri, \"scope\": \"read\", })) .send",
+              "http.post(format!(\"https://{}/oauth/token\", pending.instance)) .json",
+              "http.post"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.oauth:http.post(format!(\"https://{}/oauth/token\", pending.instance)) .json(&json!({ \"grant_type\": \"authorization_code\", \"code\": code, \"client_id\": pending.app_client_id, \"client_secret\": pending.app_client_secret, \"redirect_uri\": redirect_uri, \"scope\": \"read\", })) .send() .await .map_err(|e| format!(\"token request: {e}\"))? .error_for_status() .map_err(|e| format!(\"token exchange rejected: {e}\"))? .json() .await .map_err",
+              "bytescape-server.src.oauth:http.post(format!(\"https://{}/oauth/token\", pending.instance)) .json(&json!({ \"grant_type\": \"authorization_code\", \"code\": code, \"client_id\": pending.app_client_id, \"client_secret\": pending.app_client_secret, \"redirect_uri\": redirect_uri, \"scope\": \"read\", })) .send() .await .map_err(|e| format!(\"token request: {e}\"))? .error_for_status() .map_err(|e| format!(\"token exchange rejected: {e}\"))? .json",
+              "bytescape-server.src.oauth:http.post(format!(\"https://{}/oauth/token\", pending.instance)) .json(&json!({ \"grant_type\": \"authorization_code\", \"code\": code, \"client_id\": pending.app_client_id, \"client_secret\": pending.app_client_secret, \"redirect_uri\": redirect_uri, \"scope\": \"read\", })) .send() .await .map_err(|e| format!(\"token request: {e}\"))? .error_for_status() .map_err",
+              "bytescape-server.src.oauth:http.post(format!(\"https://{}/oauth/token\", pending.instance)) .json(&json!({ \"grant_type\": \"authorization_code\", \"code\": code, \"client_id\": pending.app_client_id, \"client_secret\": pending.app_client_secret, \"redirect_uri\": redirect_uri, \"scope\": \"read\", })) .send() .await .map_err(|e| format!(\"token request: {e}\"))? .error_for_status",
+              "bytescape-server.src.oauth:http.post(format!(\"https://{}/oauth/token\", pending.instance)) .json(&json!({ \"grant_type\": \"authorization_code\", \"code\": code, \"client_id\": pending.app_client_id, \"client_secret\": pending.app_client_secret, \"redirect_uri\": redirect_uri, \"scope\": \"read\", })) .send() .await .map_err",
+              "bytescape-server.src.oauth:http.post(format!(\"https://{}/oauth/token\", pending.instance)) .json(&json!({ \"grant_type\": \"authorization_code\", \"code\": code, \"client_id\": pending.app_client_id, \"client_secret\": pending.app_client_secret, \"redirect_uri\": redirect_uri, \"scope\": \"read\", })) .send",
+              "bytescape-server.src.oauth:http.post(format!(\"https://{}/oauth/token\", pending.instance)) .json",
+              "bytescape-server.src.oauth:http.post"
+            ]
+          }
+        },
+        {
+          "id": "flow-19adb06b11d8df28:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 130,
+            "end_line": 153
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-19adb06b11d8df28:e1",
+          "source": "flow-19adb06b11d8df28:n1",
+          "target": "flow-19adb06b11d8df28:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-19adb06b11d8df28:e2",
+          "source": "flow-19adb06b11d8df28:n2",
+          "target": "flow-19adb06b11d8df28:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-a1693ebc26ddbe72",
+      "name": "verify_credentials",
+      "symbol": "bytescape-server.src.oauth:verify_credentials",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/oauth/mastodon.rs",
+        "start_line": 168,
+        "end_line": 200
+      },
+      "nodes": [
+        {
+          "id": "flow-a1693ebc26ddbe72:n1",
+          "kind": "entry",
+          "label": "verify_credentials",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 168,
+            "end_line": 200
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.oauth:verify_credentials",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a1693ebc26ddbe72:n2",
+          "kind": "call",
+          "label": "Call http .get(format!(\"https://{instance}/api/v1/accounts/verify_credentials\")) .bearer_auth(access_token) .send() .aw...",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 173,
+            "end_line": 183
+          },
+          "evidence": "VERIFIED",
+          "detail": "let me: Value = http .get(format!(\"https://{instance}/api/v1/accounts/verify_credentials\")) .bearer_auth(access_token) .send() .await .map_err(|e| format!(\"verify_credentials request: {e}\"))? .error_for_status() .map_err(|e| format!(\"verify_credentials rejected: {e}\"))? .json() .await .map_err(|e| format!(\"verify_credentials parse: {e}\"))?;",
+          "metadata": {
+            "calls": [
+              "http .get(format!(\"https://{instance}/api/v1/accounts/verify_credentials\")) .bearer_auth(access_token) .send() .await .map_err(|e| format!(\"verify_credentials request: {e}\"))? .error_for_status() .map_err(|e| format!(\"verify_credentials rejected: {e}\"))? .json() .await .map_err",
+              "http .get(format!(\"https://{instance}/api/v1/accounts/verify_credentials\")) .bearer_auth(access_token) .send() .await .map_err(|e| format!(\"verify_credentials request: {e}\"))? .error_for_status() .map_err(|e| format!(\"verify_credentials rejected: {e}\"))? .json",
+              "http .get(format!(\"https://{instance}/api/v1/accounts/verify_credentials\")) .bearer_auth(access_token) .send() .await .map_err(|e| format!(\"verify_credentials request: {e}\"))? .error_for_status() .map_err",
+              "http .get(format!(\"https://{instance}/api/v1/accounts/verify_credentials\")) .bearer_auth(access_token) .send() .await .map_err(|e| format!(\"verify_credentials request: {e}\"))? .error_for_status",
+              "http .get(format!(\"https://{instance}/api/v1/accounts/verify_credentials\")) .bearer_auth(access_token) .send() .await .map_err",
+              "http .get(format!(\"https://{instance}/api/v1/accounts/verify_credentials\")) .bearer_auth(access_token) .send",
+              "http .get(format!(\"https://{instance}/api/v1/accounts/verify_credentials\")) .bearer_auth",
+              "http .get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.oauth:http .get(format!(\"https://{instance}/api/v1/accounts/verify_credentials\")) .bearer_auth(access_token) .send() .await .map_err(|e| format!(\"verify_credentials request: {e}\"))? .error_for_status() .map_err(|e| format!(\"verify_credentials rejected: {e}\"))? .json() .await .map_err",
+              "bytescape-server.src.oauth:http .get(format!(\"https://{instance}/api/v1/accounts/verify_credentials\")) .bearer_auth(access_token) .send() .await .map_err(|e| format!(\"verify_credentials request: {e}\"))? .error_for_status() .map_err(|e| format!(\"verify_credentials rejected: {e}\"))? .json",
+              "bytescape-server.src.oauth:http .get(format!(\"https://{instance}/api/v1/accounts/verify_credentials\")) .bearer_auth(access_token) .send() .await .map_err(|e| format!(\"verify_credentials request: {e}\"))? .error_for_status() .map_err",
+              "bytescape-server.src.oauth:http .get(format!(\"https://{instance}/api/v1/accounts/verify_credentials\")) .bearer_auth(access_token) .send() .await .map_err(|e| format!(\"verify_credentials request: {e}\"))? .error_for_status",
+              "bytescape-server.src.oauth:http .get(format!(\"https://{instance}/api/v1/accounts/verify_credentials\")) .bearer_auth(access_token) .send() .await .map_err",
+              "bytescape-server.src.oauth:http .get(format!(\"https://{instance}/api/v1/accounts/verify_credentials\")) .bearer_auth(access_token) .send",
+              "bytescape-server.src.oauth:http .get(format!(\"https://{instance}/api/v1/accounts/verify_credentials\")) .bearer_auth",
+              "bytescape-server.src.oauth:http .get"
+            ]
+          }
+        },
+        {
+          "id": "flow-a1693ebc26ddbe72:n3",
+          "kind": "call",
+          "label": "Call me[\"username\"].as_str().unwrap_or_default().to_string()",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 185,
+            "end_line": 185
+          },
+          "evidence": "VERIFIED",
+          "detail": "let username = me[\"username\"].as_str().unwrap_or_default().to_string();",
+          "metadata": {
+            "calls": [
+              "me[\"username\"].as_str().unwrap_or_default().to_string",
+              "me[\"username\"].as_str().unwrap_or_default",
+              "me[\"username\"].as_str"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth:me[\"username\"].as_str().unwrap_or_default().to_string",
+              "bytescape-server.src.oauth:me[\"username\"].as_str().unwrap_or_default",
+              "bytescape-server.src.oauth:me[\"username\"].as_str"
+            ]
+          }
+        },
+        {
+          "id": "flow-a1693ebc26ddbe72:n4",
+          "kind": "call",
+          "label": "Call me[\"acct\"] .as_str() .map(|s| s.to_string()) .unwrap_or_else()",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 186,
+            "end_line": 189
+          },
+          "evidence": "VERIFIED",
+          "detail": "let acct = me[\"acct\"] .as_str() .map(|s| s.to_string()) .unwrap_or_else(|| format!(\"{username}@{instance}\"));",
+          "metadata": {
+            "calls": [
+              "me[\"acct\"] .as_str() .map(|s| s.to_string()) .unwrap_or_else",
+              "me[\"acct\"] .as_str() .map",
+              "me[\"acct\"] .as_str"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth:me[\"acct\"] .as_str() .map(|s| s.to_string()) .unwrap_or_else",
+              "bytescape-server.src.oauth:me[\"acct\"] .as_str() .map",
+              "bytescape-server.src.oauth:me[\"acct\"] .as_str"
+            ]
+          }
+        },
+        {
+          "id": "flow-a1693ebc26ddbe72:n5",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 191,
+            "end_line": 199
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(MastodonAccount { username, display_name: me[\"display_name\"].as_str().unwrap_or(\"\").to_string(), acct, avatar: me[\"avatar\"].as_str().map(|s| s.to_string()), header: me[\"header\"].as_str().map(|s| s.to_string()), note: me[\"note\"].as_str().unwrap_or(\"\").to_string(), url: me[\"url\"].as_str().unwrap_or(\"\").to_string(), })",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "me[\"display_name\"].as_str().unwrap_or(\"\").to_string",
+              "me[\"display_name\"].as_str().unwrap_or",
+              "me[\"display_name\"].as_str",
+              "me[\"avatar\"].as_str().map",
+              "me[\"avatar\"].as_str",
+              "me[\"header\"].as_str().map",
+              "me[\"header\"].as_str",
+              "me[\"note\"].as_str().unwrap_or(\"\").to_string",
+              "me[\"note\"].as_str().unwrap_or",
+              "me[\"note\"].as_str",
+              "me[\"url\"].as_str().unwrap_or(\"\").to_string",
+              "me[\"url\"].as_str().unwrap_or",
+              "me[\"url\"].as_str"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth:Ok",
+              "bytescape-server.src.oauth:me[\"display_name\"].as_str().unwrap_or(\"\").to_string",
+              "bytescape-server.src.oauth:me[\"display_name\"].as_str().unwrap_or",
+              "bytescape-server.src.oauth:me[\"display_name\"].as_str",
+              "bytescape-server.src.oauth:me[\"avatar\"].as_str().map",
+              "bytescape-server.src.oauth:me[\"avatar\"].as_str",
+              "bytescape-server.src.oauth:me[\"header\"].as_str().map",
+              "bytescape-server.src.oauth:me[\"header\"].as_str",
+              "bytescape-server.src.oauth:me[\"note\"].as_str().unwrap_or(\"\").to_string",
+              "bytescape-server.src.oauth:me[\"note\"].as_str().unwrap_or",
+              "bytescape-server.src.oauth:me[\"note\"].as_str",
+              "bytescape-server.src.oauth:me[\"url\"].as_str().unwrap_or(\"\").to_string",
+              "bytescape-server.src.oauth:me[\"url\"].as_str().unwrap_or",
+              "bytescape-server.src.oauth:me[\"url\"].as_str"
+            ]
+          }
+        },
+        {
+          "id": "flow-a1693ebc26ddbe72:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 168,
+            "end_line": 200
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-a1693ebc26ddbe72:e1",
+          "source": "flow-a1693ebc26ddbe72:n1",
+          "target": "flow-a1693ebc26ddbe72:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a1693ebc26ddbe72:e2",
+          "source": "flow-a1693ebc26ddbe72:n2",
+          "target": "flow-a1693ebc26ddbe72:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a1693ebc26ddbe72:e3",
+          "source": "flow-a1693ebc26ddbe72:n3",
+          "target": "flow-a1693ebc26ddbe72:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a1693ebc26ddbe72:e4",
+          "source": "flow-a1693ebc26ddbe72:n4",
+          "target": "flow-a1693ebc26ddbe72:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a1693ebc26ddbe72:e5",
+          "source": "flow-a1693ebc26ddbe72:n5",
+          "target": "flow-a1693ebc26ddbe72:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-2cc4a1e154626b06",
+      "name": "generate_code_verifier",
+      "symbol": "bytescape-server.src.oauth:generate_code_verifier",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/oauth/mastodon.rs",
+        "start_line": 203,
+        "end_line": 207
+      },
+      "nodes": [
+        {
+          "id": "flow-2cc4a1e154626b06:n1",
+          "kind": "entry",
+          "label": "generate_code_verifier",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 203,
+            "end_line": 207
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.oauth:generate_code_verifier",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2cc4a1e154626b06:n2",
+          "kind": "action",
+          "label": "use base64::Engine",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 204,
+            "end_line": 204
+          },
+          "evidence": "VERIFIED",
+          "detail": "use base64::Engine;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2cc4a1e154626b06:n3",
+          "kind": "call",
+          "label": "Call rand::random()",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 205,
+            "end_line": 205
+          },
+          "evidence": "VERIFIED",
+          "detail": "let bytes: [u8; 32] = rand::random();",
+          "metadata": {
+            "calls": [
+              "rand::random"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth:rand::random"
+            ]
+          }
+        },
+        {
+          "id": "flow-2cc4a1e154626b06:n4",
+          "kind": "call",
+          "label": "Call base64::engine::general_purpose::URL_SAFE_NO_PAD.encode()",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 206,
+            "end_line": 206
+          },
+          "evidence": "VERIFIED",
+          "detail": "base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes)",
+          "metadata": {
+            "calls": [
+              "base64::engine::general_purpose::URL_SAFE_NO_PAD.encode"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth:base64::engine::general_purpose::URL_SAFE_NO_PAD.encode"
+            ]
+          }
+        },
+        {
+          "id": "flow-2cc4a1e154626b06:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 203,
+            "end_line": 207
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2cc4a1e154626b06:e1",
+          "source": "flow-2cc4a1e154626b06:n1",
+          "target": "flow-2cc4a1e154626b06:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2cc4a1e154626b06:e2",
+          "source": "flow-2cc4a1e154626b06:n2",
+          "target": "flow-2cc4a1e154626b06:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2cc4a1e154626b06:e3",
+          "source": "flow-2cc4a1e154626b06:n3",
+          "target": "flow-2cc4a1e154626b06:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2cc4a1e154626b06:e4",
+          "source": "flow-2cc4a1e154626b06:n4",
+          "target": "flow-2cc4a1e154626b06:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-fb73872c325a5d2a",
+      "name": "split_handle_parses_full_and_bare_forms",
+      "symbol": "bytescape-server.src.oauth:split_handle_parses_full_and_bare_forms",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/oauth/mastodon.rs",
+        "start_line": 214,
+        "end_line": 226
+      },
+      "nodes": [
+        {
+          "id": "flow-fb73872c325a5d2a:n1",
+          "kind": "entry",
+          "label": "split_handle_parses_full_and_bare_forms",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 214,
+            "end_line": 226
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.oauth:split_handle_parses_full_and_bare_forms",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fb73872c325a5d2a:n2",
+          "kind": "action",
+          "label": "assert_eq!( split_handle(\"@alice@mastodon.example\"), Some((\"alice\".into(), \"mastodon.exam...",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 215,
+            "end_line": 218
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!( split_handle(\"@alice@mastodon.example\"), Some((\"alice\".into(), \"mastodon.example\".into())) )",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fb73872c325a5d2a:n3",
+          "kind": "action",
+          "label": "assert_eq!( split_handle(\"bob@social.example\"), Some((\"bob\".into(), \"social.example\".into...",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 219,
+            "end_line": 222
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!( split_handle(\"bob@social.example\"), Some((\"bob\".into(), \"social.example\".into())) )",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fb73872c325a5d2a:n4",
+          "kind": "action",
+          "label": "// Rejects malformed.",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 223,
+            "end_line": 223
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Rejects malformed.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fb73872c325a5d2a:n5",
+          "kind": "action",
+          "label": "assert_eq!(split_handle(\"@alice\"), None)",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 224,
+            "end_line": 224
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(split_handle(\"@alice\"), None)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fb73872c325a5d2a:n6",
+          "kind": "action",
+          "label": "assert_eq!(split_handle(\"@a@b@c.example\"), None)",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 225,
+            "end_line": 225
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(split_handle(\"@a@b@c.example\"), None)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fb73872c325a5d2a:n7",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 214,
+            "end_line": 226
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-fb73872c325a5d2a:e1",
+          "source": "flow-fb73872c325a5d2a:n1",
+          "target": "flow-fb73872c325a5d2a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fb73872c325a5d2a:e2",
+          "source": "flow-fb73872c325a5d2a:n2",
+          "target": "flow-fb73872c325a5d2a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fb73872c325a5d2a:e3",
+          "source": "flow-fb73872c325a5d2a:n3",
+          "target": "flow-fb73872c325a5d2a:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fb73872c325a5d2a:e4",
+          "source": "flow-fb73872c325a5d2a:n4",
+          "target": "flow-fb73872c325a5d2a:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fb73872c325a5d2a:e5",
+          "source": "flow-fb73872c325a5d2a:n5",
+          "target": "flow-fb73872c325a5d2a:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fb73872c325a5d2a:e6",
+          "source": "flow-fb73872c325a5d2a:n6",
+          "target": "flow-fb73872c325a5d2a:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ca5425f7d3d75feb",
+      "name": "normalize_instance_strips_scheme_and_slash",
+      "symbol": "bytescape-server.src.oauth:normalize_instance_strips_scheme_and_slash",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/oauth/mastodon.rs",
+        "start_line": 229,
+        "end_line": 234
+      },
+      "nodes": [
+        {
+          "id": "flow-ca5425f7d3d75feb:n1",
+          "kind": "entry",
+          "label": "normalize_instance_strips_scheme_and_slash",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 229,
+            "end_line": 234
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.oauth:normalize_instance_strips_scheme_and_slash",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ca5425f7d3d75feb:n2",
+          "kind": "action",
+          "label": "assert_eq!(normalize_instance(\"https://Mastodon.Example/\").unwrap(), \"mastodon.example\")",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 230,
+            "end_line": 230
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(normalize_instance(\"https://Mastodon.Example/\").unwrap(), \"mastodon.example\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ca5425f7d3d75feb:n3",
+          "kind": "action",
+          "label": "assert_eq!(normalize_instance(\"social.example\").unwrap(), \"social.example\")",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 231,
+            "end_line": 231
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(normalize_instance(\"social.example\").unwrap(), \"social.example\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ca5425f7d3d75feb:n4",
+          "kind": "action",
+          "label": "assert!(normalize_instance(\"nodots\").is_err())",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 232,
+            "end_line": 232
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(normalize_instance(\"nodots\").is_err())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ca5425f7d3d75feb:n5",
+          "kind": "action",
+          "label": "assert!(normalize_instance(\"has/slash.com\").is_err())",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 233,
+            "end_line": 233
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(normalize_instance(\"has/slash.com\").is_err())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ca5425f7d3d75feb:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/oauth/mastodon.rs",
+            "start_line": 229,
+            "end_line": 234
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ca5425f7d3d75feb:e1",
+          "source": "flow-ca5425f7d3d75feb:n1",
+          "target": "flow-ca5425f7d3d75feb:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ca5425f7d3d75feb:e2",
+          "source": "flow-ca5425f7d3d75feb:n2",
+          "target": "flow-ca5425f7d3d75feb:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ca5425f7d3d75feb:e3",
+          "source": "flow-ca5425f7d3d75feb:n3",
+          "target": "flow-ca5425f7d3d75feb:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ca5425f7d3d75feb:e4",
+          "source": "flow-ca5425f7d3d75feb:n4",
+          "target": "flow-ca5425f7d3d75feb:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ca5425f7d3d75feb:e5",
+          "source": "flow-ca5425f7d3d75feb:n5",
+          "target": "flow-ca5425f7d3d75feb:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}
