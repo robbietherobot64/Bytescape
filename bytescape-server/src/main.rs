@@ -59,6 +59,14 @@ async fn main() {
     {
         let db3 = db.clone();
         tokio::spawn(async move { clear_seed_events(&db3).await; });
+        let db_topics = db.clone();
+        tokio::spawn(async move {
+            match crate::calendar::backfill_topics(&db_topics).await {
+                Ok(n) if n > 0 => tracing::info!("calendar topics: repaired {n} events"),
+                Ok(_) => {}
+                Err(e) => tracing::warn!("calendar topics backfill failed: {e}"),
+            }
+        });
         crate::api::feed::sources::spawn_cache_warmer(db.clone());
         crate::api::feed::sources::spawn_aggregated_refresher(state.clone());
         crate::api::feedgen::sync_topic_terms(&db).await;

@@ -6,8 +6,6 @@ import "./styles.css";
 
 export { default as EventsLayout } from "./EventsLayout";
 export type { EventsViewer } from "./EventsLayout";
-export { default as EventsSidebar } from "./EventsSidebar";
-export type { EventFilters } from "./EventsSidebar";
 export { default as EventsColumn } from "./EventsColumn";
 export { default as EventsRightPanel } from "./EventsRightPanel";
 export { default as EventDetail } from "./EventDetail";
@@ -20,6 +18,7 @@ export type {
   EventComment,
   RsvpCounts,
   EventAuthor,
+  InterestTopic,
   ViewerSession,
   ListParams,
   CreateEventBody,

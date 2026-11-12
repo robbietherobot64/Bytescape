@@ -62,7 +62,7 @@ export default function CreateEventModal({ onClose, onCreated }: Props) {
   return (
     <div className="ev-modal-overlay" onClick={onClose}>
       <div className="ev-modal" onClick={(e) => e.stopPropagation()}>
-        <h3 className="ev-sidebar-title">&gt; NEW EVENT</h3>
+        <h3 className="ev-panel-title">&gt; NEW EVENT</h3>
 
         <label className="ev-field">
           <span>Name *</span>

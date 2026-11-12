@@ -1,50 +1,118 @@
 /* Events UI — scoped styles shared by both hosts. Relies on the host's
    :root tokens (web defines them; apps/events defines them) with fallbacks
-   so neither host breaks if a token is missing. */
+   so neither host breaks if a token is missing.
 
-.ev-layout {
+   Layout mirrors the main feed: a 600px reading column plus a 300px rail,
+   centered. Filters live in a compact toolbar and a collapsed disclosure —
+   never in a permanent side rail. */
+
+.ev-page {
   display: grid;
-  grid-template-columns: 240px 1fr 260px;
-  gap: 16px;
+  grid-template-columns: minmax(0, 600px) 300px;
+  gap: 18px;
+  align-items: start;
+  justify-content: center;
+  padding: 12px 16px 40px;
   min-height: 0;
-  height: 100%;
 }
 
-@media (max-width: 900px) {
-  .ev-layout {
-    grid-template-columns: 1fr;
+@media (max-width: 940px) {
+  .ev-page {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.ev-sidebar,
-.ev-right {
+.ev-center {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ── Toolbar (status + search + filters + create) ─────────────────── */
+
+.ev-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ev-seg {
+  display: inline-flex;
+  border: 1px solid var(--border-dim, #0a3a0a);
+  border-radius: 6px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ev-seg button {
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--border-dim, #0a3a0a);
+  color: var(--text-muted, #5a8a5a);
+  font-family: "Share Tech Mono", monospace;
+  font-size: 12px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.ev-seg button:last-child {
+  border-right: 0;
+}
+
+.ev-seg button.active {
+  color: var(--text-primary, #00ff41);
+  background: rgba(0, 255, 65, 0.12);
+}
+
+.ev-seg-small button {
+  padding: 4px 10px;
+  font-size: 11px;
+}
+
+.ev-search {
+  flex: 1;
+  min-width: 140px;
+  background: var(--bg-secondary, #111);
+  border: 1px solid var(--border-dim, #0a3a0a);
+  color: var(--text-primary, #00ff41);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-family: "Share Tech Mono", monospace;
+  font-size: 13px;
+}
+
+.ev-search:focus {
+  outline: none;
+  border-color: var(--accent, #00ff41);
+}
+
+.ev-filters {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  padding: 10px 12px;
   background: var(--bg-secondary, #111);
   border: 1px solid var(--border-dim, #0a3a0a);
   border-radius: 6px;
-  padding: 12px;
-  align-self: start;
 }
 
-.ev-sidebar-title {
-  font-family: "VT323", monospace;
-  font-size: 1.1rem;
-  margin: 0 0 10px;
-  color: var(--text-primary, #00ff41);
-  letter-spacing: 0.05em;
-}
-
-.ev-field {
+.ev-filters label {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin-bottom: 10px;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text-muted, #5a8a5a);
 }
 
-.ev-field input,
-.ev-field textarea,
-.ev-field select {
+.ev-filters-grow {
+  flex: 1;
+  min-width: 140px;
+}
+
+.ev-filters input {
   background: var(--bg-primary, #0a0a0a);
   border: 1px solid var(--border-dim, #0a3a0a);
   color: var(--text-primary, #00ff41);
@@ -54,25 +122,29 @@
   font-size: 13px;
 }
 
-.ev-field input:focus,
-.ev-field textarea:focus {
+.ev-filters input:focus {
   outline: none;
   border-color: var(--accent, #00ff41);
 }
 
-.ev-field-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+.ev-scope {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted, #5a8a5a);
 }
 
-.ev-sidebar-actions,
-.ev-modal-actions {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-  margin-top: 8px;
+.ev-linkbtn {
+  background: none;
+  border: 0;
+  color: var(--accent, #00ff41);
+  font-family: "Share Tech Mono", monospace;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0 0 0 6px;
+  text-decoration: underline;
 }
+
+/* ── Buttons ──────────────────────────────────────────────────────── */
 
 .ev-btn {
   background: transparent;
@@ -84,6 +156,7 @@
   border-radius: 4px;
   cursor: pointer;
   transition: background 0.15s;
+  white-space: nowrap;
 }
 
 .ev-btn:hover:not(:disabled) {
@@ -99,7 +172,8 @@
   border-color: var(--accent, #00ff41);
 }
 
-.ev-btn-primary.active {
+.ev-btn-primary.active,
+.ev-btn.active {
   background: rgba(0, 255, 65, 0.18);
 }
 
@@ -108,42 +182,12 @@
   color: var(--danger, #ff3333);
 }
 
-.ev-tabs {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 12px;
-}
+/* ── Reading column ───────────────────────────────────────────────── */
 
-.ev-tab {
-  background: transparent;
-  border: 1px solid var(--border-dim, #0a3a0a);
-  color: var(--text-muted, #5a8a5a);
-  font-family: "Share Tech Mono", monospace;
-  font-size: 12px;
-  padding: 6px 12px;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.ev-tab.active {
-  color: var(--text-primary, #00ff41);
-  border-color: var(--accent, #00ff41);
-  background: rgba(0, 255, 65, 0.1);
-}
-
-.ev-tabs-small .ev-tab {
-  padding: 4px 8px;
-  font-size: 11px;
-}
-
-.ev-main {
+.ev-column {
   min-width: 0;
-}
-
-.ev-column-head {
   display: flex;
-  justify-content: flex-end;
-  margin-bottom: 12px;
+  flex-direction: column;
 }
 
 .ev-cards {
@@ -169,8 +213,8 @@
 }
 
 .ev-card-image {
-  width: 96px;
-  height: 72px;
+  width: 120px;
+  height: 88px;
   object-fit: cover;
   border-radius: 4px;
   flex-shrink: 0;
@@ -256,10 +300,85 @@
   white-space: pre-wrap;
 }
 
+.ev-empty {
+  border: 1px dashed var(--border-dim, #0a3a0a);
+  border-radius: 6px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.ev-empty p {
+  margin: 0;
+  font-size: 13px;
+}
+
 .ev-load-more {
   display: block;
   margin: 16px auto;
 }
+
+/* ── Right rail (your events + your interests) ────────────────────── */
+
+.ev-right {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-self: start;
+}
+
+.ev-panel {
+  background: var(--bg-secondary, #111);
+  border: 1px solid var(--border-dim, #0a3a0a);
+  border-radius: 6px;
+  padding: 12px;
+}
+
+.ev-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ev-panel-title {
+  font-family: "VT323", monospace;
+  font-size: 1.1rem;
+  margin: 0 0 10px;
+  color: var(--text-primary, #00ff41);
+  letter-spacing: 0.05em;
+}
+
+.ev-panel-head .ev-panel-title {
+  margin-bottom: 10px;
+}
+
+.ev-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ev-topic {
+  background: transparent;
+  border: 1px solid var(--border-dim, #0a3a0a);
+  color: var(--text-muted, #5a8a5a);
+  font-family: "Share Tech Mono", monospace;
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.ev-topic.active {
+  color: var(--text-primary, #00ff41);
+  border-color: var(--accent, #00ff41);
+  background: rgba(0, 255, 65, 0.1);
+}
+
+/* ── Detail ───────────────────────────────────────────────────────── */
 
 .ev-detail {
   background: var(--bg-secondary, #111);
@@ -388,6 +507,8 @@
   resize: vertical;
 }
 
+/* ── RSVP list ────────────────────────────────────────────────────── */
+
 .ev-rsvp-list {
   list-style: none;
   margin: 8px 0 0;
@@ -419,6 +540,48 @@
 .ev-rsvp-name {
   font-size: 13px;
   color: var(--text-primary, #00ff41);
+}
+
+/* ── Modal / form fields ──────────────────────────────────────────── */
+
+.ev-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--text-muted, #5a8a5a);
+}
+
+.ev-field input,
+.ev-field textarea,
+.ev-field select {
+  background: var(--bg-primary, #0a0a0a);
+  border: 1px solid var(--border-dim, #0a3a0a);
+  color: var(--text-primary, #00ff41);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-family: "Share Tech Mono", monospace;
+  font-size: 13px;
+}
+
+.ev-field input:focus,
+.ev-field textarea:focus {
+  outline: none;
+  border-color: var(--accent, #00ff41);
+}
+
+.ev-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ev-modal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 8px;
 }
 
 .ev-modal-overlay {

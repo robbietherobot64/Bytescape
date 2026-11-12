@@ -219,6 +219,14 @@ body {
   overflow: hidden;
   min-height: 0;
 }
+/* Events surface (shared package): the grid must own the scroll —
+   .tab-content clips, so without this the event list and detail view
+   overflow invisibly. Standalone host scrolls via .events-app-body. */
+.tab-content > .ev-page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
 .tab {
   font-family: var(--font-retro);
   font-size: 16px;

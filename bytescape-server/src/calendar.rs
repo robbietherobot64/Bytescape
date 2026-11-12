@@ -252,6 +252,60 @@ pub fn cbor_to_json(v: &serde_cbor::Value) -> Value {
     }
 }
 
+// ─── Interest matching ─────────────────────────────────────────────────
+
+/// Word-boundary containment: "ska" matches "Ska Night" and "#ska" but not
+/// "task" or "skateboard". Matching runs against the feed's topic vocabulary
+/// (tags + keywords), so the events surface speaks the same language as the
+/// feed's interests.
+fn contains_word(haystack: &str, needle: &str) -> bool {
+    if needle.is_empty() {
+        return false;
+    }
+    let mut start = 0usize;
+    while let Some(pos) = haystack[start..].find(needle) {
+        let at = start + pos;
+        let before = haystack[..at].chars().next_back();
+        let after = haystack[at + needle.len()..].chars().next();
+        let boundary = |c: Option<char>| c.map_or(true, |c| !c.is_alphanumeric());
+        if boundary(before) && boundary(after) {
+            return true;
+        }
+        start = at + needle.len();
+    }
+    false
+}
+
+/// Topic rkeys mentioned by an event's searchable text. Derived data — the
+/// column is repaired by [`backfill_topics`], never authored.
+pub fn derive_topics(
+    name: &str,
+    description: Option<&str>,
+    location_text: Option<&str>,
+) -> Vec<String> {
+    let haystack = format!(
+        " {} {} {} ",
+        name.to_lowercase(),
+        description.unwrap_or_default().to_lowercase(),
+        location_text.unwrap_or_default().to_lowercase(),
+    );
+    let mut out: Vec<String> = Vec::new();
+    for topic in crate::api::feedgen::TOPICS {
+        if out.iter().any(|t| t == topic.rkey) {
+            continue;
+        }
+        let hit = topic
+            .tags
+            .iter()
+            .chain(topic.keywords.iter())
+            .any(|needle| contains_word(&haystack, needle));
+        if hit {
+            out.push(topic.rkey.to_string());
+        }
+    }
+    out
+}
+
 // ─── Index writes (shared by both firehose arms + write-through) ───────
 
 /// Idempotent event upsert keyed by at-URI (spec: replay never duplicates;
@@ -271,11 +325,17 @@ pub async fn upsert_event(
     .fetch_optional(pool)
     .await?;
 
+    let topics = derive_topics(
+        &event.name,
+        event.description.as_deref(),
+        event.location_text.as_deref(),
+    );
+
     sqlx::query(
         r#"INSERT INTO calendar_events
              (uri, cid, author_did, author_handle, name, description, starts_at, ends_at,
-              mode, status, location_text, locations, uris, record_created_at, source)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'atproto')
+              mode, status, location_text, locations, uris, record_created_at, topics, source)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'atproto')
            ON CONFLICT (uri) DO UPDATE SET
              cid = EXCLUDED.cid, author_did = EXCLUDED.author_did,
              author_handle = COALESCE(EXCLUDED.author_handle, calendar_events.author_handle),
@@ -284,6 +344,7 @@ pub async fn upsert_event(
              mode = EXCLUDED.mode, status = EXCLUDED.status,
              location_text = EXCLUDED.location_text, locations = EXCLUDED.locations,
              uris = EXCLUDED.uris, record_created_at = EXCLUDED.record_created_at,
+             topics = EXCLUDED.topics,
              indexed_at = now()"#,
     )
     .bind(uri)
@@ -300,9 +361,37 @@ pub async fn upsert_event(
     .bind(&event.locations)
     .bind(&event.uris)
     .bind(event.record_created_at)
+    .bind(&topics)
     .execute(pool)
     .await?;
     Ok(())
+}
+
+/// Recompute the derived `topics` column from the current vocabulary at
+/// startup (derived index — never hand-edited). The vocabulary lives in code,
+/// so a tag change (e.g. dropping "board") must invalidate every derived row;
+/// only changed rows are written.
+pub async fn backfill_topics(pool: &PgPool) -> Result<u64, sqlx::Error> {
+    let rows: Vec<(String, String, Option<String>, Option<String>, Vec<String>)> = sqlx::query_as(
+        "SELECT uri, name, description, location_text, topics
+           FROM calendar_events",
+    )
+    .fetch_all(pool)
+    .await?;
+    let mut repaired = 0u64;
+    for (uri, name, description, location_text, current) in rows {
+        let topics = derive_topics(&name, description.as_deref(), location_text.as_deref());
+        if topics == current {
+            continue;
+        }
+        sqlx::query("UPDATE calendar_events SET topics = $2 WHERE uri = $1")
+            .bind(&uri)
+            .bind(&topics)
+            .execute(pool)
+            .await?;
+        repaired += 1;
+    }
+    Ok(repaired)
 }
 
 /// Idempotent RSVP upsert keyed by at-URI. Multiple RSVP rows per
@@ -744,5 +833,32 @@ mod tests {
             .bind(&event_uri)
             .execute(&pool)
             .await;
+    }
+
+    #[test]
+    fn topic_derivation_is_word_bounded() {
+        // Interests are topics: a Ska subscriber sees ska events, not tasks.
+        assert!(derive_topics("Ska Night at the Roxy", None, None)
+            .contains(&"ska".to_string()));
+        assert!(derive_topics("Live tonight #ska", None, None)
+            .contains(&"ska".to_string()));
+        // "task" and "skateboard" contain "ska" but are not ska events.
+        assert!(!derive_topics("Community task force", None, None)
+            .contains(&"ska".to_string()));
+        let skate = derive_topics("Skateboard meetup", None, None);
+        assert!(skate.contains(&"skateboarding".to_string()));
+        assert!(!skate.contains(&"ska".to_string()));
+    }
+
+    #[test]
+    fn topic_derivation_reads_description_and_location() {
+        let topics = derive_topics(
+            "Record fair",
+            Some("punk and hardcore crates"),
+            Some("Erfurt"),
+        );
+        assert!(topics.contains(&"punk".to_string()));
+        assert!(topics.contains(&"hardcore".to_string()));
+        assert!(!topics.contains(&"ska".to_string()));
     }
 }

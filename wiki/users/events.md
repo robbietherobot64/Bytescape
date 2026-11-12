@@ -26,6 +26,9 @@ account.
 - **Create** events (anyone signed in), **edit and delete** your own (delete
   removes it everywhere: index, comments, reactions)
 - **Deep-link** any event — URLs are shareable and reopen the same event
+- **Your feed interests carry over** — events are matched to the topics you
+  picked in your feed (a Ska subscriber sees ska events); the right rail lists
+  your events and lets you toggle which interests are in play
 
 ## Why the records matter
 
