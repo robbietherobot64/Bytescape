@@ -142,7 +142,9 @@ pub static TOPICS: &[TopicDef] = &[
     TopicDef { rkey: "webdev", name: "Web Dev", description: "Web development and frontend", tags: &["webdev", "webdevelopment", "javascript", "frontend"], keywords: &["webdev"] },
     TopicDef { rkey: "gaming", name: "Gaming", description: "Video games and gaming culture", tags: &["gaming", "videogames", "games", "gamedev"], keywords: &["gaming"] },
     TopicDef { rkey: "retro-gaming", name: "Retro Gaming", description: "Retro games and emulation", tags: &["retrogaming", "retro", "emulation", "retrogames"], keywords: &["retro gaming"] },
-    TopicDef { rkey: "tabletop", name: "Tabletop", description: "Board games and tabletop", tags: &["tabletop", "boardgames", "board", "boardgaming"], keywords: &["board games"] },
+    // "board" is deliberately absent: it matched "Advisory Board Meeting",
+    // "board of directors", etc. — institutional prose, not board games.
+    TopicDef { rkey: "tabletop", name: "Tabletop", description: "Board games and tabletop", tags: &["tabletop", "boardgames", "boardgaming"], keywords: &["board games", "board game"] },
     TopicDef { rkey: "rpgs", name: "TTRPGs", description: "D&D, TTRPGs, and tabletop roleplaying", tags: &["ttrpg", "dnd", "rpg", "dungeonsanddragons"], keywords: &["dungeons"] },
     TopicDef { rkey: "mental-health", name: "Mental Health", description: "Mental health, wellness, and care", tags: &["mentalhealth", "selfcare", "therapy", "wellness"], keywords: &["mental health"] },
     TopicDef { rkey: "neurodiversity", name: "Neurodiversity", description: "Neurodiversity, ADHD, and autism", tags: &["neurodiversity", "adhd", "autism", "actuallyautistic"], keywords: &["neurodivergent"] },
