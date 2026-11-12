@@ -1,0 +1,154 @@
+{
+  "path": "apps/web/src/components/profile/widgets/WidgetBanner.tsx",
+  "language": "typescript",
+  "sha256": "455e70474cd1f76021d4aa5e96f0a09fb61821e941fb1ca335bd8a96f6d1cd6b",
+  "flows": [
+    {
+      "id": "flow-daced750e6e333ac",
+      "name": "WidgetBanner",
+      "symbol": "apps.web.src.components.profile.widgets.WidgetBanner:WidgetBanner",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/profile/widgets/WidgetBanner.tsx",
+        "start_line": 12,
+        "end_line": 39
+      },
+      "nodes": [
+        {
+          "id": "flow-daced750e6e333ac:n1",
+          "kind": "entry",
+          "label": "Component: WidgetBanner",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetBanner.tsx",
+            "start_line": 12,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.profile.widgets.WidgetBanner:WidgetBanner",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-daced750e6e333ac:n2",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetBanner.tsx",
+            "start_line": 13,
+            "end_line": 13
+          },
+          "evidence": "VERIFIED",
+          "detail": "const headerInputRef = useRef<HTMLInputElement>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetBanner:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-daced750e6e333ac:n3",
+          "kind": "action",
+          "label": "Set headerUrl",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetBanner.tsx",
+            "start_line": 14,
+            "end_line": 14
+          },
+          "evidence": "VERIFIED",
+          "detail": "const headerUrl = editing && editForm ? (editForm.header_url as string || profile.header_url || '') : profile.header_url || '';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-daced750e6e333ac:n4",
+          "kind": "action",
+          "label": "Set handleHeaderUpload",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetBanner.tsx",
+            "start_line": 16,
+            "end_line": 24
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleHeaderUpload = async (e: ChangeEvent<HTMLInputElement>) => { const file = e.target.files?.[0]; if (!file || !onEditFormChange) return; try { const { profileApi } = await import('../../../utils/api'); const data = await profileApi.uploadHeader(file); onEditFormChange({ ...editForm, header_url: data.header_url }); } catch {} };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-daced750e6e333ac:n5",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"profile-banner\" style={headerUrl ? { backgroundImage: `url(${headerUrl})` } : undefined} > {pr...",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetBanner.tsx",
+            "start_line": 26,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"profile-banner\" style={headerUrl ? { backgroundImage: `url(${headerUrl})` } : undefined} > {profile.is_own_profile && editing && ( <div className=\"profile-banner-edit\" onClick={() => headerInputRef.current?.click()}> Change header </div> )} <input ref={headerInputRef} type=\"file\" accept=\"image/*\" style={{ display: 'none' }} onChange={handleHeaderUpload} /> </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-daced750e6e333ac:e1",
+          "source": "flow-daced750e6e333ac:n1",
+          "target": "flow-daced750e6e333ac:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-daced750e6e333ac:e2",
+          "source": "flow-daced750e6e333ac:n2",
+          "target": "flow-daced750e6e333ac:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-daced750e6e333ac:e3",
+          "source": "flow-daced750e6e333ac:n3",
+          "target": "flow-daced750e6e333ac:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-daced750e6e333ac:e4",
+          "source": "flow-daced750e6e333ac:n4",
+          "target": "flow-daced750e6e333ac:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts"
+  ]
+}

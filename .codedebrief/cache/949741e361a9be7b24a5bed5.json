@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/db/event_comments.rs",
   "language": "rust",
-  "sha256": "ad709642bd9a526101ac58b495933216fd08d7c1063da12d835f817c48f01223",
+  "sha256": "5dbd41027233aebae1dcfc25a12cd1ce0f11494832946418157cb645476b978d",
   "flows": [
     {
       "id": "flow-3f9e5b33a84e130e",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/event_comments.rs",
-        "start_line": 16,
-        "end_line": 34
+        "start_line": 20,
+        "end_line": 38
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "EventCommentRow.create",
           "location": {
             "path": "bytescape-server/src/db/event_comments.rs",
-            "start_line": 16,
-            "end_line": 34
+            "start_line": 20,
+            "end_line": 38
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -37,20 +37,20 @@
         {
           "id": "flow-3f9e5b33a84e130e:n2",
           "kind": "call",
-          "label": "Call sqlx::query_as( r#\" INSERT INTO event_comments (event_id, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, )...",
+          "label": "Call sqlx::query_as( r#\" INSERT INTO event_comments (event_uri, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, )...",
           "location": {
             "path": "bytescape-server/src/db/event_comments.rs",
-            "start_line": 22,
-            "end_line": 33
+            "start_line": 26,
+            "end_line": 37
           },
           "evidence": "VERIFIED",
-          "detail": "sqlx::query_as( r#\" INSERT INTO event_comments (event_id, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, ) .bind(event_id) .bind(user_id) .bind(content) .fetch_one(pool) .await",
+          "detail": "sqlx::query_as( r#\" INSERT INTO event_comments (event_uri, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, ) .bind(event_uri) .bind(user_id) .bind(content) .fetch_one(pool) .await",
           "metadata": {
             "calls": [
-              "sqlx::query_as( r#\" INSERT INTO event_comments (event_id, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, ) .bind(event_id) .bind(user_id) .bind(content) .fetch_one",
-              "sqlx::query_as( r#\" INSERT INTO event_comments (event_id, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, ) .bind(event_id) .bind(user_id) .bind",
-              "sqlx::query_as( r#\" INSERT INTO event_comments (event_id, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, ) .bind(event_id) .bind",
-              "sqlx::query_as( r#\" INSERT INTO event_comments (event_id, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, ) .bind",
+              "sqlx::query_as( r#\" INSERT INTO event_comments (event_uri, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, ) .bind(event_uri) .bind(user_id) .bind(content) .fetch_one",
+              "sqlx::query_as( r#\" INSERT INTO event_comments (event_uri, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, ) .bind(event_uri) .bind(user_id) .bind",
+              "sqlx::query_as( r#\" INSERT INTO event_comments (event_uri, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, ) .bind(event_uri) .bind",
+              "sqlx::query_as( r#\" INSERT INTO event_comments (event_uri, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, ) .bind",
               "sqlx::query_as"
             ],
             "reachable_from_entry": true,
@@ -59,10 +59,10 @@
               "db_read"
             ],
             "qualified_calls": [
-              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO event_comments (event_id, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, ) .bind(event_id) .bind(user_id) .bind(content) .fetch_one",
-              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO event_comments (event_id, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, ) .bind(event_id) .bind(user_id) .bind",
-              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO event_comments (event_id, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, ) .bind(event_id) .bind",
-              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO event_comments (event_id, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO event_comments (event_uri, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, ) .bind(event_uri) .bind(user_id) .bind(content) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO event_comments (event_uri, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, ) .bind(event_uri) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO event_comments (event_uri, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, ) .bind(event_uri) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO event_comments (event_uri, user_id, content) VALUES ($1, $2, $3) RETURNING * \"#, ) .bind",
               "bytescape-server.src.db:sqlx::query_as"
             ]
           }
@@ -73,8 +73,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/event_comments.rs",
-            "start_line": 16,
-            "end_line": 34
+            "start_line": 20,
+            "end_line": 38
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -118,8 +118,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/event_comments.rs",
-        "start_line": 36,
-        "end_line": 55
+        "start_line": 40,
+        "end_line": 59
       },
       "nodes": [
         {
@@ -128,8 +128,8 @@
           "label": "EventCommentRow.list_for_event",
           "location": {
             "path": "bytescape-server/src/db/event_comments.rs",
-            "start_line": 36,
-            "end_line": 55
+            "start_line": 40,
+            "end_line": 59
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -142,20 +142,20 @@
         {
           "id": "flow-fb8829c87a9e3d1f:n2",
           "kind": "call",
-          "label": "Call sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#...",
+          "label": "Call sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_uri = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"...",
           "location": {
             "path": "bytescape-server/src/db/event_comments.rs",
-            "start_line": 42,
-            "end_line": 54
+            "start_line": 46,
+            "end_line": 58
           },
           "evidence": "VERIFIED",
-          "detail": "sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(event_id) .bind(limit) .bind(offset) .fetch_all(pool) .await",
+          "detail": "sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_uri = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(event_uri) .bind(limit) .bind(offset) .fetch_all(pool) .await",
           "metadata": {
             "calls": [
-              "sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(event_id) .bind(limit) .bind(offset) .fetch_all",
-              "sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(event_id) .bind(limit) .bind",
-              "sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(event_id) .bind",
-              "sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind",
+              "sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_uri = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(event_uri) .bind(limit) .bind(offset) .fetch_all",
+              "sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_uri = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(event_uri) .bind(limit) .bind",
+              "sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_uri = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(event_uri) .bind",
+              "sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_uri = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind",
               "sqlx::query_as"
             ],
             "reachable_from_entry": true,
@@ -164,10 +164,10 @@
               "db_read"
             ],
             "qualified_calls": [
-              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(event_id) .bind(limit) .bind(offset) .fetch_all",
-              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(event_id) .bind(limit) .bind",
-              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(event_id) .bind",
-              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_id = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_uri = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(event_uri) .bind(limit) .bind(offset) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_uri = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(event_uri) .bind(limit) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_uri = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind(event_uri) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM event_comments WHERE event_uri = $1 ORDER BY created_at ASC LIMIT $2 OFFSET $3 \"#, ) .bind",
               "bytescape-server.src.db:sqlx::query_as"
             ]
           }
@@ -178,8 +178,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/event_comments.rs",
-            "start_line": 36,
-            "end_line": 55
+            "start_line": 40,
+            "end_line": 59
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -223,8 +223,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/event_comments.rs",
-        "start_line": 57,
-        "end_line": 70
+        "start_line": 61,
+        "end_line": 72
       },
       "nodes": [
         {
@@ -233,8 +233,8 @@
           "label": "EventCommentRow.delete",
           "location": {
             "path": "bytescape-server/src/db/event_comments.rs",
-            "start_line": 57,
-            "end_line": 70
+            "start_line": 61,
+            "end_line": 72
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -247,29 +247,29 @@
         {
           "id": "flow-01691106f3fd56fe:n2",
           "kind": "call",
-          "label": "Call sqlx::query( \"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\" ) .bind(comment_id) .bind(user_id) .execu...",
+          "label": "Call sqlx::query(\"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\") .bind(comment_id) .bind(user_id) .execute...",
           "location": {
             "path": "bytescape-server/src/db/event_comments.rs",
-            "start_line": 62,
-            "end_line": 69
+            "start_line": 66,
+            "end_line": 71
           },
           "evidence": "VERIFIED",
-          "detail": "sqlx::query( \"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\" ) .bind(comment_id) .bind(user_id) .execute(pool) .await .map(|r| r.rows_affected())",
+          "detail": "sqlx::query(\"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\") .bind(comment_id) .bind(user_id) .execute(pool) .await .map(|r| r.rows_affected())",
           "metadata": {
             "calls": [
-              "sqlx::query( \"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\" ) .bind(comment_id) .bind(user_id) .execute(pool) .await .map",
-              "sqlx::query( \"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\" ) .bind(comment_id) .bind(user_id) .execute",
-              "sqlx::query( \"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\" ) .bind(comment_id) .bind",
-              "sqlx::query( \"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\" ) .bind",
+              "sqlx::query(\"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\") .bind(comment_id) .bind(user_id) .execute(pool) .await .map",
+              "sqlx::query(\"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\") .bind(comment_id) .bind(user_id) .execute",
+              "sqlx::query(\"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\") .bind(comment_id) .bind",
+              "sqlx::query(\"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\") .bind",
               "sqlx::query"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.db:sqlx::query( \"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\" ) .bind(comment_id) .bind(user_id) .execute(pool) .await .map",
-              "bytescape-server.src.db:sqlx::query( \"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\" ) .bind(comment_id) .bind(user_id) .execute",
-              "bytescape-server.src.db:sqlx::query( \"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\" ) .bind(comment_id) .bind",
-              "bytescape-server.src.db:sqlx::query( \"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\" ) .bind",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\") .bind(comment_id) .bind(user_id) .execute(pool) .await .map",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\") .bind(comment_id) .bind(user_id) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\") .bind(comment_id) .bind",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM event_comments WHERE id = $1 AND user_id = $2\") .bind",
               "bytescape-server.src.db:sqlx::query"
             ]
           }
@@ -280,8 +280,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/event_comments.rs",
-            "start_line": 57,
-            "end_line": 70
+            "start_line": 61,
+            "end_line": 72
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -316,107 +316,6 @@
       }
     },
     {
-      "id": "flow-40bc711de4aa69fd",
-      "name": "EventCommentRow.count_for_event",
-      "symbol": "bytescape-server.src.db:EventCommentRow.count_for_event",
-      "language": "rust",
-      "framework": "generic",
-      "entry_kind": "method",
-      "is_entrypoint": true,
-      "location": {
-        "path": "bytescape-server/src/db/event_comments.rs",
-        "start_line": 72,
-        "end_line": 77
-      },
-      "nodes": [
-        {
-          "id": "flow-40bc711de4aa69fd:n1",
-          "kind": "entry",
-          "label": "EventCommentRow.count_for_event",
-          "location": {
-            "path": "bytescape-server/src/db/event_comments.rs",
-            "start_line": 72,
-            "end_line": 77
-          },
-          "evidence": "VERIFIED",
-          "detail": "",
-          "metadata": {
-            "symbol": "bytescape-server.src.db:EventCommentRow.count_for_event",
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-40bc711de4aa69fd:n2",
-          "kind": "call",
-          "label": "Call sqlx::query_scalar(\"SELECT COUNT(*) FROM event_comments WHERE event_id = $1\") .bind(event_id) .fetch_one()",
-          "location": {
-            "path": "bytescape-server/src/db/event_comments.rs",
-            "start_line": 73,
-            "end_line": 76
-          },
-          "evidence": "VERIFIED",
-          "detail": "sqlx::query_scalar(\"SELECT COUNT(*) FROM event_comments WHERE event_id = $1\") .bind(event_id) .fetch_one(pool) .await",
-          "metadata": {
-            "calls": [
-              "sqlx::query_scalar(\"SELECT COUNT(*) FROM event_comments WHERE event_id = $1\") .bind(event_id) .fetch_one",
-              "sqlx::query_scalar(\"SELECT COUNT(*) FROM event_comments WHERE event_id = $1\") .bind",
-              "sqlx::query_scalar"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "effects": [
-              "db_read"
-            ],
-            "qualified_calls": [
-              "bytescape-server.src.db:sqlx::query_scalar(\"SELECT COUNT(*) FROM event_comments WHERE event_id = $1\") .bind(event_id) .fetch_one",
-              "bytescape-server.src.db:sqlx::query_scalar(\"SELECT COUNT(*) FROM event_comments WHERE event_id = $1\") .bind",
-              "bytescape-server.src.db:sqlx::query_scalar"
-            ]
-          }
-        },
-        {
-          "id": "flow-40bc711de4aa69fd:n3",
-          "kind": "terminal",
-          "label": "Complete",
-          "location": {
-            "path": "bytescape-server/src/db/event_comments.rs",
-            "start_line": 72,
-            "end_line": 77
-          },
-          "evidence": "INFERRED",
-          "detail": "",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        }
-      ],
-      "edges": [
-        {
-          "id": "flow-40bc711de4aa69fd:e1",
-          "source": "flow-40bc711de4aa69fd:n1",
-          "target": "flow-40bc711de4aa69fd:n2",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-40bc711de4aa69fd:e2",
-          "source": "flow-40bc711de4aa69fd:n2",
-          "target": "flow-40bc711de4aa69fd:n3",
-          "label": "",
-          "evidence": "VERIFIED"
-        }
-      ],
-      "calls": [],
-      "called_by": [],
-      "tests": [],
-      "metadata": {
-        "test": false,
-        "performs_auth_check": false
-      }
-    },
-    {
       "id": "flow-c4a216420e0a592b",
       "name": "EventCommentRow.counts_for_events",
       "symbol": "bytescape-server.src.db:EventCommentRow.counts_for_events",
@@ -426,8 +325,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/event_comments.rs",
-        "start_line": 79,
-        "end_line": 87
+        "start_line": 74,
+        "end_line": 88
       },
       "nodes": [
         {
@@ -436,8 +335,8 @@
           "label": "EventCommentRow.counts_for_events",
           "location": {
             "path": "bytescape-server/src/db/event_comments.rs",
-            "start_line": 79,
-            "end_line": 87
+            "start_line": 74,
+            "end_line": 88
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -449,31 +348,37 @@
         },
         {
           "id": "flow-c4a216420e0a592b:n2",
-          "kind": "call",
-          "label": "Call sqlx::query_as( \"SELECT event_id, COUNT(*)::int8 FROM event_comments WHERE event_id = ANY($1) GROUP BY event_id\",...",
+          "kind": "decision",
+          "label": "event_uris.is_empty()",
           "location": {
             "path": "bytescape-server/src/db/event_comments.rs",
-            "start_line": 80,
-            "end_line": 85
+            "start_line": 78,
+            "end_line": 78
           },
           "evidence": "VERIFIED",
-          "detail": "let rows: Vec<(Uuid, i64)> = sqlx::query_as( \"SELECT event_id, COUNT(*)::int8 FROM event_comments WHERE event_id = ANY($1) GROUP BY event_id\", ) .bind(event_ids) .fetch_all(pool) .await?;",
+          "detail": "event_uris.is_empty()",
           "metadata": {
-            "calls": [
-              "sqlx::query_as( \"SELECT event_id, COUNT(*)::int8 FROM event_comments WHERE event_id = ANY($1) GROUP BY event_id\", ) .bind(event_ids) .fetch_all",
-              "sqlx::query_as( \"SELECT event_id, COUNT(*)::int8 FROM event_comments WHERE event_id = ANY($1) GROUP BY event_id\", ) .bind",
-              "sqlx::query_as"
+            "condition": "event_uris.is_empty()",
+            "domain": "",
+            "values": [],
+            "subject": "event_uris.is_empty()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
             ],
             "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "effects": [
-              "db_read"
-            ],
-            "qualified_calls": [
-              "bytescape-server.src.db:sqlx::query_as( \"SELECT event_id, COUNT(*)::int8 FROM event_comments WHERE event_id = ANY($1) GROUP BY event_id\", ) .bind(event_ids) .fetch_all",
-              "bytescape-server.src.db:sqlx::query_as( \"SELECT event_id, COUNT(*)::int8 FROM event_comments WHERE event_id = ANY($1) GROUP BY event_id\", ) .bind",
-              "bytescape-server.src.db:sqlx::query_as"
-            ]
+            "reaches_terminal": true
           }
         },
         {
@@ -482,8 +387,77 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/db/event_comments.rs",
-            "start_line": 86,
+            "start_line": 79,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(HashMap::new())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "HashMap::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok",
+              "bytescape-server.src.db:HashMap::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-c4a216420e0a592b:n4",
+          "kind": "terminal",
+          "label": "Return Ok(HashMap::new())",
+          "location": {
+            "path": "bytescape-server/src/db/event_comments.rs",
+            "start_line": 79,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(HashMap::new())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c4a216420e0a592b:n5",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT event_uri, COUNT(*)::int8 FROM event_comments WHERE event_uri = ANY($1) GROUP BY event_uri...",
+          "location": {
+            "path": "bytescape-server/src/db/event_comments.rs",
+            "start_line": 81,
             "end_line": 86
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rows: Vec<(String, i64)> = sqlx::query_as( \"SELECT event_uri, COUNT(*)::int8 FROM event_comments WHERE event_uri = ANY($1) GROUP BY event_uri\", ) .bind(event_uris) .fetch_all(pool) .await?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT event_uri, COUNT(*)::int8 FROM event_comments WHERE event_uri = ANY($1) GROUP BY event_uri\", ) .bind(event_uris) .fetch_all",
+              "sqlx::query_as( \"SELECT event_uri, COUNT(*)::int8 FROM event_comments WHERE event_uri = ANY($1) GROUP BY event_uri\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT event_uri, COUNT(*)::int8 FROM event_comments WHERE event_uri = ANY($1) GROUP BY event_uri\", ) .bind(event_uris) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( \"SELECT event_uri, COUNT(*)::int8 FROM event_comments WHERE event_uri = ANY($1) GROUP BY event_uri\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-c4a216420e0a592b:n6",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/event_comments.rs",
+            "start_line": 87,
+            "end_line": 87
           },
           "evidence": "VERIFIED",
           "detail": "Ok(rows.into_iter().collect())",
@@ -503,13 +477,13 @@
           }
         },
         {
-          "id": "flow-c4a216420e0a592b:n4",
+          "id": "flow-c4a216420e0a592b:n7",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/event_comments.rs",
-            "start_line": 79,
-            "end_line": 87
+            "start_line": 74,
+            "end_line": 88
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -531,13 +505,34 @@
           "id": "flow-c4a216420e0a592b:e2",
           "source": "flow-c4a216420e0a592b:n2",
           "target": "flow-c4a216420e0a592b:n3",
-          "label": "",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-c4a216420e0a592b:e3",
           "source": "flow-c4a216420e0a592b:n3",
           "target": "flow-c4a216420e0a592b:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c4a216420e0a592b:e4",
+          "source": "flow-c4a216420e0a592b:n2",
+          "target": "flow-c4a216420e0a592b:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c4a216420e0a592b:e5",
+          "source": "flow-c4a216420e0a592b:n5",
+          "target": "flow-c4a216420e0a592b:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c4a216420e0a592b:e6",
+          "source": "flow-c4a216420e0a592b:n6",
+          "target": "flow-c4a216420e0a592b:n7",
           "label": "",
           "evidence": "VERIFIED"
         }

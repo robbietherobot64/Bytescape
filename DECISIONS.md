@@ -1,10 +1,44 @@
 ---
-updated: 2026-11-06
+updated: 2026-11-12
 ---
 
 # Decisions
 
 One line per decision, newest first. Rationale lives in the referenced doc.
+
+## 2026-11-12
+
+- **Relay discovery for native PDS accounts (unblocks network indexing):** the
+  PDS never registered `com.atproto.server.describeServer`, `listRepos`,
+  `getRepo`, `getLatestCommit`, `getRepoStatus`, or `getBlocks`, so Bluesky's
+  relay could not discover or resync a Bytescape account — `requestCrawl`
+  returned `HostNotFound` and the profile stayed unsearchable. All six are
+  implemented (`pds/mod.rs`) and the PDS now registers with `bsky.network`
+  (`requestCrawl` 200). `getRepo` exports a valid CAR (root == `getLatestCommit`
+  CID/rev, verified by hash) and `getBlocks` serves both single-scalar and
+  repeated `cids` query shapes (relay clients send one per CID — serde's seq
+  type rejected the scalar form). Handles are now full domains in
+  `describeRepo` + `alsoKnownAs` in the DID docs (bare usernames are not valid
+  AT handles). `bsky.network` holds live `subscribeRepos` connections (verified),
+  but the new `did:web` account is still `RepoNotSynchronized` in Bluesky's
+  AppView — relay ingest lag, not a client defect; indexing completes
+  asynchronously.
+- **Firehose `#commit`/`#sync` wire format is DAG-CBOR, not serde_json:**
+  frames were built through `serde_json`, emitting text CIDs and an
+  integer-array `blocks` — relays reject those. `build_commit_event` now
+  constructs the CBOR value tree directly (tag-42 CID links, byte-string
+  `blocks`, commit-time not send-time). Added `build_sync_event` +
+  `build_sync_snapshot`: a cursor-less `subscribeRepos` subscriber starts at
+  the live edge, so a repo whose commits predate the connection was invisible
+  and the relay stayed `RepoNotSynchronized`. Fresh subscribers now get one
+  `#sync` snapshot per repo on connect (verified on the wire: `{op:1,t:"#sync"}`
+  frames with byte-string blocks). Regressions: `pds::frame_tests`.
+- **Archive-origin label is the wall display for imported posts:** generic
+  stored actions (`posted`/`boosted`/`replied`) render as `via {source}
+  archive` on profile walls (pinned by the Instagram wall test). A stale
+  Mastodon test asserted the raw action text — deleted the assertion (kept its
+  storage-level `action_text` checks), per the repo rule against re-pinning
+  superseded behavior.
 
 ## 2026-10-23
 
@@ -196,3 +230,6 @@ TOPICS` and syncs to the trigger at startup.
 - 2026-11-09 — Phase B foundation done (feed source derivation): source_from_uri in normalize.rs maps uri scheme -> source (at:// bluesky, https:// mastodon/pixelfed), wired into normalize_appview_post + all 5 mod.rs appview-row FeedPost load sites (replaced hardcoded source:"bluesky"). author_url + thread_id also now source-aware (AP rows use the actor URL). AP rows fit appview_posts/appview_stories (uri columns are TEXT). 3 Phase B slices building in parallel: IngestMappers (ap/ingest.rs Note/Story->appview rows), FollowSurface (ap/follow_feed.rs contact/interest pull), AutoPopulate (fediverse sign-in backfill). Feature flag AP_INGEST_ENABLED.
 - 2026-11-09 — PHASE B COMPLETE + verified live on test (commit e8f98b4): AP feed ingestion + follow surface + auto-populate all built (3 parallel slices on one shared contract) + integrated. Verified end-to-end: an AP row (https:// uri) renders in the live feed as source=mastodon alongside bluesky rows. populate_interests wired to fediverse sign-in (both oauth_complete + mastodon_callback) alongside backfill_user_history. AP media URL fallback added (parse_bluesky_embeds). Deployed to test.bytescape.social with AP_INGEST_ENABLED=true. Tests 69 pass + 1 pre-existing action_text failure. NOTE: real fediverse content flows on fediverse sign-in (auto-populate) — not yet exercised live (needs a real sign-in). Remaining: owner signs in with a fediverse account to see real content populate, then prod deploy.
 - 2026-11-09 — Phase B real-content gap diagnosed: owner signed in with indieweb.social but no posts/hashtag content populated. Root cause (from test logs): [AP] history backfill failed for lovingisliving@indieweb.social: GET https://indieweb.social/ap/users/.../outbox: HTTP 401 Unauthorized {"error":"Request not signed"}. indieweb.social is an AUTHORIZED-FETCH instance — it requires an HTTP Signature on AP reads (actor docs + outboxes); unauthenticated GETs (our backfill/follow_feed use plain reqwest) are rejected. mastodon.social (public outbox) worked in isolation, masking the gap. FIX in progress: sign AP GETs with rsa-sha256 HTTP Signature (draft-cavage) as the fetching user's AP actor (keyId = {ap_actor_id}#main-key, publicly served so the remote verifies). SignedFetch subagent building it. This is why only bridged AT accounts showed in #catsofmastodon — AP content never ingested due to 401.
+
+- 2026-11-09 — Events surface rebuilt feed-congruous: 600px column + 300px rail (no permanent filter rail), filters collapsed in a toolbar. Feed interests translate to events through a derived `calendar_events.topics` column (topic vocabulary at index time, startup backfill) plus a GIN-indexed `topics=` list filter and an `/api/events/interests` endpoint — one interest vocabulary for feed and events, never a second picker.
+- 2026-11-12 — Live-test fixes (scroll / handles / topic noise): (1) web shell `.tab-content > .ev-page` owns `overflow-y:auto` so the events feed and detail scroll (standalone already scrolled via `.events-app-body`); (2) event authors resolve at read time (cache → Bluesky getProfiles, bounded/persisted) and the background handle resolver backfills `calendar_events.author_handle`; (3) drop the over-broad "board" tag from the Tabletop topic (kept tabletop/boardgames/boardgaming + "board games"/"board game" keywords) and make the startup topics backfill recompute every row, since the vocabulary is code. Verified live on test.

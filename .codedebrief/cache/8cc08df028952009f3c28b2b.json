@@ -1,0 +1,138 @@
+{
+  "path": "apps/web/src/components/profile/widgets/WidgetFriends.tsx",
+  "language": "typescript",
+  "sha256": "28e75cb1b60069e1b53c9fe50f260dcd22f9fa7b7675a48eb9b24415a84b71da",
+  "flows": [
+    {
+      "id": "flow-d47970e87a605908",
+      "name": "WidgetFriends",
+      "symbol": "apps.web.src.components.profile.widgets.WidgetFriends:WidgetFriends",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/profile/widgets/WidgetFriends.tsx",
+        "start_line": 11,
+        "end_line": 21
+      },
+      "nodes": [
+        {
+          "id": "flow-d47970e87a605908:n1",
+          "kind": "entry",
+          "label": "Component: WidgetFriends",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFriends.tsx",
+            "start_line": 11,
+            "end_line": 21
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.profile.widgets.WidgetFriends:WidgetFriends",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d47970e87a605908:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFriends.tsx",
+            "start_line": 12,
+            "end_line": 12
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [friends, setFriends] = useState<FriendView[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetFriends:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-d47970e87a605908:n3",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFriends.tsx",
+            "start_line": 14,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { profileApi.friends(username).then(setFriends).catch(() => setFriends([])); }, [username]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetFriends:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-d47970e87a605908:n4",
+          "kind": "terminal",
+          "label": "Return ( <ProfileSidebarLeft friends={friends} onViewProfile={onViewProfile} /> )",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFriends.tsx",
+            "start_line": 18,
+            "end_line": 20
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <ProfileSidebarLeft friends={friends} onViewProfile={onViewProfile} /> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-d47970e87a605908:e1",
+          "source": "flow-d47970e87a605908:n1",
+          "target": "flow-d47970e87a605908:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d47970e87a605908:e2",
+          "source": "flow-d47970e87a605908:n2",
+          "target": "flow-d47970e87a605908:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d47970e87a605908:e3",
+          "source": "flow-d47970e87a605908:n3",
+          "target": "flow-d47970e87a605908:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts",
+    "apps/web/src/components/profile/ProfileSidebarLeft.tsx"
+  ]
+}

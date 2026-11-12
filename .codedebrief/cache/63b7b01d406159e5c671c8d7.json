@@ -1,0 +1,21 @@
+{
+  "path": "apps/web/src/components/tabs.ts",
+  "language": "typescript",
+  "sha256": "e93515c924b23439796bf23285b0626e5b94f6e1bdb8a83d6566e21dbdb455bb",
+  "flows": [],
+  "enums": {
+    "TabName": [
+      "Feed",
+      "Forums",
+      "Exchange",
+      "Events",
+      "Accounts",
+      "Profile",
+      "Chat",
+      "Vault",
+      "Import"
+    ]
+  },
+  "constants": {},
+  "dependencies": []
+}

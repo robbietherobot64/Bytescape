@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/auth/oauth_signup.rs",
   "language": "rust",
-  "sha256": "2d43b987a82fe35e1bb74f499e5ef5e82ed6a357f2fee1577c2a993876c4729a",
+  "sha256": "4754b01df036500d914bdc07ffc580297c30349890bb92f73569c0f69d745e17",
   "flows": [
     {
       "id": "flow-50b11c4127b31076",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/auth/oauth_signup.rs",
-        "start_line": 31,
-        "end_line": 57
+        "start_line": 36,
+        "end_line": 64
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "create_temp_token",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 31,
-            "end_line": 57
+            "start_line": 36,
+            "end_line": 64
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "Call Utc::now().timestamp()",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 39,
-            "end_line": 39
+            "start_line": 45,
+            "end_line": 45
           },
           "evidence": "VERIFIED",
           "detail": "let now = Utc::now().timestamp();",
@@ -64,11 +64,11 @@
           "label": "Call Uuid::new_v4().to_string()",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 40,
-            "end_line": 49
+            "start_line": 46,
+            "end_line": 56
           },
           "evidence": "VERIFIED",
-          "detail": "let claims = TempTokenClaims { jti: Uuid::new_v4().to_string(), provider: provider.to_string(), external_id: external_id.to_string(), access_token: access_token.to_string(), refresh_token, metadata, iat: now, exp: now + 300, // 5 minutes };",
+          "detail": "let claims = TempTokenClaims { jti: Uuid::new_v4().to_string(), provider: provider.to_string(), external_id: external_id.to_string(), access_token: access_token.to_string(), refresh_token, dpop_private_key, metadata, iat: now, exp: now + 300, // 5 minutes };",
           "metadata": {
             "calls": [
               "Uuid::new_v4().to_string",
@@ -94,8 +94,8 @@
           "label": "Call encode( &Header::default(), &claims, &EncodingKey::from_secret(secret.as_bytes()), ) .map_err()",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 51,
-            "end_line": 56
+            "start_line": 58,
+            "end_line": 63
           },
           "evidence": "VERIFIED",
           "detail": "encode( &Header::default(), &claims, &EncodingKey::from_secret(secret.as_bytes()), ) .map_err(|e| AppError::Internal(format!(\"Temp token creation failed: {}\", e)))",
@@ -124,8 +124,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 31,
-            "end_line": 57
+            "start_line": 36,
+            "end_line": 64
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -183,8 +183,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/auth/oauth_signup.rs",
-        "start_line": 60,
-        "end_line": 68
+        "start_line": 67,
+        "end_line": 75
       },
       "nodes": [
         {
@@ -193,8 +193,8 @@
           "label": "validate_temp_token",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 60,
-            "end_line": 68
+            "start_line": 67,
+            "end_line": 75
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -210,8 +210,8 @@
           "label": "Call decode::<TempTokenClaims>( token, &DecodingKey::from_secret(secret.as_bytes()), &Validation::default(), ) .map(|d|...",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 61,
-            "end_line": 67
+            "start_line": 68,
+            "end_line": 74
           },
           "evidence": "VERIFIED",
           "detail": "decode::<TempTokenClaims>( token, &DecodingKey::from_secret(secret.as_bytes()), &Validation::default(), ) .map(|d| d.claims) .map_err(|e| AppError::BadRequest(format!(\"Invalid or expired temp token: {}\", e)))",
@@ -242,8 +242,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 60,
-            "end_line": 68
+            "start_line": 67,
+            "end_line": 75
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -287,8 +287,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/auth/oauth_signup.rs",
-        "start_line": 72,
-        "end_line": 135
+        "start_line": 79,
+        "end_line": 157
       },
       "nodes": [
         {
@@ -297,8 +297,8 @@
           "label": "consume_temp_token",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 72,
-            "end_line": 135
+            "start_line": 79,
+            "end_line": 157
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -314,8 +314,8 @@
           "label": "Call validate_temp_token()",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 81,
-            "end_line": 81
+            "start_line": 89,
+            "end_line": 89
           },
           "evidence": "VERIFIED",
           "detail": "let claims = validate_temp_token(token, secret)?;",
@@ -336,8 +336,8 @@
           "label": "// Validate username",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 83,
-            "end_line": 83
+            "start_line": 91,
+            "end_line": 91
           },
           "evidence": "VERIFIED",
           "detail": "// Validate username",
@@ -352,8 +352,8 @@
           "label": "username.len() < 2 || username.len() > 32",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 84,
-            "end_line": 84
+            "start_line": 92,
+            "end_line": 92
           },
           "evidence": "VERIFIED",
           "detail": "username.len() < 2 || username.len() > 32",
@@ -387,8 +387,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 85,
-            "end_line": 85
+            "start_line": 93,
+            "end_line": 93
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Username must be 2-32 characters\".into()))",
@@ -416,8 +416,8 @@
           "label": "Return Err(AppError::BadRequest(\"Username must be 2-32 characters\".into()))",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 85,
-            "end_line": 85
+            "start_line": 93,
+            "end_line": 93
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Username must be 2-32 characters\".into()))",
@@ -432,8 +432,8 @@
           "label": "!username.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '-')",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 87,
-            "end_line": 87
+            "start_line": 95,
+            "end_line": 95
           },
           "evidence": "VERIFIED",
           "detail": "!username.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '-')",
@@ -470,8 +470,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 88,
-            "end_line": 88
+            "start_line": 96,
+            "end_line": 96
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Username may only contain letters, numbers, hyphens, underscores\".into()))",
@@ -499,8 +499,8 @@
           "label": "Return Err(AppError::BadRequest(\"Username may only contain letters, numbers, hyphens, underscores\".into()))",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 88,
-            "end_line": 88
+            "start_line": 96,
+            "end_line": 96
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Username may only contain letters, numbers, hyphens, underscores\".into()))",
@@ -515,8 +515,8 @@
           "label": "// Check username availability",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 91,
-            "end_line": 91
+            "start_line": 99,
+            "end_line": 99
           },
           "evidence": "VERIFIED",
           "detail": "// Check username availability",
@@ -531,8 +531,8 @@
           "label": "crate::db::users::UserRow::find_by_username(pool, username).await?.is_some()",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 92,
-            "end_line": 92
+            "start_line": 100,
+            "end_line": 100
           },
           "evidence": "VERIFIED",
           "detail": "crate::db::users::UserRow::find_by_username(pool, username).await?.is_some()",
@@ -566,8 +566,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 93,
-            "end_line": 93
+            "start_line": 101,
+            "end_line": 101
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Conflict(\"Username already taken\".into()))",
@@ -592,8 +592,8 @@
           "label": "Return Err(AppError::Conflict(\"Username already taken\".into()))",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 93,
-            "end_line": 93
+            "start_line": 101,
+            "end_line": 101
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Conflict(\"Username already taken\".into()))",
@@ -608,8 +608,8 @@
           "label": "// Create user with a random password (not usable for login — OAuth-only account)",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 96,
-            "end_line": 96
+            "start_line": 104,
+            "end_line": 104
           },
           "evidence": "VERIFIED",
           "detail": "// Create user with a random password (not usable for login — OAuth-only account)",
@@ -624,8 +624,8 @@
           "label": "Call Uuid::new_v4().to_string()",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 97,
-            "end_line": 97
+            "start_line": 105,
+            "end_line": 105
           },
           "evidence": "VERIFIED",
           "detail": "let random_password = Uuid::new_v4().to_string();",
@@ -648,8 +648,8 @@
           "label": "Call crate::auth::hash_password()",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 98,
-            "end_line": 98
+            "start_line": 106,
+            "end_line": 106
           },
           "evidence": "VERIFIED",
           "detail": "let password_hash = crate::auth::hash_password(&random_password)?;",
@@ -670,8 +670,8 @@
           "label": "// Invite gate at the creation chokepoint — every OAuth signup path",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 100,
-            "end_line": 100
+            "start_line": 108,
+            "end_line": 108
           },
           "evidence": "VERIFIED",
           "detail": "// Invite gate at the creation chokepoint — every OAuth signup path",
@@ -686,8 +686,8 @@
           "label": "// funnels through here (callback + oauth-complete).",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 101,
-            "end_line": 101
+            "start_line": 109,
+            "end_line": 109
           },
           "evidence": "VERIFIED",
           "detail": "// funnels through here (callback + oauth-complete).",
@@ -702,8 +702,8 @@
           "label": "require_invite",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 102,
-            "end_line": 102
+            "start_line": 110,
+            "end_line": 110
           },
           "evidence": "VERIFIED",
           "detail": "require_invite",
@@ -737,8 +737,8 @@
           "label": "invite_code.is_empty()",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 103,
-            "end_line": 103
+            "start_line": 111,
+            "end_line": 111
           },
           "evidence": "VERIFIED",
           "detail": "invite_code.is_empty()",
@@ -772,8 +772,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 104,
-            "end_line": 104
+            "start_line": 112,
+            "end_line": 112
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Invite code required\".into()))",
@@ -801,8 +801,8 @@
           "label": "Return Err(AppError::BadRequest(\"Invite code required\".into()))",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 104,
-            "end_line": 104
+            "start_line": 112,
+            "end_line": 112
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Invite code required\".into()))",
@@ -817,8 +817,8 @@
           "label": "!crate::db::invite_codes::InviteCodeRow::is_valid(pool, invite_code).await?",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 106,
-            "end_line": 106
+            "start_line": 114,
+            "end_line": 114
           },
           "evidence": "VERIFIED",
           "detail": "!crate::db::invite_codes::InviteCodeRow::is_valid(pool, invite_code).await?",
@@ -852,8 +852,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 107,
-            "end_line": 107
+            "start_line": 115,
+            "end_line": 115
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Invalid or expired invite code\".into()))",
@@ -881,8 +881,8 @@
           "label": "Return Err(AppError::BadRequest(\"Invalid or expired invite code\".into()))",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 107,
-            "end_line": 107
+            "start_line": 115,
+            "end_line": 115
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Invalid or expired invite code\".into()))",
@@ -897,8 +897,8 @@
           "label": "Call crate::db::users::UserRow::create_active()",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 110,
-            "end_line": 110
+            "start_line": 118,
+            "end_line": 118
           },
           "evidence": "VERIFIED",
           "detail": "let user = crate::db::users::UserRow::create_active(pool, username, \"\", &password_hash, public_key).await?;",
@@ -919,8 +919,8 @@
           "label": "require_invite && !invite_code.is_empty()",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 111,
-            "end_line": 111
+            "start_line": 119,
+            "end_line": 119
           },
           "evidence": "VERIFIED",
           "detail": "require_invite && !invite_code.is_empty()",
@@ -954,8 +954,8 @@
           "label": "Call crate::db::invite_codes::InviteCodeRow::validate_and_consume()",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 112,
-            "end_line": 112
+            "start_line": 120,
+            "end_line": 120
           },
           "evidence": "VERIFIED",
           "detail": "let _ = crate::db::invite_codes::InviteCodeRow::validate_and_consume(pool, invite_code, user.id).await;",
@@ -973,11 +973,161 @@
         {
           "id": "flow-4455854a9107fa28:n29",
           "kind": "action",
+          "label": "// Publish the chosen username as a live AT Protocol handle (did:web) so it",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 123,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Publish the chosen username as a live AT Protocol handle (did:web) so it",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n30",
+          "kind": "action",
+          "label": "// resolves on the atmosphere (.well-known/atproto-did) — same as email",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 124,
+            "end_line": 124
+          },
+          "evidence": "VERIFIED",
+          "detail": "// resolves on the atmosphere (.well-known/atproto-did) — same as email",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n31",
+          "kind": "action",
+          "label": "// signup (api/auth.rs). Without this the handle is unresolvable and the",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 125,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "// signup (api/auth.rs). Without this the handle is unresolvable and the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n32",
+          "kind": "action",
+          "label": "// user can't be found or attributed on Bluesky/the wider network. Non-fatal:",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 126,
+            "end_line": 126
+          },
+          "evidence": "VERIFIED",
+          "detail": "// user can't be found or attributed on Bluesky/the wider network. Non-fatal:",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n33",
+          "kind": "action",
+          "label": "// a failed issuance never blocks OAuth signup.",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 127,
+            "end_line": 127
+          },
+          "evidence": "VERIFIED",
+          "detail": "// a failed issuance never blocks OAuth signup.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n34",
+          "kind": "decision",
+          "label": "Switch on crate::pds::account::PdsAccount::create(pool, username, domain, Some(user.id)).await",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 128,
+            "end_line": 135
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "crate::pds::account::PdsAccount::create(pool, username, domain, Some(user.id)).await",
+            "domain": "",
+            "values": [
+              "Err(e)",
+              "Ok(account)"
+            ],
+            "subject": "crate::pds::account::PdsAccount::create(pool, username, domain, Some(user.id)).await",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Ok(account)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Err(e)",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n35",
+          "kind": "action",
+          "label": "tracing::info!(\"[OAUTH] Created PDS account: did={} handle={}\", account.did, account.hand...",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 130,
+            "end_line": 130
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::info!(\"[OAUTH] Created PDS account: did={} handle={}\", account.did, account.handle)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n36",
+          "kind": "action",
+          "label": "tracing::warn!(\"[OAUTH] PDS account creation failed (user still created): {}\", e)",
+          "location": {
+            "path": "bytescape-server/src/auth/oauth_signup.rs",
+            "start_line": 133,
+            "end_line": 133
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::warn!(\"[OAUTH] PDS account creation failed (user still created): {}\", e)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4455854a9107fa28:n37",
+          "kind": "action",
           "label": "// Link the OAuth provider",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 115,
-            "end_line": 115
+            "start_line": 137,
+            "end_line": 137
           },
           "evidence": "VERIFIED",
           "detail": "// Link the OAuth provider",
@@ -987,13 +1137,13 @@
           }
         },
         {
-          "id": "flow-4455854a9107fa28:n30",
+          "id": "flow-4455854a9107fa28:n38",
           "kind": "call",
           "label": "Call claims.metadata.get(\"display_name\") .and_then(|v| v.as_str()) .unwrap_or()",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 116,
-            "end_line": 118
+            "start_line": 138,
+            "end_line": 140
           },
           "evidence": "VERIFIED",
           "detail": "let display_name = claims.metadata.get(\"display_name\") .and_then(|v| v.as_str()) .unwrap_or(username);",
@@ -1013,39 +1163,39 @@
           }
         },
         {
-          "id": "flow-4455854a9107fa28:n31",
+          "id": "flow-4455854a9107fa28:n39",
           "kind": "call",
           "label": "Call crate::db::accounts::LinkedAccountRow::create()",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 120,
-            "end_line": 132
+            "start_line": 142,
+            "end_line": 154
           },
           "evidence": "VERIFIED",
-          "detail": "let linked = crate::db::accounts::LinkedAccountRow::create( pool, user.id, &claims.provider, &claims.external_id, display_name, &claims.access_token, claims.refresh_token.as_deref(), None, Some(&claims.access_token), &claims.metadata, ) .await?;",
+          "detail": "let linked = crate::db::accounts::LinkedAccountRow::create( pool, user.id, &claims.provider, &claims.external_id, display_name, &claims.access_token, claims.refresh_token.as_deref(), None, claims.dpop_private_key.as_deref(), &claims.metadata, ) .await?;",
           "metadata": {
             "calls": [
               "crate::db::accounts::LinkedAccountRow::create",
               "claims.refresh_token.as_deref",
-              "Some"
+              "claims.dpop_private_key.as_deref"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
               "bytescape-server.src.auth:crate::db::accounts::LinkedAccountRow::create",
               "bytescape-server.src.auth:claims.refresh_token.as_deref",
-              "bytescape-server.src.auth:Some"
+              "bytescape-server.src.auth:claims.dpop_private_key.as_deref"
             ]
           }
         },
         {
-          "id": "flow-4455854a9107fa28:n32",
+          "id": "flow-4455854a9107fa28:n40",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 134,
-            "end_line": 134
+            "start_line": 156,
+            "end_line": 156
           },
           "evidence": "VERIFIED",
           "detail": "Ok((user, linked))",
@@ -1061,13 +1211,13 @@
           }
         },
         {
-          "id": "flow-4455854a9107fa28:n33",
+          "id": "flow-4455854a9107fa28:n41",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/auth/oauth_signup.rs",
-            "start_line": 72,
-            "end_line": 135
+            "start_line": 79,
+            "end_line": 157
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1313,6 +1463,69 @@
           "id": "flow-4455854a9107fa28:e34",
           "source": "flow-4455854a9107fa28:n32",
           "target": "flow-4455854a9107fa28:n33",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e35",
+          "source": "flow-4455854a9107fa28:n33",
+          "target": "flow-4455854a9107fa28:n34",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e36",
+          "source": "flow-4455854a9107fa28:n34",
+          "target": "flow-4455854a9107fa28:n35",
+          "label": "Ok(account)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e37",
+          "source": "flow-4455854a9107fa28:n34",
+          "target": "flow-4455854a9107fa28:n36",
+          "label": "Err(e)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e38",
+          "source": "flow-4455854a9107fa28:n35",
+          "target": "flow-4455854a9107fa28:n37",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e39",
+          "source": "flow-4455854a9107fa28:n36",
+          "target": "flow-4455854a9107fa28:n37",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e40",
+          "source": "flow-4455854a9107fa28:n37",
+          "target": "flow-4455854a9107fa28:n38",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e41",
+          "source": "flow-4455854a9107fa28:n38",
+          "target": "flow-4455854a9107fa28:n39",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e42",
+          "source": "flow-4455854a9107fa28:n39",
+          "target": "flow-4455854a9107fa28:n40",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4455854a9107fa28:e43",
+          "source": "flow-4455854a9107fa28:n40",
+          "target": "flow-4455854a9107fa28:n41",
           "label": "",
           "evidence": "VERIFIED"
         }

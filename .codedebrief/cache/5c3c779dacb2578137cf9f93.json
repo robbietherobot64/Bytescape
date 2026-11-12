@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/pds/did_doc.rs",
   "language": "rust",
-  "sha256": "5e6cddc8742083892a1159c0607d4c87ff5bd05e58e95734e21354680cad7a08",
+  "sha256": "4a0ca86b7a850bcddb503c06e887e583bf14516797070d4d3ef37a2d7ce902a3",
   "flows": [
     {
       "id": "flow-c681d3128860e248",
@@ -14,7 +14,7 @@
       "location": {
         "path": "bytescape-server/src/pds/did_doc.rs",
         "start_line": 16,
-        "end_line": 91
+        "end_line": 93
       },
       "nodes": [
         {
@@ -24,7 +24,7 @@
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
             "start_line": 16,
-            "end_line": 91
+            "end_line": 93
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -303,10 +303,10 @@
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
             "start_line": 35,
-            "end_line": 51
+            "end_line": 52
           },
           "evidence": "VERIFIED",
-          "detail": "let doc = json!({ \"@context\": [\"https://www.w3.org/ns/did/v1\", \"https://w3id.org/security/multikey/v1\"], \"id\": did_id, \"verificationMethod\": [{ \"id\": format!(\"{}#signing-key\", did_id), \"type\": \"Multikey\", \"controller\": did_id, \"publicKeyMultibase\": public_key_multibase, }], \"service\": [ { \"id\": format!(\"{}#atproto_pds\", did_id), \"type\": \"AtprotoPersonalDataServer\", \"serviceEndpoint\": format!(\"https://{}\", domain), } ] });",
+          "detail": "let doc = json!({ \"@context\": [\"https://www.w3.org/ns/did/v1\", \"https://w3id.org/security/multikey/v1\"], \"id\": did_id, \"alsoKnownAs\": [format!(\"at://{}\", host)], \"verificationMethod\": [{ \"id\": format!(\"{}#signing-key\", did_id), \"type\": \"Multikey\", \"controller\": did_id, \"publicKeyMultibase\": public_key_multibase, }], \"service\": [ { \"id\": format!(\"{}#atproto_pds\", did_id), \"type\": \"AtprotoPersonalDataServer\", \"serviceEndpoint\": format!(\"https://{}\", domain), } ] });",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -318,8 +318,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 52,
-            "end_line": 52
+            "start_line": 53,
+            "end_line": 53
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(Json(doc))",
@@ -342,8 +342,8 @@
           "label": "Return Ok(Json(doc))",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 52,
-            "end_line": 52
+            "start_line": 53,
+            "end_line": 53
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(Json(doc))",
@@ -358,8 +358,8 @@
           "label": "// Fall through to instance if user not found",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 54,
-            "end_line": 54
+            "start_line": 55,
+            "end_line": 55
           },
           "evidence": "VERIFIED",
           "detail": "// Fall through to instance if user not found",
@@ -374,8 +374,8 @@
           "label": "let did_id = format!(\"did:web:{}\", domain)",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 57,
-            "end_line": 57
+            "start_line": 58,
+            "end_line": 58
           },
           "evidence": "VERIFIED",
           "detail": "let did_id = format!(\"did:web:{}\", domain);",
@@ -390,8 +390,8 @@
           "label": "// Load or create the instance account (persists the signing key)",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 59,
-            "end_line": 59
+            "start_line": 60,
+            "end_line": 60
           },
           "evidence": "VERIFIED",
           "detail": "// Load or create the instance account (persists the signing key)",
@@ -406,8 +406,8 @@
           "label": "Call PdsAccount::create(&state.db, \"_instance\", &domain, None) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 60,
-            "end_line": 68
+            "start_line": 61,
+            "end_line": 69
           },
           "evidence": "VERIFIED",
           "detail": "let account = match PdsAccount::load_by_handle(&state.db, \"_instance\").await { Ok(Some(a)) => a, Ok(None) => { PdsAccount::create(&state.db, \"_instance\", &domain, None) .await .map_err(|e| crate::error::AppError::Internal(format!(\"Failed to create instance account: {e}\")))? } Err(e) => return Err(crate::error::AppError::Internal(format!(\"Failed to load instance account: {e}\"))), };",
@@ -436,8 +436,8 @@
           "label": "Call encode_public_key_multibase()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 70,
-            "end_line": 70
+            "start_line": 71,
+            "end_line": 71
           },
           "evidence": "VERIFIED",
           "detail": "let public_key_multibase = encode_public_key_multibase(&account.keypair);",
@@ -458,11 +458,11 @@
           "label": "let doc = json!({ \"@context\": [\"https://www.w3.org/ns/did/v1\", \"https://w3id.org/security...",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 72,
-            "end_line": 88
+            "start_line": 73,
+            "end_line": 90
           },
           "evidence": "VERIFIED",
-          "detail": "let doc = json!({ \"@context\": [\"https://www.w3.org/ns/did/v1\", \"https://w3id.org/security/multikey/v1\"], \"id\": did_id, \"verificationMethod\": [{ \"id\": format!(\"{}#instance-key\", did_id), \"type\": \"Multikey\", \"controller\": did_id, \"publicKeyMultibase\": public_key_multibase, }], \"service\": [ { \"id\": format!(\"{}#atproto_pds\", did_id), \"type\": \"AtprotoPersonalDataServer\", \"serviceEndpoint\": format!(\"https://{}\", domain), } ] });",
+          "detail": "let doc = json!({ \"@context\": [\"https://www.w3.org/ns/did/v1\", \"https://w3id.org/security/multikey/v1\"], \"id\": did_id, \"alsoKnownAs\": [format!(\"at://{}\", domain)], \"verificationMethod\": [{ \"id\": format!(\"{}#instance-key\", did_id), \"type\": \"Multikey\", \"controller\": did_id, \"publicKeyMultibase\": public_key_multibase, }], \"service\": [ { \"id\": format!(\"{}#atproto_pds\", did_id), \"type\": \"AtprotoPersonalDataServer\", \"serviceEndpoint\": format!(\"https://{}\", domain), } ] });",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -474,8 +474,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 90,
-            "end_line": 90
+            "start_line": 92,
+            "end_line": 92
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(doc))",
@@ -499,7 +499,7 @@
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
             "start_line": 16,
-            "end_line": 91
+            "end_line": 93
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -690,8 +690,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/pds/did_doc.rs",
-        "start_line": 94,
-        "end_line": 132
+        "start_line": 96,
+        "end_line": 135
       },
       "nodes": [
         {
@@ -700,8 +700,8 @@
           "label": "user_did_document",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 94,
-            "end_line": 132
+            "start_line": 96,
+            "end_line": 135
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -717,8 +717,8 @@
           "label": "Call state.config.domain.clone()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 98,
-            "end_line": 98
+            "start_line": 100,
+            "end_line": 100
           },
           "evidence": "VERIFIED",
           "detail": "let domain = state.config.domain.clone();",
@@ -739,8 +739,8 @@
           "label": "let did_id = format!(\"did:web:{}\", path)",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 99,
-            "end_line": 99
+            "start_line": 101,
+            "end_line": 101
           },
           "evidence": "VERIFIED",
           "detail": "let did_id = format!(\"did:web:{}\", path);",
@@ -755,8 +755,8 @@
           "label": "// Extract handle from the path (e.g. \"alice.bytescape.social\" → \"alice\")",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 101,
-            "end_line": 101
+            "start_line": 103,
+            "end_line": 103
           },
           "evidence": "VERIFIED",
           "detail": "// Extract handle from the path (e.g. \"alice.bytescape.social\" → \"alice\")",
@@ -771,8 +771,8 @@
           "label": "Call path .strip_suffix(&format!(\".{}\", domain)) .unwrap_or()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 102,
-            "end_line": 104
+            "start_line": 104,
+            "end_line": 106
           },
           "evidence": "VERIFIED",
           "detail": "let handle = path .strip_suffix(&format!(\".{}\", domain)) .unwrap_or(&path);",
@@ -795,8 +795,8 @@
           "label": "Call PdsAccount::load_by_handle(&state.db, handle) .await .map_err(|e| crate::error::AppError::Internal(format!(\"Failed...",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 106,
-            "end_line": 109
+            "start_line": 108,
+            "end_line": 111
           },
           "evidence": "VERIFIED",
           "detail": "let account = PdsAccount::load_by_handle(&state.db, handle) .await .map_err(|e| crate::error::AppError::Internal(format!(\"Failed to load account: {e}\")))? .ok_or_else(|| crate::error::AppError::NotFound(\"Account not found\".into()))?;",
@@ -821,8 +821,8 @@
           "label": "Call encode_public_key_multibase()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 111,
-            "end_line": 111
+            "start_line": 113,
+            "end_line": 113
           },
           "evidence": "VERIFIED",
           "detail": "let public_key_multibase = encode_public_key_multibase(&account.keypair);",
@@ -843,11 +843,11 @@
           "label": "let doc = json!({ \"@context\": [\"https://www.w3.org/ns/did/v1\", \"https://w3id.org/security...",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 113,
-            "end_line": 129
+            "start_line": 115,
+            "end_line": 132
           },
           "evidence": "VERIFIED",
-          "detail": "let doc = json!({ \"@context\": [\"https://www.w3.org/ns/did/v1\", \"https://w3id.org/security/multikey/v1\"], \"id\": did_id, \"verificationMethod\": [{ \"id\": format!(\"{}#signing-key\", did_id), \"type\": \"Multikey\", \"controller\": did_id, \"publicKeyMultibase\": public_key_multibase, }], \"service\": [ { \"id\": format!(\"{}#atproto_pds\", did_id), \"type\": \"AtprotoPersonalDataServer\", \"serviceEndpoint\": format!(\"https://{}\", domain), } ] });",
+          "detail": "let doc = json!({ \"@context\": [\"https://www.w3.org/ns/did/v1\", \"https://w3id.org/security/multikey/v1\"], \"id\": did_id, \"alsoKnownAs\": [format!(\"at://{}\", path)], \"verificationMethod\": [{ \"id\": format!(\"{}#signing-key\", did_id), \"type\": \"Multikey\", \"controller\": did_id, \"publicKeyMultibase\": public_key_multibase, }], \"service\": [ { \"id\": format!(\"{}#atproto_pds\", did_id), \"type\": \"AtprotoPersonalDataServer\", \"serviceEndpoint\": format!(\"https://{}\", domain), } ] });",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -859,8 +859,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 131,
-            "end_line": 131
+            "start_line": 134,
+            "end_line": 134
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(doc))",
@@ -883,8 +883,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 94,
-            "end_line": 132
+            "start_line": 96,
+            "end_line": 135
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -977,8 +977,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/pds/did_doc.rs",
-        "start_line": 138,
-        "end_line": 170
+        "start_line": 141,
+        "end_line": 173
       },
       "nodes": [
         {
@@ -987,8 +987,8 @@
           "label": "atproto_did_instance",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 138,
-            "end_line": 170
+            "start_line": 141,
+            "end_line": 173
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1004,8 +1004,8 @@
           "label": "Call state.config.domain.clone()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 142,
-            "end_line": 142
+            "start_line": 145,
+            "end_line": 145
           },
           "evidence": "VERIFIED",
           "detail": "let domain = state.config.domain.clone();",
@@ -1026,8 +1026,8 @@
           "label": "// Check Host header for subdomain",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 144,
-            "end_line": 144
+            "start_line": 147,
+            "end_line": 147
           },
           "evidence": "VERIFIED",
           "detail": "// Check Host header for subdomain",
@@ -1042,8 +1042,8 @@
           "label": "Call headers.get(\"host\").and_then(|h| h.to_str().ok()).unwrap_or()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 145,
-            "end_line": 145
+            "start_line": 148,
+            "end_line": 148
           },
           "evidence": "VERIFIED",
           "detail": "let host = headers.get(\"host\").and_then(|h| h.to_str().ok()).unwrap_or(&domain);",
@@ -1068,8 +1068,8 @@
           "label": "Call host.split(':').next().unwrap_or()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 146,
-            "end_line": 146
+            "start_line": 149,
+            "end_line": 149
           },
           "evidence": "VERIFIED",
           "detail": "let host = host.split(':').next().unwrap_or(host);",
@@ -1094,8 +1094,8 @@
           "label": "// strip port",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 146,
-            "end_line": 146
+            "start_line": 149,
+            "end_line": 149
           },
           "evidence": "VERIFIED",
           "detail": "// strip port",
@@ -1110,8 +1110,8 @@
           "label": "host == domain",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 148,
-            "end_line": 148
+            "start_line": 151,
+            "end_line": 151
           },
           "evidence": "VERIFIED",
           "detail": "host == domain",
@@ -1147,8 +1147,8 @@
           "label": "// Main domain — return instance DID",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 149,
-            "end_line": 149
+            "start_line": 152,
+            "end_line": 152
           },
           "evidence": "VERIFIED",
           "detail": "// Main domain — return instance DID",
@@ -1163,8 +1163,8 @@
           "label": "let did = format!(\"did:web:{}\", domain)",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 150,
-            "end_line": 150
+            "start_line": 153,
+            "end_line": 153
           },
           "evidence": "VERIFIED",
           "detail": "let did = format!(\"did:web:{}\", domain);",
@@ -1179,8 +1179,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 151,
-            "end_line": 154
+            "start_line": 154,
+            "end_line": 157
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(axum::response::Response::builder() .header(\"content-type\", \"text/plain\") .body(axum::body::Body::from(did)) .unwrap())",
@@ -1211,8 +1211,8 @@
           "label": "Return Ok(axum::response::Response::builder() .header(\"content-type\", \"text/plain\") .body(axum::body::Body::from(did))...",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 151,
-            "end_line": 154
+            "start_line": 154,
+            "end_line": 157
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(axum::response::Response::builder() .header(\"content-type\", \"text/plain\") .body(axum::body::Body::from(did)) .unwrap())",
@@ -1227,8 +1227,8 @@
           "label": "// Subdomain — extract handle",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 157,
-            "end_line": 157
+            "start_line": 160,
+            "end_line": 160
           },
           "evidence": "VERIFIED",
           "detail": "// Subdomain — extract handle",
@@ -1243,8 +1243,8 @@
           "label": "Call host .strip_suffix(&format!(\".{}\", domain)) .unwrap_or()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 158,
-            "end_line": 160
+            "start_line": 161,
+            "end_line": 163
           },
           "evidence": "VERIFIED",
           "detail": "let handle = host .strip_suffix(&format!(\".{}\", domain)) .unwrap_or(host);",
@@ -1267,8 +1267,8 @@
           "label": "Switch on PdsAccount::load_by_handle(&state.db, handle).await",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 162,
-            "end_line": 169
+            "start_line": 165,
+            "end_line": 172
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1311,8 +1311,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 163,
-            "end_line": 166
+            "start_line": 166,
+            "end_line": 169
           },
           "evidence": "VERIFIED",
           "detail": "Ok(axum::response::Response::builder() .header(\"content-type\", \"text/plain\") .body(axum::body::Body::from(account.did)) .unwrap())",
@@ -1343,8 +1343,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 167,
-            "end_line": 167
+            "start_line": 170,
+            "end_line": 170
           },
           "evidence": "VERIFIED",
           "detail": "Err(crate::error::AppError::NotFound(\"Handle not found\".into()))",
@@ -1369,8 +1369,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 168,
-            "end_line": 168
+            "start_line": 171,
+            "end_line": 171
           },
           "evidence": "VERIFIED",
           "detail": "Err(crate::error::AppError::Internal(format!(\"Failed to load account: {e}\")))",
@@ -1393,8 +1393,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 138,
-            "end_line": 170
+            "start_line": 141,
+            "end_line": 173
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1557,8 +1557,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/pds/did_doc.rs",
-        "start_line": 174,
-        "end_line": 203
+        "start_line": 177,
+        "end_line": 206
       },
       "nodes": [
         {
@@ -1567,8 +1567,8 @@
           "label": "atproto_did",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 174,
-            "end_line": 203
+            "start_line": 177,
+            "end_line": 206
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1584,8 +1584,8 @@
           "label": "Call state.config.domain.clone()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 178,
-            "end_line": 178
+            "start_line": 181,
+            "end_line": 181
           },
           "evidence": "VERIFIED",
           "detail": "let domain = state.config.domain.clone();",
@@ -1606,8 +1606,8 @@
           "label": "// If the path is the main domain, return instance DID",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 180,
-            "end_line": 180
+            "start_line": 183,
+            "end_line": 183
           },
           "evidence": "VERIFIED",
           "detail": "// If the path is the main domain, return instance DID",
@@ -1622,8 +1622,8 @@
           "label": "path == domain",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 181,
-            "end_line": 181
+            "start_line": 184,
+            "end_line": 184
           },
           "evidence": "VERIFIED",
           "detail": "path == domain",
@@ -1659,8 +1659,8 @@
           "label": "let did = format!(\"did:web:{}\", domain)",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 182,
-            "end_line": 182
+            "start_line": 185,
+            "end_line": 185
           },
           "evidence": "VERIFIED",
           "detail": "let did = format!(\"did:web:{}\", domain);",
@@ -1675,8 +1675,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 183,
-            "end_line": 186
+            "start_line": 186,
+            "end_line": 189
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(axum::response::Response::builder() .header(\"content-type\", \"text/plain\") .body(axum::body::Body::from(did)) .unwrap())",
@@ -1707,8 +1707,8 @@
           "label": "Return Ok(axum::response::Response::builder() .header(\"content-type\", \"text/plain\") .body(axum::body::Body::from(did))...",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 183,
-            "end_line": 186
+            "start_line": 186,
+            "end_line": 189
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(axum::response::Response::builder() .header(\"content-type\", \"text/plain\") .body(axum::body::Body::from(did)) .unwrap())",
@@ -1723,8 +1723,8 @@
           "label": "// Extract handle from subdomain path (e.g. \"lovingisliving.bytescape.social\" → \"lovingis...",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 189,
-            "end_line": 189
+            "start_line": 192,
+            "end_line": 192
           },
           "evidence": "VERIFIED",
           "detail": "// Extract handle from subdomain path (e.g. \"lovingisliving.bytescape.social\" → \"lovingisliving\")",
@@ -1739,8 +1739,8 @@
           "label": "Call path .strip_suffix(&format!(\".{}\", domain)) .unwrap_or()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 190,
-            "end_line": 192
+            "start_line": 193,
+            "end_line": 195
           },
           "evidence": "VERIFIED",
           "detail": "let handle = path .strip_suffix(&format!(\".{}\", domain)) .unwrap_or(&path);",
@@ -1763,8 +1763,8 @@
           "label": "// Verify the account exists",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 194,
-            "end_line": 194
+            "start_line": 197,
+            "end_line": 197
           },
           "evidence": "VERIFIED",
           "detail": "// Verify the account exists",
@@ -1779,8 +1779,8 @@
           "label": "Switch on PdsAccount::load_by_handle(&state.db, handle).await",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 195,
-            "end_line": 202
+            "start_line": 198,
+            "end_line": 205
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1823,8 +1823,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 196,
-            "end_line": 199
+            "start_line": 199,
+            "end_line": 202
           },
           "evidence": "VERIFIED",
           "detail": "Ok(axum::response::Response::builder() .header(\"content-type\", \"text/plain\") .body(axum::body::Body::from(account.did)) .unwrap())",
@@ -1855,8 +1855,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 200,
-            "end_line": 200
+            "start_line": 203,
+            "end_line": 203
           },
           "evidence": "VERIFIED",
           "detail": "Err(crate::error::AppError::NotFound(\"Handle not found\".into()))",
@@ -1881,8 +1881,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 201,
-            "end_line": 201
+            "start_line": 204,
+            "end_line": 204
           },
           "evidence": "VERIFIED",
           "detail": "Err(crate::error::AppError::Internal(format!(\"Failed to load account: {e}\")))",
@@ -1905,8 +1905,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/did_doc.rs",
-            "start_line": 174,
-            "end_line": 203
+            "start_line": 177,
+            "end_line": 206
           },
           "evidence": "INFERRED",
           "detail": "",

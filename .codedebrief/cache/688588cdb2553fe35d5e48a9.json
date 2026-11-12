@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/api/feed/normalize.rs",
   "language": "rust",
-  "sha256": "af7e2e882ee651f31a48e6e330f805414d222fa5b63e4634c631d6983ec35006",
+  "sha256": "bb9b0c7cc9044b08643c4afece325d58a09e7b637c4e5232fa91fa7228764582",
   "flows": [
     {
       "id": "flow-2fb51de94718ef4c",
@@ -14,7 +14,7 @@
       "location": {
         "path": "bytescape-server/src/api/feed/normalize.rs",
         "start_line": 12,
-        "end_line": 113
+        "end_line": 128
       },
       "nodes": [
         {
@@ -24,7 +24,7 @@
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
             "start_line": 12,
-            "end_line": 113
+            "end_line": 128
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -107,7 +107,7 @@
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
             "start_line": 23,
-            "end_line": 110
+            "end_line": 125
           },
           "evidence": "INFERRED",
           "detail": "for e in arr { let etype = e.get(\"type\").and_then(|v| v.as_str()).unwrap_or(\"\"); match etype { \"image\" => { let cid = e.get(\"cid\").and_then(|v| v.as_str()).unwrap_or(\"\"); let alt = e.get(\"alt\").and_then(|v| v.as_str()).unwrap_or(\"\"); if !cid.is_empty() { media.push(MediaAttachment { url: format!( \"https://cdn.bsky.app/img/feed_fullsize/plain/{}/{}@jpeg\", author_did, cid ), thumbnail_url: Some(format!( \"https://cdn.bsky.app/img/feed_thumbnail/plain/{}/{}@jpeg\", author_did, cid )), mime_type: Som...",
@@ -152,7 +152,7 @@
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
             "start_line": 25,
-            "end_line": 109
+            "end_line": 124
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -280,7 +280,7 @@
               {
                 "label": "No",
                 "outcome": "falls_through",
-                "implicit": true
+                "implicit": false
               }
             ],
             "reachable_from_entry": true,
@@ -324,11 +324,55 @@
         {
           "id": "flow-2fb51de94718ef4c:n12",
           "kind": "call",
+          "label": "Call e.get(\"url\").and_then(|v| v.as_str()).filter()",
+          "location": {
+            "path": "bytescape-server/src/api/feed/normalize.rs",
+            "start_line": 48,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "else if let Some(raw_url) = e.get(\"url\").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) { // ActivityPub / non-Bluesky image: the embed carries a direct // media URL (no cid). Use it as-is so AP post media renders. media.push(MediaAttachment { url: raw_url.to_string(), thumbnail_url: Some(raw_url.to_string()), mime_type: Some(\"image/jpeg\".to_string()), width: None, height: None, alt_text: if alt.is_empty() { None } else { Some(alt.to_string()) }, }); }",
+          "metadata": {
+            "calls": [
+              "e.get(\"url\").and_then(|v| v.as_str()).filter",
+              "e.get(\"url\").and_then",
+              "e.get",
+              "media.push",
+              "raw_url.to_string",
+              "Some",
+              "raw_url.to_string",
+              "Some",
+              "\"image/jpeg\".to_string",
+              "alt.is_empty",
+              "Some",
+              "alt.to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.feed:e.get(\"url\").and_then(|v| v.as_str()).filter",
+              "bytescape-server.src.api.feed:e.get(\"url\").and_then",
+              "bytescape-server.src.api.feed:e.get",
+              "bytescape-server.src.api.feed:media.push",
+              "bytescape-server.src.api.feed:raw_url.to_string",
+              "bytescape-server.src.api.feed:Some",
+              "bytescape-server.src.api.feed:raw_url.to_string",
+              "bytescape-server.src.api.feed:Some",
+              "bytescape-server.src.api.feed:\"image/jpeg\".to_string",
+              "bytescape-server.src.api.feed:alt.is_empty",
+              "bytescape-server.src.api.feed:Some",
+              "bytescape-server.src.api.feed:alt.to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-2fb51de94718ef4c:n13",
+          "kind": "call",
           "label": "Call e.get(\"cid\").and_then(|v| v.as_str()).unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 51,
-            "end_line": 51
+            "start_line": 66,
+            "end_line": 66
           },
           "evidence": "VERIFIED",
           "detail": "let vid_cid = e.get(\"cid\").and_then(|v| v.as_str()).unwrap_or(\"\");",
@@ -348,13 +392,13 @@
           }
         },
         {
-          "id": "flow-2fb51de94718ef4c:n13",
+          "id": "flow-2fb51de94718ef4c:n14",
           "kind": "decision",
           "label": "!vid_cid.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 52,
-            "end_line": 52
+            "start_line": 67,
+            "end_line": 67
           },
           "evidence": "VERIFIED",
           "detail": "!vid_cid.is_empty()",
@@ -383,13 +427,13 @@
           }
         },
         {
-          "id": "flow-2fb51de94718ef4c:n14",
+          "id": "flow-2fb51de94718ef4c:n15",
           "kind": "call",
           "label": "Call e .get(\"thumbnail_cid\") .and_then(|v| v.as_str()) .unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 53,
-            "end_line": 56
+            "start_line": 68,
+            "end_line": 71
           },
           "evidence": "VERIFIED",
           "detail": "let thumb_cid = e .get(\"thumbnail_cid\") .and_then(|v| v.as_str()) .unwrap_or(\"\");",
@@ -409,13 +453,13 @@
           }
         },
         {
-          "id": "flow-2fb51de94718ef4c:n15",
+          "id": "flow-2fb51de94718ef4c:n16",
           "kind": "call",
           "label": "Call thumb_cid.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 57,
-            "end_line": 64
+            "start_line": 72,
+            "end_line": 79
           },
           "evidence": "VERIFIED",
           "detail": "let thumb_url = if !thumb_cid.is_empty() { Some(format!( \"https://cdn.bsky.app/img/feed_thumbnail/plain/{}/{}@jpeg\", author_did, thumb_cid )) } else { None };",
@@ -433,13 +477,13 @@
           }
         },
         {
-          "id": "flow-2fb51de94718ef4c:n16",
+          "id": "flow-2fb51de94718ef4c:n17",
           "kind": "call",
           "label": "Call media.push()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 65,
-            "end_line": 75
+            "start_line": 80,
+            "end_line": 90
           },
           "evidence": "VERIFIED",
           "detail": "media.push(MediaAttachment { url: format!( \"https://video.bsky.app/watch/{}/{}/playlist.m3u8\", author_did, vid_cid ), thumbnail_url: thumb_url, mime_type: Some(\"video/mp4\".to_string()), width: None, height: None, alt_text: None, })",
@@ -459,13 +503,13 @@
           }
         },
         {
-          "id": "flow-2fb51de94718ef4c:n17",
+          "id": "flow-2fb51de94718ef4c:n18",
           "kind": "call",
           "label": "Call e.get(\"url\").and_then(|v| v.as_str()).unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 79,
-            "end_line": 79
+            "start_line": 94,
+            "end_line": 94
           },
           "evidence": "VERIFIED",
           "detail": "let url = e.get(\"url\").and_then(|v| v.as_str()).unwrap_or(\"\");",
@@ -485,13 +529,13 @@
           }
         },
         {
-          "id": "flow-2fb51de94718ef4c:n18",
+          "id": "flow-2fb51de94718ef4c:n19",
           "kind": "call",
           "label": "Call e.get(\"title\").and_then()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 80,
-            "end_line": 80
+            "start_line": 95,
+            "end_line": 95
           },
           "evidence": "VERIFIED",
           "detail": "let title = e.get(\"title\").and_then(|v| v.as_str());",
@@ -509,13 +553,13 @@
           }
         },
         {
-          "id": "flow-2fb51de94718ef4c:n19",
+          "id": "flow-2fb51de94718ef4c:n20",
           "kind": "call",
           "label": "Call e.get(\"description\").and_then()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 81,
-            "end_line": 81
+            "start_line": 96,
+            "end_line": 96
           },
           "evidence": "VERIFIED",
           "detail": "let desc = e.get(\"description\").and_then(|v| v.as_str());",
@@ -533,13 +577,13 @@
           }
         },
         {
-          "id": "flow-2fb51de94718ef4c:n20",
+          "id": "flow-2fb51de94718ef4c:n21",
           "kind": "call",
           "label": "Call e .get(\"thumbnail\") .and_then(|v| v.as_str()) .filter()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 82,
-            "end_line": 85
+            "start_line": 97,
+            "end_line": 100
           },
           "evidence": "VERIFIED",
           "detail": "let thumb = e .get(\"thumbnail\") .and_then(|v| v.as_str()) .filter(|s| !s.is_empty());",
@@ -559,13 +603,13 @@
           }
         },
         {
-          "id": "flow-2fb51de94718ef4c:n21",
+          "id": "flow-2fb51de94718ef4c:n22",
           "kind": "action",
           "label": "Handle internal condition: !url.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 86,
-            "end_line": 94
+            "start_line": 101,
+            "end_line": 109
           },
           "evidence": "INFERRED",
           "detail": "if !url.is_empty() { embed_info.push(EmbedInfo { kind: \"link\".to_string(), url: url.to_string(), title: title.map(|s| s.to_string()), description: desc.map(|s| s.to_string()), thumbnail: thumb.map(|s| s.to_string()), }); }",
@@ -575,13 +619,13 @@
           }
         },
         {
-          "id": "flow-2fb51de94718ef4c:n22",
+          "id": "flow-2fb51de94718ef4c:n23",
           "kind": "call",
           "label": "Call e.get(\"uri\").and_then(|v| v.as_str()).unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 97,
-            "end_line": 97
+            "start_line": 112,
+            "end_line": 112
           },
           "evidence": "VERIFIED",
           "detail": "let quote_uri = e.get(\"uri\").and_then(|v| v.as_str()).unwrap_or(\"\");",
@@ -601,13 +645,13 @@
           }
         },
         {
-          "id": "flow-2fb51de94718ef4c:n23",
+          "id": "flow-2fb51de94718ef4c:n24",
           "kind": "decision",
           "label": "!quote_uri.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 98,
-            "end_line": 98
+            "start_line": 113,
+            "end_line": 113
           },
           "evidence": "VERIFIED",
           "detail": "!quote_uri.is_empty()",
@@ -636,13 +680,13 @@
           }
         },
         {
-          "id": "flow-2fb51de94718ef4c:n24",
+          "id": "flow-2fb51de94718ef4c:n25",
           "kind": "call",
           "label": "Call embed_info.push()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 99,
-            "end_line": 105
+            "start_line": 114,
+            "end_line": 120
           },
           "evidence": "VERIFIED",
           "detail": "embed_info.push(EmbedInfo { kind: \"quote\".to_string(), url: quote_uri.to_string(), title: None, description: None, thumbnail: None, })",
@@ -662,13 +706,13 @@
           }
         },
         {
-          "id": "flow-2fb51de94718ef4c:n25",
+          "id": "flow-2fb51de94718ef4c:n26",
           "kind": "action",
           "label": "(media, embed_info)",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 112,
-            "end_line": 112
+            "start_line": 127,
+            "end_line": 127
           },
           "evidence": "VERIFIED",
           "detail": "(media, embed_info)",
@@ -678,13 +722,13 @@
           }
         },
         {
-          "id": "flow-2fb51de94718ef4c:n26",
+          "id": "flow-2fb51de94718ef4c:n27",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
             "start_line": 12,
-            "end_line": 113
+            "end_line": 128
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -767,30 +811,30 @@
         },
         {
           "id": "flow-2fb51de94718ef4c:e11",
-          "source": "flow-2fb51de94718ef4c:n7",
+          "source": "flow-2fb51de94718ef4c:n10",
           "target": "flow-2fb51de94718ef4c:n12",
-          "label": "\"video\"",
+          "label": "No",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-2fb51de94718ef4c:e12",
-          "source": "flow-2fb51de94718ef4c:n12",
+          "source": "flow-2fb51de94718ef4c:n7",
           "target": "flow-2fb51de94718ef4c:n13",
-          "label": "",
+          "label": "\"video\"",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-2fb51de94718ef4c:e13",
           "source": "flow-2fb51de94718ef4c:n13",
           "target": "flow-2fb51de94718ef4c:n14",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-2fb51de94718ef4c:e14",
           "source": "flow-2fb51de94718ef4c:n14",
           "target": "flow-2fb51de94718ef4c:n15",
-          "label": "",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
@@ -802,16 +846,16 @@
         },
         {
           "id": "flow-2fb51de94718ef4c:e16",
-          "source": "flow-2fb51de94718ef4c:n7",
+          "source": "flow-2fb51de94718ef4c:n16",
           "target": "flow-2fb51de94718ef4c:n17",
-          "label": "\"link\"",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-2fb51de94718ef4c:e17",
-          "source": "flow-2fb51de94718ef4c:n17",
+          "source": "flow-2fb51de94718ef4c:n7",
           "target": "flow-2fb51de94718ef4c:n18",
-          "label": "",
+          "label": "\"link\"",
           "evidence": "VERIFIED"
         },
         {
@@ -837,92 +881,99 @@
         },
         {
           "id": "flow-2fb51de94718ef4c:e21",
-          "source": "flow-2fb51de94718ef4c:n7",
+          "source": "flow-2fb51de94718ef4c:n21",
           "target": "flow-2fb51de94718ef4c:n22",
-          "label": "\"quote\"",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-2fb51de94718ef4c:e22",
-          "source": "flow-2fb51de94718ef4c:n22",
+          "source": "flow-2fb51de94718ef4c:n7",
           "target": "flow-2fb51de94718ef4c:n23",
-          "label": "",
+          "label": "\"quote\"",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-2fb51de94718ef4c:e23",
           "source": "flow-2fb51de94718ef4c:n23",
           "target": "flow-2fb51de94718ef4c:n24",
-          "label": "Yes",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-2fb51de94718ef4c:e24",
-          "source": "flow-2fb51de94718ef4c:n5",
-          "target": "flow-2fb51de94718ef4c:n25",
-          "label": "Done",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-2fb51de94718ef4c:e25",
-          "source": "flow-2fb51de94718ef4c:n11",
-          "target": "flow-2fb51de94718ef4c:n25",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-2fb51de94718ef4c:e26",
-          "source": "flow-2fb51de94718ef4c:n10",
+          "id": "flow-2fb51de94718ef4c:e24",
+          "source": "flow-2fb51de94718ef4c:n24",
           "target": "flow-2fb51de94718ef4c:n25",
-          "label": "No",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2fb51de94718ef4c:e25",
+          "source": "flow-2fb51de94718ef4c:n5",
+          "target": "flow-2fb51de94718ef4c:n26",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2fb51de94718ef4c:e26",
+          "source": "flow-2fb51de94718ef4c:n11",
+          "target": "flow-2fb51de94718ef4c:n26",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-2fb51de94718ef4c:e27",
-          "source": "flow-2fb51de94718ef4c:n16",
-          "target": "flow-2fb51de94718ef4c:n25",
+          "source": "flow-2fb51de94718ef4c:n12",
+          "target": "flow-2fb51de94718ef4c:n26",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-2fb51de94718ef4c:e28",
-          "source": "flow-2fb51de94718ef4c:n13",
-          "target": "flow-2fb51de94718ef4c:n25",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-2fb51de94718ef4c:e29",
-          "source": "flow-2fb51de94718ef4c:n21",
-          "target": "flow-2fb51de94718ef4c:n25",
+          "source": "flow-2fb51de94718ef4c:n17",
+          "target": "flow-2fb51de94718ef4c:n26",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
+          "id": "flow-2fb51de94718ef4c:e29",
+          "source": "flow-2fb51de94718ef4c:n14",
+          "target": "flow-2fb51de94718ef4c:n26",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
           "id": "flow-2fb51de94718ef4c:e30",
-          "source": "flow-2fb51de94718ef4c:n24",
-          "target": "flow-2fb51de94718ef4c:n25",
+          "source": "flow-2fb51de94718ef4c:n22",
+          "target": "flow-2fb51de94718ef4c:n26",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-2fb51de94718ef4c:e31",
-          "source": "flow-2fb51de94718ef4c:n23",
-          "target": "flow-2fb51de94718ef4c:n25",
-          "label": "No",
+          "source": "flow-2fb51de94718ef4c:n25",
+          "target": "flow-2fb51de94718ef4c:n26",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-2fb51de94718ef4c:e32",
-          "source": "flow-2fb51de94718ef4c:n7",
-          "target": "flow-2fb51de94718ef4c:n25",
-          "label": "default",
+          "source": "flow-2fb51de94718ef4c:n24",
+          "target": "flow-2fb51de94718ef4c:n26",
+          "label": "No",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-2fb51de94718ef4c:e33",
-          "source": "flow-2fb51de94718ef4c:n25",
+          "source": "flow-2fb51de94718ef4c:n7",
           "target": "flow-2fb51de94718ef4c:n26",
+          "label": "default",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2fb51de94718ef4c:e34",
+          "source": "flow-2fb51de94718ef4c:n26",
+          "target": "flow-2fb51de94718ef4c:n27",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -945,8 +996,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feed/normalize.rs",
-        "start_line": 119,
-        "end_line": 221
+        "start_line": 134,
+        "end_line": 236
       },
       "nodes": [
         {
@@ -955,8 +1006,8 @@
           "label": "parse_bluesky_view_embed",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 119,
-            "end_line": 221
+            "start_line": 134,
+            "end_line": 236
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -972,8 +1023,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 120,
-            "end_line": 120
+            "start_line": 135,
+            "end_line": 135
           },
           "evidence": "VERIFIED",
           "detail": "let mut media = Vec::new();",
@@ -994,8 +1045,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 121,
-            "end_line": 121
+            "start_line": 136,
+            "end_line": 136
           },
           "evidence": "VERIFIED",
           "detail": "let mut embed_info = Vec::new();",
@@ -1016,8 +1067,8 @@
           "label": "Call embed.get(\"$type\").and_then(|v| v.as_str()).unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 122,
-            "end_line": 122
+            "start_line": 137,
+            "end_line": 137
           },
           "evidence": "VERIFIED",
           "detail": "let etype = embed.get(\"$type\").and_then(|v| v.as_str()).unwrap_or(\"\");",
@@ -1042,8 +1093,8 @@
           "label": "let aspect = |v: &serde_json::Value| -> (Option<u32>, Option<u32>) { v.get(\"aspectRatio\")...",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 124,
-            "end_line": 133
+            "start_line": 139,
+            "end_line": 148
           },
           "evidence": "VERIFIED",
           "detail": "let aspect = |v: &serde_json::Value| -> (Option<u32>, Option<u32>) { v.get(\"aspectRatio\") .map(|ar| { ( ar.get(\"width\").and_then(|x| x.as_u64()).map(|x| x as u32), ar.get(\"height\").and_then(|x| x.as_u64()).map(|x| x as u32), ) }) .unwrap_or((None, None)) };",
@@ -1058,8 +1109,8 @@
           "label": "Handle internal condition: etype.contains(\"images\") || etype.contains(\"gallery\")",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 135,
-            "end_line": 218
+            "start_line": 150,
+            "end_line": 233
           },
           "evidence": "INFERRED",
           "detail": "if etype.contains(\"images\") || etype.contains(\"gallery\") { // images#view uses \"images\"; gallery#view uses \"items\" — same shape. let arr = embed .get(\"images\") .or_else(|| embed.get(\"items\")) .and_then(|v| v.as_array()); if let Some(imgs) = arr { for img in imgs { let url = img.get(\"fullsize\").and_then(|v| v.as_str()).unwrap_or(\"\"); if url.is_empty() { continue; } let (width, height) = aspect(img); media.push(MediaAttachment { url: url.to_string(), thumbnail_url: img.get(\"thumb\").or_else(|| img...",
@@ -1074,8 +1125,8 @@
           "label": "(media, embed_info)",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 220,
-            "end_line": 220
+            "start_line": 235,
+            "end_line": 235
           },
           "evidence": "VERIFIED",
           "detail": "(media, embed_info)",
@@ -1090,8 +1141,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 119,
-            "end_line": 221
+            "start_line": 134,
+            "end_line": 236
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1170,8 +1221,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feed/normalize.rs",
-        "start_line": 229,
-        "end_line": 243
+        "start_line": 244,
+        "end_line": 258
       },
       "nodes": [
         {
@@ -1180,8 +1231,8 @@
           "label": "extract_post_labels",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 229,
-            "end_line": 243
+            "start_line": 244,
+            "end_line": 258
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1197,8 +1248,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 230,
-            "end_line": 230
+            "start_line": 245,
+            "end_line": 245
           },
           "evidence": "VERIFIED",
           "detail": "let mut out = Vec::new();",
@@ -1219,8 +1270,8 @@
           "label": "Handle internal condition: let Some(vals) = post.pointer(\"/record/labels/values\").and_then(|v| v.as_array())",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 231,
-            "end_line": 233
+            "start_line": 246,
+            "end_line": 248
           },
           "evidence": "INFERRED",
           "detail": "if let Some(vals) = post.pointer(\"/record/labels/values\").and_then(|v| v.as_array()) { out.extend(vals.iter().filter_map(|v| v.as_str()).map(|s| s.to_lowercase())); }",
@@ -1235,8 +1286,8 @@
           "label": "Handle internal condition: let Some(labels) = post.get(\"labels\").and_then(|v| v.as_array())",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 234,
-            "end_line": 236
+            "start_line": 249,
+            "end_line": 251
           },
           "evidence": "INFERRED",
           "detail": "if let Some(labels) = post.get(\"labels\").and_then(|v| v.as_array()) { out.extend(labels.iter().filter_map(|l| l.get(\"val\")).filter_map(|v| v.as_str()).map(|s| s.to_lowercase())); }",
@@ -1251,8 +1302,8 @@
           "label": "Handle internal condition: let Some(author_labels) = post.pointer(\"/author/labels\").and_then(|v| v.as_array())",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 237,
-            "end_line": 239
+            "start_line": 252,
+            "end_line": 254
           },
           "evidence": "INFERRED",
           "detail": "if let Some(author_labels) = post.pointer(\"/author/labels\").and_then(|v| v.as_array()) { out.extend(author_labels.iter().filter_map(|l| l.get(\"val\")).filter_map(|v| v.as_str()).map(|s| s.to_lowercase())); }",
@@ -1267,8 +1318,8 @@
           "label": "Call out.sort()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 240,
-            "end_line": 240
+            "start_line": 255,
+            "end_line": 255
           },
           "evidence": "VERIFIED",
           "detail": "out.sort()",
@@ -1289,8 +1340,8 @@
           "label": "Call out.dedup()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 241,
-            "end_line": 241
+            "start_line": 256,
+            "end_line": 256
           },
           "evidence": "VERIFIED",
           "detail": "out.dedup()",
@@ -1311,8 +1362,8 @@
           "label": "out",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 242,
-            "end_line": 242
+            "start_line": 257,
+            "end_line": 257
           },
           "evidence": "VERIFIED",
           "detail": "out",
@@ -1327,8 +1378,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 229,
-            "end_line": 243
+            "start_line": 244,
+            "end_line": 258
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1414,8 +1465,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feed/normalize.rs",
-        "start_line": 249,
-        "end_line": 300
+        "start_line": 264,
+        "end_line": 315
       },
       "nodes": [
         {
@@ -1424,8 +1475,8 @@
           "label": "classify_content",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 249,
-            "end_line": 300
+            "start_line": 264,
+            "end_line": 315
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1441,8 +1492,8 @@
           "label": "// Segment 3 of the at:// URI is the collection NSID.",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 255,
-            "end_line": 255
+            "start_line": 270,
+            "end_line": 270
           },
           "evidence": "VERIFIED",
           "detail": "// Segment 3 of the at:// URI is the collection NSID.",
@@ -1457,8 +1508,8 @@
           "label": "Call uri.split('/').nth(3).unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 256,
-            "end_line": 256
+            "start_line": 271,
+            "end_line": 271
           },
           "evidence": "VERIFIED",
           "detail": "let collection = uri.split('/').nth(3).unwrap_or(\"app.bsky.feed.post\");",
@@ -1483,8 +1534,8 @@
           "label": "collection != \"app.bsky.feed.post\"",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 257,
-            "end_line": 257
+            "start_line": 272,
+            "end_line": 272
           },
           "evidence": "VERIFIED",
           "detail": "collection != \"app.bsky.feed.post\"",
@@ -1520,8 +1571,8 @@
           "label": "Call collection.to_ascii_lowercase()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 258,
-            "end_line": 258
+            "start_line": 273,
+            "end_line": 273
           },
           "evidence": "VERIFIED",
           "detail": "let c = collection.to_ascii_lowercase();",
@@ -1542,8 +1593,8 @@
           "label": "Call c.contains()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 259,
-            "end_line": 283
+            "start_line": 274,
+            "end_line": 298
           },
           "evidence": "VERIFIED",
           "detail": "return if c.contains(\"calendar\") || c.contains(\"event\") || c.contains(\"rsvp\") { \"event\" } else if c.contains(\"market\") || c.contains(\"listing\") || c.contains(\"classified\") || c.contains(\"forsale\") || c.contains(\"sale\") || c.contains(\"offer\") || c.contains(\"shop\") || c.contains(\"trade\") || c.contains(\"store\") { \"market\" } else if c.contains(\"stream\") || c.contains(\"live\") || c.contains(\"broadcast\") { \"live\" } else if c.contains(\"article\") || c.contains(\"blog\") || c.contains(\"longform\") || c.cont...",
@@ -1640,8 +1691,8 @@
           "label": "Return if c.contains(\"calendar\") || c.contains(\"event\") || c.contains(\"rsvp\") { \"event\" } else if c.contains(\"market\")...",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 259,
-            "end_line": 283
+            "start_line": 274,
+            "end_line": 298
           },
           "evidence": "VERIFIED",
           "detail": "return if c.contains(\"calendar\") || c.contains(\"event\") || c.contains(\"rsvp\") { \"event\" } else if c.contains(\"market\") || c.contains(\"listing\") || c.contains(\"classified\") || c.contains(\"forsale\") || c.contains(\"sale\") || c.contains(\"offer\") || c.contains(\"shop\") || c.contains(\"trade\") || c.contains(\"store\") { \"market\" } else if c.contains(\"stream\") || c.contains(\"live\") || c.contains(\"broadcast\") { \"live\" } else if c.contains(\"article\") || c.contains(\"blog\") || c.contains(\"longform\") || c.cont...",
@@ -1656,8 +1707,8 @@
           "label": "// app.bsky.feed.post: embed shape wins over text length.",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 285,
-            "end_line": 285
+            "start_line": 300,
+            "end_line": 300
           },
           "evidence": "VERIFIED",
           "detail": "// app.bsky.feed.post: embed shape wins over text length.",
@@ -1672,8 +1723,8 @@
           "label": "Handle internal condition: media.iter().any(|m| m.mime_type.as_deref().map_or(false, |mt| mt.starts_with(\"video/\"))) ||...",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 286,
-            "end_line": 299
+            "start_line": 301,
+            "end_line": 314
           },
           "evidence": "INFERRED",
           "detail": "if media.iter().any(|m| m.mime_type.as_deref().map_or(false, |mt| mt.starts_with(\"video/\"))) || embeds.iter().any(|e| e.kind == \"video\" || e.kind == \"youtube\") { \"video\" } else if embeds.iter().any(|e| e.kind == \"soundcloud\" || e.kind == \"bandcamp\" || e.kind == \"audio\") { \"audio\" } else if !media.is_empty() { \"image\" } else if embeds.iter().any(|e| e.kind == \"link\") { \"link\" } else if content.len() > 500 { \"long\" } else { \"short\" }",
@@ -1688,8 +1739,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 249,
-            "end_line": 300
+            "start_line": 264,
+            "end_line": 315
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1782,8 +1833,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feed/normalize.rs",
-        "start_line": 302,
-        "end_line": 375
+        "start_line": 317,
+        "end_line": 396
       },
       "nodes": [
         {
@@ -1792,8 +1843,8 @@
           "label": "normalize_appview_post",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 302,
-            "end_line": 375
+            "start_line": 317,
+            "end_line": 396
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1809,8 +1860,8 @@
           "label": "// Handles are display data, not existence data. The handle column is",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 316,
-            "end_line": 316
+            "start_line": 331,
+            "end_line": 331
           },
           "evidence": "VERIFIED",
           "detail": "// Handles are display data, not existence data. The handle column is",
@@ -1825,8 +1876,8 @@
           "label": "// slowly backfilled — dropping handle-less posts shrank every index",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 317,
-            "end_line": 317
+            "start_line": 332,
+            "end_line": 332
           },
           "evidence": "VERIFIED",
           "detail": "// slowly backfilled — dropping handle-less posts shrank every index",
@@ -1841,8 +1892,8 @@
           "label": "// feed to the ~1% of rows that happened to have one. Fall back to the",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 318,
-            "end_line": 318
+            "start_line": 333,
+            "end_line": 333
           },
           "evidence": "VERIFIED",
           "detail": "// feed to the ~1% of rows that happened to have one. Fall back to the",
@@ -1857,8 +1908,8 @@
           "label": "// DID; the backfill catches up in the background.",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 319,
-            "end_line": 319
+            "start_line": 334,
+            "end_line": 334
           },
           "evidence": "VERIFIED",
           "detail": "// DID; the backfill catches up in the background.",
@@ -1873,8 +1924,8 @@
           "label": "Call author_handle .filter(|s| !s.is_empty()) .unwrap_or_else()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 320,
-            "end_line": 322
+            "start_line": 335,
+            "end_line": 337
           },
           "evidence": "VERIFIED",
           "detail": "let handle = author_handle .filter(|s| !s.is_empty()) .unwrap_or_else(|| author_did.clone());",
@@ -1897,8 +1948,8 @@
           "label": "Call text.unwrap_or_default()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 324,
-            "end_line": 324
+            "start_line": 339,
+            "end_line": 339
           },
           "evidence": "VERIFIED",
           "detail": "let content = text.unwrap_or_default();",
@@ -1919,8 +1970,8 @@
           "label": "Call parse_bluesky_embeds()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 325,
-            "end_line": 328
+            "start_line": 340,
+            "end_line": 343
           },
           "evidence": "VERIFIED",
           "detail": "let (media, embed_info) = match embeds { Some(ref emb) => parse_bluesky_embeds(emb, &author_did), None => (Vec::new(), Vec::new()), };",
@@ -1945,8 +1996,8 @@
           "label": "Call classify_content(&uri, &content, &media, &embed_info).to_string()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 330,
-            "end_line": 330
+            "start_line": 345,
+            "end_line": 345
           },
           "evidence": "VERIFIED",
           "detail": "let ct = classify_content(&uri, &content, &media, &embed_info).to_string();",
@@ -1966,19 +2017,41 @@
         {
           "id": "flow-4317e4485d91fc4d:n10",
           "kind": "call",
+          "label": "Call source_from_uri()",
+          "location": {
+            "path": "bytescape-server/src/api/feed/normalize.rs",
+            "start_line": 346,
+            "end_line": 346
+          },
+          "evidence": "VERIFIED",
+          "detail": "let source = source_from_uri(&uri);",
+          "metadata": {
+            "calls": [
+              "source_from_uri"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.feed:source_from_uri"
+            ]
+          }
+        },
+        {
+          "id": "flow-4317e4485d91fc4d:n11",
+          "kind": "call",
           "label": "Call created_at .map(|c| c.to_rfc3339()) .unwrap_or_default()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 331,
-            "end_line": 374
+            "start_line": 347,
+            "end_line": 395
           },
           "evidence": "VERIFIED",
-          "detail": "Some(FeedPost { id: uri.clone(), source: \"bluesky\".to_string(), author: AuthorInfo { handle: format_handle(&handle), display_name: author_display_name.filter(|s| !s.is_empty()), avatar: author_avatar.filter(|s| !s.is_empty()), }, content, content_type: ct, media, embeds: embed_info, likes_count: like_count.max(0) as u32, shares_count: repost_count.max(0) as u32, replies_count: reply_count.max(0) as u32, created_at: created_at .map(|c| c.to_rfc3339()) .unwrap_or_default(), url: Some(uri.clone())...",
+          "detail": "Some(FeedPost { id: uri.clone(), source: source.to_string(), author: AuthorInfo { handle: format_handle(&handle), display_name: author_display_name.filter(|s| !s.is_empty()), avatar: author_avatar.filter(|s| !s.is_empty()), }, content, content_type: ct, media, embeds: embed_info, likes_count: like_count.max(0) as u32, shares_count: repost_count.max(0) as u32, replies_count: reply_count.max(0) as u32, created_at: created_at .map(|c| c.to_rfc3339()) .unwrap_or_default(), url: Some(uri.clone()), t...",
           "metadata": {
             "calls": [
               "Some",
               "uri.clone",
-              "\"bluesky\".to_string",
+              "source.to_string",
               "format_handle",
               "author_display_name.filter",
               "author_avatar.filter",
@@ -1992,6 +2065,8 @@
               "Some",
               "Some",
               "Some",
+              "uri.starts_with",
+              "author_did.clone",
               "Some",
               "Some"
             ],
@@ -2000,7 +2075,7 @@
             "qualified_calls": [
               "bytescape-server.src.api.feed:Some",
               "bytescape-server.src.api.feed:uri.clone",
-              "bytescape-server.src.api.feed:\"bluesky\".to_string",
+              "bytescape-server.src.api.feed:source.to_string",
               "bytescape-server.src.api.feed:format_handle",
               "bytescape-server.src.api.feed:author_display_name.filter",
               "bytescape-server.src.api.feed:author_avatar.filter",
@@ -2014,19 +2089,21 @@
               "bytescape-server.src.api.feed:Some",
               "bytescape-server.src.api.feed:Some",
               "bytescape-server.src.api.feed:Some",
+              "bytescape-server.src.api.feed:uri.starts_with",
+              "bytescape-server.src.api.feed:author_did.clone",
               "bytescape-server.src.api.feed:Some",
               "bytescape-server.src.api.feed:Some"
             ]
           }
         },
         {
-          "id": "flow-4317e4485d91fc4d:n11",
+          "id": "flow-4317e4485d91fc4d:n12",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 302,
-            "end_line": 375
+            "start_line": 317,
+            "end_line": 396
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2106,6 +2183,13 @@
           "target": "flow-4317e4485d91fc4d:n11",
           "label": "",
           "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4317e4485d91fc4d:e11",
+          "source": "flow-4317e4485d91fc4d:n11",
+          "target": "flow-4317e4485d91fc4d:n12",
+          "label": "",
+          "evidence": "VERIFIED"
         }
       ],
       "calls": [],
@@ -2126,8 +2210,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feed/normalize.rs",
-        "start_line": 380,
-        "end_line": 506
+        "start_line": 401,
+        "end_line": 527
       },
       "nodes": [
         {
@@ -2136,8 +2220,8 @@
           "label": "normalize_bluesky_api_post",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 380,
-            "end_line": 506
+            "start_line": 401,
+            "end_line": 527
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2153,8 +2237,8 @@
           "label": "Call item.get(\"post\").unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 381,
-            "end_line": 381
+            "start_line": 402,
+            "end_line": 402
           },
           "evidence": "VERIFIED",
           "detail": "let post = item.get(\"post\").unwrap_or(item);",
@@ -2177,8 +2261,8 @@
           "label": "// Skip reply posts",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 383,
-            "end_line": 383
+            "start_line": 404,
+            "end_line": 404
           },
           "evidence": "VERIFIED",
           "detail": "// Skip reply posts",
@@ -2193,8 +2277,8 @@
           "label": "post.pointer(\"/record/reply\").is_some()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 384,
-            "end_line": 384
+            "start_line": 405,
+            "end_line": 405
           },
           "evidence": "VERIFIED",
           "detail": "post.pointer(\"/record/reply\").is_some()",
@@ -2228,8 +2312,8 @@
           "label": "Return None",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 385,
-            "end_line": 385
+            "start_line": 406,
+            "end_line": 406
           },
           "evidence": "VERIFIED",
           "detail": "return None",
@@ -2244,8 +2328,8 @@
           "label": "// Extract repost info from reason field",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 388,
-            "end_line": 388
+            "start_line": 409,
+            "end_line": 409
           },
           "evidence": "VERIFIED",
           "detail": "// Extract repost info from reason field",
@@ -2260,8 +2344,8 @@
           "label": "Call item .get(\"reason\") .and_then(|r| r.get(\"$type\").and_then(|t| t.as_str())) .filter(|t| *t == \"app.bsky.feed.defs#r...",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 389,
-            "end_line": 395
+            "start_line": 410,
+            "end_line": 416
           },
           "evidence": "VERIFIED",
           "detail": "let reposted_by = item .get(\"reason\") .and_then(|r| r.get(\"$type\").and_then(|t| t.as_str())) .filter(|t| *t == \"app.bsky.feed.defs#reasonRepost\") .and_then(|_| item.pointer(\"/reason/by/handle\")) .and_then(|h| h.as_str()) .map(format_handle);",
@@ -2292,8 +2376,8 @@
           "label": "// Extract quote post URI from embed",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 397,
-            "end_line": 397
+            "start_line": 418,
+            "end_line": 418
           },
           "evidence": "VERIFIED",
           "detail": "// Extract quote post URI from embed",
@@ -2308,8 +2392,8 @@
           "label": "Call post.get(\"embed\").and_then()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 398,
-            "end_line": 407
+            "start_line": 419,
+            "end_line": 428
           },
           "evidence": "VERIFIED",
           "detail": "let quoted_post_uri = post.get(\"embed\").and_then(|e| { let t = e.get(\"$type\").and_then(|v| v.as_str())?; if t == \"app.bsky.embed.record\" || t == \"app.bsky.embed.recordWithMedia\" { e.pointer(\"/record/uri\") .and_then(|v| v.as_str()) .map(|s| s.to_string()) } else { None } });",
@@ -2332,8 +2416,8 @@
           "label": "Call post.get()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 409,
-            "end_line": 409
+            "start_line": 430,
+            "end_line": 430
           },
           "evidence": "VERIFIED",
           "detail": "let author = post.get(\"author\")?;",
@@ -2354,8 +2438,8 @@
           "label": "Call post.get()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 410,
-            "end_line": 410
+            "start_line": 431,
+            "end_line": 431
           },
           "evidence": "VERIFIED",
           "detail": "let record = post.get(\"record\")?;",
@@ -2376,8 +2460,8 @@
           "label": "Call author[\"handle\"].as_str()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 412,
-            "end_line": 412
+            "start_line": 433,
+            "end_line": 433
           },
           "evidence": "VERIFIED",
           "detail": "let raw_handle = author[\"handle\"].as_str()?;",
@@ -2398,8 +2482,8 @@
           "label": "Call format_handle()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 413,
-            "end_line": 413
+            "start_line": 434,
+            "end_line": 434
           },
           "evidence": "VERIFIED",
           "detail": "let handle = format_handle(raw_handle);",
@@ -2420,8 +2504,8 @@
           "label": "Call author[\"displayName\"].as_str()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 414,
-            "end_line": 414
+            "start_line": 435,
+            "end_line": 435
           },
           "evidence": "VERIFIED",
           "detail": "let display_name = author[\"displayName\"].as_str();",
@@ -2442,8 +2526,8 @@
           "label": "Call author[\"avatar\"].as_str()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 415,
-            "end_line": 415
+            "start_line": 436,
+            "end_line": 436
           },
           "evidence": "VERIFIED",
           "detail": "let avatar = author[\"avatar\"].as_str();",
@@ -2464,8 +2548,8 @@
           "label": "Call record[\"text\"].as_str().unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 417,
-            "end_line": 417
+            "start_line": 438,
+            "end_line": 438
           },
           "evidence": "VERIFIED",
           "detail": "let text = record[\"text\"].as_str().unwrap_or(\"\");",
@@ -2488,8 +2572,8 @@
           "label": "Call record[\"createdAt\"].as_str().unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 418,
-            "end_line": 418
+            "start_line": 439,
+            "end_line": 439
           },
           "evidence": "VERIFIED",
           "detail": "let created_at = record[\"createdAt\"].as_str().unwrap_or(\"\");",
@@ -2512,8 +2596,8 @@
           "label": "Call post[\"likeCount\"].as_u64().unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 420,
-            "end_line": 420
+            "start_line": 441,
+            "end_line": 441
           },
           "evidence": "VERIFIED",
           "detail": "let like_val = post[\"likeCount\"].as_u64().unwrap_or(0) as u32;",
@@ -2536,8 +2620,8 @@
           "label": "Call post[\"repostCount\"].as_u64().unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 421,
-            "end_line": 421
+            "start_line": 442,
+            "end_line": 442
           },
           "evidence": "VERIFIED",
           "detail": "let repost_val = post[\"repostCount\"].as_u64().unwrap_or(0) as u32;",
@@ -2560,8 +2644,8 @@
           "label": "Call post[\"replyCount\"].as_u64().unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 422,
-            "end_line": 422
+            "start_line": 443,
+            "end_line": 443
           },
           "evidence": "VERIFIED",
           "detail": "let reply_val = post[\"replyCount\"].as_u64().unwrap_or(0) as u32;",
@@ -2584,8 +2668,8 @@
           "label": "Call post[\"uri\"].as_str()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 424,
-            "end_line": 424
+            "start_line": 445,
+            "end_line": 445
           },
           "evidence": "VERIFIED",
           "detail": "let uri = post[\"uri\"].as_str();",
@@ -2606,8 +2690,8 @@
           "label": "Call post[\"cid\"].as_str().unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 425,
-            "end_line": 425
+            "start_line": 446,
+            "end_line": 446
           },
           "evidence": "VERIFIED",
           "detail": "let cid = post[\"cid\"].as_str().unwrap_or(\"\");",
@@ -2630,8 +2714,8 @@
           "label": "Call author[\"did\"].as_str().unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 426,
-            "end_line": 426
+            "start_line": 447,
+            "end_line": 447
           },
           "evidence": "VERIFIED",
           "detail": "let author_did = author[\"did\"].as_str().unwrap_or(\"\");",
@@ -2654,8 +2738,8 @@
           "label": "// Extract embeds via the shared view-form parser (images, gallery, video,",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 428,
-            "end_line": 428
+            "start_line": 449,
+            "end_line": 449
           },
           "evidence": "VERIFIED",
           "detail": "// Extract embeds via the shared view-form parser (images, gallery, video,",
@@ -2670,8 +2754,8 @@
           "label": "// external link cards, quotes, recordWithMedia).",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 429,
-            "end_line": 429
+            "start_line": 450,
+            "end_line": 450
           },
           "evidence": "VERIFIED",
           "detail": "// external link cards, quotes, recordWithMedia).",
@@ -2686,8 +2770,8 @@
           "label": "Call post .get(\"embed\") .map(parse_bluesky_view_embed) .unwrap_or_default()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 430,
-            "end_line": 433
+            "start_line": 451,
+            "end_line": 454
           },
           "evidence": "VERIFIED",
           "detail": "let (media, embeds) = post .get(\"embed\") .map(parse_bluesky_view_embed) .unwrap_or_default();",
@@ -2712,8 +2796,8 @@
           "label": "let author_url = format!(\"https://bsky.app/profile/{}\", raw_handle)",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 435,
-            "end_line": 435
+            "start_line": 456,
+            "end_line": 456
           },
           "evidence": "VERIFIED",
           "detail": "let author_url = format!(\"https://bsky.app/profile/{}\", raw_handle);",
@@ -2728,8 +2812,8 @@
           "label": "Call created_at.to_string()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 437,
-            "end_line": 478
+            "start_line": 458,
+            "end_line": 499
           },
           "evidence": "VERIFIED",
           "detail": "let mut built = FeedPost { id: uri.unwrap_or(cid).to_string(), source: \"bluesky\".to_string(), author: AuthorInfo { handle: handle.to_string(), display_name: display_name.map(|s| s.to_string()), avatar: avatar.map(|s| s.to_string()), }, content: text.to_string(), content_type: classify_content(uri.unwrap_or(cid), &text, &media, &embeds).to_string(), media, embeds, likes_count: like_val, shares_count: repost_val, replies_count: reply_val, created_at: created_at.to_string(), url: uri.map(|s| s.to_...",
@@ -2786,8 +2870,8 @@
           "label": "Call extract_post_labels()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 479,
-            "end_line": 479
+            "start_line": 500,
+            "end_line": 500
           },
           "evidence": "VERIFIED",
           "detail": "built.labels = extract_post_labels(post)",
@@ -2808,8 +2892,8 @@
           "label": "// Fold image/external alt text into the NSFW check — spam packs explicit",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 480,
-            "end_line": 480
+            "start_line": 501,
+            "end_line": 501
           },
           "evidence": "VERIFIED",
           "detail": "// Fold image/external alt text into the NSFW check — spam packs explicit",
@@ -2824,8 +2908,8 @@
           "label": "// descriptions there while keeping labels and tags clean.",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 481,
-            "end_line": 481
+            "start_line": 502,
+            "end_line": 502
           },
           "evidence": "VERIFIED",
           "detail": "// descriptions there while keeping labels and tags clean.",
@@ -2840,8 +2924,8 @@
           "label": "Call built.content.clone()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 482,
-            "end_line": 482
+            "start_line": 503,
+            "end_line": 503
           },
           "evidence": "VERIFIED",
           "detail": "let mut check_text = built.content.clone();",
@@ -2862,8 +2946,8 @@
           "label": "Repeat: for ptr in [\"/embed/images\", \"/record/embed/images\", \"/embed/items\", \"/record/embed/items\"]",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 483,
-            "end_line": 492
+            "start_line": 504,
+            "end_line": 513
           },
           "evidence": "INFERRED",
           "detail": "for ptr in [\"/embed/images\", \"/record/embed/images\", \"/embed/items\", \"/record/embed/items\"] { if let Some(arr) = post.pointer(ptr).and_then(|v| v.as_array()) { for img in arr { if let Some(alt) = img.get(\"alt\").and_then(|v| v.as_str()) { check_text.push(' '); check_text.push_str(alt); } } } }",
@@ -2881,8 +2965,8 @@
           "label": "Handle internal condition: let Some(arr) = post.pointer(ptr).and_then(|v| v.as_array())",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 484,
-            "end_line": 491
+            "start_line": 505,
+            "end_line": 512
           },
           "evidence": "INFERRED",
           "detail": "if let Some(arr) = post.pointer(ptr).and_then(|v| v.as_array()) { for img in arr { if let Some(alt) = img.get(\"alt\").and_then(|v| v.as_str()) { check_text.push(' '); check_text.push_str(alt); } } }",
@@ -2897,8 +2981,8 @@
           "label": "Handle internal condition: let Some(ext) = post .pointer(\"/embed/external\") .or_else(|| post.pointer(\"/record/embed/ext...",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 493,
-            "end_line": 503
+            "start_line": 514,
+            "end_line": 524
           },
           "evidence": "INFERRED",
           "detail": "if let Some(ext) = post .pointer(\"/embed/external\") .or_else(|| post.pointer(\"/record/embed/external\")) { for k in [\"title\", \"description\"] { if let Some(s) = ext.get(k).and_then(|v| v.as_str()) { check_text.push(' '); check_text.push_str(s); } } }",
@@ -2913,8 +2997,8 @@
           "label": "Call crate::api::feed::filter::is_nsfw_content()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 504,
-            "end_line": 504
+            "start_line": 525,
+            "end_line": 525
           },
           "evidence": "VERIFIED",
           "detail": "built.nsfw = crate::api::feed::filter::is_nsfw_content(&check_text, &built.labels)",
@@ -2935,8 +3019,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 505,
-            "end_line": 505
+            "start_line": 526,
+            "end_line": 526
           },
           "evidence": "VERIFIED",
           "detail": "Some(built)",
@@ -2957,8 +3041,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 380,
-            "end_line": 506
+            "start_line": 401,
+            "end_line": 527
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3245,6 +3329,94 @@
       }
     },
     {
+      "id": "flow-99c0f916d5521b13",
+      "name": "source_from_uri",
+      "symbol": "bytescape-server.src.api.feed:source_from_uri",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/feed/normalize.rs",
+        "start_line": 533,
+        "end_line": 543
+      },
+      "nodes": [
+        {
+          "id": "flow-99c0f916d5521b13:n1",
+          "kind": "entry",
+          "label": "source_from_uri",
+          "location": {
+            "path": "bytescape-server/src/api/feed/normalize.rs",
+            "start_line": 533,
+            "end_line": 543
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api.feed:source_from_uri",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-99c0f916d5521b13:n2",
+          "kind": "action",
+          "label": "Handle internal condition: uri.starts_with(\"https://\")",
+          "location": {
+            "path": "bytescape-server/src/api/feed/normalize.rs",
+            "start_line": 534,
+            "end_line": 542
+          },
+          "evidence": "INFERRED",
+          "detail": "if uri.starts_with(\"https://\") { if uri.contains(\"/stories/\") || uri.contains(\"pixelfed\") { \"pixelfed\" } else { \"mastodon\" } } else { \"bluesky\" }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-99c0f916d5521b13:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/feed/normalize.rs",
+            "start_line": 533,
+            "end_line": 543
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-99c0f916d5521b13:e1",
+          "source": "flow-99c0f916d5521b13:n1",
+          "target": "flow-99c0f916d5521b13:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-99c0f916d5521b13:e2",
+          "source": "flow-99c0f916d5521b13:n2",
+          "target": "flow-99c0f916d5521b13:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
       "id": "flow-c87798fa4ef0aee2",
       "name": "format_handle",
       "symbol": "bytescape-server.src.api.feed:format_handle",
@@ -3254,8 +3426,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feed/normalize.rs",
-        "start_line": 511,
-        "end_line": 518
+        "start_line": 548,
+        "end_line": 555
       },
       "nodes": [
         {
@@ -3264,8 +3436,8 @@
           "label": "format_handle",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 511,
-            "end_line": 518
+            "start_line": 548,
+            "end_line": 555
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3281,8 +3453,8 @@
           "label": "Call raw_handle.trim_start_matches('@').split('@').next().unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 512,
-            "end_line": 512
+            "start_line": 549,
+            "end_line": 549
           },
           "evidence": "VERIFIED",
           "detail": "let bare = raw_handle.trim_start_matches('@').split('@').next().unwrap_or(\"\");",
@@ -3309,8 +3481,8 @@
           "label": "bare.is_empty() || bare == \"handle.invalid\"",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 513,
-            "end_line": 513
+            "start_line": 550,
+            "end_line": 550
           },
           "evidence": "VERIFIED",
           "detail": "bare.is_empty() || bare == \"handle.invalid\"",
@@ -3346,8 +3518,8 @@
           "label": "Call \"@unknown\".to_string()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 514,
-            "end_line": 514
+            "start_line": 551,
+            "end_line": 551
           },
           "evidence": "VERIFIED",
           "detail": "\"@unknown\".to_string()",
@@ -3368,8 +3540,8 @@
           "label": "format!(\"@{}\", bare)",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 516,
-            "end_line": 516
+            "start_line": 553,
+            "end_line": 553
           },
           "evidence": "VERIFIED",
           "detail": "format!(\"@{}\", bare)",
@@ -3384,8 +3556,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 511,
-            "end_line": 518
+            "start_line": 548,
+            "end_line": 555
           },
           "evidence": "INFERRED",
           "detail": "",

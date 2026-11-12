@@ -1,0 +1,226 @@
+{
+  "path": "apps/web/src/components/profile/ProfileNav.tsx",
+  "language": "typescript",
+  "sha256": "0beb52cd911a8f54a09db9bb2587a3e145cf1cc0b609a7383a216c65e28c46e2",
+  "flows": [
+    {
+      "id": "flow-26ce6512fc81097f",
+      "name": "ProfileNav",
+      "symbol": "apps.web.src.components.profile.ProfileNav:ProfileNav",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/profile/ProfileNav.tsx",
+        "start_line": 21,
+        "end_line": 211
+      },
+      "nodes": [
+        {
+          "id": "flow-26ce6512fc81097f:n1",
+          "kind": "entry",
+          "label": "Component: ProfileNav",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileNav.tsx",
+            "start_line": 21,
+            "end_line": 211
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.profile.ProfileNav:ProfileNav",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-26ce6512fc81097f:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileNav.tsx",
+            "start_line": 29,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [showForm, setShowForm] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileNav:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-26ce6512fc81097f:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileNav.tsx",
+            "start_line": 30,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [pageName, setPageName] = useState('');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileNav:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-26ce6512fc81097f:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileNav.tsx",
+            "start_line": 31,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [pageType, setPageType] = useState(PAGE_TYPES[0]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileNav:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-26ce6512fc81097f:n5",
+          "kind": "action",
+          "label": "Set handleCreate",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileNav.tsx",
+            "start_line": 33,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleCreate = () => { const name = pageName.trim(); if (!name) return; onAddPage(name, pageType); setPageName(''); setShowForm(false); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-26ce6512fc81097f:n6",
+          "kind": "call",
+          "label": "Call items.map()",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileNav.tsx",
+            "start_line": 41,
+            "end_line": 210
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <nav style={{ background: 'var(--surface)', border: '1px solid var(--border-color)', borderRadius: 6, padding: '12px 0', fontFamily: 'var(--font-mono)', fontSize: 13, }} > <style>{` .profile-nav-item:hover { background: rgba(255,255,255,0.03); } .profile-nav-item.active:hover { background: rgba(0, 255, 65, 0.06); } .profile-nav-remove:hover { opacity: 1 !important; } `}</style> <div style={{ padding: '10px 16px', fontFamily: 'var(--font-retro)', fontSize: 15, color: 'var(--text-primary...",
+          "metadata": {
+            "calls": [
+              "items.map",
+              "PAGE_TYPES.map",
+              "pageName.trim",
+              "pageName.trim",
+              "pageName.trim",
+              "pageName.trim"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.ProfileNav:items.map",
+              "apps.web.src.components.profile.ProfileNav:PAGE_TYPES.map",
+              "apps.web.src.components.profile.ProfileNav:pageName.trim",
+              "apps.web.src.components.profile.ProfileNav:pageName.trim",
+              "apps.web.src.components.profile.ProfileNav:pageName.trim",
+              "apps.web.src.components.profile.ProfileNav:pageName.trim"
+            ]
+          }
+        },
+        {
+          "id": "flow-26ce6512fc81097f:n7",
+          "kind": "terminal",
+          "label": "Return ( <nav style={{ background: 'var(--surface)', border: '1px solid var(--border-color)', borderRadius: 6, padding:...",
+          "location": {
+            "path": "apps/web/src/components/profile/ProfileNav.tsx",
+            "start_line": 41,
+            "end_line": 210
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <nav style={{ background: 'var(--surface)', border: '1px solid var(--border-color)', borderRadius: 6, padding: '12px 0', fontFamily: 'var(--font-mono)', fontSize: 13, }} > <style>{` .profile-nav-item:hover { background: rgba(255,255,255,0.03); } .profile-nav-item.active:hover { background: rgba(0, 255, 65, 0.06); } .profile-nav-remove:hover { opacity: 1 !important; } `}</style> <div style={{ padding: '10px 16px', fontFamily: 'var(--font-retro)', fontSize: 15, color: 'var(--text-primary...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-26ce6512fc81097f:e1",
+          "source": "flow-26ce6512fc81097f:n1",
+          "target": "flow-26ce6512fc81097f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-26ce6512fc81097f:e2",
+          "source": "flow-26ce6512fc81097f:n2",
+          "target": "flow-26ce6512fc81097f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-26ce6512fc81097f:e3",
+          "source": "flow-26ce6512fc81097f:n3",
+          "target": "flow-26ce6512fc81097f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-26ce6512fc81097f:e4",
+          "source": "flow-26ce6512fc81097f:n4",
+          "target": "flow-26ce6512fc81097f:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-26ce6512fc81097f:e5",
+          "source": "flow-26ce6512fc81097f:n5",
+          "target": "flow-26ce6512fc81097f:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-26ce6512fc81097f:e6",
+          "source": "flow-26ce6512fc81097f:n6",
+          "target": "flow-26ce6512fc81097f:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

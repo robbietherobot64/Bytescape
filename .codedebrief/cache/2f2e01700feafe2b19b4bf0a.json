@@ -1,0 +1,269 @@
+{
+  "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
+  "language": "typescript",
+  "sha256": "37e40791a9d6f91bad9b0d033d1092c82c057ffac92ba3397a93cb6f9eb18590",
+  "flows": [
+    {
+      "id": "flow-3a8440e739b921f7",
+      "name": "StoryPreviewCard",
+      "symbol": "apps.web.src.components.stories.StoryPreviewCard:StoryPreviewCard",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
+        "start_line": 9,
+        "end_line": 48
+      },
+      "nodes": [
+        {
+          "id": "flow-3a8440e739b921f7:n1",
+          "kind": "entry",
+          "label": "Component: StoryPreviewCard",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
+            "start_line": 9,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.stories.StoryPreviewCard:StoryPreviewCard",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3a8440e739b921f7:n2",
+          "kind": "call",
+          "label": "Call embeds.find()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
+            "start_line": 16,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "const quote = embeds.find((e) => e.kind === 'quote' && isStoryQuoteUri(e.url));",
+          "metadata": {
+            "calls": [
+              "embeds.find"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryPreviewCard:embeds.find"
+            ]
+          }
+        },
+        {
+          "id": "flow-3a8440e739b921f7:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
+            "start_line": 17,
+            "end_line": 17
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [item, setItem] = useState<StoryItem | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryPreviewCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-3a8440e739b921f7:n4",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
+            "start_line": 19,
+            "end_line": 22
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (!quote) return; storiesApi.item(quote.url).then(setItem).catch(() => setItem(null)); }, [quote?.url]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryPreviewCard:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-3a8440e739b921f7:n5",
+          "kind": "decision",
+          "label": "!quote",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
+            "start_line": 24,
+            "end_line": 24
+          },
+          "evidence": "VERIFIED",
+          "detail": "!quote",
+          "metadata": {
+            "condition": "!quote",
+            "domain": "",
+            "values": [],
+            "subject": "quote",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3a8440e739b921f7:n6",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
+            "start_line": 24,
+            "end_line": 24
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3a8440e739b921f7:n7",
+          "kind": "call",
+          "label": "Call (item.text || '').slice()",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
+            "start_line": 26,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <button className=\"story-preview-card\" onClick={() => onOpenStory(quote.url)}> <span className=\"story-preview-label\">📷 shared a story</span> {item?.kind === 'status' ? ( <span className=\"story-preview-text\" style={{ background: item.style?.bg?.color || '#0a2a0a' }} > {(item.text || '').slice(0, 80)} </span> ) : item?.media?.[0] ? ( item.media[0].type === 'video' ? ( <video src={storyMediaUrl(item.author_did, item.media[0])} className=\"story-preview-media\" muted /> ) : ( <img src={story...",
+          "metadata": {
+            "calls": [
+              "(item.text || '').slice",
+              "storyMediaUrl",
+              "storyMediaUrl",
+              "item.text.slice"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.StoryPreviewCard:(item.text || '').slice",
+              "apps.web.src.utils.api:storyMediaUrl",
+              "apps.web.src.utils.api:storyMediaUrl",
+              "apps.web.src.components.stories.StoryPreviewCard:item.text.slice"
+            ]
+          }
+        },
+        {
+          "id": "flow-3a8440e739b921f7:n8",
+          "kind": "terminal",
+          "label": "Return ( <button className=\"story-preview-card\" onClick={() => onOpenStory(quote.url)}> <span className=\"story-preview-...",
+          "location": {
+            "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
+            "start_line": 26,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <button className=\"story-preview-card\" onClick={() => onOpenStory(quote.url)}> <span className=\"story-preview-label\">📷 shared a story</span> {item?.kind === 'status' ? ( <span className=\"story-preview-text\" style={{ background: item.style?.bg?.color || '#0a2a0a' }} > {(item.text || '').slice(0, 80)} </span> ) : item?.media?.[0] ? ( item.media[0].type === 'video' ? ( <video src={storyMediaUrl(item.author_did, item.media[0])} className=\"story-preview-media\" muted /> ) : ( <img src={story...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-3a8440e739b921f7:e1",
+          "source": "flow-3a8440e739b921f7:n1",
+          "target": "flow-3a8440e739b921f7:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3a8440e739b921f7:e2",
+          "source": "flow-3a8440e739b921f7:n2",
+          "target": "flow-3a8440e739b921f7:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3a8440e739b921f7:e3",
+          "source": "flow-3a8440e739b921f7:n3",
+          "target": "flow-3a8440e739b921f7:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3a8440e739b921f7:e4",
+          "source": "flow-3a8440e739b921f7:n4",
+          "target": "flow-3a8440e739b921f7:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3a8440e739b921f7:e5",
+          "source": "flow-3a8440e739b921f7:n5",
+          "target": "flow-3a8440e739b921f7:n6",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3a8440e739b921f7:e6",
+          "source": "flow-3a8440e739b921f7:n5",
+          "target": "flow-3a8440e739b921f7:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3a8440e739b921f7:e7",
+          "source": "flow-3a8440e739b921f7:n7",
+          "target": "flow-3a8440e739b921f7:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts"
+  ]
+}

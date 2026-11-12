@@ -1,0 +1,330 @@
+{
+  "path": "bytescape-server/src/ap/mod.rs",
+  "language": "rust",
+  "sha256": "b0063caacf8a55f54d66a453dc98d3d8a8f846330219cfb581caae88e9cc82b2",
+  "flows": [
+    {
+      "id": "flow-97eb7f194ddb2aff",
+      "name": "routes",
+      "symbol": "bytescape-server.src.ap:routes",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/mod.rs",
+        "start_line": 32,
+        "end_line": 44
+      },
+      "nodes": [
+        {
+          "id": "flow-97eb7f194ddb2aff:n1",
+          "kind": "entry",
+          "label": "routes",
+          "location": {
+            "path": "bytescape-server/src/ap/mod.rs",
+            "start_line": 32,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:routes",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-97eb7f194ddb2aff:n2",
+          "kind": "call",
+          "label": "Call Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::acto...",
+          "location": {
+            "path": "bytescape-server/src/ap/mod.rs",
+            "start_line": 33,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route(\"/.well-known/nodeinfo\", get(webfinger::nodeinfo_pointer)) .route(\"/nodeinfo/2.0\", get(webfinger::nodeinfo)) // Self-serve issuance (signed-in user mints/reclaims their own actor...",
+          "metadata": {
+            "calls": [
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route(\"/.well-known/nodeinfo\", get(webfinger::nodeinfo_pointer)) .route(\"/nodeinfo/2.0\", get(webfinger::nodeinfo)) // Self-serve issuance (signed-in user mints/reclaims their own actor...",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route(\"/.well-known/nodeinfo\", get(webfinger::nodeinfo_pointer)) .route",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Discovery. .route",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route",
+              "Router::new",
+              "get",
+              "get",
+              "get",
+              "get",
+              "get",
+              "get",
+              "get(issue::issue_self).post",
+              "get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route(\"/.well-known/nodeinfo\", get(webfinger::nodeinfo_pointer)) .route(\"/nodeinfo/2.0\", get(webfinger::nodeinfo)) // Self-serve issuance (signed-in user mints/reclaims their own actor...",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route(\"/.well-known/nodeinfo\", get(webfinger::nodeinfo_pointer)) .route",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Discovery. .route",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route",
+              "bytescape-server.src.ap:Router::new",
+              "bytescape-server.src.ap:get",
+              "bytescape-server.src.ap:get",
+              "bytescape-server.src.ap:get",
+              "bytescape-server.src.ap:get",
+              "bytescape-server.src.ap:get",
+              "bytescape-server.src.ap:get",
+              "bytescape-server.src.ap:get(issue::issue_self).post",
+              "bytescape-server.src.ap:get"
+            ]
+          }
+        },
+        {
+          "id": "flow-97eb7f194ddb2aff:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/mod.rs",
+            "start_line": 32,
+            "end_line": 44
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-97eb7f194ddb2aff:e1",
+          "source": "flow-97eb7f194ddb2aff:n1",
+          "target": "flow-97eb7f194ddb2aff:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-97eb7f194ddb2aff:e2",
+          "source": "flow-97eb7f194ddb2aff:n2",
+          "target": "flow-97eb7f194ddb2aff:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-1fdcc9aff1a6df8d",
+      "name": "ap_actors_enabled",
+      "symbol": "bytescape-server.src.ap:ap_actors_enabled",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/mod.rs",
+        "start_line": 48,
+        "end_line": 50
+      },
+      "nodes": [
+        {
+          "id": "flow-1fdcc9aff1a6df8d:n1",
+          "kind": "entry",
+          "label": "ap_actors_enabled",
+          "location": {
+            "path": "bytescape-server/src/ap/mod.rs",
+            "start_line": 48,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:ap_actors_enabled",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1fdcc9aff1a6df8d:n2",
+          "kind": "call",
+          "label": "Call std::env::var(\"AP_ACTORS_ENABLED\").map()",
+          "location": {
+            "path": "bytescape-server/src/ap/mod.rs",
+            "start_line": 49,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "std::env::var(\"AP_ACTORS_ENABLED\").map(|v| v.eq_ignore_ascii_case(\"true\")) == Ok(true)",
+          "metadata": {
+            "calls": [
+              "std::env::var(\"AP_ACTORS_ENABLED\").map",
+              "std::env::var",
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:std::env::var(\"AP_ACTORS_ENABLED\").map",
+              "bytescape-server.src.ap:std::env::var",
+              "bytescape-server.src.ap:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-1fdcc9aff1a6df8d:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/mod.rs",
+            "start_line": 48,
+            "end_line": 50
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1fdcc9aff1a6df8d:e1",
+          "source": "flow-1fdcc9aff1a6df8d:n1",
+          "target": "flow-1fdcc9aff1a6df8d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1fdcc9aff1a6df8d:e2",
+          "source": "flow-1fdcc9aff1a6df8d:n2",
+          "target": "flow-1fdcc9aff1a6df8d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b9bd55665bbda640",
+      "name": "ap_ingest_enabled",
+      "symbol": "bytescape-server.src.ap:ap_ingest_enabled",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/mod.rs",
+        "start_line": 56,
+        "end_line": 58
+      },
+      "nodes": [
+        {
+          "id": "flow-b9bd55665bbda640:n1",
+          "kind": "entry",
+          "label": "ap_ingest_enabled",
+          "location": {
+            "path": "bytescape-server/src/ap/mod.rs",
+            "start_line": 56,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:ap_ingest_enabled",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b9bd55665bbda640:n2",
+          "kind": "call",
+          "label": "Call std::env::var(\"AP_INGEST_ENABLED\").map()",
+          "location": {
+            "path": "bytescape-server/src/ap/mod.rs",
+            "start_line": 57,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "std::env::var(\"AP_INGEST_ENABLED\").map(|v| v.eq_ignore_ascii_case(\"true\")) == Ok(true)",
+          "metadata": {
+            "calls": [
+              "std::env::var(\"AP_INGEST_ENABLED\").map",
+              "std::env::var",
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:std::env::var(\"AP_INGEST_ENABLED\").map",
+              "bytescape-server.src.ap:std::env::var",
+              "bytescape-server.src.ap:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-b9bd55665bbda640:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/mod.rs",
+            "start_line": 56,
+            "end_line": 58
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b9bd55665bbda640:e1",
+          "source": "flow-b9bd55665bbda640:n1",
+          "target": "flow-b9bd55665bbda640:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b9bd55665bbda640:e2",
+          "source": "flow-b9bd55665bbda640:n2",
+          "target": "flow-b9bd55665bbda640:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

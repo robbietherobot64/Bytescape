@@ -1,0 +1,1187 @@
+{
+  "path": "bytescape-server/src/ap/issue.rs",
+  "language": "rust",
+  "sha256": "af49e9f877976745f6fe4cfcd76c445a0a4c26e7953098bc56dbf16b1a65a26f",
+  "flows": [
+    {
+      "id": "flow-b7044b5aa3875945",
+      "name": "issue_actor_for_user",
+      "symbol": "bytescape-server.src.ap:issue_actor_for_user",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/issue.rs",
+        "start_line": 33,
+        "end_line": 78
+      },
+      "nodes": [
+        {
+          "id": "flow-b7044b5aa3875945:n1",
+          "kind": "entry",
+          "label": "issue_actor_for_user",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 33,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:issue_actor_for_user",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n2",
+          "kind": "call",
+          "label": "Call UserRow::find_by_id(&state.db, user_id) .await .map_err(|e| format!(\"db: {e}\"))? .ok_or_else()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 37,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "let user = UserRow::find_by_id(&state.db, user_id) .await .map_err(|e| format!(\"db: {e}\"))? .ok_or_else(|| \"user not found\".to_string())?;",
+          "metadata": {
+            "calls": [
+              "UserRow::find_by_id(&state.db, user_id) .await .map_err(|e| format!(\"db: {e}\"))? .ok_or_else",
+              "UserRow::find_by_id(&state.db, user_id) .await .map_err",
+              "UserRow::find_by_id"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:UserRow::find_by_id(&state.db, user_id) .await .map_err(|e| format!(\"db: {e}\"))? .ok_or_else",
+              "bytescape-server.src.ap:UserRow::find_by_id(&state.db, user_id) .await .map_err",
+              "bytescape-server.src.ap:UserRow::find_by_id"
+            ]
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n3",
+          "kind": "action",
+          "label": "let domain = &state.config.domain",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 42,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "let domain = &state.config.domain;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n4",
+          "kind": "call",
+          "label": "Call crate::ap::actor::canonical_actor_url()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "let actor_id = crate::ap::actor::canonical_actor_url(domain, &user.username);",
+          "metadata": {
+            "calls": [
+              "crate::ap::actor::canonical_actor_url"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:crate::ap::actor::canonical_actor_url"
+            ]
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n5",
+          "kind": "action",
+          "label": "let inbox = format!(\"{}/inbox\", actor_id)",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 44,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "let inbox = format!(\"{}/inbox\", actor_id);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n6",
+          "kind": "action",
+          "label": "let outbox = format!(\"{}/outbox\", actor_id)",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 45,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "let outbox = format!(\"{}/outbox\", actor_id);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n7",
+          "kind": "action",
+          "label": "// Reuse an existing keypair; generate only if absent (idempotent reclaim",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 47,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Reuse an existing keypair; generate only if absent (idempotent reclaim",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n8",
+          "kind": "action",
+          "label": "// must not rotate keys — a key change breaks delivery continuity).",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 48,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "// must not rotate keys — a key change breaks delivery continuity).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n9",
+          "kind": "call",
+          "label": "Call user.ap_private_key_pem.clone()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 49,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "let (private_pem, public_pem) = match (user.ap_private_key_pem.clone(), user.ap_public_key_pem.clone()) { (Some(enc_priv), Some(pub_pem)) => { let priv_pem = keys::private_key_pem(&enc_priv, &state.config.jwt_secret)?; (priv_pem, pub_pem) } _ => { let kp = keys::generate_keypair()?; let enc_priv = keys::encrypt_private_key(&kp.private_pem, &state.config.jwt_secret)?; (enc_priv, kp.public_pem) } };",
+          "metadata": {
+            "calls": [
+              "user.ap_private_key_pem.clone",
+              "user.ap_public_key_pem.clone",
+              "keys::private_key_pem",
+              "keys::generate_keypair",
+              "keys::encrypt_private_key"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:user.ap_private_key_pem.clone",
+              "bytescape-server.src.ap:user.ap_public_key_pem.clone",
+              "bytescape-server.src.ap:keys::private_key_pem",
+              "bytescape-server.src.ap:keys::generate_keypair",
+              "bytescape-server.src.ap:keys::encrypt_private_key"
+            ]
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n10",
+          "kind": "action",
+          "label": "// Persist: if the account already carried an actor id (any form), this is a",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 61,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Persist: if the account already carried an actor id (any form), this is a",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n11",
+          "kind": "action",
+          "label": "// reclaim/refresh; if not, it's a first issuance.",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 62,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "// reclaim/refresh; if not, it's a first issuance.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n12",
+          "kind": "call",
+          "label": "Call user.ap_actor_id.is_some()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 63,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "let reclaimed = user.ap_actor_id.is_some() || user.ap_enabled;",
+          "metadata": {
+            "calls": [
+              "user.ap_actor_id.is_some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:user.ap_actor_id.is_some"
+            ]
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n13",
+          "kind": "call",
+          "label": "Call UserRow::set_ap_actor( &state.db, user_id, &actor_id, &inbox, &outbox, &private_pem, &public_pem, ) .await .map_er...",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 65,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "UserRow::set_ap_actor( &state.db, user_id, &actor_id, &inbox, &outbox, &private_pem, &public_pem, ) .await .map_err(|e| format!(\"db: {e}\"))?",
+          "metadata": {
+            "calls": [
+              "UserRow::set_ap_actor( &state.db, user_id, &actor_id, &inbox, &outbox, &private_pem, &public_pem, ) .await .map_err",
+              "UserRow::set_ap_actor"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:UserRow::set_ap_actor( &state.db, user_id, &actor_id, &inbox, &outbox, &private_pem, &public_pem, ) .await .map_err",
+              "bytescape-server.src.ap:UserRow::set_ap_actor"
+            ]
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n14",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 77,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(IssuedActor { actor_id, reclaimed })",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n15",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 33,
+            "end_line": 78
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b7044b5aa3875945:e1",
+          "source": "flow-b7044b5aa3875945:n1",
+          "target": "flow-b7044b5aa3875945:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e2",
+          "source": "flow-b7044b5aa3875945:n2",
+          "target": "flow-b7044b5aa3875945:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e3",
+          "source": "flow-b7044b5aa3875945:n3",
+          "target": "flow-b7044b5aa3875945:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e4",
+          "source": "flow-b7044b5aa3875945:n4",
+          "target": "flow-b7044b5aa3875945:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e5",
+          "source": "flow-b7044b5aa3875945:n5",
+          "target": "flow-b7044b5aa3875945:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e6",
+          "source": "flow-b7044b5aa3875945:n6",
+          "target": "flow-b7044b5aa3875945:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e7",
+          "source": "flow-b7044b5aa3875945:n7",
+          "target": "flow-b7044b5aa3875945:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e8",
+          "source": "flow-b7044b5aa3875945:n8",
+          "target": "flow-b7044b5aa3875945:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e9",
+          "source": "flow-b7044b5aa3875945:n9",
+          "target": "flow-b7044b5aa3875945:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e10",
+          "source": "flow-b7044b5aa3875945:n10",
+          "target": "flow-b7044b5aa3875945:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e11",
+          "source": "flow-b7044b5aa3875945:n11",
+          "target": "flow-b7044b5aa3875945:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e12",
+          "source": "flow-b7044b5aa3875945:n12",
+          "target": "flow-b7044b5aa3875945:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e13",
+          "source": "flow-b7044b5aa3875945:n13",
+          "target": "flow-b7044b5aa3875945:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e14",
+          "source": "flow-b7044b5aa3875945:n14",
+          "target": "flow-b7044b5aa3875945:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-60b57c5cf4ef0d94",
+      "name": "reclaim_ghost_handles",
+      "symbol": "bytescape-server.src.ap:reclaim_ghost_handles",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/issue.rs",
+        "start_line": 86,
+        "end_line": 104
+      },
+      "nodes": [
+        {
+          "id": "flow-60b57c5cf4ef0d94:n1",
+          "kind": "entry",
+          "label": "reclaim_ghost_handles",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 86,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:reclaim_ghost_handles",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:n2",
+          "kind": "call",
+          "label": "Call Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 90,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut issued = Vec::new();",
+          "metadata": {
+            "calls": [
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:n3",
+          "kind": "action",
+          "label": "Repeat: for handle in handles",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 91,
+            "end_line": 102
+          },
+          "evidence": "INFERRED",
+          "detail": "for handle in handles { match UserRow::find_by_username(&state.db, handle).await { Ok(Some(user)) => { issue_actor_for_user(state, user.id).await?; issued.push(handle.clone()); } Ok(None) => { tracing::warn!(\"[AP] reclaim: no local user for handle {handle}; skipping\"); } Err(e) => return Err(format!(\"db looking up {handle}: {e}\")), } }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:n4",
+          "kind": "decision",
+          "label": "Switch on UserRow::find_by_username(&state.db, handle).await",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 92,
+            "end_line": 101
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "UserRow::find_by_username(&state.db, handle).await",
+            "domain": "state",
+            "values": [
+              "Err(e)",
+              "Ok(None)",
+              "Ok(Some(user))"
+            ],
+            "subject": "UserRow::find_by_username(&state.db, handle).await",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Ok(Some(user))",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Ok(None)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Err(e)",
+                "outcome": "returns",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:n5",
+          "kind": "call",
+          "label": "Call issue_actor_for_user()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 94,
+            "end_line": 94
+          },
+          "evidence": "VERIFIED",
+          "detail": "issue_actor_for_user(state, user.id).await?",
+          "metadata": {
+            "calls": [
+              "issue_actor_for_user"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:issue_actor_for_user"
+            ]
+          }
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:n6",
+          "kind": "call",
+          "label": "Call issued.push()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 95,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "issued.push(handle.clone())",
+          "metadata": {
+            "calls": [
+              "issued.push",
+              "handle.clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:issued.push",
+              "bytescape-server.src.ap:handle.clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:n7",
+          "kind": "action",
+          "label": "tracing::warn!(\"[AP] reclaim: no local user for handle {handle}; skipping\")",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 98,
+            "end_line": 98
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::warn!(\"[AP] reclaim: no local user for handle {handle}; skipping\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:n8",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 100,
+            "end_line": 100
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(format!(\"db looking up {handle}: {e}\"))",
+          "metadata": {
+            "calls": [
+              "Err"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Err"
+            ]
+          }
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:n9",
+          "kind": "terminal",
+          "label": "Return Err(format!(\"db looking up {handle}: {e}\"))",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 100,
+            "end_line": 100
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(format!(\"db looking up {handle}: {e}\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:n10",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 103,
+            "end_line": 103
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(issued)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:n11",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 86,
+            "end_line": 104
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-60b57c5cf4ef0d94:e1",
+          "source": "flow-60b57c5cf4ef0d94:n1",
+          "target": "flow-60b57c5cf4ef0d94:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:e2",
+          "source": "flow-60b57c5cf4ef0d94:n2",
+          "target": "flow-60b57c5cf4ef0d94:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:e3",
+          "source": "flow-60b57c5cf4ef0d94:n3",
+          "target": "flow-60b57c5cf4ef0d94:n4",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:e4",
+          "source": "flow-60b57c5cf4ef0d94:n4",
+          "target": "flow-60b57c5cf4ef0d94:n5",
+          "label": "Ok(Some(user))",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:e5",
+          "source": "flow-60b57c5cf4ef0d94:n5",
+          "target": "flow-60b57c5cf4ef0d94:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:e6",
+          "source": "flow-60b57c5cf4ef0d94:n4",
+          "target": "flow-60b57c5cf4ef0d94:n7",
+          "label": "Ok(None)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:e7",
+          "source": "flow-60b57c5cf4ef0d94:n4",
+          "target": "flow-60b57c5cf4ef0d94:n8",
+          "label": "Err(e)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:e8",
+          "source": "flow-60b57c5cf4ef0d94:n8",
+          "target": "flow-60b57c5cf4ef0d94:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:e9",
+          "source": "flow-60b57c5cf4ef0d94:n3",
+          "target": "flow-60b57c5cf4ef0d94:n10",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:e10",
+          "source": "flow-60b57c5cf4ef0d94:n6",
+          "target": "flow-60b57c5cf4ef0d94:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:e11",
+          "source": "flow-60b57c5cf4ef0d94:n7",
+          "target": "flow-60b57c5cf4ef0d94:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:e12",
+          "source": "flow-60b57c5cf4ef0d94:n10",
+          "target": "flow-60b57c5cf4ef0d94:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-9fe74f4af6830823",
+      "name": "issue_self",
+      "symbol": "bytescape-server.src.ap:issue_self",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/issue.rs",
+        "start_line": 108,
+        "end_line": 125
+      },
+      "nodes": [
+        {
+          "id": "flow-9fe74f4af6830823:n1",
+          "kind": "entry",
+          "label": "issue_self",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 108,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:issue_self",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9fe74f4af6830823:n2",
+          "kind": "decision",
+          "label": "!crate::ap::ap_actors_enabled()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 112,
+            "end_line": 112
+          },
+          "evidence": "VERIFIED",
+          "detail": "!crate::ap::ap_actors_enabled()",
+          "metadata": {
+            "condition": "!crate::ap::ap_actors_enabled()",
+            "domain": "",
+            "values": [],
+            "subject": "crate::ap::ap_actors_enabled()",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9fe74f4af6830823:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 113,
+            "end_line": 113
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(StatusCode::NOT_FOUND.into_response())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "StatusCode::NOT_FOUND.into_response"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Ok",
+              "bytescape-server.src.ap:StatusCode::NOT_FOUND.into_response"
+            ]
+          }
+        },
+        {
+          "id": "flow-9fe74f4af6830823:n4",
+          "kind": "terminal",
+          "label": "Return Ok(StatusCode::NOT_FOUND.into_response())",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 113,
+            "end_line": 113
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(StatusCode::NOT_FOUND.into_response())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9fe74f4af6830823:n5",
+          "kind": "call",
+          "label": "Call extract_user_id()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 115,
+            "end_line": 115
+          },
+          "evidence": "VERIFIED",
+          "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
+          "metadata": {
+            "calls": [
+              "extract_user_id"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:extract_user_id"
+            ]
+          }
+        },
+        {
+          "id": "flow-9fe74f4af6830823:n6",
+          "kind": "call",
+          "label": "Call issue_actor_for_user(&state, user_id) .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 116,
+            "end_line": 118
+          },
+          "evidence": "VERIFIED",
+          "detail": "let issued = issue_actor_for_user(&state, user_id) .await .map_err(crate::error::AppError::Internal)?;",
+          "metadata": {
+            "calls": [
+              "issue_actor_for_user(&state, user_id) .await .map_err",
+              "issue_actor_for_user"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:issue_actor_for_user(&state, user_id) .await .map_err",
+              "bytescape-server.src.ap:issue_actor_for_user"
+            ]
+          }
+        },
+        {
+          "id": "flow-9fe74f4af6830823:n7",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 120,
+            "end_line": 124
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(Json(serde_json::json!({ \"actor_id\": issued.actor_id, \"reclaimed\": issued.reclaimed, })) .into_response())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Json(serde_json::json!({ \"actor_id\": issued.actor_id, \"reclaimed\": issued.reclaimed, })) .into_response",
+              "Json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Ok",
+              "bytescape-server.src.ap:Json(serde_json::json!({ \"actor_id\": issued.actor_id, \"reclaimed\": issued.reclaimed, })) .into_response",
+              "bytescape-server.src.ap:Json"
+            ]
+          }
+        },
+        {
+          "id": "flow-9fe74f4af6830823:n8",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 108,
+            "end_line": 125
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9fe74f4af6830823:e1",
+          "source": "flow-9fe74f4af6830823:n1",
+          "target": "flow-9fe74f4af6830823:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9fe74f4af6830823:e2",
+          "source": "flow-9fe74f4af6830823:n2",
+          "target": "flow-9fe74f4af6830823:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9fe74f4af6830823:e3",
+          "source": "flow-9fe74f4af6830823:n3",
+          "target": "flow-9fe74f4af6830823:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9fe74f4af6830823:e4",
+          "source": "flow-9fe74f4af6830823:n2",
+          "target": "flow-9fe74f4af6830823:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9fe74f4af6830823:e5",
+          "source": "flow-9fe74f4af6830823:n5",
+          "target": "flow-9fe74f4af6830823:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9fe74f4af6830823:e6",
+          "source": "flow-9fe74f4af6830823:n6",
+          "target": "flow-9fe74f4af6830823:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9fe74f4af6830823:e7",
+          "source": "flow-9fe74f4af6830823:n7",
+          "target": "flow-9fe74f4af6830823:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-0bd1dcae10c324d9",
+      "name": "extract_user_id",
+      "symbol": "bytescape-server.src.ap:extract_user_id",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/ap/issue.rs",
+        "start_line": 129,
+        "end_line": 138
+      },
+      "nodes": [
+        {
+          "id": "flow-0bd1dcae10c324d9:n1",
+          "kind": "entry",
+          "label": "extract_user_id",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 129,
+            "end_line": 138
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:extract_user_id",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0bd1dcae10c324d9:n2",
+          "kind": "call",
+          "label": "Call headers .get(header::AUTHORIZATION) .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or...",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 130,
+            "end_line": 134
+          },
+          "evidence": "VERIFIED",
+          "detail": "let auth = headers .get(header::AUTHORIZATION) .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else(|| crate::error::AppError::Auth(\"Missing bearer token\".into()))?;",
+          "metadata": {
+            "calls": [
+              "headers .get(header::AUTHORIZATION) .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else",
+              "headers .get(header::AUTHORIZATION) .and_then(|v| v.to_str().ok()) .and_then",
+              "headers .get(header::AUTHORIZATION) .and_then",
+              "headers .get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:headers .get(header::AUTHORIZATION) .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else",
+              "bytescape-server.src.ap:headers .get(header::AUTHORIZATION) .and_then(|v| v.to_str().ok()) .and_then",
+              "bytescape-server.src.ap:headers .get(header::AUTHORIZATION) .and_then",
+              "bytescape-server.src.ap:headers .get"
+            ]
+          }
+        },
+        {
+          "id": "flow-0bd1dcae10c324d9:n3",
+          "kind": "call",
+          "label": "Call crate::auth::validate_token()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 135,
+            "end_line": 135
+          },
+          "evidence": "VERIFIED",
+          "detail": "let claims = crate::auth::validate_token(auth, secret)?;",
+          "metadata": {
+            "calls": [
+              "crate::auth::validate_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:crate::auth::validate_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-0bd1dcae10c324d9:n4",
+          "kind": "call",
+          "label": "Call Uuid::parse_str(&claims.sub) .map_err()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 136,
+            "end_line": 137
+          },
+          "evidence": "VERIFIED",
+          "detail": "Uuid::parse_str(&claims.sub) .map_err(|_| crate::error::AppError::Auth(\"Invalid user id in token\".into()))",
+          "metadata": {
+            "calls": [
+              "Uuid::parse_str(&claims.sub) .map_err",
+              "Uuid::parse_str"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Uuid::parse_str(&claims.sub) .map_err",
+              "bytescape-server.src.ap:Uuid::parse_str"
+            ]
+          }
+        },
+        {
+          "id": "flow-0bd1dcae10c324d9:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 129,
+            "end_line": 138
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-0bd1dcae10c324d9:e1",
+          "source": "flow-0bd1dcae10c324d9:n1",
+          "target": "flow-0bd1dcae10c324d9:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0bd1dcae10c324d9:e2",
+          "source": "flow-0bd1dcae10c324d9:n2",
+          "target": "flow-0bd1dcae10c324d9:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0bd1dcae10c324d9:e3",
+          "source": "flow-0bd1dcae10c324d9:n3",
+          "target": "flow-0bd1dcae10c324d9:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0bd1dcae10c324d9:e4",
+          "source": "flow-0bd1dcae10c324d9:n4",
+          "target": "flow-0bd1dcae10c324d9:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

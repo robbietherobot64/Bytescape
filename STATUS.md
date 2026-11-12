@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-11
+updated: 2026-11-12
 ---
 
 # Status
@@ -213,6 +213,52 @@ deployable site.
   check, 079 idempotent drop) so restarts can never wipe comments.
 - Local dev: `npm run dev:events` (port 1421) beside `npm run dev:web` (1420).
 
+## What we just changed (2026-11-09) — Events surface rebuilt
+
+The events section now reads like the feed instead of fighting it:
+
+- **Layout**: a 600px reading column plus a 300px rail, centered — the feed's
+  own widths. The permanent filter rail is gone (it was crushing the column);
+  status tabs, search, a **collapsed Filters** disclosure, and **+ New event**
+  share one compact toolbar row.
+- **Right rail is functional**: **Your events** (going / maybe RSVPs) and
+  **Your interests** — your feed interests translate into the default listing,
+  so a Ska subscriber opens events and sees ska events (toggle topics or switch
+  to *All events* from the rail).
+- **How matching works**: `calendar_events.topics` is derived at index time
+  from the feed's topic vocabulary (migration 081; startup backfill repaired
+  228/236 existing events). The list API gained a `topics=` filter (GIN-indexed)
+  and `/api/events/interests` returns the viewer's interests as topics.
+- **Feed interests carry over without a second picker**: the rail only toggles
+  what is already chosen in the feed.
+- Verified in dev on both hosts (events tab + standalone site): filters
+  collapsed by default, interest-filtered listing, chip toggles, detail view
+  inside the column, RSVP-rail fallback for accounts without a linked identity.
+
+## What we just changed (2026-11-12) — live test feedback: scroll, handles, interest noise
+
+Three defects reported on test.bytescape.social, fixed and verified live:
+
+- **Scrolling**: the events grid (`.ev-page`) never owned an overflow container
+  in the web shell — `.tab-content` clips, so the event list and the event detail
+  were cut off. The web host now makes the grid the scroll owner
+  (`.tab-content > .ev-page`); the standalone site already scrolled via
+  `.events-app-body`.
+- **Usernames, not DIDs**: `calendar_events.author_handle` was NULL for every
+  event (firehose indexing has no handle). Authors now resolve at read time
+  (local DID→handle cache → Bluesky getProfiles, bounded and persisted), and the
+  background handle resolver also backfills `calendar_events`. Verified: 0 DID
+  fallbacks in the interest-filtered list; the detail view shows the handle.
+- **Interest noise**: `"board"` was a tag of the Tabletop topic, so "Advisory
+  **Board** Meeting" matched `tabletop` for a tabletop subscriber. The tag is
+  gone (tags now tabletop/boardgames/boardgaming; keywords "board games" and
+  "board game"), and the startup backfill now recalculates
+  `calendar_events.topics` for every row instead of only filling empty ones
+  (8 rows corrected). The advisory meeting now has no topics; real board-game
+  events still match.
+
+Deployed to test.bytescape.social (binary + web static). 81 server tests pass.
+
 ## What's missing (honest gaps)
 
 - **No automated tests for the interface.** Nothing catches regressions in the like /
@@ -251,6 +297,42 @@ bytescape.social:
 - **Hashtags survive onboarding.** Interest hashtags were deleted by the dead-
   platform purge (they share the legacy `mastodon:{tag}` key format); they are
   now exempt and appear immediately in the sidebar.
+
+## What we just fixed (2026-11-12) — native PDS relay discovery + interactions
+
+- **Native accounts can now be discovered on the network.** The PDS implements
+  the full relay-facing sync surface (`describeServer`, `listRepos`, `getRepo`,
+  `getLatestCommit`, `getRepoStatus`, `getBlocks`) and registers with
+  `bsky.network`. `getRepo` exports a valid CAR (root CID == `getLatestCommit`,
+  verified by hash) and `getBlocks` accepts both single-scalar and repeated
+  `cids` query shapes. Handles are full domains in `describeRepo` and declared
+  via `alsoKnownAs` in the DID documents. Verified live: `requestCrawl` 200, the
+  relay holds open `subscribeRepos` connections (cursorless + `cursor=31` replay),
+  and `getRepo`/`getBlocks`/`getRepoStatus` serve correct payloads. Bluesky's
+  public AppView still reports `RepoNotSynchronized`/profile-not-found — the relay
+  is consuming the firehose but the new `did:web` account has not yet finished
+  network indexing (relay-side ingest lag, not a client defect); re-check
+  `getProfile` after Bluesky's pipeline catches up.
+- **The firehose speaks DAG-CBOR.** `#commit`/`#sync` frames were built through
+  `serde_json` (text CIDs, integer-array blocks) and relays rejected them; they
+  now use tag-42 CID links and byte-string blocks. Fresh `subscribeRepos`
+  subscribers get a `#sync` snapshot per repo on connect, so a relay can
+  establish an existing account's head instead of staying `RepoNotSynchronized`.
+  Regressions in `pds::frame_tests` cover the frame contract and query parsing.
+- **Likes write real network state.** Native reactions create/delete
+  `app.bsky.feed.like` records on the user's PDS (verified live: like emitted a
+  public record, unlike removed it) and surface failures to the client instead
+  of local-only success. `reactions_require_and_use_a_real_at_identity` covers
+  the native-write and missing-identity paths.
+- Imported Mastodon history renders on profile and Home; wall display uses the
+  archive-origin label (a stale test asserting raw action text was removed).
+- **ActivityPub Phase A + B shipped (feature-flagged, additive).** Every account
+  can be a dual-protocol citizen (AP actor + AT identity cross-linked via
+  `alsoKnownAs`, migration 080), sign-in expands to Mastodon OAuth, and AP
+  content (Mastodon/Pixelfed Notes + Stories) ingests into the feed behind
+  `AP_INGEST_ENABLED`. Phase C (outbound interactions: inbox/outbox, Follow/
+  Like/Announce/Accept/Undo, delivery) is a later change per `tasks.md`. Flagged
+  off, the shipped AT surface is unchanged; suite green in both configurations.
 
 ## What we just fixed (2026-11-11) — imported Mastodon history
 
