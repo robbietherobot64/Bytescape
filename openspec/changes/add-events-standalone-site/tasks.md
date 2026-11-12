@@ -188,3 +188,8 @@
   deliberately lifted — not part of this change.
 - The next section site (Classifieds, Groups, Messaging) copies the
   `apps/*` + `packages/*` + Caddy-block pattern established here.
+- **ActivityPub actor foundation (`add-activitypub-integration` Phase A/B):**
+  event actors ride the dual-protocol account model (AP actor + AT identity via
+  `alsoKnownAs`, migration 080). When the events AP leg lands (Mobilizon/Gancio
+  → `source` column), events dual-write AT + AP through the same actor — no
+  second identity model.

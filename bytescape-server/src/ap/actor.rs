@@ -34,6 +34,17 @@ pub fn alias_actor_urls(domain: &str, username: &str) -> Vec<String> {
     ]
 }
 
+/// The `alsoKnownAs` list for an AP actor document (task 3.4): the alias actor
+/// forms plus the account's AT Protocol identity (`at://did:web:…` for a native
+/// Bytescape account), so one person resolves across both protocols. The AT id
+/// is derived as `at://did:web:{username}.{domain}` — the identity a native
+/// account's PDS minted at signup.
+pub fn actor_also_known_as(domain: &str, username: &str) -> Vec<String> {
+    let mut aliases = alias_actor_urls(domain, username);
+    aliases.push(format!("at://did:web:{}.{}", username, domain));
+    aliases
+}
+
 /// GET /@{username} — the ActivityPub actor document.
 pub async fn actor_document(
     State(state): State<AppState>,
@@ -70,7 +81,7 @@ pub async fn actor_document(
         "outbox": user.ap_outbox.clone().unwrap_or_else(|| format!("{}/outbox", actor_id)),
         "followers": format!("{}/followers", actor_id),
         "following": format!("{}/following", actor_id),
-        "alsoKnownAs": alias_actor_urls(&state.config.domain, &user.username),
+        "alsoKnownAs": actor_also_known_as(&state.config.domain, &user.username),
         "publicKey": {
             "id": format!("{}#main-key", actor_id),
             "owner": actor_id,
@@ -109,4 +120,23 @@ pub async fn alias_redirect(
     }
 
     Ok(Redirect::permanent(&canonical_actor_url(&state.config.domain, &username)).into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Task 3.4 acceptance: the actor doc's `alsoKnownAs` lists the AT identity
+    /// (`at://did:web:…`) alongside the alias actor forms, so one person
+    /// resolves across both protocols.
+    #[test]
+    fn also_known_as_includes_at_identity() {
+        let aka = actor_also_known_as("bytescape.social", "alice");
+        assert!(
+            aka.contains(&"at://did:web:alice.bytescape.social".to_string()),
+            "alsoKnownAs must carry the AT identity: {aka:?}"
+        );
+        assert!(aka.contains(&"https://bytescape.social/users/alice".to_string()));
+        assert!(aka.contains(&"https://bytescape.social/actors/alice".to_string()));
+    }
 }

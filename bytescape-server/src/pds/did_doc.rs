@@ -35,6 +35,7 @@ pub async fn instance_did_document(
             let doc = json!({
                 "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/multikey/v1"],
                 "id": did_id,
+                "alsoKnownAs": [format!("at://{}", host)],
                 "verificationMethod": [{
                     "id": format!("{}#signing-key", did_id),
                     "type": "Multikey",
@@ -72,6 +73,7 @@ pub async fn instance_did_document(
     let doc = json!({
         "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/multikey/v1"],
         "id": did_id,
+        "alsoKnownAs": [format!("at://{}", domain)],
         "verificationMethod": [{
             "id": format!("{}#instance-key", did_id),
             "type": "Multikey",
@@ -113,6 +115,7 @@ pub async fn user_did_document(
     let doc = json!({
         "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/multikey/v1"],
         "id": did_id,
+        "alsoKnownAs": [format!("at://{}", path)],
         "verificationMethod": [{
             "id": format!("{}#signing-key", did_id),
             "type": "Multikey",

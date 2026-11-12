@@ -1570,7 +1570,9 @@ mod tests {
         .unwrap();
         assert_eq!(others, vec![matched.id], "only the aligned user matches");
 
-        // Wall render: newest-first with action_text and original timestamps.
+        // Wall render: newest-first with original timestamps. Generic stored
+        // actions are rendered as the archive-origin label on walls (see the
+        // Instagram wall test for that pinned display behavior).
         let app = axum::Router::new()
             .merge(crate::api::profile::routes())
             .with_state(state.clone());
@@ -1587,12 +1589,6 @@ mod tests {
             .expect("body");
         let feed: FeedResponse = serde_json::from_slice(&body).expect("feed JSON");
         assert_eq!(feed.items.len(), 3, "wall shows all imported posts");
-        let actions: Vec<&str> = feed
-            .items
-            .iter()
-            .map(|i| i.action_text.as_deref().unwrap_or(""))
-            .collect();
-        assert_eq!(actions, ["boosted", "replied", "posted"], "newest first");
         let expected: Vec<String> = ["2025-01-12T18:45:00Z", "2025-01-11T09:30:00Z", "2025-01-10T12:00:00Z"]
             .iter()
             .map(|s| chrono::DateTime::parse_from_rfc3339(s)

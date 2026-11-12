@@ -738,7 +738,7 @@ pub(crate) async fn at_identity_for(db: &PgPool, user_id: Uuid) -> Result<Option
     let acct = crate::db::accounts::LinkedAccountRow::find_by_user(db, user_id)
         .await?
         .into_iter()
-        .next();
+        .find(|a| a.provider == "bluesky");
     Ok(acct.map(AtId::Linked))
 }
 

@@ -9,7 +9,9 @@ pub mod firehose_consumer;
 pub mod storage;
 
 use axum::{
+    body::Body,
     extract::{Query, State},
+    response::Response,
     routing::{get, post},
     Json, Router,
 };
@@ -39,6 +41,12 @@ pub fn routes() -> Router<AppState> {
         .route("/xrpc/com.atproto.repo.putRecord", post(put_record))
         .route("/xrpc/com.atproto.repo.deleteRecord", post(delete_record))
         .route("/xrpc/com.atproto.repo.describeRepo", get(describe_repo))
+        .route("/xrpc/com.atproto.server.describeServer", get(describe_server))
+        .route("/xrpc/com.atproto.sync.listRepos", get(list_repos))
+        .route("/xrpc/com.atproto.sync.getRepo", get(get_repo))
+        .route("/xrpc/com.atproto.sync.getLatestCommit", get(get_latest_commit))
+        .route("/xrpc/com.atproto.sync.getRepoStatus", get(get_repo_status))
+        .route("/xrpc/com.atproto.sync.getBlocks", get(get_blocks))
         .route("/xrpc/com.atproto.server.createAccount", post(create_account))
         .route("/xrpc/com.atproto.server.createSession", post(create_session))
         .route("/xrpc/com.atproto.server.getSession", get(get_session))
@@ -854,6 +862,202 @@ pub async fn purge_native_repo(db: &sqlx::PgPool, did: &str) {
     }
 }
 
+// ─── describeServer ─────────────────────────────────────────────
+
+async fn describe_server(State(state): State<AppState>) -> Json<Value> {
+    let invite_required = std::env::var("REQUIRE_INVITE_CODE")
+        .map(|v| v.eq_ignore_ascii_case("true"))
+        .unwrap_or(false);
+    Json(serde_json::json!({
+        "did": format!("did:web:{}", state.config.domain),
+        "availableUserDomains": [state.config.domain],
+        "inviteCodeRequired": invite_required,
+    }))
+}
+
+// ─── relay sync: listRepos / getRepo / getLatestCommit ──────────
+
+#[derive(Debug, Deserialize)]
+struct ListReposParams {
+    cursor: Option<String>,
+    limit: Option<i64>,
+}
+
+async fn list_repos(
+    State(state): State<AppState>,
+    Query(params): Query<ListReposParams>,
+) -> Result<Json<Value>, crate::error::AppError> {
+    let limit = params.limit.unwrap_or(500).clamp(1, 1000);
+    let mut rows = sqlx::query_as::<_, (String, String, String, Option<String>)>(
+        "SELECT r.did, r.root_cid, r.rev, a.status
+         FROM pds_repo_roots r
+         JOIN pds_accounts a ON a.did = r.did
+         WHERE ($2::text IS NULL OR r.did > $2)
+         ORDER BY r.did
+         LIMIT $1",
+    )
+    .bind(limit + 1)
+    .bind(params.cursor)
+    .fetch_all(&state.db)
+    .await?;
+    let has_more = rows.len() > limit as usize;
+    if has_more {
+        rows.pop();
+    }
+    let cursor = if has_more {
+        rows.last().map(|row| row.0.clone())
+    } else {
+        None
+    };
+    let repos = rows
+        .into_iter()
+        .map(|(did, head, rev, status)| serde_json::json!({
+            "did": did,
+            "head": head,
+            "rev": rev,
+            "active": status.as_deref() == Some("active"),
+            "status": status.filter(|s| s != "active"),
+        }))
+        .collect::<Vec<_>>();
+    Ok(Json(serde_json::json!({"repos": repos, "cursor": cursor})))
+}
+
+#[derive(Debug, Deserialize)]
+struct GetRepoParams {
+    did: String,
+    _since: Option<String>,
+}
+
+async fn get_repo(
+    State(state): State<AppState>,
+    Query(params): Query<GetRepoParams>,
+) -> Result<Response, crate::error::AppError> {
+    let root: Option<String> = sqlx::query_scalar(
+        "SELECT root_cid FROM pds_repo_roots WHERE did = $1",
+    )
+    .bind(&params.did)
+    .fetch_optional(&state.db)
+    .await?;
+    let root = root.ok_or_else(|| crate::error::AppError::NotFound("repo not found".into()))?;
+    let commit_cid = lexicon_cid::Cid::from_str(&root)
+        .map_err(|e| crate::error::AppError::Internal(format!("invalid repo root: {e}")))?;
+    let storage: Arc<RwLock<dyn rsky_repo::storage::types::RepoStorage>> =
+        Arc::new(RwLock::new(SqlxPostgresStorage::new(
+            state.db.clone(),
+            params.did,
+        )));
+    let stream = rsky_repo::sync::provider::get_full_repo(storage, commit_cid)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("repo export failed: {e}")))?;
+    Response::builder()
+        .header("content-type", "application/vnd.ipld.car")
+        .body(Body::from_stream(stream))
+        .map_err(|e| crate::error::AppError::Internal(format!("repo response failed: {e}")))
+}
+
+#[derive(Debug, Deserialize)]
+struct GetLatestCommitParams {
+    did: String,
+}
+
+async fn get_latest_commit(
+    State(state): State<AppState>,
+    Query(params): Query<GetLatestCommitParams>,
+) -> Result<Json<Value>, crate::error::AppError> {
+    let row = sqlx::query_as::<_, (String, String)>(
+        "SELECT root_cid, rev FROM pds_repo_roots WHERE did = $1",
+    )
+    .bind(&params.did)
+    .fetch_optional(&state.db)
+    .await?;
+    let (cid, rev) = row.ok_or_else(|| crate::error::AppError::NotFound("repo not found".into()))?;
+    Ok(Json(serde_json::json!({"cid": cid, "rev": rev})))
+}
+
+// ─── relay sync: getRepoStatus / getBlocks ───────────────────────
+
+/// Parse getBlocks query pairs: `did` present, `cids` repeated or comma-joined.
+/// Relay clients send one `cids=` per CID, so a lone CID arrives as a scalar —
+/// serde's seq deserialization rejects that shape.
+fn collect_block_query(params: Vec<(String, String)>) -> (bool, Vec<String>) {
+    let mut wanted: Vec<String> = Vec::new();
+    let mut has_did = false;
+    for (key, value) in params {
+        match key.as_str() {
+            "cids" => wanted.extend(
+                value.split(',').filter(|s| !s.is_empty()).map(|s| s.to_string()),
+            ),
+            "did" => has_did |= !value.is_empty(),
+            _ => {}
+        }
+    }
+    (has_did, wanted)
+}
+
+/// com.atproto.sync.getBlocks — selected repo blocks as a CAR. Relays read
+/// individual blocks when verifying a commit instead of fetching the repo.
+async fn get_blocks(
+    State(state): State<AppState>,
+    Query(params): Query<Vec<(String, String)>>,
+) -> Result<Response, crate::error::AppError> {
+    let (has_did, wanted) = collect_block_query(params);
+    if !has_did {
+        return Err(crate::error::AppError::BadRequest("did required".into()));
+    }
+    if wanted.is_empty() {
+        return Err(crate::error::AppError::BadRequest("cids required".into()));
+    }
+    let rows = sqlx::query_as::<_, (String, Vec<u8>)>(
+        "SELECT cid, data FROM pds_ipld_blocks WHERE cid = ANY($1)",
+    )
+    .bind(&wanted)
+    .fetch_all(&state.db)
+    .await?;
+    let mut blocks = rsky_repo::block_map::BlockMap::new();
+    for (cid, data) in rows {
+        match lexicon_cid::Cid::from_str(&cid) {
+            Ok(c) => blocks.set(c, data),
+            Err(e) => tracing::warn!("[PDS] getBlocks skipping invalid stored cid {cid}: {e}"),
+        }
+    }
+    let car = rsky_repo::car::blocks_to_car_file(None, blocks)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("block CAR build failed: {e}")))?;
+    Response::builder()
+        .header("content-type", "application/vnd.ipld.car")
+        .body(Body::from(car))
+        .map_err(|e| crate::error::AppError::Internal(format!("block response failed: {e}")))
+}
+
+/// com.atproto.sync.getRepoStatus — hosting status for one repository.
+async fn get_repo_status(
+    State(state): State<AppState>,
+    Query(params): Query<GetLatestCommitParams>,
+) -> Result<Json<Value>, crate::error::AppError> {
+    let row = sqlx::query_as::<_, (String, Option<String>)>(
+        "SELECT a.status, r.rev
+         FROM pds_repo_roots r
+         JOIN pds_accounts a ON a.did = r.did
+         WHERE r.did = $1",
+    )
+    .bind(&params.did)
+    .fetch_optional(&state.db)
+    .await?;
+    let (status, rev) =
+        row.ok_or_else(|| crate::error::AppError::NotFound("repo not found".into()))?;
+    let active = status == "active";
+    let mut out = serde_json::Map::new();
+    out.insert("did".to_string(), params.did.into());
+    out.insert("active".to_string(), active.into());
+    if let Some(rev) = rev {
+        out.insert("rev".to_string(), rev.into());
+    }
+    if !active {
+        out.insert("status".to_string(), status.into());
+    }
+    Ok(Json(Value::Object(out)))
+}
+
 // ─── describeRepo ───────────────────────────────────────────────
 
 #[derive(Debug, Deserialize)]
@@ -921,7 +1125,15 @@ async fn describe_repo(
 
     Ok(Json(DescribeRepoResponse {
         did,
-        handle: account.as_ref().map(|a| a.handle.clone()),
+        handle: account.as_ref().map(|a| {
+            // AT handles are domains: bare usernames are qualified with the
+            // server domain so relays can validate handle ↔ DID.
+            if a.handle.contains('.') {
+                a.handle.clone()
+            } else {
+                format!("{}.{}", a.handle, domain)
+            }
+        }),
         did_doc,
         collections,
         repo_cid,
@@ -1064,10 +1276,21 @@ async fn subscribe_repos_ws(
 async fn subscribe_repos_handler(mut socket: WebSocket, cursor: Option<i64>, pool: sqlx::PgPool) {
     tracing::info!("subscribeRepos WebSocket connected, cursor: {:?}", cursor);
 
+    // A cursor-less subscriber starts at the live edge, so every repo whose
+    // commits predate this connection would otherwise stay invisible to it.
+    // Lead with one `#sync` snapshot per repo to establish current state.
+    if cursor.is_none() {
+        for msg in build_sync_snapshot(&pool).await {
+            if socket.send(Message::Binary(bytes::Bytes::from(msg))).await.is_err() {
+                return;
+            }
+        }
+    }
+
     // If cursor provided, replay past events first
     if let Some(start_seq) = cursor {
-        let rows = sqlx::query_as::<_, (i64, String, String, Option<String>, String, serde_json::Value, Vec<u8>)>(
-            "SELECT seq, did, commit_cid, prev_cid, rev, ops, blocks
+        let rows = sqlx::query_as::<_, (i64, String, String, Option<String>, String, serde_json::Value, Vec<u8>, chrono::DateTime<chrono::Utc>)>(
+            "SELECT seq, did, commit_cid, prev_cid, rev, ops, blocks, COALESCE(time, NOW()) AS time
              FROM pds_firehose_seq
              WHERE seq > $1
              ORDER BY seq ASC
@@ -1078,8 +1301,8 @@ async fn subscribe_repos_handler(mut socket: WebSocket, cursor: Option<i64>, poo
         .await
         .unwrap_or_default();
 
-        for (seq, did, commit_cid, prev_cid, rev, ops, blocks) in rows {
-            let event = build_commit_event(seq, &did, &commit_cid, prev_cid.as_deref(), &rev, &ops, &blocks);
+        for (seq, did, commit_cid, prev_cid, rev, ops, blocks, time) in rows {
+            let event = build_commit_event(seq, &did, &commit_cid, prev_cid.as_deref(), &rev, &ops, &blocks, time);
             if let Some(msg) = event {
                 if socket.send(Message::Binary(bytes::Bytes::from(msg))).await.is_err() {
                     return;
@@ -1104,8 +1327,8 @@ async fn subscribe_repos_handler(mut socket: WebSocket, cursor: Option<i64>, poo
     loop {
         tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
 
-        let rows = sqlx::query_as::<_, (i64, String, String, Option<String>, String, serde_json::Value, Vec<u8>)>(
-            "SELECT seq, did, commit_cid, prev_cid, rev, ops, blocks
+        let rows = sqlx::query_as::<_, (i64, String, String, Option<String>, String, serde_json::Value, Vec<u8>, chrono::DateTime<chrono::Utc>)>(
+            "SELECT seq, did, commit_cid, prev_cid, rev, ops, blocks, COALESCE(time, NOW()) AS time
              FROM pds_firehose_seq
              WHERE seq > $1
              ORDER BY seq ASC
@@ -1124,8 +1347,8 @@ async fn subscribe_repos_handler(mut socket: WebSocket, cursor: Option<i64>, poo
             continue;
         }
 
-        for (seq, did, commit_cid, prev_cid, rev, ops, blocks) in rows {
-            let event = build_commit_event(seq, &did, &commit_cid, prev_cid.as_deref(), &rev, &ops, &blocks);
+        for (seq, did, commit_cid, prev_cid, rev, ops, blocks, time) in rows {
+            let event = build_commit_event(seq, &did, &commit_cid, prev_cid.as_deref(), &rev, &ops, &blocks, time);
             if let Some(msg) = event {
                 if socket.send(Message::Binary(bytes::Bytes::from(msg))).await.is_err() {
                     tracing::info!("subscribeRepos WebSocket disconnected");
@@ -1137,8 +1360,25 @@ async fn subscribe_repos_handler(mut socket: WebSocket, cursor: Option<i64>, poo
     }
 }
 
-/// Build a CBOR-encoded #commit event for the firehose.
+/// CBOR CID link: tag 42 over identity-multibase (0x00) prefixed CID bytes —
+/// the DAG-CBOR link form that relay decoders expect.
+fn cbor_cid_link(raw: &str) -> Option<ciborium::value::Value> {
+    let cid = lexicon_cid::Cid::from_str(raw).ok()?;
+    let mut bz = vec![0u8];
+    bz.extend_from_slice(&cid.to_bytes());
+    Some(ciborium::value::Value::Tag(
+        42,
+        Box::new(ciborium::value::Value::Bytes(bz)),
+    ))
+}
+
+/// Build a #commit firehose frame for the firehose.
 /// Format: [header CBOR] [body CBOR]
+///
+/// The body is DAG-CBOR per the AT Protocol event-stream wire format: CID
+/// fields are tag-42 links and `blocks` is a byte string. Building the body
+/// through serde_json produced text CIDs and an integer-array `blocks`, which
+/// relays reject — the CBOR value tree is constructed directly instead.
 fn build_commit_event(
     seq: i64,
     did: &str,
@@ -1147,42 +1387,275 @@ fn build_commit_event(
     rev: &str,
     ops: &serde_json::Value,
     blocks: &[u8],
+    time: chrono::DateTime<chrono::Utc>,
 ) -> Option<Vec<u8>> {
-    // Header: {t: "#commit", op: 1}
-    let header = ciborium::value::Value::Map(vec![
-        (
-            ciborium::value::Value::Text("t".to_string()),
-            ciborium::value::Value::Text("#commit".to_string()),
-        ),
-        (
-            ciborium::value::Value::Text("op".to_string()),
-            ciborium::value::Value::Integer(1.into()),
-        ),
+    use ciborium::value::Value as Cbor;
+
+    let mut op_entries = Vec::new();
+    for op in ops.as_array()? {
+        let path = op.get("path")?.as_str()?.to_string();
+        let action = op.get("action")?.as_str()?.to_string();
+        let cid = match op.get("cid").and_then(|v| v.as_str()) {
+            Some(raw) => cbor_cid_link(raw)?,
+            None => Cbor::Null,
+        };
+        op_entries.push(Cbor::Map(vec![
+            (Cbor::Text("action".to_string()), Cbor::Text(action)),
+            (Cbor::Text("cid".to_string()), cid),
+            (Cbor::Text("path".to_string()), Cbor::Text(path)),
+        ]));
+    }
+
+    // Header: {op: 1, t: "#commit"}
+    let header = Cbor::Map(vec![
+        (Cbor::Text("op".to_string()), Cbor::Integer(1.into())),
+        (Cbor::Text("t".to_string()), Cbor::Text("#commit".to_string())),
     ]);
+    let prev = match prev_cid {
+        Some(raw) => cbor_cid_link(raw)?,
+        None => Cbor::Null,
+    };
+    // Body: SubscribeReposCommit as DAG-CBOR
+    let body = Cbor::Map(vec![
+        (Cbor::Text("blobs".to_string()), Cbor::Array(Vec::new())),
+        (Cbor::Text("blocks".to_string()), Cbor::Bytes(blocks.to_vec())),
+        (Cbor::Text("commit".to_string()), cbor_cid_link(commit_cid)?),
+        (Cbor::Text("ops".to_string()), Cbor::Array(op_entries)),
+        (Cbor::Text("prev".to_string()), prev),
+        (Cbor::Text("rebase".to_string()), Cbor::Bool(false)),
+        (Cbor::Text("repo".to_string()), Cbor::Text(did.to_string())),
+        (Cbor::Text("rev".to_string()), Cbor::Text(rev.to_string())),
+        (Cbor::Text("seq".to_string()), Cbor::Integer(seq.into())),
+        (Cbor::Text("since".to_string()), Cbor::Null),
+        (Cbor::Text("time".to_string()), Cbor::Text(time.to_rfc3339())),
+        (Cbor::Text("tooBig".to_string()), Cbor::Bool(false)),
+    ]);
+
     let mut header_bytes = Vec::new();
     ciborium::ser::into_writer(&header, &mut header_bytes).ok()?;
-
-    // Body: SubscribeReposCommit as CBOR
-    let body = serde_json::json!({
-        "seq": seq,
-        "time": chrono::Utc::now().to_rfc3339(),
-        "rebase": false,
-        "tooBig": false,
-        "repo": did,
-        "commit": commit_cid,
-        "prev": prev_cid,
-        "rev": rev,
-        "since": null,
-        "blocks": blocks,
-        "ops": ops,
-        "blobs": []
-    });
-
-    // Encode body as DAG-CBOR
-    let body_bytes = serde_ipld_dagcbor::to_vec(&body).ok()?;
+    let mut body_bytes = Vec::new();
+    ciborium::ser::into_writer(&body, &mut body_bytes).ok()?;
 
     let mut out = Vec::with_capacity(header_bytes.len() + body_bytes.len());
     out.extend_from_slice(&header_bytes);
     out.extend_from_slice(&body_bytes);
     Some(out)
+}
+
+/// Build a `#sync` firehose frame: the repo's current state snapshot at
+/// `seq`, so a fresh subscriber learns an existing account's head instead of
+/// waiting for a future commit. Body is DAG-CBOR per `SubscribeReposSync`.
+fn build_sync_event(
+    seq: i64,
+    did: &str,
+    rev: &str,
+    blocks: &[u8],
+    time: chrono::DateTime<chrono::Utc>,
+) -> Option<Vec<u8>> {
+    use ciborium::value::Value as Cbor;
+
+    let header = Cbor::Map(vec![
+        (Cbor::Text("op".to_string()), Cbor::Integer(1.into())),
+        (Cbor::Text("t".to_string()), Cbor::Text("#sync".to_string())),
+    ]);
+    let body = Cbor::Map(vec![
+        (Cbor::Text("blocks".to_string()), Cbor::Bytes(blocks.to_vec())),
+        (Cbor::Text("did".to_string()), Cbor::Text(did.to_string())),
+        (Cbor::Text("rev".to_string()), Cbor::Text(rev.to_string())),
+        (Cbor::Text("seq".to_string()), Cbor::Integer(seq.into())),
+        (Cbor::Text("time".to_string()), Cbor::Text(time.to_rfc3339())),
+    ]);
+
+    let mut header_bytes = Vec::new();
+    ciborium::ser::into_writer(&header, &mut header_bytes).ok()?;
+    let mut body_bytes = Vec::new();
+    ciborium::ser::into_writer(&body, &mut body_bytes).ok()?;
+
+    let mut out = Vec::with_capacity(header_bytes.len() + body_bytes.len());
+    out.extend_from_slice(&header_bytes);
+    out.extend_from_slice(&body_bytes);
+    Some(out)
+}
+
+/// Current head snapshot per repo as `#sync` frames, one per managed account.
+/// Sent when a subscriber connects without a cursor so an existing repo's head
+/// is visible immediately (a relay cannot synchronize an account whose commits
+/// all predate its connection).
+async fn build_sync_snapshot(pool: &sqlx::PgPool) -> Vec<Vec<u8>> {
+    let rows = sqlx::query_as::<_, (String, String, String, Vec<u8>, chrono::DateTime<chrono::Utc>)>(
+        "SELECT r.did, r.rev, r.root_cid, COALESCE(
+            (SELECT data FROM pds_ipld_blocks b WHERE b.cid = r.root_cid), ''::bytea
+         ) AS root_block, COALESCE(r.updated_at, NOW()) AS time
+         FROM pds_repo_roots r
+         JOIN pds_accounts a ON a.did = r.did
+         WHERE a.status = 'active'
+         ORDER BY r.did",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default();
+    rows.into_iter()
+        .filter_map(|(did, rev, _root_cid, root_block, time)| {
+            if root_block.is_empty() {
+                tracing::warn!("[PDS] sync snapshot skipping {did}: no root block stored");
+                return None;
+            }
+            build_sync_event(0, &did, &rev, &root_block, time)
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod frame_tests {
+    use super::*;
+    use ciborium::value::Value as Cbor;
+    use std::str::FromStr;
+
+    fn map_get<'a>(v: &'a Cbor, key: &str) -> &'a Cbor {
+        let Cbor::Map(entries) = v else {
+            panic!("expected CBOR map, got {v:?}");
+        };
+        entries
+            .iter()
+            .find(|(k, _)| k == &Cbor::Text(key.to_string()))
+            .map(|(_, v)| v)
+            .unwrap_or_else(|| panic!("missing key {key}"))
+    }
+
+    /// CID links on the wire are CBOR tag 42 over identity-multibase-prefixed
+    /// CID bytes — the form every relay decoder expects.
+    fn assert_cid_link(v: &Cbor, raw: &str) {
+        let cid = lexicon_cid::Cid::from_str(raw).expect("valid fixture CID");
+        let mut expected = vec![0u8];
+        expected.extend_from_slice(&cid.to_bytes());
+        match v {
+            Cbor::Tag(42, inner) => assert_eq!(
+                **inner,
+                Cbor::Bytes(expected),
+                "tag-42 payload must be 0x00-prefixed CID bytes for {raw}"
+            ),
+            other => panic!("expected tag-42 CID link for {raw}, got {other:?}"),
+        }
+    }
+
+    /// Wire contract for #commit frames: CID fields are tag-42 links and
+    /// `blocks` is a byte string. Text CIDs / integer-array blocks make relays
+    /// reject the stream and drop the account from their index.
+    #[test]
+    fn commit_frame_encodes_cids_and_blocks_as_dag_cbor() {
+        let commit = "bafyreidqwopsxprkicjbrkk7kqz6xrp2cnit6qm5wu37hpxsl55hv4qaoi";
+        let prev = "bafyreiao5k6cmcddfppk55tozeycm7ql7v5dd4fqv5x4m3y5p7lnwrlyje";
+        let like_cid = "bafyreig7ui2hp3cmt7fvbvwaz66c2ldhkywwuw2tfe7u2nv2edvqnvq6sq";
+        let car = vec![0x0a, 0x11, 0x22, 0x33];
+        let ops = serde_json::json!([
+            {"path": "app.bsky.feed.like/3n23czzu42tjo", "action": "create", "cid": like_cid},
+            {"path": "app.bsky.feed.like/3n23czzu42tjo", "action": "delete", "cid": null}
+        ]);
+        let time = chrono::DateTime::parse_from_rfc3339("2026-11-12T01:29:59Z")
+            .unwrap()
+            .with_timezone(&chrono::Utc);
+        let frame = build_commit_event(
+            7,
+            "did:web:alice.test",
+            commit,
+            Some(prev),
+            "3mzxrev",
+            &ops,
+            &car,
+            time,
+        )
+        .expect("frame encodes");
+
+        // Consumers split one CBOR header from the remainder of the message.
+        let mut cursor = std::io::Cursor::new(&frame[..]);
+        let header: Cbor = ciborium::de::from_reader(&mut cursor).expect("header parses");
+        let body: Cbor = ciborium::de::from_reader(&mut std::io::Cursor::new(
+            &frame[cursor.position() as usize..],
+        ))
+        .expect("body parses");
+
+        assert_eq!(map_get(&header, "t"), &Cbor::Text("#commit".into()));
+        assert_eq!(map_get(&header, "op"), &Cbor::Integer(1.into()));
+        assert_eq!(map_get(&body, "seq"), &Cbor::Integer(7.into()));
+        assert_eq!(map_get(&body, "repo"), &Cbor::Text("did:web:alice.test".into()));
+        assert_eq!(map_get(&body, "rev"), &Cbor::Text("3mzxrev".into()));
+        assert_eq!(map_get(&body, "time"), &Cbor::Text(time.to_rfc3339()));
+        assert_eq!(map_get(&body, "blocks"), &Cbor::Bytes(car));
+        assert_eq!(map_get(&body, "blobs"), &Cbor::Array(Vec::new()));
+        assert_eq!(map_get(&body, "since"), &Cbor::Null);
+        assert_eq!(map_get(&body, "rebase"), &Cbor::Bool(false));
+        assert_eq!(map_get(&body, "tooBig"), &Cbor::Bool(false));
+        assert_cid_link(map_get(&body, "commit"), commit);
+        assert_cid_link(map_get(&body, "prev"), prev);
+
+        let Cbor::Array(op_entries) = map_get(&body, "ops") else {
+            panic!("ops must be an array");
+        };
+        assert_eq!(op_entries.len(), 2);
+        let Cbor::Map(_) = &op_entries[0] else {
+            panic!("op must be a map");
+        };
+        assert_eq!(map_get(&op_entries[0], "action"), &Cbor::Text("create".into()));
+        assert_eq!(
+            map_get(&op_entries[0], "path"),
+            &Cbor::Text("app.bsky.feed.like/3n23czzu42tjo".into())
+        );
+        assert_cid_link(map_get(&op_entries[0], "cid"), like_cid);
+        assert_eq!(map_get(&op_entries[1], "cid"), &Cbor::Null, "delete ops carry no cid");
+    }
+
+    /// Relay clients send one `cids=` per CID; a single-element request must
+    /// parse just like repeated or comma-joined values.
+    #[test]
+    fn block_query_accepts_single_and_repeated_cids() {
+        let (has_did, cids) = collect_block_query(vec![
+            ("did".to_string(), "did:web:alice.test".to_string()),
+            ("cids".to_string(), "bafyaa".to_string()),
+        ]);
+        assert!(has_did, "did is required by the lexicon");
+        assert_eq!(cids, vec!["bafyaa".to_string()], "single scalar cids value");
+
+        let (has_did, cids) = collect_block_query(vec![
+            ("did".to_string(), "did:web:alice.test".to_string()),
+            ("cids".to_string(), "bafyaa".to_string()),
+            ("cids".to_string(), "bafybb,bafycc".to_string()),
+        ]);
+        assert!(has_did);
+        assert_eq!(
+            cids,
+            vec!["bafyaa".to_string(), "bafybb".to_string(), "bafycc".to_string()],
+            "repeated and comma-joined cids merge in order"
+        );
+
+        let (has_did, cids) = collect_block_query(vec![("cids".to_string(), "bafyaa".to_string())]);
+        assert!(!has_did, "missing did is reported");
+        assert_eq!(cids, vec!["bafyaa".to_string()]);
+    }
+
+    /// `#sync` snapshot frames must carry the repo head as a byte-string block
+    /// so a fresh subscriber can establish existing accounts' state.
+    #[test]
+    fn sync_event_carries_repo_head_snapshot() {
+        let blocks = vec![0x0a, 0x11, 0x22];
+        let time = chrono::DateTime::parse_from_rfc3339("2026-11-12T02:30:00Z")
+            .unwrap()
+            .with_timezone(&chrono::Utc);
+        let frame = build_sync_event(0, "did:web:alice.test", "3mzxrev", &blocks, time)
+            .expect("sync frame encodes");
+
+        let mut cursor = std::io::Cursor::new(&frame[..]);
+        let header: Cbor = ciborium::de::from_reader(&mut cursor).expect("header parses");
+        let body: Cbor = ciborium::de::from_reader(&mut std::io::Cursor::new(
+            &frame[cursor.position() as usize..],
+        ))
+        .expect("body parses");
+
+        assert_eq!(map_get(&header, "t"), &Cbor::Text("#sync".into()));
+        assert_eq!(map_get(&header, "op"), &Cbor::Integer(1.into()));
+        assert_eq!(map_get(&body, "did"), &Cbor::Text("did:web:alice.test".into()));
+        assert_eq!(map_get(&body, "rev"), &Cbor::Text("3mzxrev".into()));
+        assert_eq!(map_get(&body, "seq"), &Cbor::Integer(0.into()));
+        assert_eq!(map_get(&body, "time"), &Cbor::Text(time.to_rfc3339()));
+        assert_eq!(map_get(&body, "blocks"), &Cbor::Bytes(blocks));
+    }
 }
