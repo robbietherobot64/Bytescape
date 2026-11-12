@@ -11,10 +11,18 @@ pub fn start_handle_resolver(db: PgPool) {
     tokio::spawn(async move {
         tracing::info!("[HandleResolver] background worker started");
         loop {
-            // 1. Fetch up to 25 distinct DIDs whose posts still lack a handle.
+            // 1. Fetch up to 5 distinct DIDs whose posts or events still lack
+            // a handle. Events indexed from the firehose rarely have posts,
+            // so without the calendar_events arm their authors never resolve
+            // and the UI falls back to raw DIDs.
             let dids: Vec<String> = sqlx::query_scalar(
-                "SELECT DISTINCT author_did FROM appview_posts \
-                 WHERE author_handle IS NULL AND author_did IS NOT NULL \
+                "SELECT DISTINCT author_did FROM ( \
+                     SELECT author_did FROM appview_posts \
+                     WHERE author_handle IS NULL AND author_did IS NOT NULL \
+                     UNION ALL \
+                     SELECT author_did FROM calendar_events \
+                     WHERE author_handle IS NULL AND author_did IS NOT NULL \
+                 ) missing \
                  LIMIT 5",
             )
             .fetch_all(&db)
@@ -120,6 +128,15 @@ pub fn start_handle_resolver(db: PgPool) {
                                         .bind(handle)
                                         .bind(avatar)
                                         .bind(display_name)
+                                        .bind(did)
+                                        .execute(&mut *tx)
+                                        .await;
+                                        let _ = sqlx::query(
+                                            "UPDATE calendar_events \
+                                             SET author_handle = COALESCE(author_handle, $1) \
+                                             WHERE author_did = $2",
+                                        )
+                                        .bind(handle)
                                         .bind(did)
                                         .execute(&mut *tx)
                                         .await;
