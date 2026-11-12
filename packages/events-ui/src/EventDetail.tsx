@@ -266,7 +266,7 @@ export default function EventDetail({ uri, viewer, onRequireSignIn, onBack, onMu
 
       {/* Comments */}
       <div className="ev-comments">
-        <h3 className="ev-sidebar-title">&gt; COMMENTS ({comments?.length ?? event.replies_count})</h3>
+        <h3 className="ev-panel-title">&gt; COMMENTS ({comments?.length ?? event.replies_count})</h3>
         {comments?.map((c) => (
           <div key={c.id} className="ev-comment">
             <div className="ev-comment-head">

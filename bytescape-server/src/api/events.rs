@@ -87,6 +87,9 @@ pub struct EventsQuery {
     date_from: Option<String>,
     date_to: Option<String>,
     location: Option<String>,
+    /// Comma-separated topic rkeys (the viewer's interests) — events whose
+    /// derived topics overlap them (feed interests translate to events).
+    topics: Option<String>,
     /// Keyset cursor: the last item's sort key (RFC3339, or absent when the
     /// cursor sits in the undated block of the "all" view).
     cursor_starts_at: Option<String>,
@@ -178,6 +181,7 @@ pub fn routes() -> Router<AppState> {
             get(list_events).post(create_event).delete(delete_event_handler),
         )
         .route("/api/events/detail", get(event_detail))
+        .route("/api/events/interests", get(event_interests))
         .route("/api/events/upload-image", post(upload_event_image))
         .route("/api/events/my-rsvps", get(my_rsvps))
         .route("/api/events/rsvp", post(rsvp_event).delete(remove_rsvp))
@@ -249,11 +253,13 @@ fn rsvp_rkey(event_uri: &str) -> String {
 /// One row shape for every read path; `lat` supplies best-effort profile
 /// display columns off the author's own posts (same posture as stories'
 /// author_info — handle resolution is cached, never blocking).
-const EVENT_SELECT: &str = r#"SELECT e.uri, e.cid, e.author_did, e.author_handle, e.name,
+const EVENT_SELECT: &str = r#"SELECT e.uri, e.cid, e.author_did,
+       COALESCE(NULLIF(e.author_handle, ''), h.handle) AS author_handle, e.name,
        e.description, e.starts_at, e.ends_at, e.mode, e.status, e.location_text,
        e.locations, e.uris, e.record_created_at,
        lat.author_display_name, lat.author_avatar
   FROM calendar_events e
+  LEFT JOIN appview_did_handle h ON h.did = e.author_did
   LEFT JOIN LATERAL (
       SELECT p.author_display_name, p.author_avatar
       FROM appview_posts p
@@ -282,14 +288,53 @@ struct EventRowLite {
     author_avatar: Option<String>,
 }
 
+/// Best-effort author identities for a page of events: local DID→handle
+/// cache first, then Bluesky's getProfiles (bounded, persisted). Events
+/// indexed from the firehose carry a NULL handle; without this the UI falls
+/// back to raw DIDs.
+async fn resolve_event_identities(
+    pool: &sqlx::PgPool,
+    dids: &[String],
+) -> HashMap<String, (String, Option<String>, Option<String>)> {
+    let mut out: HashMap<String, (String, Option<String>, Option<String>)> = HashMap::new();
+    if dids.is_empty() {
+        return out;
+    }
+    let cached: Vec<(String, String, Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT did, handle, display_name, avatar FROM appview_did_handle
+         WHERE did = ANY($1) AND handle IS NOT NULL",
+    )
+    .bind(dids)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default();
+    for (did, handle, display_name, avatar) in cached {
+        out.insert(did, (handle, display_name, avatar));
+    }
+    let missing: Vec<String> = dids
+        .iter()
+        .filter(|d| !out.contains_key(*d))
+        .cloned()
+        .collect();
+    if !missing.is_empty() {
+        let resolved = crate::api::feed::sources::resolve_profiles_remote(pool, &missing).await;
+        for (did, (handle, display_name, avatar)) in resolved {
+            out.insert(did, (handle, display_name, avatar));
+        }
+    }
+    out
+}
+
 /// Attach counts/viewer state to a page of rows (one query per concern —
-/// no N+1, no remote calls: spec listing performance).
+/// no N+1; author identity resolution is cached and bounded).
 async fn hydrate(
     pool: &sqlx::PgPool,
     rows: Vec<EventRowLite>,
     viewer: Option<(Uuid, Vec<String>)>,
 ) -> Result<Vec<EventView>, AppError> {
     let uris: Vec<String> = rows.iter().map(|r| r.uri.clone()).collect();
+    let author_dids: Vec<String> = rows.iter().map(|r| r.author_did.clone()).collect();
+    let author_identities = resolve_event_identities(pool, &author_dids).await;
 
     let rsvp_counts = calendar::rsvp_counts_for_many(pool, &uris).await.unwrap_or_default();
     let own_rsvps = match &viewer {
@@ -345,13 +390,22 @@ async fn hydrate(
                     })
                 }
             };
-            // Honest attribution (spec: never fabricate a username): handle
-            // cache → DID fallback.
+            // Honest attribution: resolved handle cache → DID fallback.
+            let ident = author_identities.get(&r.author_did);
             let handle = r
                 .author_handle
                 .clone()
                 .filter(|h| !h.is_empty())
+                .or_else(|| ident.map(|(h, _, _)| h.clone()))
                 .unwrap_or_else(|| r.author_did.clone());
+            let display_name = r
+                .author_display_name
+                .clone()
+                .or_else(|| ident.and_then(|(_, d, _)| d.clone()));
+            let avatar = r
+                .author_avatar
+                .clone()
+                .or_else(|| ident.and_then(|(_, _, a)| a.clone()));
             EventView {
                 id: r.uri.clone(),
                 cid: r.cid,
@@ -367,8 +421,8 @@ async fn hydrate(
                 author: AuthorView {
                     did: r.author_did,
                     handle,
-                    display_name: r.author_display_name,
-                    avatar: r.author_avatar,
+                    display_name,
+                    avatar,
                 },
                 is_upcoming: r.starts_at.map(|t| t > now).unwrap_or(false),
                 rsvp_status,
@@ -460,6 +514,18 @@ async fn list_events(
     if query.location.as_deref().is_some_and(|s| !s.trim().is_empty()) {
         wheres.push("AND e.location_text ILIKE '%' || $6::text || '%'".to_string());
     }
+    let topic_filter: Vec<String> = query
+        .topics
+        .as_deref()
+        .unwrap_or_default()
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    if !topic_filter.is_empty() {
+        // GIN index on the derived topics column (spec: filters stay indexed).
+        wheres.push("AND e.topics && $8::text[]".to_string());
+    }
 
     let order = match status {
         "upcoming" => "ORDER BY e.starts_at ASC, e.record_created_at ASC NULLS LAST, e.uri ASC",
@@ -508,6 +574,7 @@ async fn list_events(
         .bind(date_to)
         .bind(location)
         .bind(limit + 1)
+        .bind(&topic_filter)
         .fetch_all(&state.db)
         .await
         .map_err(AppError::from)?;
@@ -586,6 +653,42 @@ async fn my_rsvps(
         items,
         has_more: false,
     }))
+}
+
+// ─── Interest translation (spec: events/browse — feed interests) ───────
+
+#[derive(Debug, Serialize)]
+pub struct InterestTopicView {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct InterestsResponse {
+    pub topics: Vec<InterestTopicView>,
+}
+
+/// The viewer's feed interests, resolved to topic definitions — the events
+/// surface filters by exactly this list (a Ska subscriber sees ska events).
+async fn event_interests(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<InterestsResponse>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let user = db::users::UserRow::find_by_id(&state.db, user_id)
+        .await
+        .map_err(AppError::from)?
+        .ok_or_else(|| AppError::NotFound("user not found".into()))?;
+    let topics = user
+        .interests
+        .iter()
+        .filter_map(|id| crate::api::feedgen::topic_for_interest(id))
+        .map(|t| InterestTopicView {
+            id: t.rkey.to_string(),
+            name: t.name.to_string(),
+        })
+        .collect();
+    Ok(Json(InterestsResponse { topics }))
 }
 
 // ─── Write surfaces (spec: events/participate, events/records) ─────────

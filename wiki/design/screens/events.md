@@ -1,5 +1,16 @@
 # Screen Spec: Events (v2)
 
+> **Implementation note (2026-11-09) — shipped layout supersedes §3.1/§4.2:**
+> the events surface now mirrors the main feed instead of the filter-bar
+> layout: a 600px reading column plus a 300px rail, centered. Status tabs,
+> search, a collapsed **Filters** disclosure, and **+ New event** live in one
+> toolbar row; the permanent left filter rail is gone. The right rail manages
+> **Your events** (going/maybe) and **Your interests** — the feed's topic
+> interests translate into the default listing (a Ska subscriber sees ska
+> events; `calendar_events.topics` is derived from the topic vocabulary at
+> index time). Card grid/list toggle (§§3.1–3.2) is not implemented; the
+> single-column card list is the shipped view.
+
 **Status:** Draft
 **Date:** 2026-08-12
 **Route:** `/events`

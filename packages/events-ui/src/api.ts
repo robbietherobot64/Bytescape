@@ -61,6 +61,11 @@ export interface EventComment {
   author: { handle: string; display_name?: string | null; avatar?: string | null };
 }
 
+export interface InterestTopic {
+  id: string;
+  name: string;
+}
+
 export interface ViewerSession {
   user_id: string;
   username: string;
@@ -69,6 +74,9 @@ export interface ViewerSession {
 
 export interface ListParams {
   status?: "all" | "upcoming" | "past";
+  /** Comma-separated topic rkeys — events whose derived topics overlap
+   * (the viewer's feed interests translate to the events surface). */
+  topics?: string;
   limit?: number;
   q?: string;
   date_from?: string;
@@ -125,6 +133,7 @@ export const eventsApi = {
     if (params.date_from) qs.set("date_from", params.date_from);
     if (params.date_to) qs.set("date_to", params.date_to);
     if (params.location) qs.set("location", params.location);
+    if (params.topics) qs.set("topics", params.topics);
     if (params.cursor_starts_at) qs.set("cursor_starts_at", params.cursor_starts_at);
     if (params.cursor_uri) qs.set("cursor_uri", params.cursor_uri);
     return req<EventsPage>(`/events?${qs.toString()}`);
@@ -132,6 +141,10 @@ export const eventsApi = {
 
   detail(uri: string): Promise<EventItem> {
     return req<EventItem>(`/events/detail?${new URLSearchParams({ uri })}`);
+  },
+
+  interests(): Promise<{ topics: InterestTopic[] }> {
+    return req<{ topics: InterestTopic[] }>(`/events/interests`);
   },
 
   myRsvps(limit = 50): Promise<EventsPage> {

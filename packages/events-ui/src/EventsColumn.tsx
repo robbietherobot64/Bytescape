@@ -56,14 +56,25 @@ function EventCard({
 interface Props {
   status: "all" | "upcoming" | "past";
   filters: ListParams;
+  /** True when the list is filtered by the viewer's interests — the empty
+   * state then offers the escape hatch instead of pretending nothing exists. */
+  personalized: boolean;
   selectedUri: string | null;
   onSelect: (uri: string | null) => void;
-  onOpenCreate: () => void;
+  onShowAll: () => void;
   refreshKey: number;
 }
 
-/** The list surface: status tabs, cursor-paginated cards, create entry. */
-export default function EventsColumn({ status, filters, selectedUri, onSelect, onOpenCreate, refreshKey }: Props) {
+/** The reading column: cursor-paginated event cards, load-more, states. */
+export default function EventsColumn({
+  status,
+  filters,
+  personalized,
+  selectedUri,
+  onSelect,
+  onShowAll,
+  refreshKey,
+}: Props) {
   const [items, setItems] = useState<EventItem[]>([]);
   const [cursor, setCursor] = useState<{ starts_at?: string; uri: string } | null>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -77,11 +88,10 @@ export default function EventsColumn({ status, filters, selectedUri, onSelect, o
         status,
         limit: 20,
         q: filters.q || undefined,
-        date_from: filters.date_from ? new Date(filters.date_from).toISOString() : undefined,
-        date_to: filters.date_to
-          ? new Date(new Date(filters.date_to).getTime() + 86_400_000).toISOString()
-          : undefined,
+        date_from: filters.date_from,
+        date_to: filters.date_to,
         location: filters.location || undefined,
+        topics: filters.topics,
         cursor_starts_at: after?.starts_at,
         cursor_uri: after?.uri,
       });
@@ -104,14 +114,21 @@ export default function EventsColumn({ status, filters, selectedUri, onSelect, o
 
   return (
     <section className="ev-column">
-      <div className="ev-column-head">
-        <button type="button" className="ev-btn ev-btn-primary" onClick={onOpenCreate}>
-          + NEW EVENT
-        </button>
-      </div>
       {error && <p className="ev-error">{error}</p>}
       {loading && <p className="ev-muted">&gt; loading events…</p>}
-      {!loading && !error && items.length === 0 && (
+      {!loading && !error && items.length === 0 && personalized && (
+        <div className="ev-empty">
+          <p>No events match your interests yet.</p>
+          <p className="ev-muted">
+            Network events appear as their authors publish them — your matching
+            events will show up here.
+          </p>
+          <button type="button" className="ev-btn" onClick={onShowAll}>
+            Show all events
+          </button>
+        </div>
+      )}
+      {!loading && !error && items.length === 0 && !personalized && (
         <p className="ev-muted">
           No events here yet — network events appear as their authors publish them.
         </p>
