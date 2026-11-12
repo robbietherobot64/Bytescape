@@ -453,7 +453,6 @@ async fn fetch_appview_hashtags_uncached(
         r#"SELECT p.uri, p.cid, p.author_did, p.author_handle, p.author_avatar, p.author_display_name, p.text, p.created_at, p.embeds, p.like_count, p.repost_count, p.reply_count
            FROM appview_posts p
            WHERE p.uri = ANY($1::text[])
-             AND p.uri LIKE '%/app.bsky.feed.post/%'
              AND p.reply_parent IS NULL
                           AND p.created_at <= now()
              AND (p.labels IS NULL OR p.labels::text NOT LIKE '%nsfw%'

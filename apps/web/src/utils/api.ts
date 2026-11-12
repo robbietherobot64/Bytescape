@@ -515,7 +515,7 @@ const ERROR_MESSAGES: Record<string, string> = {
 /** Single toast contract for interaction failures (one user-facing literal). */
 export function interactionFailedToast(): void {
   window.dispatchEvent(new CustomEvent('bytescape:toast', {
-    detail: { type: 'error', message: 'Interaction failed — try re-linking your account' },
+    detail: { type: 'error', message: 'Interaction failed — the action was not saved' },
   }));
 }
 

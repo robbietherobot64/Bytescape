@@ -1335,7 +1335,11 @@ async fn combined_feed(
                 .filter(|(id, _)| seen_interests.insert(id.clone()))
                 .collect();
 
-            let mut all_tags: HashSet<String> = HashSet::new();
+            let mut all_tags: HashSet<String> = if scoped {
+                interest_tags.iter().cloned().collect()
+            } else {
+                HashSet::new()
+            };
             for (_, source) in &unique_sources {
                 for hashtag in &source.mastodon_hashtags {
                     all_tags.insert(hashtag.trim_start_matches('#').to_string());
@@ -3601,98 +3605,78 @@ async fn post_reaction(
     Json(req): Json<ReactionReq>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
-        .await
-        .map_err(AppError::Database)?;
-
     let is_negative = NEGATIVE_REACTIONS.contains(&req.reaction.as_str());
-
     let existing = crate::db::reactions::ReactionRow::find(&state.db, &req.post_id, user_id)
-        .await
-        .ok()
-        .flatten();
+        .await?;
 
-    if let Some(ref row) = existing {
+    if let Some(row) = &existing {
         if row.emoji == req.reaction {
             perform_platform_unreact(
                 req.source.as_str(),
-                &state.db,
-                &accounts,
+                &state,
                 &req.post_id,
                 is_negative,
                 req.url.as_deref(),
                 user_id,
             )
-            .await;
-            if let Err(e) =
-                crate::db::reactions::ReactionRow::delete(&state.db, &req.post_id, user_id).await
-            {
-                tracing::info!("[REACTION] Failed to delete reaction: {}", e);
-            }
+            .await?;
+            crate::db::reactions::ReactionRow::delete(&state.db, &req.post_id, user_id).await?;
         } else {
             let result = perform_platform_react(
                 req.source.as_str(),
-                &state.db,
-                &accounts,
+                &state,
                 &req.post_id,
                 is_negative,
                 req.url.as_deref(),
                 user_id,
                 req.cid.as_deref(),
             )
-            .await;
-            if let Err(e) = crate::db::reactions::ReactionRow::upsert(
+            .await?;
+            crate::db::reactions::ReactionRow::upsert(
                 &state.db,
                 &req.post_id,
                 user_id,
                 &req.reaction,
             )
-            .await
-            {
-                tracing::info!("[REACTION] Failed to upsert reaction: {}", e);
-            }
+            .await?;
             if let Some(rkey) = result {
-                let _ = crate::db::reactions::update_metadata(
+                crate::db::reactions::update_metadata(
                     &state.db,
                     user_id,
                     &req.post_id,
                     "bluesky",
                     serde_json::json!({"bluesky_like_rkey": rkey}),
                 )
-                .await;
+                .await?;
             }
         }
     } else {
         let result = perform_platform_react(
             req.source.as_str(),
-            &state.db,
-            &accounts,
+            &state,
             &req.post_id,
             is_negative,
             req.url.as_deref(),
             user_id,
             req.cid.as_deref(),
         )
-        .await;
-        if let Err(e) = crate::db::reactions::ReactionRow::upsert(
+        .await?;
+        crate::db::reactions::ReactionRow::upsert(
             &state.db,
             &req.post_id,
             user_id,
             &req.reaction,
         )
-        .await
-        {
-            tracing::info!("[REACTION] Failed to upsert reaction: {}", e);
-        }
+        .await?;
         if let Some(rkey) = result {
-            let _ = crate::db::reactions::update_metadata(
+            crate::db::reactions::update_metadata(
                 &state.db,
                 user_id,
                 &req.post_id,
                 "bluesky",
                 serde_json::json!({"bluesky_like_rkey": rkey}),
             )
-            .await;
+            .await?;
         }
     }
 
@@ -3700,105 +3684,120 @@ async fn post_reaction(
     let counts = crate::db::reactions::ReactionRow::counts_for_posts(&state.db, &post_ids)
         .await
         .unwrap_or_default();
-    let user_reactions =
-        crate::db::reactions::ReactionRow::user_reactions_for_posts(
-            &state.db,
-            &post_ids,
-            user_id,
-        )
-        .await
-        .unwrap_or_default();
-
-    let reaction_counts = counts.get(&req.post_id).cloned().unwrap_or_default();
-    let user_reaction = user_reactions.get(&req.post_id).cloned();
+    let user_reactions = crate::db::reactions::ReactionRow::user_reactions_for_posts(
+        &state.db,
+        &post_ids,
+        user_id,
+    )
+    .await
+    .unwrap_or_default();
 
     Ok(Json(serde_json::json!({
         "ok": true,
         "reaction": req.reaction,
-        "reaction_counts": reaction_counts,
-        "user_reaction": user_reaction
+        "reaction_counts": counts.get(&req.post_id).cloned().unwrap_or_default(),
+        "user_reaction": user_reactions.get(&req.post_id).cloned()
     })))
 }
 
 async fn perform_platform_react(
     source: &str,
-    db: &crate::db::DbPool,
-    accounts: &[crate::db::accounts::LinkedAccountRow],
+    state: &AppState,
     post_id: &str,
     is_negative: bool,
     _status_url: Option<&str>,
-    _user_id: Uuid,
+    user_id: Uuid,
     cid: Option<&str>,
-) -> Option<String> {
-    // Likes/reposts need a real base32 CID. Legacy firehose rows stored the
-    // CID as hex bytes and older rows may lack one entirely — convert what we
-    // can and resolve the true CID from the AppView otherwise.
-    let cid_resolved = match crate::oauth::bluesky::canonical_cid(cid.unwrap_or("")) {
-        Some(c) => Some(c),
-        None => crate::oauth::bluesky::resolve_record_cid(post_id).await,
-    };
-    let cid = cid_resolved.as_deref();
-    match source {
-        "bluesky" | "bsky" => {
-            if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {
-                let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
-                let did = acct.metadata["did"].as_str().unwrap_or(&acct.external_id);
-                let http = feed_http();
-                if !is_negative {
-                    match oauth::bluesky::like_post(db, acct, post_id, cid.unwrap_or(""))
-                    .await
-                    {
-                        Ok(rkey) => {
-                            tracing::info!("[REACTION] Bluesky like OK: {}", post_id);
-                            return Some(rkey);
-                        }
-                        Err(e) => tracing::warn!("Bluesky like FAILED: {} — {}", post_id, e),
-                    }
-                }
-            }
-        }
-        // Lemmy removed — Sprint 1
-        _ => tracing::warn!("Unknown source: {source}"),
+) -> Result<Option<String>, AppError> {
+    if source != "bluesky" && source != "bsky" {
+        return Err(AppError::BadRequest(format!("unsupported reaction source: {source}")));
     }
-    None
+    if is_negative {
+        return Ok(None);
+    }
+    let cid = match crate::oauth::bluesky::canonical_cid(cid.unwrap_or("")) {
+        Some(c) => c,
+        None => crate::oauth::bluesky::resolve_record_cid(post_id)
+            .await
+            .ok_or_else(|| AppError::BadRequest("the post CID is unavailable".into()))?,
+    };
+    let id = crate::api::stories::at_identity_for(&state.db, user_id)
+        .await?
+        .ok_or_else(|| AppError::BadRequest("no AT identity linked to this account".into()))?;
+    match id {
+        crate::api::stories::AtId::Native(did) => {
+            let rkey = {
+                use rsky_common::tid::Ticker;
+                Ticker::new().next(None).0
+            };
+            let record = serde_json::json!({
+                "$type": "app.bsky.feed.like",
+                "subject": {"uri": post_id, "cid": cid},
+                "createdAt": chrono::Utc::now().to_rfc3339(),
+            });
+            crate::pds::create_record_internal(
+                &state.db,
+                &did,
+                "app.bsky.feed.like",
+                Some(&rkey),
+                &record,
+                Some(&state.config.domain),
+            )
+            .await?;
+            Ok(Some(rkey))
+        }
+        crate::api::stories::AtId::Linked(acct) => {
+            let rkey = oauth::bluesky::like_post(&state.db, &acct, post_id, &cid)
+                .await
+                .map_err(|e| AppError::Internal(format!("Bluesky like failed: {e}")))?;
+            Ok(Some(rkey))
+        }
+    }
 }
 
 async fn perform_platform_unreact(
     source: &str,
-    db: &crate::db::DbPool,
-    accounts: &[crate::db::accounts::LinkedAccountRow],
+    state: &AppState,
     post_id: &str,
-    _is_negative: bool,
+    is_negative: bool,
     _status_url: Option<&str>,
     user_id: Uuid,
-) {
-    match source {
-        "bluesky" | "bsky" => {
-            if let Some(acct) = accounts.iter().find(|a| a.provider == "bluesky") {
-                let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
-                let did = acct.metadata["did"].as_str().unwrap_or(&acct.external_id);
-                if let Ok(Some(reaction)) =
-                    crate::db::reactions::ReactionRow::find_by_user_post_platform(
-                        db, user_id, post_id, "bluesky",
-                    )
-                    .await
-                {
-                    if let Some(rkey) = reaction.metadata["bluesky_like_rkey"].as_str() {
-                        let http = feed_http();
-                        if let Err(e) =
-                            oauth::bluesky::delete_like(db, acct, rkey)
-                                .await
-                        {
-                            tracing::warn!("Bluesky unlike FAILED: {} — {}", post_id, e);
-                        } else {
-                            tracing::info!("[REACTION] Bluesky unlike OK: {}", post_id);
-                        }
-                    }
-                }
+) -> Result<(), AppError> {
+    if source != "bluesky" && source != "bsky" {
+        return Err(AppError::BadRequest(format!("unsupported reaction source: {source}")));
+    }
+    if is_negative {
+        return Ok(());
+    }
+    let id = crate::api::stories::at_identity_for(&state.db, user_id)
+        .await?
+        .ok_or_else(|| AppError::BadRequest("no AT identity linked to this account".into()))?;
+    let reaction = crate::db::reactions::ReactionRow::find_by_user_post_platform(
+        &state.db, user_id, post_id, "bluesky",
+    )
+    .await?;
+    let Some(rkey) = reaction
+        .as_ref()
+        .and_then(|r| r.metadata["bluesky_like_rkey"].as_str())
+    else {
+        return Ok(());
+    };
+    match id {
+        crate::api::stories::AtId::Native(did) => {
+            match crate::pds::delete_record_internal(
+                &state.db, &did, "app.bsky.feed.like", rkey,
+            )
+            .await
+            {
+                Ok(_) | Err(AppError::NotFound(_)) => Ok(()),
+                Err(e) => Err(e),
             }
         }
-        // Lemmy removed — Sprint 1
-        _ => {}
+        crate::api::stories::AtId::Linked(acct) => {
+            oauth::bluesky::delete_like(&state.db, &acct, rkey)
+                .await
+                .map_err(|e| AppError::Internal(format!("Bluesky unlike failed: {e}")))
+        }
     }
 }
 
@@ -4198,6 +4197,210 @@ mod tests {
             .await;
         let _ = sqlx::query("DELETE FROM users WHERE id = $1")
             .bind(user.id)
+            .execute(&pool)
+            .await;
+    }
+    #[tokio::test]
+    async fn combined_feed_includes_activitypub_hashtags_in_seed_and_full() {
+        let Some(pool) = connect_pool().await else { return };
+        let Ok(config) = crate::config::AppConfig::from_env() else {
+            eprintln!("config incomplete — skipping feed DB test");
+            return;
+        };
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: std::sync::Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
+        };
+
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let username = format!("feedhashtag_{suffix}");
+        let tag = format!("apfeed{suffix}");
+        let post_uri = format!("https://mastodon.test/users/remote/statuses/{suffix}");
+        let user = db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at)
+             VALUES ($1, $2, $3, $4, $5, now())",
+        )
+        .bind(&post_uri)
+        .bind(format!("cid_{suffix}"))
+        .bind("https://mastodon.test/users/remote")
+        .bind("remote@mastodon.test")
+        .bind(format!("ActivityPub hashtag post #{tag}"))
+        .execute(&pool)
+        .await
+        .expect("insert AP hashtag post");
+
+        let token = auth::create_token(user.id, &username, &state.config.jwt_secret)
+            .expect("viewer token");
+        for phase in ["rebuild", "full"] {
+            let app = Router::new().merge(routes()).with_state(state.clone());
+            let request = axum::http::Request::builder()
+                .uri(format!("/api/feed/combined?ids=hashtag:{tag}&source_categories=hashtags&phase={phase}"))
+                .header("Authorization", format!("Bearer {token}"))
+                .body(axum::body::Body::empty())
+                .expect("feed request");
+            let response = tower::ServiceExt::oneshot(app, request)
+                .await
+                .expect("feed response");
+            assert_eq!(response.status(), axum::http::StatusCode::OK, "{phase} status");
+            let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .expect("feed body");
+            let feed: FeedResponse = serde_json::from_slice(&body).expect("feed JSON");
+            assert!(
+                feed.items.iter().any(|p| p.id == post_uri
+                    && p.source == "mastodon"
+                    && p.matched_sources.iter().any(|m| m.kind == "hashtag" && m.label == tag)),
+                "{phase} phase must include the AP post for its subscribed hashtag; got {:?}",
+                feed.items.iter().map(|p| (&p.id, &p.source)).collect::<Vec<_>>()
+            );
+        }
+
+        let _ = sqlx::query("DELETE FROM feed_snapshots WHERE key LIKE $1")
+            .bind(format!("seed:{}|%", user.id))
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&post_uri)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    #[tokio::test]
+    async fn reactions_require_and_use_a_real_at_identity() {
+        let Some(pool) = connect_pool().await else { return };
+        let Ok(config) = crate::config::AppConfig::from_env() else {
+            eprintln!("config incomplete — skipping reaction DB test");
+            return;
+        };
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: std::sync::Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
+        };
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let username = format!("react_{suffix}");
+        let user = db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create native user");
+        let account = crate::pds::account::PdsAccount::create(
+            &pool, &username, &state.config.domain, Some(user.id),
+        )
+        .await
+        .expect("create native PDS account");
+        let token = auth::create_token(user.id, &username, &state.config.jwt_secret)
+            .expect("viewer token");
+        let subject = format!("at://did:plc:example/app.bsky.feed.post/{suffix}");
+        let payload = serde_json::json!({
+            "post_id": subject,
+            "source": "bluesky",
+            "reaction": "❤️",
+            "cid": "bafyreidqwopsxprkicjbrkk7kqz6xrp2cnit6qm5wu37hpxsl55hv4qaoi"
+        });
+        let app = Router::new().merge(routes()).with_state(state.clone());
+        let request = axum::http::Request::builder()
+            .method("POST")
+            .uri("/api/feed/reaction")
+            .header("Authorization", format!("Bearer {token}"))
+            .header("content-type", "application/json")
+            .body(axum::body::Body::from(serde_json::to_vec(&payload).unwrap()))
+            .expect("reaction request");
+        let response = tower::ServiceExt::oneshot(app, request)
+            .await
+            .expect("reaction response");
+        assert_eq!(response.status(), axum::http::StatusCode::OK);
+        let like_commit: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM pds_firehose_seq WHERE did = $1 AND ops::text LIKE '%app.bsky.feed.like/%')",
+        )
+        .bind(&account.did)
+        .fetch_one(&pool)
+        .await
+        .expect("check like commit");
+        assert!(like_commit, "native reaction must emit a PDS like commit");
+        let rkey: Option<String> = sqlx::query_scalar(
+            "SELECT metadata->>'bluesky_like_rkey' FROM reactions WHERE user_id = $1 AND post_id = $2",
+        )
+        .bind(user.id)
+        .bind(&subject)
+        .fetch_one(&pool)
+        .await
+        .expect("reaction metadata");
+        assert!(rkey.as_deref().is_some_and(|r| !r.is_empty()), "persist native like rkey");
+
+        let app = Router::new().merge(routes()).with_state(state.clone());
+        let request = axum::http::Request::builder()
+            .method("POST")
+            .uri("/api/feed/reaction")
+            .header("Authorization", format!("Bearer {token}"))
+            .header("content-type", "application/json")
+            .body(axum::body::Body::from(serde_json::to_vec(&payload).unwrap()))
+            .expect("unlike request");
+        let response = tower::ServiceExt::oneshot(app, request)
+            .await
+            .expect("unlike response");
+        assert_eq!(response.status(), axum::http::StatusCode::OK);
+        let delete_commit: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM pds_firehose_seq WHERE did = $1 AND ops @> jsonb_build_array(jsonb_build_object('action', 'delete', 'path', $2)))",
+        )
+        .bind(&account.did)
+        .bind(format!("app.bsky.feed.like/{}", rkey.as_deref().unwrap()))
+        .fetch_one(&pool)
+        .await
+        .expect("check unlike commit");
+        assert!(delete_commit, "native unlike must emit a PDS delete commit");
+        let local_like: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM reactions WHERE user_id = $1 AND post_id = $2)",
+        )
+        .bind(user.id)
+        .bind(&subject)
+        .fetch_one(&pool)
+        .await
+        .expect("local unlike check");
+        assert!(!local_like);
+
+        let orphan_username = format!("orphan_{suffix}");
+        let orphan = db::users::UserRow::create_active(&pool, &orphan_username, "", "x", "x")
+            .await
+            .expect("create user without AT identity");
+        let orphan_token = auth::create_token(orphan.id, &orphan_username, &state.config.jwt_secret)
+            .expect("orphan token");
+        let app = Router::new().merge(routes()).with_state(state.clone());
+        let request = axum::http::Request::builder()
+            .method("POST")
+            .uri("/api/feed/reaction")
+            .header("Authorization", format!("Bearer {orphan_token}"))
+            .header("content-type", "application/json")
+            .body(axum::body::Body::from(serde_json::to_vec(&payload).unwrap()))
+            .expect("orphan reaction request");
+        let response = tower::ServiceExt::oneshot(app, request)
+            .await
+            .expect("orphan reaction response");
+        assert_ne!(response.status(), axum::http::StatusCode::OK, "missing AT writer must be visible as an error");
+        let local_only: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM reactions WHERE user_id = $1 AND post_id = $2)",
+        )
+        .bind(orphan.id)
+        .bind(&subject)
+        .fetch_one(&pool)
+        .await
+        .expect("orphan local reaction check");
+        assert!(!local_only, "failed network write must not become a local success");
+
+        for table in ["pds_firehose_seq", "pds_indexed_records", "pds_repo_roots", "pds_accounts"] {
+            let _ = sqlx::query(&format!("DELETE FROM {table} WHERE did = $1"))
+                .bind(&account.did)
+                .execute(&pool)
+                .await;
+        }
+        let _ = sqlx::query("DELETE FROM users WHERE id = ANY($1)")
+            .bind(&[user.id, orphan.id])
             .execute(&pool)
             .await;
     }
