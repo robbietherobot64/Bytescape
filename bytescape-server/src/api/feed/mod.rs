@@ -417,7 +417,7 @@ async fn enrich_with_reactions(
 /// tokens are short-lived — without this, every tokened call fails silently
 /// and personal-tier content disappears (the "only discovery shows" bug).
 /// Returns the current-or-fresh token.
-async fn refresh_if_expired(
+pub(crate) async fn refresh_if_expired(
     db: &crate::db::DbPool,
     http: &reqwest::Client,
     acct: &crate::db::accounts::LinkedAccountRow,
@@ -861,12 +861,22 @@ async fn combined_feed(
                 posts.extend(appview_follows);
                 posts.extend(appview_hashtags);
 
-                // Fediverse (ActivityPub) tier: surface content the standing
-                // puller ingested from Mastodon/Pixelfed/Lemmy/etc. so AP is
-                // actually visible in the feed (user direction 2026-11-13).
-                if cat_allowed("fediverse") {
+                // Fediverse (ActivityPub) tier: surface AP content that matches
+                // the viewer's interests (hashtag/keyword), labeled with the
+                // matched-interest source — same responsiveness as the Bluesky
+                // tiers (user direction 2026-11-13), not a raw firehose.
+                if cat_allowed("fediverse") && !interest_tags.is_empty() {
                     let mut ap =
-                        sources::fetch_appview_ap(&state.db, 15 * type_boost, sort).await;
+                        sources::fetch_appview_ap(&state.db, &interest_tags, 15 * type_boost, sort)
+                            .await;
+                    for p in ap.iter_mut() {
+                        for tag in &interest_tags {
+                            if post_contains_tag(p, tag) {
+                                tag_sources(std::slice::from_mut(p), "hashtag", tag);
+                            }
+                        }
+                    }
+                    ap.retain(|p| !p.matched_sources.is_empty());
                     tag_sources(&mut ap, "fediverse", "Fediverse");
                     posts.extend(ap);
                 }
@@ -1422,11 +1432,12 @@ async fn combined_feed(
         filter::tag_matches(&mut posts, &interest_tags);
     }
 
-    // Fediverse (ActivityPub) tier in the full phase too — same labeled AP
-    // surface as the seed phase, respecting the seed cutoff (query.since) so
-    // nothing is shown twice across seed + full.
-    if cat_allowed("fediverse") {
-        let ap = sources::fetch_appview_ap(&state.db, 20, sort).await;
+    // Fediverse (ActivityPub) tier in the full phase too — interest-matched AP
+    // content with matched-interest chips, respecting the seed cutoff
+    // (query.since) so nothing is shown twice across seed + full.
+    if cat_allowed("fediverse") && !interest_tags.is_empty() {
+        let ap =
+            sources::fetch_appview_ap(&state.db, &interest_tags, 20, sort).await;
         for mut post in ap {
             if let Some(ref since) = query.since {
                 if post.created_at.as_str() >= since.as_str() {
@@ -1434,6 +1445,14 @@ async fn combined_feed(
                 }
             }
             if seen_ids.insert(post.id.clone()) {
+                for tag in &interest_tags {
+                    if post_contains_tag(&post, tag) {
+                        tag_sources(std::slice::from_mut(&mut post), "hashtag", tag);
+                    }
+                }
+                if post.matched_sources.is_empty() {
+                    continue;
+                }
                 tag_sources(std::slice::from_mut(&mut post), "fediverse", "Fediverse");
                 posts.push(post);
             }

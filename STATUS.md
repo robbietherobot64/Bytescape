@@ -55,6 +55,25 @@ million people.
 - **Feed layout, redesigned** — permanent tabs (Home / Following / Feeds / Hashtags),
   a proper search bar, sort control, and navigation on the left.
 
+## What we just fixed (2026-11-13) — fediverse content now responds to interests
+
+The Fediverse tier was a raw recency firehose (newest `https://` rows, no
+matching) — disconnected from the interest/source system the Bluesky content
+uses. Now AP content is filtered to the viewer's interests (hashtag *or*
+keyword match in text) and labeled with the matched-interest source chip,
+exactly like the Bluesky tiers.
+
+- `fetch_appview_ap` takes `interest_tags` and returns only posts matching one
+  (a wider recent window is scanned then filtered in memory — matches are the
+  minority). No network call.
+- Both `combined_feed` phases stamp each AP post's matched-interest chips
+  (`post_contains_tag` → `tag_sources("hashtag", tag)`) plus the `Fediverse`
+  chip, and drop unmatched AP rows.
+
+Verified live: `korendian` (cats, dogs) → dog AP post with `dogs` chip;
+`xxlovingislivingxx` scoped to `fediverse` → astronomy/stargazing AP posts with
+those interest chips. Every surfaced AP post carries an interest chip.
+
 ## What we just built (2026-11-12) — ActivityPub content live in the feed
 
 The feed now shows real ActivityPub content pulled from across the fediverse —
@@ -302,6 +321,27 @@ Deployed to test.bytescape.social (binary + web static). 81 server tests pass.
   Links in the description are clickable and must not open the card.
 - Live on test on both surfaces; a synthetic image event verified the cover
   path and was removed.
+
+## What we just changed (2026-11-12) — events feed gets source tabs
+
+- **Source tabs**: Home / Following / Feeds / Hashtags above the toolbar,
+  mirroring the main feed. Home = every event; Following = events RSVP'd
+  going/maybe by accounts you follow; Feeds = events whose derived topics
+  match your feed subscriptions' topics (a Tabletop feed shows tabletop
+  events); Hashtags = events whose name/description contains a hashtag you
+  follow. The status/search/Filters/+New event bar sits directly below.
+- **Your sources**: the right rail now browses Following / Feeds / Hashtags
+  (collapsible, with counts). Click a row to switch to that tab and scope the
+  list to that one person/feed/hashtag; **Show all** clears it. Your events
+  stays below.
+- **Interest layer removed**: the "Matching your interests" line, the
+  "Your interests" panel, the per-card interest chips, and interest-based
+  filtering are gone. The derived `calendar_events.topics` column remains
+  (it powers the Feeds tab). `GET /api/events/sources` is the new source list;
+  the old `/api/events/interests` endpoint is removed.
+- Verified live on test with a seeded fixture (following RSVP, `#tabletop`
+  text, tabletop topic) across all four tabs and per-source scoping; fixture
+  removed.
 
 ## What's missing (honest gaps)
 
