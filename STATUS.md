@@ -259,6 +259,19 @@ Three defects reported on test.bytescape.social, fixed and verified live:
 
 Deployed to test.bytescape.social (binary + web static). 81 server tests pass.
 
+## What we just changed (2026-11-12) — events cards read like feed posts
+
+- **Provenance**: every event card shows the interest(s) that surfaced it
+  (`EventView.topics` from the derived topic index, intersected with the active
+  interests). "All events" shows no chip — nothing filtered it.
+- **Post layout**: title/date/location/author, then the description clamped to
+  four lines with **Read more**, then the media slot: the event image (16:9
+  cover) when the record carries one, otherwise an OpenGraph link preview of
+  the event's external link (title/description/thumbnail, domain fallback).
+  Links in the description are clickable and must not open the card.
+- Live on test on both surfaces; a synthetic image event verified the cover
+  path and was removed.
+
 ## What's missing (honest gaps)
 
 - **No automated tests for the interface.** Nothing catches regressions in the like /

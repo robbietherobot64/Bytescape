@@ -11,6 +11,15 @@
 > index time). Card grid/list toggle (§§3.1–3.2) is not implemented; the
 > single-column card list is the shipped view.
 
+> **Implementation note (2026-11-12) — cards are post-shaped:** the listing
+> card now reads like a feed post: an interest provenance chip (the matched
+> active interests only; "All events" shows none), title/date/location/author,
+> the description clamped to four lines with **Read more**, then the media
+> slot — the event image (16:9 cover) when `uris` carries one, otherwise an
+> OpenGraph link preview of the event's external link (domain-only fallback
+> when the metadata endpoint refuses). `EventView.topics: [{id,name}]` supplies
+> the chip labels from the derived topic index.
+
 **Status:** Draft
 **Date:** 2026-08-12
 **Route:** `/events`

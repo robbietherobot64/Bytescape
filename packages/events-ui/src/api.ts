@@ -39,6 +39,9 @@ export interface EventItem {
   location?: EventLocation | null;
   image?: string | null;
   uris: EventUri[];
+  /** Derived topics (feed vocabulary) — the provenance the events feed
+   * renders as "which interest surfaced this event" chips. */
+  topics?: InterestTopic[];
   author: EventAuthor;
   is_upcoming: boolean;
   rsvp_status?: "going" | "maybe" | "not_going" | null;
@@ -64,6 +67,14 @@ export interface EventComment {
 export interface InterestTopic {
   id: string;
   name: string;
+}
+
+export interface LinkPreviewData {
+  title?: string | null;
+  description?: string | null;
+  image?: string | null;
+  url?: string | null;
+  site_name?: string | null;
 }
 
 export interface ViewerSession {
@@ -145,6 +156,13 @@ export const eventsApi = {
 
   interests(): Promise<{ topics: InterestTopic[] }> {
     return req<{ topics: InterestTopic[] }>(`/events/interests`);
+  },
+
+  /** OpenGraph metadata for a link card. Auth rides the host seam (Bearer on
+   * web, the family session cookie on the standalone — the server middleware
+   * injects it as Bearer). */
+  og(url: string): Promise<LinkPreviewData> {
+    return req<LinkPreviewData>(`/og?${new URLSearchParams({ url })}`);
   },
 
   myRsvps(limit = 50): Promise<EventsPage> {

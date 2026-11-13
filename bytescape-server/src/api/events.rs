@@ -62,6 +62,9 @@ pub struct EventView {
     pub location: Option<LocationView>,
     pub image: Option<String>,
     pub uris: serde_json::Value,
+    /// Derived topics (feed vocabulary) — the provenance the events feed
+    /// renders as chips ("which interest surfaced this event").
+    pub topics: Vec<InterestTopicView>,
     pub author: AuthorView,
     pub is_upcoming: bool,
     /// Viewer's own response in UI vocabulary (going/maybe/not_going).
@@ -256,7 +259,7 @@ fn rsvp_rkey(event_uri: &str) -> String {
 const EVENT_SELECT: &str = r#"SELECT e.uri, e.cid, e.author_did,
        COALESCE(NULLIF(e.author_handle, ''), h.handle) AS author_handle, e.name,
        e.description, e.starts_at, e.ends_at, e.mode, e.status, e.location_text,
-       e.locations, e.uris, e.record_created_at,
+       e.locations, e.uris, e.record_created_at, e.topics,
        lat.author_display_name, lat.author_avatar
   FROM calendar_events e
   LEFT JOIN appview_did_handle h ON h.did = e.author_did
@@ -284,6 +287,7 @@ struct EventRowLite {
     locations: serde_json::Value,
     uris: serde_json::Value,
     record_created_at: Option<chrono::DateTime<chrono::Utc>>,
+    topics: Vec<String>,
     author_display_name: Option<String>,
     author_avatar: Option<String>,
 }
@@ -323,6 +327,20 @@ async fn resolve_event_identities(
         }
     }
     out
+}
+
+/// Topic rkeys → display shapes (the feed vocabulary owns the names; an
+/// unknown legacy rkey keeps its id as the label).
+fn topic_views(rkeys: &[String]) -> Vec<InterestTopicView> {
+    rkeys
+        .iter()
+        .map(|rkey| {
+            let name = crate::api::feedgen::find_topic(rkey)
+                .map(|t| t.name.to_string())
+                .unwrap_or_else(|| rkey.clone());
+            InterestTopicView { id: rkey.clone(), name }
+        })
+        .collect()
 }
 
 /// Attach counts/viewer state to a page of rows (one query per concern —
@@ -418,6 +436,7 @@ async fn hydrate(
                 location,
                 image,
                 uris: r.uris,
+                topics: topic_views(&r.topics),
                 author: AuthorView {
                     did: r.author_did,
                     handle,
