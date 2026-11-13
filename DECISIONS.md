@@ -8,6 +8,16 @@ One line per decision, newest first. Rationale lives in the referenced doc.
 
 ## 2026-11-12
 
+- **New accounts invisible to the relay — sync snapshot + crawl (user
+  2026-11-13):** root cause of "not active on the Atmosphere." (1)
+  `subscribe_repos_handler` gated the `#sync` snapshot on `cursor.is_none()`, but
+  a relay reconnecting at `cursor == max_seq` (the live edge) has no backlog AND
+  never got the snapshot → stayed `RepoNotSynchronized` forever. Snapshot now
+  also sent when `cursor >= max_seq`. (2) `PdsAccount::create` now fires
+  `requestCrawl`. Verified: WS subscriber at `cursor=32` receives 8 `#sync`
+  frames (was 0). All PDS sync endpoints/CAR/DAG-CBOR framing/did:web re-verified
+  correct against the rsky reference impl.
+
 - **Chips truthful; AP reactions routed; requestCrawl on signup (user
   2026-11-13):** (1) `match_interest_chips` — `#hashtag` chip only for a real
   boundary-checked hashtag occurrence (fixes `#tech`→`#techno` false match), word

@@ -55,6 +55,25 @@ million people.
 - **Feed layout, redesigned** — permanent tabs (Home / Following / Feeds / Hashtags),
   a proper search bar, sort control, and navigation on the left.
 
+## What we just fixed (2026-11-13) — new accounts invisible to the relay (root cause)
+
+The real cause of "AP-signup accounts not active on the Atmosphere." Two layered
+bugs, both fixed:
+1. **No `requestCrawl`** on account creation (`PdsAccount::create`) — new accounts
+   were never registered with the relay.
+2. **`#sync` snapshot gated on `cursor.is_none()`** (`subscribe_repos_handler`):
+   a relay reconnecting with `cursor=32` (== current max seq) had no backlog to
+   replay AND never received the `#sync` snapshot that establishes existing repo
+   heads → it sat connected, waiting for events after seq 32 that never come →
+   `RepoNotSynchronized` forever. The snapshot now also goes to live-edge
+   subscribers (`cursor >= max_seq`). Verified: a WS subscriber at `cursor=32`
+   now receives 8 `#sync` frames (was 0).
+
+Every PDS sync endpoint (getRepo/getLatestCommit/getRepoStatus/listRepos/
+describeServer), the CAR, the DAG-CBOR firehose framing (matches the rsky
+reference impl), and the `did:web` DID doc were re-verified correct — the gap
+was purely the snapshot gating + missing crawl registration.
+
 ## What we just fixed (2026-11-13) — chips truthful, AP reactions, relay registration
 
 Three live-reported issues:
