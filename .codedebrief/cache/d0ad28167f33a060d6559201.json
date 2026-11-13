@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/ap/ingest.rs",
   "language": "rust",
-  "sha256": "1aa4af0d98bf33e4ec824e8ca6dab46395f4b57222072f0b98293f3c70720fb6",
+  "sha256": "2ebbeea0f6657e859b968dd9d76443cdd0807ae4ddfefad32c5829c013ee82a3",
   "flows": [
     {
       "id": "flow-32823979362ea255",
@@ -13,8 +13,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/ingest.rs",
-        "start_line": 70,
-        "end_line": 79
+        "start_line": 69,
+        "end_line": 78
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "unwrap_create",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 70,
-            "end_line": 79
+            "start_line": 69,
+            "end_line": 78
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "v.get(\"type\").and_then(|t| t.as_str()) == Some(\"Create\")",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 71,
-            "end_line": 71
+            "start_line": 70,
+            "end_line": 70
           },
           "evidence": "VERIFIED",
           "detail": "v.get(\"type\").and_then(|t| t.as_str()) == Some(\"Create\")",
@@ -77,8 +77,8 @@
           "label": "Switch on v.get(\"object\")",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 72,
-            "end_line": 75
+            "start_line": 71,
+            "end_line": 74
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -114,8 +114,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 73,
-            "end_line": 73
+            "start_line": 72,
+            "end_line": 72
           },
           "evidence": "VERIFIED",
           "detail": "Some((obj, Some(v)))",
@@ -138,8 +138,8 @@
           "label": "None",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 74,
-            "end_line": 74
+            "start_line": 73,
+            "end_line": 73
           },
           "evidence": "VERIFIED",
           "detail": "None",
@@ -154,8 +154,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 77,
-            "end_line": 77
+            "start_line": 76,
+            "end_line": 76
           },
           "evidence": "VERIFIED",
           "detail": "Some((v, None))",
@@ -176,8 +176,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 70,
-            "end_line": 79
+            "start_line": 69,
+            "end_line": 78
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -260,11 +260,11 @@
       "language": "rust",
       "framework": "generic",
       "entry_kind": "function",
-      "is_entrypoint": false,
+      "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/ingest.rs",
-        "start_line": 83,
-        "end_line": 94
+        "start_line": 82,
+        "end_line": 93
       },
       "nodes": [
         {
@@ -273,8 +273,8 @@
           "label": "actor_url_str",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 83,
-            "end_line": 94
+            "start_line": 82,
+            "end_line": 93
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -290,8 +290,8 @@
           "label": "Switch on v",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 84,
-            "end_line": 93
+            "start_line": 83,
+            "end_line": 92
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -334,8 +334,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 85,
-            "end_line": 85
+            "start_line": 84,
+            "end_line": 84
           },
           "evidence": "VERIFIED",
           "detail": "Some(s.clone())",
@@ -358,8 +358,8 @@
           "label": "Call o .get(\"id\") .or_else(|| o.get(\"url\")) .and_then(|x| x.as_str()) .filter(|s| !s.is_empty()) .map()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 86,
-            "end_line": 91
+            "start_line": 85,
+            "end_line": 90
           },
           "evidence": "VERIFIED",
           "detail": "o .get(\"id\") .or_else(|| o.get(\"url\")) .and_then(|x| x.as_str()) .filter(|s| !s.is_empty()) .map(str::to_string)",
@@ -388,8 +388,8 @@
           "label": "None",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 92,
-            "end_line": 92
+            "start_line": 91,
+            "end_line": 91
           },
           "evidence": "VERIFIED",
           "detail": "None",
@@ -404,8 +404,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 83,
-            "end_line": 94
+            "start_line": 82,
+            "end_line": 93
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -481,11 +481,11 @@
       "language": "rust",
       "framework": "generic",
       "entry_kind": "function",
-      "is_entrypoint": false,
+      "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/ingest.rs",
-        "start_line": 98,
-        "end_line": 108
+        "start_line": 97,
+        "end_line": 107
       },
       "nodes": [
         {
@@ -494,8 +494,8 @@
           "label": "actor_of",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 98,
-            "end_line": 108
+            "start_line": 97,
+            "end_line": 107
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -511,8 +511,8 @@
           "label": "Call obj.get(\"attributedTo\") .and_then(actor_url_str) .or_else()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 99,
-            "end_line": 107
+            "start_line": 98,
+            "end_line": 106
           },
           "evidence": "VERIFIED",
           "detail": "obj.get(\"attributedTo\") .and_then(actor_url_str) .or_else(|| { wrapper.and_then(|w| { w.get(\"actor\") .or_else(|| w.get(\"attributedTo\")) .and_then(actor_url_str) }) })",
@@ -537,8 +537,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 98,
-            "end_line": 108
+            "start_line": 97,
+            "end_line": 107
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -582,8 +582,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/ingest.rs",
-        "start_line": 112,
-        "end_line": 136
+        "start_line": 111,
+        "end_line": 135
       },
       "nodes": [
         {
@@ -592,8 +592,8 @@
           "label": "hashtag_names",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 112,
-            "end_line": 136
+            "start_line": 111,
+            "end_line": 135
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -609,8 +609,8 @@
           "label": "Call note.get()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 113,
-            "end_line": 115
+            "start_line": 112,
+            "end_line": 114
           },
           "evidence": "VERIFIED",
           "detail": "let Some(Value::Array(tags)) = note.get(\"tag\") else { return Vec::new(); };",
@@ -633,8 +633,8 @@
           "label": "Call std::collections::HashSet::new()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 116,
-            "end_line": 116
+            "start_line": 115,
+            "end_line": 115
           },
           "evidence": "VERIFIED",
           "detail": "let mut seen = std::collections::HashSet::new();",
@@ -655,8 +655,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 117,
-            "end_line": 117
+            "start_line": 116,
+            "end_line": 116
           },
           "evidence": "VERIFIED",
           "detail": "let mut out = Vec::new();",
@@ -677,8 +677,8 @@
           "label": "Repeat: for t in tags",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 118,
-            "end_line": 134
+            "start_line": 117,
+            "end_line": 133
           },
           "evidence": "INFERRED",
           "detail": "for t in tags { let Some(obj) = t.as_object() else { continue }; let is_hashtag = obj .get(\"type\") .and_then(|x| x.as_str()) .is_some_and(|ty| ty.eq_ignore_ascii_case(\"Hashtag\")); if !is_hashtag { continue; } let Some(name) = obj.get(\"name\").and_then(|x| x.as_str()) else { continue; }; let name = name.trim().trim_start_matches('#'); if !name.is_empty() && seen.insert(name.to_string()) { out.push(name.to_string()); } }",
@@ -696,8 +696,8 @@
           "label": "Call t.as_object()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 119,
-            "end_line": 119
+            "start_line": 118,
+            "end_line": 118
           },
           "evidence": "VERIFIED",
           "detail": "let Some(obj) = t.as_object() else { continue };",
@@ -718,8 +718,8 @@
           "label": "Call obj .get(\"type\") .and_then(|x| x.as_str()) .is_some_and()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 120,
-            "end_line": 123
+            "start_line": 119,
+            "end_line": 122
           },
           "evidence": "VERIFIED",
           "detail": "let is_hashtag = obj .get(\"type\") .and_then(|x| x.as_str()) .is_some_and(|ty| ty.eq_ignore_ascii_case(\"Hashtag\"));",
@@ -744,8 +744,8 @@
           "label": "Handle internal condition: !is_hashtag",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 124,
-            "end_line": 126
+            "start_line": 123,
+            "end_line": 125
           },
           "evidence": "INFERRED",
           "detail": "if !is_hashtag { continue; }",
@@ -760,8 +760,8 @@
           "label": "Call obj.get(\"name\").and_then()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 127,
-            "end_line": 129
+            "start_line": 126,
+            "end_line": 128
           },
           "evidence": "VERIFIED",
           "detail": "let Some(name) = obj.get(\"name\").and_then(|x| x.as_str()) else { continue; };",
@@ -784,8 +784,8 @@
           "label": "Call name.trim().trim_start_matches()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 130,
-            "end_line": 130
+            "start_line": 129,
+            "end_line": 129
           },
           "evidence": "VERIFIED",
           "detail": "let name = name.trim().trim_start_matches('#');",
@@ -808,8 +808,8 @@
           "label": "!name.is_empty() && seen.insert(name.to_string())",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 131,
-            "end_line": 131
+            "start_line": 130,
+            "end_line": 130
           },
           "evidence": "VERIFIED",
           "detail": "!name.is_empty() && seen.insert(name.to_string())",
@@ -843,8 +843,8 @@
           "label": "Call out.push()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 132,
-            "end_line": 132
+            "start_line": 131,
+            "end_line": 131
           },
           "evidence": "VERIFIED",
           "detail": "out.push(name.to_string())",
@@ -867,8 +867,8 @@
           "label": "out",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 135,
-            "end_line": 135
+            "start_line": 134,
+            "end_line": 134
           },
           "evidence": "VERIFIED",
           "detail": "out",
@@ -883,8 +883,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 112,
-            "end_line": 136
+            "start_line": 111,
+            "end_line": 135
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1019,8 +1019,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/ingest.rs",
-        "start_line": 144,
-        "end_line": 169
+        "start_line": 151,
+        "end_line": 214
       },
       "nodes": [
         {
@@ -1029,8 +1029,8 @@
           "label": "parse_note",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 144,
-            "end_line": 169
+            "start_line": 151,
+            "end_line": 214
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1046,8 +1046,8 @@
           "label": "Call unwrap_create()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 145,
-            "end_line": 145
+            "start_line": 152,
+            "end_line": 152
           },
           "evidence": "VERIFIED",
           "detail": "let (obj, wrapper) = unwrap_create(v)?;",
@@ -1067,24 +1067,48 @@
         },
         {
           "id": "flow-e95d4bbfff5a07ce:n3",
-          "kind": "decision",
-          "label": "obj.get(\"type\").and_then(|t| t.as_str()) != Some(\"Note\")",
+          "kind": "call",
+          "label": "Call obj.get(\"type\").and_then(|t| t.as_str()).unwrap_or()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 146,
-            "end_line": 146
+            "start_line": 153,
+            "end_line": 153
           },
           "evidence": "VERIFIED",
-          "detail": "obj.get(\"type\").and_then(|t| t.as_str()) != Some(\"Note\")",
+          "detail": "let ty = obj.get(\"type\").and_then(|t| t.as_str()).unwrap_or(\"\");",
           "metadata": {
-            "condition": "obj.get(\"type\").and_then(|t| t.as_str()) != Some(\"Note\")",
-            "domain": "type",
-            "values": [
-              "Some"
+            "calls": [
+              "obj.get(\"type\").and_then(|t| t.as_str()).unwrap_or",
+              "obj.get(\"type\").and_then",
+              "obj.get"
             ],
-            "subject": "obj.get(\"type\").and_then(|t| t.as_str())",
-            "operator": "!=",
-            "negation": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:obj.get(\"type\").and_then(|t| t.as_str()).unwrap_or",
+              "bytescape-server.src.ap:obj.get(\"type\").and_then",
+              "bytescape-server.src.ap:obj.get"
+            ]
+          }
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:n4",
+          "kind": "decision",
+          "label": "!NOTE_TYPES.contains(&ty)",
+          "location": {
+            "path": "bytescape-server/src/ap/ingest.rs",
+            "start_line": 154,
+            "end_line": 154
+          },
+          "evidence": "VERIFIED",
+          "detail": "!NOTE_TYPES.contains(&ty)",
+          "metadata": {
+            "condition": "!NOTE_TYPES.contains(&ty)",
+            "domain": "",
+            "values": [],
+            "subject": "NOTE_TYPES.contains(&ty)",
+            "operator": "",
+            "negation": true,
             "value_namespace": "",
             "branches": [
               {
@@ -1103,13 +1127,13 @@
           }
         },
         {
-          "id": "flow-e95d4bbfff5a07ce:n4",
+          "id": "flow-e95d4bbfff5a07ce:n5",
           "kind": "terminal",
           "label": "Return None",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 147,
-            "end_line": 147
+            "start_line": 155,
+            "end_line": 155
           },
           "evidence": "VERIFIED",
           "detail": "return None",
@@ -1119,13 +1143,13 @@
           }
         },
         {
-          "id": "flow-e95d4bbfff5a07ce:n5",
+          "id": "flow-e95d4bbfff5a07ce:n6",
           "kind": "call",
           "label": "Call obj .get(\"id\") .and_then(|x| x.as_str()) .filter(|s| !s.is_empty())? .to_string()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 149,
-            "end_line": 153
+            "start_line": 157,
+            "end_line": 161
           },
           "evidence": "VERIFIED",
           "detail": "let object_url = obj .get(\"id\") .and_then(|x| x.as_str()) .filter(|s| !s.is_empty())? .to_string();",
@@ -1147,13 +1171,13 @@
           }
         },
         {
-          "id": "flow-e95d4bbfff5a07ce:n6",
+          "id": "flow-e95d4bbfff5a07ce:n7",
           "kind": "call",
           "label": "Call actor_of()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 154,
-            "end_line": 154
+            "start_line": 162,
+            "end_line": 162
           },
           "evidence": "VERIFIED",
           "detail": "let actor_url = actor_of(obj, wrapper)?;",
@@ -1169,13 +1193,219 @@
           }
         },
         {
-          "id": "flow-e95d4bbfff5a07ce:n7",
+          "id": "flow-e95d4bbfff5a07ce:n8",
+          "kind": "action",
+          "label": "// Normalize title/link-bearing objects (Lemmy Page/Audio/Video, Mastodon",
+          "location": {
+            "path": "bytescape-server/src/ap/ingest.rs",
+            "start_line": 164,
+            "end_line": 164
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Normalize title/link-bearing objects (Lemmy Page/Audio/Video, Mastodon",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:n9",
+          "kind": "action",
+          "label": "// Article) onto the shape `post_from_note` reads: `content` carries the",
+          "location": {
+            "path": "bytescape-server/src/ap/ingest.rs",
+            "start_line": 165,
+            "end_line": 165
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Article) onto the shape `post_from_note` reads: `content` carries the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:n10",
+          "kind": "action",
+          "label": "// title+body so a bare link post is not dropped as empty.",
+          "location": {
+            "path": "bytescape-server/src/ap/ingest.rs",
+            "start_line": 166,
+            "end_line": 166
+          },
+          "evidence": "VERIFIED",
+          "detail": "// title+body so a bare link post is not dropped as empty.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:n11",
+          "kind": "call",
+          "label": "Call obj .get(\"content\") .and_then(Value::as_str) .unwrap_or(\"\") .trim() .to_string()",
+          "location": {
+            "path": "bytescape-server/src/ap/ingest.rs",
+            "start_line": 167,
+            "end_line": 172
+          },
+          "evidence": "VERIFIED",
+          "detail": "let body_html = obj .get(\"content\") .and_then(Value::as_str) .unwrap_or(\"\") .trim() .to_string();",
+          "metadata": {
+            "calls": [
+              "obj .get(\"content\") .and_then(Value::as_str) .unwrap_or(\"\") .trim() .to_string",
+              "obj .get(\"content\") .and_then(Value::as_str) .unwrap_or(\"\") .trim",
+              "obj .get(\"content\") .and_then(Value::as_str) .unwrap_or",
+              "obj .get(\"content\") .and_then",
+              "obj .get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:obj .get(\"content\") .and_then(Value::as_str) .unwrap_or(\"\") .trim() .to_string",
+              "bytescape-server.src.ap:obj .get(\"content\") .and_then(Value::as_str) .unwrap_or(\"\") .trim",
+              "bytescape-server.src.ap:obj .get(\"content\") .and_then(Value::as_str) .unwrap_or",
+              "bytescape-server.src.ap:obj .get(\"content\") .and_then",
+              "bytescape-server.src.ap:obj .get"
+            ]
+          }
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:n12",
+          "kind": "call",
+          "label": "Call obj .get(\"name\") .or_else(|| obj.get(\"summary\")) .and_then(Value::as_str) .unwrap_or(\"\") .trim() .to_string()",
+          "location": {
+            "path": "bytescape-server/src/ap/ingest.rs",
+            "start_line": 173,
+            "end_line": 179
+          },
+          "evidence": "VERIFIED",
+          "detail": "let title = obj .get(\"name\") .or_else(|| obj.get(\"summary\")) .and_then(Value::as_str) .unwrap_or(\"\") .trim() .to_string();",
+          "metadata": {
+            "calls": [
+              "obj .get(\"name\") .or_else(|| obj.get(\"summary\")) .and_then(Value::as_str) .unwrap_or(\"\") .trim() .to_string",
+              "obj .get(\"name\") .or_else(|| obj.get(\"summary\")) .and_then(Value::as_str) .unwrap_or(\"\") .trim",
+              "obj .get(\"name\") .or_else(|| obj.get(\"summary\")) .and_then(Value::as_str) .unwrap_or",
+              "obj .get(\"name\") .or_else(|| obj.get(\"summary\")) .and_then",
+              "obj .get(\"name\") .or_else",
+              "obj .get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:obj .get(\"name\") .or_else(|| obj.get(\"summary\")) .and_then(Value::as_str) .unwrap_or(\"\") .trim() .to_string",
+              "bytescape-server.src.ap:obj .get(\"name\") .or_else(|| obj.get(\"summary\")) .and_then(Value::as_str) .unwrap_or(\"\") .trim",
+              "bytescape-server.src.ap:obj .get(\"name\") .or_else(|| obj.get(\"summary\")) .and_then(Value::as_str) .unwrap_or",
+              "bytescape-server.src.ap:obj .get(\"name\") .or_else(|| obj.get(\"summary\")) .and_then",
+              "bytescape-server.src.ap:obj .get(\"name\") .or_else",
+              "bytescape-server.src.ap:obj .get"
+            ]
+          }
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:n13",
+          "kind": "call",
+          "label": "Call obj .get(\"url\") .and_then(Value::as_str) .unwrap_or(\"\") .trim() .to_string()",
+          "location": {
+            "path": "bytescape-server/src/ap/ingest.rs",
+            "start_line": 180,
+            "end_line": 185
+          },
+          "evidence": "VERIFIED",
+          "detail": "let link = obj .get(\"url\") .and_then(Value::as_str) .unwrap_or(\"\") .trim() .to_string();",
+          "metadata": {
+            "calls": [
+              "obj .get(\"url\") .and_then(Value::as_str) .unwrap_or(\"\") .trim() .to_string",
+              "obj .get(\"url\") .and_then(Value::as_str) .unwrap_or(\"\") .trim",
+              "obj .get(\"url\") .and_then(Value::as_str) .unwrap_or",
+              "obj .get(\"url\") .and_then",
+              "obj .get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:obj .get(\"url\") .and_then(Value::as_str) .unwrap_or(\"\") .trim() .to_string",
+              "bytescape-server.src.ap:obj .get(\"url\") .and_then(Value::as_str) .unwrap_or(\"\") .trim",
+              "bytescape-server.src.ap:obj .get(\"url\") .and_then(Value::as_str) .unwrap_or",
+              "bytescape-server.src.ap:obj .get(\"url\") .and_then",
+              "bytescape-server.src.ap:obj .get"
+            ]
+          }
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:n14",
+          "kind": "call",
+          "label": "Call title.is_empty()",
+          "location": {
+            "path": "bytescape-server/src/ap/ingest.rs",
+            "start_line": 186,
+            "end_line": 194
+          },
+          "evidence": "VERIFIED",
+          "detail": "let combined = if !title.is_empty() && !body_html.is_empty() { format!(\"{title}\\n\\n{body_html}\") } else if !body_html.is_empty() { body_html } else if !title.is_empty() { title } else { link };",
+          "metadata": {
+            "calls": [
+              "title.is_empty",
+              "body_html.is_empty",
+              "body_html.is_empty",
+              "title.is_empty"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:title.is_empty",
+              "bytescape-server.src.ap:body_html.is_empty",
+              "bytescape-server.src.ap:body_html.is_empty",
+              "bytescape-server.src.ap:title.is_empty"
+            ]
+          }
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:n15",
+          "kind": "call",
+          "label": "Call obj.clone()",
+          "location": {
+            "path": "bytescape-server/src/ap/ingest.rs",
+            "start_line": 195,
+            "end_line": 195
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut norm = obj.clone();",
+          "metadata": {
+            "calls": [
+              "obj.clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:obj.clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:n16",
+          "kind": "action",
+          "label": "Handle internal condition: !combined.trim().is_empty()",
+          "location": {
+            "path": "bytescape-server/src/ap/ingest.rs",
+            "start_line": 196,
+            "end_line": 198
+          },
+          "evidence": "INFERRED",
+          "detail": "if !combined.trim().is_empty() { norm[\"content\"] = Value::String(combined); }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:n17",
           "kind": "action",
           "label": "// The Note's own `published` first; the wrapping Create's as fallback.",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 155,
-            "end_line": 155
+            "start_line": 200,
+            "end_line": 200
           },
           "evidence": "VERIFIED",
           "detail": "// The Note's own `published` first; the wrapping Create's as fallback.",
@@ -1185,29 +1415,29 @@
           }
         },
         {
-          "id": "flow-e95d4bbfff5a07ce:n8",
+          "id": "flow-e95d4bbfff5a07ce:n18",
           "kind": "action",
-          "label": "let mut ts_sources: Vec<&Value> = vec![obj]",
+          "label": "let mut ts_sources: Vec<&Value> = vec![&norm]",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 156,
-            "end_line": 156
+            "start_line": 201,
+            "end_line": 201
           },
           "evidence": "VERIFIED",
-          "detail": "let mut ts_sources: Vec<&Value> = vec![obj];",
+          "detail": "let mut ts_sources: Vec<&Value> = vec![&norm];",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
           }
         },
         {
-          "id": "flow-e95d4bbfff5a07ce:n9",
+          "id": "flow-e95d4bbfff5a07ce:n19",
           "kind": "action",
           "label": "Handle internal condition: let Some(w) = wrapper",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 157,
-            "end_line": 159
+            "start_line": 202,
+            "end_line": 204
           },
           "evidence": "INFERRED",
           "detail": "if let Some(w) = wrapper { ts_sources.push(w); }",
@@ -1217,37 +1447,37 @@
           }
         },
         {
-          "id": "flow-e95d4bbfff5a07ce:n10",
+          "id": "flow-e95d4bbfff5a07ce:n20",
           "kind": "call",
-          "label": "Call post_from_note(obj, &ts_sources, false).ok()",
+          "label": "Call post_from_note(&norm, &ts_sources, false).ok()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 160,
-            "end_line": 160
+            "start_line": 205,
+            "end_line": 205
           },
           "evidence": "VERIFIED",
-          "detail": "let parsed = post_from_note(obj, &ts_sources, false).ok()?;",
+          "detail": "let parsed = post_from_note(&norm, &ts_sources, false).ok()?;",
           "metadata": {
             "calls": [
-              "post_from_note(obj, &ts_sources, false).ok",
+              "post_from_note(&norm, &ts_sources, false).ok",
               "post_from_note"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.ap:post_from_note(obj, &ts_sources, false).ok",
+              "bytescape-server.src.ap:post_from_note(&norm, &ts_sources, false).ok",
               "bytescape-server.src.ap:post_from_note"
             ]
           }
         },
         {
-          "id": "flow-e95d4bbfff5a07ce:n11",
+          "id": "flow-e95d4bbfff5a07ce:n21",
           "kind": "call",
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 161,
-            "end_line": 168
+            "start_line": 206,
+            "end_line": 213
           },
           "evidence": "VERIFIED",
           "detail": "Some(ApNote { object_url, actor_url, content: parsed.content_text, published: parsed.original_ts, media_urls: parsed.media_urls, hashtags: hashtag_names(obj), })",
@@ -1265,13 +1495,13 @@
           }
         },
         {
-          "id": "flow-e95d4bbfff5a07ce:n12",
+          "id": "flow-e95d4bbfff5a07ce:n22",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 144,
-            "end_line": 169
+            "start_line": 151,
+            "end_line": 214
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1300,21 +1530,21 @@
           "id": "flow-e95d4bbfff5a07ce:e3",
           "source": "flow-e95d4bbfff5a07ce:n3",
           "target": "flow-e95d4bbfff5a07ce:n4",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-e95d4bbfff5a07ce:e4",
-          "source": "flow-e95d4bbfff5a07ce:n3",
+          "source": "flow-e95d4bbfff5a07ce:n4",
           "target": "flow-e95d4bbfff5a07ce:n5",
-          "label": "No",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-e95d4bbfff5a07ce:e5",
-          "source": "flow-e95d4bbfff5a07ce:n5",
+          "source": "flow-e95d4bbfff5a07ce:n4",
           "target": "flow-e95d4bbfff5a07ce:n6",
-          "label": "",
+          "label": "No",
           "evidence": "VERIFIED"
         },
         {
@@ -1358,6 +1588,76 @@
           "target": "flow-e95d4bbfff5a07ce:n12",
           "label": "",
           "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:e12",
+          "source": "flow-e95d4bbfff5a07ce:n12",
+          "target": "flow-e95d4bbfff5a07ce:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:e13",
+          "source": "flow-e95d4bbfff5a07ce:n13",
+          "target": "flow-e95d4bbfff5a07ce:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:e14",
+          "source": "flow-e95d4bbfff5a07ce:n14",
+          "target": "flow-e95d4bbfff5a07ce:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:e15",
+          "source": "flow-e95d4bbfff5a07ce:n15",
+          "target": "flow-e95d4bbfff5a07ce:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:e16",
+          "source": "flow-e95d4bbfff5a07ce:n16",
+          "target": "flow-e95d4bbfff5a07ce:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:e17",
+          "source": "flow-e95d4bbfff5a07ce:n17",
+          "target": "flow-e95d4bbfff5a07ce:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:e18",
+          "source": "flow-e95d4bbfff5a07ce:n18",
+          "target": "flow-e95d4bbfff5a07ce:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:e19",
+          "source": "flow-e95d4bbfff5a07ce:n19",
+          "target": "flow-e95d4bbfff5a07ce:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:e20",
+          "source": "flow-e95d4bbfff5a07ce:n20",
+          "target": "flow-e95d4bbfff5a07ce:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e95d4bbfff5a07ce:e21",
+          "source": "flow-e95d4bbfff5a07ce:n21",
+          "target": "flow-e95d4bbfff5a07ce:n22",
+          "label": "",
+          "evidence": "VERIFIED"
         }
       ],
       "calls": [],
@@ -1378,8 +1678,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/ingest.rs",
-        "start_line": 173,
-        "end_line": 197
+        "start_line": 218,
+        "end_line": 242
       },
       "nodes": [
         {
@@ -1388,8 +1688,8 @@
           "label": "own_media_urls",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 173,
-            "end_line": 197
+            "start_line": 218,
+            "end_line": 242
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1405,8 +1705,8 @@
           "label": "Repeat: for key in [\"url\", \"href\"]",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 174,
-            "end_line": 195
+            "start_line": 219,
+            "end_line": 240
           },
           "evidence": "INFERRED",
           "detail": "for key in [\"url\", \"href\"] { let urls: Vec<String> = match obj.get(key) { Some(Value::String(s)) if !s.is_empty() => vec![s.clone()], Some(Value::Array(links)) => links .iter() .filter_map(|l| match l { Value::String(s) => Some(s.clone()), Value::Object(o) => o .get(\"href\") .or_else(|| o.get(\"url\")) .and_then(|x| x.as_str()) .map(str::to_string), _ => None, }) .filter(|s| !s.is_empty()) .collect(), _ => Vec::new(), }; if !urls.is_empty() { return urls; } }",
@@ -1424,8 +1724,8 @@
           "label": "Call obj.get()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 175,
-            "end_line": 191
+            "start_line": 220,
+            "end_line": 236
           },
           "evidence": "VERIFIED",
           "detail": "let urls: Vec<String> = match obj.get(key) { Some(Value::String(s)) if !s.is_empty() => vec![s.clone()], Some(Value::Array(links)) => links .iter() .filter_map(|l| match l { Value::String(s) => Some(s.clone()), Value::Object(o) => o .get(\"href\") .or_else(|| o.get(\"url\")) .and_then(|x| x.as_str()) .map(str::to_string), _ => None, }) .filter(|s| !s.is_empty()) .collect(), _ => Vec::new(), };",
@@ -1458,8 +1758,8 @@
           "label": "!urls.is_empty()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 192,
-            "end_line": 192
+            "start_line": 237,
+            "end_line": 237
           },
           "evidence": "VERIFIED",
           "detail": "!urls.is_empty()",
@@ -1493,8 +1793,8 @@
           "label": "Return urls",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 193,
-            "end_line": 193
+            "start_line": 238,
+            "end_line": 238
           },
           "evidence": "VERIFIED",
           "detail": "return urls",
@@ -1509,8 +1809,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 196,
-            "end_line": 196
+            "start_line": 241,
+            "end_line": 241
           },
           "evidence": "VERIFIED",
           "detail": "Vec::new()",
@@ -1531,8 +1831,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 173,
-            "end_line": 197
+            "start_line": 218,
+            "end_line": 242
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1611,8 +1911,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/ingest.rs",
-        "start_line": 205,
-        "end_line": 238
+        "start_line": 250,
+        "end_line": 283
       },
       "nodes": [
         {
@@ -1621,8 +1921,8 @@
           "label": "parse_story",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 205,
-            "end_line": 238
+            "start_line": 250,
+            "end_line": 283
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1638,8 +1938,8 @@
           "label": "Call unwrap_create()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 206,
-            "end_line": 206
+            "start_line": 251,
+            "end_line": 251
           },
           "evidence": "VERIFIED",
           "detail": "let (obj, wrapper) = unwrap_create(v)?;",
@@ -1663,8 +1963,8 @@
           "label": "Call obj.get(\"type\").and_then(|t| t.as_str()).unwrap_or()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 207,
-            "end_line": 207
+            "start_line": 252,
+            "end_line": 252
           },
           "evidence": "VERIFIED",
           "detail": "let ty = obj.get(\"type\").and_then(|t| t.as_str()).unwrap_or(\"\");",
@@ -1689,8 +1989,8 @@
           "label": "ty != \"Story\" && ty != \"Photo\"",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 208,
-            "end_line": 208
+            "start_line": 253,
+            "end_line": 253
           },
           "evidence": "VERIFIED",
           "detail": "ty != \"Story\" && ty != \"Photo\"",
@@ -1727,8 +2027,8 @@
           "label": "Return None",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 209,
-            "end_line": 209
+            "start_line": 254,
+            "end_line": 254
           },
           "evidence": "VERIFIED",
           "detail": "return None",
@@ -1743,8 +2043,8 @@
           "label": "Call obj .get(\"id\") .and_then(|x| x.as_str()) .filter(|s| !s.is_empty())? .to_string()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 211,
-            "end_line": 215
+            "start_line": 256,
+            "end_line": 260
           },
           "evidence": "VERIFIED",
           "detail": "let object_url = obj .get(\"id\") .and_then(|x| x.as_str()) .filter(|s| !s.is_empty())? .to_string();",
@@ -1771,8 +2071,8 @@
           "label": "Call actor_of()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 216,
-            "end_line": 216
+            "start_line": 261,
+            "end_line": 261
           },
           "evidence": "VERIFIED",
           "detail": "let actor_url = actor_of(obj, wrapper)?;",
@@ -1793,8 +2093,8 @@
           "label": "Call ts_of(obj, &[\"published\", \"created_at\"]) .or_else()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 217,
-            "end_line": 218
+            "start_line": 262,
+            "end_line": 263
           },
           "evidence": "VERIFIED",
           "detail": "let published = ts_of(obj, &[\"published\", \"created_at\"]) .or_else(|| wrapper.and_then(|w| ts_of(w, &[\"published\", \"created_at\"])))?;",
@@ -1817,8 +2117,8 @@
           "label": "Call attachment_urls()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 219,
-            "end_line": 219
+            "start_line": 264,
+            "end_line": 264
           },
           "evidence": "VERIFIED",
           "detail": "let mut media_urls = attachment_urls(obj);",
@@ -1839,8 +2139,8 @@
           "label": "Handle internal condition: media_urls.is_empty()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 220,
-            "end_line": 222
+            "start_line": 265,
+            "end_line": 267
           },
           "evidence": "INFERRED",
           "detail": "if media_urls.is_empty() { media_urls = own_media_urls(obj); }",
@@ -1855,8 +2155,8 @@
           "label": "media_urls.is_empty()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 223,
-            "end_line": 223
+            "start_line": 268,
+            "end_line": 268
           },
           "evidence": "VERIFIED",
           "detail": "media_urls.is_empty()",
@@ -1890,8 +2190,8 @@
           "label": "Return None",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 224,
-            "end_line": 224
+            "start_line": 269,
+            "end_line": 269
           },
           "evidence": "VERIFIED",
           "detail": "return None",
@@ -1906,8 +2206,8 @@
           "label": "Call obj .get(\"content\") .and_then(|c| c.as_str()) .map(html_to_text) .filter()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 226,
-            "end_line": 230
+            "start_line": 271,
+            "end_line": 275
           },
           "evidence": "VERIFIED",
           "detail": "let text = obj .get(\"content\") .and_then(|c| c.as_str()) .map(html_to_text) .filter(|s| !s.trim().is_empty());",
@@ -1934,8 +2234,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 231,
-            "end_line": 237
+            "start_line": 276,
+            "end_line": 282
           },
           "evidence": "VERIFIED",
           "detail": "Some(ApStory { object_url, actor_url, published, text, media_urls, })",
@@ -1956,8 +2256,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 205,
-            "end_line": 238
+            "start_line": 250,
+            "end_line": 283
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2085,8 +2385,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/ingest.rs",
-        "start_line": 247,
-        "end_line": 265
+        "start_line": 292,
+        "end_line": 310
       },
       "nodes": [
         {
@@ -2095,8 +2395,8 @@
           "label": "derive_handle",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 247,
-            "end_line": 265
+            "start_line": 292,
+            "end_line": 310
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2112,8 +2412,8 @@
           "label": "let Some((user, host)) = handle_from_url(actor_url)",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 248,
-            "end_line": 248
+            "start_line": 293,
+            "end_line": 293
           },
           "evidence": "VERIFIED",
           "detail": "let Some((user, host)) = handle_from_url(actor_url)",
@@ -2147,8 +2447,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 249,
-            "end_line": 249
+            "start_line": 294,
+            "end_line": 294
           },
           "evidence": "VERIFIED",
           "detail": "return Some(format!(\"@{user}@{host}\"))",
@@ -2169,8 +2469,8 @@
           "label": "Return Some(format!(\"@{user}@{host}\"))",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 249,
-            "end_line": 249
+            "start_line": 294,
+            "end_line": 294
           },
           "evidence": "VERIFIED",
           "detail": "return Some(format!(\"@{user}@{host}\"))",
@@ -2185,8 +2485,8 @@
           "label": "Call url::Url::parse(actor_url).ok()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 251,
-            "end_line": 251
+            "start_line": 296,
+            "end_line": 296
           },
           "evidence": "VERIFIED",
           "detail": "let u = url::Url::parse(actor_url).ok()?;",
@@ -2209,8 +2509,8 @@
           "label": "Call u.host_str()?.to_lowercase()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 252,
-            "end_line": 252
+            "start_line": 297,
+            "end_line": 297
           },
           "evidence": "VERIFIED",
           "detail": "let host = u.host_str()?.to_lowercase();",
@@ -2233,8 +2533,8 @@
           "label": "Call u .path() .trim_start_matches('/') .split('/') .next() .unwrap_or(\"\") .trim_start_matches()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 253,
-            "end_line": 259
+            "start_line": 298,
+            "end_line": 304
           },
           "evidence": "VERIFIED",
           "detail": "let seg = u .path() .trim_start_matches('/') .split('/') .next() .unwrap_or(\"\") .trim_start_matches('@');",
@@ -2265,8 +2565,8 @@
           "label": "seg.is_empty()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 260,
-            "end_line": 260
+            "start_line": 305,
+            "end_line": 305
           },
           "evidence": "VERIFIED",
           "detail": "seg.is_empty()",
@@ -2300,8 +2600,8 @@
           "label": "None",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 261,
-            "end_line": 261
+            "start_line": 306,
+            "end_line": 306
           },
           "evidence": "VERIFIED",
           "detail": "None",
@@ -2316,8 +2616,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 263,
-            "end_line": 263
+            "start_line": 308,
+            "end_line": 308
           },
           "evidence": "VERIFIED",
           "detail": "Some(format!(\"@{}@{}\", seg.to_lowercase(), host))",
@@ -2338,8 +2638,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 247,
-            "end_line": 265
+            "start_line": 292,
+            "end_line": 310
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2446,8 +2746,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/ingest.rs",
-        "start_line": 276,
-        "end_line": 324
+        "start_line": 321,
+        "end_line": 369
       },
       "nodes": [
         {
@@ -2456,8 +2756,8 @@
           "label": "ingest_note",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 276,
-            "end_line": 324
+            "start_line": 321,
+            "end_line": 369
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2473,8 +2773,8 @@
           "label": "!crate::ap::ap_ingest_enabled()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 281,
-            "end_line": 281
+            "start_line": 326,
+            "end_line": 326
           },
           "evidence": "VERIFIED",
           "detail": "!crate::ap::ap_ingest_enabled()",
@@ -2508,8 +2808,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 282,
-            "end_line": 282
+            "start_line": 327,
+            "end_line": 327
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(())",
@@ -2530,8 +2830,8 @@
           "label": "Return Ok(())",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 282,
-            "end_line": 282
+            "start_line": 327,
+            "end_line": 327
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(())",
@@ -2546,8 +2846,8 @@
           "label": "Call handle_override .map(|h| h.to_string()) .or_else()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 284,
-            "end_line": 289
+            "start_line": 329,
+            "end_line": 334
           },
           "evidence": "VERIFIED",
           "detail": "let Some(handle) = handle_override .map(|h| h.to_string()) .or_else(|| derive_handle(&note.actor_url)) else { return Ok(()); };",
@@ -2572,8 +2872,8 @@
           "label": "// AP objects have no CID: the object URL is the stable id (same value as",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 290,
-            "end_line": 290
+            "start_line": 335,
+            "end_line": 335
           },
           "evidence": "VERIFIED",
           "detail": "// AP objects have no CID: the object URL is the stable id (same value as",
@@ -2588,8 +2888,8 @@
           "label": "// uri). `embeds` carries the media URLs in a self-describing array; the",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 291,
-            "end_line": 291
+            "start_line": 336,
+            "end_line": 336
           },
           "evidence": "VERIFIED",
           "detail": "// uri). `embeds` carries the media URLs in a self-describing array; the",
@@ -2604,8 +2904,8 @@
           "label": "// current Bluesky-shaped embed parser ignores `url`-only image entries, so",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 292,
-            "end_line": 292
+            "start_line": 337,
+            "end_line": 337
           },
           "evidence": "VERIFIED",
           "detail": "// current Bluesky-shaped embed parser ignores `url`-only image entries, so",
@@ -2620,8 +2920,8 @@
           "label": "// `has_media` is the authoritative flag until a read-path url fallback",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 293,
-            "end_line": 293
+            "start_line": 338,
+            "end_line": 338
           },
           "evidence": "VERIFIED",
           "detail": "// `has_media` is the authoritative flag until a read-path url fallback",
@@ -2636,8 +2936,8 @@
           "label": "// lands. Interaction counts (like_count etc.) are schema defaults.",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 294,
-            "end_line": 294
+            "start_line": 339,
+            "end_line": 339
           },
           "evidence": "VERIFIED",
           "detail": "// lands. Interaction counts (like_count etc.) are schema defaults.",
@@ -2652,8 +2952,8 @@
           "label": "Call (!note.media_urls.is_empty()).then()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 295,
-            "end_line": 301
+            "start_line": 340,
+            "end_line": 346
           },
           "evidence": "VERIFIED",
           "detail": "let embeds = (!note.media_urls.is_empty()).then(|| { json!(note .media_urls .iter() .map(|u| json!({ \"type\": \"image\", \"url\": u })) .collect::<Vec<_>>()) });",
@@ -2676,8 +2976,8 @@
           "label": "Call note.media_urls.is_empty()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 302,
-            "end_line": 302
+            "start_line": 347,
+            "end_line": 347
           },
           "evidence": "VERIFIED",
           "detail": "let has_media = !note.media_urls.is_empty();",
@@ -2698,8 +2998,8 @@
           "label": "Call sqlx::query( r#\"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, cr...",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 303,
-            "end_line": 323
+            "start_line": 348,
+            "end_line": 368
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( r#\"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, created_at, embeds, has_media) VALUES ($1, $2, $3, $4, $5, NULL, NULL, $6, $7, $8) ON CONFLICT (uri) DO UPDATE SET text = EXCLUDED.text, author_handle = COALESCE(EXCLUDED.author_handle, appview_posts.author_handle), embeds = COALESCE(EXCLUDED.embeds, appview_posts.embeds), has_media = appview_posts.has_media OR EXCLUDED.has_media, indexed_at = now()\"#, ) .bind(&note.object_url) .bind(...",
@@ -2744,8 +3044,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 276,
-            "end_line": 324
+            "start_line": 321,
+            "end_line": 369
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2866,8 +3166,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/ingest.rs",
-        "start_line": 332,
-        "end_line": 361
+        "start_line": 377,
+        "end_line": 406
       },
       "nodes": [
         {
@@ -2876,8 +3176,8 @@
           "label": "ingest_story",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 332,
-            "end_line": 361
+            "start_line": 377,
+            "end_line": 406
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2893,8 +3193,8 @@
           "label": "!crate::ap::ap_ingest_enabled()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 333,
-            "end_line": 333
+            "start_line": 378,
+            "end_line": 378
           },
           "evidence": "VERIFIED",
           "detail": "!crate::ap::ap_ingest_enabled()",
@@ -2928,8 +3228,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 334,
-            "end_line": 334
+            "start_line": 379,
+            "end_line": 379
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(())",
@@ -2950,8 +3250,8 @@
           "label": "Return Ok(())",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 334,
-            "end_line": 334
+            "start_line": 379,
+            "end_line": 379
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(())",
@@ -2966,8 +3266,8 @@
           "label": "let media = json!(story.media_urls)",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 336,
-            "end_line": 336
+            "start_line": 381,
+            "end_line": 381
           },
           "evidence": "VERIFIED",
           "detail": "let media = json!(story.media_urls);",
@@ -2982,8 +3282,8 @@
           "label": "Call Duration::hours()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 337,
-            "end_line": 337
+            "start_line": 382,
+            "end_line": 382
           },
           "evidence": "VERIFIED",
           "detail": "let expires_at = story.published + Duration::hours(24);",
@@ -3004,8 +3304,8 @@
           "label": "Call sqlx::query( r#\"INSERT INTO appview_stories (uri, cid, author_did, created_at, active_from, expires_at, pinned, te...",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 338,
-            "end_line": 360
+            "start_line": 383,
+            "end_line": 405
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( r#\"INSERT INTO appview_stories (uri, cid, author_did, created_at, active_from, expires_at, pinned, text, media, can_react, can_reply) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) ON CONFLICT (uri) DO UPDATE SET cid = EXCLUDED.cid, text = EXCLUDED.text, media = EXCLUDED.media, active_from = EXCLUDED.active_from, expires_at = EXCLUDED.expires_at, pinned = EXCLUDED.pinned, can_react = EXCLUDED.can_react, can_reply = EXCLUDED.can_reply, updated_at = now()\"#, ) .bind(&story.obj...",
@@ -3056,8 +3356,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 332,
-            "end_line": 361
+            "start_line": 377,
+            "end_line": 406
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3136,8 +3436,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/ingest.rs",
-        "start_line": 372,
-        "end_line": 406
+        "start_line": 417,
+        "end_line": 451
       },
       "nodes": [
         {
@@ -3146,8 +3446,8 @@
           "label": "ingest_activity",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 372,
-            "end_line": 406
+            "start_line": 417,
+            "end_line": 451
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3163,8 +3463,8 @@
           "label": "!crate::ap::ap_ingest_enabled()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 377,
-            "end_line": 377
+            "start_line": 422,
+            "end_line": 422
           },
           "evidence": "VERIFIED",
           "detail": "!crate::ap::ap_ingest_enabled()",
@@ -3198,8 +3498,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 378,
-            "end_line": 378
+            "start_line": 423,
+            "end_line": 423
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(0)",
@@ -3220,8 +3520,8 @@
           "label": "Return Ok(0)",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 378,
-            "end_line": 378
+            "start_line": 423,
+            "end_line": 423
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(0)",
@@ -3236,8 +3536,8 @@
           "label": "Switch on activity.get(\"type\").and_then(|t| t.as_str()).unwrap_or(\"\")",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 380,
-            "end_line": 405
+            "start_line": 425,
+            "end_line": 450
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3245,7 +3545,7 @@
             "condition": "activity.get(\"type\").and_then(|t| t.as_str()).unwrap_or(\"\")",
             "domain": "type",
             "values": [
-              "\"Create\" | \"Note\"",
+              "\"Create\" | \"Note\" | \"Question\" | \"Article\" | \"Page\" | \"Audio\" | \"Video\"",
               "\"Story\" | \"Photo\""
             ],
             "subject": "activity.get(\"type\").and_then(|t| t.as_str()).unwrap_or(\"\")",
@@ -3254,7 +3554,7 @@
             "value_namespace": "",
             "branches": [
               {
-                "label": "\"Create\" | \"Note\"",
+                "label": "\"Create\" | \"Note\" | \"Question\" | \"Article\" | \"Page\" | \"Audio\" | \"Video\"",
                 "outcome": "falls_through",
                 "implicit": false
               },
@@ -3279,8 +3579,8 @@
           "label": "let Some(note) = parse_note(activity)",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 382,
-            "end_line": 382
+            "start_line": 427,
+            "end_line": 427
           },
           "evidence": "VERIFIED",
           "detail": "let Some(note) = parse_note(activity)",
@@ -3314,8 +3614,8 @@
           "label": "// Skip early when no handle is derivable: ingest_note would",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 383,
-            "end_line": 383
+            "start_line": 428,
+            "end_line": 428
           },
           "evidence": "VERIFIED",
           "detail": "// Skip early when no handle is derivable: ingest_note would",
@@ -3330,8 +3630,8 @@
           "label": "// no-op, and the count must reflect actual writes.",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 384,
-            "end_line": 384
+            "start_line": 429,
+            "end_line": 429
           },
           "evidence": "VERIFIED",
           "detail": "// no-op, and the count must reflect actual writes.",
@@ -3346,8 +3646,8 @@
           "label": "handle_override.is_none() && derive_handle(&note.actor_url).is_none()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 385,
-            "end_line": 385
+            "start_line": 430,
+            "end_line": 430
           },
           "evidence": "VERIFIED",
           "detail": "handle_override.is_none() && derive_handle(&note.actor_url).is_none()",
@@ -3381,8 +3681,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 386,
-            "end_line": 386
+            "start_line": 431,
+            "end_line": 431
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(0)",
@@ -3403,8 +3703,8 @@
           "label": "Return Ok(0)",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 386,
-            "end_line": 386
+            "start_line": 431,
+            "end_line": 431
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(0)",
@@ -3419,8 +3719,8 @@
           "label": "Call ingest_note(pool, &note, handle_override).await.map_err()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 388,
-            "end_line": 388
+            "start_line": 433,
+            "end_line": 433
           },
           "evidence": "VERIFIED",
           "detail": "ingest_note(pool, &note, handle_override).await.map_err(|e| e.to_string())?",
@@ -3443,8 +3743,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 389,
-            "end_line": 389
+            "start_line": 434,
+            "end_line": 434
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(1)",
@@ -3465,8 +3765,8 @@
           "label": "Return Ok(1)",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 389,
-            "end_line": 389
+            "start_line": 434,
+            "end_line": 434
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(1)",
@@ -3481,8 +3781,8 @@
           "label": "let Some(story) = parse_story(activity)",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 391,
-            "end_line": 391
+            "start_line": 436,
+            "end_line": 436
           },
           "evidence": "VERIFIED",
           "detail": "let Some(story) = parse_story(activity)",
@@ -3516,8 +3816,8 @@
           "label": "Call ingest_story(pool, &story).await.map_err()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 392,
-            "end_line": 392
+            "start_line": 437,
+            "end_line": 437
           },
           "evidence": "VERIFIED",
           "detail": "ingest_story(pool, &story).await.map_err(|e| e.to_string())?",
@@ -3540,8 +3840,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 393,
-            "end_line": 393
+            "start_line": 438,
+            "end_line": 438
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(1)",
@@ -3562,8 +3862,8 @@
           "label": "Return Ok(1)",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 393,
-            "end_line": 393
+            "start_line": 438,
+            "end_line": 438
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(1)",
@@ -3578,8 +3878,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 395,
-            "end_line": 395
+            "start_line": 440,
+            "end_line": 440
           },
           "evidence": "VERIFIED",
           "detail": "Ok(0)",
@@ -3600,8 +3900,8 @@
           "label": "let Some(story) = parse_story(activity)",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 398,
-            "end_line": 398
+            "start_line": 443,
+            "end_line": 443
           },
           "evidence": "VERIFIED",
           "detail": "let Some(story) = parse_story(activity)",
@@ -3635,8 +3935,8 @@
           "label": "Call ingest_story(pool, &story).await.map_err()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 399,
-            "end_line": 399
+            "start_line": 444,
+            "end_line": 444
           },
           "evidence": "VERIFIED",
           "detail": "ingest_story(pool, &story).await.map_err(|e| e.to_string())?",
@@ -3659,8 +3959,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 400,
-            "end_line": 400
+            "start_line": 445,
+            "end_line": 445
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(1)",
@@ -3681,8 +3981,8 @@
           "label": "Return Ok(1)",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 400,
-            "end_line": 400
+            "start_line": 445,
+            "end_line": 445
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(1)",
@@ -3697,8 +3997,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 402,
-            "end_line": 402
+            "start_line": 447,
+            "end_line": 447
           },
           "evidence": "VERIFIED",
           "detail": "Ok(0)",
@@ -3719,8 +4019,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 404,
-            "end_line": 404
+            "start_line": 449,
+            "end_line": 449
           },
           "evidence": "VERIFIED",
           "detail": "Ok(0)",
@@ -3741,8 +4041,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 372,
-            "end_line": 406
+            "start_line": 417,
+            "end_line": 451
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3785,7 +4085,7 @@
           "id": "flow-aa70e4b9300c06bf:e5",
           "source": "flow-aa70e4b9300c06bf:n5",
           "target": "flow-aa70e4b9300c06bf:n6",
-          "label": "\"Create\" | \"Note\"",
+          "label": "\"Create\" | \"Note\" | \"Question\" | \"Article\" | \"Page\" | \"Audio\" | \"Video\"",
           "evidence": "VERIFIED"
         },
         {
@@ -3961,8 +4261,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/ingest.rs",
-        "start_line": 414,
-        "end_line": 426
+        "start_line": 459,
+        "end_line": 471
       },
       "nodes": [
         {
@@ -3971,8 +4271,8 @@
           "label": "connect_pool",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 414,
-            "end_line": 426
+            "start_line": 459,
+            "end_line": 471
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3988,8 +4288,8 @@
           "label": "Handle internal condition: std::env::var(\"DATABASE_URL\").is_err()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 415,
-            "end_line": 418
+            "start_line": 460,
+            "end_line": 463
           },
           "evidence": "INFERRED",
           "detail": "if std::env::var(\"DATABASE_URL\").is_err() { let _ = dotenvy::dotenv(); let _ = dotenvy::from_filename(\"bytescape-server/.env\"); }",
@@ -4004,8 +4304,8 @@
           "label": "Switch on std::env::var(\"DATABASE_URL\")",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 419,
-            "end_line": 425
+            "start_line": 464,
+            "end_line": 470
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4042,8 +4342,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 420,
-            "end_line": 420
+            "start_line": 465,
+            "end_line": 465
           },
           "evidence": "VERIFIED",
           "detail": "Some(sqlx::PgPool::connect(&url).await.expect(\"db connect\"))",
@@ -4068,8 +4368,8 @@
           "label": "eprintln!(\"DATABASE_URL unset — skipping DB integration test\")",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 422,
-            "end_line": 422
+            "start_line": 467,
+            "end_line": 467
           },
           "evidence": "VERIFIED",
           "detail": "eprintln!(\"DATABASE_URL unset — skipping DB integration test\")",
@@ -4084,8 +4384,8 @@
           "label": "None",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 423,
-            "end_line": 423
+            "start_line": 468,
+            "end_line": 468
           },
           "evidence": "VERIFIED",
           "detail": "None",
@@ -4100,8 +4400,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 414,
-            "end_line": 426
+            "start_line": 459,
+            "end_line": 471
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4180,8 +4480,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/ingest.rs",
-        "start_line": 429,
-        "end_line": 451
+        "start_line": 474,
+        "end_line": 496
       },
       "nodes": [
         {
@@ -4190,8 +4490,8 @@
           "label": "create_note_activity",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 429,
-            "end_line": 451
+            "start_line": 474,
+            "end_line": 496
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4207,8 +4507,8 @@
           "label": "serde_json::json!({ \"id\": format!(\"https://mastodon.test/users/alice/statuses/{suffix}/ac...",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 430,
-            "end_line": 450
+            "start_line": 475,
+            "end_line": 495
           },
           "evidence": "VERIFIED",
           "detail": "serde_json::json!({ \"id\": format!(\"https://mastodon.test/users/alice/statuses/{suffix}/activity\"), \"type\": \"Create\", \"actor\": \"https://mastodon.test/users/alice\", \"published\": \"2026-11-01T12:00:00Z\", \"to\": [\"https://www.w3.org/ns/activitystreams#Public\"], \"object\": { \"id\": format!(\"https://mastodon.test/users/alice/statuses/{suffix}\"), \"type\": \"Note\", \"attributedTo\": \"https://mastodon.test/users/alice\", \"content\": \"<p>Hello <strong>fediverse</strong> &amp; friends!</p>\", \"published\": \"2026-11-0...",
@@ -4223,8 +4523,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 429,
-            "end_line": 451
+            "start_line": 474,
+            "end_line": 496
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4259,6 +4559,217 @@
       }
     },
     {
+      "id": "flow-6a8524bd2a119c1b",
+      "name": "parse_note_accepts_lemmy_page_with_title_and_link",
+      "symbol": "bytescape-server.src.ap:parse_note_accepts_lemmy_page_with_title_and_link",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/ap/ingest.rs",
+        "start_line": 499,
+        "end_line": 522
+      },
+      "nodes": [
+        {
+          "id": "flow-6a8524bd2a119c1b:n1",
+          "kind": "entry",
+          "label": "parse_note_accepts_lemmy_page_with_title_and_link",
+          "location": {
+            "path": "bytescape-server/src/ap/ingest.rs",
+            "start_line": 499,
+            "end_line": 522
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:parse_note_accepts_lemmy_page_with_title_and_link",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6a8524bd2a119c1b:n2",
+          "kind": "action",
+          "label": "// A Lemmy link post is a `Page` with a title + external URL and no body.",
+          "location": {
+            "path": "bytescape-server/src/ap/ingest.rs",
+            "start_line": 500,
+            "end_line": 500
+          },
+          "evidence": "VERIFIED",
+          "detail": "// A Lemmy link post is a `Page` with a title + external URL and no body.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6a8524bd2a119c1b:n3",
+          "kind": "action",
+          "label": "let activity = serde_json::json!({ \"type\": \"Create\", \"actor\": \"https://lemmy.world/u/alic...",
+          "location": {
+            "path": "bytescape-server/src/ap/ingest.rs",
+            "start_line": 501,
+            "end_line": 513
+          },
+          "evidence": "VERIFIED",
+          "detail": "let activity = serde_json::json!({ \"type\": \"Create\", \"actor\": \"https://lemmy.world/u/alice\", \"published\": \"2026-11-01T12:00:00Z\", \"object\": { \"id\": \"https://lemmy.world/post/123\", \"type\": \"Page\", \"attributedTo\": \"https://lemmy.world/u/alice\", \"name\": \"Cool link\", \"url\": \"https://example.com/article\", \"published\": \"2026-11-01T12:00:00Z\" } });",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6a8524bd2a119c1b:n4",
+          "kind": "call",
+          "label": "Call parse_note(&activity).expect()",
+          "location": {
+            "path": "bytescape-server/src/ap/ingest.rs",
+            "start_line": 514,
+            "end_line": 514
+          },
+          "evidence": "VERIFIED",
+          "detail": "let note = parse_note(&activity).expect(\"Lemmy Page parses\");",
+          "metadata": {
+            "calls": [
+              "parse_note(&activity).expect",
+              "parse_note"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:parse_note(&activity).expect",
+              "bytescape-server.src.ap:parse_note"
+            ]
+          }
+        },
+        {
+          "id": "flow-6a8524bd2a119c1b:n5",
+          "kind": "action",
+          "label": "assert_eq!(note.object_url, \"https://lemmy.world/post/123\")",
+          "location": {
+            "path": "bytescape-server/src/ap/ingest.rs",
+            "start_line": 515,
+            "end_line": 515
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(note.object_url, \"https://lemmy.world/post/123\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6a8524bd2a119c1b:n6",
+          "kind": "action",
+          "label": "assert_eq!(note.actor_url, \"https://lemmy.world/u/alice\")",
+          "location": {
+            "path": "bytescape-server/src/ap/ingest.rs",
+            "start_line": 516,
+            "end_line": 516
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(note.actor_url, \"https://lemmy.world/u/alice\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6a8524bd2a119c1b:n7",
+          "kind": "action",
+          "label": "assert!( note.content.contains(\"Cool link\"), \"title becomes content: {:?}\", note.content )",
+          "location": {
+            "path": "bytescape-server/src/ap/ingest.rs",
+            "start_line": 517,
+            "end_line": 521
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!( note.content.contains(\"Cool link\"), \"title becomes content: {:?}\", note.content )",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6a8524bd2a119c1b:n8",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/ingest.rs",
+            "start_line": 499,
+            "end_line": 522
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-6a8524bd2a119c1b:e1",
+          "source": "flow-6a8524bd2a119c1b:n1",
+          "target": "flow-6a8524bd2a119c1b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6a8524bd2a119c1b:e2",
+          "source": "flow-6a8524bd2a119c1b:n2",
+          "target": "flow-6a8524bd2a119c1b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6a8524bd2a119c1b:e3",
+          "source": "flow-6a8524bd2a119c1b:n3",
+          "target": "flow-6a8524bd2a119c1b:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6a8524bd2a119c1b:e4",
+          "source": "flow-6a8524bd2a119c1b:n4",
+          "target": "flow-6a8524bd2a119c1b:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6a8524bd2a119c1b:e5",
+          "source": "flow-6a8524bd2a119c1b:n5",
+          "target": "flow-6a8524bd2a119c1b:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6a8524bd2a119c1b:e6",
+          "source": "flow-6a8524bd2a119c1b:n6",
+          "target": "flow-6a8524bd2a119c1b:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6a8524bd2a119c1b:e7",
+          "source": "flow-6a8524bd2a119c1b:n7",
+          "target": "flow-6a8524bd2a119c1b:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
       "id": "flow-91d19ce32801f45e",
       "name": "parse_note_from_create_and_bare_note",
       "symbol": "bytescape-server.src.ap:parse_note_from_create_and_bare_note",
@@ -4268,8 +4779,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/ingest.rs",
-        "start_line": 454,
-        "end_line": 480
+        "start_line": 525,
+        "end_line": 551
       },
       "nodes": [
         {
@@ -4278,8 +4789,8 @@
           "label": "parse_note_from_create_and_bare_note",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 454,
-            "end_line": 480
+            "start_line": 525,
+            "end_line": 551
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4295,8 +4806,8 @@
           "label": "Call create_note_activity()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 455,
-            "end_line": 455
+            "start_line": 526,
+            "end_line": 526
           },
           "evidence": "VERIFIED",
           "detail": "let activity = create_note_activity(\"1088\");",
@@ -4320,8 +4831,8 @@
           "label": "Call parse_note(&activity).expect()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 456,
-            "end_line": 456
+            "start_line": 527,
+            "end_line": 527
           },
           "evidence": "VERIFIED",
           "detail": "let note = parse_note(&activity).expect(\"Create+Note parses\");",
@@ -4344,8 +4855,8 @@
           "label": "assert_eq!( note.object_url, \"https://mastodon.test/users/alice/statuses/1088\" )",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 457,
-            "end_line": 460
+            "start_line": 528,
+            "end_line": 531
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( note.object_url, \"https://mastodon.test/users/alice/statuses/1088\" )",
@@ -4360,8 +4871,8 @@
           "label": "assert_eq!(note.actor_url, \"https://mastodon.test/users/alice\")",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 461,
-            "end_line": 461
+            "start_line": 532,
+            "end_line": 532
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(note.actor_url, \"https://mastodon.test/users/alice\")",
@@ -4376,8 +4887,8 @@
           "label": "assert_eq!(note.content, \"Hello fediverse & friends!\")",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 462,
-            "end_line": 462
+            "start_line": 533,
+            "end_line": 533
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(note.content, \"Hello fediverse & friends!\")",
@@ -4392,8 +4903,8 @@
           "label": "assert_eq!(note.published.to_rfc3339(), \"2026-11-01T12:00:00+00:00\")",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 463,
-            "end_line": 463
+            "start_line": 534,
+            "end_line": 534
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(note.published.to_rfc3339(), \"2026-11-01T12:00:00+00:00\")",
@@ -4408,8 +4919,8 @@
           "label": "assert_eq!( note.media_urls, vec![\"https://mastodon.test/media/abc123.jpeg\"] )",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 464,
-            "end_line": 467
+            "start_line": 535,
+            "end_line": 538
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( note.media_urls, vec![\"https://mastodon.test/media/abc123.jpeg\"] )",
@@ -4424,8 +4935,8 @@
           "label": "assert_eq!(note.hashtags, vec![\"cats\"])",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 468,
-            "end_line": 468
+            "start_line": 539,
+            "end_line": 539
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(note.hashtags, vec![\"cats\"])",
@@ -4440,8 +4951,8 @@
           "label": "// The bare Note parses to the same row.",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 470,
-            "end_line": 470
+            "start_line": 541,
+            "end_line": 541
           },
           "evidence": "VERIFIED",
           "detail": "// The bare Note parses to the same row.",
@@ -4456,8 +4967,8 @@
           "label": "Call parse_note(&activity[\"object\"]).expect()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 471,
-            "end_line": 471
+            "start_line": 542,
+            "end_line": 542
           },
           "evidence": "VERIFIED",
           "detail": "let bare = parse_note(&activity[\"object\"]).expect(\"bare Note parses\");",
@@ -4480,8 +4991,8 @@
           "label": "assert_eq!(bare.object_url, note.object_url)",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 472,
-            "end_line": 472
+            "start_line": 543,
+            "end_line": 543
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(bare.object_url, note.object_url)",
@@ -4496,8 +5007,8 @@
           "label": "assert_eq!(bare.content, note.content)",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 473,
-            "end_line": 473
+            "start_line": 544,
+            "end_line": 544
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(bare.content, note.content)",
@@ -4512,8 +5023,8 @@
           "label": "assert_eq!(bare.published, note.published)",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 474,
-            "end_line": 474
+            "start_line": 545,
+            "end_line": 545
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(bare.published, note.published)",
@@ -4528,8 +5039,8 @@
           "label": "assert_eq!(bare.media_urls, note.media_urls)",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 475,
-            "end_line": 475
+            "start_line": 546,
+            "end_line": 546
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(bare.media_urls, note.media_urls)",
@@ -4544,8 +5055,8 @@
           "label": "assert_eq!(bare.hashtags, note.hashtags)",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 476,
-            "end_line": 476
+            "start_line": 547,
+            "end_line": 547
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(bare.hashtags, note.hashtags)",
@@ -4560,8 +5071,8 @@
           "label": "// Non-Note objects are rejected.",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 478,
-            "end_line": 478
+            "start_line": 549,
+            "end_line": 549
           },
           "evidence": "VERIFIED",
           "detail": "// Non-Note objects are rejected.",
@@ -4576,8 +5087,8 @@
           "label": "assert!(parse_note(&serde_json::json!({\"type\": \"Like\", \"id\": \"https://mastodon.test/x\"}))...",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 479,
-            "end_line": 479
+            "start_line": 550,
+            "end_line": 550
           },
           "evidence": "VERIFIED",
           "detail": "assert!(parse_note(&serde_json::json!({\"type\": \"Like\", \"id\": \"https://mastodon.test/x\"})).is_none())",
@@ -4592,8 +5103,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 454,
-            "end_line": 480
+            "start_line": 525,
+            "end_line": 551
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4749,8 +5260,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/ingest.rs",
-        "start_line": 483,
-        "end_line": 521
+        "start_line": 554,
+        "end_line": 592
       },
       "nodes": [
         {
@@ -4759,8 +5270,8 @@
           "label": "parse_story_from_story_and_photo",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 483,
-            "end_line": 521
+            "start_line": 554,
+            "end_line": 592
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4776,8 +5287,8 @@
           "label": "let story = serde_json::json!({ \"id\": \"https://pixelfed.test/users/alice/stories/9\", \"typ...",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 484,
-            "end_line": 493
+            "start_line": 555,
+            "end_line": 564
           },
           "evidence": "VERIFIED",
           "detail": "let story = serde_json::json!({ \"id\": \"https://pixelfed.test/users/alice/stories/9\", \"type\": \"Story\", \"attributedTo\": \"https://pixelfed.test/users/alice\", \"published\": \"2026-11-02T08:30:00Z\", \"content\": \"<p>beach day</p>\", \"attachment\": [ {\"type\": \"Image\", \"mediaType\": \"image/jpeg\", \"url\": \"https://pixelfed.test/media/s9.jpeg\"} ] });",
@@ -4792,8 +5303,8 @@
           "label": "Call parse_story(&story).expect()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 494,
-            "end_line": 494
+            "start_line": 565,
+            "end_line": 565
           },
           "evidence": "VERIFIED",
           "detail": "let parsed = parse_story(&story).expect(\"Story parses\");",
@@ -4816,8 +5327,8 @@
           "label": "assert_eq!(parsed.object_url, \"https://pixelfed.test/users/alice/stories/9\")",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 495,
-            "end_line": 495
+            "start_line": 566,
+            "end_line": 566
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.object_url, \"https://pixelfed.test/users/alice/stories/9\")",
@@ -4832,8 +5343,8 @@
           "label": "assert_eq!(parsed.actor_url, \"https://pixelfed.test/users/alice\")",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 496,
-            "end_line": 496
+            "start_line": 567,
+            "end_line": 567
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.actor_url, \"https://pixelfed.test/users/alice\")",
@@ -4848,8 +5359,8 @@
           "label": "assert_eq!(parsed.media_urls, vec![\"https://pixelfed.test/media/s9.jpeg\"])",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 497,
-            "end_line": 497
+            "start_line": 568,
+            "end_line": 568
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.media_urls, vec![\"https://pixelfed.test/media/s9.jpeg\"])",
@@ -4864,8 +5375,8 @@
           "label": "assert_eq!(parsed.text.as_deref(), Some(\"beach day\"))",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 498,
-            "end_line": 498
+            "start_line": 569,
+            "end_line": 569
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.text.as_deref(), Some(\"beach day\"))",
@@ -4880,8 +5391,8 @@
           "label": "assert_eq!(parsed.published.to_rfc3339(), \"2026-11-02T08:30:00+00:00\")",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 499,
-            "end_line": 499
+            "start_line": 570,
+            "end_line": 570
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.published.to_rfc3339(), \"2026-11-02T08:30:00+00:00\")",
@@ -4896,8 +5407,8 @@
           "label": "// Bare Photo: the object itself carries the media (no attachment).",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 501,
-            "end_line": 501
+            "start_line": 572,
+            "end_line": 572
           },
           "evidence": "VERIFIED",
           "detail": "// Bare Photo: the object itself carries the media (no attachment).",
@@ -4912,8 +5423,8 @@
           "label": "let photo = serde_json::json!({ \"id\": \"https://pixelfed.test/storage/1.jpg\", \"type\": \"Pho...",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 502,
-            "end_line": 508
+            "start_line": 573,
+            "end_line": 579
           },
           "evidence": "VERIFIED",
           "detail": "let photo = serde_json::json!({ \"id\": \"https://pixelfed.test/storage/1.jpg\", \"type\": \"Photo\", \"attributedTo\": \"https://pixelfed.test/users/alice\", \"published\": \"2026-11-02T09:00:00+00:00\", \"url\": \"https://pixelfed.test/media/1.jpg\" });",
@@ -4928,8 +5439,8 @@
           "label": "Call parse_story(&photo).expect()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 509,
-            "end_line": 509
+            "start_line": 580,
+            "end_line": 580
           },
           "evidence": "VERIFIED",
           "detail": "let parsed = parse_story(&photo).expect(\"Photo parses\");",
@@ -4952,8 +5463,8 @@
           "label": "assert_eq!(parsed.media_urls, vec![\"https://pixelfed.test/media/1.jpg\"])",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 510,
-            "end_line": 510
+            "start_line": 581,
+            "end_line": 581
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.media_urls, vec![\"https://pixelfed.test/media/1.jpg\"])",
@@ -4968,8 +5479,8 @@
           "label": "assert_eq!(parsed.text, None)",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 511,
-            "end_line": 511
+            "start_line": 582,
+            "end_line": 582
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.text, None)",
@@ -4984,8 +5495,8 @@
           "label": "// A media-less object is rejected (mirrors the AT story parser).",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 513,
-            "end_line": 513
+            "start_line": 584,
+            "end_line": 584
           },
           "evidence": "VERIFIED",
           "detail": "// A media-less object is rejected (mirrors the AT story parser).",
@@ -5000,8 +5511,8 @@
           "label": "assert!(parse_story(&serde_json::json!({ \"id\": \"https://pixelfed.test/stories/empty\", \"ty...",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 514,
-            "end_line": 520
+            "start_line": 585,
+            "end_line": 591
           },
           "evidence": "VERIFIED",
           "detail": "assert!(parse_story(&serde_json::json!({ \"id\": \"https://pixelfed.test/stories/empty\", \"type\": \"Story\", \"attributedTo\": \"https://pixelfed.test/users/alice\", \"published\": \"2026-11-02T08:30:00Z\" })) .is_none())",
@@ -5016,8 +5527,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 483,
-            "end_line": 521
+            "start_line": 554,
+            "end_line": 592
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5152,8 +5663,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/ingest.rs",
-        "start_line": 527,
-        "end_line": 588
+        "start_line": 598,
+        "end_line": 659
       },
       "nodes": [
         {
@@ -5162,8 +5673,8 @@
           "label": "ingest_activity_ingests_create_note_and_bare_note",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 527,
-            "end_line": 588
+            "start_line": 598,
+            "end_line": 659
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5179,8 +5690,8 @@
           "label": "Call connect_pool()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 528,
-            "end_line": 528
+            "start_line": 599,
+            "end_line": 599
           },
           "evidence": "VERIFIED",
           "detail": "let Some(pool) = connect_pool().await else { return };",
@@ -5201,8 +5712,8 @@
           "label": "// Edition 2024: `env::set_var` is unsafe. Tests only ever flip the",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 529,
-            "end_line": 529
+            "start_line": 600,
+            "end_line": 600
           },
           "evidence": "VERIFIED",
           "detail": "// Edition 2024: `env::set_var` is unsafe. Tests only ever flip the",
@@ -5217,8 +5728,8 @@
           "label": "// flag to \"true\" (the value every AP-ingest test needs).",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 530,
-            "end_line": 530
+            "start_line": 601,
+            "end_line": 601
           },
           "evidence": "VERIFIED",
           "detail": "// flag to \"true\" (the value every AP-ingest test needs).",
@@ -5233,8 +5744,8 @@
           "label": "Call std::env::set_var()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 531,
-            "end_line": 531
+            "start_line": 602,
+            "end_line": 602
           },
           "evidence": "VERIFIED",
           "detail": "unsafe { std::env::set_var(\"AP_INGEST_ENABLED\", \"true\") }",
@@ -5255,8 +5766,8 @@
           "label": "",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 531,
-            "end_line": 531
+            "start_line": 602,
+            "end_line": 602
           },
           "evidence": "VERIFIED",
           "detail": ";",
@@ -5271,8 +5782,8 @@
           "label": "Call uuid::Uuid::new_v4().simple().to_string()[..12].to_string()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 533,
-            "end_line": 533
+            "start_line": 604,
+            "end_line": 604
           },
           "evidence": "VERIFIED",
           "detail": "let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();",
@@ -5299,8 +5810,8 @@
           "label": "Call create_note_activity()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 534,
-            "end_line": 534
+            "start_line": 605,
+            "end_line": 605
           },
           "evidence": "VERIFIED",
           "detail": "let create = create_note_activity(&suffix);",
@@ -5324,8 +5835,8 @@
           "label": "let create_uri = format!(\"https://mastodon.test/users/alice/statuses/{suffix}\")",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 535,
-            "end_line": 535
+            "start_line": 606,
+            "end_line": 606
           },
           "evidence": "VERIFIED",
           "detail": "let create_uri = format!(\"https://mastodon.test/users/alice/statuses/{suffix}\");",
@@ -5340,8 +5851,8 @@
           "label": "let bare_uri = format!(\"https://mastodon.test/users/bob/statuses/{suffix}\")",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 536,
-            "end_line": 536
+            "start_line": 607,
+            "end_line": 607
           },
           "evidence": "VERIFIED",
           "detail": "let bare_uri = format!(\"https://mastodon.test/users/bob/statuses/{suffix}\");",
@@ -5356,8 +5867,8 @@
           "label": "let bare = serde_json::json!({ \"id\": bare_uri, \"type\": \"Note\", \"attributedTo\": \"https://m...",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 537,
-            "end_line": 543
+            "start_line": 608,
+            "end_line": 614
           },
           "evidence": "VERIFIED",
           "detail": "let bare = serde_json::json!({ \"id\": bare_uri, \"type\": \"Note\", \"attributedTo\": \"https://mastodon.test/users/bob\", \"content\": \"<p>bare note body</p>\", \"published\": \"2026-11-03T09:00:00Z\" });",
@@ -5372,8 +5883,8 @@
           "label": "Call ingest_activity(&pool, &create, None).await.expect()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 545,
-            "end_line": 545
+            "start_line": 616,
+            "end_line": 616
           },
           "evidence": "VERIFIED",
           "detail": "let n1 = ingest_activity(&pool, &create, None).await.expect(\"ingest Create(Note)\");",
@@ -5396,8 +5907,8 @@
           "label": "Call ingest_activity(&pool, &create, None) .await .expect()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 546,
-            "end_line": 548
+            "start_line": 617,
+            "end_line": 619
           },
           "evidence": "VERIFIED",
           "detail": "let n2 = ingest_activity(&pool, &create, None) .await .expect(\"re-ingest Create(Note)\");",
@@ -5420,8 +5931,8 @@
           "label": "Call ingest_activity(&pool, &bare, None).await.expect()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 549,
-            "end_line": 549
+            "start_line": 620,
+            "end_line": 620
           },
           "evidence": "VERIFIED",
           "detail": "let n3 = ingest_activity(&pool, &bare, None).await.expect(\"ingest bare Note\");",
@@ -5444,8 +5955,8 @@
           "label": "Call sqlx::query_as( r#\"SELECT uri, author_handle, text FROM appview_posts WHERE uri IN ($1, $2)\"#, ) .bind(&create_uri...",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 551,
-            "end_line": 559
+            "start_line": 622,
+            "end_line": 630
           },
           "evidence": "VERIFIED",
           "detail": "let rows: Vec<(String, Option<String>, Option<String>)> = sqlx::query_as( r#\"SELECT uri, author_handle, text FROM appview_posts WHERE uri IN ($1, $2)\"#, ) .bind(&create_uri) .bind(&bare_uri) .fetch_all(&pool) .await .expect(\"select ingested rows\");",
@@ -5477,8 +5988,8 @@
           "label": "// Clean up before asserting so a failed assert leaves no fixture rows.",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 561,
-            "end_line": 561
+            "start_line": 632,
+            "end_line": 632
           },
           "evidence": "VERIFIED",
           "detail": "// Clean up before asserting so a failed assert leaves no fixture rows.",
@@ -5493,8 +6004,8 @@
           "label": "Call sqlx::query(\"DELETE FROM appview_posts WHERE uri IN ($1, $2)\") .bind(&create_uri) .bind(&bare_uri) .execute()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 562,
-            "end_line": 566
+            "start_line": 633,
+            "end_line": 637
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query(\"DELETE FROM appview_posts WHERE uri IN ($1, $2)\") .bind(&create_uri) .bind(&bare_uri) .execute(&pool) .await;",
@@ -5521,8 +6032,8 @@
           "label": "assert_eq!(n1, 1, \"Create(Note) ingests\")",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 568,
-            "end_line": 568
+            "start_line": 639,
+            "end_line": 639
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(n1, 1, \"Create(Note) ingests\")",
@@ -5537,8 +6048,8 @@
           "label": "assert_eq!(n2, 1, \"idempotent re-ingest upserts the same row\")",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 569,
-            "end_line": 569
+            "start_line": 640,
+            "end_line": 640
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(n2, 1, \"idempotent re-ingest upserts the same row\")",
@@ -5553,8 +6064,8 @@
           "label": "assert_eq!(n3, 1, \"bare Note ingests\")",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 570,
-            "end_line": 570
+            "start_line": 641,
+            "end_line": 641
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(n3, 1, \"bare Note ingests\")",
@@ -5569,8 +6080,8 @@
           "label": "assert_eq!(rows.len(), 2, \"one row per uri despite the re-ingest\")",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 571,
-            "end_line": 571
+            "start_line": 642,
+            "end_line": 642
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(rows.len(), 2, \"one row per uri despite the re-ingest\")",
@@ -5585,8 +6096,8 @@
           "label": "Call rows .iter() .find(|r| r.0 == create_uri) .expect()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 573,
-            "end_line": 576
+            "start_line": 644,
+            "end_line": 647
           },
           "evidence": "VERIFIED",
           "detail": "let (_, handle, _) = rows .iter() .find(|r| r.0 == create_uri) .expect(\"Create(Note) row present\");",
@@ -5614,8 +6125,8 @@
           "label": "assert_eq!( handle.as_deref(), Some(\"@alice@mastodon.test\"), \"author_handle derived from...",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 577,
-            "end_line": 581
+            "start_line": 648,
+            "end_line": 652
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( handle.as_deref(), Some(\"@alice@mastodon.test\"), \"author_handle derived from the actor URL\" )",
@@ -5630,8 +6141,8 @@
           "label": "Call rows .iter() .find(|r| r.0 == bare_uri) .expect()",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 583,
-            "end_line": 586
+            "start_line": 654,
+            "end_line": 657
           },
           "evidence": "VERIFIED",
           "detail": "let (_, _, text) = rows .iter() .find(|r| r.0 == bare_uri) .expect(\"bare Note row present\");",
@@ -5659,8 +6170,8 @@
           "label": "assert_eq!(text.as_deref(), Some(\"bare note body\"))",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 587,
-            "end_line": 587
+            "start_line": 658,
+            "end_line": 658
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(text.as_deref(), Some(\"bare note body\"))",
@@ -5675,8 +6186,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/ingest.rs",
-            "start_line": 527,
-            "end_line": 588
+            "start_line": 598,
+            "end_line": 659
           },
           "evidence": "INFERRED",
           "detail": "",

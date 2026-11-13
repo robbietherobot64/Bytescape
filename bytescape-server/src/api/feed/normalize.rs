@@ -528,12 +528,25 @@ pub fn normalize_bluesky_api_post(item: &serde_json::Value) -> Option<FeedPost> 
 
 /// Derive the feed `source` from a post's URI. AT Protocol posts use `at://`
 /// URIs → "bluesky". ActivityPub posts are ingested with their object URL
-/// (`https://…`) as the uri → "mastodon" (or "pixelfed" for story/photo objects).
-/// This is the single source-of-truth for `FeedPost.source`.
+/// (`https://…`) as the uri; the network is derived from the object's path shape
+/// (reliable across hosts — `sh.itjust.works` is Lemmy without "lemmy" in the
+/// name). Path shapes: Pixelfed `/p/`,`/stories/`; Lemmy `/post/`,`/comment/`,
+/// community `/c/`,`/m/`, user `/u/`; everything else (Mastodon and other
+/// Mastodon-shaped AP software) → "mastodon". Single source-of-truth for
+/// `FeedPost.source`.
 pub fn source_from_uri(uri: &str) -> &'static str {
     if uri.starts_with("https://") {
-        if uri.contains("/stories/") || uri.contains("pixelfed") {
+        let lower = uri.to_ascii_lowercase();
+        if lower.contains("/stories/") || lower.contains("pixelfed") || lower.contains("/p/") {
             "pixelfed"
+        } else if lower.contains("/post/")
+            || lower.contains("/comment/")
+            || lower.contains("/c/")
+            || lower.contains("/u/")
+            || lower.contains("/m/")
+            || lower.contains("lemmy")
+        {
+            "lemmy"
         } else {
             "mastodon"
         }
@@ -551,5 +564,28 @@ pub fn format_handle(raw_handle: &str) -> String {
         "@unknown".to_string()
     } else {
         format!("@{}", bare)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::source_from_uri;
+
+    #[test]
+    fn source_from_uri_detects_network_by_path_shape() {
+        assert_eq!(source_from_uri("at://did:plc:abc/app.bsky.feed.post/1"), "bluesky");
+        // Mastodon object shapes.
+        assert_eq!(
+            source_from_uri("https://mastodon.social/users/alice/statuses/1"),
+            "mastodon"
+        );
+        assert_eq!(source_from_uri("https://example.social/@alice/1"), "mastodon");
+        // Lemmy: path-shape detection works even when the host has no "lemmy".
+        assert_eq!(source_from_uri("https://sh.itjust.works/post/123"), "lemmy");
+        assert_eq!(source_from_uri("https://beehaw.org/c/technology"), "lemmy");
+        assert_eq!(source_from_uri("https://lemmy.world/u/alice"), "lemmy");
+        // Pixelfed.
+        assert_eq!(source_from_uri("https://pixelfed.social/p/alice/1"), "pixelfed");
+        assert_eq!(source_from_uri("https://example.social/stories/alice/1"), "pixelfed");
     }
 }

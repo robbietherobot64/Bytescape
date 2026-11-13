@@ -364,7 +364,7 @@ async fn ingest_tag_timeline(
 /// `uri` → `id`/`url`, `account.url` → `attributedTo`, `created_at` →
 /// `published`, `media_attachments[].url` → `attachment`, `tags[].name` →
 /// `tag`. `None` when the status lacks the identity fields the ingest needs.
-fn create_activity_from_rest_status(status: &Value) -> Option<Value> {
+pub(crate) fn create_activity_from_rest_status(status: &Value) -> Option<Value> {
     let uri = status.get("uri").and_then(Value::as_str)?;
     let actor = status.pointer("/account/url").and_then(Value::as_str)?;
     let published = status.get("created_at").and_then(Value::as_str)?;

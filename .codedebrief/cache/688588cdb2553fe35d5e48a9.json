@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/api/feed/normalize.rs",
   "language": "rust",
-  "sha256": "bb9b0c7cc9044b08643c4afece325d58a09e7b637c4e5232fa91fa7228764582",
+  "sha256": "e325531f71afa99a9182b8fe46067bebac94df6c21c8629637fee773785a2d8a",
   "flows": [
     {
       "id": "flow-2fb51de94718ef4c",
@@ -3338,8 +3338,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feed/normalize.rs",
-        "start_line": 533,
-        "end_line": 543
+        "start_line": 537,
+        "end_line": 556
       },
       "nodes": [
         {
@@ -3348,8 +3348,8 @@
           "label": "source_from_uri",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 533,
-            "end_line": 543
+            "start_line": 537,
+            "end_line": 556
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3365,11 +3365,11 @@
           "label": "Handle internal condition: uri.starts_with(\"https://\")",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 534,
-            "end_line": 542
+            "start_line": 538,
+            "end_line": 555
           },
           "evidence": "INFERRED",
-          "detail": "if uri.starts_with(\"https://\") { if uri.contains(\"/stories/\") || uri.contains(\"pixelfed\") { \"pixelfed\" } else { \"mastodon\" } } else { \"bluesky\" }",
+          "detail": "if uri.starts_with(\"https://\") { let lower = uri.to_ascii_lowercase(); if lower.contains(\"/stories/\") || lower.contains(\"pixelfed\") || lower.contains(\"/p/\") { \"pixelfed\" } else if lower.contains(\"/post/\") || lower.contains(\"/comment/\") || lower.contains(\"/c/\") || lower.contains(\"/u/\") || lower.contains(\"/m/\") || lower.contains(\"lemmy\") { \"lemmy\" } else { \"mastodon\" } } else { \"bluesky\" }",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -3381,8 +3381,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 533,
-            "end_line": 543
+            "start_line": 537,
+            "end_line": 556
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3426,8 +3426,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feed/normalize.rs",
-        "start_line": 548,
-        "end_line": 555
+        "start_line": 561,
+        "end_line": 568
       },
       "nodes": [
         {
@@ -3436,8 +3436,8 @@
           "label": "format_handle",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 548,
-            "end_line": 555
+            "start_line": 561,
+            "end_line": 568
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3453,8 +3453,8 @@
           "label": "Call raw_handle.trim_start_matches('@').split('@').next().unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 549,
-            "end_line": 549
+            "start_line": 562,
+            "end_line": 562
           },
           "evidence": "VERIFIED",
           "detail": "let bare = raw_handle.trim_start_matches('@').split('@').next().unwrap_or(\"\");",
@@ -3481,8 +3481,8 @@
           "label": "bare.is_empty() || bare == \"handle.invalid\"",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 550,
-            "end_line": 550
+            "start_line": 563,
+            "end_line": 563
           },
           "evidence": "VERIFIED",
           "detail": "bare.is_empty() || bare == \"handle.invalid\"",
@@ -3518,8 +3518,8 @@
           "label": "Call \"@unknown\".to_string()",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 551,
-            "end_line": 551
+            "start_line": 564,
+            "end_line": 564
           },
           "evidence": "VERIFIED",
           "detail": "\"@unknown\".to_string()",
@@ -3540,8 +3540,8 @@
           "label": "format!(\"@{}\", bare)",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 553,
-            "end_line": 553
+            "start_line": 566,
+            "end_line": 566
           },
           "evidence": "VERIFIED",
           "detail": "format!(\"@{}\", bare)",
@@ -3556,8 +3556,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/normalize.rs",
-            "start_line": 548,
-            "end_line": 555
+            "start_line": 561,
+            "end_line": 568
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3607,6 +3607,324 @@
           "id": "flow-c87798fa4ef0aee2:e6",
           "source": "flow-c87798fa4ef0aee2:n5",
           "target": "flow-c87798fa4ef0aee2:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-89b7d9fd980b2203",
+      "name": "source_from_uri_detects_network_by_path_shape",
+      "symbol": "bytescape-server.src.api.feed:source_from_uri_detects_network_by_path_shape",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/feed/normalize.rs",
+        "start_line": 575,
+        "end_line": 590
+      },
+      "nodes": [
+        {
+          "id": "flow-89b7d9fd980b2203:n1",
+          "kind": "entry",
+          "label": "source_from_uri_detects_network_by_path_shape",
+          "location": {
+            "path": "bytescape-server/src/api/feed/normalize.rs",
+            "start_line": 575,
+            "end_line": 590
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api.feed:source_from_uri_detects_network_by_path_shape",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:n2",
+          "kind": "action",
+          "label": "assert_eq!(source_from_uri(\"at://did:plc:abc/app.bsky.feed.post/1\"), \"bluesky\")",
+          "location": {
+            "path": "bytescape-server/src/api/feed/normalize.rs",
+            "start_line": 576,
+            "end_line": 576
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(source_from_uri(\"at://did:plc:abc/app.bsky.feed.post/1\"), \"bluesky\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:n3",
+          "kind": "action",
+          "label": "// Mastodon object shapes.",
+          "location": {
+            "path": "bytescape-server/src/api/feed/normalize.rs",
+            "start_line": 577,
+            "end_line": 577
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Mastodon object shapes.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:n4",
+          "kind": "action",
+          "label": "assert_eq!( source_from_uri(\"https://mastodon.social/users/alice/statuses/1\"), \"mastodon\"...",
+          "location": {
+            "path": "bytescape-server/src/api/feed/normalize.rs",
+            "start_line": 578,
+            "end_line": 581
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!( source_from_uri(\"https://mastodon.social/users/alice/statuses/1\"), \"mastodon\" )",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:n5",
+          "kind": "action",
+          "label": "assert_eq!(source_from_uri(\"https://example.social/@alice/1\"), \"mastodon\")",
+          "location": {
+            "path": "bytescape-server/src/api/feed/normalize.rs",
+            "start_line": 582,
+            "end_line": 582
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(source_from_uri(\"https://example.social/@alice/1\"), \"mastodon\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:n6",
+          "kind": "action",
+          "label": "// Lemmy: path-shape detection works even when the host has no \"lemmy\".",
+          "location": {
+            "path": "bytescape-server/src/api/feed/normalize.rs",
+            "start_line": 583,
+            "end_line": 583
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Lemmy: path-shape detection works even when the host has no \"lemmy\".",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:n7",
+          "kind": "action",
+          "label": "assert_eq!(source_from_uri(\"https://sh.itjust.works/post/123\"), \"lemmy\")",
+          "location": {
+            "path": "bytescape-server/src/api/feed/normalize.rs",
+            "start_line": 584,
+            "end_line": 584
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(source_from_uri(\"https://sh.itjust.works/post/123\"), \"lemmy\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:n8",
+          "kind": "action",
+          "label": "assert_eq!(source_from_uri(\"https://beehaw.org/c/technology\"), \"lemmy\")",
+          "location": {
+            "path": "bytescape-server/src/api/feed/normalize.rs",
+            "start_line": 585,
+            "end_line": 585
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(source_from_uri(\"https://beehaw.org/c/technology\"), \"lemmy\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:n9",
+          "kind": "action",
+          "label": "assert_eq!(source_from_uri(\"https://lemmy.world/u/alice\"), \"lemmy\")",
+          "location": {
+            "path": "bytescape-server/src/api/feed/normalize.rs",
+            "start_line": 586,
+            "end_line": 586
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(source_from_uri(\"https://lemmy.world/u/alice\"), \"lemmy\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:n10",
+          "kind": "action",
+          "label": "// Pixelfed.",
+          "location": {
+            "path": "bytescape-server/src/api/feed/normalize.rs",
+            "start_line": 587,
+            "end_line": 587
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Pixelfed.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:n11",
+          "kind": "action",
+          "label": "assert_eq!(source_from_uri(\"https://pixelfed.social/p/alice/1\"), \"pixelfed\")",
+          "location": {
+            "path": "bytescape-server/src/api/feed/normalize.rs",
+            "start_line": 588,
+            "end_line": 588
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(source_from_uri(\"https://pixelfed.social/p/alice/1\"), \"pixelfed\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:n12",
+          "kind": "action",
+          "label": "assert_eq!(source_from_uri(\"https://example.social/stories/alice/1\"), \"pixelfed\")",
+          "location": {
+            "path": "bytescape-server/src/api/feed/normalize.rs",
+            "start_line": 589,
+            "end_line": 589
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(source_from_uri(\"https://example.social/stories/alice/1\"), \"pixelfed\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:n13",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/feed/normalize.rs",
+            "start_line": 575,
+            "end_line": 590
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-89b7d9fd980b2203:e1",
+          "source": "flow-89b7d9fd980b2203:n1",
+          "target": "flow-89b7d9fd980b2203:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:e2",
+          "source": "flow-89b7d9fd980b2203:n2",
+          "target": "flow-89b7d9fd980b2203:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:e3",
+          "source": "flow-89b7d9fd980b2203:n3",
+          "target": "flow-89b7d9fd980b2203:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:e4",
+          "source": "flow-89b7d9fd980b2203:n4",
+          "target": "flow-89b7d9fd980b2203:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:e5",
+          "source": "flow-89b7d9fd980b2203:n5",
+          "target": "flow-89b7d9fd980b2203:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:e6",
+          "source": "flow-89b7d9fd980b2203:n6",
+          "target": "flow-89b7d9fd980b2203:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:e7",
+          "source": "flow-89b7d9fd980b2203:n7",
+          "target": "flow-89b7d9fd980b2203:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:e8",
+          "source": "flow-89b7d9fd980b2203:n8",
+          "target": "flow-89b7d9fd980b2203:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:e9",
+          "source": "flow-89b7d9fd980b2203:n9",
+          "target": "flow-89b7d9fd980b2203:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:e10",
+          "source": "flow-89b7d9fd980b2203:n10",
+          "target": "flow-89b7d9fd980b2203:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:e11",
+          "source": "flow-89b7d9fd980b2203:n11",
+          "target": "flow-89b7d9fd980b2203:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-89b7d9fd980b2203:e12",
+          "source": "flow-89b7d9fd980b2203:n12",
+          "target": "flow-89b7d9fd980b2203:n13",
           "label": "",
           "evidence": "VERIFIED"
         }

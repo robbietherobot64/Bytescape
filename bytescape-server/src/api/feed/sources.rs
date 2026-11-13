@@ -343,6 +343,74 @@ pub async fn fetch_appview_recent(
     Ok(posts)
 }
 
+/// Recent ActivityPub rows (`https://…`) across the fediverse — the content the
+/// standing puller ingests from Mastodon/Pixelfed/Lemmy/etc. Surfaced in the
+/// home feed as a labeled "Fediverse" tier so AP content is actually visible
+/// alongside the personal tiers (it would otherwise be buried under ~1.7M
+/// firehose rows by pure recency). Backed by the `idx_appview_posts_ap_recent`
+/// partial index.
+pub async fn fetch_appview_ap(
+    db: &sqlx::PgPool,
+    limit: i64,
+    sort: SortMode,
+) -> Vec<FeedPost> {
+    let order_clause = sort.order_by();
+    let time_filter = sort.time_filter();
+    let sql = format!(
+        r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle,
+                  author_avatar, author_display_name,
+                  like_count, repost_count, reply_count
+           FROM appview_posts
+           WHERE reply_parent IS NULL
+             AND text IS NOT NULL AND text != ''
+             AND uri LIKE 'https://%'
+             AND created_at <= now()
+             {}
+           ORDER BY {}
+           LIMIT $1"#,
+        time_filter, order_clause,
+    );
+    let rows: Vec<(
+        String,
+        String,
+        String,
+        Option<String>,
+        Option<chrono::DateTime<chrono::Utc>>,
+        Option<serde_json::Value>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<i32>,
+        Option<i32>,
+        Option<i32>,
+    )> = sqlx::query_as(&sql)
+        .bind(limit)
+        .fetch_all(db)
+        .await
+        .unwrap_or_default();
+
+    rows.into_iter()
+        .filter_map(
+            |(uri, cid, did, text, created, embeds, handle, avatar, display_name, likes, reposts, replies)| {
+                normalize::normalize_appview_post(
+                    uri,
+                    cid,
+                    did,
+                    handle,
+                    avatar,
+                    display_name,
+                    text,
+                    created,
+                    embeds,
+                    likes.unwrap_or(0),
+                    reposts.unwrap_or(0),
+                    replies.unwrap_or(0),
+                )
+            },
+        )
+        .collect()
+}
+
 /// Fetch AppView posts matching any of the user's interest hashtags.
 /// Uses ILIKE ANY(array) for a single efficient query.
 pub async fn fetch_appview_hashtags(
@@ -876,6 +944,26 @@ pub async fn resolve_profiles_remote(
         }
     }
     out
+}
+
+/// The `https://` ActivityPub actor URLs a user follows (non-AT). Ingested AP
+/// rows carry the actor URL in `author_did`, so these URLs act as match keys
+/// for the Following tier — which is otherwise DID-keyed and would drop
+/// followed fediverse authors.
+pub async fn get_followed_ap_actors(db: &sqlx::PgPool, user_id: uuid::Uuid) -> Vec<String> {
+    sqlx::query_scalar::<_, Option<String>>(
+        "SELECT DISTINCT followed_actor FROM follows \
+         WHERE follower_id = $1 \
+           AND followed_actor LIKE 'https://%' \
+           AND followed_actor NOT LIKE 'https://bsky.app/profile/%'",
+    )
+    .bind(user_id)
+    .fetch_all(db)
+    .await
+    .unwrap_or_default()
+    .into_iter()
+    .flatten()
+    .collect()
 }
 
 /// Resolve followed Bluesky handles to DIDs.

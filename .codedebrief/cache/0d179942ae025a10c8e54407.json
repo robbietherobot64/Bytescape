@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/ap/follow_feed.rs",
   "language": "rust",
-  "sha256": "824eef587bf2f04bb38b390b1fbc2112d8e7d4ed66b3e119c578e6aa50892c1f",
+  "sha256": "e4130b10e34805c97e9cb6c915b7f75ed01519a8799f93241b13bfbe78a958b3",
   "flows": [
     {
       "id": "flow-5f14c5801f89bf0c",
@@ -3126,7 +3126,7 @@
       "language": "rust",
       "framework": "generic",
       "entry_kind": "function",
-      "is_entrypoint": false,
+      "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/follow_feed.rs",
         "start_line": 367,
