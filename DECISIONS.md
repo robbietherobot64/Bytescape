@@ -8,6 +8,16 @@ One line per decision, newest first. Rationale lives in the referenced doc.
 
 ## 2026-11-12
 
+- **Chips truthful; AP reactions routed; requestCrawl on signup (user
+  2026-11-13):** (1) `match_interest_chips` — `#hashtag` chip only for a real
+  boundary-checked hashtag occurrence (fixes `#tech`→`#techno` false match), word
+  match = `interest` kind (no fake `#`). (2) `perform_platform_react`/`unreact` +
+  `feed_follow`/`unfollow` accept all AP network labels (`mastodon`/`lemmy`/
+  `pixelfed`/`misskey`), so reactions/follows work from the frontend's
+  `source_from_uri` labels. (3) `PdsAccount::create` fires `requestCrawl` to the
+  relay so new accounts are crawled + searchable (was: minted but never
+  registered → `RepoNotSynchronized`).
+
 - **Fediverse reserve in the feed page cut (user 2026-11-13):** interest-matched
   AP posts share hashtag buckets with faster-recency Bluesky posts and were
   crowded off the truncated page. `truncate_with_source_floor` now reserves up to
@@ -265,3 +275,4 @@ TOPICS` and syncs to the trigger at startup.
 - 2026-11-12 — Events surface adopts the feed's source tabs (Home/Following/Feeds/Hashtags) and drops the interest layer entirely (scope line, right-rail interests panel, per-card interest chips, interest filter). Following = latest going/interested RSVP by a followed DID; Feeds = events whose derived topics match a subscribed feed's topics; Hashtags = event name/description contains a subscribed hashtag. Right rail browses the viewer's sources and scopes the feed; `GET /api/events/sources` + `?source=`/`followed_did`/`feed_id`/`hashtag_id`. `/api/events/interests` and `EventView.topics` removed. Deployed to test; seeded fixture verified every tab and scope, then removed.
 - 2026-11-12 — Events reuses the main feed's shell instead of lookalike classes: `SourcesPanel` and `SourceSearch` moved into `@bytescape/events-ui`, the feed imports them from the package, and the events layout renders the feed's `feed-tabstrip` / `feed-actionbar` / `sources-column` with the same markup and populated sources. Selecting a source opens a source tab (close × clears); no bespoke scope line. Both frontends built and deployed to test; feed and events verified live.
 - 2026-11-12 — Hashtag tabs match the tag's topic family when the literal `#tag` is absent (indexed events carry tags as topics; `#boardgames` → tabletop). Feed topic resolution now skips broad label-token fallback when a specific feed topic matched, so "PC Gaming" no longer claims every `gaming` event. Every event card carries source-provenance chips: at most one Following, one feed label, one hashtag label, else Network; computed once per list. Deployed to test; hashtags return 7 upcoming events and cards render Tabletop/#boardgames chips.
+- 2026-11-12 — Events feeds are source-only (owner call): every listing (Home = union of sources, plus Following/Feeds/Hashtags) contains only events matched by a followed RSVP, a subscribed feed, or a subscribed hashtag — no "Network" fallback chip and no unmatched network events in lists. Unmatched events stay reachable by deep link; signed-out visitors see a sign-in prompt instead of an empty network index. Deployed to test; verified Home = 17 source-matched events, anonymous = 0, no Network chips.
