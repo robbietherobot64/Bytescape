@@ -2,7 +2,7 @@
   "cache_version": "7",
   "artifact_format_version": "2",
   "config_hash": "ff346f03b6a551e548b53f1605aabf83",
-  "generated_at": "2026-11-13T01:04:47.979052+00:00",
+  "generated_at": "2026-11-13T01:40:12.956193+00:00",
   "files": {
     "apps/web/src/App.tsx": {
       "sha256": "7546d4bcc88559cb037ebc7d22ce4896a3f16db66f20e7e5be28d7917f43dd8d",
@@ -37,7 +37,7 @@
       "cache": "6424c6fd54c62b92b2d2c56f.json"
     },
     "apps/web/src/components/FeedLayout.tsx": {
-      "sha256": "0be3e95f61aae7c5649bb317b14c517813a8c1b04037f8b61f7c280be2a9aa1d",
+      "sha256": "a5a97cd170a31c116c85feadcf1a8a6764a9938a422d86022a57d1354f382e7a",
       "cache": "0e00bdfa0f4879b115ada78e.json"
     },
     "apps/web/src/components/FeedSearchDropdown.tsx": {
@@ -409,7 +409,7 @@
       "cache": "5de276c67c916acea12c45cc.json"
     },
     "bytescape-server/src/api/events.rs": {
-      "sha256": "89f41f033ca16dad88f6647b3acd8768330a6fdd692383d6d5361655e096dfcc",
+      "sha256": "320f91aeb06cabcd5c20429d389279e3b5859ccc04210a5ad22b2329b8e49d87",
       "cache": "c0ef35a9e3a33fd7aa1f4c27.json"
     },
     "bytescape-server/src/api/exchange.rs": {
@@ -425,7 +425,7 @@
       "cache": "74d589cf6c45ec5bc445372b.json"
     },
     "bytescape-server/src/api/feed/mod.rs": {
-      "sha256": "c4cea719d75d210ba6d7fb070ddaf03f0c63ce77783e011c1c9b318d6b979ec4",
+      "sha256": "ed9fd8fa20031482d5004ccdd9d63ebc589613938c4f195ec7bf142baafa0a23",
       "cache": "f9f24089e8a9b1ca824c715b.json"
     },
     "bytescape-server/src/api/feed/normalize.rs": {
@@ -445,7 +445,7 @@
       "cache": "718cac00e769420a21803b8a.json"
     },
     "bytescape-server/src/api/feed/sources.rs": {
-      "sha256": "990f890079850cac3d6fea6640053e6652ac5b0ff13cb24578fb93bc042e9fca",
+      "sha256": "ebc14616a8ffd062d0662aa1b692126e831c9a8b4c974e217dfeaed94e31072e",
       "cache": "14d833f3116c286db244afcc.json"
     },
     "bytescape-server/src/api/feedgen.rs": {
@@ -677,7 +677,7 @@
       "cache": "ce06934169face7e71d58dec.json"
     },
     "bytescape-server/src/db/mod.rs": {
-      "sha256": "513d029b4fceb3f83fccfd087cd03d5ef6024725828661a3d632012bbaa5d0c9",
+      "sha256": "71f650b85a964b0d0a50c9e6d7d7a91dc9c6d835d11ba0974d91848ad6fd7120",
       "cache": "657b2af3baa2db7527df050e.json"
     },
     "bytescape-server/src/db/notifications.rs": {

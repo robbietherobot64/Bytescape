@@ -343,19 +343,27 @@ pub async fn fetch_appview_recent(
     Ok(posts)
 }
 
-/// Recent ActivityPub rows (`https://…`) across the fediverse — the content the
-/// standing puller ingests from Mastodon/Pixelfed/Lemmy/etc. Surfaced in the
-/// home feed as a labeled "Fediverse" tier so AP content is actually visible
-/// alongside the personal tiers (it would otherwise be buried under ~1.7M
-/// firehose rows by pure recency). Backed by the `idx_appview_posts_ap_recent`
-/// partial index.
+/// Recent ActivityPub rows (`https://…`) across the fediverse, filtered to the
+/// user's interests (hashtag *or* keyword match in text — no network call).
+/// This keeps AP content responsive to interests like the Bluesky tiers, instead
+/// of a raw firehose: only posts matching one of `interest_tags` are returned,
+/// so the caller can stamp the matched-interest source chip (via `tag_matches`).
+/// Backed by the `idx_appview_posts_ap_recent` partial index; a wider candidate
+/// window is scanned then filtered in memory (matches are the minority).
 pub async fn fetch_appview_ap(
     db: &sqlx::PgPool,
+    interest_tags: &[String],
     limit: i64,
     sort: SortMode,
 ) -> Vec<FeedPost> {
+    if interest_tags.is_empty() {
+        return Vec::new();
+    }
     let order_clause = sort.order_by();
     let time_filter = sort.time_filter();
+    // Overscan: interest matches are a minority of AP posts, so pull a wide
+    // recent window and filter below. Bounded by the index walk.
+    let candidate_limit = (limit * 10).max(200);
     let sql = format!(
         r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle,
                   author_avatar, author_display_name,
@@ -384,14 +392,35 @@ pub async fn fetch_appview_ap(
         Option<i32>,
         Option<i32>,
     )> = sqlx::query_as(&sql)
-        .bind(limit)
+        .bind(candidate_limit)
         .fetch_all(db)
         .await
         .unwrap_or_default();
 
+    // Match against interest tags: a `#hashtag` occurrence or the bare keyword
+    // as a word. Same semantics as `post_contains_tag` / `tag_matches`.
+    let needles: Vec<String> = interest_tags
+        .iter()
+        .map(|t| t.trim_start_matches('#').to_lowercase())
+        .collect();
+    let matches = |text: &str| -> bool {
+        let lower = text.to_lowercase();
+        let words: Vec<&str> = lower
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|s| !s.is_empty())
+            .collect();
+        needles.iter().any(|n| {
+            words.iter().any(|w| *w == n.as_str())
+                || lower.contains(&format!("#{n}"))
+        })
+    };
+
     rows.into_iter()
         .filter_map(
             |(uri, cid, did, text, created, embeds, handle, avatar, display_name, likes, reposts, replies)| {
+                if !matches(text.as_deref().unwrap_or("")) {
+                    return None;
+                }
                 normalize::normalize_appview_post(
                     uri,
                     cid,
@@ -408,6 +437,7 @@ pub async fn fetch_appview_ap(
                 )
             },
         )
+        .take(limit.max(0) as usize)
         .collect()
 }
 
