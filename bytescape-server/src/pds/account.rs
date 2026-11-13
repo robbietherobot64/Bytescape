@@ -5,6 +5,43 @@ use secp256k1::{Keypair, Secp256k1};
 use secp256k1::rand::rngs::OsRng;
 use sqlx::PgPool;
 
+const RELAY_HOST: &str = "https://bsky.network";
+
+/// Ask the relay to crawl this PDS (`com.atproto.sync.requestCrawl`). Without
+/// this a brand-new `did:web` account is invisible to the network — the relay
+/// never learns the repo exists, so `getLatestCommit`/`getProfile` report
+/// `RepoNotSynchronized` / "Profile not found" and the handle is not searchable
+/// on the Atmosphere. Fire-and-forget: never blocks account creation.
+pub async fn request_crawl(hostname: &str) {
+    let url = format!("{RELAY_HOST}/xrpc/com.atproto.sync.requestCrawl");
+    let client = match reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+    {
+        Ok(c) => c,
+        Err(e) => {
+            tracing::warn!("[PDS] requestCrawl client build failed: {e}");
+            return;
+        }
+    };
+    match client
+        .post(&url)
+        .header(reqwest::header::CONTENT_TYPE, "application/json")
+        .header(reqwest::header::USER_AGENT, "Bytescape/1.0")
+        .body(format!(r#"{{"hostname":"{hostname}"}}"#))
+        .send()
+        .await
+    {
+        Ok(resp) if resp.status().is_success() => {
+            tracing::info!("[PDS] requestCrawl registered {hostname} with {RELAY_HOST}");
+        }
+        Ok(resp) => {
+            tracing::warn!("[PDS] requestCrawl {hostname}: HTTP {}", resp.status());
+        }
+        Err(e) => tracing::warn!("[PDS] requestCrawl {hostname} failed: {e}"),
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct PdsAccount {
     pub did: String,
@@ -56,6 +93,10 @@ impl PdsAccount {
         ).await {
             tracing::warn!("[PDS] Failed to create initial profile record for {}: {}", handle, e);
         }
+
+        // Register with the relay so the account is crawled and becomes
+        // searchable on the Atmosphere (see `request_crawl`). Best-effort.
+        request_crawl(domain).await;
 
         Ok(Self {
             did,

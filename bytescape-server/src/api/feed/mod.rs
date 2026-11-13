@@ -3923,7 +3923,16 @@ async fn perform_platform_react(
     user_id: Uuid,
     cid: Option<&str>,
 ) -> Result<Option<String>, AppError> {
-    if source == "ap" || source == "activitypub" {
+    // AP network labels (what `source_from_uri` produces) route to the AP
+    // bridge — same set `feed_follow` accepts. `ap`/`activitypub` kept for
+    // older callers.
+    if source == "ap"
+        || source == "activitypub"
+        || source == "mastodon"
+        || source == "lemmy"
+        || source == "pixelfed"
+        || source == "misskey"
+    {
         // Reactions on AP posts: create a Like activity (queued to the object
         // author's inbox); the Undo side lives in perform_platform_unreact.
         if is_negative {
@@ -3988,7 +3997,14 @@ async fn perform_platform_unreact(
     _status_url: Option<&str>,
     user_id: Uuid,
 ) -> Result<(), AppError> {
-    if source == "ap" || source == "activitypub" {
+    // Same AP network labels as perform_platform_react.
+    if source == "ap"
+        || source == "activitypub"
+        || source == "mastodon"
+        || source == "lemmy"
+        || source == "pixelfed"
+        || source == "misskey"
+    {
         // Undo the stored Like of the AP object (idempotent).
         if is_negative {
             return Ok(());
@@ -4116,6 +4132,9 @@ async fn feed_follow(
     } else if source.starts_with("ap")
         || source.starts_with("activitypub")
         || source.starts_with("mastodon")
+        || source.starts_with("lemmy")
+        || source.starts_with("pixelfed")
+        || source.starts_with("misskey")
     {
         // Remote AP actor: resolve via WebFinger/actor fetch (SSRF+timeout
         // bounded), store a pending follows row, and queue the Follow; the
@@ -4243,6 +4262,9 @@ async fn feed_unfollow(
     } else if source.starts_with("ap")
         || source.starts_with("activitypub")
         || source.starts_with("mastodon")
+        || source.starts_with("lemmy")
+        || source.starts_with("pixelfed")
+        || source.starts_with("misskey")
     {
         // Remote AP actor: queue an Undo of the exact stored Follow and drop
         // the follows row.

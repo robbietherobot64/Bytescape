@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/api/events.rs",
   "language": "rust",
-  "sha256": "0fddc8738833b66fcd8ac12cd798a7fa3eb5b92bd0ec44d4c399a34f5d85a45e",
+  "sha256": "f039873c28c3abb39f28a430a53353bca6d10ad3f7ba507ab5f5f6e539070c32",
   "flows": [
     {
       "id": "flow-714a470181b69ca6",
@@ -3970,14 +3970,14 @@
         {
           "id": "flow-b32a825ee7e34a67:n76",
           "kind": "action",
-          "label": "Handle internal condition: let Some((follows, feed_topics, tag_patterns, tag_topics)) = home_binds",
+          "label": "Handle internal condition: let Some(binds) = &home_binds",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
             "start_line": 791,
             "end_line": 802
           },
           "evidence": "INFERRED",
-          "detail": "if let Some((follows, feed_topics, tag_patterns, tag_topics)) = home_binds { rows_query = rows_query .bind(&follows) .bind(&feed_topics) .bind(&tag_patterns) .bind(&tag_topics); } else { rows_query = rows_query.bind(&source_terms); if needs_hashtag_topics { rows_query = rows_query.bind(&hashtag_topics); } }",
+          "detail": "if let Some(binds) = &home_binds { rows_query = rows_query .bind(&binds.0) .bind(&binds.1) .bind(&binds.2) .bind(&binds.3); } else { rows_query = rows_query.bind(&source_terms); if needs_hashtag_topics { rows_query = rows_query.bind(&hashtag_topics); } }",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true

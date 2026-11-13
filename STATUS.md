@@ -55,6 +55,29 @@ million people.
 - **Feed layout, redesigned** — permanent tabs (Home / Following / Feeds / Hashtags),
   a proper search bar, sort control, and navigation on the left.
 
+## What we just fixed (2026-11-13) — chips truthful, AP reactions, relay registration
+
+Three live-reported issues:
+
+1. **Phantom hashtag chips on AP posts.** The AP matcher stamped `#activitypub`
+   on a political post with no such hashtag. Two causes: a `#tech`-matches-`#techno`
+   substring bug (no boundary), and word-matches labeled as `#hashtag`. Now a
+   chip is `#hashtag` ONLY for a real hashtag occurrence (boundary-checked); a
+   word mention is kind `interest` (rendered as the label, no `#`). Verified:
+   6/6 hashtag chips truthful, 0 phantom; word matches render as `interest`.
+2. **AP reactions 400 "Interaction failed."** `perform_platform_react`/`unreact`
+   only accepted `ap`/`activitypub`/`bluesky`, but the frontend sends the real
+   network labels (`mastodon`/`lemmy`/`pixelfed`) from `source_from_uri`. Now all
+   AP network labels route to the AP bridge (matching `feed_follow`, which also
+   gained `lemmy`/`pixelfed`/`misskey`). Verified: like/unlike a `mastodon` post
+   returns ok.
+3. **AP-signup accounts "not active on the Atmosphere."** New accounts minted a
+   `did:web` handle + profile record but were **never registered with the relay**
+   (no `requestCrawl`) → `RepoNotSynchronized`, profile not found, not searchable.
+   `PdsAccount::create` now fires `requestCrawl` to `bsky.network` on creation so
+   every signup is crawled + indexed. (Our sync endpoints + `describeServer` are
+   healthy; relay ingest is async — a pre-fix account needs the relay to catch up.)
+
 ## What we just fixed (2026-11-13) — fediverse content crowded off the feed
 
 The feed went "just Bluesky again" — interest-matched AP posts existed (scoped
@@ -368,10 +391,13 @@ Deployed to test.bytescape.social (binary + web static). 81 server tests pass.
   events (Tabletop + Dogs). Feed topic mapping also stops adding broad label
   tokens when a specific feed topic matched (PC Gaming no longer claims every
   `gaming` event).
-- **Provenance chips on every card**: one per kind — Following, one feed
-  label, one hashtag label — or Network when no viewer source matches. The
-  backend computes the matches once per list against the viewer's follows and
-  subscriptions; cards never stack duplicate feed/hashtag chips.
+- **Source-only feeds + provenance**: lists (Home and every tab) only contain
+  events matched by a followed RSVP, a subscribed feed, or a subscribed
+  hashtag — unmatched network events never surface (deep links still open
+  them; signed-out visitors get a sign-in prompt). Home = the union of the
+  viewer's sources. Cards carry one provenance chip per kind — Following, one
+  feed label, one hashtag label — with no fallback chip. The backend computes
+  matches once per list against the viewer's follows and subscriptions.
 - Verified live on test with a seeded fixture (following RSVP, `#tabletop`
   text, tabletop topic) across all four tabs and per-source scoping; fixture
   removed. Re-verified after the shell extraction: the feed and events both

@@ -343,6 +343,82 @@ pub async fn fetch_appview_recent(
     Ok(posts)
 }
 
+/// Match a post's text against `interest_tags` (label, needle) pairs and return
+/// truthful chips. A chip is `#label` (kind "hashtag") ONLY for a real hashtag
+/// occurrence (boundary-checked, so `#tech` does not match `#techno`); a plain
+/// word mention is kind "interest" (rendered as the label, no `#`). A chip must
+/// never claim a hashtag the post doesn't have.
+fn match_interest_chips(
+    pairs: &[(String, String)],
+    text: &str,
+) -> Vec<super::SourceMatch> {
+    let lower = text.to_lowercase();
+    let words: Vec<&str> = lower
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|s| !s.is_empty())
+        .collect();
+    let mut out = Vec::new();
+    for (label, n) in pairs {
+        let needle = format!("#{n}");
+        let is_hashtag = lower.match_indices(&needle).any(|(i, _)| {
+            lower
+                .as_bytes()
+                .get(i + needle.len())
+                .map_or(true, |c| !c.is_ascii_alphanumeric())
+        });
+        let is_word = words.iter().any(|w| *w == n.as_str());
+        if is_hashtag {
+            out.push(super::SourceMatch {
+                label: label.clone(),
+                kind: "hashtag".to_string(),
+                rank: 1,
+            });
+        } else if is_word {
+            out.push(super::SourceMatch {
+                label: label.clone(),
+                kind: "interest".to_string(),
+                rank: 1,
+            });
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod match_tests {
+    use super::match_interest_chips;
+
+    fn pairs(tags: &[&str]) -> Vec<(String, String)> {
+        tags.iter()
+            .map(|t| (t.to_string(), t.trim_start_matches('#').to_lowercase()))
+            .collect()
+    }
+
+    /// A `#hashtag` chip only for a real hashtag. `#tech` must NOT match
+    /// `#techno` (the phantom-chip bug), and a word-only mention is `interest`,
+    /// not `#hashtag`.
+    #[test]
+    fn chips_are_truthful() {
+        // Real hashtag → hashtag chip.
+        let c = match_interest_chips(&pairs(&["tech"]), "I love #tech today");
+        assert_eq!(c.len(), 1);
+        assert_eq!(c[0].kind, "hashtag");
+
+        // "#techno" must not produce a "#tech" hashtag chip.
+        let c = match_interest_chips(&pairs(&["tech"]), "dancing to #techno all night");
+        assert!(c.is_empty(), "#tech must not match #techno: {c:?}");
+
+        // Word mention → interest chip (not a fake #hashtag).
+        let c = match_interest_chips(&pairs(&["climate"]), "CLIMATE report for the region");
+        assert_eq!(c.len(), 1);
+        assert_eq!(c[0].kind, "interest", "word match is interest, not hashtag");
+
+        // No match at all → no chip (a political post gets no #activitypub).
+        let c = match_interest_chips(&pairs(&["activitypub"]), "Senate approves fiscal package");
+        assert!(c.is_empty(), "unrelated post must get no chip: {c:?}");
+    }
+}
+
 /// Recent ActivityPub rows (`https://…`) across the fediverse, filtered to the
 /// user's interests (hashtag *or* keyword match in text — no network call).
 /// This keeps AP content responsive to interests like the Bluesky tiers, instead
@@ -398,33 +474,26 @@ pub async fn fetch_appview_ap(
         .await
         .unwrap_or_default();
 
-    // Match against interest tags — a `#hashtag` occurrence or the bare keyword
-    // as a word — and stamp the matched-interest chips right here so the match
-    // and the chip can never disagree (each surviving post carries exactly the
-    // interests it matched). Same semantics as `post_contains_tag` /
-    // `tag_matches`.
+    // Match against interest tags and stamp chips truthfully: a chip is
+    // `#tag` (kind "hashtag") ONLY for a real hashtag occurrence in the text
+    // (boundary-checked); a plain word mention is kind "interest" (rendered as
+    // the label, not a fake `#`). This keeps chips honest — a chip must never
+    // claim `#activitypub` on a post with no such hashtag (the phantom-chip bug).
+    // Matching semantics (hashtag OR keyword) are unchanged so AP still responds
+    // to interests like the Bluesky tiers.
     let pairs: Vec<(String, String)> = interest_tags
         .iter()
         .map(|t| (t.clone(), t.trim_start_matches('#').to_lowercase()))
         .collect();
-    let matched_tags = |text: &str| -> Vec<String> {
-        let lower = text.to_lowercase();
-        let words: Vec<&str> = lower
-            .split(|c: char| !c.is_alphanumeric())
-            .filter(|s| !s.is_empty())
-            .collect();
-        pairs
-            .iter()
-            .filter(|(_, n)| words.iter().any(|w| *w == n.as_str()) || lower.contains(&format!("#{n}")))
-            .map(|(label, _)| label.clone())
-            .collect()
+    let matched_chips = |text: &str| -> Vec<super::SourceMatch> {
+        match_interest_chips(&pairs, text)
     };
 
     rows.into_iter()
         .filter_map(
             |(uri, cid, did, text, created, embeds, handle, avatar, display_name, likes, reposts, replies)| {
-                let tags = matched_tags(text.as_deref().unwrap_or(""));
-                if tags.is_empty() {
+                let chips = matched_chips(text.as_deref().unwrap_or(""));
+                if chips.is_empty() {
                     return None;
                 }
                 let mut post = normalize::normalize_appview_post(
@@ -441,13 +510,7 @@ pub async fn fetch_appview_ap(
                     reposts.unwrap_or(0),
                     replies.unwrap_or(0),
                 )?;
-                for label in tags {
-                    post.matched_sources.push(super::SourceMatch {
-                        label,
-                        kind: "hashtag".to_string(),
-                        rank: 1,
-                    });
-                }
+                post.matched_sources.extend(chips);
                 post.matched_sources.sort_by_key(|m| m.rank);
                 Some(post)
             },
