@@ -14,6 +14,7 @@ pub mod identity;
 mod oauth;
 mod oauth_server;
 mod pds;
+mod tags;
 
 use axum::Router;
 use config::AppConfig;

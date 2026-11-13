@@ -3836,14 +3836,17 @@ async fn post_reaction(
             .await?;
             crate::db::reactions::ReactionRow::delete(&state.db, &req.post_id, user_id).await?;
         } else {
-            let result = perform_platform_react(
+            // Emoji change: the federated Like converges — one Like stands
+            // regardless of which positive emoji is shown.
+            let existing_rkey = row.metadata["bluesky_like_rkey"].as_str();
+            let result = sync_federated_like(
                 req.source.as_str(),
                 &state,
                 &req.post_id,
                 is_negative,
-                req.url.as_deref(),
                 user_id,
                 req.cid.as_deref(),
+                existing_rkey,
             )
             .await?;
             crate::db::reactions::ReactionRow::upsert(
@@ -3853,26 +3856,26 @@ async fn post_reaction(
                 &req.reaction,
             )
             .await?;
-            if let Some(rkey) = result {
+            if let Some((rkey, identity)) = result {
                 crate::db::reactions::update_metadata(
                     &state.db,
                     user_id,
                     &req.post_id,
                     "bluesky",
-                    serde_json::json!({"bluesky_like_rkey": rkey}),
+                    serde_json::json!({"bluesky_like_rkey": rkey, "like_identity": identity}),
                 )
                 .await?;
             }
         }
     } else {
-        let result = perform_platform_react(
+        let result = sync_federated_like(
             req.source.as_str(),
             &state,
             &req.post_id,
             is_negative,
-            req.url.as_deref(),
             user_id,
             req.cid.as_deref(),
+            None,
         )
         .await?;
         crate::db::reactions::ReactionRow::upsert(
@@ -3882,13 +3885,13 @@ async fn post_reaction(
             &req.reaction,
         )
         .await?;
-        if let Some(rkey) = result {
+        if let Some((rkey, identity)) = result {
             crate::db::reactions::update_metadata(
                 &state.db,
                 user_id,
                 &req.post_id,
                 "bluesky",
-                serde_json::json!({"bluesky_like_rkey": rkey}),
+                serde_json::json!({"bluesky_like_rkey": rkey, "like_identity": identity}),
             )
             .await?;
         }
@@ -3914,7 +3917,144 @@ async fn post_reaction(
     })))
 }
 
-async fn perform_platform_react(
+/// Which protocol owns a reaction target — derived from the object's own URI
+/// (`at://` → AT Protocol, `http(s)://` → ActivityPub), never from a client
+/// label. `source` survives only as a fallback for legacy non-URI ids. This
+/// kills the whole "unsupported reaction source" failure class at every
+/// surface (feed, events) regardless of what a client sends.
+fn reaction_target(post_id: &str, source: &str) -> Option<ReactionTarget> {
+    if post_id.starts_with("at://") {
+        return Some(ReactionTarget::At);
+    }
+    if post_id.starts_with("http://") || post_id.starts_with("https://") {
+        return Some(ReactionTarget::Ap);
+    }
+    // Legacy ids without a URI scheme: fall back to the client's label.
+    match source.split('|').next().unwrap_or(source).trim() {
+        "ap" | "activitypub" | "mastodon" | "lemmy" | "pixelfed" | "misskey" | "fediverse" => {
+            Some(ReactionTarget::Ap)
+        }
+        "bluesky" | "bsky" | "bytescape" => Some(ReactionTarget::At),
+        _ => None,
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum ReactionTarget {
+    At,
+    Ap,
+}
+
+/// Is this emoji a "not a Like" reaction (locally recorded, never federated)?
+pub(crate) fn is_negative_reaction(emoji: &str) -> bool {
+    NEGATIVE_REACTIONS.contains(&emoji)
+}
+
+/// The user's linked Bluesky account — their real identity on the AT network.
+async fn linked_bluesky_account(
+    db: &sqlx::PgPool,
+    user_id: Uuid,
+) -> Result<Option<db::accounts::LinkedAccountRow>, AppError> {
+    Ok(db::accounts::LinkedAccountRow::find_by_user(db, user_id)
+        .await?
+        .into_iter()
+        .find(|a| a.provider == "bluesky"))
+}
+
+/// The DID of the user's minted Bytescape PDS account, if any.
+async fn minted_pds_row(db: &sqlx::PgPool, user_id: Uuid) -> Result<Option<String>, AppError> {
+    let native: Option<(String,)> = sqlx::query_as("SELECT did FROM pds_accounts WHERE user_id = $1")
+        .bind(user_id)
+        .fetch_optional(db)
+        .await?;
+    Ok(native.map(|(did,)| did))
+}
+
+/// The user's minted Bytescape PDS DID — created on demand (same posture as
+/// signup) so every account shape owns AT records. On-demand minting is the
+/// permanent fix for "no AT identity linked to this account".
+async fn minted_pds_did(state: &AppState, user_id: Uuid) -> Result<String, AppError> {
+    if let Some(did) = minted_pds_row(&state.db, user_id).await? {
+        return Ok(did);
+    }
+    let user = db::users::UserRow::find_by_id(&state.db, user_id)
+        .await?
+        .ok_or_else(|| AppError::BadRequest("no such user".into()))?;
+    let acct = crate::pds::account::PdsAccount::create(
+        &state.db,
+        &user.username,
+        &state.config.domain,
+        Some(user_id),
+    )
+    .await
+    .map_err(|e| AppError::Internal(format!("PDS account mint failed: {e}")))?;
+    tracing::info!("[react] minted on-demand PDS account {}", acct.did);
+    Ok(acct.did)
+}
+
+/// Issue the user's AP actor on demand — signup-time issuance is warn-only, so
+/// accounts whose issuance failed reach reactions without one. Idempotent.
+async fn provision_ap_actor(state: &AppState, user_id: Uuid) -> Result<(), AppError> {
+    if !crate::ap::ap_actors_enabled() {
+        return Err(AppError::BadRequest("ActivityPub is disabled".into()));
+    }
+    let user = db::users::UserRow::find_by_id(&state.db, user_id)
+        .await?
+        .ok_or_else(|| AppError::BadRequest("no such user".into()))?;
+    if user.ap_enabled && user.ap_actor_id.is_some() {
+        return Ok(());
+    }
+    crate::ap::issue::issue_actor_for_user(state, user_id)
+        .await
+        .map_err(|e| AppError::Internal(format!("AP actor issuance failed: {e}")))?;
+    Ok(())
+}
+
+/// Converge the federated side of a reaction to the local state: a positive
+/// reaction earns exactly ONE platform Like regardless of emoji changes;
+/// switching to a negative emoji (or clearing the reaction) undoes it.
+/// `existing_rkey` is the metadata `bluesky_like_rkey` on the current row, if
+/// any — its presence is what "already federated" means. Returns the new
+/// `(rkey, identity)` when a Like was just created, for the caller to persist.
+pub(crate) async fn sync_federated_like(
+    source: &str,
+    state: &AppState,
+    post_id: &str,
+    is_negative: bool,
+    user_id: Uuid,
+    cid: Option<&str>,
+    existing_rkey: Option<&str>,
+) -> Result<Option<(String, &'static str)>, AppError> {
+    match (is_negative, existing_rkey) {
+        (false, None) => {
+            perform_platform_react(source, state, post_id, false, None, user_id, cid).await
+        }
+        (true, Some(_)) => {
+            // Negative flip with a standing Like: undo it and clear the hint
+            // so a later removal doesn't double-undo.
+            perform_platform_unreact(source, state, post_id, false, None, user_id).await?;
+            crate::db::reactions::update_metadata(
+                &state.db,
+                user_id,
+                post_id,
+                "bluesky",
+                serde_json::json!({"bluesky_like_rkey": null, "like_identity": null}),
+            )
+            .await?;
+            Ok(None)
+        }
+        // Already converged: (positive, standing Like) or (negative, none).
+        _ => Ok(None),
+    }
+}
+
+/// Federate a reaction on `post_id`. Routing is by the target's own URI scheme
+/// ([`reaction_target`]); identity provisioning is on demand so every account
+/// shape can react. Returns `(record id, identity)` where `identity` names
+/// where the record lives — `"ap"` (AP actor), `"linked"` (the user's real
+/// Bluesky account), `"native"` (their minted Bytescape PDS) — so
+/// [`perform_platform_unreact`] undoes it on the same identity.
+pub(crate) async fn perform_platform_react(
     source: &str,
     state: &AppState,
     post_id: &str,
@@ -3922,44 +4062,43 @@ async fn perform_platform_react(
     _status_url: Option<&str>,
     user_id: Uuid,
     cid: Option<&str>,
-) -> Result<Option<String>, AppError> {
-    // AP network labels (what `source_from_uri` produces) route to the AP
-    // bridge — same set `feed_follow` accepts. `ap`/`activitypub` kept for
-    // older callers.
-    if source == "ap"
-        || source == "activitypub"
-        || source == "mastodon"
-        || source == "lemmy"
-        || source == "pixelfed"
-        || source == "misskey"
-    {
-        // Reactions on AP posts: create a Like activity (queued to the object
-        // author's inbox); the Undo side lives in perform_platform_unreact.
-        if is_negative {
-            return Ok(None);
-        }
-        let id = crate::ap::bridge::ui_like(&state.db, user_id, post_id)
-            .await
-            .map_err(|e| AppError::Internal(format!("AP like failed: {e}")))?;
-        return Ok(Some(id));
-    }
-    if source != "bluesky" && source != "bsky" {
-        return Err(AppError::BadRequest(format!("unsupported reaction source: {source}")));
-    }
+) -> Result<Option<(String, &'static str)>, AppError> {
+    let target = reaction_target(post_id, source)
+        .ok_or_else(|| AppError::BadRequest(format!("unsupported reaction source: {source}")))?;
     if is_negative {
+        // Negative reactions are local-only: never a Like on either protocol.
         return Ok(None);
     }
-    let cid = match crate::oauth::bluesky::canonical_cid(cid.unwrap_or("")) {
-        Some(c) => c,
-        None => crate::oauth::bluesky::resolve_record_cid(post_id)
-            .await
-            .ok_or_else(|| AppError::BadRequest("the post CID is unavailable".into()))?,
-    };
-    let id = crate::api::stories::at_identity_for(&state.db, user_id)
-        .await?
-        .ok_or_else(|| AppError::BadRequest("no AT identity linked to this account".into()))?;
-    match id {
-        crate::api::stories::AtId::Native(did) => {
+    match target {
+        ReactionTarget::Ap => {
+            // Every account can cross-like: issue the dual-identity AP actor
+            // on demand if signup-era issuance never ran (warn-only there).
+            provision_ap_actor(state, user_id).await?;
+            let id = crate::ap::bridge::ui_like(&state.db, user_id, post_id)
+                .await
+                .map_err(|e| AppError::Internal(format!("AP like failed: {e}")))?;
+            Ok(Some((id, "ap")))
+        }
+        ReactionTarget::At => {
+            let cid = match crate::oauth::bluesky::canonical_cid(cid.unwrap_or("")) {
+                Some(c) => c,
+                None => crate::oauth::bluesky::resolve_record_cid(post_id)
+                    .await
+                    .ok_or_else(|| AppError::BadRequest("the post CID is unavailable".into()))?,
+            };
+            // Prefer the user's real Bluesky account — the like is instantly
+            // visible on the real network under their real identity. Fall
+            // back to their minted Bytescape PDS identity (created on demand),
+            // the only option for accounts without a Bluesky link.
+            if let Some(acct) = linked_bluesky_account(&state.db, user_id).await? {
+                match oauth::bluesky::like_post(&state.db, &acct, post_id, &cid).await {
+                    Ok(rkey) => return Ok(Some((rkey, "linked"))),
+                    Err(e) => tracing::warn!(
+                        "[react] linked Bluesky like failed ({e}); falling back to minted identity"
+                    ),
+                }
+            }
+            let did = minted_pds_did(state, user_id).await?;
             let rkey = {
                 use rsky_common::tid::Ticker;
                 Ticker::new().next(None).0
@@ -3978,18 +4117,16 @@ async fn perform_platform_react(
                 Some(&state.config.domain),
             )
             .await?;
-            Ok(Some(rkey))
-        }
-        crate::api::stories::AtId::Linked(acct) => {
-            let rkey = oauth::bluesky::like_post(&state.db, &acct, post_id, &cid)
-                .await
-                .map_err(|e| AppError::Internal(format!("Bluesky like failed: {e}")))?;
-            Ok(Some(rkey))
+            Ok(Some((rkey, "native")))
         }
     }
 }
 
-async fn perform_platform_unreact(
+/// Undo the federated reaction recorded by [`perform_platform_react`] — routed
+/// by URI scheme and dispatched to the *same* identity that created it (the
+/// `like_identity` hint in the reaction metadata). Idempotent: no recorded
+/// reaction is a no-op, and a missing identity can never block removal.
+pub(crate) async fn perform_platform_unreact(
     source: &str,
     state: &AppState,
     post_id: &str,
@@ -3997,58 +4134,94 @@ async fn perform_platform_unreact(
     _status_url: Option<&str>,
     user_id: Uuid,
 ) -> Result<(), AppError> {
-    // Same AP network labels as perform_platform_react.
-    if source == "ap"
-        || source == "activitypub"
-        || source == "mastodon"
-        || source == "lemmy"
-        || source == "pixelfed"
-        || source == "misskey"
-    {
-        // Undo the stored Like of the AP object (idempotent).
-        if is_negative {
-            return Ok(());
-        }
-        crate::ap::bridge::ui_unlike(&state.db, user_id, post_id)
-            .await
-            .map_err(|e| AppError::Internal(format!("AP unlike failed: {e}")))?;
-        return Ok(());
-    }
-    if source != "bluesky" && source != "bsky" {
-        return Err(AppError::BadRequest(format!("unsupported reaction source: {source}")));
-    }
+    let target = reaction_target(post_id, source)
+        .ok_or_else(|| AppError::BadRequest(format!("unsupported reaction source: {source}")))?;
     if is_negative {
         return Ok(());
     }
-    let id = crate::api::stories::at_identity_for(&state.db, user_id)
-        .await?
-        .ok_or_else(|| AppError::BadRequest("no AT identity linked to this account".into()))?;
-    let reaction = crate::db::reactions::ReactionRow::find_by_user_post_platform(
-        &state.db, user_id, post_id, "bluesky",
-    )
-    .await?;
-    let Some(rkey) = reaction
-        .as_ref()
-        .and_then(|r| r.metadata["bluesky_like_rkey"].as_str())
-    else {
-        return Ok(());
-    };
-    match id {
-        crate::api::stories::AtId::Native(did) => {
-            match crate::pds::delete_record_internal(
-                &state.db, &did, "app.bsky.feed.like", rkey,
+    match target {
+        ReactionTarget::Ap => {
+            // No AP actor → nothing was ever federated → nothing to undo.
+            if !crate::ap::ap_actors_enabled() {
+                return Ok(());
+            }
+            let user = db::users::UserRow::find_by_id(&state.db, user_id)
+                .await?
+                .ok_or_else(|| AppError::BadRequest("no such user".into()))?;
+            if user.ap_actor_id.is_none() || !user.ap_enabled {
+                return Ok(());
+            }
+            crate::ap::bridge::ui_unlike(&state.db, user_id, post_id)
+                .await
+                .map_err(|e| AppError::Internal(format!("AP unlike failed: {e}")))?;
+            Ok(())
+        }
+        ReactionTarget::At => {
+            let reaction = db::reactions::ReactionRow::find_by_user_post_platform(
+                &state.db,
+                user_id,
+                post_id,
+                "bluesky",
             )
-            .await
-            {
-                Ok(_) | Err(AppError::NotFound(_)) => Ok(()),
-                Err(e) => Err(e),
+            .await?;
+            let Some(rkey) = reaction
+                .as_ref()
+                .and_then(|r| r.metadata["bluesky_like_rkey"].as_str().map(str::to_string))
+            else {
+                return Ok(()); // nothing was federated
+            };
+            let hint = reaction
+                .as_ref()
+                .and_then(|r| r.metadata["like_identity"].as_str())
+                .map(str::to_string);
+            match hint.as_deref() {
+                Some("linked") => {
+                    if let Some(acct) = linked_bluesky_account(&state.db, user_id).await? {
+                        oauth::bluesky::delete_like(&state.db, &acct, &rkey)
+                            .await
+                            .map_err(|e| AppError::Internal(format!("Bluesky unlike failed: {e}")))?;
+                    }
+                    Ok(())
+                }
+                Some("native") => {
+                    if let Some(did) = minted_pds_row(&state.db, user_id).await? {
+                        return delete_native_like(state, &did, &rkey).await;
+                    }
+                    Ok(())
+                }
+                // Legacy rows predate the hint: old resolution order.
+                _ => match crate::api::stories::at_identity_for(&state.db, user_id).await? {
+                    Some(crate::api::stories::AtId::Native(did)) => {
+                        delete_native_like(state, &did, &rkey).await
+                    }
+                    Some(crate::api::stories::AtId::Linked(acct)) => {
+                        oauth::bluesky::delete_like(&state.db, &acct, &rkey)
+                            .await
+                            .map_err(|e| AppError::Internal(format!("Bluesky unlike failed: {e}")))
+                    }
+                    None => Ok(()),
+                },
             }
         }
-        crate::api::stories::AtId::Linked(acct) => {
-            oauth::bluesky::delete_like(&state.db, &acct, rkey)
-                .await
-                .map_err(|e| AppError::Internal(format!("Bluesky unlike failed: {e}")))
-        }
+    }
+}
+
+/// Delete a minted-repo like record; a missing record counts as undone.
+async fn delete_native_like(
+    state: &AppState,
+    did: &str,
+    rkey: &str,
+) -> Result<(), AppError> {
+    match crate::pds::delete_record_internal(
+        &state.db,
+        did,
+        "app.bsky.feed.like",
+        rkey,
+    )
+    .await
+    {
+        Ok(_) | Err(AppError::NotFound(_)) => Ok(()),
+        Err(e) => Err(e),
     }
 }
 
@@ -4425,6 +4598,32 @@ async fn list_follows(
 mod tests {
     use super::*;
 
+    /// Routing is derived from the object's own URI, never a client label —
+    /// the permanent fix for the "unsupported reaction source" 400 class.
+    #[test]
+    fn reaction_target_routes_by_uri_scheme() {
+        assert_eq!(
+            reaction_target("at://did:plc:x/app.bsky.feed.post/1", "mastodon"),
+            Some(ReactionTarget::At),
+            "at:// always routes to AT regardless of label"
+        );
+        assert_eq!(
+            reaction_target("https://fedibird.com/users/mole/statuses/1", "fediverse"),
+            Some(ReactionTarget::Ap),
+            "https:// always routes to AP regardless of label"
+        );
+        // Legacy non-URI ids fall back to the label.
+        assert_eq!(reaction_target("12345", "mastodon"), Some(ReactionTarget::Ap));
+        assert_eq!(reaction_target("12345", "bsky"), Some(ReactionTarget::At));
+        assert_eq!(
+            reaction_target("12345", "activitypub|mastodon"),
+            Some(ReactionTarget::Ap),
+            "pipe-joined labels take their first segment"
+        );
+        assert_eq!(reaction_target("12345", ""), None);
+        assert_eq!(reaction_target("12345", "forums"), None);
+    }
+
     async fn connect_pool() -> Option<sqlx::PgPool> {
         if std::env::var("DATABASE_URL").is_err() {
             let _ = dotenvy::dotenv();
@@ -4685,6 +4884,9 @@ mod tests {
         .expect("local unlike check");
         assert!(!local_like);
 
+        // On-demand identity provisioning (permanent fix 2026-11-13): an
+        // account with no AT writer gets one minted at reaction time — the
+        // old "no AT identity linked to this account" 400 is gone for good.
         let orphan_username = format!("orphan_{suffix}");
         let orphan = db::users::UserRow::create_active(&pool, &orphan_username, "", "x", "x")
             .await
@@ -4702,8 +4904,23 @@ mod tests {
         let response = tower::ServiceExt::oneshot(app, request)
             .await
             .expect("orphan reaction response");
-        assert_ne!(response.status(), axum::http::StatusCode::OK, "missing AT writer must be visible as an error");
-        let local_only: bool = sqlx::query_scalar(
+        assert_eq!(
+            response.status(),
+            axum::http::StatusCode::OK,
+            "identity-less accounts must be provisioned on demand, not rejected"
+        );
+        let minted_did: Option<String> = sqlx::query_scalar(
+            "SELECT did FROM pds_accounts WHERE user_id = $1",
+        )
+        .bind(orphan.id)
+        .fetch_one(&pool)
+        .await
+        .expect("on-demand mint check");
+        assert!(
+            minted_did.as_deref().is_some_and(|d| !d.is_empty()),
+            "reaction must mint the missing PDS account"
+        );
+        let orphan_like: bool = sqlx::query_scalar(
             "SELECT EXISTS(SELECT 1 FROM reactions WHERE user_id = $1 AND post_id = $2)",
         )
         .bind(orphan.id)
@@ -4711,11 +4928,11 @@ mod tests {
         .fetch_one(&pool)
         .await
         .expect("orphan local reaction check");
-        assert!(!local_only, "failed network write must not become a local success");
+        assert!(orphan_like, "provisioned reaction must land locally too");
 
         for table in ["pds_firehose_seq", "pds_indexed_records", "pds_repo_roots", "pds_accounts"] {
-            let _ = sqlx::query(&format!("DELETE FROM {table} WHERE did = $1"))
-                .bind(&account.did)
+            let _ = sqlx::query(&format!("DELETE FROM {table} WHERE did = ANY($1)"))
+                .bind(&[account.did.clone(), minted_did.clone().unwrap_or_default()])
                 .execute(&pool)
                 .await;
         }

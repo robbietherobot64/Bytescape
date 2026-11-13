@@ -1,11 +1,9 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import FeedSearchDropdown from './FeedSearchDropdown';
-import { type CategoryItem } from './CategorySidebar';
 import FeedColumn, { loadSavedInterests, loadCachedInterests, saveInterests, isOnboarded } from './FeedColumn';
 import FeedCatalog from './FeedCatalog';
-import SourcesPanel from './SourcesPanel';
+import { SourceSearch, SourcesPanel } from '@bytescape/events-ui';
 import OAuthCallback from './OAuthCallback';
-import { feedApi, storiesApi, subscriptionApi, rssApi, profileApi, api as authedFetch, type FeedPost, type StoryGroup, type Subscription, type RssSubscription } from '../utils/api';
+import { feedApi, storiesApi, subscriptionApi, rssApi, profileApi, feedgenApi, api as authedFetch, type FeedPost, type StoryGroup, type Subscription, type RssSubscription } from '../utils/api';
 import StoriesRail from './stories/StoriesRail';
 import StoryViewer from './stories/StoryViewer';
 import StoryComposer from './stories/StoryComposer';
@@ -1161,7 +1159,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           and browse live together. */}
       <div className="sources-column">
         <div className="sources-search">
-          <FeedSearchDropdown
+          <SourceSearch
             categories={categories}
             activeCategory={categoryTab === 'home' ? undefined : categoryTab}
             onScope={(item, categoryId) => openFromMenu(categoryId, item.id)}
@@ -1169,6 +1167,17 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
             onGlobalAdd={handleGlobalAdd}
             onFeedgenSubscribed={refreshFeedgen}
             onDelete={handleDeleteItem}
+            onLoadGenTopics={() => feedgenApi.topics().then((r) => r.topics)}
+            onSubscribeGenTopic={async (t) => {
+              const { at_uri } = await feedgenApi.publish(t.rkey);
+              await subscriptionApi.create({
+                source: 'bytescape_feed',
+                source_id: at_uri,
+                label: t.name,
+                icon: '✨',
+                category: 'feeds',
+              });
+            }}
           />
         </div>
         <SourcesPanel

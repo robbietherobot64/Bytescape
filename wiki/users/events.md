@@ -19,16 +19,25 @@ account.
 ## What you can do
 
 - **Browse** upcoming events (chronological, cursor-paginated, location and
-  time filters)
+  time filters). Your feeds only surface events matched by the people, feeds,
+  and hashtags you follow — nothing else
 - **RSVP** — going or maybe, one status per person, changeable; counts show
   how many are going/maybe
 - **Discuss** — comments and emoji reactions per event
 - **Create** events (anyone signed in), **edit and delete** your own (delete
   removes it everywhere: index, comments, reactions)
 - **Deep-link** any event — URLs are shareable and reopen the same event
-- **Your feed interests carry over** — events are matched to the topics you
-  picked in your feed (a Ska subscriber sees ska events); the right rail lists
-  your events and lets you toggle which interests are in play
+- **Feed-style source tabs** — Home (everything from your sources), Following
+  (events people you follow have RSVP'd to), Feeds (events matching the topics
+  of feeds you follow), and Hashtags (events carrying a hashtag you follow —
+  the exact tag or the bare word, never sibling tags: `#astrophotography` will
+  not pull in `#astronomy` events). The right rail is
+  the same **Your sources** panel as the main feed: click a source to open its
+  tab scoped to that person, feed, or hashtag; close the tab (or select Home)
+  to clear it.
+- **Provenance chips** — every event says why it is there: Following, the feed
+  that matched, or the hashtag that matched. No fallback: if none of your
+  sources match an event, it doesn't show up in your feeds at all.
 
 ## Why the records matter
 

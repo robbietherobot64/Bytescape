@@ -54,6 +54,27 @@ content (documented ingestion pitfall).
 - **WHEN** a record arrives in a chat or social-graph namespace
 - **THEN** it is never written to the events index
 
+### Requirement: Topic derivation matches the feed's canonical rule
+The derived `topics` column SHALL follow the same matching rule the main
+feed's topic index uses (migrations 064/068): vocabulary **tags** match only
+as `#tag` hashtag tokens, **keywords** as whole words, both boundary-checked.
+A tag SHALL NOT match its bare word in incidental prose, and a topic family
+SHALL NOT leak across sibling tags. Recall belongs in `keywords`, not in
+bare-word tag matching.
+
+#### Scenario: Incidental prose does not claim a topic
+- **WHEN** an event's description says "a creative environment"
+- **THEN** it does NOT derive the `climate` topic (tag `environment` needs
+  the `#environment` hashtag)
+
+#### Scenario: Prose keyword still matches
+- **WHEN** an event's name says "Skateboard meetup"
+- **THEN** it derives the `skateboarding` topic via the keyword `skateboard`
+
+#### Scenario: Place names do not claim topics
+- **WHEN** an event's location is "Garden Layout, Bengaluru"
+- **THEN** it does NOT derive the `gardening` topic
+
 ### Requirement: RSVP rollup
 RSVP records SHALL be aggregated per event (counts by status, keyed by RSVP
 author DID) so event detail and browse cards can show going/interested counts

@@ -4,21 +4,61 @@
 > the events surface now mirrors the main feed instead of the filter-bar
 > layout: a 600px reading column plus a 300px rail, centered. Status tabs,
 > search, a collapsed **Filters** disclosure, and **+ New event** live in one
-> toolbar row; the permanent left filter rail is gone. The right rail manages
-> **Your events** (going/maybe) and **Your interests** — the feed's topic
-> interests translate into the default listing (a Ska subscriber sees ska
-> events; `calendar_events.topics` is derived from the topic vocabulary at
-> index time). Card grid/list toggle (§§3.1–3.2) is not implemented; the
-> single-column card list is the shipped view.
+> toolbar row; the permanent left filter rail is gone. Card grid/list toggle
+> (§§3.1–3.2) is not implemented; the single-column card list is the shipped
+> view. *(The 2026-11-12 note below supersedes the rail layout: the rail is
+> the feed's sources panel, and the "Your interests" panel is gone.)*
+
+> **Implementation note (2026-11-12) — the events shell is the main feed:**
+> the events surface renders the feed's exact tab strip (`feed-tabstrip` /
+> `feed-tab`), action bar (`feed-actionbar`, `feed-sort-select`, accent
+> create button), and right column (`sources-column` → `SourceSearch` +
+> `SourcesPanel`) with the same "Your sources" markup, counts, search, delete
+> flow, and populated Following / Feeds / Hashtags. Selecting a source opens
+> a source tab exactly like the feed (close × removes it) and scopes the
+> listing; closing it or selecting Home clears the scope. The right rail keeps
+> **Your events** below the sources panel. The status/search/Filters/+New
+> event bar sits directly below the tabs. `GET /api/events/sources` supplies
+> the panel; `?source=` plus `followed_did` / `feed_id` / `hashtag_id` scopes
+> the list.
+
+> **Implementation note (2026-11-12) — one topic rule on every surface:**
+> topic derivation follows the main feed's canonical rule (`combined_regex`,
+> migrations 064/068): vocabulary **tags** match only as `#tag` tokens,
+> **keywords** as whole words. Bare-word tag matching was the Climate-feed
+> bleed ("creative environment" claimed `climate`, "art therapy" claimed
+> `mental-health`, "Garden Layout" — a place name — claimed `gardening`).
+> Recall lives in `keywords` (e.g. `skateboard` was added so "Skateboard
+> meetup" derives skateboarding). Over-broad bare words get dropped the way
+> `board` was: `space` is absent as a bare keyword ("adorn your space",
+> venue "Evvah space"), keeping `#space` + phrases like "outer space".
+> The main feed's `kw:` keyword rows were dead on arrival — the trigger
+> regex captured the boundary instead of the term (709K garbage rows);
+> `kw_regex` now captures the term in group 1 and `sync_topic_terms`
+> re-derives the 7-day read window out of band (marker-guarded).
+
+> **Implementation note (2026-11-12) — exact hashtag matching + card provenance:**
+> the Hashtags tab matches the subscribed tag as an exact token — `#tag` or
+> the bare word `tag`, boundary-checked (`crate::tags`, shared with the main
+> feed's chip matchers so both surfaces filter identically). A tag NEVER
+> expands to its topic family: the earlier family fallback bled
+> `#astrophotography` into `#astronomy` and `#atproto` into `#activitypub`
+> because both sibling tags share one derived topic rkey.
+> The Feeds mapping no longer falls back to broad label tokens once a specific
+> feed topic matched ("PC Gaming" no longer claims every `gaming` event).
+> Listings are source-only: only events matched by a followed RSVP, a feed
+> topic family, or a hashtag family ever appear (Home = the union); unmatched
+> events stay reachable only by deep link. Cards carry source-provenance
+> chips: one per kind — Following, a feed label, a hashtag label — never a
+> fallback. Matching runs once per list against the viewer's follows and
+> subscriptions; no per-card queries.
 
 > **Implementation note (2026-11-12) — cards are post-shaped:** the listing
-> card now reads like a feed post: an interest provenance chip (the matched
-> active interests only; "All events" shows none), title/date/location/author,
-> the description clamped to four lines with **Read more**, then the media
-> slot — the event image (16:9 cover) when `uris` carries one, otherwise an
-> OpenGraph link preview of the event's external link (domain-only fallback
-> when the metadata endpoint refuses). `EventView.topics: [{id,name}]` supplies
-> the chip labels from the derived topic index.
+> card reads like a feed post: title/date/location/author, the description
+> clamped to four lines with **Read more**, then the media slot — the event
+> image (16:9 cover) when `uris` carries one, otherwise an OpenGraph link
+> preview of the event's external link (domain-only fallback when the metadata
+> endpoint refuses). No interest chips; the source-provenance chips above name the match.
 
 **Status:** Draft
 **Date:** 2026-08-12

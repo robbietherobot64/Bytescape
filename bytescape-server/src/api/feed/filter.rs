@@ -308,26 +308,32 @@ pub fn deduplicate(posts: Vec<FeedPost>) -> Vec<FeedPost> {
 
 /// Tag posts with the interest tags they contain — without reordering. Used on
 /// full-phase batches where a later sort reorders anyway but matching must be
-/// reflected as chips.
+/// reflected as chips. Chip truth is the shared rule ([`crate::tags::chip_claim`]):
+/// a `#tag` chip is earned only by the literal hashtag (entire tag), and a bare
+/// word match gets a plain `interest` chip (no `#`) — a chip must never claim
+/// `#climate` on a post with no `#climate` in it.
 pub fn tag_matches(posts: &mut [FeedPost], interest_tags: &[String]) {
     for p in posts.iter_mut() {
-        let content_lower = p.content.to_lowercase();
-        let words: Vec<&str> = content_lower
-            .split(|c: char| !c.is_alphanumeric())
-            .collect();
         for tag in interest_tags {
-            let tag_lower = tag.to_lowercase();
-            if words.iter().any(|w| **w == tag_lower)
-                && !p
+            // Shared chip truth (crate::tags) — identical to the events feed.
+            if let Some(claim) = crate::tags::chip_claim(&p.content, tag) {
+                let kind = match claim {
+                    crate::tags::ChipClaim::Hashtag => "hashtag",
+                    crate::tags::ChipClaim::Word => "interest",
+                };
+                // Labels are bare (`cats`); the FE renders `#` for hashtag kind.
+                let label = tag.trim_start_matches('#').to_string();
+                if !p
                     .matched_sources
                     .iter()
-                    .any(|m| m.kind == "hashtag" && m.label == *tag)
-            {
-                p.matched_sources.push(super::SourceMatch {
-                    label: tag.clone(),
-                    kind: "hashtag".to_string(),
-                    rank: 1,
-                });
+                    .any(|m| m.kind == kind && m.label == label)
+                {
+                    p.matched_sources.push(super::SourceMatch {
+                        label,
+                        kind: kind.to_string(),
+                        rank: 1,
+                    });
+                }
             }
         }
         p.matched_sources.sort_by_key(|m| m.rank);
@@ -385,7 +391,44 @@ mod tests {
 
     #[test]
     fn policy_hides_by_default_and_keeps_when_opted_in() {
-        let post = FeedPost {
+        let post = sample_post("#nsfw drop");
+        let mut kept = vec![post.clone()];
+        apply_nsfw_policy(&mut kept, true);
+        assert_eq!(kept.len(), 1, "opted-in viewers keep the post");
+        assert!(kept[0].nsfw, "kept post is marked for blur");
+
+        let mut hidden = vec![post];
+        apply_nsfw_policy(&mut hidden, false);
+        assert!(hidden.is_empty(), "default policy hides NSFW entirely");
+    }
+
+    /// Chip truth on the main feed: a `#tag` chip only for the literal
+    /// hashtag — a bare word match gets `interest` (no `#`), never `hashtag`.
+    /// This is the phantom-`#climate` regression: a "CLIMATE report" post must
+    /// never carry a `#climate` chip.
+    #[test]
+    fn tag_matches_chips_are_literal() {
+        let mut posts = vec![
+            sample_post("I love #climate talk"),
+            sample_post("CLIMATE report for the region"),
+            sample_post("a #climatechange march"),
+        ];
+        tag_matches(&mut posts, &["climate".to_string()]);
+
+        let chip = |p: &FeedPost, kind: &str| {
+            p.matched_sources
+                .iter()
+                .any(|m| m.kind == kind && m.label == "climate")
+        };
+        assert!(chip(&posts[0], "hashtag"), "literal #climate earns #chip: {:?}", posts[0].matched_sources);
+        assert!(!chip(&posts[0], "interest"));
+        assert!(chip(&posts[1], "interest"), "bare word earns plain interest chip: {:?}", posts[1].matched_sources);
+        assert!(!chip(&posts[1], "hashtag"), "bare word must NOT earn a #chip: {:?}", posts[1].matched_sources);
+        assert!(posts[2].matched_sources.is_empty(), "#climatechange earns no climate chip: {:?}", posts[2].matched_sources);
+    }
+
+    fn sample_post(content: &str) -> FeedPost {
+        FeedPost {
             id: "at://did:plc:x/app.bsky.feed.post/1".to_string(),
             source: "bluesky".to_string(),
             author: AuthorInfo {
@@ -393,7 +436,7 @@ mod tests {
                 display_name: None,
                 avatar: None,
             },
-            content: "#nsfw drop".to_string(),
+            content: content.to_string(),
             content_type: "short".to_string(),
             media: vec![],
             embeds: vec![],
@@ -426,14 +469,6 @@ mod tests {
             labels: vec![],
             nsfw: false,
             author_external_id: None,
-        };
-        let mut kept = vec![post.clone()];
-        apply_nsfw_policy(&mut kept, true);
-        assert_eq!(kept.len(), 1, "opted-in viewers keep the post");
-        assert!(kept[0].nsfw, "kept post is marked for blur");
-
-        let mut hidden = vec![post];
-        apply_nsfw_policy(&mut hidden, false);
-        assert!(hidden.is_empty(), "default policy hides NSFW entirely");
+        }
     }
 }

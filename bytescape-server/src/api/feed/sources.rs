@@ -344,39 +344,27 @@ pub async fn fetch_appview_recent(
 }
 
 /// Match a post's text against `interest_tags` (label, needle) pairs and return
-/// truthful chips. A chip is `#label` (kind "hashtag") ONLY for a real hashtag
-/// occurrence (boundary-checked, so `#tech` does not match `#techno`); a plain
-/// word mention is kind "interest" (rendered as the label, no `#`). A chip must
-/// never claim a hashtag the post doesn't have.
+/// truthful chips. Chip truth is the shared rule ([`crate::tags::chip_claim`]):
+/// a `#tag` chip is earned ONLY by an actual string literal match of the entire
+/// hashtag in the text (boundary-checked — `#tech` never matches `#techno`,
+/// `#climatechange` never earns `#climate`); a bare word match gets a plain
+/// non-# `interest` chip. Identical to the events feed and `filter::tag_matches`
+/// — one rule, three call sites.
 fn match_interest_chips(
     pairs: &[(String, String)],
     text: &str,
 ) -> Vec<super::SourceMatch> {
-    let lower = text.to_lowercase();
-    let words: Vec<&str> = lower
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|s| !s.is_empty())
-        .collect();
     let mut out = Vec::new();
     for (label, n) in pairs {
-        let needle = format!("#{n}");
-        let is_hashtag = lower.match_indices(&needle).any(|(i, _)| {
-            lower
-                .as_bytes()
-                .get(i + needle.len())
-                .map_or(true, |c| !c.is_ascii_alphanumeric())
-        });
-        let is_word = words.iter().any(|w| *w == n.as_str());
-        if is_hashtag {
+        // Shared chip truth (crate::tags) — identical to the events feed.
+        if let Some(claim) = crate::tags::chip_claim(text, n) {
+            let kind = match claim {
+                crate::tags::ChipClaim::Hashtag => "hashtag",
+                crate::tags::ChipClaim::Word => "interest",
+            };
             out.push(super::SourceMatch {
-                label: label.clone(),
-                kind: "hashtag".to_string(),
-                rank: 1,
-            });
-        } else if is_word {
-            out.push(super::SourceMatch {
-                label: label.clone(),
-                kind: "interest".to_string(),
+                label: label.trim_start_matches('#').to_string(),
+                kind: kind.to_string(),
                 rank: 1,
             });
         }
@@ -384,9 +372,16 @@ fn match_interest_chips(
     out
 }
 
+/// Does this text match the interest tag at all (hashtag OR word)? Feed
+/// membership uses the inferred matcher — it may keep word matches ("they may
+/// fit in the feed for that topic, which is fine"); only chips are literal.
+fn interest_membership(pairs: &[(String, String)], text: &str) -> bool {
+    pairs.iter().any(|(_, n)| crate::tags::text_matches_tag(text, n))
+}
+
 #[cfg(test)]
 mod match_tests {
-    use super::match_interest_chips;
+    use super::{interest_membership, match_interest_chips};
 
     fn pairs(tags: &[&str]) -> Vec<(String, String)> {
         tags.iter()
@@ -394,9 +389,10 @@ mod match_tests {
             .collect()
     }
 
-    /// A `#hashtag` chip only for a real hashtag. `#tech` must NOT match
-    /// `#techno` (the phantom-chip bug), and a word-only mention is `interest`,
-    /// not `#hashtag`.
+    /// A `#hashtag` chip only for a real hashtag occurrence of the entire tag.
+    /// `#tech` must NOT match `#techno` (the phantom-chip bug), `#climatechange`
+    /// must not earn `#climate`, and a bare word mention gets a plain non-#
+    /// `interest` chip — never a `#` chip from "some inferred matching system".
     #[test]
     fn chips_are_truthful() {
         // Real hashtag → hashtag chip.
@@ -408,14 +404,31 @@ mod match_tests {
         let c = match_interest_chips(&pairs(&["tech"]), "dancing to #techno all night");
         assert!(c.is_empty(), "#tech must not match #techno: {c:?}");
 
-        // Word mention → interest chip (not a fake #hashtag).
+        // Entire-tag matching: "#climatechange" earns no "#climate" chip.
+        let c = match_interest_chips(&pairs(&["climate"]), "a #climatechange march");
+        assert!(c.is_empty(), "#climatechange must not earn #climate: {c:?}");
+
+        // Word mention → bare `interest` chip (no `#`, label without hash).
         let c = match_interest_chips(&pairs(&["climate"]), "CLIMATE report for the region");
-        assert_eq!(c.len(), 1);
+        assert_eq!(c.len(), 1, "word match keeps provenance: {c:?}");
         assert_eq!(c[0].kind, "interest", "word match is interest, not hashtag");
+        assert!(!c[0].label.starts_with('#'), "interest label is bare: {:?}", c[0].label);
 
         // No match at all → no chip (a political post gets no #activitypub).
         let c = match_interest_chips(&pairs(&["activitypub"]), "Senate approves fiscal package");
         assert!(c.is_empty(), "unrelated post must get no chip: {c:?}");
+    }
+
+    /// Feed *membership* is the inferred matcher (hashtag OR word) — word
+    /// matches stay in the feed ("they may fit in the feed for that topic,
+    /// which is fine") even though they earn no chip.
+    #[test]
+    fn membership_keeps_word_matches() {
+        let p = pairs(&["climate"]);
+        assert!(interest_membership(&p, "CLIMATE report for the region"));
+        assert!(interest_membership(&p, "#climate march downtown"));
+        assert!(!interest_membership(&p, "a #climatechange march"));
+        assert!(!interest_membership(&p, "Senate approves fiscal package"));
     }
 }
 
@@ -475,12 +488,11 @@ pub async fn fetch_appview_ap(
         .unwrap_or_default();
 
     // Match against interest tags and stamp chips truthfully: a chip is
-    // `#tag` (kind "hashtag") ONLY for a real hashtag occurrence in the text
-    // (boundary-checked); a plain word mention is kind "interest" (rendered as
-    // the label, not a fake `#`). This keeps chips honest — a chip must never
-    // claim `#activitypub` on a post with no such hashtag (the phantom-chip bug).
-    // Matching semantics (hashtag OR keyword) are unchanged so AP still responds
-    // to interests like the Bluesky tiers.
+    // `#tag` (kind "hashtag") ONLY for a real hashtag occurrence of the entire
+    // tag in the text (boundary-checked). Word/inferred matches earn NO chip
+    // ("not some inferred matching system like feeds") but still match for
+    // feed membership ("they may fit in the feed for that topic, which is
+    // fine"). Membership and chip truth are deliberately decoupled here.
     let pairs: Vec<(String, String)> = interest_tags
         .iter()
         .map(|t| (t.clone(), t.trim_start_matches('#').to_lowercase()))
@@ -492,10 +504,11 @@ pub async fn fetch_appview_ap(
     rows.into_iter()
         .filter_map(
             |(uri, cid, did, text, created, embeds, handle, avatar, display_name, likes, reposts, replies)| {
-                let chips = matched_chips(text.as_deref().unwrap_or(""));
-                if chips.is_empty() {
+                let body = text.as_deref().unwrap_or("");
+                if !interest_membership(&pairs, body) {
                     return None;
                 }
+                let chips = matched_chips(body);
                 let mut post = normalize::normalize_appview_post(
                     uri,
                     cid,

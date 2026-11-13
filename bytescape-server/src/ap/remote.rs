@@ -311,6 +311,60 @@ fn cache_is_fresh(fetched_at: chrono::DateTime<chrono::Utc>) -> bool {
     chrono::Utc::now() - fetched_at < CACHE_TTL
 }
 
+/// Resolve an actor's delivery targets for an *outbound* activity, fetching
+/// on cache miss. Unlike [`load_or_fetch_actor`] this is alias-tolerant:
+/// audience entries arrive in the form the producer stored (Mastodon
+/// `/@user`), while the served actor doc carries the canonical id
+/// (`/users/user`). Accepts a doc whose `id` is same-origin with the fetched
+/// URL and caches under both keys so neither form re-fetches.
+///
+/// Returns `None` on any failure — delivery targeting is best-effort and must
+/// never fail the write that triggered it.
+pub async fn resolve_delivery_actor(
+    pool: &sqlx::PgPool,
+    actor_url: &str,
+) -> Option<RemoteActor> {
+    if let Some(a) = load_cached_actor(pool, actor_url).await {
+        return Some(a);
+    }
+    let doc = get_json(actor_url, None).await.ok()?;
+    let doc_id = doc
+        .get("id")
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty())
+        .unwrap_or(actor_url);
+    // Alias tolerance with origin pinning: the doc may name a canonical id
+    // (Mastodon serves the same actor at `/@user` and `/users/user`) but never
+    // an id on another origin.
+    if doc_id != actor_url && !same_origin(doc_id, actor_url) {
+        tracing::warn!("[AP] actor doc {actor_url} claims foreign id {doc_id}; refusing");
+        return None;
+    }
+    // Parse against the doc's own id (strict checks: key ownership etc.).
+    let actor = actor_from_doc(&doc, doc_id).ok()?;
+    // Cache under the canonical id and, when different, under the alias the
+    // caller asked about.
+    if upsert_actor(pool, &actor).await.is_err() {
+        return Some(actor); // resolution succeeded; cache write is best-effort
+    }
+    if doc_id != actor_url {
+        let mut alias = actor.clone();
+        alias.actor_id = actor_url.to_string();
+        let _ = upsert_actor(pool, &alias).await;
+    }
+    Some(actor)
+}
+
+/// Same scheme + host + port?
+fn same_origin(a: &str, b: &str) -> bool {
+    match (url::Url::parse(a), url::Url::parse(b)) {
+        (Ok(a), Ok(b)) => {
+            a.scheme() == b.scheme() && a.host() == b.host() && a.port_or_known_default() == b.port_or_known_default()
+        }
+        _ => false,
+    }
+}
+
 /// Resolve an actor by id: fresh cache first (24h, must carry a key), else
 /// fetch. Never writes — persist with [`upsert_actor`] after verification.
 pub async fn load_or_fetch_actor(

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { eventsApi } from "./api";
-import type { EventItem, InterestTopic, LinkPreviewData, ListParams } from "./api";
+import type { EventItem, LinkPreviewData, ListParams } from "./api";
 import { eventStatusLabel, formatEventDate } from "./format";
 
 /** Linkify URLs in the event description; links must not trigger the card. */
@@ -133,20 +133,17 @@ function EventLinkPreview({ url }: { url: string }) {
 function EventCard({
   event,
   selected,
-  activeTopics,
-  personalized,
   onSelect,
 }: {
   event: EventItem;
   selected: boolean;
-  activeTopics: string[];
-  personalized: boolean;
   onSelect: (uri: string | null) => void;
 }) {
   const status = eventStatusLabel(event.status);
   const reactions = Object.values(event.reaction_counts ?? {}).reduce((a, b) => a + b, 0);
   const description = event.description?.trim() ?? "";
   const link = eventLink(event);
+  const provenance = event.provenance ?? [];
   const [expanded, setExpanded] = useState(false);
   const descRef = useRef<HTMLParagraphElement>(null);
   const [needsExpand, setNeedsExpand] = useState(false);
@@ -156,32 +153,30 @@ function EventCard({
     setNeedsExpand(!!el && el.scrollHeight > el.clientHeight + 1);
   }, [description, expanded]);
 
-  // Provenance: interest-filtered listings show exactly the interests that
-  // surfaced this event. In "All events" nothing surfaced it, so no chip —
-  // the derived topics there would include vocabulary noise, not provenance.
-  const eventTopics: InterestTopic[] = event.topics ?? [];
-  const matched = eventTopics.filter((t) => activeTopics.includes(t.id));
-  const chips = personalized ? matched : [];
-  const matchedIds = new Set(matched.map((t) => t.id));
-
   return (
     <article
       className={selected ? "ev-card selected" : "ev-card"}
       onClick={() => onSelect(event.id)}
     >
       <div className="ev-card-body">
-        {chips.length > 0 && (
-          <div className="ev-prov">
-            {chips.map((t) => (
-              <span
-                key={t.id}
-                className={matchedIds.has(t.id) ? "ev-prov-chip matched" : "ev-prov-chip"}
-              >
-                {t.name}
-              </span>
-            ))}
-          </div>
-        )}
+        <div className="ev-card-provenance">
+          {provenance.map((p, i) => (
+            <span
+              key={`${p.kind}-${p.label}-${i}`}
+              className={`ev-prov ev-prov-${p.kind}`}
+              title={`Shown because of ${p.label}`}
+            >
+              {p.kind === "following"
+                ? "👥"
+                : p.kind === "feeds"
+                  ? "📡"
+                  : p.kind === "hashtags"
+                    ? "#️⃣"
+                    : ""}{" "}
+              {p.label}
+            </span>
+          ))}
+        </div>
         <div className="ev-card-head">
           <h3 className="ev-card-title">{event.name}</h3>
           {status.tone !== "normal" && (
@@ -244,27 +239,23 @@ function EventCard({
 interface Props {
   status: "all" | "upcoming" | "past";
   filters: ListParams;
-  /** True when the list is filtered by the viewer's interests — the empty
-   * state then offers the escape hatch instead of pretending nothing exists. */
-  personalized: boolean;
-  /** Topic rkeys the listing is filtered by (empty in "All events"). */
-  activeTopics: string[];
   selectedUri: string | null;
   onSelect: (uri: string | null) => void;
-  onShowAll: () => void;
   refreshKey: number;
+  /** Anonymous visitors get a sign-in prompt instead of the empty state. */
+  signedIn: boolean;
+  onRequireSignIn: () => void;
 }
 
 /** The reading column: cursor-paginated event cards, load-more, states. */
 export default function EventsColumn({
   status,
   filters,
-  personalized,
-  activeTopics,
   selectedUri,
   onSelect,
-  onShowAll,
   refreshKey,
+  signedIn,
+  onRequireSignIn,
 }: Props) {
   const [items, setItems] = useState<EventItem[]>([]);
   const [cursor, setCursor] = useState<{ starts_at?: string; uri: string } | null>(null);
@@ -282,7 +273,10 @@ export default function EventsColumn({
         date_from: filters.date_from,
         date_to: filters.date_to,
         location: filters.location || undefined,
-        topics: filters.topics,
+        source: filters.source,
+        followed_did: filters.followed_did,
+        feed_id: filters.feed_id,
+        hashtag_id: filters.hashtag_id,
         cursor_starts_at: after?.starts_at,
         cursor_uri: after?.uri,
       });
@@ -307,31 +301,24 @@ export default function EventsColumn({
     <section className="ev-column">
       {error && <p className="ev-error">{error}</p>}
       {loading && <p className="ev-muted">&gt; loading events…</p>}
-      {!loading && !error && items.length === 0 && personalized && (
-        <div className="ev-empty">
-          <p>No events match your interests yet.</p>
-          <p className="ev-muted">
-            Network events appear as their authors publish them — your matching
-            events will show up here.
-          </p>
-          <button type="button" className="ev-btn" onClick={onShowAll}>
-            Show all events
-          </button>
-        </div>
-      )}
-      {!loading && !error && items.length === 0 && !personalized && (
+      {!loading && !error && items.length === 0 && (signedIn ? (
         <p className="ev-muted">
-          No events here yet — network events appear as their authors publish them.
+          No events from your sources yet — follow people, feeds, or hashtags to see their events here.
         </p>
-      )}
+      ) : (
+        <p className="ev-muted">
+          Events come from the people, feeds, and hashtags you follow.{" "}
+          <button type="button" className="btn" onClick={onRequireSignIn}>
+            Sign in
+          </button>
+        </p>
+      ))}
       <div className="ev-cards">
         {items.map((e) => (
           <EventCard
             key={e.id}
             event={e}
             selected={e.id === selectedUri}
-            activeTopics={activeTopics}
-            personalized={personalized}
             onSelect={onSelect}
           />
         ))}

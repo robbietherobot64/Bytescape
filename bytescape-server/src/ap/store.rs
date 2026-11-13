@@ -146,6 +146,18 @@ pub async fn audience_inboxes(
         match row {
             Some((shared, inbox)) => push(shared.unwrap_or(inbox), &mut out, &mut seen),
             None => {
+                // Fetch-on-miss: activities name actors we may never have seen
+                // (liking a stranger's post names its author). Resolving here
+                // is what makes cross-protocol delivery actually reach the
+                // remote server — before this, every Like to an uncached
+                // author died at "no known inbox ...; skipping". Failures stay
+                // non-fatal and are skipped exactly as before.
+                if entry.starts_with("http") {
+                    if let Some(a) = crate::ap::remote::resolve_delivery_actor(pool, entry).await {
+                        push(a.delivery_inbox().to_string(), &mut out, &mut seen);
+                        continue;
+                    }
+                }
                 tracing::warn!("[AP] no known inbox for audience actor {entry}; skipping")
             }
         }

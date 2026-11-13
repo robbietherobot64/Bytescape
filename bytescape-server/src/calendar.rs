@@ -254,30 +254,16 @@ pub fn cbor_to_json(v: &serde_cbor::Value) -> Value {
 
 // ─── Interest matching ─────────────────────────────────────────────────
 
-/// Word-boundary containment: "ska" matches "Ska Night" and "#ska" but not
-/// "task" or "skateboard". Matching runs against the feed's topic vocabulary
-/// (tags + keywords), so the events surface speaks the same language as the
-/// feed's interests.
-fn contains_word(haystack: &str, needle: &str) -> bool {
-    if needle.is_empty() {
-        return false;
-    }
-    let mut start = 0usize;
-    while let Some(pos) = haystack[start..].find(needle) {
-        let at = start + pos;
-        let before = haystack[..at].chars().next_back();
-        let after = haystack[at + needle.len()..].chars().next();
-        let boundary = |c: Option<char>| c.map_or(true, |c| !c.is_alphanumeric());
-        if boundary(before) && boundary(after) {
-            return true;
-        }
-        start = at + needle.len();
-    }
-    false
-}
-
 /// Topic rkeys mentioned by an event's searchable text. Derived data — the
 /// column is repaired by [`backfill_topics`], never authored.
+///
+/// Matching follows the canonical topic rule the main feed's tag index uses
+/// (migrations 064/068): vocabulary **tags** match only as `#tag` hashtag
+/// tokens (tag intent), **keywords** as whole words (prose). Matching tags as
+/// bare words bled unrelated prose into feeds — "creative environment" claimed
+/// `climate`, "art therapy" claimed `mental-health`, "Garden Layout" (a place
+/// name) claimed `gardening`. Both surfaces share `crate::tags` so filtering
+/// cannot drift.
 pub fn derive_topics(
     name: &str,
     description: Option<&str>,
@@ -285,9 +271,9 @@ pub fn derive_topics(
 ) -> Vec<String> {
     let haystack = format!(
         " {} {} {} ",
-        name.to_lowercase(),
-        description.unwrap_or_default().to_lowercase(),
-        location_text.unwrap_or_default().to_lowercase(),
+        name,
+        description.unwrap_or_default(),
+        location_text.unwrap_or_default(),
     );
     let mut out: Vec<String> = Vec::new();
     for topic in crate::api::feedgen::TOPICS {
@@ -297,13 +283,45 @@ pub fn derive_topics(
         let hit = topic
             .tags
             .iter()
-            .chain(topic.keywords.iter())
-            .any(|needle| contains_word(&haystack, needle));
+            .any(|t| crate::tags::text_has_hashtag(&haystack, t))
+            || topic
+                .keywords
+                .iter()
+                .any(|k| crate::tags::text_has_word(&haystack, k));
         if hit {
             out.push(topic.rkey.to_string());
         }
     }
     out
+}
+
+#[cfg(test)]
+mod topic_tests {
+    use super::derive_topics;
+
+    /// Tags match only as `#tag` tokens — prose mentioning the tag word must
+    /// not claim the topic (the Climate-feed bleed: "creative environment" is
+    /// not a climate event).
+    #[test]
+    fn tags_match_only_as_hashtags() {
+        assert!(!derive_topics("Resin Koi Pond Workshop", Some("a creative environment"), None)
+            .contains(&"climate".to_string()));
+        assert!(derive_topics("Resin Koi Pond Workshop", Some("our #environment pledge"), None)
+            .contains(&"climate".to_string()));
+        assert!(!derive_topics("Art Therapy Night", None, None).contains(&"mental-health".to_string()));
+        assert!(!derive_topics("Block Party", None, Some("Garden Layout, Bengaluru"))
+            .contains(&"gardening".to_string()));
+    }
+
+    /// Keywords still match as whole words in prose, and hashtags still
+    /// derive their topic.
+    #[test]
+    fn keywords_match_as_words() {
+        assert!(derive_topics("Board Games Night", None, None).contains(&"tabletop".to_string()));
+        assert!(derive_topics("Board Games Night", Some("#boardgames"), None)
+            .contains(&"tabletop".to_string()));
+        assert!(!derive_topics("The skater landed it", None, None).contains(&"ska".to_string()));
+    }
 }
 
 // ─── Index writes (shared by both firehose arms + write-through) ───────
