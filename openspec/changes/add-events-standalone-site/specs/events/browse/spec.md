@@ -74,10 +74,46 @@ on either surface is immediately visible on the other.
 
 ### Requirement: Listing performance
 Browse SHALL serve the first page from the derived index with per-query bounds
-consistent with the app's established feed latency expectations (no per-request
-fan-out to remote PDSes; handle resolution is cached, never blocking).
+consistent with the app's established feed latency expectations. Event author
+handles are read from the cached DID→handle map; missing handles are filled by
+one bounded, persisted batch (Bluesky `getProfiles`), never a serial per-author
+fetch. Link previews are fetched per card on demand and cached server-side —
+the list query itself performs no remote metadata fetches.
 
 #### Scenario: Cold list stays bounded
 - **WHEN** the list endpoint runs cold
-- **THEN** it answers from local indexed tables within bounded time — remote
-  calls are not on the critical path
+- **THEN** it answers from local indexed tables, with at most one bounded
+  handle-resolution batch for missing authors (persisted for later requests);
+  link-preview metadata is fetched per card, never by the list query
+
+### Requirement: Post-style event cards with provenance and media
+Each listing card SHALL read like a feed post: the event's text (title, date,
+location, author, description) comes first; the description is clamped with a
+**Read more** control when it overflows; and the media slot below the text
+shows the event image when the record carries one, otherwise a link preview of
+the event's external link. In an interest-filtered listing the card SHALL show
+the interest(s) that surfaced it; the unfiltered "All events" view shows no
+provenance chip.
+
+#### Scenario: Interest-filtered card
+- **WHEN** a viewer opens events with feed interests and an event matches the
+  `tabletop` topic
+- **THEN** its card carries a `Tabletop` chip above the text
+
+#### Scenario: Image event
+- **WHEN** the event record carries an image in `uris`
+- **THEN** the card renders the image (16:9 cover) below the description and
+  does not render a link preview
+
+#### Scenario: Link-only event
+- **WHEN** the event has no image but carries an external link
+- **THEN** the card renders an OpenGraph link preview (title, description,
+  thumbnail when available) below the description
+
+#### Scenario: Long description
+- **WHEN** the description does not fit the card
+- **THEN** it is clamped and a **Read more** control expands and collapses it
+
+#### Scenario: No media or link
+- **WHEN** the event has neither an image nor a link
+- **THEN** the card renders the text and metadata only

@@ -238,6 +238,7 @@ export default function EventsLayout({
           <EventsColumn
             status={status}
             filters={filters}
+            activeTopics={activeTopics}
             personalized={personalized}
             selectedUri={selectedUri}
             onSelect={select}
