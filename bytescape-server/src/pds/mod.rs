@@ -968,6 +968,7 @@ async fn get_repo(
     State(state): State<AppState>,
     Query(params): Query<GetRepoParams>,
 ) -> Result<Response, crate::error::AppError> {
+    tracing::info!("[sync] getRepo did={}", params.did);
     let root: Option<String> = sqlx::query_scalar(
         "SELECT root_cid FROM pds_repo_roots WHERE did = $1",
     )
@@ -1000,6 +1001,7 @@ async fn get_latest_commit(
     State(state): State<AppState>,
     Query(params): Query<GetLatestCommitParams>,
 ) -> Result<Json<Value>, crate::error::AppError> {
+    tracing::info!("[sync] getLatestCommit did={}", params.did);
     let row = sqlx::query_as::<_, (String, String)>(
         "SELECT root_cid, rev FROM pds_repo_roots WHERE did = $1",
     )
@@ -1312,10 +1314,23 @@ async fn subscribe_repos_ws(
 async fn subscribe_repos_handler(mut socket: WebSocket, cursor: Option<i64>, pool: sqlx::PgPool) {
     tracing::info!("subscribeRepos WebSocket connected, cursor: {:?}", cursor);
 
-    // A cursor-less subscriber starts at the live edge, so every repo whose
-    // commits predate this connection would otherwise stay invisible to it.
-    // Lead with one `#sync` snapshot per repo to establish current state.
-    if cursor.is_none() {
+    // Lead with one `#sync` snapshot per repo to establish current state. This
+    // must reach a subscriber with NO backlog to replay — a cursor-less
+    // subscriber (starts at the live edge) AND a subscriber whose cursor is at
+    // or beyond the current max seq (e.g. a relay reconnecting at `cursor=32`
+    // when 32 is the newest commit). Both would otherwise never learn the
+    // existing repos' heads and stay `RepoNotSynchronized` forever (the relay
+    // waits for events after the cursor, which never come).
+    let max_seq: Option<i64> = sqlx::query_scalar("SELECT MAX(seq) FROM pds_firehose_seq")
+        .fetch_one(&pool)
+        .await
+        .ok()
+        .flatten();
+    let no_backlog = match cursor {
+        None => true,
+        Some(c) => max_seq.map_or(true, |m| c >= m),
+    };
+    if no_backlog {
         for msg in build_sync_snapshot(&pool).await {
             if socket.send(Message::Binary(bytes::Bytes::from(msg))).await.is_err() {
                 return;
