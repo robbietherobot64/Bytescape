@@ -34,7 +34,9 @@ pub mod ingest;
 pub mod issue;
 pub mod keys;
 pub mod outbox;
+pub mod public_feed;
 pub mod remote;
+pub mod sources;
 pub mod store;
 pub mod webfinger;
 

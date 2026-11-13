@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/main.rs",
   "language": "rust",
-  "sha256": "ec8f33c0a8e6df27b3ab6c5921bcad1ddfce86f9b16272c6354050ccfd14a76f",
+  "sha256": "724d5e829a81ce9e627775c3be1e059eefeb16edc5efb3195b37520432c2ca92",
   "flows": [
     {
       "id": "flow-c4eaa916c3bafd79",
@@ -14,7 +14,7 @@
       "location": {
         "path": "bytescape-server/src/main.rs",
         "start_line": 37,
-        "end_line": 178
+        "end_line": 189
       },
       "nodes": [
         {
@@ -24,7 +24,7 @@
           "location": {
             "path": "bytescape-server/src/main.rs",
             "start_line": 37,
-            "end_line": 178
+            "end_line": 189
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -284,10 +284,10 @@
           "location": {
             "path": "bytescape-server/src/main.rs",
             "start_line": 59,
-            "end_line": 74
+            "end_line": 80
           },
           "evidence": "VERIFIED",
-          "detail": "{ let db3 = db.clone(); tokio::spawn(async move { clear_seed_events(&db3).await; }); let db_topics = db.clone(); tokio::spawn(async move { match crate::calendar::backfill_topics(&db_topics).await { Ok(n) if n > 0 => tracing::info!(\"calendar topics: repaired {n} events\"), Ok(_) => {} Err(e) => tracing::warn!(\"calendar topics backfill failed: {e}\"), } }); crate::api::feed::sources::spawn_cache_warmer(db.clone()); crate::api::feed::sources::spawn_aggregated_refresher(state.clone()); crate::api::fe...",
+          "detail": "{ let db3 = db.clone(); tokio::spawn(async move { clear_seed_events(&db3).await; }); let db_topics = db.clone(); tokio::spawn(async move { match crate::calendar::backfill_topics(&db_topics).await { Ok(n) if n > 0 => tracing::info!(\"calendar topics: repaired {n} events\"), Ok(_) => {} Err(e) => tracing::warn!(\"calendar topics backfill failed: {e}\"), } }); crate::api::feed::sources::spawn_cache_warmer(db.clone()); crate::api::feed::sources::spawn_aggregated_refresher(state.clone()); if crate::ap::...",
           "metadata": {
             "calls": [
               "db.clone",
@@ -300,6 +300,10 @@
               "db.clone",
               "crate::api::feed::sources::spawn_aggregated_refresher",
               "state.clone",
+              "crate::ap::ap_ingest_enabled",
+              "crate::ap::public_feed::spawn_ap_public_feed_worker",
+              "db.clone",
+              "state.config.jwt_secret.clone",
               "crate::api::feedgen::sync_topic_terms",
               "crate::api::stories::spawn_story_transitions",
               "db.clone"
@@ -317,6 +321,10 @@
               "bytescape-server.src:db.clone",
               "bytescape-server.src:crate::api::feed::sources::spawn_aggregated_refresher",
               "bytescape-server.src:state.clone",
+              "bytescape-server.src:crate::ap::ap_ingest_enabled",
+              "bytescape-server.src:crate::ap::public_feed::spawn_ap_public_feed_worker",
+              "bytescape-server.src:db.clone",
+              "bytescape-server.src:state.config.jwt_secret.clone",
               "bytescape-server.src:crate::api::feedgen::sync_topic_terms",
               "bytescape-server.src:crate::api::stories::spawn_story_transitions",
               "bytescape-server.src:db.clone"
@@ -329,8 +337,8 @@
           "label": "Call api::bluesky_chat::start_background_sync()",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 76,
-            "end_line": 76
+            "start_line": 82,
+            "end_line": 82
           },
           "evidence": "VERIFIED",
           "detail": "api::bluesky_chat::start_background_sync(state.clone())",
@@ -353,8 +361,8 @@
           "label": "// Start firehose consumer (writes derived index from firehose events)",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 78,
-            "end_line": 78
+            "start_line": 84,
+            "end_line": 84
           },
           "evidence": "VERIFIED",
           "detail": "// Start firehose consumer (writes derived index from firehose events)",
@@ -369,8 +377,8 @@
           "label": "Call pds::firehose_consumer::spawn()",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 79,
-            "end_line": 79
+            "start_line": 85,
+            "end_line": 85
           },
           "evidence": "VERIFIED",
           "detail": "pds::firehose_consumer::spawn(db.clone(), std::sync::Arc::new(tokio::sync::Notify::new()))",
@@ -397,8 +405,8 @@
           "label": "// Start AppView relay firehose consumer (indexes Bluesky network posts)",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 81,
-            "end_line": 81
+            "start_line": 87,
+            "end_line": 87
           },
           "evidence": "VERIFIED",
           "detail": "// Start AppView relay firehose consumer (indexes Bluesky network posts)",
@@ -413,8 +421,8 @@
           "label": "// Disabled until we have users — set APPVIEW_CONSUMER=true to enable",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 82,
-            "end_line": 82
+            "start_line": 88,
+            "end_line": 88
           },
           "evidence": "VERIFIED",
           "detail": "// Disabled until we have users — set APPVIEW_CONSUMER=true to enable",
@@ -429,8 +437,8 @@
           "label": "Handle internal condition: std::env::var(\"APPVIEW_CONSUMER\").as_deref() == Ok(\"true\")",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 83,
-            "end_line": 89
+            "start_line": 89,
+            "end_line": 95
           },
           "evidence": "INFERRED",
           "detail": "if std::env::var(\"APPVIEW_CONSUMER\").as_deref() == Ok(\"true\") { eprintln!(\"[AppView] Starting relay firehose consumer...\"); appview::consumer::start_consumer(db.clone()); appview::handle_resolver::start_handle_resolver(db.clone()); } else { eprintln!(\"[AppView] Relay firehose consumer disabled (set APPVIEW_CONSUMER=true to enable)\"); }",
@@ -445,8 +453,8 @@
           "label": "// AP actor issuance for reclaimed ghost handles (Phase A). Behind",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 91,
-            "end_line": 91
+            "start_line": 97,
+            "end_line": 97
           },
           "evidence": "VERIFIED",
           "detail": "// AP actor issuance for reclaimed ghost handles (Phase A). Behind",
@@ -461,8 +469,8 @@
           "label": "// AP_ACTORS_ENABLED. `AP_RECLAIM_HANDLES` = comma-separated legacy handles",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 92,
-            "end_line": 92
+            "start_line": 98,
+            "end_line": 98
           },
           "evidence": "VERIFIED",
           "detail": "// AP_ACTORS_ENABLED. `AP_RECLAIM_HANDLES` = comma-separated legacy handles",
@@ -477,8 +485,8 @@
           "label": "// whose fediverse ghost actors (e.g. @lovingisliving@bytescape.social) must",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 93,
-            "end_line": 93
+            "start_line": 99,
+            "end_line": 99
           },
           "evidence": "VERIFIED",
           "detail": "// whose fediverse ghost actors (e.g. @lovingisliving@bytescape.social) must",
@@ -493,8 +501,8 @@
           "label": "// be reconciled to a live, controlled actor at their canonical id.",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 94,
-            "end_line": 94
+            "start_line": 100,
+            "end_line": 100
           },
           "evidence": "VERIFIED",
           "detail": "// be reconciled to a live, controlled actor at their canonical id.",
@@ -509,8 +517,8 @@
           "label": "crate::ap::ap_actors_enabled()",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 95,
-            "end_line": 95
+            "start_line": 101,
+            "end_line": 101
           },
           "evidence": "VERIFIED",
           "detail": "crate::ap::ap_actors_enabled()",
@@ -544,8 +552,8 @@
           "label": "Call std::env::var(\"AP_RECLAIM_HANDLES\") .unwrap_or_default() .split(',') .map(|s| s.trim().to_string()) .filter(|s| !s...",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 96,
-            "end_line": 101
+            "start_line": 102,
+            "end_line": 107
           },
           "evidence": "VERIFIED",
           "detail": "let handles: Vec<String> = std::env::var(\"AP_RECLAIM_HANDLES\") .unwrap_or_default() .split(',') .map(|s| s.trim().to_string()) .filter(|s| !s.is_empty()) .collect();",
@@ -576,8 +584,8 @@
           "label": "!handles.is_empty()",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 102,
-            "end_line": 102
+            "start_line": 108,
+            "end_line": 108
           },
           "evidence": "VERIFIED",
           "detail": "!handles.is_empty()",
@@ -611,8 +619,8 @@
           "label": "Call state.clone()",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 103,
-            "end_line": 103
+            "start_line": 109,
+            "end_line": 109
           },
           "evidence": "VERIFIED",
           "detail": "let state = state.clone();",
@@ -633,8 +641,8 @@
           "label": "Call tokio::spawn()",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 104,
-            "end_line": 112
+            "start_line": 110,
+            "end_line": 118
           },
           "evidence": "VERIFIED",
           "detail": "tokio::spawn(async move { match crate::ap::issue::reclaim_ghost_handles(&state, &handles).await { Ok(issued) if !issued.is_empty() => { eprintln!(\"[AP] Reclaimed actor(s) for: {}\", issued.join(\", \")); } Ok(_) => {} Err(e) => eprintln!(\"[AP] Reclaim failed: {e}\"), } })",
@@ -656,11 +664,85 @@
         {
           "id": "flow-c4eaa916c3bafd79:n28",
           "kind": "action",
+          "label": "// AP outbound delivery worker (Phase C): signed POSTs of queued",
+          "location": {
+            "path": "bytescape-server/src/main.rs",
+            "start_line": 122,
+            "end_line": 122
+          },
+          "evidence": "VERIFIED",
+          "detail": "// AP outbound delivery worker (Phase C): signed POSTs of queued",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c4eaa916c3bafd79:n29",
+          "kind": "action",
+          "label": "// activities to remote inboxes. Queue state lives in Postgres, so pending",
+          "location": {
+            "path": "bytescape-server/src/main.rs",
+            "start_line": 123,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "// activities to remote inboxes. Queue state lives in Postgres, so pending",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c4eaa916c3bafd79:n30",
+          "kind": "action",
+          "label": "// deliveries survive restarts.",
+          "location": {
+            "path": "bytescape-server/src/main.rs",
+            "start_line": 124,
+            "end_line": 124
+          },
+          "evidence": "VERIFIED",
+          "detail": "// deliveries survive restarts.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c4eaa916c3bafd79:n31",
+          "kind": "call",
+          "label": "Call ap::delivery::spawn_worker()",
+          "location": {
+            "path": "bytescape-server/src/main.rs",
+            "start_line": 125,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "ap::delivery::spawn_worker(db.clone(), config.jwt_secret.clone())",
+          "metadata": {
+            "calls": [
+              "ap::delivery::spawn_worker",
+              "db.clone",
+              "config.jwt_secret.clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src:ap::delivery::spawn_worker",
+              "bytescape-server.src:db.clone",
+              "bytescape-server.src:config.jwt_secret.clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-c4eaa916c3bafd79:n32",
+          "kind": "action",
           "label": "// Background task: process expired soft-deletions every hour",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 116,
-            "end_line": 116
+            "start_line": 127,
+            "end_line": 127
           },
           "evidence": "VERIFIED",
           "detail": "// Background task: process expired soft-deletions every hour",
@@ -670,13 +752,13 @@
           }
         },
         {
-          "id": "flow-c4eaa916c3bafd79:n29",
+          "id": "flow-c4eaa916c3bafd79:n33",
           "kind": "call",
           "label": "Call db.clone()",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 117,
-            "end_line": 132
+            "start_line": 128,
+            "end_line": 143
           },
           "evidence": "VERIFIED",
           "detail": "{ let db = db.clone(); tokio::spawn(async move { loop { tokio::time::sleep(std::time::Duration::from_secs(3600)).await; match crate::db::users::UserRow::purge_expired(&db).await { Ok(count) => { if count > 0 { tracing::info!(\"Purged {} expired soft-deleted accounts\", count); } } Err(e) => tracing::error!(\"Failed to purge expired deletions: {}\", e), } } }); }",
@@ -700,13 +782,13 @@
           }
         },
         {
-          "id": "flow-c4eaa916c3bafd79:n30",
+          "id": "flow-c4eaa916c3bafd79:n34",
           "kind": "call",
           "label": "Call state.clone()",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 134,
-            "end_line": 134
+            "start_line": 145,
+            "end_line": 145
           },
           "evidence": "VERIFIED",
           "detail": "let session_state = state.clone();",
@@ -722,13 +804,13 @@
           }
         },
         {
-          "id": "flow-c4eaa916c3bafd79:n31",
+          "id": "flow-c4eaa916c3bafd79:n35",
           "kind": "call",
           "label": "Call Router::new() .nest(\"/_matrix\", api::matrix::routes()) .merge(api::routes()) .merge(pds::routes()) .merge(appview:...",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 135,
-            "end_line": 143
+            "start_line": 146,
+            "end_line": 154
           },
           "evidence": "VERIFIED",
           "detail": "let mut app = Router::new() .nest(\"/_matrix\", api::matrix::routes()) .merge(api::routes()) .merge(pds::routes()) .merge(appview::endpoints::routes()) .merge(oauth_server::routes()) .merge(ap::routes()) .merge(api::og::routes()) .with_state(state);",
@@ -774,13 +856,13 @@
           }
         },
         {
-          "id": "flow-c4eaa916c3bafd79:n32",
+          "id": "flow-c4eaa916c3bafd79:n36",
           "kind": "action",
           "label": "Handle internal condition: use_local",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 145,
-            "end_line": 147
+            "start_line": 156,
+            "end_line": 158
           },
           "evidence": "INFERRED",
           "detail": "if use_local { app = app.nest_service(\"/uploads\", ServeDir::new(\"uploads\")); }",
@@ -790,13 +872,13 @@
           }
         },
         {
-          "id": "flow-c4eaa916c3bafd79:n33",
+          "id": "flow-c4eaa916c3bafd79:n37",
           "kind": "action",
           "label": "// Innermost layer: cookie → Bearer injection + Origin check for",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 149,
-            "end_line": 149
+            "start_line": 160,
+            "end_line": 160
           },
           "evidence": "VERIFIED",
           "detail": "// Innermost layer: cookie → Bearer injection + Origin check for",
@@ -806,13 +888,13 @@
           }
         },
         {
-          "id": "flow-c4eaa916c3bafd79:n34",
+          "id": "flow-c4eaa916c3bafd79:n38",
           "kind": "action",
           "label": "// cookie-authenticated writes (spec: events/session).",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 150,
-            "end_line": 150
+            "start_line": 161,
+            "end_line": 161
           },
           "evidence": "VERIFIED",
           "detail": "// cookie-authenticated writes (spec: events/session).",
@@ -822,13 +904,13 @@
           }
         },
         {
-          "id": "flow-c4eaa916c3bafd79:n35",
+          "id": "flow-c4eaa916c3bafd79:n39",
           "kind": "call",
           "label": "Call app .layer(axum::middleware::from_fn_with_state( session_state, api::auth::cookie_session_middleware, )) .layer(Co...",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 151,
-            "end_line": 157
+            "start_line": 162,
+            "end_line": 168
           },
           "evidence": "VERIFIED",
           "detail": "let app = app .layer(axum::middleware::from_fn_with_state( session_state, api::auth::cookie_session_middleware, )) .layer(CorsLayer::permissive()) .layer(TraceLayer::new_for_http());",
@@ -854,13 +936,13 @@
           }
         },
         {
-          "id": "flow-c4eaa916c3bafd79:n36",
+          "id": "flow-c4eaa916c3bafd79:n40",
           "kind": "call",
           "label": "Call tokio::net::TcpSocket::new_v4() .expect()",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 159,
-            "end_line": 160
+            "start_line": 170,
+            "end_line": 171
           },
           "evidence": "VERIFIED",
           "detail": "let socket = tokio::net::TcpSocket::new_v4() .expect(\"Failed to create socket\");",
@@ -878,13 +960,13 @@
           }
         },
         {
-          "id": "flow-c4eaa916c3bafd79:n37",
+          "id": "flow-c4eaa916c3bafd79:n41",
           "kind": "call",
           "label": "Call socket.set_reuseaddr(true) .expect()",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 161,
-            "end_line": 162
+            "start_line": 172,
+            "end_line": 173
           },
           "evidence": "VERIFIED",
           "detail": "socket.set_reuseaddr(true) .expect(\"Failed to set SO_REUSEADDR\")",
@@ -902,13 +984,13 @@
           }
         },
         {
-          "id": "flow-c4eaa916c3bafd79:n38",
+          "id": "flow-c4eaa916c3bafd79:n42",
           "kind": "action",
           "label": "#[cfg(target_os = \"linux\")]",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 163,
-            "end_line": 163
+            "start_line": 174,
+            "end_line": 174
           },
           "evidence": "VERIFIED",
           "detail": "#[cfg(target_os = \"linux\")]",
@@ -918,13 +1000,13 @@
           }
         },
         {
-          "id": "flow-c4eaa916c3bafd79:n39",
+          "id": "flow-c4eaa916c3bafd79:n43",
           "kind": "call",
           "label": "Call socket.set_reuseport()",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 164,
-            "end_line": 164
+            "start_line": 175,
+            "end_line": 175
           },
           "evidence": "VERIFIED",
           "detail": "let _ = socket.set_reuseport(true);",
@@ -940,13 +1022,13 @@
           }
         },
         {
-          "id": "flow-c4eaa916c3bafd79:n40",
+          "id": "flow-c4eaa916c3bafd79:n44",
           "kind": "action",
           "label": "let bind_port = config.port",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 165,
-            "end_line": 165
+            "start_line": 176,
+            "end_line": 176
           },
           "evidence": "VERIFIED",
           "detail": "let bind_port = config.port;",
@@ -956,13 +1038,13 @@
           }
         },
         {
-          "id": "flow-c4eaa916c3bafd79:n41",
+          "id": "flow-c4eaa916c3bafd79:n45",
           "kind": "call",
           "label": "Call format!(\"0.0.0.0:{}\", bind_port).parse() .expect()",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 166,
-            "end_line": 167
+            "start_line": 177,
+            "end_line": 178
           },
           "evidence": "VERIFIED",
           "detail": "let addr: std::net::SocketAddr = format!(\"0.0.0.0:{}\", bind_port).parse() .expect(\"invalid bind address\");",
@@ -980,13 +1062,13 @@
           }
         },
         {
-          "id": "flow-c4eaa916c3bafd79:n42",
+          "id": "flow-c4eaa916c3bafd79:n46",
           "kind": "call",
           "label": "Call socket.bind(addr) .expect()",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 168,
-            "end_line": 169
+            "start_line": 179,
+            "end_line": 180
           },
           "evidence": "VERIFIED",
           "detail": "socket.bind(addr) .expect(\"Failed to bind port\")",
@@ -1004,13 +1086,13 @@
           }
         },
         {
-          "id": "flow-c4eaa916c3bafd79:n43",
+          "id": "flow-c4eaa916c3bafd79:n47",
           "kind": "call",
           "label": "Call socket.listen(1024) .expect()",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 171,
-            "end_line": 172
+            "start_line": 182,
+            "end_line": 183
           },
           "evidence": "VERIFIED",
           "detail": "let listener = socket.listen(1024) .expect(\"Failed to listen on configured port\");",
@@ -1028,13 +1110,13 @@
           }
         },
         {
-          "id": "flow-c4eaa916c3bafd79:n44",
+          "id": "flow-c4eaa916c3bafd79:n48",
           "kind": "action",
           "label": "tracing::info!(\"bytescape.social server starting on 0.0.0.0:{}\", bind_port)",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 174,
-            "end_line": 174
+            "start_line": 185,
+            "end_line": 185
           },
           "evidence": "VERIFIED",
           "detail": "tracing::info!(\"bytescape.social server starting on 0.0.0.0:{}\", bind_port)",
@@ -1044,13 +1126,13 @@
           }
         },
         {
-          "id": "flow-c4eaa916c3bafd79:n45",
+          "id": "flow-c4eaa916c3bafd79:n49",
           "kind": "call",
           "label": "Call axum::serve(listener, app) .await .expect()",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 175,
-            "end_line": 177
+            "start_line": 186,
+            "end_line": 188
           },
           "evidence": "VERIFIED",
           "detail": "axum::serve(listener, app) .await .expect(\"Server failed\")",
@@ -1068,13 +1150,13 @@
           }
         },
         {
-          "id": "flow-c4eaa916c3bafd79:n46",
+          "id": "flow-c4eaa916c3bafd79:n50",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/main.rs",
             "start_line": 37,
-            "end_line": 178
+            "end_line": 189
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1420,6 +1502,34 @@
           "target": "flow-c4eaa916c3bafd79:n46",
           "label": "",
           "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c4eaa916c3bafd79:e49",
+          "source": "flow-c4eaa916c3bafd79:n46",
+          "target": "flow-c4eaa916c3bafd79:n47",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c4eaa916c3bafd79:e50",
+          "source": "flow-c4eaa916c3bafd79:n47",
+          "target": "flow-c4eaa916c3bafd79:n48",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c4eaa916c3bafd79:e51",
+          "source": "flow-c4eaa916c3bafd79:n48",
+          "target": "flow-c4eaa916c3bafd79:n49",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c4eaa916c3bafd79:e52",
+          "source": "flow-c4eaa916c3bafd79:n49",
+          "target": "flow-c4eaa916c3bafd79:n50",
+          "label": "",
+          "evidence": "VERIFIED"
         }
       ],
       "calls": [],
@@ -1440,8 +1550,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/main.rs",
-        "start_line": 180,
-        "end_line": 186
+        "start_line": 191,
+        "end_line": 197
       },
       "nodes": [
         {
@@ -1450,8 +1560,8 @@
           "label": "clear_seed_events",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 180,
-            "end_line": 186
+            "start_line": 191,
+            "end_line": 197
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1467,8 +1577,8 @@
           "label": "Call sqlx::query( \"DELETE FROM events WHERE ap_object_id LIKE '%/seed-%'\" ) .execute()",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 181,
-            "end_line": 185
+            "start_line": 192,
+            "end_line": 196
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query( \"DELETE FROM events WHERE ap_object_id LIKE '%/seed-%'\" ) .execute(pool) .await;",
@@ -1491,8 +1601,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/main.rs",
-            "start_line": 180,
-            "end_line": 186
+            "start_line": 191,
+            "end_line": 197
           },
           "evidence": "INFERRED",
           "detail": "",

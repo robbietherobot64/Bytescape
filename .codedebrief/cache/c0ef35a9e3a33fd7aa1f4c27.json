@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/api/events.rs",
   "language": "rust",
-  "sha256": "ebe8d4267980868eb9495abaaa9b3a204056e4c1b950823894f893e90c85e685",
+  "sha256": "89f41f033ca16dad88f6647b3acd8768330a6fdd692383d6d5361655e096dfcc",
   "flows": [
     {
       "id": "flow-714a470181b69ca6",
@@ -13,8 +13,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 151,
-        "end_line": 153
+        "start_line": 154,
+        "end_line": 156
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "default_emoji",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 151,
-            "end_line": 153
+            "start_line": 154,
+            "end_line": 156
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "Call \"❤️\".to_string()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 152,
-            "end_line": 152
+            "start_line": 155,
+            "end_line": 155
           },
           "evidence": "VERIFIED",
           "detail": "\"❤️\".to_string()",
@@ -62,8 +62,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 151,
-            "end_line": 153
+            "start_line": 154,
+            "end_line": 156
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -107,8 +107,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 177,
-        "end_line": 193
+        "start_line": 180,
+        "end_line": 196
       },
       "nodes": [
         {
@@ -117,8 +117,8 @@
           "label": "routes",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 177,
-            "end_line": 193
+            "start_line": 180,
+            "end_line": 196
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -134,8 +134,8 @@
           "label": "Call Router::new() .route( \"/api/events\", get(list_events).post(create_event).delete(delete_event_handler), ) .route(\"/...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 178,
-            "end_line": 192
+            "start_line": 181,
+            "end_line": 195
           },
           "evidence": "VERIFIED",
           "detail": "Router::new() .route( \"/api/events\", get(list_events).post(create_event).delete(delete_event_handler), ) .route(\"/api/events/detail\", get(event_detail)) .route(\"/api/events/interests\", get(event_interests)) .route(\"/api/events/upload-image\", post(upload_event_image)) .route(\"/api/events/my-rsvps\", get(my_rsvps)) .route(\"/api/events/rsvp\", post(rsvp_event).delete(remove_rsvp)) .route(\"/api/events/reactions\", post(add_reaction).delete(remove_reaction)) .route( \"/api/events/comments\", get(list_com...",
@@ -203,8 +203,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 177,
-            "end_line": 193
+            "start_line": 180,
+            "end_line": 196
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -248,8 +248,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 197,
-        "end_line": 205
+        "start_line": 200,
+        "end_line": 208
       },
       "nodes": [
         {
@@ -258,8 +258,8 @@
           "label": "extract_user_id",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 197,
-            "end_line": 205
+            "start_line": 200,
+            "end_line": 208
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -275,8 +275,8 @@
           "label": "Call headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 198,
-            "end_line": 202
+            "start_line": 201,
+            "end_line": 205
           },
           "evidence": "VERIFIED",
           "detail": "let token = headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else(|| AppError::Auth(\"Missing or invalid Authorization header\".into()))?;",
@@ -303,8 +303,8 @@
           "label": "Call auth::validate_token()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 203,
-            "end_line": 203
+            "start_line": 206,
+            "end_line": 206
           },
           "evidence": "VERIFIED",
           "detail": "let claims = auth::validate_token(token, secret)?;",
@@ -325,8 +325,8 @@
           "label": "Call Uuid::parse_str(&claims.sub).map_err()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 204,
-            "end_line": 204
+            "start_line": 207,
+            "end_line": 207
           },
           "evidence": "VERIFIED",
           "detail": "Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth(\"Invalid user ID in token\".into()))",
@@ -349,8 +349,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 197,
-            "end_line": 205
+            "start_line": 200,
+            "end_line": 208
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -408,8 +408,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 210,
-        "end_line": 220
+        "start_line": 213,
+        "end_line": 223
       },
       "nodes": [
         {
@@ -418,8 +418,8 @@
           "label": "optional_viewer",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 210,
-            "end_line": 220
+            "start_line": 213,
+            "end_line": 223
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -435,8 +435,8 @@
           "label": "Call headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 214,
-            "end_line": 217
+            "start_line": 217,
+            "end_line": 220
           },
           "evidence": "VERIFIED",
           "detail": "let token = headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \"))?;",
@@ -461,8 +461,8 @@
           "label": "Call auth::validate_token(token, secret).ok()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 218,
-            "end_line": 218
+            "start_line": 221,
+            "end_line": 221
           },
           "evidence": "VERIFIED",
           "detail": "let claims = auth::validate_token(token, secret).ok()?;",
@@ -485,8 +485,8 @@
           "label": "Call Uuid::parse_str(&claims.sub).ok()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 219,
-            "end_line": 219
+            "start_line": 222,
+            "end_line": 222
           },
           "evidence": "VERIFIED",
           "detail": "Uuid::parse_str(&claims.sub).ok()",
@@ -509,8 +509,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 210,
-            "end_line": 220
+            "start_line": 213,
+            "end_line": 223
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -568,8 +568,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 225,
-        "end_line": 231
+        "start_line": 228,
+        "end_line": 234
       },
       "nodes": [
         {
@@ -578,8 +578,8 @@
           "label": "resolve_viewer",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 225,
-            "end_line": 231
+            "start_line": 228,
+            "end_line": 234
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -595,8 +595,8 @@
           "label": "Call optional_viewer()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 229,
-            "end_line": 229
+            "start_line": 232,
+            "end_line": 232
           },
           "evidence": "VERIFIED",
           "detail": "let uid = optional_viewer(headers, &state.config.jwt_secret)?;",
@@ -617,8 +617,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 230,
-            "end_line": 230
+            "start_line": 233,
+            "end_line": 233
           },
           "evidence": "VERIFIED",
           "detail": "Some((uid, own_dids(&state.db, uid).await))",
@@ -641,8 +641,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 225,
-            "end_line": 231
+            "start_line": 228,
+            "end_line": 234
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -693,8 +693,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 234,
-        "end_line": 244
+        "start_line": 237,
+        "end_line": 247
       },
       "nodes": [
         {
@@ -703,8 +703,8 @@
           "label": "split_at_uri",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 234,
-            "end_line": 244
+            "start_line": 237,
+            "end_line": 247
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -720,8 +720,8 @@
           "label": "Call uri.strip_prefix()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 235,
-            "end_line": 235
+            "start_line": 238,
+            "end_line": 238
           },
           "evidence": "VERIFIED",
           "detail": "let rest = uri.strip_prefix(\"at://\")?;",
@@ -742,8 +742,8 @@
           "label": "Call rest.splitn()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 236,
-            "end_line": 236
+            "start_line": 239,
+            "end_line": 239
           },
           "evidence": "VERIFIED",
           "detail": "let mut parts = rest.splitn(3, '/');",
@@ -764,8 +764,8 @@
           "label": "Call parts.next()?.to_string()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 237,
-            "end_line": 237
+            "start_line": 240,
+            "end_line": 240
           },
           "evidence": "VERIFIED",
           "detail": "let did = parts.next()?.to_string();",
@@ -788,8 +788,8 @@
           "label": "Call parts.next()?.to_string()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 238,
-            "end_line": 238
+            "start_line": 241,
+            "end_line": 241
           },
           "evidence": "VERIFIED",
           "detail": "let collection = parts.next()?.to_string();",
@@ -812,8 +812,8 @@
           "label": "Call parts.next()?.to_string()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 239,
-            "end_line": 239
+            "start_line": 242,
+            "end_line": 242
           },
           "evidence": "VERIFIED",
           "detail": "let rkey = parts.next()?.to_string();",
@@ -836,8 +836,8 @@
           "label": "did.is_empty() || collection.is_empty() || rkey.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 240,
-            "end_line": 240
+            "start_line": 243,
+            "end_line": 243
           },
           "evidence": "VERIFIED",
           "detail": "did.is_empty() || collection.is_empty() || rkey.is_empty()",
@@ -871,8 +871,8 @@
           "label": "Return None",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 241,
-            "end_line": 241
+            "start_line": 244,
+            "end_line": 244
           },
           "evidence": "VERIFIED",
           "detail": "return None",
@@ -887,8 +887,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 243,
-            "end_line": 243
+            "start_line": 246,
+            "end_line": 246
           },
           "evidence": "VERIFIED",
           "detail": "Some((did, collection, rkey))",
@@ -909,8 +909,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 234,
-            "end_line": 244
+            "start_line": 237,
+            "end_line": 247
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1003,8 +1003,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 248,
-        "end_line": 251
+        "start_line": 251,
+        "end_line": 254
       },
       "nodes": [
         {
@@ -1013,8 +1013,8 @@
           "label": "rsvp_rkey",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 248,
-            "end_line": 251
+            "start_line": 251,
+            "end_line": 254
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1030,8 +1030,8 @@
           "label": "Call Sha256::digest()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 249,
-            "end_line": 249
+            "start_line": 252,
+            "end_line": 252
           },
           "evidence": "VERIFIED",
           "detail": "let digest = Sha256::digest(event_uri.as_bytes());",
@@ -1054,8 +1054,8 @@
           "label": "format!(\"rsvp-{}\", hex::encode(&digest)[..32].to_string())",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 250,
-            "end_line": 250
+            "start_line": 253,
+            "end_line": 253
           },
           "evidence": "VERIFIED",
           "detail": "format!(\"rsvp-{}\", hex::encode(&digest)[..32].to_string())",
@@ -1070,8 +1070,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 248,
-            "end_line": 251
+            "start_line": 251,
+            "end_line": 254
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1122,8 +1122,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 295,
-        "end_line": 326
+        "start_line": 299,
+        "end_line": 330
       },
       "nodes": [
         {
@@ -1132,8 +1132,8 @@
           "label": "resolve_event_identities",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 295,
-            "end_line": 326
+            "start_line": 299,
+            "end_line": 330
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1149,8 +1149,8 @@
           "label": "Call HashMap::new()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 299,
-            "end_line": 299
+            "start_line": 303,
+            "end_line": 303
           },
           "evidence": "VERIFIED",
           "detail": "let mut out: HashMap<String, (String, Option<String>, Option<String>)> = HashMap::new();",
@@ -1171,8 +1171,8 @@
           "label": "dids.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 300,
-            "end_line": 300
+            "start_line": 304,
+            "end_line": 304
           },
           "evidence": "VERIFIED",
           "detail": "dids.is_empty()",
@@ -1206,8 +1206,8 @@
           "label": "Return out",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 301,
-            "end_line": 301
+            "start_line": 305,
+            "end_line": 305
           },
           "evidence": "VERIFIED",
           "detail": "return out",
@@ -1222,8 +1222,8 @@
           "label": "Call sqlx::query_as( \"SELECT did, handle, display_name, avatar FROM appview_did_handle WHERE did = ANY($1) AND handle I...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 303,
-            "end_line": 310
+            "start_line": 307,
+            "end_line": 314
           },
           "evidence": "VERIFIED",
           "detail": "let cached: Vec<(String, String, Option<String>, Option<String>)> = sqlx::query_as( \"SELECT did, handle, display_name, avatar FROM appview_did_handle WHERE did = ANY($1) AND handle IS NOT NULL\", ) .bind(dids) .fetch_all(pool) .await .unwrap_or_default();",
@@ -1253,8 +1253,8 @@
           "label": "Repeat: for (did, handle, display_name, avatar) in cached",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 311,
-            "end_line": 313
+            "start_line": 315,
+            "end_line": 317
           },
           "evidence": "INFERRED",
           "detail": "for (did, handle, display_name, avatar) in cached { out.insert(did, (handle, display_name, avatar)); }",
@@ -1272,8 +1272,8 @@
           "label": "Call out.insert()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 312,
-            "end_line": 312
+            "start_line": 316,
+            "end_line": 316
           },
           "evidence": "VERIFIED",
           "detail": "out.insert(did, (handle, display_name, avatar))",
@@ -1297,8 +1297,8 @@
           "label": "Call dids .iter() .filter(|d| !out.contains_key(*d)) .cloned() .collect()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 314,
-            "end_line": 318
+            "start_line": 318,
+            "end_line": 322
           },
           "evidence": "VERIFIED",
           "detail": "let missing: Vec<String> = dids .iter() .filter(|d| !out.contains_key(*d)) .cloned() .collect();",
@@ -1325,8 +1325,8 @@
           "label": "!missing.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 319,
-            "end_line": 319
+            "start_line": 323,
+            "end_line": 323
           },
           "evidence": "VERIFIED",
           "detail": "!missing.is_empty()",
@@ -1360,8 +1360,8 @@
           "label": "Call crate::api::feed::sources::resolve_profiles_remote()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 320,
-            "end_line": 320
+            "start_line": 324,
+            "end_line": 324
           },
           "evidence": "VERIFIED",
           "detail": "let resolved = crate::api::feed::sources::resolve_profiles_remote(pool, &missing).await;",
@@ -1382,8 +1382,8 @@
           "label": "Repeat: for (did, (handle, display_name, avatar)) in resolved",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 321,
-            "end_line": 323
+            "start_line": 325,
+            "end_line": 327
           },
           "evidence": "INFERRED",
           "detail": "for (did, (handle, display_name, avatar)) in resolved { out.insert(did, (handle, display_name, avatar)); }",
@@ -1401,8 +1401,8 @@
           "label": "Call out.insert()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 322,
-            "end_line": 322
+            "start_line": 326,
+            "end_line": 326
           },
           "evidence": "VERIFIED",
           "detail": "out.insert(did, (handle, display_name, avatar))",
@@ -1426,8 +1426,8 @@
           "label": "out",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 325,
-            "end_line": 325
+            "start_line": 329,
+            "end_line": 329
           },
           "evidence": "VERIFIED",
           "detail": "out",
@@ -1442,8 +1442,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 295,
-            "end_line": 326
+            "start_line": 299,
+            "end_line": 330
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1576,6 +1576,104 @@
       }
     },
     {
+      "id": "flow-76d024cfd1137d5b",
+      "name": "topic_views",
+      "symbol": "bytescape-server.src.api:topic_views",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/events.rs",
+        "start_line": 334,
+        "end_line": 344
+      },
+      "nodes": [
+        {
+          "id": "flow-76d024cfd1137d5b:n1",
+          "kind": "entry",
+          "label": "topic_views",
+          "location": {
+            "path": "bytescape-server/src/api/events.rs",
+            "start_line": 334,
+            "end_line": 344
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api:topic_views",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-76d024cfd1137d5b:n2",
+          "kind": "call",
+          "label": "Call rkeys .iter() .map(|rkey| { let name = crate::api::feedgen::find_topic(rkey) .map(|t| t.name.to_string()) .unwrap_...",
+          "location": {
+            "path": "bytescape-server/src/api/events.rs",
+            "start_line": 335,
+            "end_line": 343
+          },
+          "evidence": "VERIFIED",
+          "detail": "rkeys .iter() .map(|rkey| { let name = crate::api::feedgen::find_topic(rkey) .map(|t| t.name.to_string()) .unwrap_or_else(|| rkey.clone()); InterestTopicView { id: rkey.clone(), name } }) .collect()",
+          "metadata": {
+            "calls": [
+              "rkeys .iter() .map(|rkey| { let name = crate::api::feedgen::find_topic(rkey) .map(|t| t.name.to_string()) .unwrap_or_else(|| rkey.clone()); InterestTopicView { id: rkey.clone(), name } }) .collect",
+              "rkeys .iter() .map",
+              "rkeys .iter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:rkeys .iter() .map(|rkey| { let name = crate::api::feedgen::find_topic(rkey) .map(|t| t.name.to_string()) .unwrap_or_else(|| rkey.clone()); InterestTopicView { id: rkey.clone(), name } }) .collect",
+              "bytescape-server.src.api:rkeys .iter() .map",
+              "bytescape-server.src.api:rkeys .iter"
+            ]
+          }
+        },
+        {
+          "id": "flow-76d024cfd1137d5b:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/events.rs",
+            "start_line": 334,
+            "end_line": 344
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-76d024cfd1137d5b:e1",
+          "source": "flow-76d024cfd1137d5b:n1",
+          "target": "flow-76d024cfd1137d5b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-76d024cfd1137d5b:e2",
+          "source": "flow-76d024cfd1137d5b:n2",
+          "target": "flow-76d024cfd1137d5b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
       "id": "flow-97a0fe2dac3b11d8",
       "name": "hydrate",
       "symbol": "bytescape-server.src.api:hydrate",
@@ -1585,8 +1683,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 330,
-        "end_line": 438
+        "start_line": 348,
+        "end_line": 457
       },
       "nodes": [
         {
@@ -1595,8 +1693,8 @@
           "label": "hydrate",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 330,
-            "end_line": 438
+            "start_line": 348,
+            "end_line": 457
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1612,8 +1710,8 @@
           "label": "Call rows.iter().map(|r| r.uri.clone()).collect()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 335,
-            "end_line": 335
+            "start_line": 353,
+            "end_line": 353
           },
           "evidence": "VERIFIED",
           "detail": "let uris: Vec<String> = rows.iter().map(|r| r.uri.clone()).collect();",
@@ -1638,8 +1736,8 @@
           "label": "Call rows.iter().map(|r| r.author_did.clone()).collect()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 336,
-            "end_line": 336
+            "start_line": 354,
+            "end_line": 354
           },
           "evidence": "VERIFIED",
           "detail": "let author_dids: Vec<String> = rows.iter().map(|r| r.author_did.clone()).collect();",
@@ -1664,8 +1762,8 @@
           "label": "Call resolve_event_identities()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 337,
-            "end_line": 337
+            "start_line": 355,
+            "end_line": 355
           },
           "evidence": "VERIFIED",
           "detail": "let author_identities = resolve_event_identities(pool, &author_dids).await;",
@@ -1686,8 +1784,8 @@
           "label": "Call calendar::rsvp_counts_for_many(pool, &uris).await.unwrap_or_default()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 339,
-            "end_line": 339
+            "start_line": 357,
+            "end_line": 357
           },
           "evidence": "VERIFIED",
           "detail": "let rsvp_counts = calendar::rsvp_counts_for_many(pool, &uris).await.unwrap_or_default();",
@@ -1710,8 +1808,8 @@
           "label": "Call dids.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 340,
-            "end_line": 345
+            "start_line": 358,
+            "end_line": 363
           },
           "evidence": "VERIFIED",
           "detail": "let own_rsvps = match &viewer { Some((_, dids)) if !dids.is_empty() => { calendar::viewer_rsvps_for(pool, &uris, dids).await.unwrap_or_default() } _ => HashMap::new(), };",
@@ -1738,8 +1836,8 @@
           "label": "Call db::reactions::ReactionRow::counts_for_posts(pool, &uris) .await .unwrap_or_default()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 346,
-            "end_line": 348
+            "start_line": 364,
+            "end_line": 366
           },
           "evidence": "VERIFIED",
           "detail": "let reaction_counts = db::reactions::ReactionRow::counts_for_posts(pool, &uris) .await .unwrap_or_default();",
@@ -1762,8 +1860,8 @@
           "label": "Call db::reactions::ReactionRow::user_reactions_for_posts(pool, &uris, *uid) .await .unwrap_or_default()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 349,
-            "end_line": 356
+            "start_line": 367,
+            "end_line": 374
           },
           "evidence": "VERIFIED",
           "detail": "let user_reactions = match &viewer { Some((uid, _)) => { db::reactions::ReactionRow::user_reactions_for_posts(pool, &uris, *uid) .await .unwrap_or_default() } None => HashMap::new(), };",
@@ -1788,8 +1886,8 @@
           "label": "Call db::event_comments::EventCommentRow::counts_for_events(pool, &uris) .await .unwrap_or_default()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 357,
-            "end_line": 359
+            "start_line": 375,
+            "end_line": 377
           },
           "evidence": "VERIFIED",
           "detail": "let comment_counts = db::event_comments::EventCommentRow::counts_for_events(pool, &uris) .await .unwrap_or_default();",
@@ -1812,8 +1910,8 @@
           "label": "Call chrono::Utc::now()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 361,
-            "end_line": 361
+            "start_line": 379,
+            "end_line": 379
           },
           "evidence": "VERIFIED",
           "detail": "let now = chrono::Utc::now();",
@@ -1834,8 +1932,8 @@
           "label": "Call rows .into_iter() .map(|r| { let rsvp_counts = rsvp_counts.get(&r.uri).copied().unwrap_or_default(); let rsvp_stat...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 362,
-            "end_line": 436
+            "start_line": 380,
+            "end_line": 455
           },
           "evidence": "VERIFIED",
           "detail": "let out = rows .into_iter() .map(|r| { let rsvp_counts = rsvp_counts.get(&r.uri).copied().unwrap_or_default(); let rsvp_status = own_rsvps .get(&r.uri) .map(|s| calendar::rsvp_status_to_ui(s).to_string()); let counts = reaction_counts.get(&r.uri).cloned().unwrap_or_default(); let likes_count: i64 = counts.values().sum(); let uris_array = r.uris.as_array().cloned().unwrap_or_default(); let image = uris_array .iter() .find(|u| u.get(\"name\").and_then(|n| n.as_str()) == Some(\"image\")) .and_then(|u|...",
@@ -1860,8 +1958,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 437,
-            "end_line": 437
+            "start_line": 456,
+            "end_line": 456
           },
           "evidence": "VERIFIED",
           "detail": "Ok(out)",
@@ -1882,8 +1980,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 330,
-            "end_line": 438
+            "start_line": 348,
+            "end_line": 457
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1997,8 +2095,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 441,
-        "end_line": 452
+        "start_line": 460,
+        "end_line": 471
       },
       "nodes": [
         {
@@ -2007,8 +2105,8 @@
           "label": "load_event_meta",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 441,
-            "end_line": 452
+            "start_line": 460,
+            "end_line": 471
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2024,8 +2122,8 @@
           "label": "Call sqlx::query_as(\"SELECT author_did, cid FROM calendar_events WHERE uri = $1\") .bind(uri) .fetch_optional(pool) .awa...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 445,
-            "end_line": 450
+            "start_line": 464,
+            "end_line": 469
           },
           "evidence": "VERIFIED",
           "detail": "let row: Option<(String, String)> = sqlx::query_as(\"SELECT author_did, cid FROM calendar_events WHERE uri = $1\") .bind(uri) .fetch_optional(pool) .await .map_err(AppError::from)?;",
@@ -2055,8 +2153,8 @@
           "label": "Call row.ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 451,
-            "end_line": 451
+            "start_line": 470,
+            "end_line": 470
           },
           "evidence": "VERIFIED",
           "detail": "row.ok_or_else(|| AppError::NotFound(\"Event not found\".into()))",
@@ -2077,8 +2175,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 441,
-            "end_line": 452
+            "start_line": 460,
+            "end_line": 471
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2129,8 +2227,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 456,
-        "end_line": 587
+        "start_line": 475,
+        "end_line": 606
       },
       "nodes": [
         {
@@ -2139,8 +2237,8 @@
           "label": "list_events",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 456,
-            "end_line": 587
+            "start_line": 475,
+            "end_line": 606
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2156,8 +2254,8 @@
           "label": "Call resolve_viewer()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 461,
-            "end_line": 461
+            "start_line": 480,
+            "end_line": 480
           },
           "evidence": "VERIFIED",
           "detail": "let viewer = resolve_viewer(&state, &headers).await;",
@@ -2178,8 +2276,8 @@
           "label": "Call query.limit.unwrap_or(20).clamp()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 463,
-            "end_line": 463
+            "start_line": 482,
+            "end_line": 482
           },
           "evidence": "VERIFIED",
           "detail": "let limit = query.limit.unwrap_or(20).clamp(1, 100);",
@@ -2202,8 +2300,8 @@
           "label": "Call query.status.as_deref().unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 464,
-            "end_line": 464
+            "start_line": 483,
+            "end_line": 483
           },
           "evidence": "VERIFIED",
           "detail": "let status = query.status.as_deref().unwrap_or(\"upcoming\");",
@@ -2226,8 +2324,8 @@
           "label": "// WHERE pieces. Base condition first (never starts with AND); time",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 466,
-            "end_line": 466
+            "start_line": 485,
+            "end_line": 485
           },
           "evidence": "VERIFIED",
           "detail": "// WHERE pieces. Base condition first (never starts with AND); time",
@@ -2242,8 +2340,8 @@
           "label": "// filters bind against indexed columns only; the tsquery reuses the GIN",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 467,
-            "end_line": 467
+            "start_line": 486,
+            "end_line": 486
           },
           "evidence": "VERIFIED",
           "detail": "// filters bind against indexed columns only; the tsquery reuses the GIN",
@@ -2258,8 +2356,8 @@
           "label": "// expression verbatim and location rides the trgm index (spec: filters",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 468,
-            "end_line": 468
+            "start_line": 487,
+            "end_line": 487
           },
           "evidence": "VERIFIED",
           "detail": "// expression verbatim and location rides the trgm index (spec: filters",
@@ -2274,8 +2372,8 @@
           "label": "// never degrade to unindexed scans).",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 469,
-            "end_line": 469
+            "start_line": 488,
+            "end_line": 488
           },
           "evidence": "VERIFIED",
           "detail": "// never degrade to unindexed scans).",
@@ -2290,8 +2388,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 470,
-            "end_line": 470
+            "start_line": 489,
+            "end_line": 489
           },
           "evidence": "VERIFIED",
           "detail": "let mut wheres: Vec<String> = Vec::new();",
@@ -2312,8 +2410,8 @@
           "label": "Switch on status",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 471,
-            "end_line": 475
+            "start_line": 490,
+            "end_line": 494
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2355,8 +2453,8 @@
           "label": "Call wheres.push()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 472,
-            "end_line": 472
+            "start_line": 491,
+            "end_line": 491
           },
           "evidence": "VERIFIED",
           "detail": "wheres.push(\"e.starts_at >= now()\".to_string())",
@@ -2379,8 +2477,8 @@
           "label": "Call wheres.push()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 473,
-            "end_line": 473
+            "start_line": 492,
+            "end_line": 492
           },
           "evidence": "VERIFIED",
           "detail": "wheres.push(\"e.starts_at < now()\".to_string())",
@@ -2403,8 +2501,8 @@
           "label": "Call wheres.push()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 474,
-            "end_line": 474
+            "start_line": 493,
+            "end_line": 493
           },
           "evidence": "VERIFIED",
           "detail": "wheres.push(\"true\".to_string())",
@@ -2427,8 +2525,8 @@
           "label": "let Some(ts) = query .cursor_starts_at .as_ref() .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()) .map(|dt|...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 476,
-            "end_line": 480
+            "start_line": 495,
+            "end_line": 499
           },
           "evidence": "VERIFIED",
           "detail": "let Some(ts) = query .cursor_starts_at .as_ref() .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()) .map(|dt| dt.with_timezone(&chrono::Utc))",
@@ -2462,8 +2560,8 @@
           "label": "let _ = ts",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 482,
-            "end_line": 482
+            "start_line": 501,
+            "end_line": 501
           },
           "evidence": "VERIFIED",
           "detail": "let _ = ts;",
@@ -2478,8 +2576,8 @@
           "label": "Switch on status",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 483,
-            "end_line": 497
+            "start_line": 502,
+            "end_line": 516
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2521,8 +2619,8 @@
           "label": "Call wheres.push()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 484,
-            "end_line": 486
+            "start_line": 503,
+            "end_line": 505
           },
           "evidence": "VERIFIED",
           "detail": "wheres.push( \"AND (e.starts_at, e.uri) > ($1::timestamptz, $2::text)\".to_string(), )",
@@ -2545,8 +2643,8 @@
           "label": "Call wheres .push()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 487,
-            "end_line": 488
+            "start_line": 506,
+            "end_line": 507
           },
           "evidence": "VERIFIED",
           "detail": "wheres .push(\"AND (e.starts_at, e.uri) < ($1::timestamptz, $2::text)\".to_string())",
@@ -2569,8 +2667,8 @@
           "label": "// \"all\" orders starts_at ASC NULLS LAST: a dated cursor still",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 490,
-            "end_line": 490
+            "start_line": 509,
+            "end_line": 509
           },
           "evidence": "VERIFIED",
           "detail": "// \"all\" orders starts_at ASC NULLS LAST: a dated cursor still",
@@ -2585,8 +2683,8 @@
           "label": "// has the whole undated block ahead of it.",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 491,
-            "end_line": 491
+            "start_line": 510,
+            "end_line": 510
           },
           "evidence": "VERIFIED",
           "detail": "// has the whole undated block ahead of it.",
@@ -2601,8 +2699,8 @@
           "label": "Call wheres.push()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 492,
-            "end_line": 495
+            "start_line": 511,
+            "end_line": 514
           },
           "evidence": "VERIFIED",
           "detail": "wheres.push( \"AND ((e.starts_at IS NOT NULL AND ((e.starts_at > $1::timestamptz) OR (e.starts_at = $1::timestamptz AND e.uri > $2::text))) OR e.starts_at IS NULL)\" .to_string(), )",
@@ -2625,8 +2723,8 @@
           "label": "Call query.cursor_uri.is_some()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 498,
-            "end_line": 501
+            "start_line": 517,
+            "end_line": 520
           },
           "evidence": "VERIFIED",
           "detail": "else if query.cursor_uri.is_some() && status == \"all\" { // Cursor inside the undated block: after it, only later undated rows. wheres.push(\"AND e.starts_at IS NULL AND e.uri > $2::text\".to_string()); }",
@@ -2651,8 +2749,8 @@
           "label": "Handle internal condition: query.q.as_deref().is_some_and(|s| !s.trim().is_empty())",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 502,
-            "end_line": 507
+            "start_line": 521,
+            "end_line": 526
           },
           "evidence": "INFERRED",
           "detail": "if query.q.as_deref().is_some_and(|s| !s.trim().is_empty()) { wheres.push( \"AND to_tsvector('english', coalesce(e.name,'') || ' ' || coalesce(e.description,'')) @@ plainto_tsquery('english', $3)\" .to_string(), ); }",
@@ -2667,8 +2765,8 @@
           "label": "Handle internal condition: query.date_from.is_some()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 508,
-            "end_line": 510
+            "start_line": 527,
+            "end_line": 529
           },
           "evidence": "INFERRED",
           "detail": "if query.date_from.is_some() { wheres.push(\"AND e.starts_at >= $4::timestamptz\".to_string()); }",
@@ -2683,8 +2781,8 @@
           "label": "Handle internal condition: query.date_to.is_some()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 511,
-            "end_line": 513
+            "start_line": 530,
+            "end_line": 532
           },
           "evidence": "INFERRED",
           "detail": "if query.date_to.is_some() { wheres.push(\"AND e.starts_at < $5::timestamptz\".to_string()); }",
@@ -2699,8 +2797,8 @@
           "label": "Handle internal condition: query.location.as_deref().is_some_and(|s| !s.trim().is_empty())",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 514,
-            "end_line": 516
+            "start_line": 533,
+            "end_line": 535
           },
           "evidence": "INFERRED",
           "detail": "if query.location.as_deref().is_some_and(|s| !s.trim().is_empty()) { wheres.push(\"AND e.location_text ILIKE '%' || $6::text || '%'\".to_string()); }",
@@ -2715,8 +2813,8 @@
           "label": "Call query .topics .as_deref() .unwrap_or_default() .split(',') .map(|s| s.trim().to_string()) .filter(|s| !s.is_empty(...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 517,
-            "end_line": 524
+            "start_line": 536,
+            "end_line": 543
           },
           "evidence": "VERIFIED",
           "detail": "let topic_filter: Vec<String> = query .topics .as_deref() .unwrap_or_default() .split(',') .map(|s| s.trim().to_string()) .filter(|s| !s.is_empty()) .collect();",
@@ -2747,8 +2845,8 @@
           "label": "Handle internal condition: !topic_filter.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 525,
-            "end_line": 528
+            "start_line": 544,
+            "end_line": 547
           },
           "evidence": "INFERRED",
           "detail": "if !topic_filter.is_empty() { // GIN index on the derived topics column (spec: filters stay indexed). wheres.push(\"AND e.topics && $8::text[]\".to_string()); }",
@@ -2763,8 +2861,8 @@
           "label": "let order = match status { \"upcoming\" => \"ORDER BY e.starts_at ASC, e.record_created_at A...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 530,
-            "end_line": 534
+            "start_line": 549,
+            "end_line": 553
           },
           "evidence": "VERIFIED",
           "detail": "let order = match status { \"upcoming\" => \"ORDER BY e.starts_at ASC, e.record_created_at ASC NULLS LAST, e.uri ASC\", \"past\" => \"ORDER BY e.starts_at DESC, e.record_created_at DESC NULLS LAST, e.uri ASC\", _ => \"ORDER BY e.starts_at ASC NULLS LAST, e.record_created_at ASC NULLS LAST, e.uri ASC\", };",
@@ -2779,8 +2877,8 @@
           "label": "let sql = format!( \"{} WHERE {} {} LIMIT $7\", EVENT_SELECT, if wheres.is_empty() { \"true\"...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 535,
-            "end_line": 544
+            "start_line": 554,
+            "end_line": 563
           },
           "evidence": "VERIFIED",
           "detail": "let sql = format!( \"{} WHERE {} {} LIMIT $7\", EVENT_SELECT, if wheres.is_empty() { \"true\".to_string() } else { wheres.join(\" \") }, order );",
@@ -2795,8 +2893,8 @@
           "label": "Call query .cursor_starts_at .as_ref() .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()) .map()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 546,
-            "end_line": 550
+            "start_line": 565,
+            "end_line": 569
           },
           "evidence": "VERIFIED",
           "detail": "let cursor_ts = query .cursor_starts_at .as_ref() .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()) .map(|dt| dt.with_timezone(&chrono::Utc));",
@@ -2821,8 +2919,8 @@
           "label": "Call query.cursor_uri.clone().unwrap_or_default()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 551,
-            "end_line": 551
+            "start_line": 570,
+            "end_line": 570
           },
           "evidence": "VERIFIED",
           "detail": "let cursor_uri = query.cursor_uri.clone().unwrap_or_default();",
@@ -2845,8 +2943,8 @@
           "label": "Call query .q .as_deref() .filter(|s| !s.trim().is_empty()) .map()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 552,
-            "end_line": 556
+            "start_line": 571,
+            "end_line": 575
           },
           "evidence": "VERIFIED",
           "detail": "let q_tsquery = query .q .as_deref() .filter(|s| !s.trim().is_empty()) .map(|s| s.to_string());",
@@ -2871,8 +2969,8 @@
           "label": "Call query .date_from .as_deref() .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()) .map()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 557,
-            "end_line": 561
+            "start_line": 576,
+            "end_line": 580
           },
           "evidence": "VERIFIED",
           "detail": "let date_from = query .date_from .as_deref() .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()) .map(|dt| dt.with_timezone(&chrono::Utc));",
@@ -2897,8 +2995,8 @@
           "label": "Call query .date_to .as_deref() .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()) .map()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 562,
-            "end_line": 566
+            "start_line": 581,
+            "end_line": 585
           },
           "evidence": "VERIFIED",
           "detail": "let date_to = query .date_to .as_deref() .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()) .map(|dt| dt.with_timezone(&chrono::Utc));",
@@ -2923,8 +3021,8 @@
           "label": "Call query.location.clone().filter()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 567,
-            "end_line": 567
+            "start_line": 586,
+            "end_line": 586
           },
           "evidence": "VERIFIED",
           "detail": "let location = query.location.clone().filter(|s| !s.trim().is_empty());",
@@ -2947,8 +3045,8 @@
           "label": "Call sqlx::query_as::<_, EventRowLite>(&sql) .bind(cursor_ts) .bind(cursor_uri) .bind(q_tsquery) .bind(date_from) .bind...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 569,
-            "end_line": 580
+            "start_line": 588,
+            "end_line": 599
           },
           "evidence": "VERIFIED",
           "detail": "let rows = sqlx::query_as::<_, EventRowLite>(&sql) .bind(cursor_ts) .bind(cursor_uri) .bind(q_tsquery) .bind(date_from) .bind(date_to) .bind(location) .bind(limit + 1) .bind(&topic_filter) .fetch_all(&state.db) .await .map_err(AppError::from)?;",
@@ -2992,8 +3090,8 @@
           "label": "Call rows.len()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 582,
-            "end_line": 582
+            "start_line": 601,
+            "end_line": 601
           },
           "evidence": "VERIFIED",
           "detail": "let has_more = rows.len() as i64 > limit;",
@@ -3014,8 +3112,8 @@
           "label": "Call rows.into_iter().take(limit as usize).collect()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 583,
-            "end_line": 583
+            "start_line": 602,
+            "end_line": 602
           },
           "evidence": "VERIFIED",
           "detail": "let rows: Vec<EventRowLite> = rows.into_iter().take(limit as usize).collect();",
@@ -3040,8 +3138,8 @@
           "label": "Call hydrate()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 585,
-            "end_line": 585
+            "start_line": 604,
+            "end_line": 604
           },
           "evidence": "VERIFIED",
           "detail": "let items = hydrate(&state.db, rows, viewer).await?;",
@@ -3062,8 +3160,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 586,
-            "end_line": 586
+            "start_line": 605,
+            "end_line": 605
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(EventsFeedResponse { items, has_more }))",
@@ -3086,8 +3184,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 456,
-            "end_line": 587
+            "start_line": 475,
+            "end_line": 606
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3439,8 +3537,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 589,
-        "end_line": 608
+        "start_line": 608,
+        "end_line": 627
       },
       "nodes": [
         {
@@ -3449,8 +3547,8 @@
           "label": "event_detail",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 589,
-            "end_line": 608
+            "start_line": 608,
+            "end_line": 627
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3466,8 +3564,8 @@
           "label": "let sql = format!(\"{} WHERE e.uri = $1\", EVENT_SELECT)",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 594,
-            "end_line": 594
+            "start_line": 613,
+            "end_line": 613
           },
           "evidence": "VERIFIED",
           "detail": "let sql = format!(\"{} WHERE e.uri = $1\", EVENT_SELECT);",
@@ -3482,8 +3580,8 @@
           "label": "Call sqlx::query_as::<_, EventRowLite>(&sql) .bind(&query.uri) .fetch_optional(&state.db) .await .map_err(AppError::fro...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 595,
-            "end_line": 600
+            "start_line": 614,
+            "end_line": 619
           },
           "evidence": "VERIFIED",
           "detail": "let row = sqlx::query_as::<_, EventRowLite>(&sql) .bind(&query.uri) .fetch_optional(&state.db) .await .map_err(AppError::from)? .ok_or_else(|| AppError::NotFound(\"Event not found\".into()))?;",
@@ -3515,8 +3613,8 @@
           "label": "Call resolve_viewer()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 602,
-            "end_line": 602
+            "start_line": 621,
+            "end_line": 621
           },
           "evidence": "VERIFIED",
           "detail": "let viewer = resolve_viewer(&state, &headers).await;",
@@ -3537,8 +3635,8 @@
           "label": "Call hydrate()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 603,
-            "end_line": 603
+            "start_line": 622,
+            "end_line": 622
           },
           "evidence": "VERIFIED",
           "detail": "let mut items = hydrate(&state.db, vec![row], viewer).await?;",
@@ -3559,8 +3657,8 @@
           "label": "Call items .pop() .map(Json) .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 604,
-            "end_line": 607
+            "start_line": 623,
+            "end_line": 626
           },
           "evidence": "VERIFIED",
           "detail": "items .pop() .map(Json) .ok_or_else(|| AppError::NotFound(\"Event not found\".into()))",
@@ -3585,8 +3683,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 589,
-            "end_line": 608
+            "start_line": 608,
+            "end_line": 627
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3658,8 +3756,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 610,
-        "end_line": 656
+        "start_line": 629,
+        "end_line": 675
       },
       "nodes": [
         {
@@ -3668,8 +3766,8 @@
           "label": "my_rsvps",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 610,
-            "end_line": 656
+            "start_line": 629,
+            "end_line": 675
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3685,8 +3783,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 615,
-            "end_line": 615
+            "start_line": 634,
+            "end_line": 634
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -3707,8 +3805,8 @@
           "label": "Call own_dids()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 616,
-            "end_line": 616
+            "start_line": 635,
+            "end_line": 635
           },
           "evidence": "VERIFIED",
           "detail": "let dids = own_dids(&state.db, user_id).await;",
@@ -3729,8 +3827,8 @@
           "label": "dids.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 617,
-            "end_line": 617
+            "start_line": 636,
+            "end_line": 636
           },
           "evidence": "VERIFIED",
           "detail": "dids.is_empty()",
@@ -3764,8 +3862,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 618,
-            "end_line": 618
+            "start_line": 637,
+            "end_line": 637
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"no AT identity linked to this account\".into()))",
@@ -3793,8 +3891,8 @@
           "label": "Return Err(AppError::BadRequest(\"no AT identity linked to this account\".into()))",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 618,
-            "end_line": 618
+            "start_line": 637,
+            "end_line": 637
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"no AT identity linked to this account\".into()))",
@@ -3809,8 +3907,8 @@
           "label": "Call query.limit.unwrap_or(50).clamp()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 620,
-            "end_line": 620
+            "start_line": 639,
+            "end_line": 639
           },
           "evidence": "VERIFIED",
           "detail": "let limit = query.limit.unwrap_or(50).clamp(1, 100);",
@@ -3833,8 +3931,8 @@
           "label": "// Latest RSVP per event for the viewer, newest first.",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 622,
-            "end_line": 622
+            "start_line": 641,
+            "end_line": 641
           },
           "evidence": "VERIFIED",
           "detail": "// Latest RSVP per event for the viewer, newest first.",
@@ -3849,8 +3947,8 @@
           "label": "Call sqlx::query_scalar( r#\"SELECT DISTINCT ON (event_uri) event_uri FROM calendar_rsvps WHERE author_did = ANY($1) ORD...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 623,
-            "end_line": 632
+            "start_line": 642,
+            "end_line": 651
           },
           "evidence": "VERIFIED",
           "detail": "let rsvp_uris: Vec<String> = sqlx::query_scalar( r#\"SELECT DISTINCT ON (event_uri) event_uri FROM calendar_rsvps WHERE author_did = ANY($1) ORDER BY event_uri, COALESCE(record_created_at, indexed_at) DESC, uri DESC\"#, ) .bind(&dids) .fetch_all(&state.db) .await .map_err(AppError::from)?;",
@@ -3880,8 +3978,8 @@
           "label": "rsvp_uris.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 633,
-            "end_line": 633
+            "start_line": 652,
+            "end_line": 652
           },
           "evidence": "VERIFIED",
           "detail": "rsvp_uris.is_empty()",
@@ -3915,8 +4013,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 634,
-            "end_line": 637
+            "start_line": 653,
+            "end_line": 656
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(Json(EventsFeedResponse { items: Vec::new(), has_more: false, }))",
@@ -3941,8 +4039,8 @@
           "label": "Return Ok(Json(EventsFeedResponse { items: Vec::new(), has_more: false, }))",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 634,
-            "end_line": 637
+            "start_line": 653,
+            "end_line": 656
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(Json(EventsFeedResponse { items: Vec::new(), has_more: false, }))",
@@ -3957,8 +4055,8 @@
           "label": "let sql = format!(\"{} WHERE e.uri = ANY($1)\", EVENT_SELECT)",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 640,
-            "end_line": 640
+            "start_line": 659,
+            "end_line": 659
           },
           "evidence": "VERIFIED",
           "detail": "let sql = format!(\"{} WHERE e.uri = ANY($1)\", EVENT_SELECT);",
@@ -3973,8 +4071,8 @@
           "label": "Call sqlx::query_as::<_, EventRowLite>(&sql) .bind(&rsvp_uris) .fetch_all(&state.db) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 641,
-            "end_line": 645
+            "start_line": 660,
+            "end_line": 664
           },
           "evidence": "VERIFIED",
           "detail": "let mut rows = sqlx::query_as::<_, EventRowLite>(&sql) .bind(&rsvp_uris) .fetch_all(&state.db) .await .map_err(AppError::from)?;",
@@ -4004,8 +4102,8 @@
           "label": "// Preserve the rsvp recency order from the first query.",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 646,
-            "end_line": 646
+            "start_line": 665,
+            "end_line": 665
           },
           "evidence": "VERIFIED",
           "detail": "// Preserve the rsvp recency order from the first query.",
@@ -4020,8 +4118,8 @@
           "label": "Call rsvp_uris.iter().enumerate().map(|(i, u)| (u, i)).collect()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 647,
-            "end_line": 647
+            "start_line": 666,
+            "end_line": 666
           },
           "evidence": "VERIFIED",
           "detail": "let pos: HashMap<&String, usize> = rsvp_uris.iter().enumerate().map(|(i, u)| (u, i)).collect();",
@@ -4048,8 +4146,8 @@
           "label": "Call rows.sort_by_key()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 648,
-            "end_line": 648
+            "start_line": 667,
+            "end_line": 667
           },
           "evidence": "VERIFIED",
           "detail": "rows.sort_by_key(|r| pos.get(&r.uri).copied().unwrap_or(usize::MAX))",
@@ -4070,8 +4168,8 @@
           "label": "Call rows.truncate()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 649,
-            "end_line": 649
+            "start_line": 668,
+            "end_line": 668
           },
           "evidence": "VERIFIED",
           "detail": "rows.truncate(limit as usize)",
@@ -4092,8 +4190,8 @@
           "label": "Call hydrate()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 651,
-            "end_line": 651
+            "start_line": 670,
+            "end_line": 670
           },
           "evidence": "VERIFIED",
           "detail": "let items = hydrate(&state.db, rows, Some((user_id, dids))).await?;",
@@ -4116,8 +4214,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 652,
-            "end_line": 655
+            "start_line": 671,
+            "end_line": 674
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(EventsFeedResponse { items, has_more: false, }))",
@@ -4140,8 +4238,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 610,
-            "end_line": 656
+            "start_line": 629,
+            "end_line": 675
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4311,8 +4409,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 673,
-        "end_line": 692
+        "start_line": 692,
+        "end_line": 711
       },
       "nodes": [
         {
@@ -4321,8 +4419,8 @@
           "label": "event_interests",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 673,
-            "end_line": 692
+            "start_line": 692,
+            "end_line": 711
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4338,8 +4436,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 677,
-            "end_line": 677
+            "start_line": 696,
+            "end_line": 696
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -4360,8 +4458,8 @@
           "label": "Call db::users::UserRow::find_by_id(&state.db, user_id) .await .map_err(AppError::from)? .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 678,
-            "end_line": 681
+            "start_line": 697,
+            "end_line": 700
           },
           "evidence": "VERIFIED",
           "detail": "let user = db::users::UserRow::find_by_id(&state.db, user_id) .await .map_err(AppError::from)? .ok_or_else(|| AppError::NotFound(\"user not found\".into()))?;",
@@ -4386,8 +4484,8 @@
           "label": "Call user .interests .iter() .filter_map(|id| crate::api::feedgen::topic_for_interest(id)) .map(|t| InterestTopicView {...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 682,
-            "end_line": 690
+            "start_line": 701,
+            "end_line": 709
           },
           "evidence": "VERIFIED",
           "detail": "let topics = user .interests .iter() .filter_map(|id| crate::api::feedgen::topic_for_interest(id)) .map(|t| InterestTopicView { id: t.rkey.to_string(), name: t.name.to_string(), }) .collect();",
@@ -4414,8 +4512,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 691,
-            "end_line": 691
+            "start_line": 710,
+            "end_line": 710
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(InterestsResponse { topics }))",
@@ -4438,8 +4536,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 673,
-            "end_line": 692
+            "start_line": 692,
+            "end_line": 711
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4504,8 +4602,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 696,
-        "end_line": 710
+        "start_line": 715,
+        "end_line": 729
       },
       "nodes": [
         {
@@ -4514,8 +4612,8 @@
           "label": "upload_event_image",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 696,
-            "end_line": 710
+            "start_line": 715,
+            "end_line": 729
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4531,8 +4629,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 701,
-            "end_line": 701
+            "start_line": 720,
+            "end_line": 720
           },
           "evidence": "VERIFIED",
           "detail": "let _user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -4553,8 +4651,8 @@
           "label": "Call crate::api::profile::handle_image_upload()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 702,
-            "end_line": 708
+            "start_line": 721,
+            "end_line": 727
           },
           "evidence": "VERIFIED",
           "detail": "let url = crate::api::profile::handle_image_upload( &state, &mut multipart, \"events\", 10 * 1024 * 1024, ) .await?;",
@@ -4575,8 +4673,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 709,
-            "end_line": 709
+            "start_line": 728,
+            "end_line": 728
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({ \"url\": url })))",
@@ -4599,8 +4697,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 696,
-            "end_line": 710
+            "start_line": 715,
+            "end_line": 729
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4658,8 +4756,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 712,
-        "end_line": 834
+        "start_line": 731,
+        "end_line": 853
       },
       "nodes": [
         {
@@ -4668,8 +4766,8 @@
           "label": "create_event",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 712,
-            "end_line": 834
+            "start_line": 731,
+            "end_line": 853
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4685,8 +4783,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 717,
-            "end_line": 717
+            "start_line": 736,
+            "end_line": 736
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -4707,8 +4805,8 @@
           "label": "// Field-level validation before any write (spec: validation errors",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 719,
-            "end_line": 719
+            "start_line": 738,
+            "end_line": 738
           },
           "evidence": "VERIFIED",
           "detail": "// Field-level validation before any write (spec: validation errors",
@@ -4723,8 +4821,8 @@
           "label": "// reject with a message and write no record).",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 720,
-            "end_line": 720
+            "start_line": 739,
+            "end_line": 739
           },
           "evidence": "VERIFIED",
           "detail": "// reject with a message and write no record).",
@@ -4739,8 +4837,8 @@
           "label": "Call body.name.trim().to_string()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 721,
-            "end_line": 721
+            "start_line": 740,
+            "end_line": 740
           },
           "evidence": "VERIFIED",
           "detail": "let name = body.name.trim().to_string();",
@@ -4763,8 +4861,8 @@
           "label": "name.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 722,
-            "end_line": 722
+            "start_line": 741,
+            "end_line": 741
           },
           "evidence": "VERIFIED",
           "detail": "name.is_empty()",
@@ -4798,8 +4896,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 723,
-            "end_line": 723
+            "start_line": 742,
+            "end_line": 742
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"name is required\".into()))",
@@ -4827,8 +4925,8 @@
           "label": "Return Err(AppError::BadRequest(\"name is required\".into()))",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 723,
-            "end_line": 723
+            "start_line": 742,
+            "end_line": 742
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"name is required\".into()))",
@@ -4843,8 +4941,8 @@
           "label": "let parse_ts = |label: &str, v: Option<&String>| -> Result<Option<String>, AppError> { ma...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 725,
-            "end_line": 732
+            "start_line": 744,
+            "end_line": 751
           },
           "evidence": "VERIFIED",
           "detail": "let parse_ts = |label: &str, v: Option<&String>| -> Result<Option<String>, AppError> { match v.map(|s| s.trim()).filter(|s| !s.is_empty()) { None => Ok(None), Some(s) => chrono::DateTime::parse_from_rfc3339(s) .map(|dt| Some(dt.with_timezone(&chrono::Utc).to_rfc3339())) .map_err(|_| AppError::BadRequest(format!(\"{} must be RFC3339\", label))), } };",
@@ -4859,8 +4957,8 @@
           "label": "Call parse_ts()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 733,
-            "end_line": 733
+            "start_line": 752,
+            "end_line": 752
           },
           "evidence": "VERIFIED",
           "detail": "let starts_at = parse_ts(\"starts_at\", body.starts_at.as_ref())?;",
@@ -4883,8 +4981,8 @@
           "label": "Call parse_ts()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 734,
-            "end_line": 734
+            "start_line": 753,
+            "end_line": 753
           },
           "evidence": "VERIFIED",
           "detail": "let ends_at = parse_ts(\"ends_at\", body.ends_at.as_ref())?;",
@@ -4907,8 +5005,8 @@
           "label": "let (Some(s), Some(e)) = (&starts_at, &ends_at)",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 735,
-            "end_line": 735
+            "start_line": 754,
+            "end_line": 754
           },
           "evidence": "VERIFIED",
           "detail": "let (Some(s), Some(e)) = (&starts_at, &ends_at)",
@@ -4942,8 +5040,8 @@
           "label": "e < s",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 736,
-            "end_line": 736
+            "start_line": 755,
+            "end_line": 755
           },
           "evidence": "VERIFIED",
           "detail": "e < s",
@@ -4977,8 +5075,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 737,
-            "end_line": 739
+            "start_line": 756,
+            "end_line": 758
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest( \"end time must be after start time\".into(), ))",
@@ -5006,8 +5104,8 @@
           "label": "Return Err(AppError::BadRequest( \"end time must be after start time\".into(), ))",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 737,
-            "end_line": 739
+            "start_line": 756,
+            "end_line": 758
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest( \"end time must be after start time\".into(), ))",
@@ -5022,8 +5120,8 @@
           "label": "Call body .mode .as_deref() .map(|m| m.trim()) .filter(|m| !m.is_empty()) .map(|m| { if m.starts_with(calendar::EVENT_N...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 742,
-            "end_line": 761
+            "start_line": 761,
+            "end_line": 780
           },
           "evidence": "VERIFIED",
           "detail": "let mode = body .mode .as_deref() .map(|m| m.trim()) .filter(|m| !m.is_empty()) .map(|m| { if m.starts_with(calendar::EVENT_NSID) { Ok(m.to_string()) } else { match m { \"inperson\" | \"virtual\" | \"hybrid\" => { Ok(format!(\"{}#{}\", calendar::EVENT_NSID, m)) } _ => Err(AppError::BadRequest( \"mode must be inperson, virtual, or hybrid\".into(), )), } } }) .transpose()?;",
@@ -5052,8 +5150,8 @@
           "label": "Call at_identity_for(&state.db, user_id) .await? .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 763,
-            "end_line": 765
+            "start_line": 782,
+            "end_line": 784
           },
           "evidence": "VERIFIED",
           "detail": "let id = at_identity_for(&state.db, user_id) .await? .ok_or_else(|| AppError::BadRequest(\"no AT identity linked to this account\".into()))?;",
@@ -5076,8 +5174,8 @@
           "label": "Call d.clone()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 766,
-            "end_line": 769
+            "start_line": 785,
+            "end_line": 788
           },
           "evidence": "VERIFIED",
           "detail": "let author_did = match &id { AtId::Native(d) => d.clone(), AtId::Linked(a) => a.external_id.clone(), };",
@@ -5100,8 +5198,8 @@
           "label": "Call chrono::Utc::now()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 771,
-            "end_line": 771
+            "start_line": 790,
+            "end_line": 790
           },
           "evidence": "VERIFIED",
           "detail": "let now = chrono::Utc::now();",
@@ -5122,8 +5220,8 @@
           "label": "let mut record = serde_json::json!({ \"$type\": calendar::EVENT_NSID, \"name\": name, \"create...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 772,
-            "end_line": 776
+            "start_line": 791,
+            "end_line": 795
           },
           "evidence": "VERIFIED",
           "detail": "let mut record = serde_json::json!({ \"$type\": calendar::EVENT_NSID, \"name\": name, \"createdAt\": now.to_rfc3339(), });",
@@ -5138,8 +5236,8 @@
           "label": "Handle internal condition: let Some(d) = body.description.as_deref().map(str::trim).filter(|s| !s.is_empty())",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 777,
-            "end_line": 779
+            "start_line": 796,
+            "end_line": 798
           },
           "evidence": "INFERRED",
           "detail": "if let Some(d) = body.description.as_deref().map(str::trim).filter(|s| !s.is_empty()) { record[\"description\"] = serde_json::Value::String(d.replace('\\u{0}', \"\")); }",
@@ -5154,8 +5252,8 @@
           "label": "Handle internal condition: let Some(s) = starts_at",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 780,
-            "end_line": 782
+            "start_line": 799,
+            "end_line": 801
           },
           "evidence": "INFERRED",
           "detail": "if let Some(s) = starts_at { record[\"startsAt\"] = serde_json::Value::String(s); }",
@@ -5170,8 +5268,8 @@
           "label": "Handle internal condition: let Some(e) = ends_at",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 783,
-            "end_line": 785
+            "start_line": 802,
+            "end_line": 804
           },
           "evidence": "INFERRED",
           "detail": "if let Some(e) = ends_at { record[\"endsAt\"] = serde_json::Value::String(e); }",
@@ -5186,8 +5284,8 @@
           "label": "let Some(m) = mode",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 786,
-            "end_line": 786
+            "start_line": 805,
+            "end_line": 805
           },
           "evidence": "VERIFIED",
           "detail": "let Some(m) = mode",
@@ -5221,8 +5319,8 @@
           "label": "Call serde_json::Value::String()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 787,
-            "end_line": 787
+            "start_line": 806,
+            "end_line": 806
           },
           "evidence": "VERIFIED",
           "detail": "record[\"mode\"] = serde_json::Value::String(m)",
@@ -5243,8 +5341,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 789,
-            "end_line": 789
+            "start_line": 808,
+            "end_line": 808
           },
           "evidence": "VERIFIED",
           "detail": "let mut locations: Vec<serde_json::Value> = Vec::new();",
@@ -5265,8 +5363,8 @@
           "label": "Handle internal condition: let Some(loc) = body.location.as_deref().map(str::trim).filter(|s| !s.is_empty())",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 790,
-            "end_line": 798
+            "start_line": 809,
+            "end_line": 817
           },
           "evidence": "INFERRED",
           "detail": "if let Some(loc) = body.location.as_deref().map(str::trim).filter(|s| !s.is_empty()) { // event#uri {uri, name}: a named map-search link — the address // sub-lexicon demands structured country data a free-text venue // cannot honestly provide, so the string travels as the display name. locations.push(serde_json::json!({ \"uri\": format!(\"https://www.openstreetmap.org/search?query={}\", urlencoding::encode(loc)), \"name\": loc.replace('\\u{0}', \"\"), })); }",
@@ -5281,8 +5379,8 @@
           "label": "Handle internal condition: let Some(pic) = body.picture_url.as_deref().map(str::trim).filter(|s| !s.is_empty())",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 799,
-            "end_line": 803
+            "start_line": 818,
+            "end_line": 822
           },
           "evidence": "INFERRED",
           "detail": "if let Some(pic) = body.picture_url.as_deref().map(str::trim).filter(|s| !s.is_empty()) { record[\"uris\"] = serde_json::json!([ {\"uri\": pic.replace('\\u{0}', \"\"), \"name\": \"image\"} ]); }",
@@ -5297,8 +5395,8 @@
           "label": "Handle internal condition: !locations.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 804,
-            "end_line": 806
+            "start_line": 823,
+            "end_line": 825
           },
           "evidence": "INFERRED",
           "detail": "if !locations.is_empty() { record[\"locations\"] = serde_json::Value::Array(locations); }",
@@ -5313,8 +5411,8 @@
           "label": "Call Ticker::new().next()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 808,
-            "end_line": 811
+            "start_line": 827,
+            "end_line": 830
           },
           "evidence": "VERIFIED",
           "detail": "let rkey = { use rsky_common::tid::Ticker; Ticker::new().next(None).0 };",
@@ -5337,8 +5435,8 @@
           "label": "Call write_record()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 812,
-            "end_line": 812
+            "start_line": 831,
+            "end_line": 831
           },
           "evidence": "VERIFIED",
           "detail": "write_record(&state.db, &state, &id, calendar::EVENT_NSID, &rkey, &record).await?",
@@ -5359,8 +5457,8 @@
           "label": "let uri = format!(\"at://{}/{}/{}\", author_did, calendar::EVENT_NSID, rkey)",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 813,
-            "end_line": 813
+            "start_line": 832,
+            "end_line": 832
           },
           "evidence": "VERIFIED",
           "detail": "let uri = format!(\"at://{}/{}/{}\", author_did, calendar::EVENT_NSID, rkey);",
@@ -5375,8 +5473,8 @@
           "label": "// Write-through (spec: read-your-writes — no firehose wait).",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 815,
-            "end_line": 815
+            "start_line": 834,
+            "end_line": 834
           },
           "evidence": "VERIFIED",
           "detail": "// Write-through (spec: read-your-writes — no firehose wait).",
@@ -5391,8 +5489,8 @@
           "label": "Call calendar::parse_event(&record, calendar::EVENT_NSID) .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 816,
-            "end_line": 817
+            "start_line": 835,
+            "end_line": 836
           },
           "evidence": "VERIFIED",
           "detail": "let parsed = calendar::parse_event(&record, calendar::EVENT_NSID) .ok_or_else(|| AppError::Internal(\"built record failed its own parse\".into()))?;",
@@ -5415,8 +5513,8 @@
           "label": "Call calendar::upsert_event(&state.db, &uri, &record_cid(&record), &author_did, parsed).await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 818,
-            "end_line": 819
+            "start_line": 837,
+            "end_line": 838
           },
           "evidence": "VERIFIED",
           "detail": "calendar::upsert_event(&state.db, &uri, &record_cid(&record), &author_did, parsed).await .map_err(AppError::from)?",
@@ -5441,8 +5539,8 @@
           "label": "// Respond with the same hydrated shape the list/detail surfaces serve.",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 821,
-            "end_line": 821
+            "start_line": 840,
+            "end_line": 840
           },
           "evidence": "VERIFIED",
           "detail": "// Respond with the same hydrated shape the list/detail surfaces serve.",
@@ -5457,8 +5555,8 @@
           "label": "let sql = format!(\"{} WHERE e.uri = $1\", EVENT_SELECT)",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 822,
-            "end_line": 822
+            "start_line": 841,
+            "end_line": 841
           },
           "evidence": "VERIFIED",
           "detail": "let sql = format!(\"{} WHERE e.uri = $1\", EVENT_SELECT);",
@@ -5473,8 +5571,8 @@
           "label": "Call sqlx::query_as::<_, EventRowLite>(&sql) .bind(&uri) .fetch_one(&state.db) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 823,
-            "end_line": 827
+            "start_line": 842,
+            "end_line": 846
           },
           "evidence": "VERIFIED",
           "detail": "let row = sqlx::query_as::<_, EventRowLite>(&sql) .bind(&uri) .fetch_one(&state.db) .await .map_err(AppError::from)?;",
@@ -5504,8 +5602,8 @@
           "label": "Call own_dids()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 828,
-            "end_line": 828
+            "start_line": 847,
+            "end_line": 847
           },
           "evidence": "VERIFIED",
           "detail": "let viewer_dids = own_dids(&state.db, user_id).await;",
@@ -5526,8 +5624,8 @@
           "label": "Call hydrate()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 829,
-            "end_line": 829
+            "start_line": 848,
+            "end_line": 848
           },
           "evidence": "VERIFIED",
           "detail": "let mut items = hydrate(&state.db, vec![row], Some((user_id, viewer_dids))).await?;",
@@ -5550,8 +5648,8 @@
           "label": "Call items .pop() .map(Json) .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 830,
-            "end_line": 833
+            "start_line": 849,
+            "end_line": 852
           },
           "evidence": "VERIFIED",
           "detail": "items .pop() .map(Json) .ok_or_else(|| AppError::Internal(\"created event missing from index\".into()))",
@@ -5576,8 +5674,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 712,
-            "end_line": 834
+            "start_line": 731,
+            "end_line": 853
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5908,8 +6006,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 836,
-        "end_line": 886
+        "start_line": 855,
+        "end_line": 905
       },
       "nodes": [
         {
@@ -5918,8 +6016,8 @@
           "label": "rsvp_event",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 836,
-            "end_line": 886
+            "start_line": 855,
+            "end_line": 905
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5935,8 +6033,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 841,
-            "end_line": 841
+            "start_line": 860,
+            "end_line": 860
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -5957,8 +6055,8 @@
           "label": "Call calendar::rsvp_status_to_lexicon(&body.status) .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 842,
-            "end_line": 843
+            "start_line": 861,
+            "end_line": 862
           },
           "evidence": "VERIFIED",
           "detail": "let status = calendar::rsvp_status_to_lexicon(&body.status) .ok_or_else(|| AppError::BadRequest(\"status must be going, maybe, or not_going\".into()))?;",
@@ -5981,8 +6079,8 @@
           "label": "Call load_event_meta()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 844,
-            "end_line": 844
+            "start_line": 863,
+            "end_line": 863
           },
           "evidence": "VERIFIED",
           "detail": "let (author_did, event_cid) = load_event_meta(&state.db, &body.uri).await?;",
@@ -6006,8 +6104,8 @@
           "label": "let _ = author_did",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 845,
-            "end_line": 845
+            "start_line": 864,
+            "end_line": 864
           },
           "evidence": "VERIFIED",
           "detail": "let _ = author_did;",
@@ -6022,8 +6120,8 @@
           "label": "Call at_identity_for(&state.db, user_id) .await? .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 847,
-            "end_line": 849
+            "start_line": 866,
+            "end_line": 868
           },
           "evidence": "VERIFIED",
           "detail": "let id = at_identity_for(&state.db, user_id) .await? .ok_or_else(|| AppError::BadRequest(\"no AT identity linked to this account\".into()))?;",
@@ -6046,8 +6144,8 @@
           "label": "// Spec: strongRef (uri + cid) to the event; deterministic rkey replaces.",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 851,
-            "end_line": 851
+            "start_line": 870,
+            "end_line": 870
           },
           "evidence": "VERIFIED",
           "detail": "// Spec: strongRef (uri + cid) to the event; deterministic rkey replaces.",
@@ -6062,8 +6160,8 @@
           "label": "let record = serde_json::json!({ \"$type\": calendar::RSVP_NSID, \"subject\": {\"uri\": body.ur...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 852,
-            "end_line": 856
+            "start_line": 871,
+            "end_line": 875
           },
           "evidence": "VERIFIED",
           "detail": "let record = serde_json::json!({ \"$type\": calendar::RSVP_NSID, \"subject\": {\"uri\": body.uri, \"cid\": event_cid}, \"status\": status, });",
@@ -6078,8 +6176,8 @@
           "label": "Call rsvp_rkey()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 857,
-            "end_line": 857
+            "start_line": 876,
+            "end_line": 876
           },
           "evidence": "VERIFIED",
           "detail": "let rkey = rsvp_rkey(&body.uri);",
@@ -6100,8 +6198,8 @@
           "label": "Call write_record()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 858,
-            "end_line": 858
+            "start_line": 877,
+            "end_line": 877
           },
           "evidence": "VERIFIED",
           "detail": "write_record(&state.db, &state, &id, calendar::RSVP_NSID, &rkey, &record).await?",
@@ -6122,8 +6220,8 @@
           "label": "let rsvp_uri = match &id { AtId::Native(d) => format!(\"at://{}/{}/{}\", d, calendar::RSVP_...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 859,
-            "end_line": 862
+            "start_line": 878,
+            "end_line": 881
           },
           "evidence": "VERIFIED",
           "detail": "let rsvp_uri = match &id { AtId::Native(d) => format!(\"at://{}/{}/{}\", d, calendar::RSVP_NSID, rkey), AtId::Linked(a) => format!(\"at://{}/{}/{}\", a.external_id, calendar::RSVP_NSID, rkey), };",
@@ -6138,8 +6236,8 @@
           "label": "Call calendar::upsert_rsvp( &state.db, &rsvp_uri, match &id { AtId::Native(d) => d.as_str(), AtId::Linked(a) => a.exter...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 864,
-            "end_line": 878
+            "start_line": 883,
+            "end_line": 897
           },
           "evidence": "VERIFIED",
           "detail": "calendar::upsert_rsvp( &state.db, &rsvp_uri, match &id { AtId::Native(d) => d.as_str(), AtId::Linked(a) => a.external_id.as_str(), }, calendar::ParsedRsvp { subject_uri: body.uri.clone(), status: status.to_string(), record_created_at: Some(chrono::Utc::now()), }, ) .await .map_err(AppError::from)?",
@@ -6174,8 +6272,8 @@
           "label": "Call calendar::rsvp_counts()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 880,
-            "end_line": 880
+            "start_line": 899,
+            "end_line": 899
           },
           "evidence": "VERIFIED",
           "detail": "let counts = calendar::rsvp_counts(&state.db, &body.uri).await?;",
@@ -6196,8 +6294,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 881,
-            "end_line": 885
+            "start_line": 900,
+            "end_line": 904
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(RsvpResponse { uri: rsvp_uri, status: calendar::rsvp_status_to_ui(status).to_string(), rsvp_counts: counts, }))",
@@ -6224,8 +6322,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 836,
-            "end_line": 886
+            "start_line": 855,
+            "end_line": 905
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -6353,8 +6451,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 888,
-        "end_line": 910
+        "start_line": 907,
+        "end_line": 929
       },
       "nodes": [
         {
@@ -6363,8 +6461,8 @@
           "label": "remove_rsvp",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 888,
-            "end_line": 910
+            "start_line": 907,
+            "end_line": 929
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -6380,8 +6478,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 893,
-            "end_line": 893
+            "start_line": 912,
+            "end_line": 912
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -6402,8 +6500,8 @@
           "label": "Call at_identity_for(&state.db, user_id) .await? .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 894,
-            "end_line": 896
+            "start_line": 913,
+            "end_line": 915
           },
           "evidence": "VERIFIED",
           "detail": "let id = at_identity_for(&state.db, user_id) .await? .ok_or_else(|| AppError::BadRequest(\"no AT identity linked to this account\".into()))?;",
@@ -6426,8 +6524,8 @@
           "label": "Call d.clone()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 897,
-            "end_line": 900
+            "start_line": 916,
+            "end_line": 919
           },
           "evidence": "VERIFIED",
           "detail": "let (did, rkey) = match &id { AtId::Native(d) => (d.clone(), rsvp_rkey(&query.uri)), AtId::Linked(a) => (a.external_id.clone(), rsvp_rkey(&query.uri)), };",
@@ -6454,8 +6552,8 @@
           "label": "// Deletes only ever target the caller's own repo — a foreign RSVP's",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 901,
-            "end_line": 901
+            "start_line": 920,
+            "end_line": 920
           },
           "evidence": "VERIFIED",
           "detail": "// Deletes only ever target the caller's own repo — a foreign RSVP's",
@@ -6470,8 +6568,8 @@
           "label": "// index row cannot be touched through this path.",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 902,
-            "end_line": 902
+            "start_line": 921,
+            "end_line": 921
           },
           "evidence": "VERIFIED",
           "detail": "// index row cannot be touched through this path.",
@@ -6486,8 +6584,8 @@
           "label": "Call delete_author_record()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 903,
-            "end_line": 903
+            "start_line": 922,
+            "end_line": 922
           },
           "evidence": "VERIFIED",
           "detail": "let gone = delete_author_record(&state.db, &did, calendar::RSVP_NSID, &rkey).await;",
@@ -6511,8 +6609,8 @@
           "label": "gone",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 904,
-            "end_line": 904
+            "start_line": 923,
+            "end_line": 923
           },
           "evidence": "VERIFIED",
           "detail": "gone",
@@ -6546,8 +6644,8 @@
           "label": "Call calendar::delete_rsvp(&state.db, &format!(\"at://{}/{}/{}\", did, calendar::RSVP_NSID, rkey)) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 905,
-            "end_line": 907
+            "start_line": 924,
+            "end_line": 926
           },
           "evidence": "VERIFIED",
           "detail": "calendar::delete_rsvp(&state.db, &format!(\"at://{}/{}/{}\", did, calendar::RSVP_NSID, rkey)) .await .map_err(AppError::from)?",
@@ -6570,8 +6668,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 909,
-            "end_line": 909
+            "start_line": 928,
+            "end_line": 928
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({ \"deleted\": gone })))",
@@ -6594,8 +6692,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 888,
-            "end_line": 910
+            "start_line": 907,
+            "end_line": 929
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -6702,8 +6800,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 915,
-        "end_line": 940
+        "start_line": 934,
+        "end_line": 959
       },
       "nodes": [
         {
@@ -6712,8 +6810,8 @@
           "label": "delete_event_handler",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 915,
-            "end_line": 940
+            "start_line": 934,
+            "end_line": 959
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -6729,8 +6827,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 920,
-            "end_line": 920
+            "start_line": 939,
+            "end_line": 939
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -6751,8 +6849,8 @@
           "label": "Call split_at_uri(&query.uri) .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 921,
-            "end_line": 922
+            "start_line": 940,
+            "end_line": 941
           },
           "evidence": "VERIFIED",
           "detail": "let (did, collection, rkey) = split_at_uri(&query.uri) .ok_or_else(|| AppError::BadRequest(\"uri must be an at:// URI\".into()))?;",
@@ -6775,8 +6873,8 @@
           "label": "Call load_event_meta()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 923,
-            "end_line": 923
+            "start_line": 942,
+            "end_line": 942
           },
           "evidence": "VERIFIED",
           "detail": "let (author_did, _) = load_event_meta(&state.db, &query.uri).await?;",
@@ -6800,8 +6898,8 @@
           "label": "Call own_dids()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 925,
-            "end_line": 925
+            "start_line": 944,
+            "end_line": 944
           },
           "evidence": "VERIFIED",
           "detail": "let viewer_dids = own_dids(&state.db, user_id).await;",
@@ -6822,8 +6920,8 @@
           "label": "!viewer_dids.contains(&author_did)",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 926,
-            "end_line": 926
+            "start_line": 945,
+            "end_line": 945
           },
           "evidence": "VERIFIED",
           "detail": "!viewer_dids.contains(&author_did)",
@@ -6857,8 +6955,8 @@
           "label": "// Spec: denied regardless of any local row — DID match only.",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 927,
-            "end_line": 927
+            "start_line": 946,
+            "end_line": 946
           },
           "evidence": "VERIFIED",
           "detail": "// Spec: denied regardless of any local row — DID match only.",
@@ -6873,8 +6971,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 928,
-            "end_line": 930
+            "start_line": 947,
+            "end_line": 949
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Forbidden( \"Only the event's author can delete it\".into(), ))",
@@ -6899,8 +6997,8 @@
           "label": "Return Err(AppError::Forbidden( \"Only the event's author can delete it\".into(), ))",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 928,
-            "end_line": 930
+            "start_line": 947,
+            "end_line": 949
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Forbidden( \"Only the event's author can delete it\".into(), ))",
@@ -6915,8 +7013,8 @@
           "label": "Call delete_author_record()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 932,
-            "end_line": 932
+            "start_line": 951,
+            "end_line": 951
           },
           "evidence": "VERIFIED",
           "detail": "let gone = delete_author_record(&state.db, &did, &collection, &rkey).await;",
@@ -6940,8 +7038,8 @@
           "label": "!gone",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 933,
-            "end_line": 933
+            "start_line": 952,
+            "end_line": 952
           },
           "evidence": "VERIFIED",
           "detail": "!gone",
@@ -6975,8 +7073,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 934,
-            "end_line": 936
+            "start_line": 953,
+            "end_line": 955
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Internal( \"could not delete the record on the author's PDS\".into(), ))",
@@ -7001,8 +7099,8 @@
           "label": "Return Err(AppError::Internal( \"could not delete the record on the author's PDS\".into(), ))",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 934,
-            "end_line": 936
+            "start_line": 953,
+            "end_line": 955
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Internal( \"could not delete the record on the author's PDS\".into(), ))",
@@ -7017,8 +7115,8 @@
           "label": "Call calendar::delete_event(&state.db, &query.uri).await.map_err()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 938,
-            "end_line": 938
+            "start_line": 957,
+            "end_line": 957
           },
           "evidence": "VERIFIED",
           "detail": "calendar::delete_event(&state.db, &query.uri).await.map_err(AppError::from)?",
@@ -7041,8 +7139,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 939,
-            "end_line": 939
+            "start_line": 958,
+            "end_line": 958
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({ \"deleted\": true })))",
@@ -7065,8 +7163,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 915,
-            "end_line": 940
+            "start_line": 934,
+            "end_line": 959
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -7201,8 +7299,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 944,
-        "end_line": 968
+        "start_line": 963,
+        "end_line": 987
       },
       "nodes": [
         {
@@ -7211,8 +7309,8 @@
           "label": "add_reaction",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 944,
-            "end_line": 968
+            "start_line": 963,
+            "end_line": 987
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -7228,8 +7326,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 949,
-            "end_line": 949
+            "start_line": 968,
+            "end_line": 968
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -7250,8 +7348,8 @@
           "label": "Call load_event_meta()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 950,
-            "end_line": 950
+            "start_line": 969,
+            "end_line": 969
           },
           "evidence": "VERIFIED",
           "detail": "load_event_meta(&state.db, &body.uri).await?",
@@ -7275,8 +7373,8 @@
           "label": "Call db::reactions::ReactionRow::upsert()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 952,
-            "end_line": 952
+            "start_line": 971,
+            "end_line": 971
           },
           "evidence": "VERIFIED",
           "detail": "db::reactions::ReactionRow::upsert(&state.db, &body.uri, user_id, &body.emoji).await?",
@@ -7297,8 +7395,8 @@
           "label": "Call db::reactions::ReactionRow::counts_for_posts(&state.db, std::slice::from_ref(&body.uri)) .await .unwrap_or_default...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 953,
-            "end_line": 956
+            "start_line": 972,
+            "end_line": 975
           },
           "evidence": "VERIFIED",
           "detail": "let counts = db::reactions::ReactionRow::counts_for_posts(&state.db, std::slice::from_ref(&body.uri)) .await .unwrap_or_default();",
@@ -7323,8 +7421,8 @@
           "label": "Call db::reactions::ReactionRow::user_reactions_for_posts( &state.db, std::slice::from_ref(&body.uri), user_id, ) .awai...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 957,
-            "end_line": 963
+            "start_line": 976,
+            "end_line": 982
           },
           "evidence": "VERIFIED",
           "detail": "let user_reaction = db::reactions::ReactionRow::user_reactions_for_posts( &state.db, std::slice::from_ref(&body.uri), user_id, ) .await .unwrap_or_default();",
@@ -7349,8 +7447,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 964,
-            "end_line": 967
+            "start_line": 983,
+            "end_line": 986
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({ \"reaction_counts\": counts.get(&body.uri).cloned(), \"user_reaction\": user_reaction.get(&body.uri).cloned(), })))",
@@ -7373,8 +7471,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 944,
-            "end_line": 968
+            "start_line": 963,
+            "end_line": 987
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -7453,8 +7551,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 970,
-        "end_line": 992
+        "start_line": 989,
+        "end_line": 1011
       },
       "nodes": [
         {
@@ -7463,8 +7561,8 @@
           "label": "remove_reaction",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 970,
-            "end_line": 992
+            "start_line": 989,
+            "end_line": 1011
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -7480,8 +7578,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 975,
-            "end_line": 975
+            "start_line": 994,
+            "end_line": 994
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -7502,8 +7600,8 @@
           "label": "Call db::reactions::ReactionRow::delete()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 976,
-            "end_line": 976
+            "start_line": 995,
+            "end_line": 995
           },
           "evidence": "VERIFIED",
           "detail": "db::reactions::ReactionRow::delete(&state.db, &query.uri, user_id).await?",
@@ -7524,8 +7622,8 @@
           "label": "Call db::reactions::ReactionRow::counts_for_posts(&state.db, std::slice::from_ref(&query.uri)) .await .unwrap_or_defaul...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 977,
-            "end_line": 980
+            "start_line": 996,
+            "end_line": 999
           },
           "evidence": "VERIFIED",
           "detail": "let counts = db::reactions::ReactionRow::counts_for_posts(&state.db, std::slice::from_ref(&query.uri)) .await .unwrap_or_default();",
@@ -7550,8 +7648,8 @@
           "label": "Call db::reactions::ReactionRow::user_reactions_for_posts( &state.db, std::slice::from_ref(&query.uri), user_id, ) .awa...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 981,
-            "end_line": 987
+            "start_line": 1000,
+            "end_line": 1006
           },
           "evidence": "VERIFIED",
           "detail": "let user_reaction = db::reactions::ReactionRow::user_reactions_for_posts( &state.db, std::slice::from_ref(&query.uri), user_id, ) .await .unwrap_or_default();",
@@ -7576,8 +7674,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 988,
-            "end_line": 991
+            "start_line": 1007,
+            "end_line": 1010
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({ \"reaction_counts\": counts.get(&query.uri).cloned(), \"user_reaction\": user_reaction.get(&query.uri).cloned(), })))",
@@ -7600,8 +7698,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 970,
-            "end_line": 992
+            "start_line": 989,
+            "end_line": 1011
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -7673,8 +7771,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 994,
-        "end_line": 1016
+        "start_line": 1013,
+        "end_line": 1035
       },
       "nodes": [
         {
@@ -7683,8 +7781,8 @@
           "label": "comment_author",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 994,
-            "end_line": 1016
+            "start_line": 1013,
+            "end_line": 1035
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -7700,8 +7798,8 @@
           "label": "Call sqlx::query_as::<_, (String, Option<String>)>( \"SELECT username, display_name FROM users WHERE id = $1\", ) .bind(u...",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 998,
-            "end_line": 1015
+            "start_line": 1017,
+            "end_line": 1034
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_as::<_, (String, Option<String>)>( \"SELECT username, display_name FROM users WHERE id = $1\", ) .bind(user_id) .fetch_one(pool) .await .map(|(username, display_name)| AuthorView { did: String::new(), handle: username.clone(), display_name: display_name.or(Some(username)), avatar: None, }) .unwrap_or(AuthorView { did: String::new(), handle: \"unknown\".into(), display_name: Some(\"Unknown\".into()), avatar: None, })",
@@ -7741,8 +7839,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 994,
-            "end_line": 1016
+            "start_line": 1013,
+            "end_line": 1035
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -7786,8 +7884,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 1018,
-        "end_line": 1039
+        "start_line": 1037,
+        "end_line": 1058
       },
       "nodes": [
         {
@@ -7796,8 +7894,8 @@
           "label": "list_comments",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1018,
-            "end_line": 1039
+            "start_line": 1037,
+            "end_line": 1058
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -7813,8 +7911,8 @@
           "label": "Call load_event_meta()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1022,
-            "end_line": 1022
+            "start_line": 1041,
+            "end_line": 1041
           },
           "evidence": "VERIFIED",
           "detail": "load_event_meta(&state.db, &query.uri).await?",
@@ -7838,8 +7936,8 @@
           "label": "Call query.limit.unwrap_or(20).clamp()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1023,
-            "end_line": 1023
+            "start_line": 1042,
+            "end_line": 1042
           },
           "evidence": "VERIFIED",
           "detail": "let limit = query.limit.unwrap_or(20).clamp(1, 100);",
@@ -7862,8 +7960,8 @@
           "label": "Call query.offset.unwrap_or(0).max()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1024,
-            "end_line": 1024
+            "start_line": 1043,
+            "end_line": 1043
           },
           "evidence": "VERIFIED",
           "detail": "let offset = query.offset.unwrap_or(0).max(0);",
@@ -7886,8 +7984,8 @@
           "label": "Call db::event_comments::EventCommentRow::list_for_event()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1025,
-            "end_line": 1027
+            "start_line": 1044,
+            "end_line": 1046
           },
           "evidence": "VERIFIED",
           "detail": "let rows = db::event_comments::EventCommentRow::list_for_event(&state.db, &query.uri, limit, offset) .await?;",
@@ -7908,8 +8006,8 @@
           "label": "Call Vec::with_capacity()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1028,
-            "end_line": 1028
+            "start_line": 1047,
+            "end_line": 1047
           },
           "evidence": "VERIFIED",
           "detail": "let mut out = Vec::with_capacity(rows.len());",
@@ -7932,8 +8030,8 @@
           "label": "Repeat: for row in rows",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1029,
-            "end_line": 1037
+            "start_line": 1048,
+            "end_line": 1056
           },
           "evidence": "INFERRED",
           "detail": "for row in rows { let author = comment_author(&state.db, row.user_id).await; out.push(EventCommentView { id: row.id.to_string(), content: row.content, created_at: row.created_at.to_rfc3339(), author, }); }",
@@ -7951,8 +8049,8 @@
           "label": "Call comment_author()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1030,
-            "end_line": 1030
+            "start_line": 1049,
+            "end_line": 1049
           },
           "evidence": "VERIFIED",
           "detail": "let author = comment_author(&state.db, row.user_id).await;",
@@ -7973,8 +8071,8 @@
           "label": "Call row.created_at.to_rfc3339()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1031,
-            "end_line": 1036
+            "start_line": 1050,
+            "end_line": 1055
           },
           "evidence": "VERIFIED",
           "detail": "out.push(EventCommentView { id: row.id.to_string(), content: row.content, created_at: row.created_at.to_rfc3339(), author, })",
@@ -7999,8 +8097,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1038,
-            "end_line": 1038
+            "start_line": 1057,
+            "end_line": 1057
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(out))",
@@ -8023,8 +8121,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1018,
-            "end_line": 1039
+            "start_line": 1037,
+            "end_line": 1058
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -8131,8 +8229,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 1041,
-        "end_line": 1062
+        "start_line": 1060,
+        "end_line": 1081
       },
       "nodes": [
         {
@@ -8141,8 +8239,8 @@
           "label": "post_comment",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1041,
-            "end_line": 1062
+            "start_line": 1060,
+            "end_line": 1081
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -8158,8 +8256,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1046,
-            "end_line": 1046
+            "start_line": 1065,
+            "end_line": 1065
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -8180,8 +8278,8 @@
           "label": "Call load_event_meta()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1047,
-            "end_line": 1047
+            "start_line": 1066,
+            "end_line": 1066
           },
           "evidence": "VERIFIED",
           "detail": "load_event_meta(&state.db, &body.uri).await?",
@@ -8205,8 +8303,8 @@
           "label": "Call body.content.trim().replace()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1048,
-            "end_line": 1048
+            "start_line": 1067,
+            "end_line": 1067
           },
           "evidence": "VERIFIED",
           "detail": "let content = body.content.trim().replace('\\u{0}', \"\");",
@@ -8229,8 +8327,8 @@
           "label": "content.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1049,
-            "end_line": 1049
+            "start_line": 1068,
+            "end_line": 1068
           },
           "evidence": "VERIFIED",
           "detail": "content.is_empty()",
@@ -8264,8 +8362,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1050,
-            "end_line": 1050
+            "start_line": 1069,
+            "end_line": 1069
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"content is required\".into()))",
@@ -8293,8 +8391,8 @@
           "label": "Return Err(AppError::BadRequest(\"content is required\".into()))",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1050,
-            "end_line": 1050
+            "start_line": 1069,
+            "end_line": 1069
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"content is required\".into()))",
@@ -8309,8 +8407,8 @@
           "label": "Call db::event_comments::EventCommentRow::create()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1052,
-            "end_line": 1054
+            "start_line": 1071,
+            "end_line": 1073
           },
           "evidence": "VERIFIED",
           "detail": "let row = db::event_comments::EventCommentRow::create(&state.db, &body.uri, user_id, &content) .await?;",
@@ -8331,8 +8429,8 @@
           "label": "Call comment_author()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1055,
-            "end_line": 1055
+            "start_line": 1074,
+            "end_line": 1074
           },
           "evidence": "VERIFIED",
           "detail": "let author = comment_author(&state.db, user_id).await;",
@@ -8353,8 +8451,8 @@
           "label": "Call row.created_at.to_rfc3339()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1056,
-            "end_line": 1061
+            "start_line": 1075,
+            "end_line": 1080
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(EventCommentView { id: row.id.to_string(), content: row.content, created_at: row.created_at.to_rfc3339(), author, }))",
@@ -8381,8 +8479,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1041,
-            "end_line": 1062
+            "start_line": 1060,
+            "end_line": 1081
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -8482,8 +8580,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/events.rs",
-        "start_line": 1064,
-        "end_line": 1074
+        "start_line": 1083,
+        "end_line": 1093
       },
       "nodes": [
         {
@@ -8492,8 +8590,8 @@
           "label": "delete_comment",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1064,
-            "end_line": 1074
+            "start_line": 1083,
+            "end_line": 1093
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -8509,8 +8607,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1069,
-            "end_line": 1069
+            "start_line": 1088,
+            "end_line": 1088
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -8531,8 +8629,8 @@
           "label": "Call Uuid::parse_str(&query.id).map_err()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1070,
-            "end_line": 1071
+            "start_line": 1089,
+            "end_line": 1090
           },
           "evidence": "VERIFIED",
           "detail": "let comment_id = Uuid::parse_str(&query.id).map_err(|_| AppError::BadRequest(\"Invalid comment ID\".into()))?;",
@@ -8555,8 +8653,8 @@
           "label": "Call db::event_comments::EventCommentRow::delete()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1072,
-            "end_line": 1072
+            "start_line": 1091,
+            "end_line": 1091
           },
           "evidence": "VERIFIED",
           "detail": "db::event_comments::EventCommentRow::delete(&state.db, comment_id, user_id).await?",
@@ -8577,8 +8675,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1073,
-            "end_line": 1073
+            "start_line": 1092,
+            "end_line": 1092
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({ \"deleted\": true })))",
@@ -8601,8 +8699,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/events.rs",
-            "start_line": 1064,
-            "end_line": 1074
+            "start_line": 1083,
+            "end_line": 1093
           },
           "evidence": "INFERRED",
           "detail": "",

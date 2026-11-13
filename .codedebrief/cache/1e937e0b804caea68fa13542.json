@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/ap/mod.rs",
   "language": "rust",
-  "sha256": "b0063caacf8a55f54d66a453dc98d3d8a8f846330219cfb581caae88e9cc82b2",
+  "sha256": "8bd331391c5dc488c365aa87fe71b22910a9bfbbcd03ac1586e9a9edfccbda6c",
   "flows": [
     {
       "id": "flow-97eb7f194ddb2aff",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/mod.rs",
-        "start_line": 32,
-        "end_line": 44
+        "start_line": 58,
+        "end_line": 80
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "routes",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 32,
-            "end_line": 44
+            "start_line": 58,
+            "end_line": 80
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -36,25 +36,94 @@
         },
         {
           "id": "flow-97eb7f194ddb2aff:n2",
+          "kind": "action",
+          "label": "// Inbox endpoints get their own bounded-body sub-router: unauthenticated",
+          "location": {
+            "path": "bytescape-server/src/ap/mod.rs",
+            "start_line": 59,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Inbox endpoints get their own bounded-body sub-router: unauthenticated",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-97eb7f194ddb2aff:n3",
+          "kind": "action",
+          "label": "// remote input must never buffer unbounded bytes.",
+          "location": {
+            "path": "bytescape-server/src/ap/mod.rs",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "// remote input must never buffer unbounded bytes.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-97eb7f194ddb2aff:n4",
+          "kind": "call",
+          "label": "Call Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) .route(\"/inbox\", post(inbox::shared_inbox_h...",
+          "location": {
+            "path": "bytescape-server/src/ap/mod.rs",
+            "start_line": 61,
+            "end_line": 64
+          },
+          "evidence": "VERIFIED",
+          "detail": "let inbox_routes = Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) .route(\"/inbox\", post(inbox::shared_inbox_handler)) .layer(DefaultBodyLimit::max(inbox::MAX_BODY_BYTES));",
+          "metadata": {
+            "calls": [
+              "Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) .route(\"/inbox\", post(inbox::shared_inbox_handler)) .layer",
+              "Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) .route",
+              "Router::new() .route",
+              "Router::new",
+              "post",
+              "post",
+              "DefaultBodyLimit::max"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) .route(\"/inbox\", post(inbox::shared_inbox_handler)) .layer",
+              "bytescape-server.src.ap:Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) .route",
+              "bytescape-server.src.ap:Router::new() .route",
+              "bytescape-server.src.ap:Router::new",
+              "bytescape-server.src.ap:post",
+              "bytescape-server.src.ap:post",
+              "bytescape-server.src.ap:DefaultBodyLimit::max"
+            ]
+          }
+        },
+        {
+          "id": "flow-97eb7f194ddb2aff:n5",
           "kind": "call",
           "label": "Call Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::acto...",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 33,
-            "end_line": 43
+            "start_line": 66,
+            "end_line": 79
           },
           "evidence": "VERIFIED",
-          "detail": "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route(\"/.well-known/nodeinfo\", get(webfinger::nodeinfo_pointer)) .route(\"/nodeinfo/2.0\", get(webfinger::nodeinfo)) // Self-serve issuance (signed-in user mints/reclaims their own actor...",
+          "detail": "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) .merge(inbox_routes) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route(\"/.well-known/nodeinfo\", get(webfinger::nodeinfo_pointer)) .rout...",
           "metadata": {
             "calls": [
-              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route(\"/.well-known/nodeinfo\", get(webfinger::nodeinfo_pointer)) .route(\"/nodeinfo/2.0\", get(webfinger::nodeinfo)) // Self-serve issuance (signed-in user mints/reclaims their own actor...",
-              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route(\"/.well-known/nodeinfo\", get(webfinger::nodeinfo_pointer)) .route",
-              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route",
-              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Discovery. .route",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) .merge(inbox_routes) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route(\"/.well-known/nodeinfo\", get(webfinger::nodeinfo_pointer)) .rout...",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) .merge(inbox_routes) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route(\"/.well-known/nodeinfo\", get(webfinger::nodeinfo_pointer)) .route",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) .merge(inbox_routes) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) .merge(inbox_routes) // Discovery. .route",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) .merge",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route",
               "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route",
               "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route",
               "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route",
               "Router::new",
+              "get",
               "get",
               "get",
               "get",
@@ -67,14 +136,17 @@
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route(\"/.well-known/nodeinfo\", get(webfinger::nodeinfo_pointer)) .route(\"/nodeinfo/2.0\", get(webfinger::nodeinfo)) // Self-serve issuance (signed-in user mints/reclaims their own actor...",
-              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route(\"/.well-known/nodeinfo\", get(webfinger::nodeinfo_pointer)) .route",
-              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route",
-              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Discovery. .route",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) .merge(inbox_routes) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route(\"/.well-known/nodeinfo\", get(webfinger::nodeinfo_pointer)) .rout...",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) .merge(inbox_routes) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route(\"/.well-known/nodeinfo\", get(webfinger::nodeinfo_pointer)) .route",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) .merge(inbox_routes) // Discovery. .route(\"/.well-known/webfinger\", get(webfinger::webfinger)) .route",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) .merge(inbox_routes) // Discovery. .route",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) .merge",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route",
               "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route",
               "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route",
               "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route",
               "bytescape-server.src.ap:Router::new",
+              "bytescape-server.src.ap:get",
               "bytescape-server.src.ap:get",
               "bytescape-server.src.ap:get",
               "bytescape-server.src.ap:get",
@@ -87,13 +159,13 @@
           }
         },
         {
-          "id": "flow-97eb7f194ddb2aff:n3",
+          "id": "flow-97eb7f194ddb2aff:n6",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 32,
-            "end_line": 44
+            "start_line": 58,
+            "end_line": 80
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -117,6 +189,27 @@
           "target": "flow-97eb7f194ddb2aff:n3",
           "label": "",
           "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-97eb7f194ddb2aff:e3",
+          "source": "flow-97eb7f194ddb2aff:n3",
+          "target": "flow-97eb7f194ddb2aff:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-97eb7f194ddb2aff:e4",
+          "source": "flow-97eb7f194ddb2aff:n4",
+          "target": "flow-97eb7f194ddb2aff:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-97eb7f194ddb2aff:e5",
+          "source": "flow-97eb7f194ddb2aff:n5",
+          "target": "flow-97eb7f194ddb2aff:n6",
+          "label": "",
+          "evidence": "VERIFIED"
         }
       ],
       "calls": [],
@@ -137,8 +230,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/mod.rs",
-        "start_line": 48,
-        "end_line": 50
+        "start_line": 84,
+        "end_line": 86
       },
       "nodes": [
         {
@@ -147,8 +240,8 @@
           "label": "ap_actors_enabled",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 48,
-            "end_line": 50
+            "start_line": 84,
+            "end_line": 86
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -164,8 +257,8 @@
           "label": "Call std::env::var(\"AP_ACTORS_ENABLED\").map()",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 49,
-            "end_line": 49
+            "start_line": 85,
+            "end_line": 85
           },
           "evidence": "VERIFIED",
           "detail": "std::env::var(\"AP_ACTORS_ENABLED\").map(|v| v.eq_ignore_ascii_case(\"true\")) == Ok(true)",
@@ -190,8 +283,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 48,
-            "end_line": 50
+            "start_line": 84,
+            "end_line": 86
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -235,8 +328,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/mod.rs",
-        "start_line": 56,
-        "end_line": 58
+        "start_line": 92,
+        "end_line": 94
       },
       "nodes": [
         {
@@ -245,8 +338,8 @@
           "label": "ap_ingest_enabled",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 56,
-            "end_line": 58
+            "start_line": 92,
+            "end_line": 94
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -262,8 +355,8 @@
           "label": "Call std::env::var(\"AP_INGEST_ENABLED\").map()",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 57,
-            "end_line": 57
+            "start_line": 93,
+            "end_line": 93
           },
           "evidence": "VERIFIED",
           "detail": "std::env::var(\"AP_INGEST_ENABLED\").map(|v| v.eq_ignore_ascii_case(\"true\")) == Ok(true)",
@@ -288,8 +381,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 56,
-            "end_line": 58
+            "start_line": 92,
+            "end_line": 94
           },
           "evidence": "INFERRED",
           "detail": "",

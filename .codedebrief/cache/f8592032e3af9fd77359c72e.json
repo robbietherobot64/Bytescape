@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/api/posts/delete.rs",
   "language": "rust",
-  "sha256": "71faba500745fa782eb8cc2e2b8d5d37013e26c5a893b7af509fccf6eb2b6f56",
+  "sha256": "57e998141904121891f1007f4f9ef3bfa309a4e81bb6d3cf7adbdc6289cb4742",
   "flows": [
     {
       "id": "flow-bcbad73f5509f83a",
@@ -229,7 +229,7 @@
       "location": {
         "path": "bytescape-server/src/api/posts/delete.rs",
         "start_line": 30,
-        "end_line": 172
+        "end_line": 195
       },
       "nodes": [
         {
@@ -239,7 +239,7 @@
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
             "start_line": 30,
-            "end_line": 172
+            "end_line": 195
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1094,14 +1094,14 @@
         {
           "id": "flow-cf3a8cc312c2cc37:n36",
           "kind": "action",
-          "label": "// AP Delete delivery removed — Sprint 1 (AP subtraction)",
+          "label": "// AP Delete delivery (Phase C): delete the native PDS record so",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
             "start_line": 111,
             "end_line": 111
           },
           "evidence": "VERIFIED",
-          "detail": "// AP Delete delivery removed — Sprint 1 (AP subtraction)",
+          "detail": "// AP Delete delivery (Phase C): delete the native PDS record so",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -1109,12 +1109,146 @@
         },
         {
           "id": "flow-cf3a8cc312c2cc37:n37",
-          "kind": "call",
-          "label": "Call db::cross_posts::CrossPostRow::delete_by_post()",
+          "kind": "action",
+          "label": "// the bridge emits an Undo of the stored AP original. Log and",
+          "location": {
+            "path": "bytescape-server/src/api/posts/delete.rs",
+            "start_line": 112,
+            "end_line": 112
+          },
+          "evidence": "VERIFIED",
+          "detail": "// the bridge emits an Undo of the stored AP original. Log and",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cf3a8cc312c2cc37:n38",
+          "kind": "action",
+          "label": "// continue — the local delete proceeds regardless (the record may",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
             "start_line": 113,
             "end_line": 113
+          },
+          "evidence": "VERIFIED",
+          "detail": "// continue — the local delete proceeds regardless (the record may",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cf3a8cc312c2cc37:n39",
+          "kind": "action",
+          "label": "// never have been written, e.g. non-public posts).",
+          "location": {
+            "path": "bytescape-server/src/api/posts/delete.rs",
+            "start_line": 114,
+            "end_line": 114
+          },
+          "evidence": "VERIFIED",
+          "detail": "// never have been written, e.g. non-public posts).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cf3a8cc312c2cc37:n40",
+          "kind": "decision",
+          "label": "let Some((did,)) = sqlx::query_as::<_, (String,)>( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind(user_id)...",
+          "location": {
+            "path": "bytescape-server/src/api/posts/delete.rs",
+            "start_line": 115,
+            "end_line": 122
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some((did,)) = sqlx::query_as::<_, (String,)>( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_optional(&state.db) .await .ok() .flatten()",
+          "metadata": {
+            "condition": "let Some((did,)) = sqlx::query_as::<_, (String,)>( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_optional(&state.db) .await .ok() .flatten()",
+            "domain": "state",
+            "values": [],
+            "subject": "let Some((did,)) = sqlx::query_as::<_, (String,)>( \"SELECT did FROM pds_accounts WHERE user_id = $1\", ) .bind(user_id) .fetch_optional(&state.db) .await .ok() .flatten()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cf3a8cc312c2cc37:n41",
+          "kind": "decision",
+          "label": "let Err(e) = crate::pds::delete_record_internal( &state.db, &did, \"app.bsky.feed.post\", &uuid.to_string(), ) .await",
+          "location": {
+            "path": "bytescape-server/src/api/posts/delete.rs",
+            "start_line": 124,
+            "end_line": 130
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Err(e) = crate::pds::delete_record_internal( &state.db, &did, \"app.bsky.feed.post\", &uuid.to_string(), ) .await",
+          "metadata": {
+            "condition": "let Err(e) = crate::pds::delete_record_internal( &state.db, &did, \"app.bsky.feed.post\", &uuid.to_string(), ) .await",
+            "domain": "state",
+            "values": [],
+            "subject": "let Err(e) = crate::pds::delete_record_internal( &state.db, &did, \"app.bsky.feed.post\", &uuid.to_string(), ) .await",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cf3a8cc312c2cc37:n42",
+          "kind": "action",
+          "label": "tracing::warn!(\"[delete] PDS record delete failed for {did}/{uuid}: {e}\")",
+          "location": {
+            "path": "bytescape-server/src/api/posts/delete.rs",
+            "start_line": 132,
+            "end_line": 132
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::warn!(\"[delete] PDS record delete failed for {did}/{uuid}: {e}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cf3a8cc312c2cc37:n43",
+          "kind": "call",
+          "label": "Call db::cross_posts::CrossPostRow::delete_by_post()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/delete.rs",
+            "start_line": 136,
+            "end_line": 136
           },
           "evidence": "VERIFIED",
           "detail": "let _ = db::cross_posts::CrossPostRow::delete_by_post(&state.db, uuid).await;",
@@ -1130,13 +1264,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n38",
+          "id": "flow-cf3a8cc312c2cc37:n44",
           "kind": "call",
           "label": "Call sqlx::query(\"DELETE FROM posts WHERE id = $1\") .bind(uuid) .execute(&state.db) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 115,
-            "end_line": 119
+            "start_line": 138,
+            "end_line": 142
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM posts WHERE id = $1\") .bind(uuid) .execute(&state.db) .await .map_err(AppError::Database)?",
@@ -1158,13 +1292,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n39",
+          "id": "flow-cf3a8cc312c2cc37:n45",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 121,
-            "end_line": 121
+            "start_line": 144,
+            "end_line": 144
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(Json(serde_json::json!({\"deleted\": true, \"id\": uuid.to_string()})))",
@@ -1182,13 +1316,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n40",
+          "id": "flow-cf3a8cc312c2cc37:n46",
           "kind": "terminal",
           "label": "Return Ok(Json(serde_json::json!({\"deleted\": true, \"id\": uuid.to_string()})))",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 121,
-            "end_line": 121
+            "start_line": 144,
+            "end_line": 144
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(Json(serde_json::json!({\"deleted\": true, \"id\": uuid.to_string()})))",
@@ -1198,13 +1332,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n41",
+          "id": "flow-cf3a8cc312c2cc37:n47",
           "kind": "action",
           "label": "// ── 2. Bluesky cached post (at:// URI) ───────────────────────────────",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 125,
-            "end_line": 125
+            "start_line": 148,
+            "end_line": 148
           },
           "evidence": "VERIFIED",
           "detail": "// ── 2. Bluesky cached post (at:// URI) ───────────────────────────────",
@@ -1214,13 +1348,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n42",
+          "id": "flow-cf3a8cc312c2cc37:n48",
           "kind": "decision",
           "label": "post_id.starts_with(\"at://\")",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 126,
-            "end_line": 126
+            "start_line": 149,
+            "end_line": 149
           },
           "evidence": "VERIFIED",
           "detail": "post_id.starts_with(\"at://\")",
@@ -1249,13 +1383,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n43",
+          "id": "flow-cf3a8cc312c2cc37:n49",
           "kind": "action",
           "label": "tracing::info!(\"[delete] Attempting Bluesky cached post delete: {}\", post_id)",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 127,
-            "end_line": 127
+            "start_line": 150,
+            "end_line": 150
           },
           "evidence": "VERIFIED",
           "detail": "tracing::info!(\"[delete] Attempting Bluesky cached post delete: {}\", post_id)",
@@ -1265,13 +1399,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n44",
+          "id": "flow-cf3a8cc312c2cc37:n50",
           "kind": "call",
           "label": "Call db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await.unwrap_or_default()",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 128,
-            "end_line": 128
+            "start_line": 151,
+            "end_line": 151
           },
           "evidence": "VERIFIED",
           "detail": "let accounts = db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id).await.unwrap_or_default();",
@@ -1289,13 +1423,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n45",
+          "id": "flow-cf3a8cc312c2cc37:n51",
           "kind": "decision",
           "label": "let Some(acct) = accounts.iter().find(|a| a.provider == \"bluesky\")",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 129,
-            "end_line": 129
+            "start_line": 152,
+            "end_line": 152
           },
           "evidence": "VERIFIED",
           "detail": "let Some(acct) = accounts.iter().find(|a| a.provider == \"bluesky\")",
@@ -1326,13 +1460,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n46",
+          "id": "flow-cf3a8cc312c2cc37:n52",
           "kind": "call",
           "label": "Call acct.metadata[\"did\"].as_str().unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 130,
-            "end_line": 130
+            "start_line": 153,
+            "end_line": 153
           },
           "evidence": "VERIFIED",
           "detail": "let did = acct.metadata[\"did\"].as_str().unwrap_or(&acct.external_id);",
@@ -1350,13 +1484,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n47",
+          "id": "flow-cf3a8cc312c2cc37:n53",
           "kind": "call",
           "label": "Call post_id.rsplit('/').next().unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 131,
-            "end_line": 131
+            "start_line": 154,
+            "end_line": 154
           },
           "evidence": "VERIFIED",
           "detail": "let rkey = post_id.rsplit('/').next().unwrap_or(\"\");",
@@ -1376,13 +1510,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n48",
+          "id": "flow-cf3a8cc312c2cc37:n54",
           "kind": "action",
           "label": "tracing::info!(\"[delete] Bluesky DID={}, rkey={}\", did, rkey)",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 132,
-            "end_line": 132
+            "start_line": 155,
+            "end_line": 155
           },
           "evidence": "VERIFIED",
           "detail": "tracing::info!(\"[delete] Bluesky DID={}, rkey={}\", did, rkey)",
@@ -1392,13 +1526,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n49",
+          "id": "flow-cf3a8cc312c2cc37:n55",
           "kind": "action",
           "label": "// Resolve PDS from DID instead of relying on stored instance",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 134,
-            "end_line": 134
+            "start_line": 157,
+            "end_line": 157
           },
           "evidence": "VERIFIED",
           "detail": "// Resolve PDS from DID instead of relying on stored instance",
@@ -1408,13 +1542,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n50",
+          "id": "flow-cf3a8cc312c2cc37:n56",
           "kind": "call",
           "label": "Call oauth::bluesky::resolve_pds_from_did()",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 135,
-            "end_line": 144
+            "start_line": 158,
+            "end_line": 167
           },
           "evidence": "VERIFIED",
           "detail": "let pds_url = match oauth::bluesky::resolve_pds_from_did(&http, did).await { Ok(pds) => { tracing::info!(\"[delete] Resolved PDS from DID: {}\", pds); pds } Err(e) => { tracing::warn!(\"[delete] PDS resolution failed ({}), falling back to stored PDS URL\", e); crate::oauth::bluesky::get_pds_url(&acct.metadata) } };",
@@ -1432,13 +1566,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n51",
+          "id": "flow-cf3a8cc312c2cc37:n57",
           "kind": "decision",
           "label": "!rkey.is_empty() && !did.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 146,
-            "end_line": 146
+            "start_line": 169,
+            "end_line": 169
           },
           "evidence": "VERIFIED",
           "detail": "!rkey.is_empty() && !did.is_empty()",
@@ -1467,13 +1601,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n52",
+          "id": "flow-cf3a8cc312c2cc37:n58",
           "kind": "decision",
           "label": "let Err(e) = oauth::bluesky::delete_record(&state.db, acct, \"app.bsky.feed.post\", rkey).await",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 147,
-            "end_line": 147
+            "start_line": 170,
+            "end_line": 170
           },
           "evidence": "VERIFIED",
           "detail": "let Err(e) = oauth::bluesky::delete_record(&state.db, acct, \"app.bsky.feed.post\", rkey).await",
@@ -1502,13 +1636,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n53",
+          "id": "flow-cf3a8cc312c2cc37:n59",
           "kind": "action",
           "label": "tracing::error!(\"[delete] Bluesky deleteRecord failed for {}: {}\", post_id, e)",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 148,
-            "end_line": 148
+            "start_line": 171,
+            "end_line": 171
           },
           "evidence": "VERIFIED",
           "detail": "tracing::error!(\"[delete] Bluesky deleteRecord failed for {}: {}\", post_id, e)",
@@ -1518,13 +1652,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n54",
+          "id": "flow-cf3a8cc312c2cc37:n60",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 149,
-            "end_line": 152
+            "start_line": 172,
+            "end_line": 175
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(Json(serde_json::json!({ \"deleted\": false, \"errors\": [format!(\"Bluesky: {}\", e)], })))",
@@ -1542,13 +1676,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n55",
+          "id": "flow-cf3a8cc312c2cc37:n61",
           "kind": "terminal",
           "label": "Return Ok(Json(serde_json::json!({ \"deleted\": false, \"errors\": [format!(\"Bluesky: {}\", e)], })))",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 149,
-            "end_line": 152
+            "start_line": 172,
+            "end_line": 175
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(Json(serde_json::json!({ \"deleted\": false, \"errors\": [format!(\"Bluesky: {}\", e)], })))",
@@ -1558,13 +1692,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n56",
+          "id": "flow-cf3a8cc312c2cc37:n62",
           "kind": "action",
           "label": "tracing::info!(\"[delete] Bluesky deleteRecord succeeded for {}\", post_id)",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 154,
-            "end_line": 154
+            "start_line": 177,
+            "end_line": 177
           },
           "evidence": "VERIFIED",
           "detail": "tracing::info!(\"[delete] Bluesky deleteRecord succeeded for {}\", post_id)",
@@ -1574,13 +1708,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n57",
+          "id": "flow-cf3a8cc312c2cc37:n63",
           "kind": "action",
           "label": "// Delete from cached_posts",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 155,
-            "end_line": 155
+            "start_line": 178,
+            "end_line": 178
           },
           "evidence": "VERIFIED",
           "detail": "// Delete from cached_posts",
@@ -1590,13 +1724,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n58",
+          "id": "flow-cf3a8cc312c2cc37:n64",
           "kind": "call",
           "label": "Call sqlx::query(\"DELETE FROM cached_posts WHERE user_id = $1 AND source = 'bluesky' AND external_id = $2\") .bind(user_...",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 156,
-            "end_line": 160
+            "start_line": 179,
+            "end_line": 183
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query(\"DELETE FROM cached_posts WHERE user_id = $1 AND source = 'bluesky' AND external_id = $2\") .bind(user_id) .bind(&post_id) .execute(&state.db) .await;",
@@ -1618,13 +1752,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n59",
+          "id": "flow-cf3a8cc312c2cc37:n65",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 161,
-            "end_line": 161
+            "start_line": 184,
+            "end_line": 184
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(Json(serde_json::json!({\"deleted\": true, \"id\": post_id})))",
@@ -1642,13 +1776,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n60",
+          "id": "flow-cf3a8cc312c2cc37:n66",
           "kind": "terminal",
           "label": "Return Ok(Json(serde_json::json!({\"deleted\": true, \"id\": post_id})))",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 161,
-            "end_line": 161
+            "start_line": 184,
+            "end_line": 184
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(Json(serde_json::json!({\"deleted\": true, \"id\": post_id})))",
@@ -1658,13 +1792,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n61",
+          "id": "flow-cf3a8cc312c2cc37:n67",
           "kind": "action",
           "label": "tracing::error!(\"[delete] Bluesky delete skipped: rkey={} did={}\", rkey, did)",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 163,
-            "end_line": 163
+            "start_line": 186,
+            "end_line": 186
           },
           "evidence": "VERIFIED",
           "detail": "tracing::error!(\"[delete] Bluesky delete skipped: rkey={} did={}\", rkey, did)",
@@ -1674,13 +1808,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n62",
+          "id": "flow-cf3a8cc312c2cc37:n68",
           "kind": "action",
           "label": "tracing::error!(\"[delete] No Bluesky linked account found for user {}\", user_id)",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 165,
-            "end_line": 165
+            "start_line": 188,
+            "end_line": 188
           },
           "evidence": "VERIFIED",
           "detail": "tracing::error!(\"[delete] No Bluesky linked account found for user {}\", user_id)",
@@ -1690,13 +1824,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n63",
+          "id": "flow-cf3a8cc312c2cc37:n69",
           "kind": "action",
           "label": "// Lemmy cached post delete removed — Sprint 1 (Lemmy deletion)",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 169,
-            "end_line": 169
+            "start_line": 192,
+            "end_line": 192
           },
           "evidence": "VERIFIED",
           "detail": "// Lemmy cached post delete removed — Sprint 1 (Lemmy deletion)",
@@ -1706,13 +1840,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n64",
+          "id": "flow-cf3a8cc312c2cc37:n70",
           "kind": "call",
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
-            "start_line": 171,
-            "end_line": 171
+            "start_line": 194,
+            "end_line": 194
           },
           "evidence": "VERIFIED",
           "detail": "Err(AppError::NotFound(\"Post not found\".into()))",
@@ -1732,13 +1866,13 @@
           }
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:n65",
+          "id": "flow-cf3a8cc312c2cc37:n71",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/posts/delete.rs",
             "start_line": 30,
-            "end_line": 172
+            "end_line": 195
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2059,184 +2193,184 @@
         },
         {
           "id": "flow-cf3a8cc312c2cc37:e45",
-          "source": "flow-cf3a8cc312c2cc37:n7",
+          "source": "flow-cf3a8cc312c2cc37:n40",
           "target": "flow-cf3a8cc312c2cc37:n41",
-          "label": "No",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-cf3a8cc312c2cc37:e46",
-          "source": "flow-cf3a8cc312c2cc37:n5",
-          "target": "flow-cf3a8cc312c2cc37:n41",
-          "label": "No",
+          "source": "flow-cf3a8cc312c2cc37:n41",
+          "target": "flow-cf3a8cc312c2cc37:n42",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-cf3a8cc312c2cc37:e47",
-          "source": "flow-cf3a8cc312c2cc37:n41",
-          "target": "flow-cf3a8cc312c2cc37:n42",
+          "source": "flow-cf3a8cc312c2cc37:n42",
+          "target": "flow-cf3a8cc312c2cc37:n43",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-cf3a8cc312c2cc37:e48",
-          "source": "flow-cf3a8cc312c2cc37:n42",
+          "source": "flow-cf3a8cc312c2cc37:n41",
           "target": "flow-cf3a8cc312c2cc37:n43",
-          "label": "Yes",
+          "label": "No",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-cf3a8cc312c2cc37:e49",
+          "source": "flow-cf3a8cc312c2cc37:n40",
+          "target": "flow-cf3a8cc312c2cc37:n43",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cf3a8cc312c2cc37:e50",
           "source": "flow-cf3a8cc312c2cc37:n43",
           "target": "flow-cf3a8cc312c2cc37:n44",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:e50",
+          "id": "flow-cf3a8cc312c2cc37:e51",
           "source": "flow-cf3a8cc312c2cc37:n44",
           "target": "flow-cf3a8cc312c2cc37:n45",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:e51",
+          "id": "flow-cf3a8cc312c2cc37:e52",
           "source": "flow-cf3a8cc312c2cc37:n45",
           "target": "flow-cf3a8cc312c2cc37:n46",
-          "label": "Yes",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-cf3a8cc312c2cc37:e52",
-          "source": "flow-cf3a8cc312c2cc37:n46",
-          "target": "flow-cf3a8cc312c2cc37:n47",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-cf3a8cc312c2cc37:e53",
+          "source": "flow-cf3a8cc312c2cc37:n7",
+          "target": "flow-cf3a8cc312c2cc37:n47",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cf3a8cc312c2cc37:e54",
+          "source": "flow-cf3a8cc312c2cc37:n5",
+          "target": "flow-cf3a8cc312c2cc37:n47",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cf3a8cc312c2cc37:e55",
           "source": "flow-cf3a8cc312c2cc37:n47",
           "target": "flow-cf3a8cc312c2cc37:n48",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:e54",
+          "id": "flow-cf3a8cc312c2cc37:e56",
           "source": "flow-cf3a8cc312c2cc37:n48",
           "target": "flow-cf3a8cc312c2cc37:n49",
-          "label": "",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:e55",
+          "id": "flow-cf3a8cc312c2cc37:e57",
           "source": "flow-cf3a8cc312c2cc37:n49",
           "target": "flow-cf3a8cc312c2cc37:n50",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:e56",
+          "id": "flow-cf3a8cc312c2cc37:e58",
           "source": "flow-cf3a8cc312c2cc37:n50",
           "target": "flow-cf3a8cc312c2cc37:n51",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:e57",
+          "id": "flow-cf3a8cc312c2cc37:e59",
           "source": "flow-cf3a8cc312c2cc37:n51",
           "target": "flow-cf3a8cc312c2cc37:n52",
           "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:e58",
+          "id": "flow-cf3a8cc312c2cc37:e60",
           "source": "flow-cf3a8cc312c2cc37:n52",
           "target": "flow-cf3a8cc312c2cc37:n53",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:e59",
+          "id": "flow-cf3a8cc312c2cc37:e61",
           "source": "flow-cf3a8cc312c2cc37:n53",
           "target": "flow-cf3a8cc312c2cc37:n54",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:e60",
+          "id": "flow-cf3a8cc312c2cc37:e62",
           "source": "flow-cf3a8cc312c2cc37:n54",
           "target": "flow-cf3a8cc312c2cc37:n55",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:e61",
-          "source": "flow-cf3a8cc312c2cc37:n52",
+          "id": "flow-cf3a8cc312c2cc37:e63",
+          "source": "flow-cf3a8cc312c2cc37:n55",
           "target": "flow-cf3a8cc312c2cc37:n56",
-          "label": "No",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:e62",
+          "id": "flow-cf3a8cc312c2cc37:e64",
           "source": "flow-cf3a8cc312c2cc37:n56",
           "target": "flow-cf3a8cc312c2cc37:n57",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:e63",
+          "id": "flow-cf3a8cc312c2cc37:e65",
           "source": "flow-cf3a8cc312c2cc37:n57",
           "target": "flow-cf3a8cc312c2cc37:n58",
-          "label": "",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:e64",
+          "id": "flow-cf3a8cc312c2cc37:e66",
           "source": "flow-cf3a8cc312c2cc37:n58",
           "target": "flow-cf3a8cc312c2cc37:n59",
-          "label": "",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:e65",
+          "id": "flow-cf3a8cc312c2cc37:e67",
           "source": "flow-cf3a8cc312c2cc37:n59",
           "target": "flow-cf3a8cc312c2cc37:n60",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-cf3a8cc312c2cc37:e66",
-          "source": "flow-cf3a8cc312c2cc37:n51",
-          "target": "flow-cf3a8cc312c2cc37:n61",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-cf3a8cc312c2cc37:e67",
-          "source": "flow-cf3a8cc312c2cc37:n45",
-          "target": "flow-cf3a8cc312c2cc37:n62",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
           "id": "flow-cf3a8cc312c2cc37:e68",
-          "source": "flow-cf3a8cc312c2cc37:n61",
-          "target": "flow-cf3a8cc312c2cc37:n63",
+          "source": "flow-cf3a8cc312c2cc37:n60",
+          "target": "flow-cf3a8cc312c2cc37:n61",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-cf3a8cc312c2cc37:e69",
-          "source": "flow-cf3a8cc312c2cc37:n62",
-          "target": "flow-cf3a8cc312c2cc37:n63",
-          "label": "",
+          "source": "flow-cf3a8cc312c2cc37:n58",
+          "target": "flow-cf3a8cc312c2cc37:n62",
+          "label": "No",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-cf3a8cc312c2cc37:e70",
-          "source": "flow-cf3a8cc312c2cc37:n42",
+          "source": "flow-cf3a8cc312c2cc37:n62",
           "target": "flow-cf3a8cc312c2cc37:n63",
-          "label": "No",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
@@ -2250,6 +2384,62 @@
           "id": "flow-cf3a8cc312c2cc37:e72",
           "source": "flow-cf3a8cc312c2cc37:n64",
           "target": "flow-cf3a8cc312c2cc37:n65",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cf3a8cc312c2cc37:e73",
+          "source": "flow-cf3a8cc312c2cc37:n65",
+          "target": "flow-cf3a8cc312c2cc37:n66",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cf3a8cc312c2cc37:e74",
+          "source": "flow-cf3a8cc312c2cc37:n57",
+          "target": "flow-cf3a8cc312c2cc37:n67",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cf3a8cc312c2cc37:e75",
+          "source": "flow-cf3a8cc312c2cc37:n51",
+          "target": "flow-cf3a8cc312c2cc37:n68",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cf3a8cc312c2cc37:e76",
+          "source": "flow-cf3a8cc312c2cc37:n67",
+          "target": "flow-cf3a8cc312c2cc37:n69",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cf3a8cc312c2cc37:e77",
+          "source": "flow-cf3a8cc312c2cc37:n68",
+          "target": "flow-cf3a8cc312c2cc37:n69",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cf3a8cc312c2cc37:e78",
+          "source": "flow-cf3a8cc312c2cc37:n48",
+          "target": "flow-cf3a8cc312c2cc37:n69",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cf3a8cc312c2cc37:e79",
+          "source": "flow-cf3a8cc312c2cc37:n69",
+          "target": "flow-cf3a8cc312c2cc37:n70",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cf3a8cc312c2cc37:e80",
+          "source": "flow-cf3a8cc312c2cc37:n70",
+          "target": "flow-cf3a8cc312c2cc37:n71",
           "label": "",
           "evidence": "VERIFIED"
         }

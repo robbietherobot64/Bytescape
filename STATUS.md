@@ -55,6 +55,37 @@ million people.
 - **Feed layout, redesigned** — permanent tabs (Home / Following / Feeds / Hashtags),
   a proper search bar, sort control, and navigation on the left.
 
+## What we just built (2026-11-12) — ActivityPub content live in the feed
+
+The feed now shows real ActivityPub content pulled from across the fediverse —
+Mastodon, Pixelfed, Lemmy/PieFed, Misskey and other AP software. This is a
+standing, self-expanding ingestion, not a one-shot import.
+
+- **Standing puller** (`ap/public_feed.rs`, spawned from `main` behind
+  `AP_INGEST_ENABLED`): polls public timelines on a managed source set every
+  ~5 min and ingests through the single `ingest_activity` write path
+  (idempotent). Mastodon/Pixelfed via `/api/v1/timelines/public`; Lemmy via
+  `/api/v3/post/list`, both normalized to `Create{Note}`. SSRF-safe
+  (`ap::remote` guards).
+- **Source registry** (`ap/sources.rs`, migration 083): a broad seeded set of
+  instances plus **discovery** — every ingested author's host is upserted, so
+  the registry grows across the fediverse (seeded 17 → 188 live). Health-based
+  verification: repeatedly-failing hosts cool down and are periodically
+  re-probed (the "criterion of verification").
+- **Parser broadened** (`ap/ingest.rs`): accepts `Note|Question|Article|Page|
+  Audio|Video`, so Lemmy `Page`/`Article` and Mastodon long-form/polls ingest
+  (was `Note`-only, dropping Lemmy).
+- **Surfaced in the home feed**: a labeled **Fediverse** tier in `combined_feed`
+  (seed + full phases) so AP content is actually visible (it was buried under
+  ~1.7M firehose rows by pure recency). `source_from_uri` now labels
+  mastodon/pixelfed/lemmy by object path. Following tier extended to AP actor
+  URLs so followed fediverse authors show.
+
+Verified live on `test.bytescape.social`: `/api/feed/combined` returns AP posts
+(real text + `Fediverse` chip + platform labels); 714+ rows across
+mastodon/lemmy/misskey (pixelfed photo/story objects land in `appview_stories`).
+Migration 084 adds a partial index for the AP feed query.
+
 ## What we just changed (2026-10-23)
 
 Interests and feeds are now **one mechanism**: picking an interest

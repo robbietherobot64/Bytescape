@@ -671,6 +671,13 @@ async fn combined_feed(
             .into_iter()
             .filter(|d| !muted_did_set.contains(d))
             .collect();
+        // Surface followed fediverse (ActivityPub) authors: their ingested rows
+        // carry the AP actor URL in `author_did`, so include those URLs as match
+        // keys alongside the AT DIDs.
+        let ap_actors = sources::get_followed_ap_actors(&state.db, uid).await;
+        resolved
+            .0
+            .extend(ap_actors.into_iter().filter(|a| !muted_did_set.contains(a)));
         resolved
     } else {
         (Vec::new(), std::collections::HashMap::new())
@@ -854,11 +861,21 @@ async fn combined_feed(
                 posts.extend(appview_follows);
                 posts.extend(appview_hashtags);
 
+                // Fediverse (ActivityPub) tier: surface content the standing
+                // puller ingested from Mastodon/Pixelfed/Lemmy/etc. so AP is
+                // actually visible in the feed (user direction 2026-11-13).
+                if cat_allowed("fediverse") {
+                    let mut ap =
+                        sources::fetch_appview_ap(&state.db, 15 * type_boost, sort).await;
+                    tag_sources(&mut ap, "fediverse", "Fediverse");
+                    posts.extend(ap);
+                }
+
                 tracing::debug!("[FEED-T] pool+feeds+tags {:?}", ft_pool.elapsed());
-                // No random/discovery fallback: the home feed shows only the
-                // viewer's following and interest subscriptions. If those
-                // match nothing, the feed is empty — it must never be padded
-                // with unrelated "discover"/"recent" posts.
+                // Following + interest subscriptions + the Fediverse (AP) tier
+                // the user asked for. Still no *unrelated* generic "discover"/
+                // "recent" padding — only the intentionally-included fediverse
+                // content supplements the personal tiers.
 
         }
 
@@ -1403,6 +1420,24 @@ async fn combined_feed(
     // the unconditional pass; the conditional prioritize above covers search.
     if !interest_tags.is_empty() {
         filter::tag_matches(&mut posts, &interest_tags);
+    }
+
+    // Fediverse (ActivityPub) tier in the full phase too — same labeled AP
+    // surface as the seed phase, respecting the seed cutoff (query.since) so
+    // nothing is shown twice across seed + full.
+    if cat_allowed("fediverse") {
+        let ap = sources::fetch_appview_ap(&state.db, 20, sort).await;
+        for mut post in ap {
+            if let Some(ref since) = query.since {
+                if post.created_at.as_str() >= since.as_str() {
+                    continue;
+                }
+            }
+            if seen_ids.insert(post.id.clone()) {
+                tag_sources(std::slice::from_mut(&mut post), "fediverse", "Fediverse");
+                posts.push(post);
+            }
+        }
     }
 
     // Apply uniform filters

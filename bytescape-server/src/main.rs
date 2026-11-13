@@ -69,6 +69,12 @@ async fn main() {
         });
         crate::api::feed::sources::spawn_cache_warmer(db.clone());
         crate::api::feed::sources::spawn_aggregated_refresher(state.clone());
+        if crate::ap::ap_ingest_enabled() {
+            crate::ap::public_feed::spawn_ap_public_feed_worker(
+                db.clone(),
+                state.config.jwt_secret.clone(),
+            );
+        }
         crate::api::feedgen::sync_topic_terms(&db).await;
         crate::api::stories::spawn_story_transitions(db.clone());
     }

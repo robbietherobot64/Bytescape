@@ -8,6 +8,16 @@ One line per decision, newest first. Rationale lives in the referenced doc.
 
 ## 2026-11-12
 
+- **AP feed content = standing, self-expanding public-timeline puller (user
+  2026-11-13):** pull as much of the fediverse as possible into the feed via a
+  managed source registry seeded with healthy instances, expanded by discovery
+  (every ingested author's host upserted), pruned by health/verification
+  (failure cooldown + reprobe). Mastodon/Pixelfed `/api/v1/timelines/public` +
+  Lemmy `/api/v3/post/list` normalized to `Create{Note}` → one `ingest_activity`
+  write path. Surfaced as a labeled "Fediverse" tier in `combined_feed` (AP
+  content was otherwise buried under ~1.7M firehose rows). Poll cadence ~5 min
+  per pass. `ap/sources.rs` + `ap/public_feed.rs` + migrations 083/084.
+
 - **Relay discovery for native PDS accounts (unblocks network indexing):** the
   PDS never registered `com.atproto.server.describeServer`, `listRepos`,
   `getRepo`, `getLatestCommit`, `getRepoStatus`, or `getBlocks`, so Bluesky's

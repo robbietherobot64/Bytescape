@@ -134,15 +134,24 @@ fn hashtag_names(note: &Value) -> Vec<String> {
     out
 }
 
-/// Parse an ActivityPub `Note` — bare or wrapped in a `Create` — into an
+/// The text-bearing AP object types that map to a feed post. `Note` is the
+/// common case (Mastodon/Pixelfed posts, Lemmy comments); `Question` (Mastodon
+/// polls), `Article` (Mastodon long-form / Lemmy articles), and
+/// `Page`/`Audio`/`Video` (Lemmy link/media posts) carry the same post shape.
+const NOTE_TYPES: [&str; 6] = ["Note", "Question", "Article", "Page", "Audio", "Video"];
+
+/// Parse a text-bearing AP object — bare or wrapped in a `Create` — into an
 /// [`ApNote`]. Reuses `post_from_note` from the Mastodon archive importer for
-/// the HTML strip, timestamp, and attachment extraction.
+/// the HTML strip, timestamp, and attachment extraction. Title/link-bearing
+/// objects (Lemmy `Page`, Mastodon `Article`) are normalized so their title or
+/// link becomes the note content.
 ///
-/// `None` = not a Note, missing `id`/`attributedTo`, missing timestamp, or an
-/// entry with no text and no media (the importer's validity gate).
+/// `None` = not a text-bearing object, missing `id`/`attributedTo`, missing
+/// timestamp, or an entry with no text and no media (the validity gate).
 pub fn parse_note(v: &Value) -> Option<ApNote> {
     let (obj, wrapper) = unwrap_create(v)?;
-    if obj.get("type").and_then(|t| t.as_str()) != Some("Note") {
+    let ty = obj.get("type").and_then(|t| t.as_str()).unwrap_or("");
+    if !NOTE_TYPES.contains(&ty) {
         return None;
     }
     let object_url = obj
@@ -151,12 +160,49 @@ pub fn parse_note(v: &Value) -> Option<ApNote> {
         .filter(|s| !s.is_empty())?
         .to_string();
     let actor_url = actor_of(obj, wrapper)?;
+
+    // Normalize title/link-bearing objects (Lemmy Page/Audio/Video, Mastodon
+    // Article) onto the shape `post_from_note` reads: `content` carries the
+    // title+body so a bare link post is not dropped as empty.
+    let body_html = obj
+        .get("content")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let title = obj
+        .get("name")
+        .or_else(|| obj.get("summary"))
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let link = obj
+        .get("url")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    let combined = if !title.is_empty() && !body_html.is_empty() {
+        format!("{title}\n\n{body_html}")
+    } else if !body_html.is_empty() {
+        body_html
+    } else if !title.is_empty() {
+        title
+    } else {
+        link
+    };
+    let mut norm = obj.clone();
+    if !combined.trim().is_empty() {
+        norm["content"] = Value::String(combined);
+    }
+
     // The Note's own `published` first; the wrapping Create's as fallback.
-    let mut ts_sources: Vec<&Value> = vec![obj];
+    let mut ts_sources: Vec<&Value> = vec![&norm];
     if let Some(w) = wrapper {
         ts_sources.push(w);
     }
-    let parsed = post_from_note(obj, &ts_sources, false).ok()?;
+    let parsed = post_from_note(&norm, &ts_sources, false).ok()?;
     Some(ApNote {
         object_url,
         actor_url,
@@ -377,7 +423,7 @@ pub async fn ingest_activity(
         return Ok(0);
     }
     match activity.get("type").and_then(|t| t.as_str()).unwrap_or("") {
-        "Create" | "Note" => {
+        "Create" | "Note" | "Question" | "Article" | "Page" | "Audio" | "Video" => {
             if let Some(note) = parse_note(activity) {
                 // Skip early when no handle is derivable: ingest_note would
                 // no-op, and the count must reflect actual writes.
@@ -447,6 +493,32 @@ mod tests {
                 ]
             }
         })
+    }
+
+    #[test]
+    fn parse_note_accepts_lemmy_page_with_title_and_link() {
+        // A Lemmy link post is a `Page` with a title + external URL and no body.
+        let activity = serde_json::json!({
+            "type": "Create",
+            "actor": "https://lemmy.world/u/alice",
+            "published": "2026-11-01T12:00:00Z",
+            "object": {
+                "id": "https://lemmy.world/post/123",
+                "type": "Page",
+                "attributedTo": "https://lemmy.world/u/alice",
+                "name": "Cool link",
+                "url": "https://example.com/article",
+                "published": "2026-11-01T12:00:00Z"
+            }
+        });
+        let note = parse_note(&activity).expect("Lemmy Page parses");
+        assert_eq!(note.object_url, "https://lemmy.world/post/123");
+        assert_eq!(note.actor_url, "https://lemmy.world/u/alice");
+        assert!(
+            note.content.contains("Cool link"),
+            "title becomes content: {:?}",
+            note.content
+        );
     }
 
     #[test]
