@@ -17,7 +17,6 @@
 
 use chrono::{DateTime, Duration, Utc};
 use serde_json::{json, Value};
-use sqlx::PgPool;
 
 use crate::api::import_mastodon::{
     attachment_urls, handle_from_url, html_to_text, post_from_note, ts_of,
@@ -80,7 +79,7 @@ fn unwrap_create(v: &Value) -> Option<(&Value, Option<&Value>)> {
 
 /// An actor reference as a plain URL string — either a string or an embedded
 /// actor object (`id`/`url`).
-fn actor_url_str(v: &Value) -> Option<String> {
+pub(crate) fn actor_url_str(v: &Value) -> Option<String> {
     match v {
         Value::String(s) if !s.is_empty() => Some(s.clone()),
         Value::Object(o) => o
@@ -95,7 +94,7 @@ fn actor_url_str(v: &Value) -> Option<String> {
 
 /// The actor URL of an object (`attributedTo`), falling back to the wrapping
 /// activity's `actor`/`attributedTo`.
-fn actor_of(obj: &Value, wrapper: Option<&Value>) -> Option<String> {
+pub(crate) fn actor_of(obj: &Value, wrapper: Option<&Value>) -> Option<String> {
     obj.get("attributedTo")
         .and_then(actor_url_str)
         .or_else(|| {
@@ -274,7 +273,7 @@ fn derive_handle(actor_url: &str) -> Option<String> {
 /// from `actor_url` (a non-NULL `author_handle` is required by the feed's
 /// handle-resolver).
 pub async fn ingest_note(
-    pool: &PgPool,
+    pool: impl sqlx::PgExecutor<'_>,
     note: &ApNote,
     handle_override: Option<&str>,
 ) -> Result<(), sqlx::Error> {
@@ -329,7 +328,7 @@ pub async fn ingest_note(
 /// counts survive re-ingests.
 ///
 /// No-op when `AP_INGEST_ENABLED` is off.
-pub async fn ingest_story(pool: &PgPool, story: &ApStory) -> Result<(), sqlx::Error> {
+pub async fn ingest_story(pool: impl sqlx::PgExecutor<'_>, story: &ApStory) -> Result<(), sqlx::Error> {
     if !crate::ap::ap_ingest_enabled() {
         return Ok(());
     }
@@ -370,7 +369,7 @@ pub async fn ingest_story(pool: &PgPool, story: &ApStory) -> Result<(), sqlx::Er
 /// the activity type is unrecognized, or the object fails to parse; `Err` on a
 /// DB failure (the message is the `sqlx::Error` display).
 pub async fn ingest_activity(
-    pool: &PgPool,
+    pool: impl sqlx::PgExecutor<'_>,
     activity: &Value,
     handle_override: Option<&str>,
 ) -> Result<usize, String> {

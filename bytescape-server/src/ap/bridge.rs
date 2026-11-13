@@ -1,0 +1,1171 @@
+//! Native→AP bridge (Phase C): federate native Bytescape writes into
+//! ActivityPub activities.
+//!
+//! The PDS write internals call [`after_write`] / [`after_delete`] **after**
+//! the AT commit. These entry points never return errors to the AT write path:
+//! every failure is logged and any affected `ap_delivery_queue` row is left
+//! pending with `last_error` set — a federation hiccup can never fail or roll
+//! back a native write.
+//!
+//! Mapping (native record → AP activity):
+//! * `app.bsky.feed.post`   → `Create(Note)`
+//! * `com.bytescape.story`  → `Create(Story)` (media via getBlob URLs)
+//! * `app.bsky.feed.like`   → `Like`
+//! * `app.bsky.feed.repost` → `Announce`
+//! * delete of any stored original → `Undo` of that original
+//! * re-put of a stored record → `Update` (id includes the record CID, so a
+//!   same-content re-put is a no-op)
+//!
+//! Ids are stable: `{actor}/activities/{collection}/{rkey}` for the original,
+//! `…/{rkey}-undo` for its Undo, `…/{rkey}-update-{cid}` for updates. The AT
+//! record uri is stored as `ap_activities.local_uri` (UNIQUE) — the mapping
+//! deletes resolve the exact original through. No public activity is ever
+//! produced for private content.
+//!
+//! Sequence per write (acceptance order): store the activity (stable id) →
+//! self-index the AP object via [`crate::ap::ingest::ingest_activity`] →
+//! enqueue delivery to the audience's inboxes (sharedInbox-deduped by
+//! [`crate::ap::store::audience_inboxes`]).
+//!
+//! The module also hosts the UI-driven outbound interactions the API surface
+//! needs (Like/Undo/Follow/Undo on remote AP objects): [`ui_like`],
+//! [`ui_unlike`], [`ui_follow`], [`ui_unfollow`].
+
+use serde_json::{json, Value};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+use super::store::{self, AS_PUBLIC};
+
+// ─── Stable id helpers ─────────────────────────────────────────────────────
+
+fn actor_base(actor_id: &str) -> String {
+    actor_id.trim_end_matches('/').to_string()
+}
+
+/// `{actor}/activities/{collection}/{rkey}` — the original write activity.
+fn write_activity_id(actor_id: &str, collection: &str, rkey: &str) -> String {
+    format!("{}/activities/{}/{}", actor_base(actor_id), collection, rkey)
+}
+
+/// `…/{rkey}-undo` — the Undo of a stored write original.
+fn undo_activity_id(actor_id: &str, collection: &str, rkey: &str) -> String {
+    format!(
+        "{}/activities/{}/{}-undo",
+        actor_base(actor_id),
+        collection,
+        rkey
+    )
+}
+
+/// `…/{rkey}-update-{cid}` — an Update of a stored write original. The CID is
+/// content-derived, so a same-content re-put resolves to the same id and is a
+/// deduped no-op.
+fn update_activity_id(actor_id: &str, collection: &str, rkey: &str, cid: &str) -> String {
+    format!(
+        "{}/activities/{}/{}-update-{}",
+        actor_base(actor_id),
+        collection,
+        rkey,
+        cid
+    )
+}
+
+/// `{actor}/activities/{kind}-{uuid}` — UI-driven one-off activities.
+fn ui_activity_id(actor_id: &str, kind: &str) -> String {
+    format!(
+        "{}/activities/{}-{}",
+        actor_base(actor_id),
+        kind,
+        Uuid::new_v4().simple()
+    )
+}
+
+fn object_id(actor_id: &str, collection: &str, rkey: &str) -> String {
+    format!(
+        "{}/objects/{}/{}",
+        actor_base(actor_id),
+        collection,
+        rkey
+    )
+}
+
+fn followers_url(actor_id: &str) -> String {
+    format!("{}/followers", actor_base(actor_id))
+}
+
+fn local_uri(did: &str, collection: &str, rkey: &str) -> String {
+    format!("at://{}/{}/{}", did, collection, rkey)
+}
+
+// ─── Local actor resolution ────────────────────────────────────────────────
+
+struct LocalActor {
+    #[allow(dead_code)]
+    user_id: Uuid,
+    username: String,
+    actor_id: String,
+}
+
+impl LocalActor {
+    /// `@user@host` derived from the canonical actor URL (the host is ours).
+    fn handle(&self, domain: &str) -> String {
+        let host = url::Url::parse(&self.actor_id)
+            .ok()
+            .and_then(|u| u.host_str().map(str::to_string))
+            .unwrap_or_else(|| domain.to_string());
+        format!("@{}@{}", self.username, host)
+    }
+
+    fn host(&self, domain: &str) -> String {
+        url::Url::parse(&self.actor_id)
+            .ok()
+            .and_then(|u| u.host_str().map(str::to_string))
+            .unwrap_or_else(|| domain.to_string())
+    }
+}
+
+/// Map a native DID to its AP-enabled local actor. `None` = no bridge for this
+/// write (no PDS account, no user, or no issued AP actor) — silently skipped.
+async fn local_actor(db: &PgPool, did: &str) -> Option<LocalActor> {
+    let (user_id,): (Uuid,) = sqlx::query_as("SELECT user_id FROM pds_accounts WHERE did = $1")
+        .bind(did)
+        .fetch_optional(db)
+        .await
+        .ok()??;
+    let user = crate::db::users::UserRow::find_by_id(db, user_id).await.ok()??;
+    if !user.ap_enabled {
+        return None;
+    }
+    let actor_id = user.ap_actor_id?;
+    Some(LocalActor {
+        user_id,
+        username: user.username,
+        actor_id,
+    })
+}
+
+// ─── Payload helpers ───────────────────────────────────────────────────────
+
+/// The `to`/`cc` audience entries of an activity payload.
+fn audience_of(payload: &Value) -> Vec<String> {
+    let mut out = Vec::new();
+    for key in ["to", "cc", "bto", "bcc"] {
+        match payload.get(key) {
+            Some(Value::String(s)) => out.push(s.clone()),
+            Some(Value::Array(a)) => {
+                out.extend(a.iter().filter_map(|v| v.as_str().map(str::to_string)))
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Never bridge private content: a record declaring non-public visibility
+/// produces no public AP activity.
+fn is_private(record: &Value) -> bool {
+    if let Some(v) = record.get("visibility").and_then(|v| v.as_str()) {
+        return v != "public";
+    }
+    if record.get("public") == Some(&Value::Bool(false)) {
+        return true;
+    }
+    false
+}
+
+fn published_of(record: &Value) -> String {
+    record
+        .get("createdAt")
+        .and_then(|v| v.as_str())
+        .map(str::to_string)
+        .unwrap_or_else(|| chrono::Utc::now().to_rfc3339())
+}
+
+/// Story media as getBlob URLs from `com.bytescape.story.items`.
+fn story_media_urls(host: &str, did: &str, record: &Value) -> Vec<String> {
+    let mut urls = Vec::new();
+    for item in record.get("items").and_then(Value::as_array).into_iter().flatten() {
+        let media = item.get("image").or_else(|| item.get("video"));
+        let cid = media
+            .and_then(|m| m.get("ref"))
+            .and_then(|r| r.get("$link"))
+            .and_then(|c| c.as_str());
+        if let Some(cid) = cid {
+            urls.push(format!(
+                "https://{host}/xrpc/com.atproto.sync.getBlob?did={did}&cid={cid}"
+            ));
+        }
+    }
+    urls
+}
+
+/// The `appview_posts` author of an AP object uri (the Like/Announce `to`
+/// target). Falls back to the object uri itself when unknown.
+async fn object_author(db: &PgPool, object_uri: &str) -> String {
+    let row: Option<(String,)> =
+        sqlx::query_as("SELECT author_did FROM appview_posts WHERE uri = $1")
+            .bind(object_uri)
+            .fetch_optional(db)
+            .await
+            .ok()
+            .flatten();
+    row.map(|(a,)| a).unwrap_or_else(|| object_uri.to_string())
+}
+
+/// Build the AP object (Note/Story) for a mapped content record. `None` for
+/// unmapped/undecodable records.
+fn build_object(
+    actor: &LocalActor,
+    domain: &str,
+    did: &str,
+    collection: &str,
+    rkey: &str,
+    record: &Value,
+) -> Option<(Value, String)> {
+    let obj_id = object_id(&actor.actor_id, collection, rkey);
+    let published = published_of(record);
+    let to = json!([AS_PUBLIC]);
+    let cc = json!([followers_url(&actor.actor_id)]);
+    let object = match collection {
+        "app.bsky.feed.post" => json!({
+            "id": obj_id,
+            "type": "Note",
+            "attributedTo": actor.actor_id,
+            "content": record.get("text").and_then(Value::as_str).unwrap_or(""),
+            "published": published,
+            "to": to,
+            "cc": cc,
+        }),
+        "com.bytescape.story" => {
+            let media = story_media_urls(&actor.host(domain), did, record);
+            if media.is_empty() {
+                return None;
+            }
+            let attachment: Vec<Value> = media
+                .into_iter()
+                .map(|u| json!({"type": "Image", "url": u}))
+                .collect();
+            let mut o = json!({
+                "id": obj_id,
+                "type": "Story",
+                "attributedTo": actor.actor_id,
+                "published": published,
+                "attachment": attachment,
+                "to": to,
+                "cc": cc,
+            });
+            if let Some(text) = record.get("text").and_then(Value::as_str).filter(|t| !t.trim().is_empty())
+            {
+                o["content"] = json!(text);
+            }
+            o
+        }
+        _ => return None,
+    };
+    Some((object, obj_id))
+}
+
+/// The Like/Announce target uri (`subject.uri` of the native record).
+fn subject_uri(record: &Value) -> Option<String> {
+    record
+        .get("subject")
+        .and_then(|s| s.get("uri"))
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+}
+
+// ─── Store → self-index → enqueue ──────────────────────────────────────────
+
+/// Phase 1+2: store the activity (stable id) and self-index its object, in one
+/// transaction so the derived feed row can never drift from the activity row.
+/// Returns whether the activity row was newly inserted.
+async fn store_and_index(
+    db: &PgPool,
+    actor: &LocalActor,
+    domain: &str,
+    id: &str,
+    activity_type: &str,
+    object_id: Option<&str>,
+    local_uri: Option<&str>,
+    payload: &Value,
+) -> Result<bool, String> {
+    let mut tx = db.begin().await.map_err(|e| format!("begin: {e}"))?;
+    let inserted = store::insert_activity(
+        &mut *tx,
+        id,
+        &actor.actor_id,
+        activity_type,
+        object_id,
+        local_uri,
+        "out",
+        payload,
+    )
+    .await
+    .map_err(|e| format!("insert_activity: {e}"))?;
+    if let Err(e) = crate::ap::ingest::ingest_activity(&mut *tx, payload, Some(&actor.handle(domain)))
+        .await
+    {
+        tracing::warn!("[AP bridge] self-index of {id} failed: {e}");
+    }
+    tx.commit().await.map_err(|e| format!("commit: {e}"))?;
+    Ok(inserted)
+}
+
+/// Phase 3: enqueue delivery of `id` to every audience inbox (sharedInbox-
+/// deduped). Failures are logged and persisted to the pending rows' last_error;
+/// they never propagate.
+async fn enqueue_audience(db: &PgPool, actor_id: &str, id: &str, audience: &[String]) {
+    let inboxes = store::audience_inboxes(db, actor_id, audience).await;
+    if inboxes.is_empty() {
+        return;
+    }
+    let mut tx = match db.begin().await {
+        Ok(tx) => tx,
+        Err(e) => {
+            tracing::warn!("[AP bridge] enqueue begin failed for {id}: {e}");
+            return;
+        }
+    };
+    match store::enqueue_for_inboxes(&mut *tx, id, &inboxes).await {
+        Ok(n) => {
+            if let Err(e) = tx.commit().await {
+                tracing::warn!("[AP bridge] enqueue commit failed for {id}: {e}");
+                persist_failure(db, id, &format!("enqueue commit: {e}")).await;
+            } else if n > 0 {
+                tracing::debug!("[AP bridge] queued {id} to {n} inbox(es)");
+            }
+        }
+        Err(e) => {
+            let _ = tx.rollback().await;
+            tracing::warn!("[AP bridge] enqueue failed for {id}: {e}");
+            persist_failure(db, id, &format!("enqueue: {e}")).await;
+        }
+    }
+}
+
+/// Persist a bridge failure on the activity's pending delivery rows so the
+/// error survives the request (rows stay pending and are retried by the
+/// delivery worker).
+async fn persist_failure(db: &PgPool, activity_id: &str, error: &str) {
+    let error = &error[..error.len().min(500)];
+    let _ = sqlx::query(
+        "UPDATE ap_delivery_queue SET last_error = $1, updated_at = now() \
+         WHERE activity_id = $2 AND status = 'pending'",
+    )
+    .bind(error)
+    .bind(activity_id)
+    .execute(db)
+    .await;
+}
+
+// ─── Write hooks (called from pds write internals, AFTER commit) ───────────
+
+/// Bridge one native record write (createRecord/putRecord) into AP.
+/// Never fails — errors are logged and persisted per above.
+pub async fn after_write(
+    db: &PgPool,
+    domain: &str,
+    did: &str,
+    collection: &str,
+    rkey: &str,
+    record: &Value,
+    record_cid: &str,
+) {
+    if let Err(e) = after_write_inner(db, domain, did, collection, rkey, record, record_cid).await {
+        tracing::warn!("[AP bridge] after_write at://{did}/{collection}/{rkey} failed: {e}");
+    }
+}
+
+async fn after_write_inner(
+    db: &PgPool,
+    domain: &str,
+    did: &str,
+    collection: &str,
+    rkey: &str,
+    record: &Value,
+    record_cid: &str,
+) -> Result<(), String> {
+    if !crate::ap::ap_actors_enabled() {
+        return Ok(());
+    }
+    // Only the mapped collections federate; everything else is AT-only.
+    let mapped = matches!(
+        collection,
+        "app.bsky.feed.post" | "com.bytescape.story" | "app.bsky.feed.like" | "app.bsky.feed.repost"
+    );
+    if !mapped || is_private(record) {
+        return Ok(());
+    }
+    let Some(actor) = local_actor(db, did).await else {
+        return Ok(());
+    };
+
+    let create_id = write_activity_id(&actor.actor_id, collection, rkey);
+    let lu = local_uri(did, collection, rkey);
+    let stored: Option<(String,)> = sqlx::query_as("SELECT id FROM ap_activities WHERE local_uri = $1")
+        .bind(&lu)
+        .fetch_optional(db)
+        .await
+        .map_err(|e| format!("local_uri lookup: {e}"))?;
+
+    let is_update = stored.is_some();
+    let id = if is_update {
+        update_activity_id(&actor.actor_id, collection, rkey, record_cid)
+    } else {
+        create_id.clone()
+    };
+
+    let (activity_type, object_ref, payload, audience) = match collection {
+        "app.bsky.feed.post" | "com.bytescape.story" => {
+            let (object, obj_id) =
+                build_object(&actor, domain, did, collection, rkey, record)
+                    .ok_or_else(|| format!("undecodable {collection} record"))?;
+            if is_update {
+                (
+                    "Update".to_string(),
+                    obj_id.clone(),
+                    json!({
+                        "id": id,
+                        "type": "Update",
+                        "actor": actor.actor_id,
+                        "object": object,
+                        "to": [AS_PUBLIC],
+                        "cc": [followers_url(&actor.actor_id)],
+                    }),
+                    vec![AS_PUBLIC.to_string(), followers_url(&actor.actor_id)],
+                )
+            } else {
+                (
+                    "Create".to_string(),
+                    obj_id.clone(),
+                    json!({
+                        "id": id,
+                        "type": "Create",
+                        "actor": actor.actor_id,
+                        "object": object,
+                        "published": published_of(record),
+                        "to": [AS_PUBLIC],
+                        "cc": [followers_url(&actor.actor_id)],
+                    }),
+                    vec![AS_PUBLIC.to_string(), followers_url(&actor.actor_id)],
+                )
+            }
+        }
+        "app.bsky.feed.like" | "app.bsky.feed.repost" => {
+            let target = subject_uri(record).ok_or_else(|| "like/repost without subject.uri")?;
+            let is_like = collection == "app.bsky.feed.like";
+            let activity_type = if is_like { "Like" } else { "Announce" };
+            let (to, cc) = if is_like {
+                (
+                    json!([object_author(db, &target).await]),
+                    json!([AS_PUBLIC, followers_url(&actor.actor_id)]),
+                )
+            } else {
+                (
+                    json!([AS_PUBLIC]),
+                    json!([followers_url(&actor.actor_id)]),
+                )
+            };
+            let audience = if is_like {
+                vec![
+                    object_author(db, &target).await,
+                    AS_PUBLIC.to_string(),
+                    followers_url(&actor.actor_id),
+                ]
+            } else {
+                vec![AS_PUBLIC.to_string(), followers_url(&actor.actor_id)]
+            };
+            (
+                activity_type.to_string(),
+                target.clone(),
+                json!({
+                    "id": id,
+                    "type": activity_type,
+                    "actor": actor.actor_id,
+                    "object": target,
+                    "to": to,
+                    "cc": cc,
+                }),
+                audience,
+            )
+        }
+        _ => return Ok(()),
+    };
+
+    let inserted = store_and_index(
+        db,
+        &actor,
+        domain,
+        &id,
+        &activity_type,
+        Some(&object_ref),
+        if is_update { None } else { Some(&lu) },
+        &payload,
+    )
+    .await?;
+    if inserted {
+        tracing::info!("[AP bridge] {activity_type} {id} stored (local_uri={lu})");
+    }
+    enqueue_audience(db, &actor.actor_id, &id, &audience).await;
+    Ok(())
+}
+
+/// Bridge one native record delete (deleteRecord) into an `Undo` of the
+/// stored original. Repeat deletes are no-ops (`undone_at` is set exactly
+/// once). Never fails.
+pub async fn after_delete(
+    db: &PgPool,
+    domain: &str,
+    did: &str,
+    collection: &str,
+    rkey: &str,
+) {
+    if let Err(e) = after_delete_inner(db, domain, did, collection, rkey).await {
+        tracing::warn!("[AP bridge] after_delete at://{did}/{collection}/{rkey} failed: {e}");
+    }
+}
+
+async fn after_delete_inner(
+    db: &PgPool,
+    domain: &str,
+    did: &str,
+    collection: &str,
+    rkey: &str,
+) -> Result<(), String> {
+    if !crate::ap::ap_actors_enabled() {
+        return Ok(());
+    }
+    let lu = local_uri(did, collection, rkey);
+    let stored: Option<(String, String, Value)> =
+        sqlx::query_as("SELECT id, activity_type, payload FROM ap_activities WHERE local_uri = $1")
+            .bind(&lu)
+            .fetch_optional(db)
+            .await
+            .map_err(|e| format!("local_uri lookup: {e}"))?;
+    let Some((original_id, original_type, original_payload)) = stored else {
+        return Ok(()); // never federated — nothing to undo
+    };
+
+    // Mark the original undone exactly once: a repeat delete (or a replayed
+    // Undo) finds the flag already set and emits no second Undo.
+    let marked: Option<(String,)> = sqlx::query_as::<_, (String,)>(
+        "UPDATE ap_activities SET undone_at = now() \
+         WHERE id = $1 AND undone_at IS NULL RETURNING id",
+    )
+    .bind(&original_id)
+    .fetch_optional(db)
+    .await
+    .map_err(|e| format!("undone_at mark: {e}"))?;
+    if marked.is_none() {
+        return Ok(());
+    }
+
+    let Some(actor) = local_actor(db, did).await else {
+        return Ok(());
+    };
+    let id = undo_activity_id(&actor.actor_id, collection, rkey);
+    let audience = audience_of(&original_payload);
+    // Undo copies the original's to/cc.
+    let mut payload = json!({
+        "id": id,
+        "type": "Undo",
+        "actor": actor.actor_id,
+        "object": {"id": original_id, "type": original_type},
+    });
+    for key in ["to", "cc"] {
+        if let Some(v) = original_payload.get(key) {
+            payload[key] = v.clone();
+        }
+    }
+
+    store_and_index(
+        db,
+        &actor,
+        domain,
+        &id,
+        "Undo",
+        Some(&original_id),
+        None,
+        &payload,
+    )
+    .await?;
+    tracing::info!("[AP bridge] Undo {id} stored for {lu}");
+    enqueue_audience(db, &actor.actor_id, &id, &audience).await;
+    Ok(())
+}
+
+// ─── UI-driven outbound interactions (API surface) ─────────────────────────
+
+/// The signed-in user's AP actor, or an error string when they have none.
+async fn actor_for_user(db: &PgPool, user_id: Uuid) -> Result<LocalActor, String> {
+    if !crate::ap::ap_actors_enabled() {
+        return Err("ActivityPub is disabled".into());
+    }
+    let user = crate::db::users::UserRow::find_by_id(db, user_id)
+        .await
+        .map_err(|e| format!("db: {e}"))?
+        .ok_or_else(|| "no such user".to_string())?;
+    if !user.ap_enabled {
+        return Err("no AP actor issued for this account".into());
+    }
+    let actor_id = user
+        .ap_actor_id
+        .ok_or_else(|| "no AP actor issued for this account".to_string())?;
+    Ok(LocalActor {
+        user_id,
+        username: user.username,
+        actor_id,
+    })
+}
+
+/// Most recent stored activity of `activity_type` on `object_uri` by this
+/// actor that is not undone (the exact original an Undo must reference).
+async fn active_original(
+    db: &PgPool,
+    actor_id: &str,
+    object_uri: &str,
+    activity_type: &str,
+) -> Result<Option<(String, Value)>, String> {
+    let row: Option<(String, Value)> = sqlx::query_as(
+        "SELECT id, payload FROM ap_activities \
+         WHERE actor_id = $1 AND object_id = $2 AND activity_type = $3 AND undone_at IS NULL \
+         ORDER BY created_at DESC, id DESC LIMIT 1",
+    )
+    .bind(actor_id)
+    .bind(object_uri)
+    .bind(activity_type)
+    .fetch_optional(db)
+    .await
+    .map_err(|e| format!("original lookup: {e}"))?;
+    Ok(row)
+}
+
+/// Like a remote AP object (`object_uri` is its id). Idempotent: an
+/// outstanding Like is returned, never duplicated. Returns the Like activity
+/// id.
+pub async fn ui_like(db: &PgPool, user_id: Uuid, object_uri: &str) -> Result<String, String> {
+    let actor = actor_for_user(db, user_id).await?;
+    if let Some((id, _)) = active_original(db, &actor.actor_id, object_uri, "Like").await? {
+        return Ok(id);
+    }
+    let id = ui_activity_id(&actor.actor_id, "like");
+    let author = object_author(db, object_uri).await;
+    let payload = json!({
+        "id": id,
+        "type": "Like",
+        "actor": actor.actor_id,
+        "object": object_uri,
+        "to": [author],
+        "cc": [AS_PUBLIC, followers_url(&actor.actor_id)],
+    });
+    let domain = "";
+    store_and_index(db, &actor, domain, &id, "Like", Some(object_uri), None, &payload).await?;
+    let audience = vec![
+        author,
+        AS_PUBLIC.to_string(),
+        followers_url(&actor.actor_id),
+    ];
+    enqueue_audience(db, &actor.actor_id, &id, &audience).await;
+    Ok(id)
+}
+
+/// Undo the outstanding Like of `object_uri`, if any. Repeatable: no active
+/// Like → no-op. Returns whether an Undo was queued.
+pub async fn ui_unlike(db: &PgPool, user_id: Uuid, object_uri: &str) -> Result<bool, String> {
+    ui_undo_original(db, user_id, object_uri, "Like").await
+}
+
+/// Follow a remote actor by `acct` (`user@host`): resolve via WebFinger/actor
+/// fetch (SSRF+timeout bounded in [`crate::ap::remote`]), store a pending
+/// `follows` row, and queue the Follow. The remote's Accept (inbox) activates
+/// the row. Returns the resolved actor id.
+pub async fn ui_follow(
+    db: &PgPool,
+    jwt_secret: &str,
+    user_id: Uuid,
+    acct: &str,
+) -> Result<String, String> {
+    let actor = actor_for_user(db, user_id).await?;
+    let signer = crate::ap::keys::load_fetch_signer(db, user_id, jwt_secret).await;
+    let remote = crate::ap::remote::resolve_handle(
+        db,
+        signer.as_ref().map(|(k, p)| (k.as_str(), p.as_str())),
+        acct,
+    )
+    .await?;
+    // The guarded fetch is the verification: cache the resolved actor.
+    crate::ap::remote::upsert_actor(db, &remote)
+        .await
+        .map_err(|e| format!("upsert_actor: {e}"))?;
+
+    // Pending follow row (Accept from the inbox activates it).
+    let existing = crate::db::follows::FollowRow::find_by_follower_and_actor(
+        db,
+        user_id,
+        &remote.actor_id,
+    )
+    .await
+    .map_err(|e| format!("follows lookup: {e}"))?;
+    if existing.is_none() {
+        crate::db::follows::FollowRow::create(db, user_id, &remote.actor_id, "ap", None)
+            .await
+            .map_err(|e| format!("follows create: {e}"))?;
+    }
+
+    if active_original(db, &actor.actor_id, &remote.actor_id, "Follow")
+        .await?
+        .is_some()
+    {
+        return Ok(remote.actor_id);
+    }
+    let id = ui_activity_id(&actor.actor_id, "follow");
+    let payload = json!({
+        "id": id,
+        "type": "Follow",
+        "actor": actor.actor_id,
+        "object": remote.actor_id,
+        "to": [remote.actor_id],
+    });
+    let domain = "";
+    store_and_index(db, &actor, domain, &id, "Follow", Some(&remote.actor_id), None, &payload)
+        .await?;
+    let inbox = remote
+        .shared_inbox_url
+        .clone()
+        .unwrap_or_else(|| remote.inbox_url.clone());
+    enqueue_audience(db, &actor.actor_id, &id, &[inbox]).await;
+    Ok(remote.actor_id)
+}
+
+/// Unfollow a remote actor: queue an `Undo` of the exact stored Follow and
+/// drop the `follows` row. No stored Follow → stale row cleanup only.
+/// Returns whether an Undo was queued.
+pub async fn ui_unfollow(db: &PgPool, user_id: Uuid, target_actor: &str) -> Result<bool, String> {
+    let undone = ui_undo_original(db, user_id, target_actor, "Follow").await?;
+    crate::db::follows::FollowRow::delete_by_actor(db, user_id, target_actor)
+        .await
+        .map_err(|e| format!("follows delete: {e}"))?;
+    Ok(undone)
+}
+
+/// Shared Undo flow for UI activities: find the actor's outstanding original
+/// on `object_uri`, mark it undone exactly once, store an `Undo` copying the
+/// original's to/cc, and queue it.
+async fn ui_undo_original(
+    db: &PgPool,
+    user_id: Uuid,
+    object_uri: &str,
+    activity_type: &str,
+) -> Result<bool, String> {
+    let actor = actor_for_user(db, user_id).await?;
+    let Some((original_id, original_payload)) =
+        active_original(db, &actor.actor_id, object_uri, activity_type).await?
+    else {
+        return Ok(false);
+    };
+    let marked: Option<(String,)> = sqlx::query_as::<_, (String,)>(
+        "UPDATE ap_activities SET undone_at = now() \
+         WHERE id = $1 AND undone_at IS NULL RETURNING id",
+    )
+    .bind(&original_id)
+    .fetch_optional(db)
+    .await
+    .map_err(|e| format!("undone_at mark: {e}"))?;
+    if marked.is_none() {
+        return Ok(false);
+    }
+
+    let id = ui_activity_id(&actor.actor_id, "undo");
+    let audience = audience_of(&original_payload);
+    let mut payload = json!({
+        "id": id,
+        "type": "Undo",
+        "actor": actor.actor_id,
+        "object": {"id": original_id, "type": activity_type},
+    });
+    for key in ["to", "cc"] {
+        if let Some(v) = original_payload.get(key) {
+            payload[key] = v.clone();
+        }
+    }
+    let domain = "";
+    store_and_index(db, &actor, domain, &id, "Undo", Some(&original_id), None, &payload).await?;
+    enqueue_audience(db, &actor.actor_id, &id, &audience).await;
+    Ok(true)
+}
+// ─── Tests ─────────────────────────────────────────────────────────────────
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ap::remote::RemoteActor;
+    use crate::ap::testutil::{connect_pool, enable_ap_flags, make_local_actor, unique};
+
+    /// A local user + issued AP actor + a `pds_accounts` row so
+    /// `after_write`/`after_delete` can map the DID to the account.
+    async fn fixture(pool: &PgPool, suffix: &str) -> (crate::ap::testutil::TestLocalActor, String) {
+        let la = make_local_actor(pool, "bytescape.test").await;
+        let did = format!("did:web:bytescape.test:aptest_{suffix}");
+        sqlx::query(
+            "INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status, user_id) \
+             VALUES ($1, $2, $3, 'test-pub', 'active', $4)",
+        )
+        .bind(&did)
+        .bind(format!("aptest_{suffix}@bytescape.test"))
+        .bind(&b"\x00"[..])
+        .bind(la.user.id)
+        .execute(pool)
+        .await
+        .expect("seed pds account");
+        (la, did)
+    }
+
+    /// Seed one accepted follower + its cached remote actor (the cached
+    /// sharedInbox drives delivery dedupe).
+    async fn add_follower(
+        pool: &PgPool,
+        user_id: Uuid,
+        suffix: &str,
+        name: &str,
+        inbox: &str,
+        shared: Option<&str>,
+    ) -> String {
+        let actor = format!("https://{name}.test/users/{name}_{suffix}");
+        sqlx::query(
+            "INSERT INTO followers (actor_id, inbox_url, user_id, accepted) VALUES ($1, $2, $3, true)",
+        )
+        .bind(&actor)
+        .bind(inbox)
+        .bind(user_id)
+        .execute(pool)
+        .await
+        .expect("seed follower");
+        crate::ap::remote::upsert_actor(
+            pool,
+            &RemoteActor {
+                actor_id: actor.clone(),
+                inbox_url: inbox.to_string(),
+                shared_inbox_url: shared.map(str::to_string),
+                public_key_pem: None,
+                preferred_username: None,
+                display_name: None,
+                avatar_url: None,
+            },
+        )
+        .await
+        .expect("seed remote actor");
+        actor
+    }
+
+    async fn cleanup(pool: &PgPool, user_id: Uuid, actor_id: &str, did: &str, suffix: &str) {
+        let _ = sqlx::query("DELETE FROM ap_delivery_queue WHERE activity_id LIKE $1")
+            .bind(format!("{actor_id}/activities/%"))
+            .execute(pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id = $1")
+            .bind(actor_id)
+            .execute(pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri LIKE $1")
+            .bind(format!("{actor_id}/objects/%"))
+            .execute(pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM followers WHERE user_id = $1").bind(user_id).execute(pool).await;
+        let _ = sqlx::query("DELETE FROM ap_remote_actors WHERE actor_id LIKE $1")
+            .bind(format!("%_{suffix}"))
+            .execute(pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM pds_accounts WHERE did = $1").bind(did).execute(pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user_id).execute(pool).await;
+    }
+
+    async fn count_activities(pool: &PgPool, actor_id: &str, activity_type: &str) -> i64 {
+        let (n,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_activities WHERE actor_id = $1 AND activity_type = $2",
+        )
+        .bind(actor_id)
+        .bind(activity_type)
+        .fetch_one(pool)
+        .await
+        .expect("count activities");
+        n
+    }
+
+    /// create → one Create row with the stable id + local_uri mapping, one
+    /// self-indexed `appview_posts` row, and one queue row per UNIQUE follower
+    /// inbox (sharedInbox dedupes). Re-writing is a no-op.
+    #[tokio::test]
+    async fn bridge_create_stores_self_indexes_and_dedupes_shared_inbox() {
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let suffix = unique();
+        let (la, did) = fixture(&pool, &suffix).await;
+
+        // Two followers share one sharedInbox; the third has its own.
+        add_follower(&pool, la.user.id, &suffix, "alice", "https://a.test/inbox", Some("https://shared.test/inbox")).await;
+        add_follower(&pool, la.user.id, &suffix, "bob", "https://b.test/inbox", Some("https://shared.test/inbox")).await;
+        add_follower(&pool, la.user.id, &suffix, "carol", "https://c.test/inbox", None).await;
+
+        let rkey = format!("rk{suffix}");
+        let record = serde_json::json!({
+            "$type": "app.bsky.feed.post",
+            "text": "hello federation",
+            "createdAt": "2026-11-12T10:00:00Z",
+        });
+        after_write(&pool, "bytescape.test", &did, "app.bsky.feed.post", &rkey, &record, "cid1").await;
+
+        let expected_id = write_activity_id(&la.actor_id, "app.bsky.feed.post", &rkey);
+        let rows: Vec<(String, String, String, String)> = sqlx::query_as(
+            "SELECT id, activity_type, direction, local_uri FROM ap_activities WHERE id = $1",
+        )
+        .bind(&expected_id)
+        .fetch_all(&pool)
+        .await
+        .expect("activity row");
+        assert_eq!(rows.len(), 1, "Create stored once under the stable id");
+        let (id, ty, direction, lu) = &rows[0];
+        assert_eq!(id, &expected_id);
+        assert_eq!(ty, "Create");
+        assert_eq!(direction, "out");
+        assert_eq!(lu, &format!("at://{did}/app.bsky.feed.post/{rkey}"), "local_uri maps the AT record");
+
+        // Self-index: the AP object landed in appview_posts via ingest_activity.
+        let obj_uri = object_id(&la.actor_id, "app.bsky.feed.post", &rkey);
+        let (n,): (i64,) = sqlx::query_as("SELECT count(*) FROM appview_posts WHERE uri = $1")
+            .bind(&obj_uri)
+            .fetch_one(&pool)
+            .await
+            .expect("appview row");
+        assert_eq!(n, 1, "AP object self-indexed exactly once");
+
+        // Delivery: unique inboxes only — a.test + b.test share one sharedInbox.
+        let mut inboxes: Vec<String> = sqlx::query_as::<_, (String,)>(
+            "SELECT inbox_url FROM ap_delivery_queue WHERE activity_id = $1 ORDER BY inbox_url",
+        )
+        .bind(&expected_id)
+        .fetch_all(&pool)
+        .await
+        .expect("queue rows")
+        .into_iter()
+        .map(|(u,)| u)
+        .collect();
+        inboxes.sort();
+        assert_eq!(
+            inboxes,
+            vec!["https://c.test/inbox".to_string(), "https://shared.test/inbox".to_string()],
+            "one queue row per unique inbox, sharedInbox deduped"
+        );
+
+        // Replay: same stable id → no second activity, no second queue rows.
+        after_write(&pool, "bytescape.test", &did, "app.bsky.feed.post", &rkey, &record, "cid1").await;
+        assert_eq!(count_activities(&pool, &la.actor_id, "Create").await, 1);
+        let (q,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_delivery_queue WHERE activity_id = $1",
+        )
+        .bind(&expected_id)
+        .fetch_one(&pool)
+        .await
+        .expect("queue count");
+        assert_eq!(q, 2, "queue rows deduped on replay");
+
+        cleanup(&pool, la.user.id, &la.actor_id, &did, &suffix).await;
+    }
+
+    /// like → Like row + queued delivery; delete → stable-id Undo, original
+    /// `undone_at` set, and a repeat delete emits no second Undo.
+    #[tokio::test]
+    async fn bridge_like_then_delete_emits_exactly_one_undo() {
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let suffix = unique();
+        let (la, did) = fixture(&pool, &suffix).await;
+
+        // The liked object is a remote AP post whose author is cached.
+        let target = format!("https://z.test/users/z/statuses/{suffix}");
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at) \
+             VALUES ($1, $1, $2, $3, 'remote post', now())",
+        )
+        .bind(&target)
+        .bind(format!("https://z.test/users/z_{suffix}"))
+        .bind(format!("z_{suffix}@z.test"))
+        .execute(&pool)
+        .await
+        .expect("seed target post");
+        let author = add_follower(&pool, la.user.id, &suffix, "z", "https://z.test/inbox", None).await;
+        // (add_follower's actor is z_{suffix}; the post author must match.)
+        sqlx::query("UPDATE appview_posts SET author_did = $1 WHERE uri = $2")
+            .bind(&author)
+            .bind(&target)
+            .execute(&pool)
+            .await
+            .expect("align author");
+
+        let rkey = format!("lk{suffix}");
+        let record = serde_json::json!({
+            "$type": "app.bsky.feed.like",
+            "subject": {"uri": target, "cid": "bafk-target"},
+            "createdAt": "2026-11-12T11:00:00Z",
+        });
+        after_write(&pool, "bytescape.test", &did, "app.bsky.feed.like", &rkey, &record, "cid2").await;
+
+        let like_id = write_activity_id(&la.actor_id, "app.bsky.feed.like", &rkey);
+        let (n,): (i64,) = sqlx::query_as("SELECT count(*) FROM ap_activities WHERE id = $1")
+            .bind(&like_id)
+            .fetch_one(&pool)
+            .await
+            .expect("like row");
+        assert_eq!(n, 1, "Like stored under the stable id");
+        let (q,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_delivery_queue WHERE activity_id = $1",
+        )
+        .bind(&like_id)
+        .fetch_one(&pool)
+        .await
+        .expect("like queue");
+        assert_eq!(q, 1, "Like queued to the object author's inbox");
+
+        // Delete → Undo of the stored original.
+        after_delete(&pool, "bytescape.test", &did, "app.bsky.feed.like", &rkey).await;
+        let undo_id = undo_activity_id(&la.actor_id, "app.bsky.feed.like", &rkey);
+        let (n,): (i64,) = sqlx::query_as("SELECT count(*) FROM ap_activities WHERE id = $1")
+            .bind(&undo_id)
+            .fetch_one(&pool)
+            .await
+            .expect("undo row");
+        assert_eq!(n, 1, "Undo stored under the stable -undo id");
+        let (undone_at,): (Option<chrono::DateTime<chrono::Utc>>,) = sqlx::query_as(
+            "SELECT undone_at FROM ap_activities WHERE id = $1",
+        )
+        .bind(&like_id)
+        .fetch_one(&pool)
+        .await
+        .expect("original row");
+        assert!(undone_at.is_some(), "original marked undone exactly once");
+
+        // Repeat delete: no second Undo.
+        after_delete(&pool, "bytescape.test", &did, "app.bsky.feed.like", &rkey).await;
+        assert_eq!(count_activities(&pool, &la.actor_id, "Undo").await, 1, "no second Undo on repeat delete");
+
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&target)
+            .execute(&pool)
+            .await;
+        cleanup(&pool, la.user.id, &la.actor_id, &did, &suffix).await;
+    }
+
+    /// put twice → one Create + one Update; a same-content re-put resolves to
+    /// the same Update id and is a no-op.
+    #[tokio::test]
+    async fn bridge_put_twice_create_then_update_same_content_noop() {
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let suffix = unique();
+        let (la, did) = fixture(&pool, &suffix).await;
+
+        let rkey = format!("pt{suffix}");
+        let record = serde_json::json!({
+            "$type": "app.bsky.feed.post",
+            "text": "edited once",
+            "createdAt": "2026-11-12T12:00:00Z",
+        });
+        // First write (create).
+        after_write(&pool, "bytescape.test", &did, "app.bsky.feed.post", &rkey, &record, "cid3").await;
+        // Second write (put, same content + cid).
+        after_write(&pool, "bytescape.test", &did, "app.bsky.feed.post", &rkey, &record, "cid3").await;
+        // Third write: same-content re-put is a no-op.
+        after_write(&pool, "bytescape.test", &did, "app.bsky.feed.post", &rkey, &record, "cid3").await;
+
+        assert_eq!(count_activities(&pool, &la.actor_id, "Create").await, 1);
+        assert_eq!(count_activities(&pool, &la.actor_id, "Update").await, 1);
+        let expected_update = update_activity_id(&la.actor_id, "app.bsky.feed.post", &rkey, "cid3");
+        let (n,): (i64,) = sqlx::query_as("SELECT count(*) FROM ap_activities WHERE id = $1")
+            .bind(&expected_update)
+            .fetch_one(&pool)
+            .await
+            .expect("update row");
+        assert_eq!(n, 1, "one Update row with the cid-stable id");
+        // The local_uri mapping still points at the Create original.
+        let (mapped,): (String,) =
+            sqlx::query_as("SELECT id FROM ap_activities WHERE local_uri = $1")
+                .bind(format!("at://{did}/app.bsky.feed.post/{rkey}"))
+                .fetch_one(&pool)
+                .await
+                .expect("local_uri mapping");
+        assert_eq!(mapped, write_activity_id(&la.actor_id, "app.bsky.feed.post", &rkey));
+
+        cleanup(&pool, la.user.id, &la.actor_id, &did, &suffix).await;
+    }
+
+    /// Private content never produces a public AP activity.
+    #[tokio::test]
+    async fn bridge_skips_private_content() {
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let suffix = unique();
+        let (la, did) = fixture(&pool, &suffix).await;
+
+        let rkey = format!("pv{suffix}");
+        let record = serde_json::json!({
+            "$type": "app.bsky.feed.post",
+            "text": "friends only",
+            "visibility": "followers",
+            "createdAt": "2026-11-12T13:00:00Z",
+        });
+        after_write(&pool, "bytescape.test", &did, "app.bsky.feed.post", &rkey, &record, "cid4").await;
+        assert_eq!(count_activities(&pool, &la.actor_id, "Create").await, 0, "private record stays unbridged");
+
+        cleanup(&pool, la.user.id, &la.actor_id, &did, &suffix).await;
+    }
+
+    /// UI reactions on an AP object: idempotent Like, then an Undo of the
+    /// exact original; a second unlike is a no-op.
+    #[tokio::test]
+    async fn ui_like_and_unlike_round_trip() {
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let suffix = unique();
+        let la = make_local_actor(&pool, "bytescape.test").await;
+
+        let target = format!("https://z.test/users/z/statuses/ui{suffix}");
+        let author = add_follower(&pool, la.user.id, &suffix, "z", "https://z.test/inbox", None).await;
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at) \
+             VALUES ($1, $1, $2, $3, 'ap post', now())",
+        )
+        .bind(&target)
+        .bind(&author)
+        .bind(format!("z_{suffix}@z.test"))
+        .execute(&pool)
+        .await
+        .expect("seed target post");
+
+        let like1 = ui_like(&pool, la.user.id, &target).await.expect("ui_like");
+        let like2 = ui_like(&pool, la.user.id, &target).await.expect("ui_like repeat");
+        assert_eq!(like1, like2, "outstanding Like is returned, never duplicated");
+        assert_eq!(count_activities(&pool, &la.actor_id, "Like").await, 1);
+        let (q,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_delivery_queue WHERE activity_id = $1",
+        )
+        .bind(&like1)
+        .fetch_one(&pool)
+        .await
+        .expect("like queue");
+        assert_eq!(q, 1, "Like queued to the author's inbox");
+
+        let undone = ui_unlike(&pool, la.user.id, &target).await.expect("ui_unlike");
+        assert!(undone, "first unlike queues the Undo");
+        assert_eq!(count_activities(&pool, &la.actor_id, "Undo").await, 1);
+        let again = ui_unlike(&pool, la.user.id, &target).await.expect("ui_unlike repeat");
+        assert!(!again, "repeat unlike is a no-op");
+        assert_eq!(count_activities(&pool, &la.actor_id, "Undo").await, 1);
+
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&target)
+            .execute(&pool)
+            .await;
+        cleanup(&pool, la.user.id, &la.actor_id, "did:web:none", &suffix).await;
+    }
+}

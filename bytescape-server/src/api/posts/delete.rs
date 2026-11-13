@@ -108,7 +108,30 @@ pub(super) async fn delete_post_handler(
                 })));
             }
 
-            // AP Delete delivery removed — Sprint 1 (AP subtraction)
+            // AP Delete delivery (Phase C): delete the native PDS record so
+            // the bridge emits an Undo of the stored AP original. Log and
+            // continue — the local delete proceeds regardless (the record may
+            // never have been written, e.g. non-public posts).
+            if let Some((did,)) = sqlx::query_as::<_, (String,)>(
+                "SELECT did FROM pds_accounts WHERE user_id = $1",
+            )
+            .bind(user_id)
+            .fetch_optional(&state.db)
+            .await
+            .ok()
+            .flatten()
+            {
+                if let Err(e) = crate::pds::delete_record_internal(
+                    &state.db,
+                    &did,
+                    "app.bsky.feed.post",
+                    &uuid.to_string(),
+                )
+                .await
+                {
+                    tracing::warn!("[delete] PDS record delete failed for {did}/{uuid}: {e}");
+                }
+            }
 
             let _ = db::cross_posts::CrossPostRow::delete_by_post(&state.db, uuid).await;
 

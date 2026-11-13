@@ -111,6 +111,7 @@ const MIGRATIONS_078: &str = include_str!("../../migrations/078_users_onboarded.
 const MIGRATIONS_079: &str = include_str!("../../migrations/079_calendar_events.sql");
 const MIGRATIONS_080: &str = include_str!("../../migrations/080_ap_actor_identity.sql");
 const MIGRATIONS_081: &str = include_str!("../../migrations/081_calendar_topics.sql");
+const MIGRATIONS_082: &str = include_str!("../../migrations/082_ap_interactions.sql");
 
 // 067_text_trgm.sql (text trigram indexes) is registered as separate
 // statements below: CREATE INDEX CONCURRENTLY cannot run inside a transaction
@@ -131,7 +132,13 @@ pub async fn connect(database_url: &str) -> DbPool {
 }
 
 /// Run the SQL migration file idempotently.
+///
+/// Serialized process-wide: the statements are individually idempotent but
+/// the DDL set (CREATE TYPE …) is not safe to run concurrently — parallel
+/// test setups that sync the schema would race the catalog.
 pub async fn run_migrations(pool: &DbPool) {
+    static MIGRATIONS_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _guard = MIGRATIONS_LOCK.lock().await;
     sqlx::raw_sql(MIGRATIONS_001)
         .execute(pool)
         .await
@@ -526,6 +533,11 @@ pub async fn run_migrations(pool: &DbPool) {
         .execute(pool)
         .await
         .expect("Migration 081 failed");
+
+    sqlx::raw_sql(MIGRATIONS_082)
+        .execute(pool)
+        .await
+        .expect("Migration 082 failed");
 
     sqlx::raw_sql("CREATE EXTENSION IF NOT EXISTS pg_trgm;")
         .execute(pool)
