@@ -55,6 +55,26 @@ million people.
 - **Feed layout, redesigned** — permanent tabs (Home / Following / Feeds / Hashtags),
   a proper search bar, sort control, and navigation on the left.
 
+## What we just fixed (2026-11-13) — fediverse content crowded off the feed
+
+The feed went "just Bluesky again" — interest-matched AP posts existed (scoped
+`fediverse` showed them) but got sliced to 0 in the merged 30-item page. Two
+causes:
+1. **Crowding:** AP posts share `hashtag:X` buckets with Bluesky posts that win
+   on raw recency (firehose seconds vs AP hours), so `truncate_with_source_floor`
+   cut them all. Added a **fediverse reserve** — up to 1/3 of the page for
+   interest-matched AP, round-robin across networks (Mastodon/Lemmy/Pixelfed) so
+   one network can't starve the others, capped so it can't swallow the page. AP
+   posts are excluded from the generic per-key floor pass (they'd double-book via
+   their shared hashtag chips). Applied to both seed (30) and full (200) caps.
+2. **Stale snapshot:** the serve-first feed snapshot cached the pre-fix page.
+   `phase=rebuild` regenerates it; a deployed build's snapshots refresh on the
+   120s stale window.
+
+Regression tests `truncate_tests` cover the crowding bug and the reserve cap.
+Verified live: `xxlovingislivingxx` merged feed = 30 items, **10 AP** (was 0),
+interest-chipped (activitypub, linux, hardware, politics, games, gaming, steam).
+
 ## What we just fixed (2026-11-13) — fediverse content now responds to interests
 
 The Fediverse tier was a raw recency firehose (newest `https://` rows, no
@@ -330,18 +350,36 @@ Deployed to test.bytescape.social (binary + web static). 81 server tests pass.
   match your feed subscriptions' topics (a Tabletop feed shows tabletop
   events); Hashtags = events whose name/description contains a hashtag you
   follow. The status/search/Filters/+New event bar sits directly below.
-- **Your sources**: the right rail now browses Following / Feeds / Hashtags
-  (collapsible, with counts). Click a row to switch to that tab and scope the
-  list to that one person/feed/hashtag; **Show all** clears it. Your events
-  stays below.
+- **Same shell as the feed**: the events section now renders the main feed's
+  actual tab strip, action bar, and right column — the shared `SourcesPanel`
+  and `SourceSearch` moved into `@bytescape/events-ui` and are imported by
+  both the feed and events. The rail shows the same populated Following (8) /
+  Feeds (8) / Hashtags (23), search, delete-confirm flow, and **Your events**
+  below. Clicking a row opens a source tab exactly like the feed; closing the
+  tab (or Home) clears the scope. No bespoke scope line or lookalike panel.
 - **Interest layer removed**: the "Matching your interests" line, the
   "Your interests" panel, the per-card interest chips, and interest-based
   filtering are gone. The derived `calendar_events.topics` column remains
   (it powers the Feeds tab). `GET /api/events/sources` is the new source list;
   the old `/api/events/interests` endpoint is removed.
+- **Hashtags now populate**: the tab matches literal `#tag` text **or** the
+  tag's topic family (e.g. `#boardgames` → `tabletop`), since indexed events
+  carry tags as topic metadata. Live test now returns 7 upcoming hashtag
+  events (Tabletop + Dogs). Feed topic mapping also stops adding broad label
+  tokens when a specific feed topic matched (PC Gaming no longer claims every
+  `gaming` event).
+- **Provenance chips on every card**: one per kind — Following, one feed
+  label, one hashtag label — or Network when no viewer source matches. The
+  backend computes the matches once per list against the viewer's follows and
+  subscriptions; cards never stack duplicate feed/hashtag chips.
 - Verified live on test with a seeded fixture (following RSVP, `#tabletop`
   text, tabletop topic) across all four tabs and per-source scoping; fixture
-  removed.
+  removed. Re-verified after the shell extraction: the feed and events both
+  render the shared `SourcesPanel` (Following 8 / Feeds 8 / Hashtags 23);
+  clicking Tabletop opens a source tab and scopes to 4 events; closing it
+  returns Home; the feed's search still lists Feeds/Hashtags/Generated feeds.
+  Hashtags tab verified with real events; cards show `📡 Tabletop` plus
+  `#️⃣ #boardgames`.
 
 ## What's missing (honest gaps)
 

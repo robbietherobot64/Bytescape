@@ -362,8 +362,9 @@ pub async fn fetch_appview_ap(
     let order_clause = sort.order_by();
     let time_filter = sort.time_filter();
     // Overscan: interest matches are a minority of AP posts, so pull a wide
-    // recent window and filter below. Bounded by the index walk.
-    let candidate_limit = (limit * 10).max(200);
+    // recent window and filter below. Bounded by the index walk (the partial
+    // index covers only AP rows).
+    let candidate_limit = (limit * 20).max(1000);
     let sql = format!(
         r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle,
                   author_avatar, author_display_name,
@@ -397,31 +398,36 @@ pub async fn fetch_appview_ap(
         .await
         .unwrap_or_default();
 
-    // Match against interest tags: a `#hashtag` occurrence or the bare keyword
-    // as a word. Same semantics as `post_contains_tag` / `tag_matches`.
-    let needles: Vec<String> = interest_tags
+    // Match against interest tags — a `#hashtag` occurrence or the bare keyword
+    // as a word — and stamp the matched-interest chips right here so the match
+    // and the chip can never disagree (each surviving post carries exactly the
+    // interests it matched). Same semantics as `post_contains_tag` /
+    // `tag_matches`.
+    let pairs: Vec<(String, String)> = interest_tags
         .iter()
-        .map(|t| t.trim_start_matches('#').to_lowercase())
+        .map(|t| (t.clone(), t.trim_start_matches('#').to_lowercase()))
         .collect();
-    let matches = |text: &str| -> bool {
+    let matched_tags = |text: &str| -> Vec<String> {
         let lower = text.to_lowercase();
         let words: Vec<&str> = lower
             .split(|c: char| !c.is_alphanumeric())
             .filter(|s| !s.is_empty())
             .collect();
-        needles.iter().any(|n| {
-            words.iter().any(|w| *w == n.as_str())
-                || lower.contains(&format!("#{n}"))
-        })
+        pairs
+            .iter()
+            .filter(|(_, n)| words.iter().any(|w| *w == n.as_str()) || lower.contains(&format!("#{n}")))
+            .map(|(label, _)| label.clone())
+            .collect()
     };
 
     rows.into_iter()
         .filter_map(
             |(uri, cid, did, text, created, embeds, handle, avatar, display_name, likes, reposts, replies)| {
-                if !matches(text.as_deref().unwrap_or("")) {
+                let tags = matched_tags(text.as_deref().unwrap_or(""));
+                if tags.is_empty() {
                     return None;
                 }
-                normalize::normalize_appview_post(
+                let mut post = normalize::normalize_appview_post(
                     uri,
                     cid,
                     did,
@@ -434,7 +440,16 @@ pub async fn fetch_appview_ap(
                     likes.unwrap_or(0),
                     reposts.unwrap_or(0),
                     replies.unwrap_or(0),
-                )
+                )?;
+                for label in tags {
+                    post.matched_sources.push(super::SourceMatch {
+                        label,
+                        kind: "hashtag".to_string(),
+                        rank: 1,
+                    });
+                }
+                post.matched_sources.sort_by_key(|m| m.rank);
+                Some(post)
             },
         )
         .take(limit.max(0) as usize)

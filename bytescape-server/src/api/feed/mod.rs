@@ -235,11 +235,74 @@ pub fn truncate_with_source_floor(
     let mut picked = vec![false; posts.len()];
     let mut n = 0;
     let mut following_taken = 0;
+    let mut ap_picked = 0usize;
+    let mut fediverse_quota = 0usize;
+    // Fediverse reserve: interest-matched ActivityPub posts share `hashtag:X`
+    // buckets with Bluesky posts that win on raw recency (firehose seconds vs
+    // AP hours), so the page cut must reserve their slots up front. Up to 1/3
+    // of the page when that many matched, balanced across networks (a per-
+    // network floor first so Mastodon can't starve Lemmy/Pixelfed).
+    {
+        let ap_indices: Vec<usize> = posts
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.matched_sources.iter().any(|m| m.kind == "fediverse"))
+            .map(|(i, _)| i)
+            .collect();
+        if !ap_indices.is_empty() {
+            let quota = ap_indices.len().min((page + 2) / 3);
+            fediverse_quota = quota;
+            let mut reserved = 0usize;
+            // Round-robin networks so no single network can crowd the reserve.
+            let mut nets: Vec<String> = ap_indices
+                .iter()
+                .map(|&i| posts[i].source.clone())
+                .collect();
+            nets.sort();
+            nets.dedup();
+            for round in 0..floor_per_source.max(1) {
+                for net in &nets {
+                    if n >= page || reserved >= quota {
+                        break;
+                    }
+                    if let Some(&i) = ap_indices
+                        .iter()
+                        .find(|&&i| posts[i].source == *net && !picked[i])
+                    {
+                        picked[i] = true;
+                        n += 1;
+                        reserved += 1;
+                    }
+                }
+                if reserved >= floor_per_source * nets.len() {
+                    break;
+                }
+                let _ = round;
+            }
+            for &i in &ap_indices {
+                if n >= page || reserved >= quota {
+                    break;
+                }
+                if !picked[i] {
+                    picked[i] = true;
+                    n += 1;
+                    reserved += 1;
+                }
+            }
+            ap_picked = reserved;
+        }
+    }
     for (i, p) in posts.iter().enumerate() {
         if n >= page {
             break;
         }
         if picked[i] {
+            continue;
+        }
+        // Fediverse posts are fully handled by the reserve above: letting them
+        // also take per-key floors (via their shared hashtag chips) would
+        // double-book them beyond the reserved quota.
+        if p.matched_sources.iter().any(|m| m.kind == "fediverse") {
             continue;
         }
         // Following gets its OWN floor: followed posts almost always match a
@@ -276,10 +339,23 @@ pub fn truncate_with_source_floor(
         if n >= page {
             break;
         }
-        if !picked[i] {
-            picked[i] = true;
-            n += 1;
+        if picked[i] {
+            continue;
         }
+        // The fediverse reserve is the AP budget for the whole page: the fill
+        // pass must not pull extra AP posts (sorted head is often all-AP) past
+        // the reserved quota, or the "at least this much AP" guarantee becomes
+        // "this much and then everything is AP".
+        if posts[i].matched_sources.iter().any(|m| m.kind == "fediverse")
+            && ap_picked >= fediverse_quota
+        {
+            continue;
+        }
+        if posts[i].matched_sources.iter().any(|m| m.kind == "fediverse") {
+            ap_picked += 1;
+        }
+        picked[i] = true;
+        n += 1;
     }
     posts
         .into_iter()
@@ -287,6 +363,105 @@ pub fn truncate_with_source_floor(
         .filter(|(_, keep)| *keep)
         .map(|(p, _)| p)
         .collect()
+}
+
+#[cfg(test)]
+mod truncate_tests {
+    use super::*;
+    use crate::api::feed::SourceMatch;
+
+    fn post(id: &str, source: &str, chips: &[(&str, &str)]) -> FeedPost {
+        let matched: Vec<SourceMatch> = chips
+            .iter()
+            .map(|(kind, label)| SourceMatch {
+                label: label.to_string(),
+                kind: kind.to_string(),
+                rank: 0,
+            })
+            .collect();
+        serde_json::from_value(serde_json::json!({
+            "id": id,
+            "source": source,
+            "author": { "handle": "@t", "display_name": null, "avatar": null },
+            "content": "",
+            "content_type": "short",
+            "media": [],
+            "embeds": [],
+            "likes_count": 0,
+            "shares_count": 0,
+            "replies_count": 0,
+            "created_at": "",
+            "matched_sources": matched,
+        }))
+        .expect("test FeedPost")
+    }
+
+    /// Interest-matched AP posts share hashtag buckets with Bluesky posts that
+    /// win on raw recency — without the reserve they were crowded off the page
+    /// entirely (the "feed is just Bluesky again" bug).
+    #[test]
+    fn fediverse_matches_survive_the_page_cut() {
+        let mut posts = vec![];
+        // 20 Bluesky posts all matching the same hashtag — they sort first.
+        for i in 0..20 {
+            posts.push(post(
+                &format!("at://{i}"),
+                "bluesky",
+                &[("hashtag", "cats")],
+            ));
+        }
+        // 2 AP posts matching the same hashtag (same bucket, would lose).
+        posts.push(post(
+            "https://mastodon.test/1",
+            "mastodon",
+            &[("hashtag", "cats"), ("fediverse", "Fediverse")],
+        ));
+        posts.push(post(
+            "https://lemmy.world/post/2",
+            "lemmy",
+            &[("hashtag", "cats"), ("fediverse", "Fediverse")],
+        ));
+        let kept = truncate_with_source_floor(posts, 10, 2);
+        assert_eq!(kept.len(), 10, "page is full");
+        let ap: Vec<&str> = kept
+            .iter()
+            .filter(|p| p.matched_sources.iter().any(|m| m.kind == "fediverse"))
+            .map(|p| p.id.as_str())
+            .collect();
+        assert_eq!(ap.len(), 2, "both interest-matched AP posts kept: {ap:?}");
+        // Network balance: Mastodon must not crowd out Lemmy.
+        assert!(
+            ap.contains(&"https://mastodon.test/1") && ap.contains(&"https://lemmy.world/post/2"),
+            "one per network: {ap:?}"
+        );
+    }
+
+    /// The fediverse reserve is bounded — it cannot swallow the page.
+    #[test]
+    fn fediverse_reserve_is_capped_at_a_third() {
+        let mut posts = vec![];
+        for i in 0..20 {
+            posts.push(post(
+                &format!("https://mastodon.test/{i}"),
+                "mastodon",
+                &[("hashtag", "cats"), ("fediverse", "Fediverse")],
+            ));
+        }
+        for i in 0..20 {
+            posts.push(post(
+                &format!("at://{i}"),
+                "bluesky",
+                &[("hashtag", "cats")],
+            ));
+        }
+        let kept = truncate_with_source_floor(posts, 9, 2);
+        assert_eq!(kept.len(), 9);
+        let ap = kept
+            .iter()
+            .filter(|p| p.matched_sources.iter().any(|m| m.kind == "fediverse"))
+            .count();
+        assert_eq!(ap, 3, "page 9 → quota (9+2)/3 = 3 reserved for AP");
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -861,22 +1036,14 @@ async fn combined_feed(
                 posts.extend(appview_follows);
                 posts.extend(appview_hashtags);
 
-                // Fediverse (ActivityPub) tier: surface AP content that matches
-                // the viewer's interests (hashtag/keyword), labeled with the
-                // matched-interest source — same responsiveness as the Bluesky
-                // tiers (user direction 2026-11-13), not a raw firehose.
+                // Fediverse (ActivityPub) tier: interest-matched AP content
+                // (chips stamped at the fetch — exactly the interests each post
+                // matched), labeled with the Fediverse source like the other
+                // tiers (user direction 2026-11-13).
                 if cat_allowed("fediverse") && !interest_tags.is_empty() {
                     let mut ap =
                         sources::fetch_appview_ap(&state.db, &interest_tags, 15 * type_boost, sort)
                             .await;
-                    for p in ap.iter_mut() {
-                        for tag in &interest_tags {
-                            if post_contains_tag(p, tag) {
-                                tag_sources(std::slice::from_mut(p), "hashtag", tag);
-                            }
-                        }
-                    }
-                    ap.retain(|p| !p.matched_sources.is_empty());
                     tag_sources(&mut ap, "fediverse", "Fediverse");
                     posts.extend(ap);
                 }
@@ -1433,7 +1600,7 @@ async fn combined_feed(
     }
 
     // Fediverse (ActivityPub) tier in the full phase too — interest-matched AP
-    // content with matched-interest chips, respecting the seed cutoff
+    // content (chips stamped at the fetch), respecting the seed cutoff
     // (query.since) so nothing is shown twice across seed + full.
     if cat_allowed("fediverse") && !interest_tags.is_empty() {
         let ap =
@@ -1445,14 +1612,6 @@ async fn combined_feed(
                 }
             }
             if seen_ids.insert(post.id.clone()) {
-                for tag in &interest_tags {
-                    if post_contains_tag(&post, tag) {
-                        tag_sources(std::slice::from_mut(&mut post), "hashtag", tag);
-                    }
-                }
-                if post.matched_sources.is_empty() {
-                    continue;
-                }
                 tag_sources(std::slice::from_mut(&mut post), "fediverse", "Fediverse");
                 posts.push(post);
             }
@@ -1598,8 +1757,9 @@ async fn combined_feed(
         posts = all_author_posts;
     }
 
-    // Truncate
-    posts.truncate(200);
+    // Truncate — with per-source floors and the fediverse reserve, so the
+    // scroll page keeps interest-matched AP content instead of crowding it out.
+    posts = truncate_with_source_floor(posts, 200, 2);
 
     // Displayed counts must be network-true and Popular order must agree
     // with them — one more authoritative pass over the page head.
