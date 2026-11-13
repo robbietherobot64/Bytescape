@@ -12,6 +12,9 @@ The user-facing test server is `test.bytescape.social`.
 
 ## Invite codes (signup gate)
 
+> **All known codes live in [`docs/invite-codes.md`](invite-codes.md)** —
+> check there first instead of re-querying the API.
+
 Enter the code in the "invite code" field on the Bluesky signup landing page.
 
 ### test.bytescape.social (minted 2026-11-07)

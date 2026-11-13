@@ -2,9 +2,10 @@
 
 ## Purpose
 
-The read surface of Events: listing, search, and detail — anonymous, identical
-on the standalone site and the main Bytescape app because both mount the same
-UI package against the same API.
+The read surface of Events: listing, search, and detail — identical on the
+standalone site and the main Bytescape app because both mount the same UI
+package against the same API. Listings are source-scoped: they only surface
+events matching one of the viewer's sources.
 
 ## ADDED Requirements
 
@@ -15,11 +16,27 @@ cursor pagination. The first page SHALL render without requiring sign-in.
 
 #### Scenario: Anonymous first load
 - **WHEN** a visitor opens events.bytescape.social logged out
-- **THEN** upcoming events render from the public read API with no auth error
+- **THEN** the surface renders without an auth error and shows a sign-in
+  prompt instead of events (an anonymous visitor has no sources)
 
 #### Scenario: Pagination continues
 - **WHEN** the user reaches the end of a page
 - **THEN** loading more continues the same ordering without gaps or duplicates
+
+### Requirement: Listings are source-only
+Every listing (Home and each source tab) SHALL contain only events matching at
+least one viewer source — a followed account's RSVP, a subscribed feed's topic
+family, or a subscribed hashtag. An event matching no source SHALL NOT appear
+in any listing; its deep link still opens the detail view.
+
+#### Scenario: Unmatched events never surface
+- **WHEN** an indexed event matches no followed RSVP, feed, or hashtag
+- **THEN** it never appears in any listing
+
+#### Scenario: Deep link still works
+- **WHEN** a visitor opens the shared URL of an event that matches none of
+  their sources
+- **THEN** the detail view renders the event
 
 ### Requirement: Search and filters
 Users SHALL be able to search events by text (name/description) and filter by
@@ -86,19 +103,103 @@ the list query itself performs no remote metadata fetches.
   handle-resolution batch for missing authors (persisted for later requests);
   link-preview metadata is fetched per card, never by the list query
 
-### Requirement: Post-style event cards with provenance and media
+### Requirement: Feed-style source tabs
+Events SHALL expose Home / Following / Feeds / Hashtags above the toolbar,
+mirroring the main feed's source categories. The status/search/filter bar sits
+directly below the tabs; each tab paginates the same list component.
+
+#### Scenario: Home is the union of the viewer's sources
+- **WHEN** a viewer opens events
+- **THEN** Home lists upcoming events matched by any of their sources —
+  followed RSVPs, feed topic families, or hashtag families
+
+#### Scenario: Signed out
+- **WHEN** an anonymous visitor opens events
+- **THEN** the listing shows a sign-in prompt instead of events (no source,
+  no content), and the sources panel shows a sign-in prompt instead of an
+  empty list
+
+### Requirement: Following tab resolves followed RSVPs
+The Following tab SHALL list events with a going or interested RSVP from an
+account the viewer follows, using the latest RSVP per (event, author).
+
+#### Scenario: Following resolves the graph
+- **WHEN** a followed account RSVPs going or interested to an event
+- **THEN** the Following tab lists that event
+
+#### Scenario: Changed RSVP
+- **WHEN** a followed account changes going to not going
+- **THEN** the event no longer matches (the latest RSVP row wins)
+
+### Requirement: Feeds tab matches subscribed topics
+The Feeds tab SHALL list events whose derived topics match the topics of the
+viewer's subscribed feeds.
+
+#### Scenario: Feeds match topics
+- **WHEN** the viewer subscribes to a Tabletop feed and an event's derived
+  topics include `tabletop`
+- **THEN** the Feeds tab lists that event
+
+### Requirement: Hashtags tab matches the exact tag
+The Hashtags tab SHALL list events whose name or description carries the
+subscribed tag as an exact token — the hashtag form `#tag` or the bare word
+`tag`, boundary-checked (`#cat` does not match `#cats`). A subscription SHALL
+NEVER expand to its topic family. Event provenance chips SHALL use the same
+matcher. (The bare-word form exists because indexed events usually carry tags
+as words in their text, not as `#tag` body text.)
+
+#### Scenario: Hashtags match the hashtag or the word
+- **WHEN** the viewer follows `#tabletop` and an event's name or description
+  contains `#tabletop` or the word `tabletop`
+- **THEN** the Hashtags tab lists that event
+
+#### Scenario: No family bleed
+- **WHEN** the viewer follows `#astrophotography` and an event mentions only
+  `#astronomy` (same topic family)
+- **THEN** the Hashtags tab does NOT list that event
+
+### Requirement: Source browsing panel
+The right rail SHALL render the main feed's source search and **Your sources**
+panel, populated from the viewer's following accounts, feed subscriptions,
+and hashtag subscriptions as collapsible sections with counts. Selecting a row
+SHALL open a source tab — the same interaction as the main feed — and scope
+the listing to that one account, feed, or hashtag. Closing the source tab or
+selecting Home SHALL clear the scope. The existing Your events panel SHALL
+remain below.
+
+#### Scenario: Source tab from the panel
+- **WHEN** the viewer expands Feeds and selects Tabletop
+- **THEN** a Tabletop source tab becomes active and the list shows only events
+  whose topics match that feed
+
+#### Scenario: Reset
+- **WHEN** the viewer closes the Tabletop source tab
+- **THEN** the scope clears, Home becomes active, and the list shows the whole
+  upcoming index
+
+### Requirement: Provenance names the matched source
+Every listing card SHALL show at least one provenance chip naming why it is in
+the list: a followed account's RSVP (**Following**), a subscribed feed's label,
+or a subscribed hashtag's label. There is no fallback chip — chips name matched
+sources only. A card SHALL show at most one feed chip and one hashtag chip —
+multiple matches of the same kind SHALL NOT stack; the full source lists live
+in the right rail.
+
+#### Scenario: Multiple source kinds
+- **WHEN** an event matches a subscribed feed and a subscribed hashtag
+- **THEN** the card shows one feed chip and one hashtag chip
+
+#### Scenario: No fallback
+- **WHEN** an event would match no viewer source
+- **THEN** it carries no chip and does not appear in the listing
+
+### Requirement: Post-style event cards with media
 Each listing card SHALL read like a feed post: the event's text (title, date,
 location, author, description) comes first; the description is clamped with a
 **Read more** control when it overflows; and the media slot below the text
 shows the event image when the record carries one, otherwise a link preview of
-the event's external link. In an interest-filtered listing the card SHALL show
-the interest(s) that surfaced it; the unfiltered "All events" view shows no
-provenance chip.
-
-#### Scenario: Interest-filtered card
-- **WHEN** a viewer opens events with feed interests and an event matches the
-  `tabletop` topic
-- **THEN** its card carries a `Tabletop` chip above the text
+the event's external link. Cards SHALL carry the source-provenance chips
+defined above — never the old interest chips.
 
 #### Scenario: Image event
 - **WHEN** the event record carries an image in `uris`

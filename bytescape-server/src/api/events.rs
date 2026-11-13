@@ -23,11 +23,15 @@ use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use uuid::Uuid;
 
+use crate::api::feedgen::{topic_for_interest, TOPICS};
 use crate::api::stories::{
     at_identity_for, delete_author_record, own_dids, record_cid, write_record, AtId,
 };
 use crate::calendar;
 use crate::db;
+use crate::db::accounts::LinkedAccountRow;
+use crate::db::follows::FollowRow;
+use crate::db::subscriptions::SubscriptionRow;
 use crate::error::AppError;
 use crate::{auth, AppState};
 
@@ -62,9 +66,6 @@ pub struct EventView {
     pub location: Option<LocationView>,
     pub image: Option<String>,
     pub uris: serde_json::Value,
-    /// Derived topics (feed vocabulary) — the provenance the events feed
-    /// renders as chips ("which interest surfaced this event").
-    pub topics: Vec<InterestTopicView>,
     pub author: AuthorView,
     pub is_upcoming: bool,
     /// Viewer's own response in UI vocabulary (going/maybe/not_going).
@@ -74,6 +75,20 @@ pub struct EventView {
     pub replies_count: u32,
     pub reaction_counts: Option<HashMap<String, i64>>,
     pub user_reaction: Option<String>,
+    /// Why this event is in the list: following RSVP, a subscribed feed, or a
+    /// subscribed hashtag. Empty when the viewer has no matching source —
+    /// lists only ever contain source-matched events.
+    pub provenance: Vec<ProvenanceView>,
+}
+
+#[derive(Debug, Serialize, Clone)]
+pub struct ProvenanceView {
+    /// "following" | "feeds" | "hashtags" | "interest". "hashtags" chips carry
+    /// the `#cats` display form and only appear on literal hashtag matches;
+    /// "interest" is a bare word match (no `#`) — shared chip truth
+    /// (crate::tags::chip_claim), same as the main feed.
+    pub kind: String,
+    pub label: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -90,9 +105,14 @@ pub struct EventsQuery {
     date_from: Option<String>,
     date_to: Option<String>,
     location: Option<String>,
-    /// Comma-separated topic rkeys (the viewer's interests) — events whose
-    /// derived topics overlap them (feed interests translate to events).
-    topics: Option<String>,
+    /// Source tab: home | following | feeds | hashtags. Home is the whole
+    /// index; the others resolve the viewer's follow graph / subscriptions.
+    source: Option<String>,
+    /// Scope inside the tab: one source id from /api/events/sources. A
+    /// followed DID, a feed subscription id, or a hashtag subscription id.
+    followed_did: Option<String>,
+    feed_id: Option<String>,
+    hashtag_id: Option<String>,
     /// Keyset cursor: the last item's sort key (RFC3339, or absent when the
     /// cursor sits in the undated block of the "all" view).
     cursor_starts_at: Option<String>,
@@ -184,7 +204,7 @@ pub fn routes() -> Router<AppState> {
             get(list_events).post(create_event).delete(delete_event_handler),
         )
         .route("/api/events/detail", get(event_detail))
-        .route("/api/events/interests", get(event_interests))
+        .route("/api/events/sources", get(event_sources))
         .route("/api/events/upload-image", post(upload_event_image))
         .route("/api/events/my-rsvps", get(my_rsvps))
         .route("/api/events/rsvp", post(rsvp_event).delete(remove_rsvp))
@@ -258,8 +278,8 @@ fn rsvp_rkey(event_uri: &str) -> String {
 /// author_info — handle resolution is cached, never blocking).
 const EVENT_SELECT: &str = r#"SELECT e.uri, e.cid, e.author_did,
        COALESCE(NULLIF(e.author_handle, ''), h.handle) AS author_handle, e.name,
-       e.description, e.starts_at, e.ends_at, e.mode, e.status, e.location_text,
-       e.locations, e.uris, e.record_created_at, e.topics,
+       e.description, e.starts_at, e.ends_at, e.mode, e.status, e.topics, e.location_text,
+       e.locations, e.uris, e.record_created_at,
        lat.author_display_name, lat.author_avatar
   FROM calendar_events e
   LEFT JOIN appview_did_handle h ON h.did = e.author_did
@@ -283,11 +303,11 @@ struct EventRowLite {
     ends_at: Option<chrono::DateTime<chrono::Utc>>,
     mode: Option<String>,
     status: String,
+    topics: Vec<String>,
     location_text: Option<String>,
     locations: serde_json::Value,
     uris: serde_json::Value,
     record_created_at: Option<chrono::DateTime<chrono::Utc>>,
-    topics: Vec<String>,
     author_display_name: Option<String>,
     author_avatar: Option<String>,
 }
@@ -329,26 +349,13 @@ async fn resolve_event_identities(
     out
 }
 
-/// Topic rkeys → display shapes (the feed vocabulary owns the names; an
-/// unknown legacy rkey keeps its id as the label).
-fn topic_views(rkeys: &[String]) -> Vec<InterestTopicView> {
-    rkeys
-        .iter()
-        .map(|rkey| {
-            let name = crate::api::feedgen::find_topic(rkey)
-                .map(|t| t.name.to_string())
-                .unwrap_or_else(|| rkey.clone());
-            InterestTopicView { id: rkey.clone(), name }
-        })
-        .collect()
-}
-
 /// Attach counts/viewer state to a page of rows (one query per concern —
 /// no N+1; author identity resolution is cached and bounded).
 async fn hydrate(
     pool: &sqlx::PgPool,
     rows: Vec<EventRowLite>,
     viewer: Option<(Uuid, Vec<String>)>,
+    provenance: Option<&ProvenanceContext>,
 ) -> Result<Vec<EventView>, AppError> {
     let uris: Vec<String> = rows.iter().map(|r| r.uri.clone()).collect();
     let author_dids: Vec<String> = rows.iter().map(|r| r.author_did.clone()).collect();
@@ -375,6 +382,30 @@ async fn hydrate(
     let comment_counts = db::event_comments::EventCommentRow::counts_for_events(pool, &uris)
         .await
         .unwrap_or_default();
+
+    // Latest RSVP per (event, followed author); only going/interested count
+    // as Following provenance. One query for the whole page.
+    let followed_going: std::collections::HashSet<String> = match provenance {
+        Some(ctx) if !ctx.follows.is_empty() => {
+            let follows: Vec<String> = ctx.follows.iter().cloned().collect();
+            let rows: Vec<(String, String)> = sqlx::query_as(
+                r#"SELECT DISTINCT ON (event_uri, author_did) event_uri, status
+                   FROM calendar_rsvps
+                   WHERE event_uri = ANY($1) AND author_did = ANY($2)
+                   ORDER BY event_uri, author_did, record_created_at DESC NULLS LAST"#,
+            )
+            .bind(&uris)
+            .bind(&follows)
+            .fetch_all(pool)
+            .await
+            .unwrap_or_default();
+            rows.into_iter()
+                .filter(|(_, status)| status.ends_with("#going") || status.ends_with("#interested"))
+                .map(|(uri, _)| uri)
+                .collect()
+        }
+        _ => std::collections::HashSet::new(),
+    };
 
     let now = chrono::Utc::now();
     let out = rows
@@ -424,6 +455,67 @@ async fn hydrate(
                 .author_avatar
                 .clone()
                 .or_else(|| ident.and_then(|(_, _, a)| a.clone()));
+
+            let mut provenance_view: Vec<ProvenanceView> = Vec::new();
+            if followed_going.contains(&r.uri) {
+                provenance_view.push(ProvenanceView {
+                    kind: "following".into(),
+                    label: "Following".into(),
+                });
+            }
+            if let Some(ctx) = provenance {
+                // One representative feed + one representative hashtag keeps
+                // the card readable; the full source lists live in the rail.
+                let feed_label = ctx.feeds.iter().find_map(|feed| {
+                    let hit = feed
+                        .topics
+                        .iter()
+                        .any(|t| r.topics.iter().any(|rt| rt == t));
+                    hit.then(|| feed.label.clone())
+                });
+                if let Some(label) = feed_label {
+                    provenance_view.push(ProvenanceView {
+                        kind: "feeds".into(),
+                        label,
+                    });
+                }
+                let text = format!(
+                    " {} {} ",
+                    r.name.to_lowercase(),
+                    r.description.as_deref().unwrap_or_default().to_lowercase()
+                );
+                // Chip truth is the shared rule (crate::tags::chip_claim) —
+                // identical to the main feed: a `#cats` chip only when the
+                // literal hashtag is in the text; a bare word match gets a
+                // non-# `interest` chip. Never a phantom `#` chip.
+                let hashtag_chip = ctx.hashtags.iter().find_map(|hashtag| {
+                    crate::tags::chip_claim(&text, &hashtag.tag).map(|claim| {
+                        let kind = match claim {
+                            crate::tags::ChipClaim::Hashtag => "hashtags",
+                            crate::tags::ChipClaim::Word => "interest",
+                        };
+                        // Hashtag chips keep the `#cats` display form; word
+                        // chips render the bare label (no phantom `#`).
+                        let label = match claim {
+                            crate::tags::ChipClaim::Hashtag => hashtag.label.clone(),
+                            crate::tags::ChipClaim::Word => {
+                                hashtag.label.trim_start_matches('#').to_string()
+                            }
+                        };
+                        (kind, label)
+                    })
+                });
+                if let Some((kind, label)) = hashtag_chip {
+                    provenance_view.push(ProvenanceView {
+                        kind: kind.into(),
+                        label,
+                    });
+                }
+            }
+            // No fallback chip: provenance names the viewer's matching
+            // sources only. Unmatched events never reach a list, so an empty
+            // provenance is only possible on deep-linked detail views.
+
             EventView {
                 id: r.uri.clone(),
                 cid: r.cid,
@@ -436,7 +528,6 @@ async fn hydrate(
                 location,
                 image,
                 uris: r.uris,
-                topics: topic_views(&r.topics),
                 author: AuthorView {
                     did: r.author_did,
                     handle,
@@ -450,6 +541,7 @@ async fn hydrate(
                 replies_count: *comment_counts.get(&r.uri).unwrap_or(&0) as u32,
                 reaction_counts: if counts.is_empty() { None } else { Some(counts) },
                 user_reaction: user_reactions.get(&r.uri).cloned(),
+                provenance: provenance_view,
             }
         })
         .collect();
@@ -533,17 +625,131 @@ async fn list_events(
     if query.location.as_deref().is_some_and(|s| !s.trim().is_empty()) {
         wheres.push("AND e.location_text ILIKE '%' || $6::text || '%'".to_string());
     }
-    let topic_filter: Vec<String> = query
-        .topics
-        .as_deref()
-        .unwrap_or_default()
-        .split(',')
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-        .collect();
-    if !topic_filter.is_empty() {
-        // GIN index on the derived topics column (spec: filters stay indexed).
-        wheres.push("AND e.topics && $8::text[]".to_string());
+    // Source tab filter. Home = no additional predicate; the other tabs
+    // resolve the viewer's graph/subscriptions server-side (the client only
+    // sends a scope id from /api/events/sources).
+    let source = query.source.as_deref().unwrap_or("home");
+    let mut source_terms: Vec<String> = Vec::new();
+    // Home binds ($8..$10): follows, feed topics, hashtag patterns. Set only
+    // for the home/unknown branch below.
+    let mut home_binds: Option<(Vec<String>, Vec<String>, Vec<String>)> = None;
+    match source {
+        "following" => {
+            if let Some((uid, _)) = viewer.as_ref() {
+                let mut follows = viewer_follow_dids(&state, *uid).await;
+                if let Some(one) = query.followed_did.as_deref() {
+                    if follows.iter().any(|d| d == one) {
+                        follows = vec![one.to_string()];
+                    } else {
+                        follows.clear();
+                    }
+                }
+                if follows.is_empty() {
+                    wheres.push("AND false".to_string());
+                } else {
+                    // Latest RSVP per (event, author) wins — a changed response
+                    // must not leave a stale going row matching.
+                    wheres.push(
+                        "AND EXISTS (SELECT 1 FROM (SELECT DISTINCT ON (r.event_uri, r.author_did) r.status FROM calendar_rsvps r WHERE r.event_uri = e.uri AND r.author_did = ANY($8::text[]) ORDER BY r.event_uri, r.author_did, r.record_created_at DESC NULLS LAST) latest WHERE latest.status IN ('community.lexicon.calendar.rsvp#going', 'community.lexicon.calendar.rsvp#interested'))"
+                            .to_string(),
+                    );
+                    source_terms = follows;
+                }
+            } else {
+                wheres.push("AND false".to_string());
+            }
+        }
+        "feeds" => {
+            if let Some((uid, _)) = viewer.as_ref() {
+                let subs = SubscriptionRow::find_by_user_and_category(&state.db, *uid, "feeds")
+                    .await
+                    .unwrap_or_default();
+                let subs: Vec<SubscriptionRow> = match query.feed_id.as_deref() {
+                    Some(id) => subs.into_iter().filter(|s| s.id.to_string() == id).collect(),
+                    None => subs,
+                };
+                let mut topics: Vec<String> = subs.iter().flat_map(feed_topic_ids).collect();
+                topics.sort();
+                topics.dedup();
+                if topics.is_empty() {
+                    wheres.push("AND false".to_string());
+                } else {
+                    wheres.push("AND e.topics && $8::text[]".to_string());
+                    source_terms = topics;
+                }
+            } else {
+                wheres.push("AND false".to_string());
+            }
+        }
+        "hashtags" => {
+            if let Some((uid, _)) = viewer.as_ref() {
+                let subs = SubscriptionRow::find_by_user_and_category(&state.db, *uid, "hashtags")
+                    .await
+                    .unwrap_or_default();
+                let subs: Vec<SubscriptionRow> = match query.hashtag_id.as_deref() {
+                    Some(id) => subs.into_iter().filter(|s| s.id.to_string() == id).collect(),
+                    None => subs,
+                };
+                let mut tags: Vec<String> = subs.iter().filter_map(subscription_tag).collect();
+                tags.sort();
+                tags.dedup();
+                if tags.is_empty() {
+                    wheres.push("AND false".to_string());
+                } else {
+                    // Exact tag matching only (crate::tags): `#tag` or the bare
+                    // word `tag`, boundary-checked. Never the topic family —
+                    // that bled #astrophotography into #astronomy events and
+                    // #atproto into #activitypub events.
+                    wheres.push(
+                        "AND (e.name ~* ANY($8::text[]) OR e.description ~* ANY($8::text[]))"
+                            .to_string(),
+                    );
+                    source_terms = tags
+                        .iter()
+                        .map(|t| crate::tags::sql_tag_pattern(t))
+                        .collect();
+                }
+            } else {
+                wheres.push("AND false".to_string());
+            }
+        }
+        _ => {
+            // Home (and unknown sources): the union of the viewer's sources —
+            // followed RSVPs, feed topic families, exact hashtags. Each side
+            // of the OR is false on an empty array, so zero sources means an
+            // empty list; unmatched network events never surface (spec:
+            // source-only listings). Hashtags match the exact tag only
+            // (crate::tags) — never a topic family.
+            let (follows, feed_topics, tag_patterns) = match viewer.as_ref() {
+                Some((uid, _)) => {
+                    let follows = viewer_follow_dids(&state, *uid).await;
+                    let feed_subs =
+                        SubscriptionRow::find_by_user_and_category(&state.db, *uid, "feeds")
+                            .await
+                            .unwrap_or_default();
+                    let mut feed_topics: Vec<String> =
+                        feed_subs.iter().flat_map(feed_topic_ids).collect();
+                    feed_topics.sort();
+                    feed_topics.dedup();
+                    let hashtag_subs =
+                        SubscriptionRow::find_by_user_and_category(&state.db, *uid, "hashtags")
+                            .await
+                            .unwrap_or_default();
+                    let tag_patterns: Vec<String> = hashtag_subs
+                        .iter()
+                        .filter_map(subscription_tag)
+                        .map(|t| crate::tags::sql_tag_pattern(&t))
+                        .collect();
+                    (follows, feed_topics, tag_patterns)
+                }
+                None => (Vec::new(), Vec::new(), Vec::new()),
+            };
+            wheres.push(
+                "AND (EXISTS (SELECT 1 FROM (SELECT DISTINCT ON (r.event_uri, r.author_did) r.status FROM calendar_rsvps r WHERE r.event_uri = e.uri AND r.author_did = ANY($8::text[]) ORDER BY r.event_uri, r.author_did, r.record_created_at DESC NULLS LAST) latest WHERE latest.status IN ('community.lexicon.calendar.rsvp#going', 'community.lexicon.calendar.rsvp#interested')) OR e.topics && $9::text[] OR e.name ~* ANY($10::text[]) OR e.description ~* ANY($10::text[]))"
+                    .to_string(),
+            );
+            home_binds = Some((follows, feed_topics, tag_patterns));
+        }
     }
 
     let order = match status {
@@ -585,15 +791,20 @@ async fn list_events(
         .map(|dt| dt.with_timezone(&chrono::Utc));
     let location = query.location.clone().filter(|s| !s.trim().is_empty());
 
-    let rows = sqlx::query_as::<_, EventRowLite>(&sql)
+    let mut rows_query = sqlx::query_as::<_, EventRowLite>(&sql)
         .bind(cursor_ts)
         .bind(cursor_uri)
         .bind(q_tsquery)
         .bind(date_from)
         .bind(date_to)
         .bind(location)
-        .bind(limit + 1)
-        .bind(&topic_filter)
+        .bind(limit + 1);
+    if let Some(binds) = &home_binds {
+        rows_query = rows_query.bind(&binds.0).bind(&binds.1).bind(&binds.2);
+    } else {
+        rows_query = rows_query.bind(&source_terms);
+    }
+    let rows = rows_query
         .fetch_all(&state.db)
         .await
         .map_err(AppError::from)?;
@@ -601,7 +812,11 @@ async fn list_events(
     let has_more = rows.len() as i64 > limit;
     let rows: Vec<EventRowLite> = rows.into_iter().take(limit as usize).collect();
 
-    let items = hydrate(&state.db, rows, viewer).await?;
+    let provenance = match viewer.as_ref() {
+        Some((uid, _)) => Some(build_provenance_context(&state, *uid).await),
+        None => None,
+    };
+    let items = hydrate(&state.db, rows, viewer, provenance.as_ref()).await?;
     Ok(Json(EventsFeedResponse { items, has_more }))
 }
 
@@ -619,7 +834,7 @@ async fn event_detail(
         .ok_or_else(|| AppError::NotFound("Event not found".into()))?;
 
     let viewer = resolve_viewer(&state, &headers).await;
-    let mut items = hydrate(&state.db, vec![row], viewer).await?;
+    let mut items = hydrate(&state.db, vec![row], viewer, None).await?;
     items
         .pop()
         .map(Json)
@@ -667,47 +882,283 @@ async fn my_rsvps(
     rows.sort_by_key(|r| pos.get(&r.uri).copied().unwrap_or(usize::MAX));
     rows.truncate(limit as usize);
 
-    let items = hydrate(&state.db, rows, Some((user_id, dids))).await?;
+    let items = hydrate(&state.db, rows, Some((user_id, dids)), None).await?;
     Ok(Json(EventsFeedResponse {
         items,
         has_more: false,
     }))
 }
 
-// ─── Interest translation (spec: events/browse — feed interests) ───────
+// ─── Source tabs (spec: events/browse — Home/Following/Feeds/Hashtags) ──
 
-#[derive(Debug, Serialize)]
-pub struct InterestTopicView {
-    pub id: String,
-    pub name: String,
+/// Map a feed subscription to the events topic index: the rkey in a
+/// Bytescape topic feed's AT-URI, the feed's display name, or its label
+/// tokens ("Cats & Dogs" → cats, dogs). Third-party feeds that don't map
+/// contribute no topics — their Feeds row scopes to an empty list.
+fn feed_topic_ids(sub: &SubscriptionRow) -> Vec<String> {
+    let mut ids: Vec<String> = Vec::new();
+    let mut exact = false;
+    if let Some(rkey) = sub.source_id.rsplit('/').next() {
+        if let Some(t) = topic_for_interest(rkey) {
+            ids.push(t.rkey.to_string());
+            exact = true;
+        }
+    }
+    let label = sub.label.trim();
+    if let Some(t) = TOPICS.iter().find(|t| t.name.eq_ignore_ascii_case(label)) {
+        ids.push(t.rkey.to_string());
+        exact = true;
+    }
+    let normalized = label
+        .to_lowercase()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join("-");
+    if let Some(t) = topic_for_interest(&normalized) {
+        ids.push(t.rkey.to_string());
+        exact = true;
+    }
+    // Only fall back to label tokens when no exact topic matched. Otherwise a
+    // specific feed ("PC Gaming" → pc-gaming) also claims the broad "gaming"
+    // topic and pollutes both the Feeds tab and provenance.
+    if !exact {
+        for token in label.to_lowercase().split(|c: char| !c.is_alphanumeric()) {
+            if token.len() > 1 {
+                if let Some(t) = topic_for_interest(token) {
+                    ids.push(t.rkey.to_string());
+                }
+            }
+        }
+    }
+    ids.sort();
+    ids.dedup();
+    ids
 }
 
-#[derive(Debug, Serialize)]
-pub struct InterestsResponse {
-    pub topics: Vec<InterestTopicView>,
+fn subscription_tag(sub: &SubscriptionRow) -> Option<String> {
+    // The label is the display form ("#cats"); source ids may carry a
+    // provider prefix ("mastodon:cats"). Prefer the label, then the tail.
+    let from_label = sub.label.trim().trim_start_matches('#').to_lowercase();
+    let raw = if !from_label.is_empty() {
+        from_label
+    } else {
+        let source = sub.source_id.trim().trim_start_matches('#').to_lowercase();
+        source.rsplit(':').next().unwrap_or("").to_string()
+    };
+    if raw.is_empty() { None } else { Some(raw) }
 }
 
-/// The viewer's feed interests, resolved to topic definitions — the events
-/// surface filters by exactly this list (a Ska subscriber sees ska events).
-async fn event_interests(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-) -> Result<Json<InterestsResponse>, AppError> {
-    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let user = db::users::UserRow::find_by_id(&state.db, user_id)
+/// Viewer-side provenance inputs, loaded once per list request. Matching
+/// each event against these is in-memory, so the card chips cost no N+1.
+struct ProvenanceContext {
+    follows: std::collections::HashSet<String>,
+    feeds: Vec<ProvenanceFeed>,
+    hashtags: Vec<ProvenanceHashtag>,
+}
+
+struct ProvenanceFeed {
+    label: String,
+    topics: Vec<String>,
+}
+
+struct ProvenanceHashtag {
+    label: String,
+    tag: String,
+}
+
+async fn build_provenance_context(state: &AppState, user_id: Uuid) -> ProvenanceContext {
+    let follows = viewer_follow_dids(state, user_id).await.into_iter().collect();
+    let feed_subs = SubscriptionRow::find_by_user_and_category(&state.db, user_id, "feeds")
         .await
-        .map_err(AppError::from)?
-        .ok_or_else(|| AppError::NotFound("user not found".into()))?;
-    let topics = user
-        .interests
+        .unwrap_or_default();
+    let feeds = feed_subs
         .iter()
-        .filter_map(|id| crate::api::feedgen::topic_for_interest(id))
-        .map(|t| InterestTopicView {
-            id: t.rkey.to_string(),
-            name: t.name.to_string(),
+        .map(|s| ProvenanceFeed {
+            label: s.label.clone(),
+            topics: feed_topic_ids(s),
+        })
+        .filter(|f| !f.topics.is_empty())
+        .collect();
+    let hashtag_subs = SubscriptionRow::find_by_user_and_category(&state.db, user_id, "hashtags")
+        .await
+        .unwrap_or_default();
+    let hashtags = hashtag_subs
+        .iter()
+        .filter_map(|s| {
+            let tag = subscription_tag(s)?;
+            Some(ProvenanceHashtag {
+                label: s.label.clone(),
+                tag,
+            })
         })
         .collect();
-    Ok(Json(InterestsResponse { topics }))
+    ProvenanceContext {
+        follows,
+        feeds,
+        hashtags,
+    }
+}
+
+/// The viewer's real follow graph: Bluesky follows (cached, refreshed) plus
+/// local follows resolved to DIDs. The Following tab and the sources panel
+/// share this one definition.
+async fn viewer_follow_dids(state: &AppState, user_id: Uuid) -> Vec<String> {
+    let http = crate::api::feed::feed_http();
+    let mut accounts = LinkedAccountRow::find_by_user(&state.db, user_id)
+        .await
+        .unwrap_or_default();
+    for acct in accounts.iter_mut() {
+        if let Some(tok) = crate::api::feed::refresh_if_expired(&state.db, &http, acct).await {
+            acct.access_token = tok;
+        }
+    }
+    let mut dids: std::collections::HashSet<String> =
+        match accounts.iter().find(|a| a.provider == "bluesky") {
+            Some(acct) => crate::oauth::bluesky::get_viewer_follows(
+                &http,
+                &acct.access_token,
+                &acct.external_id,
+                acct.dpop_private_key.as_deref(),
+            )
+            .await
+            .unwrap_or_default(),
+            None => Default::default(),
+        };
+    let local = FollowRow::list_by_user(&state.db, user_id)
+        .await
+        .unwrap_or_default();
+    let handles: Vec<String> = local
+        .iter()
+        .filter_map(|f| {
+            let actor = f.followed_actor.trim();
+            let handle = if actor.starts_with("did:") {
+                actor.to_string()
+            } else {
+                actor.rsplit('/').next().unwrap_or("").to_lowercase()
+            };
+            if handle.is_empty() { None } else { Some(handle) }
+        })
+        .collect();
+    if !handles.is_empty() {
+        let (local_dids, _) =
+            crate::api::feed::sources::resolve_followed_dids(&state.db, &handles).await;
+        for did in local_dids {
+            dids.insert(did);
+        }
+    }
+    let mut out: Vec<String> = dids.into_iter().collect();
+    out.sort();
+    out
+}
+
+#[derive(Debug, Serialize)]
+pub struct SourcePerson {
+    pub did: String,
+    pub handle: String,
+    pub display_name: Option<String>,
+    pub avatar: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SourceFeed {
+    pub id: String,
+    pub label: String,
+    pub source_id: String,
+    pub icon: String,
+    pub topics: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SourceHashtag {
+    pub id: String,
+    pub label: String,
+    pub source_id: String,
+    pub icon: String,
+    pub tag: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct EventSourcesResponse {
+    pub following: Vec<SourcePerson>,
+    /// Total follows (the panel list is capped; the tab filter uses all).
+    pub following_total: usize,
+    pub feeds: Vec<SourceFeed>,
+    pub hashtags: Vec<SourceHashtag>,
+}
+
+/// The right-rail browsing panel: the viewer's follows, feed subscriptions,
+/// and hashtag subscriptions. Anonymous → empty groups.
+async fn event_sources(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<EventSourcesResponse>, AppError> {
+    let Some(user_id) = optional_viewer(&headers, &state.config.jwt_secret) else {
+        return Ok(Json(EventSourcesResponse {
+            following: Vec::new(),
+            following_total: 0,
+            feeds: Vec::new(),
+            hashtags: Vec::new(),
+        }));
+    };
+    let mut dids = viewer_follow_dids(&state, user_id).await;
+    let following_total = dids.len();
+    dids.truncate(200);
+    let identities = resolve_event_identities(&state.db, &dids).await;
+    let mut following: Vec<SourcePerson> = dids
+        .iter()
+        .map(|did| {
+            let (handle, display_name, avatar) = identities
+                .get(did)
+                .cloned()
+                .unwrap_or_else(|| (did.clone(), None, None));
+            SourcePerson {
+                did: did.clone(),
+                handle,
+                display_name,
+                avatar,
+            }
+        })
+        .collect();
+    following.sort_by(|a, b| a.handle.to_lowercase().cmp(&b.handle.to_lowercase()));
+    following.truncate(200);
+
+    let feeds = SubscriptionRow::find_by_user_and_category(&state.db, user_id, "feeds")
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|s| {
+            let topics = feed_topic_ids(&s);
+            SourceFeed {
+                id: s.id.to_string(),
+                label: s.label,
+                source_id: s.source_id,
+                icon: s.icon,
+                topics,
+            }
+        })
+        .collect();
+    let hashtags = SubscriptionRow::find_by_user_and_category(&state.db, user_id, "hashtags")
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|s| {
+            let tag = subscription_tag(&s)?;
+            Some(SourceHashtag {
+                id: s.id.to_string(),
+                label: s.label,
+                source_id: s.source_id,
+                icon: s.icon,
+                tag,
+            })
+        })
+        .collect();
+
+    Ok(Json(EventSourcesResponse {
+        following,
+        following_total,
+        feeds,
+        hashtags,
+    }))
 }
 
 // ─── Write surfaces (spec: events/participate, events/records) ─────────
@@ -845,7 +1296,7 @@ async fn create_event(
         .await
         .map_err(AppError::from)?;
     let viewer_dids = own_dids(&state.db, user_id).await;
-    let mut items = hydrate(&state.db, vec![row], Some((user_id, viewer_dids))).await?;
+    let mut items = hydrate(&state.db, vec![row], Some((user_id, viewer_dids)), None).await?;
     items
         .pop()
         .map(Json)
@@ -966,9 +1417,37 @@ async fn add_reaction(
     Json(body): Json<ReactionRequest>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    load_event_meta(&state.db, &body.uri).await?;
+    let (_author_did, cid) = load_event_meta(&state.db, &body.uri).await?;
 
+    // Route the reaction through the same shared core as the main feed (user
+    // direction 2026-11-13: "this logic holds across both the main feed and
+    // the events feed") — URI-scheme routed, on-demand identity,
+    // cross-protocol. Converged: one Like stands regardless of emoji changes.
+    let is_negative = crate::api::feed::is_negative_reaction(&body.emoji);
+    let existing_rkey = db::reactions::ReactionRow::find(&state.db, &body.uri, user_id)
+        .await?
+        .and_then(|r| r.metadata["bluesky_like_rkey"].as_str().map(str::to_string));
+    let result = crate::api::feed::sync_federated_like(
+        "",
+        &state,
+        &body.uri,
+        is_negative,
+        user_id,
+        Some(&cid),
+        existing_rkey.as_deref(),
+    )
+    .await?;
     db::reactions::ReactionRow::upsert(&state.db, &body.uri, user_id, &body.emoji).await?;
+    if let Some((rkey, identity)) = result {
+        db::reactions::update_metadata(
+            &state.db,
+            user_id,
+            &body.uri,
+            "bluesky",
+            serde_json::json!({"bluesky_like_rkey": rkey, "like_identity": identity}),
+        )
+        .await?;
+    }
     let counts =
         db::reactions::ReactionRow::counts_for_posts(&state.db, std::slice::from_ref(&body.uri))
             .await
@@ -992,6 +1471,9 @@ async fn remove_reaction(
     Query(query): Query<UriQuery>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    // Undo the federated reaction first — it reads the metadata row that
+    // remove is about to delete.
+    crate::api::feed::perform_platform_unreact("", &state, &query.uri, false, None, user_id).await?;
     db::reactions::ReactionRow::delete(&state.db, &query.uri, user_id).await?;
     let counts =
         db::reactions::ReactionRow::counts_for_posts(&state.db, std::slice::from_ref(&query.uri))

@@ -225,7 +225,12 @@ body {
 .tab-content > .ev-page {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
+}
+@media (max-width: 940px) {
+  .tab-content > .ev-page {
+    overflow-y: auto;
+  }
 }
 .tab {
   font-family: var(--font-retro);

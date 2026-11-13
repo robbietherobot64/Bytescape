@@ -404,12 +404,28 @@ Deployed to test.bytescape.social (binary + web static). 81 server tests pass.
   filtering are gone. The derived `calendar_events.topics` column remains
   (it powers the Feeds tab). `GET /api/events/sources` is the new source list;
   the old `/api/events/interests` endpoint is removed.
-- **Hashtags now populate**: the tab matches literal `#tag` text **or** the
-  tag's topic family (e.g. `#boardgames` → `tabletop`), since indexed events
-  carry tags as topic metadata. Live test now returns 7 upcoming hashtag
-  events (Tabletop + Dogs). Feed topic mapping also stops adding broad label
-  tokens when a specific feed topic matched (PC Gaming no longer claims every
-  `gaming` event).
+- **Hashtags match the exact tag**: `#tag` or the bare word `tag`,
+  boundary-checked (`#cat` never matches `#cats`) via one shared matcher
+  (`crate::tags`) used by both the events surface and the main feed's chip
+  matchers. The earlier topic-family fallback is gone — it bled
+  `#astrophotography` into `#astronomy` and `#atproto` into `#activitypub`
+  (sibling tags share one derived topic rkey). Verified live on the reporting
+  account: `#astrophotography` lists only astrophotography events, astronomy
+  club events stay under `#astronomy`. Feed topic mapping also stops adding
+  broad label tokens when a specific feed topic matched (PC Gaming no longer
+  claims every `gaming` event).
+- **Feed accuracy (Climate feed fix)**: topic derivation now follows the
+  main feed's canonical rule — vocabulary tags match only as `#tag` tokens,
+  keywords as whole words. Bare-word tag matching was bleeding prose into
+  feeds ("creative environment" → climate; "art therapy" → mental-health;
+  "Garden Layout", a Bengaluru neighborhood, → gardening). Verified live:
+  the Climate feed now lists only climate events (a bat lecture on
+  "climate warming", an architecture talk on buildings and climate); the
+  Space feed lost "adorn your space" painting workshops. Fixed alongside: the
+  main feed's `kw:` keyword rows never worked (regex captured the boundary,
+  not the term — 709K garbage rows); the term is now captured and the
+  7-day window re-derived. Recall is restored per-topic through `keywords`
+  (`skateboard` added; `space` dropped as a bare word per the `board` rule).
 - **Source-only feeds + provenance**: lists (Home and every tab) only contain
   events matched by a followed RSVP, a subscribed feed, or a subscribed
   hashtag — unmatched network events never surface (deep links still open

@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import type { Category, CategoryItem } from './CategorySidebar';
+import { useState } from "react";
+import type { SourceCategory, SourceCategoryItem } from "./sourceTypes";
 
 interface Props {
-  categories: Category[];
-  onScope: (item: CategoryItem, categoryId: string) => void;
+  categories: SourceCategory[];
+  onScope: (item: SourceCategoryItem, categoryId: string) => void;
   /** Remove a subscription — the same handler the search dropdown's chip-x uses. */
   onDelete: (categoryId: string, itemId: string) => void | Promise<void>;
   /** Refresh subscriptions + feed after a delete succeeds. */
@@ -13,26 +13,26 @@ interface Props {
 }
 
 const GROUP_KIND: Record<string, string[]> = {
-  following: ['following', 'follows'],
-  feeds: ['feed', 'feeds'],
-  hashtags: ['hashtag', 'hashtags'],
+  following: ["following", "follows"],
+  feeds: ["feed", "feeds"],
+  hashtags: ["hashtag", "hashtags"],
 };
 
 const SECTIONS: { id: string; icon: string; label: string }[] = [
-  { id: 'following', icon: '👥', label: 'Following' },
-  { id: 'feeds', icon: '📡', label: 'Feeds' },
-  { id: 'hashtags', icon: '#️⃣', label: 'Hashtags' },
+  { id: "following", icon: "👥", label: "Following" },
+  { id: "feeds", icon: "📡", label: "Feeds" },
+  { id: "hashtags", icon: "#️⃣", label: "Hashtags" },
 ];
 
 /**
- * Phase 2 "Your sources" panel — replaces the friends/chat SocialPanel in the
- * right column. Lists the same categories data the search dropdown uses:
- * click a row to open that source's view, × to remove it (confirm-then-delete,
- * same popup/classes as CategorySidebar and FeedSearchDropdown).
+ * "Your sources" panel — the same component the main feed renders. Lists the
+ * categories data the search dropdown uses: click a row to scope/open that
+ * source, × to remove it (confirm-then-delete, same popup/classes as the
+ * feed's source flows).
  */
 export default function SourcesPanel({ categories, onScope, onDelete, onFeedgenSubscribed, onInterests }: Props) {
   // Delete-confirmation popup state, mirroring the search dropdown's flow.
-  const [deleteTarget, setDeleteTarget] = useState<{ groupId: string; item: CategoryItem } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ groupId: string; item: SourceCategoryItem } | null>(null);
   // Sections render collapsed by default; the header count keeps them informative.
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
 
@@ -59,7 +59,7 @@ export default function SourcesPanel({ categories, onScope, onDelete, onFeedgenS
       <div className="sources-panel-content">
         {SECTIONS.map((sec) => {
           const group = categories.find((c) =>
-            GROUP_KIND[sec.id]?.some((k) => c.id.toLowerCase().includes(k))
+            GROUP_KIND[sec.id]?.some((k) => c.id.toLowerCase().includes(k)),
           );
           const items = group?.items ?? [];
           const open = !!openSections[sec.id];
@@ -70,9 +70,9 @@ export default function SourcesPanel({ categories, onScope, onDelete, onFeedgenS
                 onClick={() => toggleSection(sec.id)}
                 role="button"
                 tabIndex={0}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSection(sec.id); } }}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleSection(sec.id); } }}
               >
-                <span className={`sources-chevron${open ? ' open' : ''}`}>v</span>
+                <span className={`sources-chevron${open ? " open" : ""}`}>v</span>
                 {sec.icon} {sec.label} ({items.length})
               </div>
               {!open ? null : items.length === 0 ? (
@@ -103,7 +103,7 @@ export default function SourcesPanel({ categories, onScope, onDelete, onFeedgenS
           );
         })}
       </div>
-      {/* Delete confirmation popup — same markup/classes as CategorySidebar */}
+      {/* Delete confirmation popup — same markup/classes as the feed's flow */}
       {deleteTarget && (
         <div className="delete-confirm-overlay" onClick={() => setDeleteTarget(null)}>
           <div className="delete-confirm-popup" onClick={(e) => e.stopPropagation()}>

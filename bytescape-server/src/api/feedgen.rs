@@ -108,7 +108,7 @@ pub static TOPICS: &[TopicDef] = &[
     TopicDef { rkey: "bowling", name: "Bowling", description: "Bowling — tenpin and beyond", tags: &["bowling", "bowlingcommunity", "pba"], keywords: &["bowling"] },
     TopicDef { rkey: "skiing", name: "Skiing", description: "Skiing — alpine, nordic, and backcountry", tags: &["skiing", "ski", "alpineskiing", "backcountry"], keywords: &["skiing"] },
     TopicDef { rkey: "snowboarding", name: "Snowboarding", description: "Snowboarding and pow days", tags: &["snowboarding", "snowboard", "powday"], keywords: &["snowboarding"] },
-    TopicDef { rkey: "skateboarding", name: "Skateboarding", description: "Skateboarding culture and spots", tags: &["skateboarding", "skate", "skatelife", "skateboard"], keywords: &["skateboarding"] },
+    TopicDef { rkey: "skateboarding", name: "Skateboarding", description: "Skateboarding culture and spots", tags: &["skateboarding", "skate", "skatelife", "skateboard"], keywords: &["skateboarding", "skateboard"] },
     TopicDef { rkey: "figure-skating", name: "Figure Skating", description: "Figure skating and ice dance", tags: &["figureskating", "iceskating", "icedance"], keywords: &["figure skating"] },
     TopicDef { rkey: "cycling", name: "Cycling", description: "Cycling — road, track, and commuter life", tags: &["cycling", "bikes", "roadcycling", "bikelife"], keywords: &["cycling"] },
     TopicDef { rkey: "bmx", name: "BMX", description: "BMX racing and freestyle", tags: &["bmx", "bmxfreestyle", "bmxlife"], keywords: &["bmx"] },
@@ -290,7 +290,11 @@ pub static TOPICS: &[TopicDef] = &[
     TopicDef { rkey: "politics", name: "Politics", description: "Politics and policy", tags: &["politics", "policy", "government"], keywords: &["politics", "policy"] },
     TopicDef { rkey: "activism", name: "Activism", description: "Activism, organizing, and movements", tags: &["activism", "organizing", "mutualaid", "protest"], keywords: &["activism", "organizing"] },
     TopicDef { rkey: "unions", name: "Labor & Unions", description: "Labor, unions, and workers' rights", tags: &["unions", "labor", "unionize", "workersrights"], keywords: &["union", "labor"] },
-    TopicDef { rkey: "space", name: "Space", description: "Spaceflight, exploration, and the cosmos", tags: &["space", "spaceflight", "spacex", "nasa"], keywords: &["space", "spaceflight"] },
+    // "space" as a bare keyword is deliberately absent: it matched interior
+    // prose — "adorn your space", venue names like "Evvah space" — not the
+    // cosmos. Same call as dropping "board" from tabletop (Advisory Board
+    // Meeting). Phrases keep the cosmos recall; #space still matches the tag.
+    TopicDef { rkey: "space", name: "Space", description: "Spaceflight, exploration, and the cosmos", tags: &["space", "spaceflight", "spacex", "nasa"], keywords: &["spaceflight", "outer space", "deep space", "space exploration", "space station"] },
     TopicDef { rkey: "astronomy", name: "Astronomy", description: "Astronomy, stargazing, and astrophotography", tags: &["astronomy", "stargazing", "astrophotography", "telescope"], keywords: &["astronomy", "telescope"] },
 
     // ── Travel & Transport (added 2026-10-31) ──
@@ -359,15 +363,37 @@ pub fn topic_regex(t: &TopicDef) -> String {
 
 /// Case-insensitive text-match regex for several topics (combo feeds):
 /// tags match as `#tag` tokens, keywords as whole words. Boundaries use
-/// POSIX classes, not `\b` — Postgres ARE treats `\b` as backspace.
+/// POSIX classes, not `\b` — Postgres ARE treats `\b` as backspace — and
+/// treat `_` as a token character, matching `crate::tags` and the `#tag`
+/// extractor (migration 064: `#([A-Za-z0-9_]+)`), so `#tag` never matches
+/// `#tag_x`.
 pub fn combined_regex(topics: &[&TopicDef]) -> String {
     let mut tags: Vec<String> = Vec::new();
     let mut kws: Vec<String> = Vec::new();
     for t in topics {
-        tags.extend(t.tags.iter().map(|x| format!("#{}([^[:alnum:]]|$)", x)));
-        kws.extend(t.keywords.iter().map(|x| format!("(^|[^[:alnum:]]){}([^[:alnum:]]|$)", x)));
+        tags.extend(t.tags.iter().map(|x| format!("#{}([^[:alnum:]_]|$)", x)));
+        kws.extend(
+            t.keywords
+                .iter()
+                .map(|x| format!("(^|[^[:alnum:]_]){}([^[:alnum:]_]|$)", x)),
+        );
     }
     format!("(?i)({}|{})", tags.join("|"), kws.join("|"))
+}
+
+/// The ingest trigger's keyword regex (migration 068): one whole-word
+/// alternation with **the term in capture group 1** — the trigger reads
+/// `m[1]` and writes `'kw:' || <term>`. Non-capturing boundaries keep the
+/// term the only group; an earlier shape captured the boundary instead,
+/// which filled the tag table with garbage rows and left keyword matching
+/// silently dead. Boundaries match `crate::tags` (`_` is a token char).
+pub fn kw_regex(terms: &[String]) -> String {
+    let mut parts: Vec<String> = terms.iter().map(|x| regex_escape(x)).collect();
+    parts.sort_by_key(|s| std::cmp::Reverse(s.len()));
+    format!(
+        "(?:^|[^[:alnum:]_])({})(?:[^[:alnum:]_]|$)",
+        parts.join("|")
+    )
 }
 
 /// Per-key lookup terms for the extracted tag table: topic tags map to
@@ -417,9 +443,7 @@ pub async fn sync_topic_terms(pool: &sqlx::PgPool) {
     }
     // The trigger's keyword regex: one whole-word alternation with the
     // term captured so the trigger knows which terms matched.
-    let mut parts: Vec<String> = terms.iter().map(|x| regex_escape(x)).collect();
-    parts.sort_by_key(|s| std::cmp::Reverse(s.len()));
-    let re = format!("{}({}){}", "(^|[^[:alnum:]])", parts.join("|"), "([^[:alnum:]]|$)");
+    let re = kw_regex(&terms);
     if let Err(e) = sqlx::query(
         "INSERT INTO appview_feed_settings (key, value) VALUES ('kw_regex', $1) \
          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
@@ -429,8 +453,84 @@ pub async fn sync_topic_terms(pool: &sqlx::PgPool) {
     .await
     {
         tracing::warn!("kw_regex sync failed: {}", e);
+        return;
+    }
+    // Keyword rows are derived data; re-derive whenever the regex changes
+    // (vocabulary edit). The marker makes the repair crash-safe: a boot that
+    // dies mid-repair re-runs it next time. The pre-fix regex captured the
+    // boundary instead of the term, so every historical row was garbage
+    // ('kw:', 'kw:#', …) and keyword matching silently never worked.
+    // Spawned, not awaited — it is the "one heavy scan" migration 068 keeps
+    // out of band, and blocking startup here delays the bind.
+    let repaired = sqlx::query_scalar::<_, String>(
+        "SELECT value FROM appview_feed_settings WHERE key = 'kw_rows_repaired'",
+    )
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten();
+    if repaired.as_deref() != Some(re.as_str()) {
+        let pool = pool.clone();
+        let re = re.clone();
+        tokio::spawn(async move { repair_kw_rows(&pool, &re).await });
     }
     tracing::info!("[FEEDGEN] synced {} topic keyword terms", terms.len());
+}
+
+/// Purge the garbage `kw:` rows and re-derive keyword rows for the 7-day
+/// window readers use (`query_feed_rows`). Day-chunked so each scan is
+/// bounded and the firehose ingest trigger gets pool time between chunks —
+/// one giant scan here once froze the ingest pipeline. Out of band per
+/// migration 068; guarded by a crash-safe marker in `appview_feed_settings`.
+async fn repair_kw_rows(pool: &sqlx::PgPool, re: &str) {
+    if let Err(e) = sqlx::query("DELETE FROM appview_post_tags WHERE tag LIKE 'kw:%'")
+        .execute(pool)
+        .await
+    {
+        tracing::warn!("kw row purge failed: {}", e);
+        return;
+    }
+    for day in 0..7 {
+        // Per-chunk scan gate (same rule as query_feed_rows): long scans
+        // must not hold pool capacity unguarded — that starved login. The
+        // permit is per chunk, not per repair, so feed scans interleave.
+        let _permit = SCAN_SLOTS
+            .acquire()
+            .await
+            .expect("semaphore closed");
+        let inserted = sqlx::query(
+            r#"INSERT INTO appview_post_tags (tag, uri, created_at)
+               SELECT DISTINCT 'kw:' || lower(m[1]), p.uri, p.created_at
+               FROM appview_posts p,
+                    LATERAL regexp_matches(p.text, $1, 'gi') AS m
+               WHERE p.text IS NOT NULL
+                 AND p.created_at >= now() - ($2 + 1) * interval '1 day'
+                 AND p.created_at <  now() -  $2      * interval '1 day'
+               ON CONFLICT DO NOTHING"#,
+        )
+        .bind(re)
+        .bind(day)
+        .execute(pool)
+        .await;
+        match inserted {
+            Ok(r) => tracing::info!("[FEEDGEN] kw repair day {day}: {} rows", r.rows_affected()),
+            Err(e) => {
+                tracing::warn!("kw row re-derive failed (day {day}): {e}");
+                return;
+            }
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+    if let Err(e) = sqlx::query(
+        "INSERT INTO appview_feed_settings (key, value) VALUES ('kw_rows_repaired', $1) \
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+    )
+    .bind(re)
+    .execute(pool)
+    .await
+    {
+        tracing::warn!("kw repair marker failed: {}", e);
+    }
 }
 
 /// The published identity of this feed service — ALWAYS the production did:web,
@@ -981,6 +1081,33 @@ mod tests {
         assert!(re.is_match("SKA-PUNK forever"));
         assert!(re.is_match("a ska show"));
         assert!(!re.is_match("the skater landed it"));
+    }
+
+    /// The trigger writes 'kw:' || m[1], so group 1 MUST be the matched
+    /// term — not the boundary (the bug that filled the tag table with
+    /// 'kw:', 'kw:#' garbage and left keyword matching dead).
+    #[test]
+    fn kw_regex_captures_the_term() {
+        let terms: Vec<String> = vec!["outer space".to_string(), "spaceflight".to_string()];
+        let re = regex::Regex::new(&kw_regex(&terms)).unwrap();
+        let caps = re.captures("we love outer space tonight").unwrap();
+        assert_eq!(caps.get(1).unwrap().as_str(), "outer space");
+        let caps = re.captures("a spaceflight launch").unwrap();
+        assert_eq!(caps.get(1).unwrap().as_str(), "spaceflight");
+        // whole-word only
+        assert!(!re.is_match("outer spaces"));
+    }
+
+    /// "space" as a bare keyword is absent (interior prose like "adorn your
+    /// space" is not the cosmos); phrases and the #space tag still match.
+    #[test]
+    fn space_keyword_is_not_bare_space() {
+        let t = find_topic("space").unwrap();
+        assert!(!t.keywords.contains(&"space"));
+        let re = regex::Regex::new(&topic_regex(t)).unwrap();
+        assert!(!re.is_match("adorn your space with art"));
+        assert!(re.is_match("the outer space station"));
+        assert!(re.is_match("#space"));
     }
 
     #[test]

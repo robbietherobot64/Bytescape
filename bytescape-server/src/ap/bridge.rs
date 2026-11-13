@@ -37,6 +37,10 @@ use uuid::Uuid;
 
 use super::store::{self, AS_PUBLIC};
 
+/// JSON-LD context every delivered activity must carry — Mastodon silently
+/// drops activities without it (their processor compacts against `@context`).
+const AS_CONTEXT: &str = "https://www.w3.org/ns/activitystreams";
+
 // ─── Stable id helpers ─────────────────────────────────────────────────────
 
 fn actor_base(actor_id: &str) -> String {
@@ -427,6 +431,7 @@ async fn after_write_inner(
                     "Update".to_string(),
                     obj_id.clone(),
                     json!({
+                        "@context": AS_CONTEXT,
                         "id": id,
                         "type": "Update",
                         "actor": actor.actor_id,
@@ -441,6 +446,7 @@ async fn after_write_inner(
                     "Create".to_string(),
                     obj_id.clone(),
                     json!({
+                        "@context": AS_CONTEXT,
                         "id": id,
                         "type": "Create",
                         "actor": actor.actor_id,
@@ -481,6 +487,7 @@ async fn after_write_inner(
                 activity_type.to_string(),
                 target.clone(),
                 json!({
+                    "@context": AS_CONTEXT,
                     "id": id,
                     "type": activity_type,
                     "actor": actor.actor_id,
@@ -569,6 +576,7 @@ async fn after_delete_inner(
     let audience = audience_of(&original_payload);
     // Undo copies the original's to/cc.
     let mut payload = json!({
+        "@context": AS_CONTEXT,
         "id": id,
         "type": "Undo",
         "actor": actor.actor_id,
@@ -647,12 +655,19 @@ async fn active_original(
 /// id.
 pub async fn ui_like(db: &PgPool, user_id: Uuid, object_uri: &str) -> Result<String, String> {
     let actor = actor_for_user(db, user_id).await?;
-    if let Some((id, _)) = active_original(db, &actor.actor_id, object_uri, "Like").await? {
+    if let Some((id, payload)) = active_original(db, &actor.actor_id, object_uri, "Like").await? {
+        // Self-heal: pre-fix likes were stored but never queued (audience
+        // resolution skipped unknown actors, silently). Re-queue the original
+        // audience on the idempotent path — enqueue is ON CONFLICT DO NOTHING,
+        // so this costs nothing for already-delivered likes.
+        let audience = audience_of(&payload);
+        enqueue_audience(db, &actor.actor_id, &id, &audience).await;
         return Ok(id);
     }
     let id = ui_activity_id(&actor.actor_id, "like");
     let author = object_author(db, object_uri).await;
     let payload = json!({
+        "@context": AS_CONTEXT,
         "id": id,
         "type": "Like",
         "actor": actor.actor_id,
@@ -722,6 +737,7 @@ pub async fn ui_follow(
     }
     let id = ui_activity_id(&actor.actor_id, "follow");
     let payload = json!({
+        "@context": AS_CONTEXT,
         "id": id,
         "type": "Follow",
         "actor": actor.actor_id,
@@ -780,6 +796,7 @@ async fn ui_undo_original(
     let id = ui_activity_id(&actor.actor_id, "undo");
     let audience = audience_of(&original_payload);
     let mut payload = json!({
+        "@context": AS_CONTEXT,
         "id": id,
         "type": "Undo",
         "actor": actor.actor_id,

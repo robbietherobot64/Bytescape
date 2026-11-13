@@ -1,3 +1,5 @@
+import type { FeedgenTopic } from "./sourceTypes";
+
 // Events API — one module shared by both hosts (apps/web, apps/events).
 // Relative `/api` paths: every origin proxies the backend (Caddy in prod,
 // Vite in dev), so there is no base-URL configuration (design decision 8).
@@ -27,6 +29,16 @@ export interface EventUri {
   name?: string | null;
 }
 
+export interface EventProvenance {
+  /**
+   * following | feeds | hashtags | interest. "hashtags" labels carry the
+   * `#cats` form and only appear on literal hashtag matches; "interest" is a
+   * bare word match (no `#`) — shared chip truth with the main feed.
+   */
+  kind: string;
+  label: string;
+}
+
 export interface EventItem {
   id: string;
   cid: string;
@@ -39,9 +51,6 @@ export interface EventItem {
   location?: EventLocation | null;
   image?: string | null;
   uris: EventUri[];
-  /** Derived topics (feed vocabulary) — the provenance the events feed
-   * renders as "which interest surfaced this event" chips. */
-  topics?: InterestTopic[];
   author: EventAuthor;
   is_upcoming: boolean;
   rsvp_status?: "going" | "maybe" | "not_going" | null;
@@ -50,6 +59,8 @@ export interface EventItem {
   replies_count: number;
   reaction_counts?: Record<string, number> | null;
   user_reaction?: string | null;
+  /** Why the card is in this list; always at least one entry from the API. */
+  provenance?: EventProvenance[];
 }
 
 export interface EventsPage {
@@ -64,9 +75,37 @@ export interface EventComment {
   author: { handle: string; display_name?: string | null; avatar?: string | null };
 }
 
-export interface InterestTopic {
+/** A followed account in the right-rail sources panel. */
+export interface SourcePerson {
+  did: string;
+  handle: string;
+  display_name?: string | null;
+  avatar?: string | null;
+}
+
+/** A subscribed feed; `topics` are the event-topic rkeys it maps to. */
+export interface SourceFeed {
   id: string;
-  name: string;
+  label: string;
+  source_id: string;
+  icon: string;
+  topics: string[];
+}
+
+/** A subscribed hashtag. */
+export interface SourceHashtag {
+  id: string;
+  label: string;
+  source_id: string;
+  icon: string;
+  tag: string;
+}
+
+export interface EventSources {
+  following: SourcePerson[];
+  following_total: number;
+  feeds: SourceFeed[];
+  hashtags: SourceHashtag[];
 }
 
 export interface LinkPreviewData {
@@ -83,11 +122,27 @@ export interface ViewerSession {
   dids: string[];
 }
 
+/** The events source tabs. */
+export type SourceTab = "home" | "following" | "feeds" | "hashtags";
+/** The three browsable source groups (Home is not a group). */
+export type SourceGroup = "following" | "feeds" | "hashtags";
+
+/** One scoped source inside a tab (a followed account, feed, or hashtag). */
+export interface SourceScope {
+  kind: SourceGroup;
+  id: string;
+  label: string;
+}
+
 export interface ListParams {
   status?: "all" | "upcoming" | "past";
-  /** Comma-separated topic rkeys — events whose derived topics overlap
-   * (the viewer's feed interests translate to the events surface). */
-  topics?: string;
+  /** Source tab: Home is everything; the others filter by the viewer's
+   * follows, feed subscriptions, or hashtag subscriptions. */
+  source?: SourceTab;
+  /** Scope inside the tab (ids from /api/events/sources). */
+  followed_did?: string;
+  feed_id?: string;
+  hashtag_id?: string;
   limit?: number;
   q?: string;
   date_from?: string;
@@ -144,7 +199,10 @@ export const eventsApi = {
     if (params.date_from) qs.set("date_from", params.date_from);
     if (params.date_to) qs.set("date_to", params.date_to);
     if (params.location) qs.set("location", params.location);
-    if (params.topics) qs.set("topics", params.topics);
+    if (params.source) qs.set("source", params.source);
+    if (params.followed_did) qs.set("followed_did", params.followed_did);
+    if (params.feed_id) qs.set("feed_id", params.feed_id);
+    if (params.hashtag_id) qs.set("hashtag_id", params.hashtag_id);
     if (params.cursor_starts_at) qs.set("cursor_starts_at", params.cursor_starts_at);
     if (params.cursor_uri) qs.set("cursor_uri", params.cursor_uri);
     return req<EventsPage>(`/events?${qs.toString()}`);
@@ -154,8 +212,36 @@ export const eventsApi = {
     return req<EventItem>(`/events/detail?${new URLSearchParams({ uri })}`);
   },
 
-  interests(): Promise<{ topics: InterestTopic[] }> {
-    return req<{ topics: InterestTopic[] }>(`/events/interests`);
+  sources(): Promise<EventSources> {
+    return req<EventSources>(`/events/sources`);
+  },
+
+  /** Remove a source subscription — the same endpoint the feed's panel uses. */
+  deleteSubscription(id: string): Promise<unknown> {
+    return req(`/subscriptions/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
+
+  /** Generated topic feeds for the shared source search. */
+  async feedgenTopics(): Promise<FeedgenTopic[]> {
+    const res = await req<{ topics: FeedgenTopic[] }>(`/feedgen/topics`);
+    return res.topics;
+  },
+
+  publishFeedgenTopic(rkey: string): Promise<{ at_uri: string }> {
+    return req<{ at_uri: string }>(`/feedgen/publish`, {
+      method: "POST",
+      body: JSON.stringify({ rkey }),
+    });
+  },
+
+  createSubscription(body: {
+    source: string;
+    source_id: string;
+    label: string;
+    icon?: string;
+    category?: string;
+  }): Promise<unknown> {
+    return req(`/subscriptions`, { method: "POST", body: JSON.stringify(body) });
   },
 
   /** OpenGraph metadata for a link card. Auth rides the host seam (Bearer on
