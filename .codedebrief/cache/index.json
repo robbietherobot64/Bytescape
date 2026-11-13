@@ -2,7 +2,7 @@
   "cache_version": "7",
   "artifact_format_version": "2",
   "config_hash": "ff346f03b6a551e548b53f1605aabf83",
-  "generated_at": "2026-11-13T01:40:12.956193+00:00",
+  "generated_at": "2026-11-13T02:22:39.336047+00:00",
   "files": {
     "apps/web/src/App.tsx": {
       "sha256": "7546d4bcc88559cb037ebc7d22ce4896a3f16db66f20e7e5be28d7917f43dd8d",
@@ -11,10 +11,6 @@
     "apps/web/src/components/AuthorHoverCard.tsx": {
       "sha256": "3630ee3ab26434842fec5dde4e39ad8413e0173f5cf5237aa8a9d7eb9f7f317f",
       "cache": "26ba3b752ae723a75f708efb.json"
-    },
-    "apps/web/src/components/CategorySidebar.tsx": {
-      "sha256": "ed04a0bec3c241872dc44f85538300bb0820bf6f5842fbd27434b8048afb495b",
-      "cache": "aee64696db662cccc493d1de.json"
     },
     "apps/web/src/components/ChatDock.tsx": {
       "sha256": "26cc7a90ca0722f0759bd108a9c21ca7e9e605d404b2198c25d3eb150ca55423",
@@ -37,12 +33,8 @@
       "cache": "6424c6fd54c62b92b2d2c56f.json"
     },
     "apps/web/src/components/FeedLayout.tsx": {
-      "sha256": "a5a97cd170a31c116c85feadcf1a8a6764a9938a422d86022a57d1354f382e7a",
+      "sha256": "d0098b4bafcce2202d0dedfa060b637319bd18b495170d650512f24aba577b4d",
       "cache": "0e00bdfa0f4879b115ada78e.json"
-    },
-    "apps/web/src/components/FeedSearchDropdown.tsx": {
-      "sha256": "142d07852750f1e679eb7547c86220cf8b9b9c385c833e5fa42a49329c42d557",
-      "cache": "2860b62c4eadecd1cde8e26e.json"
     },
     "apps/web/src/components/ImportResults.tsx": {
       "sha256": "68ad3bf7b5e86e6e5c7adcf14e97aa94c13e15d272f7a73c116a0e2f729712f7",
@@ -75,10 +67,6 @@
     "apps/web/src/components/SidebarNav.tsx": {
       "sha256": "866d249bb6ffe0e47a45062684feb9a766d323e3645d7b7bbda04438cc53de79",
       "cache": "c8fe356644428698815452a9.json"
-    },
-    "apps/web/src/components/SourcesPanel.tsx": {
-      "sha256": "008c214d05adcc96dd21f1c1fd4558497414876d8b10d0b84edb0b3343850587",
-      "cache": "8553de962f1e4f9e3a225c63.json"
     },
     "apps/web/src/components/TerminalBoot.tsx": {
       "sha256": "aedaa0889fa688bce147538cdbb72a93eab5b377f9286597afa7efc803e59098",
@@ -409,7 +397,7 @@
       "cache": "5de276c67c916acea12c45cc.json"
     },
     "bytescape-server/src/api/events.rs": {
-      "sha256": "320f91aeb06cabcd5c20429d389279e3b5859ccc04210a5ad22b2329b8e49d87",
+      "sha256": "0fddc8738833b66fcd8ac12cd798a7fa3eb5b92bd0ec44d4c399a34f5d85a45e",
       "cache": "c0ef35a9e3a33fd7aa1f4c27.json"
     },
     "bytescape-server/src/api/exchange.rs": {
@@ -425,7 +413,7 @@
       "cache": "74d589cf6c45ec5bc445372b.json"
     },
     "bytescape-server/src/api/feed/mod.rs": {
-      "sha256": "ed9fd8fa20031482d5004ccdd9d63ebc589613938c4f195ec7bf142baafa0a23",
+      "sha256": "7e2fe5e74dc62ffd7ab63484afcbb9a3f083d7ded311adcb6303d8ef0bf71ebd",
       "cache": "f9f24089e8a9b1ca824c715b.json"
     },
     "bytescape-server/src/api/feed/normalize.rs": {
@@ -445,7 +433,7 @@
       "cache": "718cac00e769420a21803b8a.json"
     },
     "bytescape-server/src/api/feed/sources.rs": {
-      "sha256": "ebc14616a8ffd062d0662aa1b692126e831c9a8b4c974e217dfeaed94e31072e",
+      "sha256": "4426c2678e2c858e55a53e8d866998e8ca1c6b40d3cea1cda5c49e3770524c0e",
       "cache": "14d833f3116c286db244afcc.json"
     },
     "bytescape-server/src/api/feedgen.rs": {

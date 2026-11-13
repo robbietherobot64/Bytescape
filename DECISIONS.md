@@ -8,6 +8,16 @@ One line per decision, newest first. Rationale lives in the referenced doc.
 
 ## 2026-11-12
 
+- **Fediverse reserve in the feed page cut (user 2026-11-13):** interest-matched
+  AP posts share hashtag buckets with faster-recency Bluesky posts and were
+  crowded off the truncated page. `truncate_with_source_floor` now reserves up to
+  1/3 of the page for AP (round-robin across networks), excludes AP from the
+  generic per-key floors (avoids double-booking via shared hashtag chips), and
+  caps AP city-wide via `ap_picked`/quota. Applied to seed (30) + full (200).
+  Regression tests `truncate_tests`. Note: feed is serve-first from a snapshot —
+  after a feed-behavior change, `phase=rebuild` (or the 120s stale window)
+  regenerates it.
+
 - **AP feed is interest-filtered, not a firehose (user 2026-11-13):** the
   Fediverse tier joins the same interest/source machinery as the Bluesky tiers —
   `fetch_appview_ap` returns only AP posts matching the viewer's `interest_tags`
@@ -253,3 +263,5 @@ TOPICS` and syncs to the trigger at startup.
 - 2026-11-12 — Live-test fixes (scroll / handles / topic noise): (1) web shell `.tab-content > .ev-page` owns `overflow-y:auto` so the events feed and detail scroll (standalone already scrolled via `.events-app-body`); (2) event authors resolve at read time (cache → Bluesky getProfiles, bounded/persisted) and the background handle resolver backfills `calendar_events.author_handle`; (3) drop the over-broad "board" tag from the Tabletop topic (kept tabletop/boardgames/boardgaming + "board games"/"board game" keywords) and make the startup topics backfill recompute every row, since the vocabulary is code. Verified live on test.
 - 2026-11-12 — Events feed cards become post-shaped: `EventView.topics` (derived topic names) drives interest provenance chips (only the matched active interests; "All events" shows none); the card renders description + Read more, then the image when `uris` carries one or an OpenGraph link preview of the event's external link. Link previews fetch `/api/og` per card on demand (cached server-side); the list query makes no remote metadata calls. Deployed to test; image path verified with a removed fixture.
 - 2026-11-12 — Events surface adopts the feed's source tabs (Home/Following/Feeds/Hashtags) and drops the interest layer entirely (scope line, right-rail interests panel, per-card interest chips, interest filter). Following = latest going/interested RSVP by a followed DID; Feeds = events whose derived topics match a subscribed feed's topics; Hashtags = event name/description contains a subscribed hashtag. Right rail browses the viewer's sources and scopes the feed; `GET /api/events/sources` + `?source=`/`followed_did`/`feed_id`/`hashtag_id`. `/api/events/interests` and `EventView.topics` removed. Deployed to test; seeded fixture verified every tab and scope, then removed.
+- 2026-11-12 — Events reuses the main feed's shell instead of lookalike classes: `SourcesPanel` and `SourceSearch` moved into `@bytescape/events-ui`, the feed imports them from the package, and the events layout renders the feed's `feed-tabstrip` / `feed-actionbar` / `sources-column` with the same markup and populated sources. Selecting a source opens a source tab (close × clears); no bespoke scope line. Both frontends built and deployed to test; feed and events verified live.
+- 2026-11-12 — Hashtag tabs match the tag's topic family when the literal `#tag` is absent (indexed events carry tags as topics; `#boardgames` → tabletop). Feed topic resolution now skips broad label-token fallback when a specific feed topic matched, so "PC Gaming" no longer claims every `gaming` event. Every event card carries source-provenance chips: at most one Following, one feed label, one hashtag label, else Network; computed once per list. Deployed to test; hashtags return 7 upcoming events and cards render Tabletop/#boardgames chips.
