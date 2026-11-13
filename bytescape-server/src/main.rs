@@ -113,6 +113,11 @@ async fn main() {
         }
     }
 
+    // AP outbound delivery worker (Phase C): signed POSTs of queued
+    // activities to remote inboxes. Queue state lives in Postgres, so pending
+    // deliveries survive restarts.
+    ap::delivery::spawn_worker(db.clone(), config.jwt_secret.clone());
+
     // Background task: process expired soft-deletions every hour
     {
         let db = db.clone();

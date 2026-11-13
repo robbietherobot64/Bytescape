@@ -3709,6 +3709,17 @@ async fn perform_platform_react(
     user_id: Uuid,
     cid: Option<&str>,
 ) -> Result<Option<String>, AppError> {
+    if source == "ap" || source == "activitypub" {
+        // Reactions on AP posts: create a Like activity (queued to the object
+        // author's inbox); the Undo side lives in perform_platform_unreact.
+        if is_negative {
+            return Ok(None);
+        }
+        let id = crate::ap::bridge::ui_like(&state.db, user_id, post_id)
+            .await
+            .map_err(|e| AppError::Internal(format!("AP like failed: {e}")))?;
+        return Ok(Some(id));
+    }
     if source != "bluesky" && source != "bsky" {
         return Err(AppError::BadRequest(format!("unsupported reaction source: {source}")));
     }
@@ -3763,6 +3774,16 @@ async fn perform_platform_unreact(
     _status_url: Option<&str>,
     user_id: Uuid,
 ) -> Result<(), AppError> {
+    if source == "ap" || source == "activitypub" {
+        // Undo the stored Like of the AP object (idempotent).
+        if is_negative {
+            return Ok(());
+        }
+        crate::ap::bridge::ui_unlike(&state.db, user_id, post_id)
+            .await
+            .map_err(|e| AppError::Internal(format!("AP unlike failed: {e}")))?;
+        return Ok(());
+    }
     if source != "bluesky" && source != "bsky" {
         return Err(AppError::BadRequest(format!("unsupported reaction source: {source}")));
     }
@@ -3816,6 +3837,21 @@ struct FeedFollowStatusReq {
     source: String,
 }
 
+/// Does an AP actor URL match a `user@host` handle (last path segment =
+/// username, host = instance)? Used for stale follow-row cleanup when the
+/// remote actor no longer resolves.
+fn ap_actor_matches_handle(actor_url: &str, handle: &str) -> bool {
+    let Some((user, host)) = handle.split_once('@') else {
+        return false;
+    };
+    let Ok(url) = url::Url::parse(actor_url) else {
+        return false;
+    };
+    let url_user = url.path().rsplit('/').next().unwrap_or("").trim_start_matches('@');
+    url.host_str().is_some_and(|h| h.eq_ignore_ascii_case(host))
+        && url_user.eq_ignore_ascii_case(user)
+}
+
 async fn feed_follow(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -3863,6 +3899,19 @@ async fn feed_follow(
             tracing::warn!("[FOLLOW] follows row accept failed for {}: {}", actor_url, e);
         }
         Ok(Json(serde_json::json!({ "status": "following" })))
+    } else if source.starts_with("ap")
+        || source.starts_with("activitypub")
+        || source.starts_with("mastodon")
+    {
+        // Remote AP actor: resolve via WebFinger/actor fetch (SSRF+timeout
+        // bounded), store a pending follows row, and queue the Follow; the
+        // remote Accept activates the row.
+        let actor_id =
+            crate::ap::bridge::ui_follow(&state.db, &state.config.jwt_secret, user_id, handle)
+                .await
+                .map_err(|e| AppError::Internal(format!("AP follow failed: {e}")))?;
+        tracing::info!("[FOLLOW] AP follow queued: user={user_id} actor={actor_id}");
+        Ok(Json(serde_json::json!({ "status": "following", "actor": actor_id })))
     } else {
         let username = handle.split('@').next().unwrap_or(handle);
         let target: Option<db::users::UserRow> =
@@ -3977,6 +4026,41 @@ async fn feed_unfollow(
             tracing::warn!("[UNFOLLOW] follows row delete failed for {}: {}", actor_url, e);
         }
         Ok(Json(serde_json::json!({ "status": "none" })))
+    } else if source.starts_with("ap")
+        || source.starts_with("activitypub")
+        || source.starts_with("mastodon")
+    {
+        // Remote AP actor: queue an Undo of the exact stored Follow and drop
+        // the follows row.
+        let signer =
+            crate::ap::keys::load_fetch_signer(&state.db, user_id, &state.config.jwt_secret).await;
+        let actor_id = match crate::ap::remote::resolve_handle(
+            &state.db,
+            signer.as_ref().map(|(k, p)| (k.as_str(), p.as_str())),
+            handle,
+        )
+        .await
+        {
+            Ok(a) => a.actor_id,
+            Err(e) => {
+                // Remote no longer resolvable: best-effort stale-row cleanup by
+                // handle shape; there is nothing left to Undo.
+                tracing::warn!("[UNFOLLOW] AP actor resolve failed for {handle}: {e}");
+                for row in
+                    db::follows::FollowRow::list_by_user(&state.db, user_id).await.unwrap_or_default()
+                {
+                    if row.follow_type == "ap" && ap_actor_matches_handle(&row.followed_actor, handle)
+                    {
+                        let _ = db::follows::FollowRow::delete(&state.db, row.id, user_id).await;
+                    }
+                }
+                return Ok(Json(serde_json::json!({ "status": "none" })));
+            }
+        };
+        let queued = crate::ap::bridge::ui_unfollow(&state.db, user_id, &actor_id)
+            .await
+            .map_err(|e| AppError::Internal(format!("AP unfollow failed: {e}")))?;
+        Ok(Json(serde_json::json!({ "status": "none", "undo_queued": queued })))
     } else {
         let username = handle.split('@').next().unwrap_or(handle);
         let target: Option<db::users::UserRow> =

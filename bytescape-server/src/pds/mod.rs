@@ -214,7 +214,19 @@ pub async fn create_record_internal(
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
 
-    // PDS→AP bridge removed — Sprint 1 (AP subtraction)
+    // PDS→AP bridge (Phase C): federation side-effects only. Runs after the
+    // AT commit and never fails the native write (failures are logged and
+    // persisted inside the bridge).
+    crate::ap::bridge::after_write(
+        db,
+        domain_str,
+        did,
+        collection,
+        &rkey,
+        record,
+        &crate::api::stories::record_cid(record),
+    )
+    .await;
 
     let uri = format!("at://{}/{}/{}", did, collection, rkey);
     let cid = repo.cid.to_string();
@@ -768,6 +780,22 @@ pub async fn put_record_internal(
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
 
+    // PDS→AP bridge (Phase C): Update or idempotent Create/Update of the
+    // stored AP original. After the AT commit; never fails the native write.
+    {
+        let domain = std::env::var("DOMAIN").unwrap_or_else(|_| "bytescape.social".to_string());
+        crate::ap::bridge::after_write(
+            db,
+            &domain,
+            did,
+            collection,
+            rkey,
+            record,
+            &crate::api::stories::record_cid(record),
+        )
+        .await;
+    }
+
     let uri = format!("at://{}/{}/{}", did, collection, rkey);
     let cid = repo.cid.to_string();
     let rev = repo.commit.rev.clone();
@@ -838,6 +866,14 @@ pub async fn delete_record_internal(
     let _event = firehose_emit::emit_commit(db, did, &commit_data, ops)
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
+
+    // PDS→AP bridge (Phase C): delete → Undo of the stored AP original
+    // (resolved via ap_activities.local_uri). After the AT commit; never
+    // fails the native write.
+    {
+        let domain = std::env::var("DOMAIN").unwrap_or_else(|_| "bytescape.social".to_string());
+        crate::ap::bridge::after_delete(db, &domain, did, collection, rkey).await;
+    }
 
     Ok((repo.cid.to_string(), repo.commit.rev.clone()))
 }

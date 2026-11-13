@@ -1,0 +1,1098 @@
+//! ActivityPub inbox (Phase C): verified receive + idempotent dispatch.
+//!
+//! Order of operations is the security boundary:
+//! 1. HTTP signature over the EXACT raw bytes (Digest/Date/host/
+//!    `(request-target)` all mandatory signed) — before any JSON parsing or
+//!    write ([`crate::ap::http_sig`]).
+//! 2. Signer key resolution (local actor keys / `ap_remote_actors` cache,
+//!    SSRF-guarded fetch on miss) + RSA verify.
+//! 3. Signer-owns-actor check: the activity's `actor` (and any embedded
+//!    object's `attributedTo`) must be the verified signer.
+//! 4. ONE transaction: persist + dedupe by activity id, then effects —
+//!    replays return success without duplicate effects. Like/Announce count
+//!    changes commit atomically with their `ap_activities` interaction rows;
+//!    Undo retires the signer-owned original exactly once (repeatable,
+//!    clamped).
+
+use axum::{
+    body::Bytes,
+    extract::{Path, State},
+    http::{HeaderMap, Method, StatusCode, Uri},
+    response::{IntoResponse, Response},
+    Json,
+};
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+
+use crate::ap::{http_sig, ingest, keys, remote, store};
+use crate::db::users::UserRow;
+use crate::error::AppError;
+use crate::AppState;
+
+/// Max accepted inbox body size (also enforced by the route layer).
+pub const MAX_BODY_BYTES: usize = 256 * 1024;
+
+/// POST /@{username}/inbox — the actor's inbox.
+pub async fn inbox_handler(
+    State(state): State<AppState>,
+    Path(username): Path<String>,
+    method: Method,
+    uri: Uri,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Result<Response, AppError> {
+    process_inbox(state, Some(&username), method, uri, headers, body).await
+}
+
+/// POST /inbox — shared inbox (same processing, target resolved from the
+/// activity itself).
+pub async fn shared_inbox_handler(
+    State(state): State<AppState>,
+    method: Method,
+    uri: Uri,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Result<Response, AppError> {
+    process_inbox(state, None, method, uri, headers, body).await
+}
+
+fn err_status(code: u16, msg: String) -> AppError {
+    match code {
+        401 => AppError::Auth(msg),
+        403 => AppError::Forbidden(msg),
+        404 => AppError::NotFound(msg),
+        _ => AppError::BadRequest(msg),
+    }
+}
+
+/// The verified signer of an inbox request.
+struct Signer {
+    actor_id: String,
+    inbox_url: String,
+}
+
+async fn process_inbox(
+    state: AppState,
+    target_username: Option<&str>,
+    method: Method,
+    uri: Uri,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Result<Response, AppError> {
+    if !crate::ap::ap_actors_enabled() {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    }
+    if body.len() > MAX_BODY_BYTES {
+        return Err(AppError::BadRequest("inbox body too large".into()));
+    }
+
+    // The named inbox must belong to a live actor (the shared inbox resolves
+    // targets from the activity instead).
+    let target_user = match target_username {
+        Some(u) => {
+            let user = UserRow::find_ap_enabled_by_username(&state.db, u)
+                .await
+                .map_err(|e| AppError::Internal(format!("db: {e}")))?
+                .ok_or_else(|| AppError::NotFound("no such actor".into()))?;
+            Some(user)
+        }
+        None => None,
+    };
+
+    // Host must be ours — a correctly signed request aimed at another
+    // instance must not be processed here. Compare hostnames (port-stripped on
+    // both sides: dev DOMAIN may carry a port).
+    let host = headers
+        .get("host")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    let host_name = host.split(':').next().unwrap_or("");
+    let expected_host = state
+        .config
+        .domain
+        .split(':')
+        .next()
+        .unwrap_or(&state.config.domain);
+    if host_name.is_empty() || !host_name.eq_ignore_ascii_case(expected_host) {
+        return Err(err_status(400, format!("host mismatch: {host}")));
+    }
+
+    let path_and_query = uri
+        .path_and_query()
+        .map(|p| p.as_str().to_string())
+        .unwrap_or_else(|| uri.path().to_string());
+
+    // ── 1. Signature over the exact raw bytes — before any parsing/writes. ──
+    let prepared = http_sig::prepare_verify(
+        method.as_str(),
+        &path_and_query,
+        &headers,
+        &body,
+        chrono::Utc::now(),
+    )
+    .map_err(|e| err_status(e.status(), format!("signature check: {e}")))?;
+
+    // ── 2. Resolve the signer's key and verify. ───────────────────────────
+    let signer_actor = prepared
+        .key_id
+        .split('#')
+        .next()
+        .unwrap_or(&prepared.key_id)
+        .to_string();
+    if signer_actor.is_empty() {
+        return Err(err_status(401, "unresolvable keyId".into()));
+    }
+
+    let mut remote_signer: Option<remote::RemoteActor> = None;
+    let public_pem = {
+        let local = UserRow::find_by_ap_actor_id(&state.db, &signer_actor)
+            .await
+            .map_err(|e| AppError::Internal(format!("db: {e}")))?
+            .and_then(|u| u.ap_public_key_pem);
+        match local {
+            Some(pem) => Some(pem),
+            None => {
+                // Remote signer: cached key first, SSRF-guarded fetch on miss.
+                // Signed fetch as the target actor when we know it.
+                let fetch_signer: Option<(String, String)> = match &target_user {
+                    Some(u) => keys::load_fetch_signer(&state.db, u.id, &state.config.jwt_secret).await,
+                    None => None,
+                };
+                match remote::load_or_fetch_actor(
+                    &state.db,
+                    &signer_actor,
+                    fetch_signer.as_ref().map(|(k, p)| (k.as_str(), p.as_str())),
+                )
+                .await
+                {
+                    Ok(actor) => {
+                        let pem = actor.public_key_pem.clone();
+                        remote_signer = Some(actor);
+                        pem
+                    }
+                    Err(e) => {
+                        return Err(err_status(401, format!("cannot resolve signer key: {e}")));
+                    }
+                }
+            }
+        }
+    };
+    let public_pem = public_pem.ok_or_else(|| {
+        err_status(401, format!("signer {signer_actor} has no resolvable key"))
+    })?;
+    http_sig::verify_signature(&prepared.signing_string, &prepared.signature, &public_pem)
+        .map_err(|e| err_status(e.status(), format!("signature check: {e}")))?;
+
+    // Persist the resolved remote actor (cache) only now that the signature
+    // verified — nothing unverified is ever written.
+    let signer_inbox = if let Some(actor) = &remote_signer {
+        let inbox = actor.inbox_url.clone();
+        if let Err(e) = remote::upsert_actor(&state.db, actor).await {
+            tracing::warn!("[AP] remote actor cache write failed for {signer_actor}: {e}");
+        }
+        inbox
+    } else {
+        // Local signer: inbox from the actor document convention.
+        let row: Option<(Option<String>,)> = sqlx::query_as(
+            "SELECT ap_inbox FROM users WHERE ap_actor_id = $1 AND ap_enabled = true",
+        )
+        .bind(&signer_actor)
+        .fetch_optional(&state.db)
+        .await
+        .ok()
+        .flatten();
+        row.and_then(|(inbox,)| inbox)
+            .unwrap_or_else(|| format!("{signer_actor}/inbox"))
+    };
+
+    // ── 3. Parse, then enforce signer ownership BEFORE any write. ─────────
+    let activity: Value = serde_json::from_slice(&body)
+        .map_err(|e| AppError::BadRequest(format!("invalid JSON body: {e}")))?;
+    if !activity.is_object() {
+        return Err(AppError::BadRequest("activity must be a JSON object".into()));
+    }
+    let activity_type = activity
+        .get("type")
+        .and_then(|t| t.as_str())
+        .filter(|t| !t.is_empty())
+        .ok_or_else(|| AppError::BadRequest("activity without type".into()))?
+        .to_string();
+    let activity_id = activity
+        .get("id")
+        .and_then(|i| i.as_str())
+        .filter(|i| i.starts_with("http://") || i.starts_with("https://"))
+        .ok_or_else(|| AppError::BadRequest("activity without absolute http(s) id".into()))?
+        .to_string();
+
+    // The activity must be authored by the verified signer…
+    let claimed = activity
+        .get("actor")
+        .and_then(ingest::actor_url_str)
+        .or_else(|| ingest::actor_of(&activity, None));
+    let claimed = claimed.ok_or_else(|| {
+        AppError::BadRequest("activity without actor/attributedTo".into())
+    })?;
+    if claimed != signer_actor {
+        return Err(err_status(
+            403,
+            format!("activity actor {claimed} is not the signer {signer_actor}"),
+        ));
+    }
+    // …and so must any embedded object's author (spoofed attributedTo).
+    if let Some(obj) = activity.get("object").and_then(|o| o.as_object()) {
+        if let Some(attr) = obj.get("attributedTo").and_then(ingest::actor_url_str) {
+            if attr != signer_actor {
+                return Err(err_status(
+                    403,
+                    format!("object attributedTo {attr} is not the signer {signer_actor}"),
+                ));
+            }
+        }
+    }
+
+    let object_id = match activity.get("object") {
+        Some(Value::String(s)) if !s.is_empty() => Some(s.clone()),
+        Some(Value::Object(o)) => o
+            .get("id")
+            .and_then(|i| i.as_str())
+            .filter(|s| !s.is_empty())
+            .map(str::to_string),
+        _ => None,
+    };
+
+    // ── 4. Persist + dedupe, then effects — one transaction. ──────────────
+    let mut tx = state
+        .db
+        .begin()
+        .await
+        .map_err(|e| AppError::Internal(format!("txn: {e}")))?;
+
+    let inserted = store::insert_activity(
+        &mut tx,
+        &activity_id,
+        &signer_actor,
+        &activity_type,
+        object_id.as_deref(),
+        None,
+        "in",
+        &activity,
+    )
+    .await
+    .map_err(|e| AppError::Internal(format!("activity store: {e}")))?;
+
+    if !inserted {
+        // Replay: the effects already happened (or are in flight with this
+        // activity id) — acknowledge without duplicating anything.
+        tx.rollback()
+            .await
+            .map_err(|e| AppError::Internal(format!("txn: {e}")))?;
+        return Ok((StatusCode::ACCEPTED, Json(json!({ "ok": true, "replayed": true }))).into_response());
+    }
+
+    dispatch(
+        &state,
+        &mut tx,
+        &Signer {
+            actor_id: signer_actor.clone(),
+            inbox_url: signer_inbox,
+        },
+        &activity,
+        &activity_type,
+        &activity_id,
+        object_id.as_deref(),
+    )
+    .await?;
+
+    tx.commit()
+        .await
+        .map_err(|e| AppError::Internal(format!("txn: {e}")))?;
+    Ok((StatusCode::ACCEPTED, Json(json!({ "ok": true }))).into_response())
+}
+
+/// Apply the effects of a freshly stored inbound activity (inside the storing
+/// transaction).
+async fn dispatch(
+    state: &AppState,
+    tx: &mut sqlx::PgConnection,
+    signer: &Signer,
+    activity: &Value,
+    activity_type: &str,
+    activity_id: &str,
+    object_id: Option<&str>,
+) -> Result<(), AppError> {
+    match activity_type {
+        "Create" | "Note" | "Story" | "Photo" => {
+            // Create → the existing ingest mappers (idempotent appview writes).
+            ingest::ingest_activity(&mut *tx, activity, None)
+                .await
+                .map_err(|e| AppError::Internal(format!("ingest: {e}")))?;
+        }
+        "Follow" => {
+            let target = object_id.ok_or_else(|| {
+                AppError::BadRequest("Follow without object".into())
+            })?;
+            let user = local_actor_user(state, target)
+                .await?
+                .ok_or_else(|| AppError::NotFound(format!("no such actor {target}")))?;
+
+            // Store/update the follower; exactly one Accept per Follow id
+            // (deterministic Accept id → dedupe at the activity store).
+            sqlx::query(
+                "INSERT INTO followers (actor_id, inbox_url, user_id, accepted) \
+                 VALUES ($1, $2, $3, true) \
+                 ON CONFLICT (actor_id, user_id) DO UPDATE \
+                   SET inbox_url = EXCLUDED.inbox_url, accepted = true",
+            )
+            .bind(&signer.actor_id)
+            .bind(&signer.inbox_url)
+            .bind(user.id)
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| AppError::Internal(format!("followers store: {e}")))?;
+
+            let local_actor_id = user
+                .ap_actor_id
+                .clone()
+                .unwrap_or_else(|| crate::ap::actor::canonical_actor_url(&state.config.domain, &user.username));
+            let accept_id = format!(
+                "{}/activities/accept-{}",
+                local_actor_id,
+                sha256_hex(activity_id)
+            );
+            let accept = json!({
+                "@context": "https://www.w3.org/ns/activitystreams",
+                "id": accept_id,
+                "type": "Accept",
+                "actor": local_actor_id,
+                "object": activity,
+                "to": [signer.actor_id],
+            });
+            let new = store::insert_activity(
+                &mut *tx,
+                &accept_id,
+                &local_actor_id,
+                "Accept",
+                Some(activity_id),
+                None,
+                "out",
+                &accept,
+            )
+            .await
+            .map_err(|e| AppError::Internal(format!("accept store: {e}")))?;
+            if new {
+                let mut inboxes =
+                    store::audience_inboxes(&state.db, &local_actor_id, &[signer.actor_id.clone()])
+                        .await;
+                if inboxes.is_empty() {
+                    // Local or unresolved signer — still answer their inbox.
+                    inboxes.push(signer.inbox_url.clone());
+                }
+                store::enqueue_for_inboxes(&mut *tx, &accept_id, &inboxes)
+                    .await
+                    .map_err(|e| AppError::Internal(format!("accept enqueue: {e}")))?;
+            }
+        }
+        "Accept" => {
+            // Accept our outgoing Follow → activate the pending follows row.
+            let follow_id = object_id
+                .map(str::to_string)
+                .or_else(|| {
+                    activity
+                        .get("object")
+                        .and_then(|o| o.get("id"))
+                        .and_then(|i| i.as_str())
+                        .map(str::to_string)
+                });
+            let follow_id = match follow_id {
+                Some(id) => id,
+                None => return Ok(()),
+            };
+            let row: Option<(String, String)> = sqlx::query_as(
+                "SELECT actor_id, object_id FROM ap_activities \
+                 WHERE id = $1 AND activity_type = 'Follow' AND direction = 'out'",
+            )
+            .bind(&follow_id)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(|e| AppError::Internal(format!("follow lookup: {e}")))?;
+            let Some((follow_actor, followed)) = row else {
+                return Ok(());
+            };
+            // The Accept must answer a Follow we sent for THIS signer.
+            if followed != signer.actor_id {
+                return Ok(());
+            }
+            let user = local_actor_user(state, &follow_actor).await?;
+            if let Some(user) = user {
+                sqlx::query(
+                    "UPDATE follows SET status = 'accepted' \
+                     WHERE follower_id = $1 AND followed_actor = $2 AND status = 'pending'",
+                )
+                .bind(user.id)
+                .bind(&signer.actor_id)
+                .execute(&mut *tx)
+                .await
+                .map_err(|e| AppError::Internal(format!("follows accept: {e}")))?;
+            }
+        }
+        "Like" => {
+            if let Some(obj) = object_id {
+                apply_count(&mut *tx, obj, Count::Like, 1).await?;
+            }
+        }
+        "Announce" => {
+            if let Some(obj) = object_id {
+                apply_count(&mut *tx, obj, Count::Repost, 1).await?;
+            }
+        }
+        "Undo" => {
+            undo_effect(state, &mut *tx, signer, activity, object_id).await?;
+        }
+        // Everything else (Update, Delete, …) is stored but has no effect —
+        // core handling covers Create/Follow/Accept/Like/Announce/Undo.
+        _ => {}
+    }
+    Ok(())
+}
+
+#[derive(Clone, Copy)]
+enum Count {
+    Like,
+    Repost,
+}
+
+/// Atomically move a target's interaction count (`GREATEST` clamps at zero).
+/// Both keyed copies of a native post (the https AP object row and the at://
+/// appview row it maps to via `ap_activities.local_uri`) are moved together.
+async fn apply_count(
+    tx: &mut sqlx::PgConnection,
+    object: &str,
+    count: Count,
+    delta: i32,
+) -> Result<(), AppError> {
+    let col = match count {
+        Count::Like => "like_count",
+        Count::Repost => "repost_count",
+    };
+    let mapped = "(SELECT local_uri FROM ap_activities WHERE object_id = $1 \
+                  AND local_uri IS NOT NULL ORDER BY created_at DESC LIMIT 1)";
+    let posts_sql = format!(
+        "UPDATE appview_posts SET {col} = GREATEST({col} + $2, 0) \
+         WHERE uri = $1 OR uri = COALESCE({mapped}, '')"
+    );
+    sqlx::query(&posts_sql)
+        .bind(object)
+        .bind(delta)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| AppError::Internal(format!("count update: {e}")))?;
+    let stories_sql = format!(
+        "UPDATE appview_stories SET {col} = GREATEST({col} + $2, 0) \
+         WHERE uri = $1 OR uri = COALESCE({mapped}, '')"
+    );
+    sqlx::query(&stories_sql)
+        .bind(object)
+        .bind(delta)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| AppError::Internal(format!("count update: {e}")))?;
+    Ok(())
+}
+
+/// Undo handling: retire the signer-owned original exactly once and reverse
+/// its effect. Repeat and foreign Undos are no-ops; counts clamp at zero.
+async fn undo_effect(
+    state: &AppState,
+    tx: &mut sqlx::PgConnection,
+    signer: &Signer,
+    activity: &Value,
+    object_id: Option<&str>,
+) -> Result<(), AppError> {
+    // Primary: Undo.object is the original activity (by id). Fallback: the
+    // embedded original's (actor, object, type) when we track it under its own
+    // id only.
+    let mut original: Option<(String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>)> =
+        None;
+    if let Some(target) = object_id {
+        original = sqlx::query_as(
+            "SELECT id, actor_id, activity_type, object_id, undone_at \
+             FROM ap_activities WHERE id = $1",
+        )
+        .bind(target)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|e| AppError::Internal(format!("undo lookup: {e}")))?;
+    }
+    if original.is_none() {
+        if let Some(embedded) = activity.get("object").and_then(|o| o.as_object()) {
+            if let (Some(etype), Some(eobj)) = (
+                embedded.get("type").and_then(|t| t.as_str()),
+                embedded.get("object").and_then(ingest::actor_url_str),
+            ) {
+                original = sqlx::query_as(
+                    "SELECT id, actor_id, activity_type, object_id, undone_at \
+                     FROM ap_activities \
+                     WHERE actor_id = $1 AND object_id = $2 AND activity_type = $3 \
+                       AND direction = 'in' AND undone_at IS NULL \
+                     ORDER BY created_at DESC LIMIT 1",
+                )
+                .bind(&signer.actor_id)
+                .bind(&eobj)
+                .bind(etype)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(|e| AppError::Internal(format!("undo lookup: {e}")))?;
+            }
+        }
+    }
+
+    let Some((orig_id, orig_actor, orig_type, orig_object, undone_at)) = original else {
+        return Ok(());
+    };
+    // Foreign originals are never touched; already-undone originals are
+    // repeat no-ops.
+    if orig_actor != signer.actor_id || undone_at.is_some() {
+        return Ok(());
+    }
+    let n = sqlx::query("UPDATE ap_activities SET undone_at = now() WHERE id = $1 AND undone_at IS NULL")
+        .bind(&orig_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| AppError::Internal(format!("undo mark: {e}")))?
+        .rows_affected();
+    if n != 1 {
+        return Ok(());
+    }
+
+    match orig_type.as_str() {
+        "Like" => {
+            if let Some(obj) = &orig_object {
+                apply_count(&mut *tx, obj, Count::Like, -1).await?;
+            }
+        }
+        "Announce" => {
+            if let Some(obj) = &orig_object {
+                apply_count(&mut *tx, obj, Count::Repost, -1).await?;
+            }
+        }
+        "Follow" => {
+            // The signer withdrew their Follow → stop following us.
+            if let Some(obj) = &orig_object {
+                if let Some(user) = local_actor_user(state, obj).await? {
+                    sqlx::query(
+                        "DELETE FROM followers WHERE actor_id = $1 AND user_id = $2",
+                    )
+                    .bind(&signer.actor_id)
+                    .bind(user.id)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(|e| AppError::Internal(format!("followers delete: {e}")))?;
+                }
+            }
+        }
+        "Create" => {
+            // The signer withdrew their Create → remove the ingested object.
+            if let Some(obj) = &orig_object {
+                sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+                    .bind(obj)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(|e| AppError::Internal(format!("undo create: {e}")))?;
+                sqlx::query("DELETE FROM appview_stories WHERE uri = $1")
+                    .bind(obj)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(|e| AppError::Internal(format!("undo create: {e}")))?;
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+/// The local user behind an AP actor id (issued actors only — a disabled or
+/// unissued account is not an actor).
+async fn local_actor_user(state: &AppState, actor_id: &str) -> Result<Option<UserRow>, AppError> {
+    UserRow::find_by_ap_actor_id(&state.db, actor_id)
+        .await
+        .map_err(|e| AppError::Internal(format!("db: {e}")))
+}
+
+fn sha256_hex(input: &str) -> String {
+    let mut h = Sha256::new();
+    h.update(input.as_bytes());
+    let digest = h.finalize();
+    let hex = hex::encode(digest);
+    hex[..32].to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ap::testutil::*;
+    use axum::body::Body;
+    use axum::http::Request;
+    use tower::ServiceExt;
+
+    /// POST a signed body to the router; returns (status, json body).
+    async fn post_signed(
+        app: &axum::Router,
+        path: &str,
+        body: &Value,
+        signer: &TestSigner,
+        host: &str,
+    ) -> (u16, Value) {
+        let raw = serde_json::to_vec(body).expect("serialize");
+        let req = signed_inbox_request(path, &raw, signer, host);
+        let resp = app.clone().oneshot(req).await.expect("oneshot");
+        let status = resp.status().as_u16();
+        let bytes = axum::body::to_bytes(resp.into_body(), 1024 * 1024)
+            .await
+            .unwrap_or_default();
+        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+
+    fn create_note(signer: &TestSigner, suffix: &str) -> (String, Value) {
+        let note_id = format!("{}/statuses/{suffix}", signer.actor_id);
+        let activity_id = format!("{}/activities/create-{suffix}", signer.actor_id);
+        let activity = json!({
+            "@context": "https://www.w3.org/ns/activitystreams",
+            "id": activity_id,
+            "type": "Create",
+            "actor": signer.actor_id,
+            "to": ["https://www.w3.org/ns/activitystreams#Public"],
+            "object": {
+                "id": note_id,
+                "type": "Note",
+                "attributedTo": signer.actor_id,
+                "content": format!("<p>hello {suffix}</p>"),
+                "published": "2026-11-10T12:00:00Z"
+            }
+        });
+        (note_id, activity)
+    }
+
+    /// (like_count, repost_count) for an appview post.
+    async fn counts(pool: &sqlx::PgPool, note: &str) -> (i32, i32) {
+        sqlx::query_as("SELECT like_count, repost_count FROM appview_posts WHERE uri = $1")
+            .bind(note)
+            .fetch_one(pool)
+            .await
+            .expect("counts")
+    }
+
+    #[tokio::test]
+    async fn signed_create_indexes_once_and_replay_is_noop() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let domain = state.config.domain.clone();
+        let app = ap_router(state);
+
+        let target = make_local_actor(&pool, &domain).await;
+        let s = unique();
+        let signer = make_signer(&format!("https://remote.test/users/bob_{s}"));
+        seed_remote_actor(&pool, &signer, &format!("{}/inbox", signer.actor_id), None).await;
+
+        let (note_id, activity) = create_note(&signer, &s);
+        let activity_id = activity["id"].as_str().unwrap().to_string();
+        let path = format!("/@{}/inbox", target.username);
+
+        let (status, body) = post_signed(&app, &path, &activity, &signer, &domain).await;
+        assert_eq!(status, 202, "signed Create accepted: {body}");
+
+        // Exactly one indexed Note and one stored activity…
+        let posts: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM appview_posts WHERE uri = $1")
+            .bind(&note_id)
+            .fetch_one(&pool)
+            .await
+            .expect("count posts");
+        assert_eq!(posts, 1, "Note indexed exactly once");
+
+        // …and the replay (same activity id, fresh signature) changes nothing.
+        let (status2, body2) = post_signed(&app, &path, &activity, &signer, &domain).await;
+        assert_eq!(status2, 202, "replay acknowledged");
+        assert_eq!(body2["replayed"], json!(true), "replay flagged");
+
+        let posts: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM appview_posts WHERE uri = $1")
+            .bind(&note_id)
+            .fetch_one(&pool)
+            .await
+            .expect("count posts");
+        assert_eq!(posts, 1, "replay does not duplicate the index");
+        let acts: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ap_activities WHERE id = $1")
+            .bind(&activity_id)
+            .fetch_one(&pool)
+            .await
+            .expect("count activities");
+        assert_eq!(acts, 1, "one activity row per id");
+
+        // Cleanup.
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&note_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id = $1")
+            .bind(&signer.actor_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM ap_remote_actors WHERE actor_id = $1")
+            .bind(&signer.actor_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(target.user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    #[tokio::test]
+    async fn unsigned_bad_digest_and_spoofed_requests_write_nothing() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let domain = state.config.domain.clone();
+        let app = ap_router(state);
+
+        let target = make_local_actor(&pool, &domain).await;
+        let s = unique();
+        let signer = make_signer(&format!("https://remote.test/users/eve_{s}"));
+        seed_remote_actor(&pool, &signer, &format!("{}/inbox", signer.actor_id), None).await;
+
+        let (note_id, activity) = create_note(&signer, &s);
+        let activity_id = activity["id"].as_str().unwrap().to_string();
+        let path = format!("/@{}/inbox", target.username);
+        let raw = serde_json::to_vec(&activity).expect("serialize");
+
+        // 1. Unsigned request → rejected.
+        let unsigned = Request::builder()
+            .method("POST")
+            .uri(&path)
+            .header("host", &domain)
+            .body(Body::from(raw.clone()))
+            .expect("request");
+        let resp = app.clone().oneshot(unsigned).await.expect("oneshot");
+        assert_ne!(resp.status().as_u16(), 202, "unsigned request rejected");
+
+        // 2. Body tampered after signing (Digest mismatch) → rejected.
+        let mut tampered = raw.clone();
+        tampered.push(b' ');
+        // Signature and headers cover the clean bytes; swap in the tampered body.
+        let clean_sig_req = signed_inbox_request(&path, &raw, &signer, &domain);
+        let (parts, _) = clean_sig_req.into_parts();
+        let req = Request::from_parts(parts, Body::from(tampered));
+        let resp = app.clone().oneshot(req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 400, "digest mismatch rejected");
+
+        // 3. Spoofed attributedTo (object authored by someone else) → 403.
+        let mut spoofed = activity.clone();
+        spoofed["object"]["attributedTo"] = json!("https://remote.test/users/someone-else");
+        let (status, _) = post_signed(&app, &path, &spoofed, &signer, &domain).await;
+        assert_eq!(status, 403, "spoofed attributedTo rejected");
+
+        // Nothing was written for any of them.
+        let acts: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM ap_activities WHERE id = $1")
+            .bind(&activity_id)
+            .fetch_one(&pool)
+            .await
+            .expect("count activities");
+        assert_eq!(acts, 0, "rejected requests store no activity");
+        let posts: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM appview_posts WHERE uri = $1")
+            .bind(&note_id)
+            .fetch_one(&pool)
+            .await
+            .expect("count posts");
+        assert_eq!(posts, 0, "rejected requests index nothing");
+
+        // Cleanup.
+        let _ = sqlx::query("DELETE FROM ap_remote_actors WHERE actor_id = $1")
+            .bind(&signer.actor_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(target.user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    #[tokio::test]
+    async fn follow_queues_exactly_one_accept() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let domain = state.config.domain.clone();
+        let app = ap_router(state);
+
+        let target = make_local_actor(&pool, &domain).await;
+        let s = unique();
+        let signer = make_signer(&format!("https://remote.test/users/carol_{s}"));
+        let shared = format!("https://remote.test/inbox");
+        seed_remote_actor(&pool, &signer, &format!("{}/inbox", signer.actor_id), Some(&shared)).await;
+
+        let follow_id = format!("{}/activities/follow-{s}", signer.actor_id);
+        let follow = json!({
+            "@context": "https://www.w3.org/ns/activitystreams",
+            "id": follow_id,
+            "type": "Follow",
+            "actor": signer.actor_id,
+            "object": target.actor_id,
+        });
+        let path = format!("/@{}/inbox", target.username);
+
+        let (status, _) = post_signed(&app, &path, &follow, &signer, &domain).await;
+        assert_eq!(status, 202, "Follow accepted");
+
+        // Follower recorded as accepted.
+        let follower: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM followers WHERE actor_id = $1 AND user_id = $2 AND accepted = true",
+        )
+        .bind(&signer.actor_id)
+        .bind(target.user.id)
+        .fetch_one(&pool)
+        .await
+        .expect("count followers");
+        assert_eq!(follower, 1, "follower stored");
+
+        // Exactly one Accept, queued exactly once (to the shared inbox).
+        let accepts: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM ap_activities WHERE activity_type = 'Accept' AND actor_id = $1 AND object_id = $2",
+        )
+        .bind(&target.actor_id)
+        .bind(&follow_id)
+        .fetch_one(&pool)
+        .await
+        .expect("count accepts");
+        assert_eq!(accepts, 1, "exactly one Accept");
+        let queued: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM ap_delivery_queue q JOIN ap_activities a ON a.id = q.activity_id \
+             WHERE a.activity_type = 'Accept' AND a.actor_id = $1",
+        )
+        .bind(&target.actor_id)
+        .fetch_one(&pool)
+        .await
+        .expect("count queue rows");
+        assert_eq!(queued, 1, "exactly one Accept delivery");
+        let inbox: String = sqlx::query_scalar(
+            "SELECT q.inbox_url FROM ap_delivery_queue q JOIN ap_activities a ON a.id = q.activity_id \
+             WHERE a.activity_type = 'Accept' AND a.actor_id = $1",
+        )
+        .bind(&target.actor_id)
+        .fetch_one(&pool)
+        .await
+        .expect("accept inbox");
+        assert_eq!(inbox, shared, "delivered to the shared inbox");
+
+        // Replay: no second Accept, no second delivery.
+        let (status2, _) = post_signed(&app, &path, &follow, &signer, &domain).await;
+        assert_eq!(status2, 202, "replay acknowledged");
+        let accepts: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM ap_activities WHERE activity_type = 'Accept' AND actor_id = $1",
+        )
+        .bind(&target.actor_id)
+        .fetch_one(&pool)
+        .await
+        .expect("count accepts");
+        assert_eq!(accepts, 1, "replay queues no second Accept");
+        let queued: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM ap_delivery_queue q JOIN ap_activities a ON a.id = q.activity_id \
+             WHERE a.activity_type = 'Accept' AND a.actor_id = $1",
+        )
+        .bind(&target.actor_id)
+        .fetch_one(&pool)
+        .await
+        .expect("count queue rows");
+        assert_eq!(queued, 1, "replay queues no second delivery");
+
+        // Cleanup (queue rows cascade from ap_activities).
+        let _ = sqlx::query("DELETE FROM followers WHERE actor_id = $1")
+            .bind(&signer.actor_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id IN ($1, $2)")
+            .bind(&signer.actor_id)
+            .bind(&target.actor_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM ap_remote_actors WHERE actor_id = $1")
+            .bind(&signer.actor_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(target.user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    #[tokio::test]
+    async fn like_announce_undo_counts_are_atomic_idempotent_and_clamped() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let domain = state.config.domain.clone();
+        let app = ap_router(state);
+
+        let target = make_local_actor(&pool, &domain).await;
+        let s = unique();
+        let signer = make_signer(&format!("https://remote.test/users/dave_{s}"));
+        seed_remote_actor(&pool, &signer, &format!("{}/inbox", signer.actor_id), None).await;
+        let other = make_signer(&format!("https://remote.test/users/frank_{s}"));
+        seed_remote_actor(&pool, &other, &format!("{}/inbox", other.actor_id), None).await;
+
+        let path = format!("/@{}/inbox", target.username);
+
+        // The target Note (indexed via a signed Create from the signer).
+        let (note_id, create) = create_note(&signer, &s);
+        let (status, _) = post_signed(&app, &path, &create, &signer, &domain).await;
+        assert_eq!(status, 202);
+
+        // Like increments exactly once, even with a duplicate delivery.
+        let like_id = format!("{}/activities/like-{s}", signer.actor_id);
+        let like = json!({
+            "@context": "https://www.w3.org/ns/activitystreams",
+            "id": like_id,
+            "type": "Like",
+            "actor": signer.actor_id,
+            "object": note_id,
+            "to": [target.actor_id],
+        });
+        let (status, _) = post_signed(&app, &path, &like, &signer, &domain).await;
+        assert_eq!(status, 202);
+        assert_eq!(counts(&pool, &note_id).await, (1, 0), "Like increments once");
+        let (status, _) = post_signed(&app, &path, &like, &signer, &domain).await;
+        assert_eq!(status, 202);
+        assert_eq!(counts(&pool, &note_id).await, (1, 0), "duplicate Like is a no-op");
+
+        // Announce increments repost_count exactly once.
+        let ann_id = format!("{}/activities/announce-{s}", signer.actor_id);
+        let ann = json!({
+            "@context": "https://www.w3.org/ns/activitystreams",
+            "id": ann_id,
+            "type": "Announce",
+            "actor": signer.actor_id,
+            "object": note_id,
+        });
+        let (status, _) = post_signed(&app, &path, &ann, &signer, &domain).await;
+        assert_eq!(status, 202);
+        let (status, _) = post_signed(&app, &path, &ann, &signer, &domain).await;
+        assert_eq!(status, 202);
+        assert_eq!(counts(&pool, &note_id).await, (1, 1), "Announce increments once");
+
+        // Undo decrements exactly once; repeat Undo is a no-op.
+        let undo_id = format!("{}/activities/undo-like-{s}", signer.actor_id);
+        let undo = json!({
+            "@context": "https://www.w3.org/ns/activitystreams",
+            "id": undo_id,
+            "type": "Undo",
+            "actor": signer.actor_id,
+            "object": like_id,
+        });
+        let (status, _) = post_signed(&app, &path, &undo, &signer, &domain).await;
+        assert_eq!(status, 202);
+        assert_eq!(counts(&pool, &note_id).await, (0, 1), "Undo decrements once");
+
+        let undo2_id = format!("{}/activities/undo-like-2-{s}", signer.actor_id);
+        let undo2 = json!({
+            "@context": "https://www.w3.org/ns/activitystreams",
+            "id": undo2_id,
+            "type": "Undo",
+            "actor": signer.actor_id,
+            "object": like_id,
+        });
+        let (status, _) = post_signed(&app, &path, &undo2, &signer, &domain).await;
+        assert_eq!(status, 202);
+        assert_eq!(counts(&pool, &note_id).await, (0, 1), "repeat Undo is a no-op");
+
+        // Foreign Undo (different signer) never touches the original.
+        let foreign_id = format!("{}/activities/undo-like-{s}", other.actor_id);
+        let foreign = json!({
+            "@context": "https://www.w3.org/ns/activitystreams",
+            "id": foreign_id,
+            "type": "Undo",
+            "actor": other.actor_id,
+            "object": like_id,
+        });
+        let (status, _) = post_signed(&app, &path, &foreign, &other, &domain).await;
+        assert_eq!(status, 202);
+        let undone: Option<chrono::DateTime<chrono::Utc>> =
+            sqlx::query_scalar("SELECT undone_at FROM ap_activities WHERE id = $1")
+                .bind(&like_id)
+                .fetch_one(&pool)
+                .await
+                .expect("like row");
+        assert!(undone.is_some(), "original retired exactly once");
+        let foreign_count: i32 = sqlx::query_scalar("SELECT like_count FROM appview_posts WHERE uri = $1")
+            .bind(&note_id)
+            .fetch_one(&pool)
+            .await
+            .expect("counts");
+        assert_eq!(foreign_count, 0, "foreign Undo changes nothing");
+
+        // Counts clamp at zero: an Undo of an un-counted Like must not go < 0.
+        let stray_like = format!("{}/activities/like-stray-{s}", signer.actor_id);
+        sqlx::query(
+            "INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \
+             VALUES ($1, $2, 'Like', $3, 'in', $4)",
+        )
+        .bind(&stray_like)
+        .bind(&signer.actor_id)
+        .bind(&note_id)
+        .bind(json!({"id": stray_like, "type": "Like", "actor": signer.actor_id, "object": note_id}))
+        .execute(&pool)
+        .await
+        .expect("seed stray like");
+        sqlx::query("UPDATE appview_posts SET like_count = 0 WHERE uri = $1")
+            .bind(&note_id)
+            .execute(&pool)
+            .await
+            .expect("zero like_count");
+        let undo3_id = format!("{}/activities/undo-stray-{s}", signer.actor_id);
+        let undo3 = json!({
+            "@context": "https://www.w3.org/ns/activitystreams",
+            "id": undo3_id,
+            "type": "Undo",
+            "actor": signer.actor_id,
+            "object": stray_like,
+        });
+        let (status, _) = post_signed(&app, &path, &undo3, &signer, &domain).await;
+        assert_eq!(status, 202);
+        let clamped: i32 = sqlx::query_scalar("SELECT like_count FROM appview_posts WHERE uri = $1")
+            .bind(&note_id)
+            .fetch_one(&pool)
+            .await
+            .expect("counts");
+        assert_eq!(clamped, 0, "decrement clamps at zero");
+
+        // Undo of the Announce reverses the repost count too.
+        let undo_ann_id = format!("{}/activities/undo-ann-{s}", signer.actor_id);
+        let undo_ann = json!({
+            "@context": "https://www.w3.org/ns/activitystreams",
+            "id": undo_ann_id,
+            "type": "Undo",
+            "actor": signer.actor_id,
+            "object": ann_id,
+        });
+        let (status, _) = post_signed(&app, &path, &undo_ann, &signer, &domain).await;
+        assert_eq!(status, 202);
+        assert_eq!(counts(&pool, &note_id).await, (0, 0), "Announce undone");
+
+        // Cleanup.
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&note_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id IN ($1, $2)")
+            .bind(&signer.actor_id)
+            .bind(&other.actor_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM ap_remote_actors WHERE actor_id IN ($1, $2)")
+            .bind(&signer.actor_id)
+            .bind(&other.actor_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(target.user.id)
+            .execute(&pool)
+            .await;
+    }
+}

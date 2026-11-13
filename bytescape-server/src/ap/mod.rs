@@ -1,4 +1,4 @@
-//! ActivityPub actor issuance & federation (Phase A).
+//! ActivityPub actor issuance & federation (Phase A–C).
 //!
 //! Every Bytescape account is a dual-protocol citizen: an AT Protocol identity
 //! (did:web / did:plc, Ed25519) **and** an ActivityPub actor (RSA, for
@@ -9,19 +9,43 @@
 //! - [`webfinger`]: `/.well-known/webfinger` discovery
 //! - [`actor`]: actor documents + canonical/alias id reconciliation (reclaim)
 //!
-//! This module is **additive**: nothing here is called by the AT surface. With
-//! the flag off, no AP route is registered and the shipped app is unchanged.
+//! Phase B (behind `AP_INGEST_ENABLED`): [`ingest`] maps remote Notes/Stories
+//! into the appview indexes.
+//!
+//! Phase C (this surface):
+//! - [`outbox`]: `GET /@{username}/outbox` — OrderedCollection of the actor's
+//!   public outbound activities
+//! - [`inbox`]: `POST /@{username}/inbox` (+ shared `/inbox`) — raw-body HTTP
+//!   signature verification, activity dedupe, core Create/Like/Undo/Announce/
+//!   Follow/Accept handling
+//! - [`remote`]: SSRF-guarded actor resolution + `ap_remote_actors` cache
+//! - [`store`]: shared activity/delivery persistence
+//! - [`delivery`]: signed outbound delivery worker (bounded retries)
+//! - [`bridge`]: native PDS writes → AP activities (called from `pds`)
 
 pub mod actor;
 pub mod backfill;
+pub mod bridge;
+pub mod delivery;
 pub mod follow_feed;
 pub mod http_sig;
+pub mod inbox;
 pub mod ingest;
 pub mod issue;
 pub mod keys;
+pub mod outbox;
+pub mod remote;
+pub mod store;
 pub mod webfinger;
 
-use axum::{routing::get, Router};
+#[cfg(test)]
+mod testutil;
+
+use axum::{
+    extract::DefaultBodyLimit,
+    routing::{get, post},
+    Router,
+};
 
 use crate::AppState;
 
@@ -30,11 +54,21 @@ use crate::AppState;
 /// 404 when disabled — the shipped app behaves exactly as before when the flag
 /// is off. This keeps the bail seam simple: one flag, no route-patching.
 pub fn routes() -> Router<AppState> {
+    // Inbox endpoints get their own bounded-body sub-router: unauthenticated
+    // remote input must never buffer unbounded bytes.
+    let inbox_routes = Router::new()
+        .route("/@{username}/inbox", post(inbox::inbox_handler))
+        .route("/inbox", post(inbox::shared_inbox_handler))
+        .layer(DefaultBodyLimit::max(inbox::MAX_BODY_BYTES));
+
     Router::new()
         // Canonical actor document + alias reconciliation (reclaim).
         .route("/@{username}", get(actor::actor_document))
         .route("/users/{username}", get(actor::alias_redirect))
         .route("/actors/{username}", get(actor::alias_redirect))
+        // Interaction surface (Phase C).
+        .route("/@{username}/outbox", get(outbox::outbox_handler))
+        .merge(inbox_routes)
         // Discovery.
         .route("/.well-known/webfinger", get(webfinger::webfinger))
         .route("/.well-known/nodeinfo", get(webfinger::nodeinfo_pointer))
