@@ -381,6 +381,13 @@ mod tests {
     use crate::ap::testutil::{connect_pool, make_local_actor};
     use parking_lot::Mutex;
 
+    /// Serializes delivery tests. `process_due` scans ALL due queue rows, so
+    /// concurrent delivery tests would cross-process each other's rows with the
+    /// wrong `FakeSender` outcome (e.g. a `Permanent` sender would terminate a
+    /// `Retry` test's row). Held across each test's seed→process→assert→cleanup.
+    static SERIAL: std::sync::LazyLock<tokio::sync::Mutex<()>> =
+        std::sync::LazyLock::new(tokio::sync::Mutex::default);
+
     /// Deterministic transport: pops canned outcomes, records every post.
     struct FakeSender {
         outcomes: Mutex<Vec<SendOutcome>>,
@@ -483,6 +490,7 @@ mod tests {
         let Some(pool) = connect_pool().await else {
             return;
         };
+        let _serial = SERIAL.lock().await;
         let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
         let inbox = format!("https://remote.test/users/a/inbox-{suffix}");
         let la = make_local_actor(&pool, "bytescape.test").await;
@@ -526,6 +534,7 @@ mod tests {
         let Some(pool) = connect_pool().await else {
             return;
         };
+        let _serial = SERIAL.lock().await;
         let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
         let la = make_local_actor(&pool, "bytescape.test").await;
         let (_, row_id) = seed_delivery(
@@ -571,6 +580,7 @@ mod tests {
         let Some(pool) = connect_pool().await else {
             return;
         };
+        let _serial = SERIAL.lock().await;
         let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
         let la = make_local_actor(&pool, "bytescape.test").await;
         let (_, row_id) = seed_delivery(
@@ -606,6 +616,7 @@ mod tests {
         let Some(pool) = connect_pool().await else {
             return;
         };
+        let _serial = SERIAL.lock().await;
         let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
         let la = make_local_actor(&pool, "bytescape.test").await;
         let (_, row_id) = seed_delivery(
@@ -647,6 +658,7 @@ mod tests {
         let Some(pool) = connect_pool().await else {
             return;
         };
+        let _serial = SERIAL.lock().await;
         let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
         let (activity_id, row_id) = seed_delivery(
             &pool,
@@ -680,6 +692,7 @@ mod tests {
         let Some(pool) = connect_pool().await else {
             return;
         };
+        let _serial = SERIAL.lock().await;
         let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
         let (activity_id, _) = seed_delivery(
             &pool,
