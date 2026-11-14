@@ -375,16 +375,22 @@ pub async fn favourite_status(
 }
 
 /// Unfavourite a status as the real home-instance actor
-/// (`DELETE /api/v1/statuses/{id}/favourite`). Returns the status JSON.
+/// (`POST /api/v1/statuses/{id}/unfavourite`). Returns the status JSON.
+/// NOTE: this is Mastodon's documented route (verified live on 4.7.5);
+/// `DELETE /api/v1/statuses/{id}/favourite` is NOT routed on Mastodon 4.x —
+/// it returns the framework's HTML 404 while the favourite stands.
 pub async fn unfavourite_status(
     http: &reqwest::Client,
     instance: &str,
     token: &str,
     status_id: &str,
 ) -> Result<Value, MastodonApiError> {
-    let url = format!("{}/api/v1/statuses/{status_id}/favourite", rest_base(instance));
+    let url = format!(
+        "{}/api/v1/statuses/{status_id}/unfavourite",
+        rest_base(instance)
+    );
     let resp = http
-        .delete(&url)
+        .post(&url)
         .bearer_auth(token)
         .send()
         .await
@@ -414,8 +420,12 @@ fn host_of(s: &str) -> &str {
     host_port.split(':').next().unwrap_or(host_port)
 }
 
-/// Resolve a status URI to the home instance's own status id
-/// (`GET /api/v1/statuses/lookup?uri=…`, Mastodon ≥4.0).
+/// Resolve a status URI to the home instance's own status id via the lookup
+/// endpoint (`GET /api/v1/statuses/lookup?uri=…`). NOTE: Mastodon removed this
+/// endpoint upstream — 4.x servers (verified on 4.7.5 and nightly) return 404
+/// for every URI, including their own local statuses. It remains only as a
+/// fast path where a server still implements it; [`resolve_status_id`] falls
+/// back to [`search_status_id`] when it is gone.
 pub async fn lookup_status_id(
     http: &reqwest::Client,
     instance: &str,
@@ -441,10 +451,57 @@ pub async fn lookup_status_id(
         .ok_or_else(|| MastodonApiError::Remote("status lookup response has no id".to_string()))
 }
 
-/// URI → home-instance status id: try the lookup endpoint; when it is
-/// unavailable (NotFound/Remote) fall back to the numeric path id, but ONLY
-/// for same-host URIs — a foreign-host id is not ours to guess (design.md
-/// Risks), the lookup error surfaces instead.
+/// URI → home-instance status id via the search API
+/// (`GET /api/v2/search?q=<uri>&resolve=true`): the working resolution path on
+/// Mastodon 4.x, where the lookup endpoint is gone. `resolve=true` makes the
+/// home instance pull the remote status in and return its home-LOCAL id.
+/// `type=` is deliberately omitted for pre-4.1 compatibility; the `statuses`
+/// array is filtered here — the entry whose `uri` equals the requested URI
+/// wins, else `statuses[0]`. A 200 with no status is `NotFound`, never a guess.
+pub async fn search_status_id(
+    http: &reqwest::Client,
+    instance: &str,
+    token: &str,
+    uri: &str,
+) -> Result<String, MastodonApiError> {
+    let url = format!(
+        "{}/api/v2/search?q={}&resolve=true",
+        rest_base(instance),
+        urlencoding::encode(uri)
+    );
+    let resp = http
+        .get(&url)
+        .bearer_auth(token)
+        .send()
+        .await
+        .map_err(|e| MastodonApiError::Remote(format!("status search request: {e}")))?;
+    let body = rest_json(resp, "status search").await?;
+    let statuses = body
+        .get("statuses")
+        .and_then(Value::as_array)
+        .ok_or_else(|| {
+            MastodonApiError::Remote("status search response has no statuses array".to_string())
+        })?;
+    let hit = statuses
+        .iter()
+        .find(|s| s.get("uri").and_then(Value::as_str) == Some(uri))
+        .or_else(|| statuses.first());
+    hit.and_then(|s| s.get("id"))
+        .and_then(|id| {
+            id.as_str()
+                .map(String::from)
+                .or_else(|| id.as_u64().map(|n| n.to_string()))
+        })
+        .ok_or_else(|| MastodonApiError::NotFound("status search: status not found".to_string()))
+}
+
+/// URI → home-instance status id, in order:
+/// 1. the lookup endpoint (fast path where the server still has it),
+/// 2. [`search_status_id`] when lookup is gone (NotFound) or flaky (Remote),
+/// 3. the numeric path id — ONLY for same-host URIs. A foreign-host id is not
+///    ours to guess (design.md Risks): the URI's numeric tail names the status
+///    on its ORIGIN server, and the home instance's local id for a remote
+///    status differs (verified live), so both failures surface instead.
 pub async fn resolve_status_id(
     http: &reqwest::Client,
     instance: &str,
@@ -452,20 +509,25 @@ pub async fn resolve_status_id(
     uri: &str,
 ) -> Result<String, MastodonApiError> {
     match lookup_status_id(http, instance, token, uri).await {
-        Ok(id) => Ok(id),
-        Err(e) => {
-            let can_fall_back = matches!(
-                e,
-                MastodonApiError::NotFound(_) | MastodonApiError::Remote(_)
-            ) && host_of(uri) == host_of(instance);
-            if can_fall_back {
-                if let Some(id) = status_id_from_uri(uri) {
-                    return Ok(id);
-                }
-            }
-            Err(e)
+        Ok(id) => return Ok(id),
+        // A consent problem is terminal: every later call would fail the
+        // same way, and the numeric fallback must never mask a re-link need.
+        Err(e @ MastodonApiError::ReauthRequired(_)) => return Err(e),
+        Err(_) => {}
+    }
+    let search_err = match search_status_id(http, instance, token, uri).await {
+        Ok(id) => return Ok(id),
+        Err(e @ MastodonApiError::ReauthRequired(_)) => return Err(e),
+        Err(e) => e,
+    };
+    if host_of(uri) == host_of(instance) {
+        if let Some(id) = status_id_from_uri(uri) {
+            return Ok(id);
         }
     }
+    // Both remote paths failed and no same-host fallback applies — surface
+    // the search error (the primary resolution path's cause).
+    Err(search_err)
 }
 
 /// Refresh a linked Mastodon account's OAuth token when expired or expiring —
@@ -642,6 +704,49 @@ mod tests {
         (base, heads, thread)
     }
 
+    /// Fixed-response twin of [`stub_http`] with a per-request response
+    /// sequence: `responses[i]` = `(status_line, body)` for the i-th accepted
+    /// connection (extra connections repeat the last). Captures every request
+    /// head, in order, into one string.
+    fn stub_http_seq(
+        responses: Vec<(&str, &str)>,
+    ) -> (String, Arc<Mutex<String>>, std::thread::JoinHandle<()>) {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind stub listener");
+        let base = format!("http://{}", listener.local_addr().expect("stub addr"));
+        let heads = Arc::new(Mutex::new(String::new()));
+        let captured = Arc::clone(&heads);
+        let responses: Vec<String> = responses
+            .into_iter()
+            .map(|(status_line, body)| {
+                format!(
+                    "{status_line}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                )
+            })
+            .collect();
+        let n = responses.len();
+        let thread = std::thread::spawn(move || {
+            for i in 0..n {
+                let Ok((mut stream, _)) = listener.accept() else { return };
+                let mut head = Vec::new();
+                let mut buf = [0u8; 1024];
+                loop {
+                    let Ok(n) = stream.read(&mut buf) else { break };
+                    if n == 0 {
+                        break;
+                    }
+                    head.extend_from_slice(&buf[..n]);
+                    if head.windows(4).any(|w| w == b"\r\n\r\n") {
+                        break;
+                    }
+                }
+                captured.lock().push_str(&String::from_utf8_lossy(&head));
+                let _ = stream.write_all(responses[i].as_bytes());
+            }
+        });
+        (base, heads, thread)
+    }
+
     /// Task 2.1: favourite posts to the home instance's status endpoint.
     #[tokio::test]
     async fn favourite_posts_to_home_instance() {
@@ -655,16 +760,17 @@ mod tests {
         let _ = thread.join();
     }
 
-    /// Task 2.1: unfavourite deletes the same endpoint.
+    /// Task 2.1: unfavourite posts to the documented unfavourite endpoint
+    /// (DELETE /favourite is not routed on Mastodon 4.x — live-verified).
     #[tokio::test]
-    async fn unfavourite_deletes_favourite_endpoint() {
+    async fn unfavourite_posts_to_unfavourite_endpoint() {
         let (base, heads, thread) =
             stub_http("HTTP/1.1 200 OK", r#"{"id":"1","favourited":false}"#, 1);
         let http = reqwest::Client::new();
         let status = unfavourite_status(&http, &base, "tok", "1").await.expect("unfavourite");
         assert_eq!(status["favourited"], json!(false));
         let head = heads.lock().clone();
-        assert!(head.contains("DELETE /api/v1/statuses/1/favourite"), "head: {head}");
+        assert!(head.contains("POST /api/v1/statuses/1/unfavourite"), "head: {head}");
         let _ = thread.join();
     }
 
@@ -683,31 +789,93 @@ mod tests {
         let _ = thread.join();
     }
 
-    /// Task 2.2: same-host numeric fallback when lookup is unavailable.
+    /// Task 2.2: same-host numeric fallback when lookup AND search are
+    /// unavailable (the numeric tail is the URI's own host's id — safe here).
     #[tokio::test]
     async fn resolve_falls_back_to_numeric_id_for_same_host_uri() {
-        let (base, _heads, thread) =
-            stub_http("HTTP/1.1 404 Not Found", r#"{"error":"Not found"}"#, 1);
+        let (base, heads, thread) =
+            stub_http("HTTP/1.1 404 Not Found", r#"{"error":"Not found"}"#, 2);
         let http = reqwest::Client::new();
         let uri = format!("{base}/users/x/statuses/123");
         let id = resolve_status_id(&http, &base, "tok", &uri)
             .await
             .expect("same-host numeric fallback");
         assert_eq!(id, "123");
+        let head = heads.lock().clone();
+        assert!(head.contains("GET /api/v1/statuses/lookup?uri="), "lookup first: {head}");
+        assert!(head.contains("GET /api/v2/search?q="), "search second: {head}");
         let _ = thread.join();
     }
 
-    /// design.md Risks: a foreign-host URI with a failing lookup must surface
-    /// the error — the numeric tail is never guessed across hosts.
+    /// Production regression (404 on home-REST react, 2026-11): the lookup
+    /// endpoint is gone on Mastodon 4.x — every lookup 404s — and the URI's
+    /// numeric tail is the REMOTE server's id, never the home-local one
+    /// (proven live: tail 117616332269977505 vs home-local 117616332435798026).
+    /// Resolution must fall to `GET /api/v2/search?q=…&resolve=true` and return
+    /// the search hit's home-local id — NOT the tail.
     #[tokio::test]
-    async fn resolve_never_guesses_a_foreign_host_id() {
-        let (base, _heads, thread) =
-            stub_http("HTTP/1.1 404 Not Found", r#"{"error":"Not found"}"#, 1);
+    async fn resolve_uses_v2_search_when_lookup_is_gone() {
+        let (base, heads, thread) = stub_http_seq(vec![
+            ("HTTP/1.1 404 Not Found", r#"{"error":"Not found"}"#),
+            (
+                "HTTP/1.1 200 OK",
+                r#"{"statuses":[{"id":"117616332435798026","uri":"https://piaille.fr/users/CatEveryHour/statuses/117616332269977505"}]}"#,
+            ),
+        ]);
         let http = reqwest::Client::new();
-        let err = resolve_status_id(&http, &base, "tok", "https://remote.test/users/x/statuses/123")
+        let uri = "https://piaille.fr/users/CatEveryHour/statuses/117616332269977505";
+        let id = resolve_status_id(&http, &base, "tok", uri)
             .await
-            .expect_err("foreign URI must not resolve locally");
+            .expect("search resolves when lookup is gone");
+        assert_eq!(id, "117616332435798026", "the home-LOCAL search id");
+        assert_ne!(id, "117616332269977505", "never the URI's remote numeric tail");
+        let head = heads.lock().clone();
+        assert!(head.contains("GET /api/v2/search?q="), "search second: {head}");
+        assert!(head.contains("&resolve=true"), "search must resolve: {head}");
+        assert!(
+            head.contains("q=https%3A%2F%2Fpiaille.fr%2Fusers%2FCatEveryHour%2Fstatuses%2F117616332269977505"),
+            "the URI must be urlencoded in q: {head}"
+        );
+        let _ = thread.join();
+    }
+
+    /// design.md Risks: a 200 search with no match is `NotFound` — the remote
+    /// numeric tail is NEVER guessed, even when both endpoints come up empty.
+    #[tokio::test]
+    async fn search_with_no_matches_is_not_found_and_never_guesses() {
+        let (base, heads, thread) = stub_http_seq(vec![
+            ("HTTP/1.1 404 Not Found", r#"{"error":"Not found"}"#),
+            ("HTTP/1.1 200 OK", r#"{"accounts":[],"statuses":[],"hashtags":[]}"#),
+        ]);
+        let http = reqwest::Client::new();
+        let err = resolve_status_id(&http, &base, "tok", "https://piaille.fr/users/x/statuses/123")
+            .await
+            .expect_err("an unmatched foreign URI must not resolve");
         assert!(matches!(err, MastodonApiError::NotFound(_)), "got {err:?}");
+        let head = heads.lock().clone();
+        assert!(head.contains("GET /api/v2/search?q="), "search ran: {head}");
+        let _ = thread.join();
+    }
+
+    /// design.md Risks: a search-time 401 is a dead grant — demand re-link,
+    /// never fall through to the numeric path (a stale id must not mask the
+    /// consent problem).
+    #[tokio::test]
+    async fn search_401_demands_relink() {
+        let (base, heads, thread) = stub_http_seq(vec![
+            ("HTTP/1.1 404 Not Found", r#"{"error":"Not found"}"#),
+            ("HTTP/1.1 401 Unauthorized", r#"{"error":"The access token is invalid"}"#),
+        ]);
+        let http = reqwest::Client::new();
+        // Same-host URI with a numeric tail: the fallback WOULD apply — it
+        // must not, the consent error is terminal.
+        let uri = format!("{base}/users/x/statuses/123");
+        let err = resolve_status_id(&http, &base, "tok", &uri)
+            .await
+            .expect_err("401 must demand re-link");
+        assert!(matches!(err, MastodonApiError::ReauthRequired(_)), "got {err:?}");
+        let head = heads.lock().clone();
+        assert!(head.contains("GET /api/v2/search?q="), "the search ran before failing: {head}");
         let _ = thread.join();
     }
 
