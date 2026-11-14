@@ -7,7 +7,10 @@ pub mod did_doc;
 pub mod firehose_emit;
 pub mod firehose_consumer;
 pub mod plc;
+pub mod reidentify;
 pub mod storage;
+#[cfg(test)]
+pub mod test_support;
 
 use axum::{
     body::Body,
