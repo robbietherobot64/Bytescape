@@ -912,6 +912,35 @@ mod tests {
                 .expect("staged row");
         assert!(owner.is_none(), "staged rows detached (survive the cascade)");
 
+        // "Created AND delivered": the drain delivers the retraction and the
+        // Delete fan-out, then finalizes — zero rows left (purged with the
+        // account).
+        sqlx::query(
+            "UPDATE ap_delivery_queue SET status = 'delivered' \
+             WHERE activity_id IN (SELECT id FROM ap_activities WHERE actor_id = $1)",
+        )
+        .bind(&la.actor_id)
+        .execute(&pool)
+        .await
+        .expect("deliver retraction");
+        drain_once(&pool).await.expect("drain (Delete enqueue)");
+        sqlx::query(
+            "UPDATE ap_delivery_queue SET status = 'delivered' \
+             WHERE activity_id IN (SELECT id FROM ap_activities WHERE actor_id = $1)",
+        )
+        .bind(&la.actor_id)
+        .execute(&pool)
+        .await
+        .expect("deliver delete");
+        drain_once(&pool).await.expect("drain (finalize)");
+        let (left,): (i64,) =
+            sqlx::query_as("SELECT count(*) FROM ap_activities WHERE actor_id = $1")
+                .bind(&la.actor_id)
+                .fetch_one(&pool)
+                .await
+                .expect("leftover rows");
+        assert_eq!(left, 0, "retraction + Delete delivered, rows purged with the account");
+
         cleanup(&pool, &la.actor_id, la.user.id).await;
     }
 

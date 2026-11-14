@@ -4004,6 +4004,102 @@ async fn linked_bluesky_account(
         .find(|a| a.provider == "bluesky"))
 }
 
+/// The user's linked Mastodon account — under the realignment (Decision 1,
+/// 2026-11-14) their AP identity IS their home-instance actor: every
+/// `https://` like/unlike dispatches through its REST API as that actor
+/// ("one account, one person"), never through a minted second actor.
+async fn linked_mastodon_account(
+    db: &sqlx::PgPool,
+    user_id: Uuid,
+) -> Result<Option<db::accounts::LinkedAccountRow>, AppError> {
+    Ok(db::accounts::LinkedAccountRow::find_by_user(db, user_id)
+        .await?
+        .into_iter()
+        .find(|a| a.provider == "mastodon"))
+}
+
+/// Home-REST failures reach the API surface with their cause intact.
+/// `ReauthRequired` is the visible "re-link your Mastodon account" error
+/// (tasks.md 1.2): a stale read-only grant fails LOUDLY — a silent fallback
+/// to another identity is forbidden (it would resurrect the second-identity
+/// problem this change exists to kill).
+fn mastodon_error(e: oauth::mastodon::MastodonApiError) -> AppError {
+    use oauth::mastodon::MastodonApiError as E;
+    match e {
+        E::ReauthRequired(msg) => AppError::Forbidden(msg),
+        E::NotFound(msg) => AppError::NotFound(msg),
+        E::Remote(msg) => AppError::OAuth(msg),
+    }
+}
+
+/// Favourite `post_id` as the user's REAL home-instance actor (Decision 1).
+/// Returns `(home status id, "home-rest")` — the home status id rides in the
+/// `bluesky_like_rkey` record-id slot like every other reaction identity's
+/// record id, so [`perform_platform_unreact`] undoes this the same way it
+/// undoes linked/native Bluesky likes: on the identity that created it.
+async fn home_rest_react(
+    state: &AppState,
+    user_id: Uuid,
+    acct: &db::accounts::LinkedAccountRow,
+    post_id: &str,
+) -> Result<Option<(String, &'static str)>, AppError> {
+    oauth::mastodon::ensure_favourites_scope(acct.scope.as_deref()).map_err(mastodon_error)?;
+    let instance = home_instance_of(acct)?;
+    let http = feed_http();
+    let token = oauth::mastodon::refresh_mastodon_token(&state.db, &http, acct)
+        .await
+        .map_err(mastodon_error)?;
+    let status_id = oauth::mastodon::resolve_status_id(&http, &instance, &token, post_id)
+        .await
+        .map_err(mastodon_error)?;
+    oauth::mastodon::favourite_status(&http, &instance, &token, &status_id)
+        .await
+        .map_err(mastodon_error)?;
+    let _ = user_id;
+    Ok(Some((status_id, "home-rest")))
+}
+
+/// Unfavourite as the home-instance actor — dispatched on the recorded
+/// `like_identity: "home-rest"` hint. `home_status_id` (the 089 metadata
+/// migration's field for legacy rows) wins over the record-id slot, which
+/// carries the home status id for rows this codepath created.
+async fn home_rest_unreact(
+    state: &AppState,
+    user_id: Uuid,
+    row: &db::reactions::ReactionRow,
+) -> Result<bool, AppError> {
+    let status_id = row.metadata["home_status_id"]
+        .as_str()
+        .map(str::to_string)
+        .or_else(|| row.metadata["bluesky_like_rkey"].as_str().map(str::to_string));
+    let Some(status_id) = status_id else {
+        return Ok(false); // nothing was ever resolved/favourited → nothing to undo
+    };
+    let Some(acct) = linked_mastodon_account(&state.db, user_id).await? else {
+        return Ok(false); // the link is gone — nothing can act as that actor
+    };
+    oauth::mastodon::ensure_favourites_scope(acct.scope.as_deref()).map_err(mastodon_error)?;
+    let instance = home_instance_of(&acct)?;
+    let http = feed_http();
+    let token = oauth::mastodon::refresh_mastodon_token(&state.db, &http, &acct)
+        .await
+        .map_err(mastodon_error)?;
+    oauth::mastodon::unfavourite_status(&http, &instance, &token, &status_id)
+        .await
+        .map_err(mastodon_error)?;
+    Ok(true)
+}
+
+/// The home instance recorded at link time (`metadata.instance`).
+fn home_instance_of(acct: &db::accounts::LinkedAccountRow) -> Result<String, AppError> {
+    acct.metadata
+        .get("instance")
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .ok_or_else(|| AppError::BadRequest("the Mastodon link has no home instance recorded".into()))
+}
+
 /// The DID of the user's minted Bytescape PDS account, if any.
 async fn minted_pds_row(db: &sqlx::PgPool, user_id: Uuid) -> Result<Option<String>, AppError> {
     let native: Option<(String,)> = sqlx::query_as("SELECT did FROM pds_accounts WHERE user_id = $1")
@@ -4114,8 +4210,16 @@ pub(crate) async fn perform_platform_react(
     }
     match target {
         ReactionTarget::Ap => {
-            // Every account can cross-like: issue the dual-identity AP actor
-            // on demand if signup-era issuance never ran (warn-only there).
+            // Realignment Decision 1 (2026-11-14): a Mastodon signup acts AS
+            // its real home-instance actor via the home REST API — clean
+            // cutover, no minted-actor path for this cohort. Stale read-only
+            // grants fail loudly with a re-link error (1.2), never silently.
+            if let Some(acct) = linked_mastodon_account(&state.db, user_id).await? {
+                return home_rest_react(state, user_id, &acct, post_id).await;
+            }
+            // Bluesky/email signups: the minted AP actor IS their fediverse
+            // presence — issue it on demand if signup-era issuance never ran
+            // (warn-only there).
             provision_ap_actor(state, user_id).await?;
             let id = crate::ap::bridge::ui_like(&state.db, user_id, post_id)
                 .await
@@ -4186,7 +4290,21 @@ pub(crate) async fn perform_platform_unreact(
     }
     match target {
         ReactionTarget::Ap => {
-            // No AP actor → nothing was ever federated → nothing to undo.
+            // Dispatch on the identity that created the reaction (the
+            // `like_identity` hint) — home-REST first, so a Mastodon signup's
+            // unlike is an unfavourite as its home actor and never depends on
+            // a minted actor it does not have.
+            let reaction =
+                db::reactions::ReactionRow::find_by_user_post_platform(&state.db, user_id, post_id, "ap")
+                    .await?;
+            if let Some(row) = reaction
+                .as_ref()
+                .filter(|r| r.metadata["like_identity"].as_str() == Some("home-rest"))
+            {
+                return home_rest_unreact(state, user_id, row).await;
+            }
+            // Minted-actor rows (Bluesky/email signups + pre-realignment rows):
+            // no AP actor → nothing was ever federated → nothing to undo.
             if !crate::ap::ap_actors_enabled() {
                 return Ok(false);
             }
@@ -4692,7 +4810,7 @@ mod tests {
         let state = AppState {
             config: std::sync::Arc::new(config),
             db: pool.clone(),
-            og_cache: std::sync::Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
+            og_cache: Default::default(),
         };
 
         let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
@@ -4780,7 +4898,7 @@ mod tests {
         let state = AppState {
             config: std::sync::Arc::new(config),
             db: pool.clone(),
-            og_cache: std::sync::Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
+            og_cache: Default::default(),
         };
 
         let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
@@ -4853,7 +4971,7 @@ mod tests {
         let state = AppState {
             config: std::sync::Arc::new(config),
             db: pool.clone(),
-            og_cache: std::sync::Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
+            og_cache: Default::default(),
         };
         let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
         let username = format!("react_{suffix}");
@@ -5008,7 +5126,7 @@ mod tests {
         let state = AppState {
             config: std::sync::Arc::new(config),
             db: pool.clone(),
-            og_cache: std::sync::Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
+            og_cache: Default::default(),
         };
         let la = crate::ap::testutil::make_local_actor(&pool, &state.config.domain).await;
         let token = auth::create_token(la.user.id, &la.username, &state.config.jwt_secret)
@@ -5144,5 +5262,261 @@ mod tests {
             .bind(la.user.id)
             .execute(&pool)
             .await;
+    }
+
+    /// One-shot HTTP stub for a home Mastodon instance: answers `responses`
+    /// requests by method + path (lookup → `{"id":"42"}`, favourite and
+    /// unfavourite → status JSON) and captures every request head.
+    fn home_instance_stub(
+        responses: usize,
+    ) -> (String, std::sync::Arc<parking_lot::Mutex<Vec<String>>>, std::thread::JoinHandle<()>) {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("stub bind");
+        let base = format!("http://{}", listener.local_addr().expect("stub addr"));
+        let seen: std::sync::Arc<parking_lot::Mutex<Vec<String>>> =
+            std::sync::Arc::new(parking_lot::Mutex::new(Vec::new()));
+        let seen2 = seen.clone();
+        let handle = std::thread::spawn(move || {
+            for _ in 0..responses {
+                let (mut stream, _) = listener.accept().expect("stub accept");
+                let mut buf = Vec::new();
+                let mut tmp = [0u8; 1024];
+                loop {
+                    let n = stream.read(&mut tmp).expect("stub read");
+                    if n == 0 {
+                        break;
+                    }
+                    buf.extend_from_slice(&tmp[..n]);
+                    if buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                        break;
+                    }
+                }
+                let head = String::from_utf8_lossy(&buf).to_string();
+                let body = if head.contains("statuses/lookup") {
+                    r#"{"id":"42"}"#
+                } else {
+                    r#"{"id":"42","favourited":true}"#
+                };
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    body.len(),
+                    body
+                );
+                stream.write_all(resp.as_bytes()).expect("stub write");
+                seen2.lock().push(head);
+            }
+        });
+        (base, seen, handle)
+    }
+
+    /// Task 2.3 acceptance (integration): a Mastodon signup's like + unlike of
+    /// an AP post dispatch through its home instance's REST API AS ITS REAL
+    /// ACTOR — asserted calls are lookup + POST favourite then DELETE
+    /// favourite — and ZERO `ap_activities` rows are written (clean cutover:
+    /// no minted actor is ever involved for this cohort).
+    #[tokio::test]
+    async fn mastodon_user_likes_and_unlikes_via_home_instance_rest() {
+        let Some(pool) = connect_pool().await else { return };
+        let Ok(config) = crate::config::AppConfig::from_env() else {
+            eprintln!("config incomplete — skipping home-REST test");
+            return;
+        };
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: Default::default(),
+        };
+        let (base, seen, stub) = home_instance_stub(3);
+
+        let username = format!("mhr_{}", crate::ap::testutil::unique());
+        let user = db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        db::accounts::LinkedAccountRow::create(
+            &pool,
+            user.id,
+            "mastodon",
+            &format!("{username}@home.test"),
+            &username,
+            "tok-abc",
+            None,
+            Some(chrono::Utc::now() + chrono::Duration::hours(1)),
+            None,
+            Some("read write:favourites"),
+            &serde_json::json!({
+                "instance": base.clone(),
+                "actor_url": format!("https://home.test/@{username}"),
+            }),
+        )
+        .await
+        .expect("link mastodon");
+        let token = auth::create_token(user.id, &username, &state.config.jwt_secret).expect("token");
+        let target = format!("{base}/users/z/statuses/42");
+
+        let post = {
+            let state = state.clone();
+            move |body: serde_json::Value, token: String| {
+                let state = state.clone();
+                async move {
+                    let app = Router::new().merge(routes()).with_state(state.clone());
+                    let request = axum::http::Request::builder()
+                        .method("POST")
+                        .uri("/api/feed/reaction")
+                        .header("Authorization", format!("Bearer {token}"))
+                        .header("content-type", "application/json")
+                        .body(axum::body::Body::from(serde_json::to_vec(&body).unwrap()))
+                        .expect("reaction request");
+                    let response = tower::ServiceExt::oneshot(app, request)
+                        .await
+                        .expect("reaction response");
+                    let status = response.status();
+                    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                        .await
+                        .expect("reaction body");
+                    (status, String::from_utf8_lossy(&bytes).to_string())
+                }
+            }
+        };
+
+        // Like-on: resolved via home lookup, favourited via home POST.
+        let (status, body) = post(
+            serde_json::json!({
+                "post_id": target, "source": "mastodon", "reaction": "❤️",
+                "seen_user_reaction": ""
+            }),
+            token.clone(),
+        )
+        .await;
+        assert_eq!(status, axum::http::StatusCode::OK, "like-on: {body}");
+        let row = db::reactions::ReactionRow::find(&pool, &target, user.id)
+            .await
+            .expect("reaction row")
+            .expect("standing reaction");
+        assert_eq!(row.metadata["like_identity"], serde_json::json!("home-rest"));
+        assert_eq!(row.metadata["bluesky_like_rkey"], serde_json::json!("42"), "home status id recorded");
+
+        // Unlike: dispatched as the SAME home actor via DELETE favourite.
+        let (status, body) = post(
+            serde_json::json!({
+                "post_id": target, "source": "mastodon", "reaction": "❤️",
+                "seen_user_reaction": "❤️"
+            }),
+            token.clone(),
+        )
+        .await;
+        assert_eq!(status, axum::http::StatusCode::OK, "unlike: {body}");
+        let doc: serde_json::Value = serde_json::from_str(&body).expect("JSON");
+        assert_eq!(doc["undo_queued"], serde_json::json!(true), "the unfavourite dispatched");
+        assert!(doc["user_reaction"].is_null(), "server truth: cleared");
+
+        let _ = stub.join();
+        let heads = seen.lock().clone();
+        assert!(heads[0].contains("GET /api/v1/statuses/lookup?uri="), "lookup first: {}", heads[0]);
+        assert!(heads[1].contains("POST /api/v1/statuses/42/favourite"), "favourited as the real actor");
+        assert!(heads[2].contains("DELETE /api/v1/statuses/42/favourite"), "unfavourited as the real actor");
+        assert!(
+            heads[1].to_lowercase().contains("authorization: bearer tok-abc"),
+            "the home token signs the call: {}",
+            heads[1]
+        );
+        drop(heads);
+
+        let (ap_rows,): (i64,) = sqlx::query_as("SELECT count(*) FROM ap_activities WHERE user_id = $1")
+            .bind(user.id)
+            .fetch_one(&pool)
+            .await
+            .expect("ap row count");
+        assert_eq!(ap_rows, 0, "clean cutover: zero minted-actor rows for this cohort");
+        let (queue_rows,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_delivery_queue q \
+             JOIN ap_activities a ON a.id = q.activity_id WHERE a.user_id = $1",
+        )
+        .bind(user.id)
+        .fetch_one(&pool)
+        .await
+        .expect("queue row count");
+        assert_eq!(queue_rows, 0, "clean cutover: nothing queued for this cohort");
+        let me = db::users::UserRow::find_by_id(&pool, user.id).await.expect("reload").expect("row");
+        assert!(me.ap_actor_id.is_none(), "no second fediverse identity was minted");
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user.id).execute(&pool).await;
+    }
+
+    /// Task 1.2 acceptance (API half): a stale read-only grant attempting a
+    /// federated like returns a VISIBLE re-link error — never a silent
+    /// fallback to another identity, never a half-dispatched call.
+    #[tokio::test]
+    async fn stale_scope_federated_like_returns_visible_relink_error() {
+        let Some(pool) = connect_pool().await else { return };
+        let Ok(config) = crate::config::AppConfig::from_env() else {
+            eprintln!("config incomplete — skipping re-link test");
+            return;
+        };
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: Default::default(),
+        };
+        let username = format!("mrl_{}", crate::ap::testutil::unique());
+        let user = db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        db::accounts::LinkedAccountRow::create(
+            &pool,
+            user.id,
+            "mastodon",
+            &format!("{username}@home.test"),
+            &username,
+            "tok-legacy",
+            None,
+            Some(chrono::Utc::now() + chrono::Duration::hours(1)),
+            None,
+            Some("read"), // the pre-realignment grant
+            &serde_json::json!({
+                "instance": "http://127.0.0.1:1", // unreachable is fine: the scope gate fires first
+                "actor_url": format!("https://home.test/@{username}"),
+            }),
+        )
+        .await
+        .expect("link mastodon (legacy scope)");
+        let token = auth::create_token(user.id, &username, &state.config.jwt_secret).expect("token");
+
+        let app = Router::new().merge(routes()).with_state(state);
+        let request = axum::http::Request::builder()
+            .method("POST")
+            .uri("/api/feed/reaction")
+            .header("Authorization", format!("Bearer {token}"))
+            .header("content-type", "application/json")
+            .body(axum::body::Body::from(
+                serde_json::to_vec(&serde_json::json!({
+                    "post_id": "https://z.test/users/z/statuses/42",
+                    "source": "mastodon",
+                    "reaction": "❤️",
+                    "seen_user_reaction": ""
+                }))
+                .unwrap(),
+            ))
+            .expect("reaction request");
+        let response = tower::ServiceExt::oneshot(app, request).await.expect("reaction response");
+        assert_eq!(
+            response.status(),
+            axum::http::StatusCode::FORBIDDEN,
+            "stale scope must fail loudly"
+        );
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("body");
+        let body = String::from_utf8_lossy(&bytes).to_string();
+        assert!(body.contains("re-link"), "the error names the fix: {body}");
+
+        // Never a silent fallback: no minted identity, no federated rows.
+        let me = db::users::UserRow::find_by_id(&pool, user.id).await.expect("reload").expect("row");
+        assert!(me.ap_actor_id.is_none(), "no second fediverse identity was minted");
+        let (ap_rows,): (i64,) = sqlx::query_as("SELECT count(*) FROM ap_activities WHERE user_id = $1")
+            .bind(user.id)
+            .fetch_one(&pool)
+            .await
+            .expect("ap row count");
+        assert_eq!(ap_rows, 0, "nothing half-dispatched");
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user.id).execute(&pool).await;
     }
 }
