@@ -470,11 +470,15 @@ pub async fn refresh_session(
     let expires_in = resp.expires_in.unwrap_or(3600);
     let token_expires_at = chrono::Utc::now() + chrono::Duration::seconds(expires_in);
 
+    // SEC-1: the rotation re-SEALS the new tokens before binding — only
+    // `enc:v1:` ciphertext ever reaches the database (same contract as
+    // `LinkedAccountRow::create`).
+    let secret = crate::db::accounts::jwt_secret();
     sqlx::query(
         "UPDATE linked_accounts SET access_token = $1, refresh_token = $2, token_expires_at = $3, updated_at = NOW() WHERE id = $4",
     )
-    .bind(&new_access)
-    .bind(&new_refresh)
+    .bind(crate::secret::seal(&new_access, &secret))
+    .bind(crate::secret::seal(&new_refresh, &secret))
     .bind(token_expires_at)
     .bind(account.id)
     .execute(pool)

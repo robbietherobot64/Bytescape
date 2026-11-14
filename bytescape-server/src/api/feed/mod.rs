@@ -3825,10 +3825,13 @@ struct ReactionReq {
 /// trailing click — never a genuine fresh like-on.
 const REPEAT_CLICK_WINDOW_SQL: &str = "now() - interval '30 seconds'";
 
-/// Did this user's federated Like of `post_id` retract within the
-/// repeat-click window? Collapses the trailing half of a legacy double-click
-/// race (byte-identical to the first request, arriving after the first already
-/// removed the row — proven live to re-federate the remote favourite).
+/// Did this user's federated reaction of `post_id` retract within the
+/// repeat-click window? Two shadows make this identity-agnostic (CR-2/CR-10):
+/// `ap_activities.undone_at` for the minted-AP cohort, and the reactions
+/// table's retraction shadow (`retracted_at`, migration 092) for every
+/// cohort — the home-REST cohort writes zero ap_activities rows and at://
+/// reactions have no ap_activities shadow at all, so without the shadow rows
+/// the window was blind to exactly the users it exists to protect.
 async fn recently_retracted(db: &sqlx::PgPool, user_id: Uuid, post_id: &str) -> Result<bool, AppError> {
     let hit: Option<(String,)> = sqlx::query_as(&format!(
         "SELECT id FROM ap_activities \
@@ -3839,7 +3842,10 @@ async fn recently_retracted(db: &sqlx::PgPool, user_id: Uuid, post_id: &str) -> 
     .bind(post_id)
     .fetch_optional(db)
     .await?;
-    Ok(hit.is_some())
+    if hit.is_some() {
+        return Ok(true);
+    }
+    Ok(crate::db::reactions::ReactionRow::recently_retracted(db, user_id, post_id).await?)
 }
 
 async fn post_reaction(
@@ -4081,21 +4087,33 @@ async fn home_rest_react(
 /// Unfavourite as the home-instance actor — dispatched on the recorded
 /// `like_identity: "home-rest"` hint. `home_status_id` (the 089 metadata
 /// migration's field for legacy rows) wins over the record-id slot, which
-/// carries the home status id for rows this codepath created.
+/// carries the home status id for rows this codepath created. A stored id
+/// that is not numeric — e.g. the minted-actor AP activity URL the record-id
+/// slot carries on 089-migrated rows after 090 nulls `home_status_id` (CR-3)
+/// — is NEVER POSTed (a garbage unfavourite URL 404s and sticks the reaction
+/// forever): the id is re-resolved from the post URI via the resolver chain
+/// instead. And when nothing can be undone this WARN-logs and reports
+/// nothing-to-undo — never a silent no-op and never a stuck row (CR-9).
 async fn home_rest_unreact(
     db: &sqlx::PgPool,
     user_id: Uuid,
     row: &db::reactions::ReactionRow,
 ) -> Result<bool, AppError> {
-    let status_id = row.metadata["home_status_id"]
-        .as_str()
-        .map(str::to_string)
-        .or_else(|| row.metadata["bluesky_like_rkey"].as_str().map(str::to_string));
-    let Some(status_id) = status_id else {
-        return Ok(false); // nothing was ever resolved/favourited → nothing to undo
-    };
+    use oauth::mastodon::MastodonApiError as E;
+    // Stored ids must be bare numeric status ids (the fallback slots can carry
+    // an AP activity URL — never a valid home status id).
+    let stored_id = ["home_status_id", "bluesky_like_rkey"]
+        .iter()
+        .filter_map(|k| row.metadata[*k].as_str())
+        .find(|id| !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit()))
+        .map(str::to_string);
     let Some(acct) = linked_mastodon_account(db, user_id).await? else {
-        return Ok(false); // the link is gone — nothing can act as that actor
+        tracing::warn!(
+            action = "home-REST unreact",
+            post_id = %row.post_id,
+            "home-instance adapter skipped: no linked Mastodon account — nothing can act as that actor"
+        );
+        return Ok(false);
     };
     oauth::mastodon::ensure_favourites_scope(acct.scope.as_deref()).map_err(mastodon_error)?;
     let instance = home_instance_of(&acct)?;
@@ -4103,9 +4121,52 @@ async fn home_rest_unreact(
     let token = oauth::mastodon::refresh_mastodon_token(db, &http, &acct)
         .await
         .map_err(mastodon_error)?;
-    oauth::mastodon::unfavourite_status(&http, &instance, &token, &status_id)
-        .await
-        .map_err(|e| {
+    let status_id = match stored_id {
+        Some(id) => id,
+        // CR-3: no trustworthy stored id — re-resolve from the post URI (the
+        // lookup/search chain) instead of POSTing whatever the metadata slots
+        // carry.
+        None => {
+            match oauth::mastodon::resolve_status_id(&http, &instance, &token, &row.post_id).await {
+                Ok(id) => id,
+                Err(E::NotFound(e)) => {
+                    tracing::warn!(
+                        action = "home-REST unreact (resolve)",
+                        instance = %instance,
+                        post_id = %row.post_id,
+                        error = %e,
+                        "status not resolvable on the home instance — nothing to undo"
+                    );
+                    return Ok(false);
+                }
+                Err(e) => {
+                    tracing::warn!(
+                        action = "home-REST unreact (resolve)",
+                        instance = %instance,
+                        post_id = %row.post_id,
+                        error = %e,
+                        "home-instance adapter error"
+                    );
+                    return Err(mastodon_error(e));
+                }
+            }
+        }
+    };
+    match oauth::mastodon::unfavourite_status(&http, &instance, &token, &status_id).await {
+        Ok(_) => Ok(true),
+        // Already gone on the home instance (status purged / never favourited):
+        // there is nothing to undo — report it instead of sticking the row.
+        Err(E::NotFound(e)) => {
+            tracing::warn!(
+                action = "home-REST unreact (unfavourite)",
+                instance = %instance,
+                post_id = %row.post_id,
+                error = %e,
+                "nothing to undo on the home instance"
+            );
+            Ok(false)
+        }
+        Err(e) => {
             tracing::warn!(
                 action = "home-REST unreact (unfavourite)",
                 instance = %instance,
@@ -4113,9 +4174,9 @@ async fn home_rest_unreact(
                 error = %e,
                 "home-instance adapter error"
             );
-            mastodon_error(e)
-        })?;
-    Ok(true)
+            Err(mastodon_error(e))
+        }
+    }
 }
 
 /// Death-path sweep (immediate delete + grace expiry): retract every standing
@@ -5127,7 +5188,8 @@ mod tests {
         .expect("check unlike commit");
         assert!(delete_commit, "native unlike must emit a PDS delete commit");
         let local_like: bool = sqlx::query_scalar(
-            "SELECT EXISTS(SELECT 1 FROM reactions WHERE user_id = $1 AND post_id = $2)",
+            "SELECT EXISTS(SELECT 1 FROM reactions \
+             WHERE user_id = $1 AND post_id = $2 AND retracted_at IS NULL)",
         )
         .bind(user.id)
         .bind(&subject)
@@ -5367,8 +5429,32 @@ mod tests {
             std::sync::Arc::new(parking_lot::Mutex::new(Vec::new()));
         let seen2 = seen.clone();
         let handle = std::thread::spawn(move || {
+            // Bounded accept: a call pattern regression (fewer requests than
+            // expected) must FAIL the test's length assertions, not hang the
+            // join below. Each expected connection gets an 8s arrival window.
+            if listener.set_nonblocking(true).is_err() {
+                return;
+            }
             for _ in 0..responses {
-                let (mut stream, _) = listener.accept().expect("stub accept");
+                let mut accepted = None;
+                let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+                loop {
+                    match listener.accept() {
+                        Ok(pair) => {
+                            accepted = Some(pair);
+                            break;
+                        }
+                        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                            if std::time::Instant::now() >= deadline {
+                                break;
+                            }
+                            std::thread::sleep(std::time::Duration::from_millis(25));
+                        }
+                        Err(_) => break,
+                    }
+                }
+                let Some((mut stream, _)) = accepted else { return };
+                let _ = stream.set_nonblocking(false);
                 let mut buf = Vec::new();
                 let mut tmp = [0u8; 1024];
                 loop {
@@ -5410,9 +5496,10 @@ mod tests {
 
     /// Task 2.3 acceptance (integration): a Mastodon signup's like + unlike of
     /// an AP post dispatch through its home instance's REST API AS ITS REAL
-    /// ACTOR — asserted calls are lookup + POST favourite then DELETE
-    /// favourite — and ZERO `ap_activities` rows are written (clean cutover:
-    /// no minted actor is ever involved for this cohort).
+    /// ACTOR — asserted calls are lookup + POST favourite then POST
+    /// unfavourite (`DELETE /favourite` is not routed on Mastodon 4.x) — and
+    /// ZERO `ap_activities` rows are written (clean cutover: no minted actor
+    /// is ever involved for this cohort).
     #[tokio::test]
     async fn mastodon_user_likes_and_unlikes_via_home_instance_rest() {
         let Some(pool) = connect_pool().await else { return };
@@ -5494,7 +5581,7 @@ mod tests {
         assert_eq!(row.metadata["like_identity"], serde_json::json!("home-rest"));
         assert_eq!(row.metadata["bluesky_like_rkey"], serde_json::json!("42"), "home status id recorded");
 
-        // Unlike: dispatched as the SAME home actor via DELETE favourite.
+        // Unlike: dispatched as the SAME home actor via POST unfavourite.
         let (status, body) = post(
             serde_json::json!({
                 "post_id": target, "source": "mastodon", "reaction": "❤️",
@@ -5680,6 +5767,309 @@ mod tests {
         .await
         .expect("queue row count");
         assert_eq!(queue_rows, 0, "clean cutover: nothing queued for this cohort");
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user.id).execute(&pool).await;
+    }
+
+    /// One `POST /api/feed/reaction` round-trip (shared by the sprint-review
+    /// regression tests below).
+    async fn reaction_request(
+        state: &AppState,
+        token: &str,
+        body: serde_json::Value,
+    ) -> (axum::http::StatusCode, String) {
+        let app = Router::new().merge(routes()).with_state(state.clone());
+        let request = axum::http::Request::builder()
+            .method("POST")
+            .uri("/api/feed/reaction")
+            .header("Authorization", format!("Bearer {token}"))
+            .header("content-type", "application/json")
+            .body(axum::body::Body::from(serde_json::to_vec(&body).unwrap()))
+            .expect("reaction request");
+        let response = tower::ServiceExt::oneshot(app, request)
+            .await
+            .expect("reaction response");
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("reaction body");
+        (status, String::from_utf8_lossy(&bytes).to_string())
+    }
+
+    /// CR-2 (sprint review 2026-11-14): the 30s double-click window was blind
+    /// to the home-REST cohort (it read ap_activities only, which this cohort
+    /// never writes) — a legacy unlike followed within 30s by the trailing
+    /// half of a double-click RE-FEDERATED a favourite. The reactions table's
+    /// retraction shadow (migration 092) must collapse it to a no-op.
+    #[tokio::test]
+    async fn home_rest_legacy_double_click_never_refederates_from_an_unlike() {
+        let Some(pool) = connect_pool().await else { return };
+        let Ok(config) = crate::config::AppConfig::from_env() else {
+            eprintln!("config incomplete — skipping home-REST double-click test");
+            return;
+        };
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: Default::default(),
+        };
+        // lookup 404 + search 200 + favourite 200 + unfavourite 200 = 4 calls;
+        // the repeat click below must add a FIFTH-less no-op.
+        let (base, seen, stub) = home_instance_stub_mode(4, true);
+
+        let username = format!("mhr2_{}", crate::ap::testutil::unique());
+        let user = db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        db::accounts::LinkedAccountRow::create(
+            &pool,
+            user.id,
+            "mastodon",
+            &format!("{username}@home.test"),
+            &username,
+            "tok-abc",
+            None,
+            Some(chrono::Utc::now() + chrono::Duration::hours(1)),
+            None,
+            Some("read write:favourites"),
+            &serde_json::json!({
+                "instance": base.clone(),
+                "actor_url": format!("https://home.test/@{username}"),
+            }),
+        )
+        .await
+        .expect("link mastodon");
+        let token = auth::create_token(user.id, &username, &state.config.jwt_secret).expect("token");
+        let target = "https://piaille.fr/users/CatEveryHour/statuses/117616332269977505";
+        // LEGACY contract shape: `seen_user_reaction` absent.
+        let payload = serde_json::json!({
+            "post_id": target, "source": "mastodon", "reaction": "❤️"
+        });
+
+        // Like-on (federates), unlike (unfavourites + removes the row)…
+        let (status, body) = reaction_request(&state, &token, payload.clone()).await;
+        assert_eq!(status, axum::http::StatusCode::OK, "like-on: {body}");
+        let (status, body) = reaction_request(&state, &token, payload.clone()).await;
+        assert_eq!(status, axum::http::StatusCode::OK, "unlike: {body}");
+
+        // …then the double-click's trailing byte-identical request: the row is
+        // gone and the retraction shadow is fresh — this can only be the
+        // trailing click. It must NOT re-federate a favourite.
+        let (status, body) = reaction_request(&state, &token, payload.clone()).await;
+        assert_eq!(status, axum::http::StatusCode::OK, "repeat click: {body}");
+        let doc: serde_json::Value = serde_json::from_str(&body).expect("JSON");
+        assert!(doc["user_reaction"].is_null(), "server truth stays cleared");
+
+        let _ = stub.join();
+        let heads = seen.lock().clone();
+        assert_eq!(
+            heads.len(),
+            4,
+            "lookup, search, favourite, unfavourite — the repeat click must be a no-op: {heads:?}"
+        );
+        assert!(
+            heads[2].contains("POST /api/v1/statuses/117616332435798026/favourite"),
+            "favourited once: {}",
+            heads[2]
+        );
+        assert!(
+            heads[3].contains("POST /api/v1/statuses/117616332435798026/unfavourite"),
+            "unfavourited once: {}",
+            heads[3]
+        );
+
+        let standing: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM reactions WHERE user_id = $1 AND post_id = $2 AND retracted_at IS NULL",
+        )
+        .bind(user.id)
+        .bind(target)
+        .fetch_one(&pool)
+        .await
+        .expect("standing count");
+        assert_eq!(standing, 0, "no reaction stands after the unlike");
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user.id).execute(&pool).await;
+    }
+
+    /// CR-10 (sprint review 2026-11-14): the same double-click race on an
+    /// `at://` target wrote a SECOND `app.bsky.feed.like` (fresh TID) — the
+    /// window's ap_activities shadow never covers AT-native reactions. The
+    /// reactions-table shadow must collapse the repeat to a no-op.
+    #[tokio::test]
+    async fn at_legacy_double_click_never_writes_a_duplicate_like() {
+        let Some(pool) = connect_pool().await else { return };
+        let Ok(mut config) = crate::config::AppConfig::from_env() else {
+            eprintln!("config incomplete — skipping at:// double-click test");
+            return;
+        };
+        // Minting is an irreversible PUBLIC write — never in tests (same
+        // convention as reactions_require_and_use_a_real_at_identity).
+        config.plc_directory = "http://127.0.0.1:9".to_string();
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: Default::default(),
+        };
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let username = format!("atdc_{suffix}");
+        let user = db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create native user");
+        let did = format!("did:plc:testatdc{suffix}");
+        let signing_key_private = [0x11u8; 32];
+        sqlx::query(
+            "INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status, user_id) \
+             VALUES ($1, $2, $3, 'test-pub', 'active', $4)",
+        )
+        .bind(&did)
+        .bind(&username)
+        .bind(&signing_key_private[..])
+        .bind(user.id)
+        .execute(&pool)
+        .await
+        .expect("seed native pds account");
+        let token = auth::create_token(user.id, &username, &state.config.jwt_secret).expect("token");
+        let subject = format!("at://did:plc:example/app.bsky.feed.post/{suffix}");
+        // LEGACY contract shape: `seen_user_reaction` absent.
+        let payload = serde_json::json!({
+            "post_id": subject,
+            "source": "bluesky",
+            "reaction": "❤️",
+            "cid": "bafyreidqwopsxprkicjbrkk7kqz6xrp2cnit6qm5wu37hpxsl55hv4qaoi"
+        });
+
+        // Like-on (writes one like record), unlike (deletes it)…
+        let (status, body) = reaction_request(&state, &token, payload.clone()).await;
+        assert_eq!(status, axum::http::StatusCode::OK, "like-on: {body}");
+        let (status, body) = reaction_request(&state, &token, payload.clone()).await;
+        assert_eq!(status, axum::http::StatusCode::OK, "unlike: {body}");
+
+        // …then the double-click's trailing byte-identical request: it must
+        // NOT write a second like record (pre-fix: a fresh TID like commit).
+        let (status, body) = reaction_request(&state, &token, payload.clone()).await;
+        assert_eq!(status, axum::http::StatusCode::OK, "repeat click: {body}");
+        let doc: serde_json::Value = serde_json::from_str(&body).expect("JSON");
+        assert!(doc["user_reaction"].is_null(), "server truth stays cleared");
+
+        let like_commits: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM pds_firehose_seq \
+             WHERE did = $1 AND ops::text LIKE '%app.bsky.feed.like/%' \
+               AND NOT (ops @> jsonb_build_array(jsonb_build_object('action','delete')))",
+        )
+        .bind(&did)
+        .fetch_one(&pool)
+        .await
+        .expect("like commit count");
+        assert_eq!(
+            like_commits, 1,
+            "exactly one like record was ever written — the repeat click must not re-federate"
+        );
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user.id).execute(&pool).await;
+    }
+
+    /// CR-3 (sprint review 2026-11-14): after 090 nulls `home_status_id`, the
+    /// record-id slot on a 089-migrated row carries the minted-actor AP
+    /// activity URL — never a home status id. The unreact must re-resolve the
+    /// id from the post URI (the lookup/search chain) and unfavourite THAT;
+    /// posting the garbage slot 404s and sticks the reaction forever.
+    #[tokio::test]
+    async fn home_rest_unreact_reresolves_when_stored_id_is_poisoned() {
+        let Some(pool) = connect_pool().await else { return };
+        let Ok(config) = crate::config::AppConfig::from_env() else {
+            eprintln!("config incomplete — skipping home-REST re-resolve test");
+            return;
+        };
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: Default::default(),
+        };
+        // Unlike path only: lookup 404 + search 200 + unfavourite 200 = 3.
+        let (base, seen, stub) = home_instance_stub_mode(3, true);
+
+        let username = format!("mhr3_{}", crate::ap::testutil::unique());
+        let user = db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        db::accounts::LinkedAccountRow::create(
+            &pool,
+            user.id,
+            "mastodon",
+            &format!("{username}@home.test"),
+            &username,
+            "tok-abc",
+            None,
+            Some(chrono::Utc::now() + chrono::Duration::hours(1)),
+            None,
+            Some("read write:favourites"),
+            &serde_json::json!({
+                "instance": base.clone(),
+                "actor_url": format!("https://home.test/@{username}"),
+            }),
+        )
+        .await
+        .expect("link mastodon");
+        let token = auth::create_token(user.id, &username, &state.config.jwt_secret).expect("token");
+        let target = "https://piaille.fr/users/CatEveryHour/statuses/117616332269977505";
+        // The 089-migrated shape: home_status_id NULLed by 090, record-id slot
+        // poisoned with the minted-actor AP activity URL.
+        sqlx::query(
+            "INSERT INTO reactions (post_id, user_id, emoji, metadata) VALUES ($1, $2, '❤️', $3)",
+        )
+        .bind(target)
+        .bind(user.id)
+        .bind(serde_json::json!({
+            "like_identity": "home-rest",
+            "home_status_id": null,
+            "bluesky_like_rkey": "https://home.test/ap/activities/like-0123456789abcdef",
+        }))
+        .execute(&pool)
+        .await
+        .expect("seed poisoned reaction row");
+
+        // Unlike: contract toggle-off on the standing row.
+        let (status, body) = reaction_request(
+            &state,
+            &token,
+            serde_json::json!({
+                "post_id": target, "source": "mastodon", "reaction": "❤️",
+                "seen_user_reaction": "❤️"
+            }),
+        )
+        .await;
+        assert_eq!(status, axum::http::StatusCode::OK, "unlike must clear the row: {body}");
+        let doc: serde_json::Value = serde_json::from_str(&body).expect("JSON");
+        assert_eq!(doc["undo_queued"], serde_json::json!(true), "the unfavourite dispatched");
+        assert!(doc["user_reaction"].is_null(), "server truth: cleared");
+
+        let _ = stub.join();
+        let heads = seen.lock().clone();
+        assert_eq!(
+            heads.len(),
+            3,
+            "lookup, search, unfavourite — the id came from re-resolution: {heads:?}"
+        );
+        assert!(heads[0].contains("GET /api/v1/statuses/lookup?uri="), "lookup first: {}", heads[0]);
+        assert!(
+            heads[1].contains("GET /api/v2/search?q=") && heads[1].contains("&resolve=true"),
+            "search second: {}",
+            heads[1]
+        );
+        assert!(
+            heads[2].contains("POST /api/v1/statuses/117616332435798026/unfavourite"),
+            "unfavourited the RE-RESOLVED home-local id: {}",
+            heads[2]
+        );
+        assert!(
+            !heads.iter().any(|h| h.contains("like-0123456789abcdef")),
+            "the poisoned AP activity URL must never reach the home instance: {heads:?}"
+        );
+
+        let standing = db::reactions::ReactionRow::find(&pool, target, user.id)
+            .await
+            .expect("reaction lookup");
+        assert!(standing.is_none(), "the reaction is cleared, never stuck");
 
         let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user.id).execute(&pool).await;
     }

@@ -55,7 +55,7 @@ async fn export_account_data(
         "SELECT * FROM wall_posts WHERE profile_user_id = $1 OR author_user_id = $1", user_id).await?;
     let forum_topics = export_table(&state.db, "SELECT * FROM forum_topics WHERE user_id = $1", user_id).await?;
     let forum_replies = export_table(&state.db, "SELECT * FROM forum_replies WHERE user_id = $1", user_id).await?;
-    let reactions = export_table(&state.db, "SELECT * FROM reactions WHERE user_id = $1", user_id).await?;
+    let reactions = export_table(&state.db, "SELECT * FROM reactions WHERE user_id = $1 AND retracted_at IS NULL", user_id).await?;
     let events = export_table(&state.db, "SELECT * FROM events WHERE received_by = $1", user_id).await?;
     let event_rsvps = export_table(&state.db, "SELECT * FROM event_rsvps WHERE user_id = $1", user_id).await?;
     let exchange_listings = export_table(&state.db,
