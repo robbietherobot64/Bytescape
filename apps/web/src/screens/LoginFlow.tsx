@@ -40,7 +40,17 @@ export default function LoginFlow({ onComplete }: Props) {
 
   // Handle OAuth callback — when Bluesky redirects back
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    // Session tokens arrive in the URL FRAGMENT (SEC-1: fragments never reach
+    // servers, history or Referer). Query first is kept as the tolerant
+    // fallback so redirects issued by a pre-deploy server (which put the
+    // tokens in ?access_token=…) survive the deploy window.
+    const search = new URLSearchParams(window.location.search);
+    const hash = window.location.hash
+      ? new URLSearchParams(window.location.hash.replace(/^#/, ''))
+      : null;
+    const params = new URLSearchParams();
+    for (const [k, v] of search) params.set(k, v);
+    if (hash) for (const [k, v] of hash) params.set(k, v);
 
     // New user auto-complete: backend issued JWT tokens directly
     if (params.get('oauth_complete') === 'true') {

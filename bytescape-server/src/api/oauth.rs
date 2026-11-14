@@ -303,8 +303,11 @@ async fn bluesky_callback(
             &access_token,
             &refresh_token,
             &format!(
-                "{}/?oauth_complete=true&returning=true&access_token={}&refresh_token={}&username={}",
-                state.config.frontend_url, encoded_access, encoded_refresh, urlencoding::encode(&user.username)
+                // Session tokens travel in the URL FRAGMENT (#) — never the
+                // query string: fragments are not sent to servers and do not
+                // land in browser history, proxy logs or Referer.
+                "{}/?oauth_complete=true&returning=true&username={}#access_token={}&refresh_token={}",
+                state.config.frontend_url, urlencoding::encode(&user.username), encoded_access, encoded_refresh
             ),
         ))
     } else if let Some(_user) = crate::db::users::UserRow::find_by_id(&state.db, pending.user_id).await? {
@@ -462,8 +465,10 @@ async fn bluesky_callback(
             &access_token,
             &refresh_token,
             &format!(
-                "{}/?oauth_complete=true&access_token={}&refresh_token={}&username={}",
-                state.config.frontend_url, encoded_access, encoded_refresh, encoded_username
+                // Session tokens in the fragment (see the returning-user
+                // redirect above) — kept out of history/proxy logs/Referer.
+                "{}/?oauth_complete=true&username={}#access_token={}&refresh_token={}",
+                state.config.frontend_url, encoded_username, encoded_access, encoded_refresh
             ),
         ))
     }
@@ -808,12 +813,13 @@ async fn mastodon_callback(
             .ok_or_else(|| AppError::Auth("linked account has no user".into()))?;
         // Re-link (also the re-consent path for read-only grants upgraded to
         // favourites write): refresh the stored token + scope + actor ref.
+        // Token sealed at rest (SEC-1) — only `enc:v1:` ciphertext is bound.
         sqlx::query(
             "UPDATE linked_accounts SET access_token = $1, scope = $2, \
              metadata = metadata || $3::jsonb, updated_at = now() \
              WHERE user_id = $4 AND provider = 'mastodon' AND external_id = $5",
         )
-        .bind(&token.access_token)
+        .bind(crate::secret::seal(&token.access_token, &state.config.jwt_secret))
         .bind(&token.scope)
         .bind(serde_json::json!({ "instance": pending.instance, "actor_url": me.url }))
         .bind(user_id)
@@ -854,7 +860,9 @@ async fn mastodon_callback(
         let enc_u = urlencoding::encode(&user.username);
         return Ok(crate::api::auth::attach_cookies(
             Redirect::to(&format!(
-                "{}/?oauth_complete=true&returning=true&access_token={enc_a}&refresh_token={enc_r}&username={enc_u}",
+                // Session tokens in the fragment — kept out of history/proxy
+                // logs/Referer (SEC-1).
+                "{}/?oauth_complete=true&returning=true&username={enc_u}#access_token={enc_a}&refresh_token={enc_r}",
                 state.config.frontend_url,
             ))
             .into_response(),

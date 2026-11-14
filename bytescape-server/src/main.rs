@@ -14,6 +14,7 @@ pub mod identity;
 mod oauth;
 mod oauth_server;
 mod pds;
+mod secret;
 mod tags;
 
 use axum::Router;
@@ -43,6 +44,18 @@ async fn main() {
 
     let config = AppConfig::from_env().expect("Failed to load config");
     let db = db::connect(&config.database_url).await;
+
+    // SEC-1: seal any pre-rollout plaintext linked-account tokens at rest.
+    // This Rust backfill IS the migration for existing rows (a .sql migration
+    // cannot run chacha20poly1305). Idempotent; non-fatal (legacy plaintext
+    // rows stay readable via the tolerant open in db::accounts).
+    match db::accounts::encrypt_plaintext_tokens(&db, &config.jwt_secret).await {
+        Ok(n) if n > 0 => {
+            tracing::info!("linked_accounts: sealed {n} legacy plaintext token column(s) at rest")
+        }
+        Ok(_) => {}
+        Err(e) => tracing::warn!("linked_accounts token encryption backfill failed: {e}"),
+    }
 
     let use_local = !config.s3_enabled;
     if use_local {
