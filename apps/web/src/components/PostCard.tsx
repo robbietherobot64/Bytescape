@@ -24,6 +24,20 @@ function normalizeSource(source: string): string {
   return source.split('|')[0] || source;
 }
 
+/**
+ * CR-8: when a reaction fails because the account's Mastodon grant is stale,
+ * the server answers 403 with a "re-link" message naming the fix. Surface that
+ * message verbatim (styled error toast) instead of the generic interaction
+ * failure literal; returns null for any other failure.
+ */
+export function reactionErrorToastMessage(e: unknown): string | null {
+  let msg = '';
+  if (e && typeof e === 'object' && 'message' in e) {
+    msg = String(e.message ?? '');
+  }
+  return /re-link/i.test(msg) ? msg : null;
+}
+
 function FollowButton({ post }: { post: FeedPost }) {
   const [status, setStatus] = useState<'none' | 'pending' | 'following'>(
     post.follow_pending ? 'pending' : post.is_following ? 'following' : 'none'
@@ -272,8 +286,17 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
         document.body.appendChild(toast);
         setTimeout(() => toast.remove(), 6000);
       }
-    } catch {
-      interactionFailedToast();
+    } catch (e) {
+      const relink = reactionErrorToastMessage(e);
+      if (relink) {
+        const toast = document.createElement('div');
+        toast.textContent = relink;
+        toast.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#c0392b;color:#fff;padding:10px 20px;border-radius:8px;z-index:9999;font-size:14px;';
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 6000);
+      } else {
+        interactionFailedToast();
+      }
     }
     finally { setReacting(false); }
   };

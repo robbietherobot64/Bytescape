@@ -41,8 +41,10 @@ pub struct AppConfig {
     // Invite codes — when set, signup requires a valid invite code
     pub require_invite_code: bool,
 
-    // Admin token for protected endpoints (log viewer, etc.)
-    pub admin_token: String,
+    // Admin token for protected endpoints (log viewer, etc.). `None` (the
+    // default — ADMIN_TOKEN unset) disables the admin interface entirely;
+    // every admin route fails closed with 401.
+    pub admin_token: Option<String>,
 
     // Extra apexes the on-demand TLS ask endpoint vouches for (comma
     // separated) beyond DOMAIN — e.g. the staging domain on the shared box.
@@ -86,7 +88,7 @@ impl AppConfig {
             hcaptcha_secret: env::var("HCAPTCHA_SECRET").unwrap_or_default(),
             hcaptcha_site_key: env::var("HCAPTCHA_SITE_KEY").unwrap_or_default(),
             require_invite_code: env::var("REQUIRE_INVITE_CODE").unwrap_or_else(|_| "true".to_string()) == "true",
-            admin_token: env::var("ADMIN_TOKEN").unwrap_or_else(|_| "changeme-admin-token".to_string()),
+            admin_token: env::var("ADMIN_TOKEN").ok().filter(|t| !t.is_empty()),
             tls_ask_extra_domains: env::var("TLS_ASK_EXTRA_DOMAINS")
                 .unwrap_or_default()
                 .split(',')

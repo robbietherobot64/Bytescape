@@ -727,6 +727,24 @@ async fn refresh(
 
 // ─── Admin: Invite Codes ─────────────────────────────────
 
+/// SEC-2: admin routes fail closed. `AppError::Auth` (401) when the admin
+/// interface is disabled (`ADMIN_TOKEN` unset) or the `Authorization: Bearer`
+/// header is missing or carries the wrong token. No constant-time compare
+/// helper exists in this codebase, so the match is plain equality.
+fn authorize_admin(headers: &axum::http::HeaderMap, state: &AppState) -> Result<(), AppError> {
+    let Some(expected) = state.config.admin_token.as_deref() else {
+        return Err(AppError::Auth("admin interface disabled".into()));
+    };
+    let bearer = headers
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "));
+    match bearer {
+        Some(tok) if tok == expected => Ok(()),
+        _ => Err(AppError::Auth("Invalid admin token".into())),
+    }
+}
+
 #[derive(Deserialize)]
 pub struct CreateInviteCodeRequest {
     #[serde(default = "default_max_uses")]
@@ -737,8 +755,10 @@ fn default_max_uses() -> i32 { 1 }
 
 async fn create_invite_code(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     axum::extract::Query(params): axum::extract::Query<CreateInviteCodeRequest>,
 ) -> Result<Json<serde_json::Value>, AppError> {
+    authorize_admin(&headers, &state)?;
     let code = crate::db::invite_codes::InviteCodeRow::create(&state.db, None, params.max_uses)
         .await
         .map_err(|e| AppError::Internal(format!("Failed to create invite code: {e}")))?;
@@ -747,7 +767,9 @@ async fn create_invite_code(
 
 async fn list_invite_codes(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
 ) -> Result<Json<serde_json::Value>, AppError> {
+    authorize_admin(&headers, &state)?;
     let codes = crate::db::invite_codes::InviteCodeRow::list(&state.db)
         .await
         .map_err(|e| AppError::Internal(format!("Failed to list invite codes: {e}")))?;
@@ -765,15 +787,13 @@ async fn list_invite_codes(
 
 // ─── Admin: Log Viewer ────────────────────────────────────
 
-/// GET /api/admin/logs — returns recent journal logs (JSON, requires admin token)
+/// GET /api/admin/logs — returns recent journal logs (JSON, bearer-token gated)
 async fn get_logs(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     axum::extract::Query(params): axum::extract::Query<LogQuery>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let token = params.token.as_deref().unwrap_or("");
-    if token != state.config.admin_token {
-        return Err(AppError::BadRequest("Invalid admin token".into()));
-    }
+    authorize_admin(&headers, &state)?;
     let lines = params.lines.unwrap_or(100);
     let output = tokio::process::Command::new("journalctl")
         .arg("-u").arg("bytescape")
@@ -786,22 +806,102 @@ async fn get_logs(
     Ok(Json(serde_json::json!({ "lines": lines, "logs": log_text })))
 }
 
-/// GET /admin/logs — serves the HTML log viewer page (token in query param)
-async fn log_viewer_page(
-    State(state): State<AppState>,
-    axum::extract::Query(params): axum::extract::Query<LogQuery>,
-) -> Result<axum::response::Html<&'static str>, AppError> {
-    let token = params.token.as_deref().unwrap_or("");
-    if token != state.config.admin_token {
-        return Err(AppError::BadRequest("Invalid admin token".into()));
-    }
-    Ok(axum::response::Html(LOG_VIEWER_HTML))
+/// GET /admin/logs — serves the HTML log viewer page. The page itself is a
+/// static shell (reachable without auth); the data it fetches from
+/// /api/admin/logs is bearer-gated (see `authorize_admin`).
+async fn log_viewer_page() -> axum::response::Html<&'static str> {
+    axum::response::Html(LOG_VIEWER_HTML)
 }
 
 #[derive(Deserialize)]
 pub struct LogQuery {
-    pub token: Option<String>,
     pub lines: Option<u32>,
+}
+
+// ─── Tests ────────────────────────────────────────────────
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tower::ServiceExt;
+
+    fn admin_state(pool: sqlx::PgPool, admin_token: Option<&str>) -> AppState {
+        let Ok(mut config) = crate::config::AppConfig::from_env() else {
+            panic!("config incomplete — admin auth tests require env");
+        };
+        config.admin_token = admin_token.map(|t| t.to_string());
+        AppState {
+            config: std::sync::Arc::new(config),
+            db: pool,
+            og_cache: Default::default(),
+        }
+    }
+
+    async fn admin_call(
+        app: &axum::Router,
+        method: &str,
+        uri: &str,
+        bearer: Option<&str>,
+    ) -> u16 {
+        let mut builder = axum::http::Request::builder().method(method).uri(uri);
+        if let Some(token) = bearer {
+            builder = builder.header(axum::http::header::AUTHORIZATION, format!("Bearer {token}"));
+        }
+        let req = builder.body(axum::body::Body::empty()).expect("request");
+        tower::ServiceExt::oneshot(app.clone(), req).await.expect("oneshot").status().as_u16()
+    }
+
+    /// SEC-2 regression: POST/GET /api/admin/invite-codes must demand the
+    /// admin bearer token (pre-fix both answered 200 unauthenticated).
+    #[tokio::test]
+    async fn admin_invite_codes_require_bearer_token() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        let state = admin_state(pool, Some("sekrit-admin-token"));
+        let app = routes().with_state(state);
+
+        for (method, uri) in [("POST", "/api/admin/invite-codes"), ("GET", "/api/admin/invite-codes")] {
+            assert_eq!(
+                admin_call(&app, method, uri, None).await,
+                401,
+                "{method} {uri} unauthenticated must be rejected"
+            );
+            assert_eq!(
+                admin_call(&app, method, uri, Some("wrong-token")).await,
+                401,
+                "{method} {uri} wrong bearer must be rejected"
+            );
+        }
+        // GET with the correct bearer passes the gate (list is DB-backed —
+        // the pool was reachable above, so the query runs).
+        assert_eq!(
+            admin_call(&app, "GET", "/api/admin/invite-codes", Some("sekrit-admin-token")).await,
+            200,
+            "GET with correct bearer must pass the auth gate"
+        );
+    }
+
+    /// SEC-2 regression: with ADMIN_TOKEN unset (admin_token = None) every
+    /// admin route fails closed — 401 for any header value.
+    #[tokio::test]
+    async fn admin_routes_fail_closed_when_token_unset() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        let state = admin_state(pool, None);
+        let app = routes().with_state(state);
+
+        for (method, uri) in [
+            ("POST", "/api/admin/invite-codes"),
+            ("GET", "/api/admin/invite-codes"),
+            ("GET", "/api/admin/logs"),
+        ] {
+            for bearer in [None, Some(""), Some("changeme-admin-token"), Some("anything")] {
+                assert_eq!(
+                    admin_call(&app, method, uri, bearer).await,
+                    401,
+                    "{method} {uri} must fail closed when admin_token is None (bearer {bearer:?})"
+                );
+            }
+        }
+    }
 }
 
 const LOG_VIEWER_HTML: &str = r#"<!DOCTYPE html>
@@ -869,7 +969,7 @@ const LOG_VIEWER_HTML: &str = r#"<!DOCTYPE html>
     if (paused) return;
     try {
       const lines = document.getElementById('line-count').value;
-      const res = await fetch('/api/admin/logs?token=' + encodeURIComponent(token) + '&lines=' + lines);
+      const res = await fetch('/api/admin/logs?lines=' + lines, { headers: { 'Authorization': 'Bearer ' + token } });
       const data = await res.json();
       const text = data.logs || '';
       if (text === lastLogs) return;
