@@ -24,6 +24,11 @@ is a hard requirement.
 - [x] 2.2 "Sign in with Mastodon" (instance-agnostic OAuth): accept `@user@instance`,
   run OAuth against that server, link the existing AP actor, mint an AT identity. Verify:
   sign in from a test instance lands on a dual-protocol account.
+  > **Correction (superseded 2026-11-14 by the identity-realignment):** for Mastodon
+  > signups no local AP actor is minted — they act via their home instance's REST API
+  > as their existing home actor (see `openspec/specs/signin/spec.md`); the "link the
+  > existing AP actor, mint an AT identity" wording above is inverted by that later
+  > change. Box left checked: this clause's verify passed as written at the time.
 - [x] 2.3 Email + password sign-up mints both an AT identity and an AP actor. Verify:
   email sign-up produces a dual-protocol account.
 - [x] 2.4 Link-existing-account guard: same person via two sign-in methods reaches one
