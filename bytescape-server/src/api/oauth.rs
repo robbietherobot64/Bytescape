@@ -399,6 +399,7 @@ async fn bluesky_callback(
             state.config.require_invite_code,
             &pending.invite_code,
             &state.config.domain,
+            &state.config.plc_directory,
         ).await?;
 
         // Mint the ActivityPub actor at account birth (dual-protocol identity),
@@ -572,6 +573,7 @@ async fn oauth_complete(
         state.config.require_invite_code,
         req.invite_code.as_deref().unwrap_or(""),
         &state.config.domain,
+        &state.config.plc_directory,
     )
     .await?;
 

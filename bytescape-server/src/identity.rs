@@ -1,77 +1,17 @@
-//! Identity & DID — `did:web` DID Document generation and serving.
+//! Identity & DID — serves the account's real DID document.
 //!
-//! Every Bytescape user gets a `did:web:bytescape.social:{username}` identity.
-//! The DID Document is served at `{username}.bytescape.social/.well-known/did.json`.
-//!
-//! The identity model:
-//!   did:web:bytescape.social:{username}
-//!     ├── alsoKnownAs: previous platform identities
-//!     └── publicKey: the user's Ed25519 key
+//! `GET /api/identity/did` answers the same document the wildcard-subdomain
+//! well-known serves ([`crate::pds::did_doc::account_did_doc`]): the account's
+//! STORED DID (a minted `did:plc` since 5.4; pre-existing `did:web` rows keep
+//! resolving) with its real signing key. The old fabricator that derived
+//! `did:web:{username}.{domain}` around an unrelated signup key is gone —
+//! publishing an identity the mint no longer creates is exactly the mismatch
+//! class this change retires.
 
-use serde_json::json;
+use crate::pds::account::PdsAccount;
+use crate::pds::did_doc::account_did_doc;
 
-/// Generate a DID Document for a user.
-///
-/// Following the did:web spec (https://w3c-ccg.github.io/did-method-web/),
-/// the DID Document is served at:
-///   https://{username}.bytescape.social/.well-known/did.json
-///
-/// The document contains:
-/// - The user's Ed25519 public key as a verification method
-/// - optionally an alsoKnownAs list from the stored provenance
-pub fn generate_did_document(
-    username: &str,
-    public_key_hex: &str,
-    also_known_as: &[String],
-    domain: &str,
-) -> serde_json::Value {
-    // Convert hex public key to multibase (did:key format)
-    let did_key = hex_to_did_key(public_key_hex);
-    let did_identifier = format!("did:web:{}.{}", username, domain);
-    let vm_id = format!("{}#keys-1", did_identifier);
-
-    let mut doc = json!({
-        "@context": [
-            "https://www.w3.org/ns/did/v1",
-            "https://w3id.org/security/multikey/v1",
-            "https://w3id.org/security/v2",
-        ],
-        "id": did_identifier.clone(),
-        "verificationMethod": [{
-            "id": vm_id,
-            "type": "Multikey",
-            "controller": did_identifier.clone(),
-            "publicKeyMultibase": did_key,
-        }],
-        "authentication": [vm_id],
-        "assertionMethod": [vm_id],
-    });
-
-    if !also_known_as.is_empty() {
-        doc["alsoKnownAs"] = serde_json::Value::Array(
-            also_known_as.iter().map(|s| serde_json::Value::String(s.clone())).collect()
-        );
-    }
-
-    doc
-}
-
-/// Convert a hex-encoded Ed25519 public key (64 hex chars) to a did:key multibase
-/// string. Format: multicodec(0xed01) + 32 bytes → base58btc → prepend 'z' → "did:key:z..."
-fn hex_to_did_key(hex_str: &str) -> String {
-    let bytes = hex::decode(hex_str).unwrap_or_default();
-    if bytes.len() != 32 {
-        return "did:key:zInvalid".to_string();
-    }
-    let mut multicodec = Vec::with_capacity(34);
-    multicodec.push(0xed);
-    multicodec.push(0x01);
-    multicodec.extend_from_slice(&bytes);
-    let encoded = bs58::encode(&multicodec).into_string();
-    format!("did:key:z{}", encoded)
-}
-
-/// axum handler: GET /api/identity/did — return the current user's DID Document.
+/// axum handler: GET /api/identity/did?username=… — the account's DID document.
 /// Requires authentication (JWT in Authorization header).
 pub async fn get_did_handler(
     axum::extract::State(state): axum::extract::State<crate::AppState>,
@@ -80,58 +20,18 @@ pub async fn get_did_handler(
     let username = params.get("username")
         .ok_or_else(|| crate::error::AppError::BadRequest("username query parameter required".into()))?;
 
-    let user = crate::db::users::UserRow::find_by_username(&state.db, username)
+    crate::db::users::UserRow::find_by_username(&state.db, username)
         .await?
         .ok_or_else(|| crate::error::AppError::NotFound(format!("User {}", username)))?;
 
-    let doc = generate_did_document(username, &user.public_key, &[], &state.config.domain);
+    // The stored PDS account IS the identity — no account row (mint failed or
+    // never ran) means no AT identity to document; an honest 404 beats a
+    // fabricated document.
+    let account = PdsAccount::load_by_handle(&state.db, username)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("Failed to load account: {e}")))?
+        .ok_or_else(|| crate::error::AppError::NotFound(format!("no AT identity for {username}")))?;
 
-    Ok(axum::Json(doc))
-}
-
-/// Axum handler: GET /{username}.bytescape.social/.well-known/did.json
-/// This is the well-known path that the did:web spec requires.
-pub async fn well_known_did_handler(
-    axum::extract::Path(path): axum::extract::Path<String>,
-    axum::extract::State(state): axum::extract::State<crate::AppState>,
-) -> Result<axum::Json<serde_json::Value>, crate::error::AppError> {
-    // path is the subdomain (username.bytescape.social)
-    let username = path.split('.').next().unwrap_or(&path);
-
-    let user = crate::db::users::UserRow::find_by_username(&state.db, username)
-        .await?
-        .ok_or_else(|| crate::error::AppError::NotFound(format!("User {}", username)))?;
-
-    let doc = generate_did_document(username, &user.public_key, &[], &state.config.domain);
-
-    Ok(axum::Json(doc))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_did_document_generation() {
-        let hex_key = hex::encode([0u8; 32]);
-        let doc = generate_did_document("alice", &hex_key, &[], "bytescape.social");
-        assert_eq!(doc["id"], "did:web:alice.bytescape.social");
-        assert!(doc["verificationMethod"][0]["publicKeyMultibase"].as_str().unwrap().starts_with("did:key:z"));
-    }
-
-    #[test]
-    fn test_did_document_with_also_known_as() {
-        let hex_key = hex::encode([1u8; 32]);
-        let aka = vec!["https://mastodon.social/@alice".to_string()];
-        let doc = generate_did_document("alice", &hex_key, &aka, "bytescape.social");
-        assert_eq!(doc["alsoKnownAs"][0], "https://mastodon.social/@alice");
-    }
-
-    #[test]
-    fn test_hex_to_did_key() {
-        let bytes = [0u8; 32];
-        let key = hex_to_did_key(&hex::encode(bytes));
-        assert!(key.starts_with("did:key:z"));
-        assert!(key.len() > 20);
-    }
+    let host = format!("{}.{}", username, state.config.domain);
+    Ok(axum::Json(account_did_doc(&account, &host, &state.config.domain)))
 }

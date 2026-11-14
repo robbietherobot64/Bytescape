@@ -91,6 +91,7 @@ pub async fn consume_temp_token(
     require_invite: bool,
     invite_code: &str,
     domain: &str,
+    plc_base: &str,
 ) -> Result<(crate::db::users::UserRow, crate::db::accounts::LinkedAccountRow), AppError> {
     let claims = validate_temp_token(token, secret)?;
 
@@ -126,12 +127,12 @@ pub async fn consume_temp_token(
         let _ = crate::db::invite_codes::InviteCodeRow::validate_and_consume(pool, invite_code, user.id).await;
     }
 
-    // Publish the chosen username as a live AT Protocol handle (did:web) so it
+    // Publish the chosen username as a live AT Protocol handle (did:plc) so it
     // resolves on the atmosphere (.well-known/atproto-did) — same as email
     // signup (api/auth.rs). Without this the handle is unresolvable and the
     // user can't be found or attributed on Bluesky/the wider network. Non-fatal:
     // a failed issuance never blocks OAuth signup.
-    match crate::pds::account::PdsAccount::create(pool, username, domain, Some(user.id)).await {
+    match crate::pds::account::PdsAccount::create(pool, username, domain, Some(user.id), plc_base).await {
         Ok(account) => {
             tracing::info!("[OAUTH] Created PDS account: did={} handle={}", account.did, account.handle);
         }
@@ -190,6 +191,9 @@ mod tests {
         )
         .expect("temp token");
 
+        // Mint points at a closed port: this test's subject is the link row +
+        // the no-AP-actor gate, and mint failure is non-fatal by design — a
+        // real directory call here would write a public did:plc per test run.
         let (user, linked) = consume_temp_token(
             &pool,
             &token,
@@ -199,6 +203,7 @@ mod tests {
             false,
             "",
             "bytescape.test",
+            "http://127.0.0.1:9",
         )
         .await
         .expect("consume");

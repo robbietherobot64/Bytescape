@@ -310,7 +310,9 @@ Error codes: `auth_error`, `not_found`, `bad_request`, `conflict`, `forbidden`, 
 ## Identity
 
 ### GET /api/identity/did — DID document
-**Response:** `did:web:bytescape.social` DID Document (JSON-LD)
+**Response:** the account's stored DID Document (JSON-LD) — `id` is the minted
+`did:plc` (pre-existing `did:web` rows keep resolving), `alsoKnownAs`
+`at://{user}.{domain}`. 404 if the account has no AT identity.
 
 ---
 

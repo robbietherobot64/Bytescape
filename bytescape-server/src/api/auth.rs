@@ -383,7 +383,7 @@ async fn signup(
 
     // Create PDS account (v2.0 — DID + secp256k1 signing key + repo)
     let handle = &req.username;
-    match crate::pds::account::PdsAccount::create(&state.db, handle, &state.config.domain, Some(user.id)).await {
+    match crate::pds::account::PdsAccount::create(&state.db, handle, &state.config.domain, Some(user.id), &state.config.plc_directory).await {
         Ok(account) => {
             tracing::info!("[AUTH] Created PDS account: did={} handle={}", account.did, account.handle);
         }

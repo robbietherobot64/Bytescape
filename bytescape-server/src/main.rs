@@ -129,6 +129,22 @@ async fn main() {
     // retractions + Delete fan-outs, then finalizes tombstones.
     ap::retire::spawn_drain_worker(db.clone());
 
+    // Re-register with the relay at startup and every 20 minutes (the
+    // reference PDS cadence — `packages/pds/src/crawlers.ts` throttles
+    // requestCrawl to `NOTIFY_THRESHOLD = 20 * 60e3`; host statuses drift, so
+    // periodic re-requests keep us crawled). Startup call covers every
+    // deploy/restart. `request_crawl` logs the relay's answer in detail and
+    // never fails this loop.
+    {
+        let domain = config.domain.clone();
+        tokio::spawn(async move {
+            loop {
+                crate::pds::account::request_crawl(&domain).await;
+                tokio::time::sleep(std::time::Duration::from_secs(20 * 60)).await;
+            }
+        });
+    }
+
     // One-shot minted-actor supersession (tasks.md 3.3), opt-in and
     // audit-logged: RETIRE_MASTODON_MINTED_ACTORS=apply executes the run,
     // any other value dry-runs it (audit log only), absent = never runs.

@@ -128,15 +128,7 @@ impl FeedFilters {
             return false;
         }
 
-        // 4. Suspended/deleted accounts (did:web with no valid handle)
-        if let Some(ref ext_id) = post.author_external_id {
-            if ext_id.starts_with("did:web:") && (handle_clean.is_empty() || handle_clean == "unknown")
-            {
-                return false;
-            }
-        }
-
-        // 5. Future-dated posts
+        // 4. Future-dated posts
         if !post.created_at.is_empty() {
             if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(&post.created_at) {
                 if dt.with_timezone(&chrono::Utc) > chrono::Utc::now() {
