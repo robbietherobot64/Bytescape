@@ -8,14 +8,23 @@
 ALTER TABLE ap_delivery_queue
     ADD COLUMN IF NOT EXISTS seq BIGSERIAL;
 
--- Backfill ordering for existing rows so old rows keep their creation order.
+-- Backfill ordering ONLY for rows that were never sequenced (`seq IS NULL`).
+-- The migration runner re-runs every migration at every boot (no version
+-- table), and the old `AND q.seq IS DISTINCT FROM s.rn` guard re-ranked EVERY
+-- row on each pass — with `row_number() OVER (ORDER BY created_at, id)`
+-- tiebreaking same-created_at rows (the same-instant Like → Undo pair this
+-- migration exists to protect) on the RANDOM `gen_random_uuid()` queue id, so
+-- a boot could re-invert the pair and resurrect the pre-086 leapfrog bug.
+-- The `IS NULL` guard restricts the backfill to never-sequenced rows, making
+-- every re-run after the first a strict no-op (mirror of 087's guarded
+-- idempotence).
 UPDATE ap_delivery_queue q
 SET seq = s.rn
 FROM (
     SELECT id, row_number() OVER (ORDER BY created_at, id) AS rn
     FROM ap_delivery_queue
 ) s
-WHERE q.id = s.id AND q.seq IS DISTINCT FROM s.rn;
+WHERE q.id = s.id AND q.seq IS NULL;
 
 -- Claim scan: due rows in insertion order.
 CREATE INDEX IF NOT EXISTS idx_ap_delivery_queue_due_seq

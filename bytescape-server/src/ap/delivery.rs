@@ -165,18 +165,34 @@ pub async fn process_due(
     // same-instant inserts (rapid Like → Undo) were claimed in random order
     // and an Undo could leapfrog the Like it undoes. Retries stay governed by
     // `next_attempt_at` (their due time simply comes later in seq order).
-    let rows: Vec<(uuid::Uuid, String, String, i32, i32)> = sqlx::query_as(
-        "SELECT id, activity_id, inbox_url, attempts, max_attempts \
-         FROM ap_delivery_queue \
-         WHERE status = 'pending' AND next_attempt_at <= now() \
-         ORDER BY seq ASC LIMIT $1",
+    //
+    // The claim: the lease push-forward (`next_attempt_at = now() + 5 min`) IS
+    // the in-flight claim — concurrent runners (multi-replica or overlapping
+    // passes) see the leased row as not-due and skip it
+    // (`FOR UPDATE SKIP LOCKED` serializes the claiming UPDATEs themselves).
+    // Every outcome below overwrites `next_attempt_at` (retry backoff) or sets
+    // a terminal status, so the lease never sticks. Crash window: a runner
+    // that dies mid-flight leaves the row leased — it is retried after the
+    // 5-minute lease expires (at-least-once delivery, bounded ~5min stall).
+    let mut rows: Vec<(uuid::Uuid, String, String, i32, i32, i64)> = sqlx::query_as(
+        "UPDATE ap_delivery_queue \
+         SET next_attempt_at = now() + interval '5 minutes', updated_at = now() \
+         WHERE id IN (SELECT id FROM ap_delivery_queue \
+                       WHERE status = 'pending' AND next_attempt_at <= now() \
+                       ORDER BY seq ASC LIMIT $1 \
+                       FOR UPDATE SKIP LOCKED) \
+         RETURNING id, activity_id, inbox_url, attempts, max_attempts, seq",
     )
     .bind(SCAN_LIMIT)
     .fetch_all(db)
     .await?;
+    // `RETURNING` row order is unspecified — restore the claimed FIFO order
+    // (`seq`) before processing so a Like → Undo pair in one batch is always
+    // sent Like-first (the existing insertion-order contract).
+    rows.sort_unstable_by_key(|r| r.5);
 
     let mut processed = 0u32;
-    for (row_id, activity_id, inbox_url, attempts, max_attempts) in rows {
+    for (row_id, activity_id, inbox_url, attempts, max_attempts, _seq) in rows {
         processed += 1;
 
         let activity: Option<(String, Value)> =
@@ -862,5 +878,75 @@ mod tests {
         for row_suffix in 0..4 {
             cleanup(&pool, &format!("{row_suffix}{suffix}")).await;
         }
+    }
+
+    /// CR-7: `process_due` must claim its rows atomically. Two concurrent
+    /// passes over one due row must produce exactly ONE send — without an
+    /// in-flight claim both passes SELECT the same row and double-POST it.
+    /// The sender sleeps ~200ms per send, so with the plain SELECT both
+    /// passes have fetched the row before either resolves.
+    #[tokio::test]
+    async fn concurrent_process_due_passes_send_each_due_row_once() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::Arc;
+
+        /// Sleeps ~200ms per send (holding the row "in flight") and counts
+        /// sends per inbox.
+        struct SlowCountingSender {
+            inner: FakeSender,
+            inbox: String,
+            sends: Arc<AtomicUsize>,
+        }
+        impl DeliverySender for SlowCountingSender {
+            fn send(&self, post: OutboundPost) -> BoxFuture<'static, Result<SendOutcome, String>> {
+                if post.inbox_url == self.inbox {
+                    self.sends.fetch_add(1, Ordering::SeqCst);
+                }
+                let fut = self.inner.send(post);
+                Box::pin(async move {
+                    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+                    fut.await
+                })
+            }
+        }
+
+        let Some(pool) = connect_pool().await else {
+            return;
+        };
+        let _serial = SERIAL().lock().await;
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let inbox = format!("https://remote.test/users/a/inbox-{suffix}");
+        let la = make_local_actor(&pool, "bytescape.test").await;
+        let (_, row_id) = seed_delivery(&pool, &suffix, &inbox, &la.actor_id).await;
+        let sends = Arc::new(AtomicUsize::new(0));
+        let sender = SlowCountingSender {
+            inner: FakeSender::new_for(&inbox, SendOutcome::Delivered, vec![]),
+            inbox: inbox.clone(),
+            sends: sends.clone(),
+        };
+
+        // Two overlapping passes over the same due row.
+        let (a, b) = tokio::join!(
+            process_due(&pool, "unused", &sender),
+            process_due(&pool, "unused", &sender),
+        );
+        a.expect("process_due a");
+        b.expect("process_due b");
+
+        assert_eq!(
+            sends.load(Ordering::SeqCst),
+            1,
+            "the in-flight claim lets exactly one pass POST the row"
+        );
+        let (status, attempts): (String, i32) =
+            sqlx::query_as("SELECT status, attempts FROM ap_delivery_queue WHERE id = $1")
+                .bind(row_id)
+                .fetch_one(&pool)
+                .await
+                .expect("queue row");
+        assert_eq!(status, "delivered");
+        assert_eq!(attempts, 1, "one attempt — the losing pass never touched the row");
+
+        cleanup(&pool, &suffix).await;
     }
 }

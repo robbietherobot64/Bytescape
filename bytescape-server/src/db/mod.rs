@@ -121,6 +121,7 @@ const MIGRATIONS_088: &str = include_str!("../../migrations/088_orphan_cleanup.s
 const MIGRATIONS_089: &str = include_str!("../../migrations/089_reaction_home_rest_metadata.sql");
 const MIGRATIONS_090: &str = include_str!("../../migrations/090_reaction_home_status_id_fixup.sql");
 const MIGRATIONS_091: &str = include_str!("../../migrations/091_pds_did_reidentify.sql");
+const MIGRATIONS_092: &str = include_str!("../../migrations/092_reaction_retraction_window.sql");
 
 // 067_text_trgm.sql (text trigram indexes) is registered as separate
 // statements below: CREATE INDEX CONCURRENTLY cannot run inside a transaction
@@ -583,10 +584,16 @@ pub async fn run_migrations(pool: &DbPool) {
         .execute(pool)
         .await
         .expect("Migration 090 failed");
+
     sqlx::raw_sql(MIGRATIONS_091)
         .execute(pool)
         .await
         .expect("Migration 091 failed");
+
+    sqlx::raw_sql(MIGRATIONS_092)
+        .execute(pool)
+        .await
+        .expect("Migration 092 failed");
 
     sqlx::raw_sql("CREATE EXTENSION IF NOT EXISTS pg_trgm;")
         .execute(pool)
@@ -918,5 +925,136 @@ mod identity_realignment_migration_tests {
             .execute(&pool)
             .await
             .expect("cleanup registry row");
+    }
+
+    async fn queue_seq(pool: &PgPool, row: Uuid) -> i64 {
+        sqlx::query_scalar::<_, i64>("SELECT seq FROM ap_delivery_queue WHERE id = $1")
+            .bind(row)
+            .fetch_one(pool)
+            .await
+            .expect("queue seq")
+    }
+
+    /// CR-4: 086's seq backfill must (a) never let a same-`created_at` Undo
+    /// leapfrog the Like it undoes and (b) be a strict no-op on re-run — the
+    /// boot runner executes every migration at every start, and the old
+    /// `AND q.seq IS DISTINCT FROM s.rn` re-ranked every row on each boot with
+    /// a `row_number() OVER (ORDER BY created_at, id)` tiebreak on the RANDOM
+    /// queue uuid, so a re-run could re-invert the exact Like → Undo pair 086
+    /// exists to protect (the pre-086 leapfrog bug).
+    #[tokio::test]
+    async fn m086_seq_backfill_orders_same_created_at_pairs_and_reruns_are_noops() {
+        let Some(pool) = connect_pool().await else { return };
+        let suffix = unique();
+
+        // Same-instant Like → Undo pair. The Like's queue id is the LARGEST
+        // possible uuid and the Undo's the SMALLEST, so any
+        // `ORDER BY created_at, id` tiebreak puts the Undo first — the exact
+        // leapfrog 086 must prevent.
+        let actor = format!("https://bytescape.test/@mig086_{suffix}");
+        // Shield the fixture rows from a concurrently running 088 re-run (the
+        // m088 test executes 088 against this shared DB; its orphan DELETE
+        // spares registry-staged actors only). Pre-drained so the row is
+        // invisible to `retire::drain_once`, whose return value counts every
+        // undrained registry row globally (retirement tests assert on it).
+        sqlx::query(
+            "INSERT INTO retired_ap_actors (actor_id, username, drained_at) VALUES ($1, $2, now())",
+        )
+        .bind(&actor)
+        .bind(format!("mig086_{suffix}"))
+        .execute(&pool)
+        .await
+        .expect("registry shield");
+        let like_id = format!("{actor}/activities/like-{suffix}");
+        let undo_id = format!("{actor}/activities/undo-{suffix}");
+        sqlx::query(
+            "INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \
+             VALUES ($1, $2, 'Like', $3, 'out', $4)",
+        )
+        .bind(&like_id)
+        .bind(&actor)
+        .bind(format!("https://remote.test/users/z/statuses/{suffix}"))
+        .bind(json!({"id": like_id, "type": "Like", "actor": actor}))
+        .execute(&pool)
+        .await
+        .expect("seed like activity");
+        sqlx::query(
+            "INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \
+             VALUES ($1, $2, 'Undo', $3, 'out', $4)",
+        )
+        .bind(&undo_id)
+        .bind(&actor)
+        .bind(&like_id)
+        .bind(json!({"id": undo_id, "type": "Undo", "object": like_id}))
+        .execute(&pool)
+        .await
+        .expect("seed undo activity");
+
+        let like_row = Uuid::from_u128(u128::MAX); // ffffffff-…-ffffffff
+        let undo_row = Uuid::nil(); //                00000000-…-00000000
+        sqlx::query("DELETE FROM ap_delivery_queue WHERE id = ANY($1)")
+            .bind(vec![like_row, undo_row])
+            .execute(&pool)
+            .await
+            .expect("stale-row pre-clean");
+        // Identical created_at (the tiebreak hazard), Like inserted FIRST so
+        // its auto-assigned seq precedes the Undo's (insertion order). The far
+        // future next_attempt_at keeps the rows out of every claim scan.
+        let created_at = chrono::Utc::now();
+        for (row, activity_id) in [(like_row, &like_id), (undo_row, &undo_id)] {
+            sqlx::query(
+                "INSERT INTO ap_delivery_queue (id, activity_id, inbox_url, created_at, next_attempt_at) \
+                 VALUES ($1, $2, $3, $4, $4 + interval '1 day')",
+            )
+            .bind(row)
+            .bind(activity_id)
+            .bind(format!("https://remote.test/inbox-{suffix}"))
+            .bind(created_at)
+            .execute(&pool)
+            .await
+            .expect("seed queue row");
+        }
+
+        let initial_like = queue_seq(&pool, like_row).await;
+        let initial_undo = queue_seq(&pool, undo_row).await;
+        assert!(
+            initial_like < initial_undo,
+            "insertion order: the Like precedes its Undo (Like={initial_like}, Undo={initial_undo})"
+        );
+
+        // The boot runner re-runs 086 every start — twice proves the second
+        // (and every later) pass changes nothing.
+        for run in 1..=2 {
+            sqlx::raw_sql(include_str!("../../migrations/086_ap_delivery_fifo.sql"))
+                .execute(&pool)
+                .await
+                .expect("migration 086");
+            let (sl, su) = (queue_seq(&pool, like_row).await, queue_seq(&pool, undo_row).await);
+            assert!(
+                sl < su,
+                "run {run}: the Undo must never leapfrog the Like it undoes (Like={sl}, Undo={su})"
+            );
+            assert_eq!(
+                (sl, su),
+                (initial_like, initial_undo),
+                "run {run}: re-running 086 must never re-sequence already-sequenced rows"
+            );
+        }
+
+        sqlx::query("DELETE FROM ap_delivery_queue WHERE id = ANY($1)")
+            .bind(vec![like_row, undo_row])
+            .execute(&pool)
+            .await
+            .expect("cleanup queue rows");
+        sqlx::query("DELETE FROM ap_activities WHERE id = ANY($1)")
+            .bind(vec![like_id, undo_id])
+            .execute(&pool)
+            .await
+            .expect("cleanup activities");
+        sqlx::query("DELETE FROM retired_ap_actors WHERE actor_id = $1")
+            .bind(&actor)
+            .execute(&pool)
+            .await
+            .expect("cleanup registry shield");
     }
 }
