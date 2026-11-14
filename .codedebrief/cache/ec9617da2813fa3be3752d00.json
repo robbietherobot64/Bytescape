@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/db/accounts.rs",
   "language": "rust",
-  "sha256": "0ca9a55163097b97d6006fd38e60bb7c85b3d0662bf5518a53f20d8511448d67",
+  "sha256": "10502ad4ba6df605a071d92895fb6f14642665bb3665dc3db17ce03b0a5eb75f",
   "flows": [
     {
       "id": "flow-b61d19e571fc9bd3",
@@ -14,7 +14,7 @@
       "location": {
         "path": "bytescape-server/src/db/accounts.rs",
         "start_line": 23,
-        "end_line": 63
+        "end_line": 66
       },
       "nodes": [
         {
@@ -24,7 +24,7 @@
           "location": {
             "path": "bytescape-server/src/db/accounts.rs",
             "start_line": 23,
-            "end_line": 63
+            "end_line": 66
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,38 +40,40 @@
           "label": "Call sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token,...",
           "location": {
             "path": "bytescape-server/src/db/accounts.rs",
-            "start_line": 35,
-            "end_line": 62
+            "start_line": 36,
+            "end_line": 65
           },
           "evidence": "VERIFIED",
-          "detail": "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
+          "detail": "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
           "metadata": {
             "calls": [
-              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
-              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
-              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
-              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
-              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
-              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
-              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
-              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
-              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
-              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
               "sqlx::query_as"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
-              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
-              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
-              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
-              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
-              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
-              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
-              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
-              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
-              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, metadata = EXCLUDED.metadata, updated_at = NOW() RE...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token, refresh_token, token_expires_at, dpop_private_key, scope, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (user_id, provider, external_id) DO UPDATE SET access_token = EXCLUDED.access_token, refresh_token = EXCLUDED.refresh_token, token_expires_at = EXCLUDED.token_expires_at, dpop_private_key = EXCLUDED.dpop_private_key, scope = EXCLUDED.scope, metadata = EXCL...",
               "bytescape-server.src.db:sqlx::query_as"
             ]
           }
@@ -83,7 +85,7 @@
           "location": {
             "path": "bytescape-server/src/db/accounts.rs",
             "start_line": 23,
-            "end_line": 63
+            "end_line": 66
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -127,8 +129,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/accounts.rs",
-        "start_line": 65,
-        "end_line": 72
+        "start_line": 68,
+        "end_line": 75
       },
       "nodes": [
         {
@@ -137,8 +139,8 @@
           "label": "LinkedAccountRow.find_by_user",
           "location": {
             "path": "bytescape-server/src/db/accounts.rs",
-            "start_line": 65,
-            "end_line": 72
+            "start_line": 68,
+            "end_line": 75
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -154,8 +156,8 @@
           "label": "Call sqlx::query_as( \"SELECT * FROM linked_accounts WHERE user_id = $1 ORDER BY created_at DESC\", ) .bind(user_id) .fet...",
           "location": {
             "path": "bytescape-server/src/db/accounts.rs",
-            "start_line": 66,
-            "end_line": 71
+            "start_line": 69,
+            "end_line": 74
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_as( \"SELECT * FROM linked_accounts WHERE user_id = $1 ORDER BY created_at DESC\", ) .bind(user_id) .fetch_all(pool) .await",
@@ -183,8 +185,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/accounts.rs",
-            "start_line": 65,
-            "end_line": 72
+            "start_line": 68,
+            "end_line": 75
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -228,8 +230,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/accounts.rs",
-        "start_line": 74,
-        "end_line": 86
+        "start_line": 77,
+        "end_line": 89
       },
       "nodes": [
         {
@@ -238,8 +240,8 @@
           "label": "LinkedAccountRow.find_by_provider",
           "location": {
             "path": "bytescape-server/src/db/accounts.rs",
-            "start_line": 74,
-            "end_line": 86
+            "start_line": 77,
+            "end_line": 89
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -255,8 +257,8 @@
           "label": "Call sqlx::query_as( \"SELECT * FROM linked_accounts WHERE user_id = $1 AND provider = $2 ORDER BY created_at DESC\", ) ....",
           "location": {
             "path": "bytescape-server/src/db/accounts.rs",
-            "start_line": 79,
-            "end_line": 85
+            "start_line": 82,
+            "end_line": 88
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_as( \"SELECT * FROM linked_accounts WHERE user_id = $1 AND provider = $2 ORDER BY created_at DESC\", ) .bind(user_id) .bind(provider) .fetch_all(pool) .await",
@@ -286,8 +288,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/accounts.rs",
-            "start_line": 74,
-            "end_line": 86
+            "start_line": 77,
+            "end_line": 89
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -331,8 +333,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/accounts.rs",
-        "start_line": 88,
-        "end_line": 98
+        "start_line": 91,
+        "end_line": 101
       },
       "nodes": [
         {
@@ -341,8 +343,8 @@
           "label": "LinkedAccountRow.find_all_by_provider",
           "location": {
             "path": "bytescape-server/src/db/accounts.rs",
-            "start_line": 88,
-            "end_line": 98
+            "start_line": 91,
+            "end_line": 101
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -358,8 +360,8 @@
           "label": "Call sqlx::query_as( \"SELECT * FROM linked_accounts WHERE provider = $1 ORDER BY created_at DESC\", ) .bind(provider) .f...",
           "location": {
             "path": "bytescape-server/src/db/accounts.rs",
-            "start_line": 92,
-            "end_line": 97
+            "start_line": 95,
+            "end_line": 100
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_as( \"SELECT * FROM linked_accounts WHERE provider = $1 ORDER BY created_at DESC\", ) .bind(provider) .fetch_all(pool) .await",
@@ -387,8 +389,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/accounts.rs",
-            "start_line": 88,
-            "end_line": 98
+            "start_line": 91,
+            "end_line": 101
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -432,8 +434,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/accounts.rs",
-        "start_line": 100,
-        "end_line": 105
+        "start_line": 103,
+        "end_line": 108
       },
       "nodes": [
         {
@@ -442,8 +444,8 @@
           "label": "LinkedAccountRow.find_by_id",
           "location": {
             "path": "bytescape-server/src/db/accounts.rs",
-            "start_line": 100,
-            "end_line": 105
+            "start_line": 103,
+            "end_line": 108
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -459,8 +461,8 @@
           "label": "Call sqlx::query_as(\"SELECT * FROM linked_accounts WHERE id = $1\") .bind(id) .fetch_optional()",
           "location": {
             "path": "bytescape-server/src/db/accounts.rs",
-            "start_line": 101,
-            "end_line": 104
+            "start_line": 104,
+            "end_line": 107
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_as(\"SELECT * FROM linked_accounts WHERE id = $1\") .bind(id) .fetch_optional(pool) .await",
@@ -488,8 +490,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/accounts.rs",
-            "start_line": 100,
-            "end_line": 105
+            "start_line": 103,
+            "end_line": 108
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -533,8 +535,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/accounts.rs",
-        "start_line": 107,
-        "end_line": 114
+        "start_line": 110,
+        "end_line": 117
       },
       "nodes": [
         {
@@ -543,8 +545,8 @@
           "label": "LinkedAccountRow.delete",
           "location": {
             "path": "bytescape-server/src/db/accounts.rs",
-            "start_line": 107,
-            "end_line": 114
+            "start_line": 110,
+            "end_line": 117
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -560,8 +562,8 @@
           "label": "Call sqlx::query(\"DELETE FROM linked_accounts WHERE id = $1 AND user_id = $2\") .bind(id) .bind(user_id) .execute()",
           "location": {
             "path": "bytescape-server/src/db/accounts.rs",
-            "start_line": 108,
-            "end_line": 112
+            "start_line": 111,
+            "end_line": 115
           },
           "evidence": "VERIFIED",
           "detail": "let result = sqlx::query(\"DELETE FROM linked_accounts WHERE id = $1 AND user_id = $2\") .bind(id) .bind(user_id) .execute(pool) .await?;",
@@ -588,8 +590,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/db/accounts.rs",
-            "start_line": 113,
-            "end_line": 113
+            "start_line": 116,
+            "end_line": 116
           },
           "evidence": "VERIFIED",
           "detail": "Ok(result.rows_affected())",
@@ -612,8 +614,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/accounts.rs",
-            "start_line": 107,
-            "end_line": 114
+            "start_line": 110,
+            "end_line": 117
           },
           "evidence": "INFERRED",
           "detail": "",

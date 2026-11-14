@@ -138,7 +138,8 @@ actor as fediverse presence per spec.
 ## Out of scope
 
 - The five parallel small fixes listed above (they ship independently; see context).
-- The AT-side cell implementation behind OQ1 — blocked on the owner's decision; this change
-  carries the options and the recommendation only.
+- The AT-side cell implementation behind OQ1 — **resolved 2026-11-14** (evidence verdict, §5) and
+  implemented as the group-5 a–d plan (5.4 mints per-user `did:plc`); only the residual 5.5
+  24h re-check of the retired `did:web` probe remains.
 - Outbound publishing, events/groups federation, and the Bluesky-user minted-actor delivery
   fixes (BP3a/BP3b) — unchanged here.

@@ -1,7 +1,7 @@
 {
   "path": "apps/web/src/components/PostCard.tsx",
   "language": "typescript",
-  "sha256": "e3561237b5596a8ae4fd41798095c24c8078992c1faad50e9d78469e88c3f6df",
+  "sha256": "5c3450a8fbd54ae540f51a9ffab6469644b4aadd8926676ebe88c25910db4b1c",
   "flows": [
     {
       "id": "flow-a811076c26111a13",
@@ -438,7 +438,7 @@
       "location": {
         "path": "apps/web/src/components/PostCard.tsx",
         "start_line": 151,
-        "end_line": 910
+        "end_line": 929
       },
       "nodes": [
         {
@@ -448,7 +448,7 @@
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
             "start_line": 151,
-            "end_line": 910
+            "end_line": 929
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1363,14 +1363,14 @@
         {
           "id": "flow-7f665607bb3c8f9e:n47",
           "kind": "action",
-          "label": "Set handleReaction",
+          "label": "// The last reaction state the SERVER confirmed for this post. Echoed back as",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
             "start_line": 239,
-            "end_line": 260
+            "end_line": 239
           },
           "evidence": "VERIFIED",
-          "detail": "const handleReaction = async (emoji: string) => { if (reacting) return; setReacting(true); try { const source = isLemmy ? 'lemmy' : post.source; // api() auto-refreshes an expired token, so a refreshable 401 recovers // instead of surfacing a misleading \"re-link\" error. const data = await api<{ reaction_counts?: Record<string, number> }>(`/api/feed/reaction`, { method: 'POST', body: JSON.stringify({ post_id: post.id, source, reaction: emoji, url: post.url, cid: post.cid }), }); const wasHeart =...",
+          "detail": "// The last reaction state the SERVER confirmed for this post. Echoed back as",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -1379,11 +1379,97 @@
         {
           "id": "flow-7f665607bb3c8f9e:n48",
           "kind": "action",
+          "label": "// `seen_user_reaction` so a repeat click or stale client can never flip the",
+          "location": {
+            "path": "apps/web/src/components/PostCard.tsx",
+            "start_line": 240,
+            "end_line": 240
+          },
+          "evidence": "VERIFIED",
+          "detail": "// `seen_user_reaction` so a repeat click or stale client can never flip the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7f665607bb3c8f9e:n49",
+          "kind": "action",
+          "label": "// toggle the wrong way server-side, and rendered from the response so the UI",
+          "location": {
+            "path": "apps/web/src/components/PostCard.tsx",
+            "start_line": 241,
+            "end_line": 241
+          },
+          "evidence": "VERIFIED",
+          "detail": "// toggle the wrong way server-side, and rendered from the response so the UI",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7f665607bb3c8f9e:n50",
+          "kind": "action",
+          "label": "// never shows state the server didn't confirm.",
+          "location": {
+            "path": "apps/web/src/components/PostCard.tsx",
+            "start_line": 242,
+            "end_line": 242
+          },
+          "evidence": "VERIFIED",
+          "detail": "// never shows state the server didn't confirm.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7f665607bb3c8f9e:n51",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "apps/web/src/components/PostCard.tsx",
+            "start_line": 243,
+            "end_line": 243
+          },
+          "evidence": "VERIFIED",
+          "detail": "const lastServerReaction = useRef(post.user_reaction || '');",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.PostCard:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-7f665607bb3c8f9e:n52",
+          "kind": "action",
+          "label": "Set handleReaction",
+          "location": {
+            "path": "apps/web/src/components/PostCard.tsx",
+            "start_line": 245,
+            "end_line": 279
+          },
+          "evidence": "VERIFIED",
+          "detail": "const handleReaction = async (emoji: string) => { if (reacting) return; setReacting(true); try { const source = isLemmy ? 'lemmy' : post.source; // api() auto-refreshes an expired token, so a refreshable 401 recovers // instead of surfacing a misleading \"re-link\" error. const data = await api<{ reaction_counts?: Record<string, number>; user_reaction?: string | null; undo_queued?: boolean | null }>(`/api/feed/reaction`, { method: 'POST', body: JSON.stringify({ post_id: post.id, source, reaction:...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7f665607bb3c8f9e:n53",
+          "kind": "action",
           "label": "Set fetchComments",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 262,
-            "end_line": 282
+            "start_line": 281,
+            "end_line": 301
           },
           "evidence": "VERIFIED",
           "detail": "const fetchComments = async () => { if (loadingComments) return; setLoadingComments(true); try { const token = localStorage.getItem('bytescape_token'); const source = post.source.startsWith('lemmy') ? 'lemmy' : post.source.startsWith('bluesky') ? 'bluesky' : post.source.startsWith('mastodon') ? 'mastodon' : post.source; const postId = post.source.startsWith('lemmy') ? post.id.replace('lemmy:', '') : post.id; const res = await fetch(`${API}/api/feed/comments?post_id=${encodeURIComponent(postId)}...",
@@ -1393,13 +1479,13 @@
           }
         },
         {
-          "id": "flow-7f665607bb3c8f9e:n49",
+          "id": "flow-7f665607bb3c8f9e:n54",
           "kind": "action",
           "label": "Set handleExpand",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 284,
-            "end_line": 289
+            "start_line": 303,
+            "end_line": 308
           },
           "evidence": "VERIFIED",
           "detail": "const handleExpand = async () => { if (expanded) { setExpanded(false); return; } setExpanded(true); if (comments !== null) return; await fetchComments(); };",
@@ -1409,13 +1495,13 @@
           }
         },
         {
-          "id": "flow-7f665607bb3c8f9e:n50",
+          "id": "flow-7f665607bb3c8f9e:n55",
           "kind": "action",
           "label": "Set handleShare",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 291,
-            "end_line": 307
+            "start_line": 310,
+            "end_line": 326
           },
           "evidence": "VERIFIED",
           "detail": "const handleShare = async () => { if (resharing) return; setResharing(true); setShareSuccess(false); try { await api(`/api/posts/repost`, { method: 'POST', body: JSON.stringify({ post_id: post.id, source: post.source, url: post.url, comment: shareComment.trim() || undefined }), }); setShareSuccess(true); setTimeout(() => { setShareOpen(false); setShareComment(''); setShareSuccess(false); }, 1200); window.dispatchEvent(new CustomEvent('bytescape:refreshFeed')); } catch { interactionFailedToast()...",
@@ -1425,13 +1511,13 @@
           }
         },
         {
-          "id": "flow-7f665607bb3c8f9e:n51",
+          "id": "flow-7f665607bb3c8f9e:n56",
           "kind": "action",
           "label": "Set handleDelete",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 309,
-            "end_line": 332
+            "start_line": 328,
+            "end_line": 351
           },
           "evidence": "VERIFIED",
           "detail": "const handleDelete = async (e: React.MouseEvent) => { e.stopPropagation(); if (deleting) return; if (!confirm('Delete this post?')) return; setDeleting(true); try { const token = localStorage.getItem('bytescape_token'); const res = await fetch(`${API}/api/posts/${encodeURIComponent(post.id)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` }, }); const data = await res.json().catch(() => null); if (data?.deleted === true) { window.dispatchEvent(new CustomEvent('bytescape:refres...",
@@ -1441,13 +1527,13 @@
           }
         },
         {
-          "id": "flow-7f665607bb3c8f9e:n52",
+          "id": "flow-7f665607bb3c8f9e:n57",
           "kind": "action",
           "label": "Set handleReply",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 334,
-            "end_line": 347
+            "start_line": 353,
+            "end_line": 366
           },
           "evidence": "VERIFIED",
           "detail": "const handleReply = async () => { if (replySubmitting || !replyContent.trim()) return; setReplySubmitting(true); try { const source = isLemmy ? 'lemmy' : post.source; const postId = isLemmy ? post.id.replace('lemmy:', '') : post.id; await feedApi.reply(postId, source, replyContent.trim()); setReplyContent(''); await fetchComments(); } catch { interactionFailedToast(); } finally { setReplySubmitting(false); } };",
@@ -1457,13 +1543,13 @@
           }
         },
         {
-          "id": "flow-7f665607bb3c8f9e:n53",
+          "id": "flow-7f665607bb3c8f9e:n58",
           "kind": "action",
           "label": "Set handleMute",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 349,
-            "end_line": 372
+            "start_line": 368,
+            "end_line": 391
           },
           "evidence": "VERIFIED",
           "detail": "const handleMute = async () => { if (muting) return; setMuting(true); setMenuOpen(false); try { const did = post.author_external_id || null; const handle = post.author.handle?.replace(/^@+/, '') || null; await muteApi.mute(did, handle, 'mute'); // Optimistic: remove post from feed window.dispatchEvent(new CustomEvent('bytescape:refreshFeed')); // Show toast const toast = document.createElement('div'); toast.textContent = `Muted ${post.author.handle}`; toast.style.cssText = 'position:fixed;botto...",
@@ -1473,13 +1559,13 @@
           }
         },
         {
-          "id": "flow-7f665607bb3c8f9e:n54",
+          "id": "flow-7f665607bb3c8f9e:n59",
           "kind": "call",
           "label": "Call (() => { const h = post.original_post?.author?.handle || 'unknown'; return h.startsWith('@') ? h : `@${h}`; })()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 374,
-            "end_line": 909
+            "start_line": 393,
+            "end_line": 928
           },
           "evidence": "VERIFIED",
           "detail": "return ( <article className={`post-card ${expanded ? 'post-card-expanded' : ''}`} onClick={handleExpand} style={{ position: 'relative' }}> {post.nsfw && !nsfwRevealed && ( <button className=\"nsfw-reveal\" onClick={(e) => { e.stopPropagation(); setNsfwRevealed(true); }} style={{ position: 'absolute', inset: 0, zIndex: 10, width: '100%', background: 'rgba(0,0,0,0.55)', color: '#fff', border: 'none', fontSize: 15, fontWeight: 700, cursor: 'pointer', }} > ⚠️ NSFW — click to reveal </button> )} <div....",
@@ -1531,13 +1617,13 @@
           }
         },
         {
-          "id": "flow-7f665607bb3c8f9e:n55",
+          "id": "flow-7f665607bb3c8f9e:n60",
           "kind": "terminal",
           "label": "Return ( <article className={`post-card ${expanded ? 'post-card-expanded' : ''}`} onClick={handleExpand} style={{ posit...",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 374,
-            "end_line": 909
+            "start_line": 393,
+            "end_line": 928
           },
           "evidence": "VERIFIED",
           "detail": "return ( <article className={`post-card ${expanded ? 'post-card-expanded' : ''}`} onClick={handleExpand} style={{ position: 'relative' }}> {post.nsfw && !nsfwRevealed && ( <button className=\"nsfw-reveal\" onClick={(e) => { e.stopPropagation(); setNsfwRevealed(true); }} style={{ position: 'absolute', inset: 0, zIndex: 10, width: '100%', background: 'rgba(0,0,0,0.55)', color: '#fff', border: 'none', fontSize: 15, fontWeight: 700, cursor: 'pointer', }} > ⚠️ NSFW — click to reveal </button> )} <div....",
@@ -1925,6 +2011,41 @@
           "target": "flow-7f665607bb3c8f9e:n55",
           "label": "",
           "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7f665607bb3c8f9e:e55",
+          "source": "flow-7f665607bb3c8f9e:n55",
+          "target": "flow-7f665607bb3c8f9e:n56",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7f665607bb3c8f9e:e56",
+          "source": "flow-7f665607bb3c8f9e:n56",
+          "target": "flow-7f665607bb3c8f9e:n57",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7f665607bb3c8f9e:e57",
+          "source": "flow-7f665607bb3c8f9e:n57",
+          "target": "flow-7f665607bb3c8f9e:n58",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7f665607bb3c8f9e:e58",
+          "source": "flow-7f665607bb3c8f9e:n58",
+          "target": "flow-7f665607bb3c8f9e:n59",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7f665607bb3c8f9e:e59",
+          "source": "flow-7f665607bb3c8f9e:n59",
+          "target": "flow-7f665607bb3c8f9e:n60",
+          "label": "",
+          "evidence": "VERIFIED"
         }
       ],
       "calls": [],
@@ -1947,8 +2068,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/components/PostCard.tsx",
-        "start_line": 913,
-        "end_line": 967
+        "start_line": 932,
+        "end_line": 986
       },
       "nodes": [
         {
@@ -1957,8 +2078,8 @@
           "label": "Component: CarouselLightbox",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 913,
-            "end_line": 967
+            "start_line": 932,
+            "end_line": 986
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1974,8 +2095,8 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 914,
-            "end_line": 914
+            "start_line": 933,
+            "end_line": 933
           },
           "evidence": "VERIFIED",
           "detail": "const [index, setIndex] = useState(startIndex);",
@@ -1996,8 +2117,8 @@
           "label": "Call useRef()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 915,
-            "end_line": 915
+            "start_line": 934,
+            "end_line": 934
           },
           "evidence": "VERIFIED",
           "detail": "const touchStartX = useRef<number | null>(null);",
@@ -2018,8 +2139,8 @@
           "label": "Call useCallback()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 917,
-            "end_line": 919
+            "start_line": 936,
+            "end_line": 938
           },
           "evidence": "VERIFIED",
           "detail": "const goNext = useCallback(() => { setIndex(i => Math.min(post.media.length - 1, i + 1)); }, [post.media.length]);",
@@ -2040,8 +2161,8 @@
           "label": "Call useCallback()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 921,
-            "end_line": 923
+            "start_line": 940,
+            "end_line": 942
           },
           "evidence": "VERIFIED",
           "detail": "const goPrev = useCallback(() => { setIndex(i => Math.max(0, i - 1)); }, []);",
@@ -2062,8 +2183,8 @@
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 925,
-            "end_line": 933
+            "start_line": 944,
+            "end_line": 952
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') { onClose(); } else if (e.key === 'ArrowRight') { goNext(); } else if (e.key === 'ArrowLeft') { goPrev(); } }; window.addEventListener('keydown', handler); return () => window.removeEventListener('keydown', handler); }, [onClose, goNext, goPrev]);",
@@ -2084,8 +2205,8 @@
           "label": "Set handleTouchStart",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 935,
-            "end_line": 937
+            "start_line": 954,
+            "end_line": 956
           },
           "evidence": "VERIFIED",
           "detail": "const handleTouchStart = (e: React.TouchEvent) => { touchStartX.current = e.touches[0].clientX; };",
@@ -2100,8 +2221,8 @@
           "label": "Set handleTouchEnd",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 939,
-            "end_line": 947
+            "start_line": 958,
+            "end_line": 966
           },
           "evidence": "VERIFIED",
           "detail": "const handleTouchEnd = (e: React.TouchEvent) => { if (touchStartX.current === null) return; const diff = e.changedTouches[0].clientX - touchStartX.current; if (Math.abs(diff) > 50) { if (diff > 0) goPrev(); else goNext(); } touchStartX.current = null; };",
@@ -2116,8 +2237,8 @@
           "label": "Set m",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 949,
-            "end_line": 949
+            "start_line": 968,
+            "end_line": 968
           },
           "evidence": "VERIFIED",
           "detail": "const m = post.media[index];",
@@ -2132,8 +2253,8 @@
           "label": "!m",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 950,
-            "end_line": 950
+            "start_line": 969,
+            "end_line": 969
           },
           "evidence": "VERIFIED",
           "detail": "!m",
@@ -2167,8 +2288,8 @@
           "label": "Return null",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 950,
-            "end_line": 950
+            "start_line": 969,
+            "end_line": 969
           },
           "evidence": "VERIFIED",
           "detail": "return null;",
@@ -2183,8 +2304,8 @@
           "label": "Return ( <div className=\"lightbox\" onClick={onClose} onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}> <butt...",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 952,
-            "end_line": 966
+            "start_line": 971,
+            "end_line": 985
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div className=\"lightbox\" onClick={onClose} onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}> <button className=\"lightbox-close\" onClick={onClose}>×</button> <img src={m.url} alt={m.alt_text || ''} className=\"lightbox-img\" draggable={false} /> {post.media.length > 1 && ( <div className=\"lightbox-nav\" onClick={e => e.stopPropagation()}> <button onClick={goPrev} disabled={index === 0}>‹</button> <span>{index + 1} / {post.media.length}</span> <button onClick={goNext} disabled={...",
@@ -2293,8 +2414,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/components/PostCard.tsx",
-        "start_line": 970,
-        "end_line": 980
+        "start_line": 989,
+        "end_line": 999
       },
       "nodes": [
         {
@@ -2303,8 +2424,8 @@
           "label": "Component: YouTubeEmbed",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 970,
-            "end_line": 980
+            "start_line": 989,
+            "end_line": 999
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2320,8 +2441,8 @@
           "label": "Call extractYouTubeId()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 971,
-            "end_line": 971
+            "start_line": 990,
+            "end_line": 990
           },
           "evidence": "VERIFIED",
           "detail": "const id = extractYouTubeId(url);",
@@ -2342,8 +2463,8 @@
           "label": "!id",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 972,
-            "end_line": 972
+            "start_line": 991,
+            "end_line": 991
           },
           "evidence": "VERIFIED",
           "detail": "!id",
@@ -2377,8 +2498,8 @@
           "label": "Return <a href={url} target=\"_blank\" rel=\"noopener noreferrer\">{url}</a>",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 972,
-            "end_line": 972
+            "start_line": 991,
+            "end_line": 991
           },
           "evidence": "VERIFIED",
           "detail": "return <a href={url} target=\"_blank\" rel=\"noopener noreferrer\">{url}</a>;",
@@ -2393,8 +2514,8 @@
           "label": "Return ( <div className=\"youtube-wrapper\"> <iframe src={`https://www.youtube-nocookie.com/embed/${id}?rel=0`} className...",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 973,
-            "end_line": 979
+            "start_line": 992,
+            "end_line": 998
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div className=\"youtube-wrapper\"> <iframe src={`https://www.youtube-nocookie.com/embed/${id}?rel=0`} className=\"youtube-embed\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture\" allowFullScreen loading=\"lazy\" /> </div> );",
@@ -2454,8 +2575,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/components/PostCard.tsx",
-        "start_line": 982,
-        "end_line": 990
+        "start_line": 1001,
+        "end_line": 1009
       },
       "nodes": [
         {
@@ -2464,8 +2585,8 @@
           "label": "Component: BandcampEmbed",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 982,
-            "end_line": 990
+            "start_line": 1001,
+            "end_line": 1009
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2481,8 +2602,8 @@
           "label": "Call url.includes()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 983,
-            "end_line": 983
+            "start_line": 1002,
+            "end_line": 1002
           },
           "evidence": "VERIFIED",
           "detail": "const isTrack = url.includes('/track/');",
@@ -2503,8 +2624,8 @@
           "label": "Call url.includes()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 984,
-            "end_line": 984
+            "start_line": 1003,
+            "end_line": 1003
           },
           "evidence": "VERIFIED",
           "detail": "const isAlbum = url.includes('/album/');",
@@ -2525,8 +2646,8 @@
           "label": "!isTrack && !isAlbum",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 985,
-            "end_line": 985
+            "start_line": 1004,
+            "end_line": 1004
           },
           "evidence": "VERIFIED",
           "detail": "!isTrack && !isAlbum",
@@ -2560,8 +2681,8 @@
           "label": "Return <a href={url} target=\"_blank\" rel=\"noopener noreferrer\">{url}</a>",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 985,
-            "end_line": 985
+            "start_line": 1004,
+            "end_line": 1004
           },
           "evidence": "VERIFIED",
           "detail": "return <a href={url} target=\"_blank\" rel=\"noopener noreferrer\">{url}</a>;",
@@ -2576,8 +2697,8 @@
           "label": "Return ( <iframe src={`https://bandcamp.com/EmbeddedPlayer/${isTrack ? 'track' : 'album'}/size=large/bgcol=0a0a0a/linkc...",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 986,
-            "end_line": 989
+            "start_line": 1005,
+            "end_line": 1008
           },
           "evidence": "VERIFIED",
           "detail": "return ( <iframe src={`https://bandcamp.com/EmbeddedPlayer/${isTrack ? 'track' : 'album'}/size=large/bgcol=0a0a0a/linkcol=00ff41/tracklist=false/artwork=small/transparent=true/`} className=\"bandcamp-embed\" seamless loading=\"lazy\" /> );",
@@ -2644,8 +2765,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/components/PostCard.tsx",
-        "start_line": 992,
-        "end_line": 1002
+        "start_line": 1011,
+        "end_line": 1021
       },
       "nodes": [
         {
@@ -2654,8 +2775,8 @@
           "label": "extractYouTubeId",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 992,
-            "end_line": 1002
+            "start_line": 1011,
+            "end_line": 1021
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2671,8 +2792,8 @@
           "label": "Set patterns",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 993,
-            "end_line": 996
+            "start_line": 1012,
+            "end_line": 1015
           },
           "evidence": "VERIFIED",
           "detail": "const patterns = [ /(?:youtube\\.com\\/watch\\?v=|youtu\\.be\\/|youtube\\.com\\/embed\\/|music\\.youtube\\.com\\/watch\\?v=)([a-zA-Z0-9_-]{11})/, /youtube\\.com\\/shorts\\/([a-zA-Z0-9_-]{11})/, ];",
@@ -2687,8 +2808,8 @@
           "label": "Repeat: for (const p of patterns)",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 997,
-            "end_line": 1000
+            "start_line": 1016,
+            "end_line": 1019
           },
           "evidence": "INFERRED",
           "detail": "for (const p of patterns) { const m = url.match(p); if (m) return m[1]; }",
@@ -2706,8 +2827,8 @@
           "label": "Call url.match()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 998,
-            "end_line": 998
+            "start_line": 1017,
+            "end_line": 1017
           },
           "evidence": "VERIFIED",
           "detail": "const m = url.match(p);",
@@ -2728,8 +2849,8 @@
           "label": "m",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 999,
-            "end_line": 999
+            "start_line": 1018,
+            "end_line": 1018
           },
           "evidence": "VERIFIED",
           "detail": "m",
@@ -2763,8 +2884,8 @@
           "label": "Return m[1]",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 999,
-            "end_line": 999
+            "start_line": 1018,
+            "end_line": 1018
           },
           "evidence": "VERIFIED",
           "detail": "return m[1];",
@@ -2779,8 +2900,8 @@
           "label": "Return null",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1001,
-            "end_line": 1001
+            "start_line": 1020,
+            "end_line": 1020
           },
           "evidence": "VERIFIED",
           "detail": "return null;",
@@ -2861,8 +2982,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/components/PostCard.tsx",
-        "start_line": 1004,
-        "end_line": 1006
+        "start_line": 1023,
+        "end_line": 1025
       },
       "nodes": [
         {
@@ -2871,8 +2992,8 @@
           "label": "isYouTubeUrl",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1004,
-            "end_line": 1006
+            "start_line": 1023,
+            "end_line": 1025
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2888,8 +3009,8 @@
           "label": "Call /youtube\\.com|youtu\\.be|music\\.youtube\\.com/.test()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1005,
-            "end_line": 1005
+            "start_line": 1024,
+            "end_line": 1024
           },
           "evidence": "VERIFIED",
           "detail": "return /youtube\\.com|youtu\\.be|music\\.youtube\\.com/.test(url);",
@@ -2910,8 +3031,8 @@
           "label": "Return /youtube\\.com|youtu\\.be|music\\.youtube\\.com/.test(url)",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1005,
-            "end_line": 1005
+            "start_line": 1024,
+            "end_line": 1024
           },
           "evidence": "VERIFIED",
           "detail": "return /youtube\\.com|youtu\\.be|music\\.youtube\\.com/.test(url);",
@@ -2957,8 +3078,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/components/PostCard.tsx",
-        "start_line": 1008,
-        "end_line": 1010
+        "start_line": 1027,
+        "end_line": 1029
       },
       "nodes": [
         {
@@ -2967,8 +3088,8 @@
           "label": "isSoundCloudUrl",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1008,
-            "end_line": 1010
+            "start_line": 1027,
+            "end_line": 1029
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2984,8 +3105,8 @@
           "label": "Call /soundcloud\\.com/.test()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1009,
-            "end_line": 1009
+            "start_line": 1028,
+            "end_line": 1028
           },
           "evidence": "VERIFIED",
           "detail": "return /soundcloud\\.com/.test(url);",
@@ -3006,8 +3127,8 @@
           "label": "Return /soundcloud\\.com/.test(url)",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1009,
-            "end_line": 1009
+            "start_line": 1028,
+            "end_line": 1028
           },
           "evidence": "VERIFIED",
           "detail": "return /soundcloud\\.com/.test(url);",
@@ -3053,8 +3174,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/components/PostCard.tsx",
-        "start_line": 1012,
-        "end_line": 1014
+        "start_line": 1031,
+        "end_line": 1033
       },
       "nodes": [
         {
@@ -3063,8 +3184,8 @@
           "label": "isBandcampUrl",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1012,
-            "end_line": 1014
+            "start_line": 1031,
+            "end_line": 1033
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3080,8 +3201,8 @@
           "label": "Call /bandcamp\\.com/.test()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1013,
-            "end_line": 1013
+            "start_line": 1032,
+            "end_line": 1032
           },
           "evidence": "VERIFIED",
           "detail": "return /bandcamp\\.com/.test(url);",
@@ -3102,8 +3223,8 @@
           "label": "Return /bandcamp\\.com/.test(url)",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1013,
-            "end_line": 1013
+            "start_line": 1032,
+            "end_line": 1032
           },
           "evidence": "VERIFIED",
           "detail": "return /bandcamp\\.com/.test(url);",
@@ -3149,8 +3270,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/components/PostCard.tsx",
-        "start_line": 1016,
-        "end_line": 1019
+        "start_line": 1035,
+        "end_line": 1038
       },
       "nodes": [
         {
@@ -3159,8 +3280,8 @@
           "label": "extractUrls",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1016,
-            "end_line": 1019
+            "start_line": 1035,
+            "end_line": 1038
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3176,8 +3297,8 @@
           "label": "Set urlRe",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1017,
-            "end_line": 1017
+            "start_line": 1036,
+            "end_line": 1036
           },
           "evidence": "VERIFIED",
           "detail": "const urlRe = /https?:\\/\\/(?:www\\.)?[-a-zA-Z0-9@:%._\\+~#=]{1,256}\\.[a-zA-Z0-9()]{1,6}\\b(?:[-a-zA-Z0-9()@:%_\\+.~#?&//=]*)/g;",
@@ -3192,8 +3313,8 @@
           "label": "Call [...text.matchAll(urlRe)].map()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1018,
-            "end_line": 1018
+            "start_line": 1037,
+            "end_line": 1037
           },
           "evidence": "VERIFIED",
           "detail": "return [...text.matchAll(urlRe)].map(m => m[0]);",
@@ -3216,8 +3337,8 @@
           "label": "Return [...text.matchAll(urlRe)].map(m => m[0])",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1018,
-            "end_line": 1018
+            "start_line": 1037,
+            "end_line": 1037
           },
           "evidence": "VERIFIED",
           "detail": "return [...text.matchAll(urlRe)].map(m => m[0]);",
@@ -3270,8 +3391,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/components/PostCard.tsx",
-        "start_line": 1022,
-        "end_line": 1048
+        "start_line": 1041,
+        "end_line": 1067
       },
       "nodes": [
         {
@@ -3280,8 +3401,8 @@
           "label": "Component: LinkifiedText",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1022,
-            "end_line": 1048
+            "start_line": 1041,
+            "end_line": 1067
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3297,8 +3418,8 @@
           "label": "Set urlRe",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1023,
-            "end_line": 1023
+            "start_line": 1042,
+            "end_line": 1042
           },
           "evidence": "VERIFIED",
           "detail": "const urlRe = /(https?:\\/\\/(?:www\\.)?[-a-zA-Z0-9@:%._\\+~#=]{1,256}\\.[a-zA-Z0-9()]{1,6}\\b(?:[-a-zA-Z0-9()@:%_\\+.~#?&//=]*))/g;",
@@ -3313,8 +3434,8 @@
           "label": "Set parts",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1024,
-            "end_line": 1024
+            "start_line": 1043,
+            "end_line": 1043
           },
           "evidence": "VERIFIED",
           "detail": "const parts: React.ReactNode[] = [];",
@@ -3329,8 +3450,8 @@
           "label": "Set lastIndex",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1025,
-            "end_line": 1025
+            "start_line": 1044,
+            "end_line": 1044
           },
           "evidence": "VERIFIED",
           "detail": "let lastIndex = 0;",
@@ -3345,8 +3466,8 @@
           "label": "Set match",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1026,
-            "end_line": 1026
+            "start_line": 1045,
+            "end_line": 1045
           },
           "evidence": "VERIFIED",
           "detail": "let match: RegExpExecArray | null;",
@@ -3361,8 +3482,8 @@
           "label": "Set key",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1027,
-            "end_line": 1027
+            "start_line": 1046,
+            "end_line": 1046
           },
           "evidence": "VERIFIED",
           "detail": "let key = 0;",
@@ -3377,8 +3498,8 @@
           "label": "Repeat: while ((match = urlRe.exec(text)) !== null)",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1029,
-            "end_line": 1042
+            "start_line": 1048,
+            "end_line": 1061
           },
           "evidence": "INFERRED",
           "detail": "while ((match = urlRe.exec(text)) !== null) { if (match.index > lastIndex) { parts.push(text.slice(lastIndex, match.index)); } const url = match[0]; parts.push( <a key={`link-${key++}`} href={url} target=\"_blank\" rel=\"noopener noreferrer\" onClick={(e) => e.stopPropagation()} style={{ color: 'var(--accent)', textDecoration: 'none' }}> {url} </a> ); lastIndex = match.index + url.length; }",
@@ -3396,8 +3517,8 @@
           "label": "Handle internal condition: match.index > lastIndex",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1030,
-            "end_line": 1032
+            "start_line": 1049,
+            "end_line": 1051
           },
           "evidence": "INFERRED",
           "detail": "if (match.index > lastIndex) { parts.push(text.slice(lastIndex, match.index)); }",
@@ -3412,8 +3533,8 @@
           "label": "Set url",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1033,
-            "end_line": 1033
+            "start_line": 1052,
+            "end_line": 1052
           },
           "evidence": "VERIFIED",
           "detail": "const url = match[0];",
@@ -3428,8 +3549,8 @@
           "label": "Call parts.push()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1034,
-            "end_line": 1040
+            "start_line": 1053,
+            "end_line": 1059
           },
           "evidence": "VERIFIED",
           "detail": "parts.push( <a key={`link-${key++}`} href={url} target=\"_blank\" rel=\"noopener noreferrer\" onClick={(e) => e.stopPropagation()} style={{ color: 'var(--accent)', textDecoration: 'none' }}> {url} </a> );",
@@ -3450,8 +3571,8 @@
           "label": "lastIndex = match.index + url.length",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1041,
-            "end_line": 1041
+            "start_line": 1060,
+            "end_line": 1060
           },
           "evidence": "VERIFIED",
           "detail": "lastIndex = match.index + url.length;",
@@ -3466,8 +3587,8 @@
           "label": "Handle internal condition: lastIndex < text.length",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1043,
-            "end_line": 1045
+            "start_line": 1062,
+            "end_line": 1064
           },
           "evidence": "INFERRED",
           "detail": "if (lastIndex < text.length) { parts.push(text.slice(lastIndex)); }",
@@ -3482,8 +3603,8 @@
           "label": "Return <>{parts}</>",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1047,
-            "end_line": 1047
+            "start_line": 1066,
+            "end_line": 1066
           },
           "evidence": "VERIFIED",
           "detail": "return <>{parts}</>;",
@@ -3606,8 +3727,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/components/PostCard.tsx",
-        "start_line": 1050,
-        "end_line": 1057
+        "start_line": 1069,
+        "end_line": 1076
       },
       "nodes": [
         {
@@ -3616,8 +3737,8 @@
           "label": "extractHandleFromUri",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1050,
-            "end_line": 1057
+            "start_line": 1069,
+            "end_line": 1076
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3633,8 +3754,8 @@
           "label": "Operation succeeds?",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1051,
-            "end_line": 1056
+            "start_line": 1070,
+            "end_line": 1075
           },
           "evidence": "INFERRED",
           "detail": "try { const parts = uri.replace('at://', '').split('/'); return parts[0] || uri; } catch { return uri; }",
@@ -3668,8 +3789,8 @@
           "label": "Call uri.replace('at://', '').split()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1052,
-            "end_line": 1052
+            "start_line": 1071,
+            "end_line": 1071
           },
           "evidence": "VERIFIED",
           "detail": "const parts = uri.replace('at://', '').split('/');",
@@ -3692,8 +3813,8 @@
           "label": "Return parts[0] || uri",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1053,
-            "end_line": 1053
+            "start_line": 1072,
+            "end_line": 1072
           },
           "evidence": "VERIFIED",
           "detail": "return parts[0] || uri;",
@@ -3708,8 +3829,8 @@
           "label": "Return uri",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1055,
-            "end_line": 1055
+            "start_line": 1074,
+            "end_line": 1074
           },
           "evidence": "VERIFIED",
           "detail": "return uri;",
@@ -3769,8 +3890,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/components/PostCard.tsx",
-        "start_line": 1059,
-        "end_line": 1081
+        "start_line": 1078,
+        "end_line": 1100
       },
       "nodes": [
         {
@@ -3779,8 +3900,8 @@
           "label": "formatTime",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1059,
-            "end_line": 1081
+            "start_line": 1078,
+            "end_line": 1100
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3796,8 +3917,8 @@
           "label": "!iso",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1060,
-            "end_line": 1060
+            "start_line": 1079,
+            "end_line": 1079
           },
           "evidence": "VERIFIED",
           "detail": "!iso",
@@ -3831,8 +3952,8 @@
           "label": "Return ''",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1060,
-            "end_line": 1060
+            "start_line": 1079,
+            "end_line": 1079
           },
           "evidence": "VERIFIED",
           "detail": "return '';",
@@ -3847,8 +3968,8 @@
           "label": "Operation succeeds?",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1061,
-            "end_line": 1080
+            "start_line": 1080,
+            "end_line": 1099
           },
           "evidence": "INFERRED",
           "detail": "try { const d = new Date(iso); const now = Date.now(); const postTime = d.getTime(); // If post is in the future (spam/scam with fake timestamps), show as \"now\" // but cap it so it doesn't show future dates as \"now\" forever const diff = now - postTime; if (diff < 0) { // Future-dated post — treat as \"now\" but don't show future dates return 'now'; } const mins = Math.floor(diff / 60000); if (mins < 1) return 'now'; if (mins < 60) return `${mins}m`; const hours = Math.floor(mins / 60); if (hours....",
@@ -3882,8 +4003,8 @@
           "label": "Set d",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1062,
-            "end_line": 1062
+            "start_line": 1081,
+            "end_line": 1081
           },
           "evidence": "VERIFIED",
           "detail": "const d = new Date(iso);",
@@ -3898,8 +4019,8 @@
           "label": "Call Date.now()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1063,
-            "end_line": 1063
+            "start_line": 1082,
+            "end_line": 1082
           },
           "evidence": "VERIFIED",
           "detail": "const now = Date.now();",
@@ -3920,8 +4041,8 @@
           "label": "Call d.getTime()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1064,
-            "end_line": 1064
+            "start_line": 1083,
+            "end_line": 1083
           },
           "evidence": "VERIFIED",
           "detail": "const postTime = d.getTime();",
@@ -3942,8 +4063,8 @@
           "label": "// If post is in the future (spam/scam with fake timestamps), show as \"now\"",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1065,
-            "end_line": 1065
+            "start_line": 1084,
+            "end_line": 1084
           },
           "evidence": "VERIFIED",
           "detail": "// If post is in the future (spam/scam with fake timestamps), show as \"now\"",
@@ -3958,8 +4079,8 @@
           "label": "// but cap it so it doesn't show future dates as \"now\" forever",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1066,
-            "end_line": 1066
+            "start_line": 1085,
+            "end_line": 1085
           },
           "evidence": "VERIFIED",
           "detail": "// but cap it so it doesn't show future dates as \"now\" forever",
@@ -3974,8 +4095,8 @@
           "label": "Set diff",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1067,
-            "end_line": 1067
+            "start_line": 1086,
+            "end_line": 1086
           },
           "evidence": "VERIFIED",
           "detail": "const diff = now - postTime;",
@@ -3990,8 +4111,8 @@
           "label": "diff < 0",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1068,
-            "end_line": 1068
+            "start_line": 1087,
+            "end_line": 1087
           },
           "evidence": "VERIFIED",
           "detail": "diff < 0",
@@ -4025,8 +4146,8 @@
           "label": "// Future-dated post — treat as \"now\" but don't show future dates",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1069,
-            "end_line": 1069
+            "start_line": 1088,
+            "end_line": 1088
           },
           "evidence": "VERIFIED",
           "detail": "// Future-dated post — treat as \"now\" but don't show future dates",
@@ -4041,8 +4162,8 @@
           "label": "Return 'now'",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1070,
-            "end_line": 1070
+            "start_line": 1089,
+            "end_line": 1089
           },
           "evidence": "VERIFIED",
           "detail": "return 'now';",
@@ -4057,8 +4178,8 @@
           "label": "Call Math.floor()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1072,
-            "end_line": 1072
+            "start_line": 1091,
+            "end_line": 1091
           },
           "evidence": "VERIFIED",
           "detail": "const mins = Math.floor(diff / 60000);",
@@ -4079,8 +4200,8 @@
           "label": "mins < 1",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1073,
-            "end_line": 1073
+            "start_line": 1092,
+            "end_line": 1092
           },
           "evidence": "VERIFIED",
           "detail": "mins < 1",
@@ -4114,8 +4235,8 @@
           "label": "Return 'now'",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1073,
-            "end_line": 1073
+            "start_line": 1092,
+            "end_line": 1092
           },
           "evidence": "VERIFIED",
           "detail": "return 'now';",
@@ -4130,8 +4251,8 @@
           "label": "mins < 60",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1074,
-            "end_line": 1074
+            "start_line": 1093,
+            "end_line": 1093
           },
           "evidence": "VERIFIED",
           "detail": "mins < 60",
@@ -4165,8 +4286,8 @@
           "label": "Return `${mins}m`",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1074,
-            "end_line": 1074
+            "start_line": 1093,
+            "end_line": 1093
           },
           "evidence": "VERIFIED",
           "detail": "return `${mins}m`;",
@@ -4181,8 +4302,8 @@
           "label": "Call Math.floor()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1075,
-            "end_line": 1075
+            "start_line": 1094,
+            "end_line": 1094
           },
           "evidence": "VERIFIED",
           "detail": "const hours = Math.floor(mins / 60);",
@@ -4203,8 +4324,8 @@
           "label": "hours < 24",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1076,
-            "end_line": 1076
+            "start_line": 1095,
+            "end_line": 1095
           },
           "evidence": "VERIFIED",
           "detail": "hours < 24",
@@ -4238,8 +4359,8 @@
           "label": "Return `${hours}h`",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1076,
-            "end_line": 1076
+            "start_line": 1095,
+            "end_line": 1095
           },
           "evidence": "VERIFIED",
           "detail": "return `${hours}h`;",
@@ -4254,8 +4375,8 @@
           "label": "Call Math.floor()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1077,
-            "end_line": 1077
+            "start_line": 1096,
+            "end_line": 1096
           },
           "evidence": "VERIFIED",
           "detail": "const days = Math.floor(hours / 24);",
@@ -4276,8 +4397,8 @@
           "label": "days < 7",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1078,
-            "end_line": 1078
+            "start_line": 1097,
+            "end_line": 1097
           },
           "evidence": "VERIFIED",
           "detail": "days < 7",
@@ -4311,8 +4432,8 @@
           "label": "Return `${days}d`",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1078,
-            "end_line": 1078
+            "start_line": 1097,
+            "end_line": 1097
           },
           "evidence": "VERIFIED",
           "detail": "return `${days}d`;",
@@ -4327,8 +4448,8 @@
           "label": "Call d.toLocaleDateString()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1079,
-            "end_line": 1079
+            "start_line": 1098,
+            "end_line": 1098
           },
           "evidence": "VERIFIED",
           "detail": "return d.toLocaleDateString();",
@@ -4349,8 +4470,8 @@
           "label": "Return d.toLocaleDateString()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1079,
-            "end_line": 1079
+            "start_line": 1098,
+            "end_line": 1098
           },
           "evidence": "VERIFIED",
           "detail": "return d.toLocaleDateString();",
@@ -4365,8 +4486,8 @@
           "label": "Return ''",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1080,
-            "end_line": 1080
+            "start_line": 1099,
+            "end_line": 1099
           },
           "evidence": "VERIFIED",
           "detail": "return '';",
@@ -4580,8 +4701,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/components/PostCard.tsx",
-        "start_line": 1083,
-        "end_line": 1138
+        "start_line": 1102,
+        "end_line": 1157
       },
       "nodes": [
         {
@@ -4590,8 +4711,8 @@
           "label": "Component: LinkPreview",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1083,
-            "end_line": 1138
+            "start_line": 1102,
+            "end_line": 1157
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4607,8 +4728,8 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1084,
-            "end_line": 1084
+            "start_line": 1103,
+            "end_line": 1103
           },
           "evidence": "VERIFIED",
           "detail": "const [ogData, setOgData] = useState<{ title?: string; description?: string; image?: string; site_name?: string } | null>(null);",
@@ -4629,8 +4750,8 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1085,
-            "end_line": 1085
+            "start_line": 1104,
+            "end_line": 1104
           },
           "evidence": "VERIFIED",
           "detail": "const [loading, setLoading] = useState(!title && !thumbnail);",
@@ -4651,8 +4772,8 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1086,
-            "end_line": 1086
+            "start_line": 1105,
+            "end_line": 1105
           },
           "evidence": "VERIFIED",
           "detail": "const [failed, setFailed] = useState(false);",
@@ -4673,8 +4794,8 @@
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1088,
-            "end_line": 1099
+            "start_line": 1107,
+            "end_line": 1118
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { if (title || thumbnail) return; // Already have data let cancelled = false; const token = localStorage.getItem('bytescape_token'); fetch(`${API}/api/og?url=${encodeURIComponent(url)}`, { headers: { Authorization: `Bearer ${token}` }, }) .then(r => r.ok ? r.json() : Promise.reject()) .then(d => { if (!cancelled) { setOgData(d); setLoading(false); } }) .catch(() => { if (!cancelled) { setFailed(true); setLoading(false); } }); return () => { cancelled = true; }; }, [url]);",
@@ -4695,8 +4816,8 @@
           "label": "Set displayTitle",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1101,
-            "end_line": 1101
+            "start_line": 1120,
+            "end_line": 1120
           },
           "evidence": "VERIFIED",
           "detail": "const displayTitle = title || ogData?.title || ogData?.site_name;",
@@ -4711,8 +4832,8 @@
           "label": "Set displayDesc",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1102,
-            "end_line": 1102
+            "start_line": 1121,
+            "end_line": 1121
           },
           "evidence": "VERIFIED",
           "detail": "const displayDesc = description || ogData?.description;",
@@ -4727,8 +4848,8 @@
           "label": "Set displayImg",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1103,
-            "end_line": 1103
+            "start_line": 1122,
+            "end_line": 1122
           },
           "evidence": "VERIFIED",
           "detail": "const displayImg = thumbnail || ogData?.image;",
@@ -4743,8 +4864,8 @@
           "label": "Call (() => { try { return new URL(url).hostname.replace('www.', ''); } catch { return url; } })()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1104,
-            "end_line": 1104
+            "start_line": 1123,
+            "end_line": 1123
           },
           "evidence": "VERIFIED",
           "detail": "const domain = (() => { try { return new URL(url).hostname.replace('www.', ''); } catch { return url; } })();",
@@ -4765,8 +4886,8 @@
           "label": "loading",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1106,
-            "end_line": 1106
+            "start_line": 1125,
+            "end_line": 1125
           },
           "evidence": "VERIFIED",
           "detail": "loading",
@@ -4800,8 +4921,8 @@
           "label": "Return ( <a href={url} target=\"_blank\" rel=\"noopener noreferrer\" className=\"post-link-card\" onClick={e => e.stopPropaga...",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1107,
-            "end_line": 1114
+            "start_line": 1126,
+            "end_line": 1133
           },
           "evidence": "VERIFIED",
           "detail": "return ( <a href={url} target=\"_blank\" rel=\"noopener noreferrer\" className=\"post-link-card\" onClick={e => e.stopPropagation()}> <div className=\"link-card-body\" style={{ padding: 16, opacity: 0.5 }}> <strong className=\"link-card-title\">{domain}</strong> <p className=\"link-card-desc\">Loading preview...</p> </div> </a> );",
@@ -4816,8 +4937,8 @@
           "label": "failed || (!displayTitle && !displayDesc && !displayImg)",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1117,
-            "end_line": 1117
+            "start_line": 1136,
+            "end_line": 1136
           },
           "evidence": "VERIFIED",
           "detail": "failed || (!displayTitle && !displayDesc && !displayImg)",
@@ -4851,8 +4972,8 @@
           "label": "Return ( <a href={url} target=\"_blank\" rel=\"noopener noreferrer\" className=\"post-link-card\" onClick={e => e.stopPropaga...",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1118,
-            "end_line": 1125
+            "start_line": 1137,
+            "end_line": 1144
           },
           "evidence": "VERIFIED",
           "detail": "return ( <a href={url} target=\"_blank\" rel=\"noopener noreferrer\" className=\"post-link-card\" onClick={e => e.stopPropagation()}> <div className=\"link-card-body\" style={{ padding: 14 }}> <strong className=\"link-card-title\" style={{ fontSize: 13, opacity: 0.7 }}>{domain}</strong> <p className=\"link-card-desc\" style={{ fontSize: 12, opacity: 0.5, margin: '4px 0 0' }}>{url}</p> </div> </a> );",
@@ -4867,8 +4988,8 @@
           "label": "Return ( <a href={url} target=\"_blank\" rel=\"noopener noreferrer\" className=\"post-link-card\" onClick={e => e.stopPropaga...",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1128,
-            "end_line": 1137
+            "start_line": 1147,
+            "end_line": 1156
           },
           "evidence": "VERIFIED",
           "detail": "return ( <a href={url} target=\"_blank\" rel=\"noopener noreferrer\" className=\"post-link-card\" onClick={e => e.stopPropagation()}> {displayImg && <img src={displayImg} alt=\"\" className=\"link-card-thumb\" loading=\"lazy\" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />} <div className=\"link-card-body\"> {displayTitle && <strong className=\"link-card-title\">{displayTitle}</strong>} {displayDesc && <p className=\"link-card-desc\">{displayDesc}</p>} <span style={{ fontSize: 11,...",
@@ -4991,8 +5112,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/components/PostCard.tsx",
-        "start_line": 1141,
-        "end_line": 1175
+        "start_line": 1160,
+        "end_line": 1194
       },
       "nodes": [
         {
@@ -5001,8 +5122,8 @@
           "label": "Component: HlsVideo",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1141,
-            "end_line": 1175
+            "start_line": 1160,
+            "end_line": 1194
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5018,8 +5139,8 @@
           "label": "Call useRef()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1142,
-            "end_line": 1142
+            "start_line": 1161,
+            "end_line": 1161
           },
           "evidence": "VERIFIED",
           "detail": "const videoRef = useRef<HTMLVideoElement>(null);",
@@ -5040,8 +5161,8 @@
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1144,
-            "end_line": 1160
+            "start_line": 1163,
+            "end_line": 1179
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { const video = videoRef.current; if (!video) return; if (src.endsWith('.m3u8')) { if (Hls.isSupported()) { const hls = new Hls({ enableWorker: true }); hls.loadSource(src); hls.attachMedia(video); return () => { hls.destroy(); }; } else if (video.canPlayType('application/vnd.apple.mpegurl')) { video.src = src; } } else { video.src = src; } }, [src]);",
@@ -5062,8 +5183,8 @@
           "label": "Return ( <video ref={videoRef} className=\"post-media-video\" autoPlay muted controls playsInline loop poster={poster ||...",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1162,
-            "end_line": 1174
+            "start_line": 1181,
+            "end_line": 1193
           },
           "evidence": "VERIFIED",
           "detail": "return ( <video ref={videoRef} className=\"post-media-video\" autoPlay muted controls playsInline loop poster={poster || undefined} style={{ width: '100%', maxHeight: '600px', objectFit: 'contain', borderRadius: '8px' }} /> );",
@@ -5116,8 +5237,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/components/PostCard.tsx",
-        "start_line": 1178,
-        "end_line": 1272
+        "start_line": 1197,
+        "end_line": 1291
       },
       "nodes": [
         {
@@ -5126,8 +5247,8 @@
           "label": "Component: ImageCarousel",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1178,
-            "end_line": 1272
+            "start_line": 1197,
+            "end_line": 1291
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5143,8 +5264,8 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1179,
-            "end_line": 1179
+            "start_line": 1198,
+            "end_line": 1198
           },
           "evidence": "VERIFIED",
           "detail": "const [index, setIndex] = useState(0);",
@@ -5165,8 +5286,8 @@
           "label": "Call useRef()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1180,
-            "end_line": 1180
+            "start_line": 1199,
+            "end_line": 1199
           },
           "evidence": "VERIFIED",
           "detail": "const touchStartX = useRef<number | null>(null);",
@@ -5187,8 +5308,8 @@
           "label": "Set goPrev",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1182,
-            "end_line": 1182
+            "start_line": 1201,
+            "end_line": 1201
           },
           "evidence": "VERIFIED",
           "detail": "const goPrev = (e: React.MouseEvent) => { e.stopPropagation(); setIndex(i => Math.max(0, i - 1)); };",
@@ -5203,8 +5324,8 @@
           "label": "Set goNext",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1183,
-            "end_line": 1183
+            "start_line": 1202,
+            "end_line": 1202
           },
           "evidence": "VERIFIED",
           "detail": "const goNext = (e: React.MouseEvent) => { e.stopPropagation(); setIndex(i => Math.min(images.length - 1, i + 1)); };",
@@ -5219,8 +5340,8 @@
           "label": "Set onTouchStart",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1185,
-            "end_line": 1185
+            "start_line": 1204,
+            "end_line": 1204
           },
           "evidence": "VERIFIED",
           "detail": "const onTouchStart = (e: React.TouchEvent) => { touchStartX.current = e.touches[0].clientX; };",
@@ -5235,8 +5356,8 @@
           "label": "Set onTouchEnd",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1186,
-            "end_line": 1194
+            "start_line": 1205,
+            "end_line": 1213
           },
           "evidence": "VERIFIED",
           "detail": "const onTouchEnd = (e: React.TouchEvent) => { if (touchStartX.current === null) return; const diff = e.changedTouches[0].clientX - touchStartX.current; if (Math.abs(diff) > 50) { if (diff > 0) setIndex(i => Math.max(0, i - 1)); else setIndex(i => Math.min(images.length - 1, i + 1)); } touchStartX.current = null; };",
@@ -5251,8 +5372,8 @@
           "label": "Set img",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1196,
-            "end_line": 1196
+            "start_line": 1215,
+            "end_line": 1215
           },
           "evidence": "VERIFIED",
           "detail": "const img = images[index];",
@@ -5267,8 +5388,8 @@
           "label": "Call images.map()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1198,
-            "end_line": 1271
+            "start_line": 1217,
+            "end_line": 1290
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div className=\"post-media\" style={{ padding: '0 14px 10px' }}> <div className=\"image-carousel\" style={{ position: 'relative', borderRadius: '8px', overflow: 'hidden' }} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onClick={(e) => { e.stopPropagation(); onExpand(index); }} > <img src={img.url} alt={img.alt_text || ''} className=\"post-media-img\" loading=\"lazy\" style={{ width: '100%', height: 'auto', display: 'block', cursor: 'pointer' }} /> {/* Left arrow */} {images.length > 1 &...",
@@ -5289,8 +5410,8 @@
           "label": "Return ( <div className=\"post-media\" style={{ padding: '0 14px 10px' }}> <div className=\"image-carousel\" style={{ posit...",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1198,
-            "end_line": 1271
+            "start_line": 1217,
+            "end_line": 1290
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div className=\"post-media\" style={{ padding: '0 14px 10px' }}> <div className=\"image-carousel\" style={{ position: 'relative', borderRadius: '8px', overflow: 'hidden' }} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onClick={(e) => { e.stopPropagation(); onExpand(index); }} > <img src={img.url} alt={img.alt_text || ''} className=\"post-media-img\" loading=\"lazy\" style={{ width: '100%', height: 'auto', display: 'block', cursor: 'pointer' }} /> {/* Left arrow */} {images.length > 1 &...",
@@ -5385,8 +5506,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/components/PostCard.tsx",
-        "start_line": 1300,
-        "end_line": 1302
+        "start_line": 1319,
+        "end_line": 1321
       },
       "nodes": [
         {
@@ -5395,8 +5516,8 @@
           "label": "isQuotedPostView",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1300,
-            "end_line": 1302
+            "start_line": 1319,
+            "end_line": 1321
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5412,8 +5533,8 @@
           "label": "Return typeof v === 'object' && v !== null",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1301,
-            "end_line": 1301
+            "start_line": 1320,
+            "end_line": 1320
           },
           "evidence": "VERIFIED",
           "detail": "return typeof v === 'object' && v !== null;",
@@ -5452,8 +5573,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/components/PostCard.tsx",
-        "start_line": 1304,
-        "end_line": 1459
+        "start_line": 1323,
+        "end_line": 1478
       },
       "nodes": [
         {
@@ -5462,8 +5583,8 @@
           "label": "Component: QuotePostEmbed",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1304,
-            "end_line": 1459
+            "start_line": 1323,
+            "end_line": 1478
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5479,8 +5600,8 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1305,
-            "end_line": 1305
+            "start_line": 1324,
+            "end_line": 1324
           },
           "evidence": "VERIFIED",
           "detail": "const [quotedPost, setQuotedPost] = useState<QuotedPostView | null>(null);",
@@ -5501,8 +5622,8 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1306,
-            "end_line": 1306
+            "start_line": 1325,
+            "end_line": 1325
           },
           "evidence": "VERIFIED",
           "detail": "const [loading, setLoading] = useState(true);",
@@ -5523,8 +5644,8 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1307,
-            "end_line": 1307
+            "start_line": 1326,
+            "end_line": 1326
           },
           "evidence": "VERIFIED",
           "detail": "const [failed, setFailed] = useState(false);",
@@ -5545,8 +5666,8 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1308,
-            "end_line": 1308
+            "start_line": 1327,
+            "end_line": 1327
           },
           "evidence": "VERIFIED",
           "detail": "const [enlarged, setEnlarged] = useState<string | null>(null);",
@@ -5567,8 +5688,8 @@
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1310,
-            "end_line": 1341
+            "start_line": 1329,
+            "end_line": 1360
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { let cancelled = false; // Extract the DID and rkey from the at:// URI const match = uri.match(/^at:\\/\\/([^/]+)\\/app\\.bsky\\.feed\\.post\\/(.+)$/); if (!match) { setFailed(true); setLoading(false); return; } const [, did, rkey] = match; // Fetch the quoted post via our server proxy (avoids CORS/rate-limit issues) const url = `${API}/api/bluesky/post?uri=${encodeURIComponent(uri)}`; fetch(url) .then((r) => (r.ok ? r.json() : Promise.reject())) .then((d: unknown) => { if (cancelled)...",
@@ -5589,8 +5710,8 @@
           "label": "loading",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1343,
-            "end_line": 1343
+            "start_line": 1362,
+            "end_line": 1362
           },
           "evidence": "VERIFIED",
           "detail": "loading",
@@ -5624,8 +5745,8 @@
           "label": "Return <div className=\"quote-embed loading\">Loading quoted post...</div>",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1343,
-            "end_line": 1343
+            "start_line": 1362,
+            "end_line": 1362
           },
           "evidence": "VERIFIED",
           "detail": "return <div className=\"quote-embed loading\">Loading quoted post...</div>;",
@@ -5640,8 +5761,8 @@
           "label": "failed || !quotedPost",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1344,
-            "end_line": 1344
+            "start_line": 1363,
+            "end_line": 1363
           },
           "evidence": "VERIFIED",
           "detail": "failed || !quotedPost",
@@ -5675,8 +5796,8 @@
           "label": "// Fallback: show a link to the post on bsky.app",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1345,
-            "end_line": 1345
+            "start_line": 1364,
+            "end_line": 1364
           },
           "evidence": "VERIFIED",
           "detail": "// Fallback: show a link to the post on bsky.app",
@@ -5691,8 +5812,8 @@
           "label": "Call uri.replace(/^at:\\/\\//, 'https://bsky.app/profile/').replace()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1346,
-            "end_line": 1346
+            "start_line": 1365,
+            "end_line": 1365
           },
           "evidence": "VERIFIED",
           "detail": "const bskyUrl = uri.replace(/^at:\\/\\//, 'https://bsky.app/profile/').replace(/app\\.bsky\\.feed\\.post\\//, 'post/');",
@@ -5715,8 +5836,8 @@
           "label": "Return ( <a href={bskyUrl} target=\"_blank\" rel=\"noopener noreferrer\" className=\"quote-embed failed\" onClick={e => e.sto...",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1347,
-            "end_line": 1351
+            "start_line": 1366,
+            "end_line": 1370
           },
           "evidence": "VERIFIED",
           "detail": "return ( <a href={bskyUrl} target=\"_blank\" rel=\"noopener noreferrer\" className=\"quote-embed failed\" onClick={e => e.stopPropagation()}> Quoted post unavailable — view on Bluesky </a> );",
@@ -5731,8 +5852,8 @@
           "label": "Set author",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1354,
-            "end_line": 1354
+            "start_line": 1373,
+            "end_line": 1373
           },
           "evidence": "VERIFIED",
           "detail": "const author: QuoteAuthor = quotedPost.author ?? {};",
@@ -5747,8 +5868,8 @@
           "label": "Set record",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1355,
-            "end_line": 1355
+            "start_line": 1374,
+            "end_line": 1374
           },
           "evidence": "VERIFIED",
           "detail": "const record: { text?: string } = quotedPost.record ?? {};",
@@ -5763,8 +5884,8 @@
           "label": "Set embed",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1356,
-            "end_line": 1356
+            "start_line": 1375,
+            "end_line": 1375
           },
           "evidence": "VERIFIED",
           "detail": "const embed: QuoteEmbed = quotedPost.embed ?? {};",
@@ -5779,8 +5900,8 @@
           "label": "// Extract all images from the quoted post. AppView returns view-form",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1358,
-            "end_line": 1358
+            "start_line": 1377,
+            "end_line": 1377
           },
           "evidence": "VERIFIED",
           "detail": "// Extract all images from the quoted post. AppView returns view-form",
@@ -5795,8 +5916,8 @@
           "label": "// embeds (direct fullsize/thumb URLs); record-form only carries blob refs.",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1359,
-            "end_line": 1359
+            "start_line": 1378,
+            "end_line": 1378
           },
           "evidence": "VERIFIED",
           "detail": "// embeds (direct fullsize/thumb URLs); record-form only carries blob refs.",
@@ -5811,8 +5932,8 @@
           "label": "Set quoteImages",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1360,
-            "end_line": 1360
+            "start_line": 1379,
+            "end_line": 1379
           },
           "evidence": "VERIFIED",
           "detail": "let quoteImages: string[] = [];",
@@ -5827,8 +5948,8 @@
           "label": "embed?.$type?.includes('images') && embed?.images",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1361,
-            "end_line": 1361
+            "start_line": 1380,
+            "end_line": 1380
           },
           "evidence": "VERIFIED",
           "detail": "embed?.$type?.includes('images') && embed?.images",
@@ -5862,8 +5983,8 @@
           "label": "Call embed.images.map((img) => { if (img.fullsize) return img.fullsize; if (img.thumb) return img.thumb; const imgRef =...",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1362,
-            "end_line": 1367
+            "start_line": 1381,
+            "end_line": 1386
           },
           "evidence": "VERIFIED",
           "detail": "quoteImages = embed.images.map((img) => { if (img.fullsize) return img.fullsize; if (img.thumb) return img.thumb; const imgRef = img.image?.ref?.$link; return imgRef ? `https://cdn.bsky.app/img/feed_fullsize/plain/${author.did}/${imgRef}@jpeg` : null; }).filter((url): url is string => url !== null);",
@@ -5886,8 +6007,8 @@
           "label": "// Video: view-form carries the HLS playlist directly; record-form only the",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1370,
-            "end_line": 1370
+            "start_line": 1389,
+            "end_line": 1389
           },
           "evidence": "VERIFIED",
           "detail": "// Video: view-form carries the HLS playlist directly; record-form only the",
@@ -5902,8 +6023,8 @@
           "label": "// blob ref from which the watch URL is built.",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1371,
-            "end_line": 1371
+            "start_line": 1390,
+            "end_line": 1390
           },
           "evidence": "VERIFIED",
           "detail": "// blob ref from which the watch URL is built.",
@@ -5918,8 +6039,8 @@
           "label": "Set quoteVideoUrl",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1372,
-            "end_line": 1372
+            "start_line": 1391,
+            "end_line": 1391
           },
           "evidence": "VERIFIED",
           "detail": "let quoteVideoUrl: string | null = null;",
@@ -5934,8 +6055,8 @@
           "label": "embed?.$type?.includes('video')",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1373,
-            "end_line": 1373
+            "start_line": 1392,
+            "end_line": 1392
           },
           "evidence": "VERIFIED",
           "detail": "embed?.$type?.includes('video')",
@@ -5969,8 +6090,8 @@
           "label": "quoteVideoUrl = embed.playlist || (embed.video?.ref?.$link ? `https://video.bsky.app/watc...",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1374,
-            "end_line": 1378
+            "start_line": 1393,
+            "end_line": 1397
           },
           "evidence": "VERIFIED",
           "detail": "quoteVideoUrl = embed.playlist || (embed.video?.ref?.$link ? `https://video.bsky.app/watch/${author.did}/${embed.video.ref.$link}/playlist.m3u8` : null);",
@@ -5985,8 +6106,8 @@
           "label": "// External link card embedded in the quoted post",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1381,
-            "end_line": 1381
+            "start_line": 1400,
+            "end_line": 1400
           },
           "evidence": "VERIFIED",
           "detail": "// External link card embedded in the quoted post",
@@ -6001,8 +6122,8 @@
           "label": "Call embed?.$type?.includes()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1382,
-            "end_line": 1382
+            "start_line": 1401,
+            "end_line": 1401
           },
           "evidence": "VERIFIED",
           "detail": "const quoteExternal = embed?.$type?.includes('external') ? embed.external : null;",
@@ -6023,8 +6144,8 @@
           "label": "Set bskyProfileUrl",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1384,
-            "end_line": 1384
+            "start_line": 1403,
+            "end_line": 1403
           },
           "evidence": "VERIFIED",
           "detail": "const bskyProfileUrl = `https://bsky.app/profile/${author.handle || author.did}`;",
@@ -6039,8 +6160,8 @@
           "label": "Call quoteImages.map()",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1386,
-            "end_line": 1458
+            "start_line": 1405,
+            "end_line": 1477
           },
           "evidence": "VERIFIED",
           "detail": "return ( <> <div className=\"quote-embed\" onClick={e => e.stopPropagation()}> <a href={bskyProfileUrl} target=\"_blank\" rel=\"noopener noreferrer\" style={{ textDecoration: 'none', color: 'inherit' }}> <div className=\"quote-header\"> {author.avatar && <img src={author.avatar} className=\"quote-avatar\" alt=\"\" />} <span className=\"quote-author\">{author.displayName || author.handle || 'Unknown'}</span> <span className=\"quote-handle\">@{author.handle || 'unknown'}</span> </div> </a> <div className=\"quote-...",
@@ -6061,8 +6182,8 @@
           "label": "Return ( <> <div className=\"quote-embed\" onClick={e => e.stopPropagation()}> <a href={bskyProfileUrl} target=\"_blank\" r...",
           "location": {
             "path": "apps/web/src/components/PostCard.tsx",
-            "start_line": 1386,
-            "end_line": 1458
+            "start_line": 1405,
+            "end_line": 1477
           },
           "evidence": "VERIFIED",
           "detail": "return ( <> <div className=\"quote-embed\" onClick={e => e.stopPropagation()}> <a href={bskyProfileUrl} target=\"_blank\" rel=\"noopener noreferrer\" style={{ textDecoration: 'none', color: 'inherit' }}> <div className=\"quote-header\"> {author.avatar && <img src={author.avatar} className=\"quote-avatar\" alt=\"\" />} <span className=\"quote-author\">{author.displayName || author.handle || 'Unknown'}</span> <span className=\"quote-handle\">@{author.handle || 'unknown'}</span> </div> </a> <div className=\"quote-...",

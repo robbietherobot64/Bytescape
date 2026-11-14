@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/api/oauth.rs",
   "language": "rust",
-  "sha256": "5c34c6c682f3570fe08c529370049eeec9367eaa40aeeca211c72bae28c8bf47",
+  "sha256": "676754eda4549e9c171020bb553045810400b454b86b3668eedb7d4912d6ea01",
   "flows": [
     {
       "id": "flow-e0e86d93e560be78",
@@ -941,7 +941,7 @@
       "location": {
         "path": "bytescape-server/src/api/oauth.rs",
         "start_line": 128,
-        "end_line": 466
+        "end_line": 470
       },
       "nodes": [
         {
@@ -951,7 +951,7 @@
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
             "start_line": 128,
-            "end_line": 466
+            "end_line": 470
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1639,13 +1639,13 @@
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
             "start_line": 229,
-            "end_line": 246
+            "end_line": 247
           },
           "evidence": "VERIFIED",
-          "detail": "crate::db::accounts::LinkedAccountRow::create( &state.db, user_id, \"bluesky\", did, &handle, &token.access_token, token.refresh_token.as_deref(), token.expires_in.map(|exp| chrono::Utc::now() + chrono::Duration::seconds(exp)), Some(&hex::encode(&pending.dpop_private_key)), &serde_json::json!({ \"pds_url\": pds_url, \"client_id\": state.config.bluesky_client_id, \"did\": did, }), ) .await .map_err(AppError::Database)?",
+          "detail": "crate::db::accounts::LinkedAccountRow::create( &state.db, user_id, \"bluesky\", did, &handle, &token.access_token, token.refresh_token.as_deref(), token.expires_in.map(|exp| chrono::Utc::now() + chrono::Duration::seconds(exp)), Some(&hex::encode(&pending.dpop_private_key)), None, &serde_json::json!({ \"pds_url\": pds_url, \"client_id\": state.config.bluesky_client_id, \"did\": did, }), ) .await .map_err(AppError::Database)?",
           "metadata": {
             "calls": [
-              "crate::db::accounts::LinkedAccountRow::create( &state.db, user_id, \"bluesky\", did, &handle, &token.access_token, token.refresh_token.as_deref(), token.expires_in.map(|exp| chrono::Utc::now() + chrono::Duration::seconds(exp)), Some(&hex::encode(&pending.dpop_private_key)), &serde_json::json!({ \"pds_url\": pds_url, \"client_id\": state.config.bluesky_client_id, \"did\": did, }), ) .await .map_err",
+              "crate::db::accounts::LinkedAccountRow::create( &state.db, user_id, \"bluesky\", did, &handle, &token.access_token, token.refresh_token.as_deref(), token.expires_in.map(|exp| chrono::Utc::now() + chrono::Duration::seconds(exp)), Some(&hex::encode(&pending.dpop_private_key)), None, &serde_json::json!({ \"pds_url\": pds_url, \"client_id\": state.config.bluesky_client_id, \"did\": did, }), ) .await .map_err",
               "crate::db::accounts::LinkedAccountRow::create",
               "token.refresh_token.as_deref",
               "token.expires_in.map",
@@ -1655,7 +1655,7 @@
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.api:crate::db::accounts::LinkedAccountRow::create( &state.db, user_id, \"bluesky\", did, &handle, &token.access_token, token.refresh_token.as_deref(), token.expires_in.map(|exp| chrono::Utc::now() + chrono::Duration::seconds(exp)), Some(&hex::encode(&pending.dpop_private_key)), &serde_json::json!({ \"pds_url\": pds_url, \"client_id\": state.config.bluesky_client_id, \"did\": did, }), ) .await .map_err",
+              "bytescape-server.src.api:crate::db::accounts::LinkedAccountRow::create( &state.db, user_id, \"bluesky\", did, &handle, &token.access_token, token.refresh_token.as_deref(), token.expires_in.map(|exp| chrono::Utc::now() + chrono::Duration::seconds(exp)), Some(&hex::encode(&pending.dpop_private_key)), None, &serde_json::json!({ \"pds_url\": pds_url, \"client_id\": state.config.bluesky_client_id, \"did\": did, }), ) .await .map_err",
               "bytescape-server.src.api:crate::db::accounts::LinkedAccountRow::create",
               "bytescape-server.src.api:token.refresh_token.as_deref",
               "bytescape-server.src.api:token.expires_in.map",
@@ -1670,8 +1670,8 @@
           "label": "// Fetch and update Bluesky profile data (avatar, banner, bio, display_name)",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 248,
-            "end_line": 248
+            "start_line": 249,
+            "end_line": 249
           },
           "evidence": "VERIFIED",
           "detail": "// Fetch and update Bluesky profile data (avatar, banner, bio, display_name)",
@@ -1686,8 +1686,8 @@
           "label": "Switch on bsky.get_profile_dpop(did).await",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 249,
-            "end_line": 267
+            "start_line": 250,
+            "end_line": 268
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1724,8 +1724,8 @@
           "label": "Call bsky_profile.display_name.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 251,
-            "end_line": 251
+            "start_line": 252,
+            "end_line": 252
           },
           "evidence": "VERIFIED",
           "detail": "let display_name = if bsky_profile.display_name.is_empty() { handle.clone() } else { bsky_profile.display_name };",
@@ -1748,8 +1748,8 @@
           "label": "Call sqlx::query( \"UPDATE users SET display_name = $1, bio = $2, avatar_url = $3, header_url = $4 WHERE id = $5\" ) .bin...",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 252,
-            "end_line": 261
+            "start_line": 253,
+            "end_line": 262
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query( \"UPDATE users SET display_name = $1, bio = $2, avatar_url = $3, header_url = $4 WHERE id = $5\" ) .bind(&display_name) .bind(&bsky_profile.description) .bind(&bsky_profile.avatar_url) .bind(&bsky_profile.banner_url) .bind(user_id) .execute(&state.db) .await;",
@@ -1782,8 +1782,8 @@
           "label": "eprintln!(\"[bluesky_callback] Updated Bluesky profile for returning user {}\", user_id)",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 262,
-            "end_line": 262
+            "start_line": 263,
+            "end_line": 263
           },
           "evidence": "VERIFIED",
           "detail": "eprintln!(\"[bluesky_callback] Updated Bluesky profile for returning user {}\", user_id)",
@@ -1798,8 +1798,8 @@
           "label": "eprintln!(\"[bluesky_callback] WARN: Failed to fetch Bluesky profile for returning user {}...",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 265,
-            "end_line": 265
+            "start_line": 266,
+            "end_line": 266
           },
           "evidence": "VERIFIED",
           "detail": "eprintln!(\"[bluesky_callback] WARN: Failed to fetch Bluesky profile for returning user {}: {}\", user_id, e)",
@@ -1814,8 +1814,8 @@
           "label": "// Clean up old Bluesky imports before importing fresh follows",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 269,
-            "end_line": 269
+            "start_line": 270,
+            "end_line": 270
           },
           "evidence": "VERIFIED",
           "detail": "// Clean up old Bluesky imports before importing fresh follows",
@@ -1830,8 +1830,8 @@
           "label": "Call sqlx::query(\"DELETE FROM follows WHERE follower_id = $1 AND follow_type = 'bluesky_import'\") .bind(user_id) .execu...",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 270,
-            "end_line": 273
+            "start_line": 271,
+            "end_line": 274
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query(\"DELETE FROM follows WHERE follower_id = $1 AND follow_type = 'bluesky_import'\") .bind(user_id) .execute(&state.db) .await;",
@@ -1856,8 +1856,8 @@
           "label": "// Import follows from Bluesky (same as first-time link)",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 275,
-            "end_line": 275
+            "start_line": 276,
+            "end_line": 276
           },
           "evidence": "VERIFIED",
           "detail": "// Import follows from Bluesky (same as first-time link)",
@@ -1872,8 +1872,8 @@
           "label": "eprintln!(\"[bluesky_callback] importing follows for returning user {} DID {} handle {}\",...",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 276,
-            "end_line": 276
+            "start_line": 277,
+            "end_line": 277
           },
           "evidence": "VERIFIED",
           "detail": "eprintln!(\"[bluesky_callback] importing follows for returning user {} DID {} handle {}\", user_id, did, handle)",
@@ -1888,8 +1888,8 @@
           "label": "Switch on bsky.import_follows(&state.db, user_id, did).await",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 277,
-            "end_line": 286
+            "start_line": 278,
+            "end_line": 287
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1926,8 +1926,8 @@
           "label": "eprintln!(\"[bluesky_callback] SUCCESS: imported {} Bluesky follows for returning user {}\"...",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 279,
-            "end_line": 279
+            "start_line": 280,
+            "end_line": 280
           },
           "evidence": "VERIFIED",
           "detail": "eprintln!(\"[bluesky_callback] SUCCESS: imported {} Bluesky follows for returning user {}\", count, user_id)",
@@ -1942,8 +1942,8 @@
           "label": "tracing::info!(user_id = %user_id, count, \"Bluesky follows imported on re-login\")",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 280,
-            "end_line": 280
+            "start_line": 281,
+            "end_line": 281
           },
           "evidence": "VERIFIED",
           "detail": "tracing::info!(user_id = %user_id, count, \"Bluesky follows imported on re-login\")",
@@ -1958,8 +1958,8 @@
           "label": "eprintln!(\"[bluesky_callback] FAILED to import Bluesky follows for returning user {}: {}\"...",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 283,
-            "end_line": 283
+            "start_line": 284,
+            "end_line": 284
           },
           "evidence": "VERIFIED",
           "detail": "eprintln!(\"[bluesky_callback] FAILED to import Bluesky follows for returning user {}: {}\", user_id, e)",
@@ -1974,8 +1974,8 @@
           "label": "tracing::warn!(user_id = %user_id, error = %e, \"Failed to import Bluesky follows on re-lo...",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 284,
-            "end_line": 284
+            "start_line": 285,
+            "end_line": 285
           },
           "evidence": "VERIFIED",
           "detail": "tracing::warn!(user_id = %user_id, error = %e, \"Failed to import Bluesky follows on re-login\")",
@@ -1990,8 +1990,8 @@
           "label": "Call crate::db::users::UserRow::find_by_id(&state.db, user_id).await? .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 288,
-            "end_line": 289
+            "start_line": 289,
+            "end_line": 290
           },
           "evidence": "VERIFIED",
           "detail": "let user = crate::db::users::UserRow::find_by_id(&state.db, user_id).await? .ok_or_else(|| AppError::Internal(\"User from linked account not found\".into()))?;",
@@ -2014,8 +2014,8 @@
           "label": "Call state.db.clone()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 290,
-            "end_line": 290
+            "start_line": 291,
+            "end_line": 291
           },
           "evidence": "VERIFIED",
           "detail": "let manager = auth::RefreshTokenManager { db: state.db.clone() };",
@@ -2036,8 +2036,8 @@
           "label": "Call auth::create_token()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 291,
-            "end_line": 291
+            "start_line": 292,
+            "end_line": 292
           },
           "evidence": "VERIFIED",
           "detail": "let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;",
@@ -2058,8 +2058,8 @@
           "label": "Call manager.create()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 292,
-            "end_line": 292
+            "start_line": 293,
+            "end_line": 293
           },
           "evidence": "VERIFIED",
           "detail": "let (refresh_token, _family) = manager.create(user.id).await?;",
@@ -2083,8 +2083,8 @@
           "label": "Call urlencoding::encode()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 294,
-            "end_line": 294
+            "start_line": 295,
+            "end_line": 295
           },
           "evidence": "VERIFIED",
           "detail": "let encoded_access = urlencoding::encode(&access_token);",
@@ -2105,8 +2105,8 @@
           "label": "Call urlencoding::encode()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 295,
-            "end_line": 295
+            "start_line": 296,
+            "end_line": 296
           },
           "evidence": "VERIFIED",
           "detail": "let encoded_refresh = urlencoding::encode(&refresh_token);",
@@ -2127,8 +2127,8 @@
           "label": "tracing::info!(user_id = %user.id, did = %did, handle = %handle, \"Bluesky OAuth returning...",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 297,
-            "end_line": 297
+            "start_line": 298,
+            "end_line": 298
           },
           "evidence": "VERIFIED",
           "detail": "tracing::info!(user_id = %user.id, did = %did, handle = %handle, \"Bluesky OAuth returning user logged in\")",
@@ -2143,8 +2143,8 @@
           "label": "Call crate::api::auth::redirect_with_session_cookies()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 299,
-            "end_line": 308
+            "start_line": 300,
+            "end_line": 309
           },
           "evidence": "VERIFIED",
           "detail": "Ok(crate::api::auth::redirect_with_session_cookies( &request_host(&headers), &state.config.domain, &access_token, &refresh_token, &format!( \"{}/?oauth_complete=true&returning=true&access_token={}&refresh_token={}&username={}\", state.config.frontend_url, encoded_access, encoded_refresh, urlencoding::encode(&user.username) ), ))",
@@ -2172,15 +2172,15 @@
           "label": "Call crate::db::accounts::LinkedAccountRow::create( &state.db, pending.user_id, \"bluesky\", did, &handle, &token.access_...",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 309,
-            "end_line": 465
+            "start_line": 310,
+            "end_line": 469
           },
           "evidence": "VERIFIED",
-          "detail": "else if let Some(_user) = crate::db::users::UserRow::find_by_id(&state.db, pending.user_id).await? { crate::db::accounts::LinkedAccountRow::create( &state.db, pending.user_id, \"bluesky\", did, &handle, &token.access_token, token.refresh_token.as_deref(), token.expires_in.map(|exp| chrono::Utc::now() + chrono::Duration::seconds(exp)), Some(&hex::encode(&pending.dpop_private_key)), &serde_json::json!({ \"pds_url\": pds_url, \"client_id\": state.config.bluesky_client_id, \"did\": did, }), ) .await .map_e...",
+          "detail": "else if let Some(_user) = crate::db::users::UserRow::find_by_id(&state.db, pending.user_id).await? { crate::db::accounts::LinkedAccountRow::create( &state.db, pending.user_id, \"bluesky\", did, &handle, &token.access_token, token.refresh_token.as_deref(), token.expires_in.map(|exp| chrono::Utc::now() + chrono::Duration::seconds(exp)), Some(&hex::encode(&pending.dpop_private_key)), None, &serde_json::json!({ \"pds_url\": pds_url, \"client_id\": state.config.bluesky_client_id, \"did\": did, }), ) .await....",
           "metadata": {
             "calls": [
               "crate::db::users::UserRow::find_by_id",
-              "crate::db::accounts::LinkedAccountRow::create( &state.db, pending.user_id, \"bluesky\", did, &handle, &token.access_token, token.refresh_token.as_deref(), token.expires_in.map(|exp| chrono::Utc::now() + chrono::Duration::seconds(exp)), Some(&hex::encode(&pending.dpop_private_key)), &serde_json::json!({ \"pds_url\": pds_url, \"client_id\": state.config.bluesky_client_id, \"did\": did, }), ) .await .map_err",
+              "crate::db::accounts::LinkedAccountRow::create( &state.db, pending.user_id, \"bluesky\", did, &handle, &token.access_token, token.refresh_token.as_deref(), token.expires_in.map(|exp| chrono::Utc::now() + chrono::Duration::seconds(exp)), Some(&hex::encode(&pending.dpop_private_key)), None, &serde_json::json!({ \"pds_url\": pds_url, \"client_id\": state.config.bluesky_client_id, \"did\": did, }), ) .await .map_err",
               "crate::db::accounts::LinkedAccountRow::create",
               "token.refresh_token.as_deref",
               "token.expires_in.map",
@@ -2246,7 +2246,7 @@
             ],
             "qualified_calls": [
               "bytescape-server.src.api:crate::db::users::UserRow::find_by_id",
-              "bytescape-server.src.api:crate::db::accounts::LinkedAccountRow::create( &state.db, pending.user_id, \"bluesky\", did, &handle, &token.access_token, token.refresh_token.as_deref(), token.expires_in.map(|exp| chrono::Utc::now() + chrono::Duration::seconds(exp)), Some(&hex::encode(&pending.dpop_private_key)), &serde_json::json!({ \"pds_url\": pds_url, \"client_id\": state.config.bluesky_client_id, \"did\": did, }), ) .await .map_err",
+              "bytescape-server.src.api:crate::db::accounts::LinkedAccountRow::create( &state.db, pending.user_id, \"bluesky\", did, &handle, &token.access_token, token.refresh_token.as_deref(), token.expires_in.map(|exp| chrono::Utc::now() + chrono::Duration::seconds(exp)), Some(&hex::encode(&pending.dpop_private_key)), None, &serde_json::json!({ \"pds_url\": pds_url, \"client_id\": state.config.bluesky_client_id, \"did\": did, }), ) .await .map_err",
               "bytescape-server.src.api:crate::db::accounts::LinkedAccountRow::create",
               "bytescape-server.src.api:token.refresh_token.as_deref",
               "bytescape-server.src.api:token.expires_in.map",
@@ -2313,7 +2313,7 @@
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
             "start_line": 128,
-            "end_line": 466
+            "end_line": 470
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2770,8 +2770,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/oauth.rs",
-        "start_line": 469,
-        "end_line": 487
+        "start_line": 473,
+        "end_line": 491
       },
       "nodes": [
         {
@@ -2780,8 +2780,8 @@
           "label": "bluesky_check",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 469,
-            "end_line": 487
+            "start_line": 473,
+            "end_line": 491
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2797,8 +2797,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 473,
-            "end_line": 473
+            "start_line": 477,
+            "end_line": 477
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -2819,8 +2819,8 @@
           "label": "Call crate::db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, \"bluesky\") .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 474,
-            "end_line": 476
+            "start_line": 478,
+            "end_line": 480
           },
           "evidence": "VERIFIED",
           "detail": "let accounts = crate::db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, \"bluesky\") .await .map_err(AppError::Database)?;",
@@ -2843,8 +2843,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 478,
-            "end_line": 486
+            "start_line": 482,
+            "end_line": 490
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({ \"linked\": !accounts.is_empty(), \"accounts\": accounts.iter().map(|a| serde_json::json!({ \"id\": a.id, \"external_username\": a.external_username, \"provider\": a.provider, \"created_at\": a.created_at, })).collect::<Vec<_>>(), })))",
@@ -2867,8 +2867,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 469,
-            "end_line": 487
+            "start_line": 473,
+            "end_line": 491
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2926,8 +2926,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/oauth.rs",
-        "start_line": 496,
-        "end_line": 542
+        "start_line": 500,
+        "end_line": 546
       },
       "nodes": [
         {
@@ -2936,8 +2936,8 @@
           "label": "oauth_signup_bluesky",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 496,
-            "end_line": 542
+            "start_line": 500,
+            "end_line": 546
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2953,8 +2953,8 @@
           "label": "// Validate the invite at the door; it is consumed when the account is",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 500,
-            "end_line": 500
+            "start_line": 504,
+            "end_line": 504
           },
           "evidence": "VERIFIED",
           "detail": "// Validate the invite at the door; it is consumed when the account is",
@@ -2969,8 +2969,8 @@
           "label": "// actually created (the callback funnels through consume_temp_token).",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 501,
-            "end_line": 501
+            "start_line": 505,
+            "end_line": 505
           },
           "evidence": "VERIFIED",
           "detail": "// actually created (the callback funnels through consume_temp_token).",
@@ -2985,8 +2985,8 @@
           "label": "Call params.get(\"invite_code\").cloned().unwrap_or_default()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 502,
-            "end_line": 502
+            "start_line": 506,
+            "end_line": 506
           },
           "evidence": "VERIFIED",
           "detail": "let invite_code = params.get(\"invite_code\").cloned().unwrap_or_default();",
@@ -3011,8 +3011,8 @@
           "label": "state.config.require_invite_code",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 503,
-            "end_line": 503
+            "start_line": 507,
+            "end_line": 507
           },
           "evidence": "VERIFIED",
           "detail": "state.config.require_invite_code",
@@ -3046,8 +3046,8 @@
           "label": "invite_code.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 504,
-            "end_line": 504
+            "start_line": 508,
+            "end_line": 508
           },
           "evidence": "VERIFIED",
           "detail": "invite_code.is_empty()",
@@ -3081,8 +3081,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 505,
-            "end_line": 505
+            "start_line": 509,
+            "end_line": 509
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Invite code required\".into()))",
@@ -3110,8 +3110,8 @@
           "label": "Return Err(AppError::BadRequest(\"Invite code required\".into()))",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 505,
-            "end_line": 505
+            "start_line": 509,
+            "end_line": 509
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Invite code required\".into()))",
@@ -3126,8 +3126,8 @@
           "label": "!crate::db::invite_codes::InviteCodeRow::is_valid(&state.db, &invite_code).await?",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 507,
-            "end_line": 507
+            "start_line": 511,
+            "end_line": 511
           },
           "evidence": "VERIFIED",
           "detail": "!crate::db::invite_codes::InviteCodeRow::is_valid(&state.db, &invite_code).await?",
@@ -3161,8 +3161,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 508,
-            "end_line": 508
+            "start_line": 512,
+            "end_line": 512
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Invalid or expired invite code\".into()))",
@@ -3190,8 +3190,8 @@
           "label": "Return Err(AppError::BadRequest(\"Invalid or expired invite code\".into()))",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 508,
-            "end_line": 508
+            "start_line": 512,
+            "end_line": 512
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Invalid or expired invite code\".into()))",
@@ -3206,8 +3206,8 @@
           "label": "Call reqwest::Client::new()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 511,
-            "end_line": 511
+            "start_line": 515,
+            "end_line": 515
           },
           "evidence": "VERIFIED",
           "detail": "let http = reqwest::Client::new();",
@@ -3228,8 +3228,8 @@
           "label": "Call uuid::Uuid::new_v4()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 512,
-            "end_line": 512
+            "start_line": 516,
+            "end_line": 516
           },
           "evidence": "VERIFIED",
           "detail": "let temp_user_id = uuid::Uuid::new_v4();",
@@ -3250,8 +3250,8 @@
           "label": "// Temporary — real user created at oauth-complete",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 512,
-            "end_line": 512
+            "start_line": 516,
+            "end_line": 516
           },
           "evidence": "VERIFIED",
           "detail": "// Temporary — real user created at oauth-complete",
@@ -3266,8 +3266,8 @@
           "label": "Call oauth::bluesky::register_pending()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 514,
-            "end_line": 514
+            "start_line": 518,
+            "end_line": 518
           },
           "evidence": "VERIFIED",
           "detail": "let (state_token, dpop_sk, code_verifier) = oauth::bluesky::register_pending(temp_user_id, invite_code, true);",
@@ -3288,8 +3288,8 @@
           "label": "Call Sha256::digest()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 516,
-            "end_line": 520
+            "start_line": 520,
+            "end_line": 524
           },
           "evidence": "VERIFIED",
           "detail": "let code_challenge = { use sha2::{Digest, Sha256}; let hash = Sha256::digest(code_verifier.as_bytes()); crate::oauth::base64_url_encode(&hash) };",
@@ -3314,8 +3314,8 @@
           "label": "Call oauth::bluesky::send_par_request( &http, &state.config.bluesky_client_id, &state.config.bluesky_redirect_uri, &sta...",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 522,
-            "end_line": 531
+            "start_line": 526,
+            "end_line": 535
           },
           "evidence": "VERIFIED",
           "detail": "let request_uri = oauth::bluesky::send_par_request( &http, &state.config.bluesky_client_id, &state.config.bluesky_redirect_uri, &state_token, &code_challenge, &dpop_sk, ) .await .map_err(|e| AppError::OAuth(format!(\"Bluesky PAR failed: {}\", e)))?;",
@@ -3341,8 +3341,8 @@
           "label": "Call oauth::bluesky::authorize_url_par()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 533,
-            "end_line": 536
+            "start_line": 537,
+            "end_line": 540
           },
           "evidence": "VERIFIED",
           "detail": "let url = oauth::bluesky::authorize_url_par( &state.config.bluesky_client_id, &request_uri, );",
@@ -3363,8 +3363,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 538,
-            "end_line": 541
+            "start_line": 542,
+            "end_line": 545
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({ \"url\": url, \"state\": state_token, })))",
@@ -3387,8 +3387,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 496,
-            "end_line": 542
+            "start_line": 500,
+            "end_line": 546
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3558,8 +3558,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/oauth.rs",
-        "start_line": 554,
-        "end_line": 642
+        "start_line": 558,
+        "end_line": 650
       },
       "nodes": [
         {
@@ -3568,8 +3568,8 @@
           "label": "oauth_complete",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 554,
-            "end_line": 642
+            "start_line": 558,
+            "end_line": 650
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3585,8 +3585,8 @@
           "label": "req.public_key.len() != 64",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 559,
-            "end_line": 559
+            "start_line": 563,
+            "end_line": 563
           },
           "evidence": "VERIFIED",
           "detail": "req.public_key.len() != 64",
@@ -3620,8 +3620,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 560,
-            "end_line": 560
+            "start_line": 564,
+            "end_line": 564
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Public key must be 64 hex characters (32 bytes)\".into()))",
@@ -3649,8 +3649,8 @@
           "label": "Return Err(AppError::BadRequest(\"Public key must be 64 hex characters (32 bytes)\".into()))",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 560,
-            "end_line": 560
+            "start_line": 564,
+            "end_line": 564
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Public key must be 64 hex characters (32 bytes)\".into()))",
@@ -3665,11 +3665,11 @@
           "label": "Call auth::oauth_signup::consume_temp_token()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 563,
-            "end_line": 573
+            "start_line": 567,
+            "end_line": 578
           },
           "evidence": "VERIFIED",
-          "detail": "let (user, linked) = auth::oauth_signup::consume_temp_token( &state.db, &req.temp_token, &req.username, &req.public_key, &state.config.jwt_secret, state.config.require_invite_code, req.invite_code.as_deref().unwrap_or(\"\"), &state.config.domain, ) .await?;",
+          "detail": "let (user, linked) = auth::oauth_signup::consume_temp_token( &state.db, &req.temp_token, &req.username, &req.public_key, &state.config.jwt_secret, state.config.require_invite_code, req.invite_code.as_deref().unwrap_or(\"\"), &state.config.domain, &state.config.plc_directory, ) .await?;",
           "metadata": {
             "calls": [
               "auth::oauth_signup::consume_temp_token",
@@ -3691,8 +3691,8 @@
           "label": "// Mint the ActivityPub actor at account birth (dual-protocol identity),",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 575,
-            "end_line": 575
+            "start_line": 580,
+            "end_line": 580
           },
           "evidence": "VERIFIED",
           "detail": "// Mint the ActivityPub actor at account birth (dual-protocol identity),",
@@ -3707,8 +3707,8 @@
           "label": "// behind AP_ACTORS_ENABLED. Non-fatal: never blocks OAuth completion.",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 576,
-            "end_line": 576
+            "start_line": 581,
+            "end_line": 581
           },
           "evidence": "VERIFIED",
           "detail": "// behind AP_ACTORS_ENABLED. Non-fatal: never blocks OAuth completion.",
@@ -3719,21 +3719,71 @@
         },
         {
           "id": "flow-72ec3920ca2f67e0:n8",
-          "kind": "decision",
-          "label": "crate::ap::ap_actors_enabled()",
+          "kind": "action",
+          "label": "// Realignment (owner decision 2026-11-14): Mastodon-signed-up users act AS",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 577,
-            "end_line": 577
+            "start_line": 582,
+            "end_line": 582
           },
           "evidence": "VERIFIED",
-          "detail": "crate::ap::ap_actors_enabled()",
+          "detail": "// Realignment (owner decision 2026-11-14): Mastodon-signed-up users act AS",
           "metadata": {
-            "condition": "crate::ap::ap_actors_enabled()",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-72ec3920ca2f67e0:n9",
+          "kind": "action",
+          "label": "// their existing home-instance actor — NO local AP actor is minted for",
+          "location": {
+            "path": "bytescape-server/src/api/oauth.rs",
+            "start_line": 583,
+            "end_line": 583
+          },
+          "evidence": "VERIFIED",
+          "detail": "// their existing home-instance actor — NO local AP actor is minted for",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-72ec3920ca2f67e0:n10",
+          "kind": "action",
+          "label": "// them (\"one account, one person\"). Bluesky/email signups keep minting.",
+          "location": {
+            "path": "bytescape-server/src/api/oauth.rs",
+            "start_line": 584,
+            "end_line": 584
+          },
+          "evidence": "VERIFIED",
+          "detail": "// them (\"one account, one person\"). Bluesky/email signups keep minting.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-72ec3920ca2f67e0:n11",
+          "kind": "decision",
+          "label": "crate::ap::ap_actors_enabled() && linked.provider != \"mastodon\"",
+          "location": {
+            "path": "bytescape-server/src/api/oauth.rs",
+            "start_line": 585,
+            "end_line": 585
+          },
+          "evidence": "VERIFIED",
+          "detail": "crate::ap::ap_actors_enabled() && linked.provider != \"mastodon\"",
+          "metadata": {
+            "condition": "crate::ap::ap_actors_enabled() && linked.provider != \"mastodon\"",
             "domain": "",
-            "values": [],
-            "subject": "crate::ap::ap_actors_enabled()",
-            "operator": "",
+            "values": [
+              "mastodon"
+            ],
+            "subject": "crate::ap::ap_actors_enabled() && linked.provider",
+            "operator": "!=",
             "negation": false,
             "value_namespace": "",
             "branches": [
@@ -3753,13 +3803,13 @@
           }
         },
         {
-          "id": "flow-72ec3920ca2f67e0:n9",
+          "id": "flow-72ec3920ca2f67e0:n12",
           "kind": "decision",
           "label": "let Err(e) = crate::ap::issue::issue_actor_for_user(&state, user.id).await",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 578,
-            "end_line": 578
+            "start_line": 586,
+            "end_line": 586
           },
           "evidence": "VERIFIED",
           "detail": "let Err(e) = crate::ap::issue::issue_actor_for_user(&state, user.id).await",
@@ -3788,13 +3838,13 @@
           }
         },
         {
-          "id": "flow-72ec3920ca2f67e0:n10",
+          "id": "flow-72ec3920ca2f67e0:n13",
           "kind": "action",
           "label": "tracing::warn!(\"[OAUTH] AP actor issuance failed (user still created): {e}\")",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 579,
-            "end_line": 579
+            "start_line": 587,
+            "end_line": 587
           },
           "evidence": "VERIFIED",
           "detail": "tracing::warn!(\"[OAUTH] AP actor issuance failed (user still created): {e}\")",
@@ -3804,13 +3854,13 @@
           }
         },
         {
-          "id": "flow-72ec3920ca2f67e0:n11",
+          "id": "flow-72ec3920ca2f67e0:n14",
           "kind": "action",
           "label": "// Backfill the linked Mastodon identity's own AP post history into the",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 583,
-            "end_line": 583
+            "start_line": 591,
+            "end_line": 591
           },
           "evidence": "VERIFIED",
           "detail": "// Backfill the linked Mastodon identity's own AP post history into the",
@@ -3820,13 +3870,13 @@
           }
         },
         {
-          "id": "flow-72ec3920ca2f67e0:n12",
+          "id": "flow-72ec3920ca2f67e0:n15",
           "kind": "action",
           "label": "// feed (behind AP_INGEST_ENABLED). Non-fatal background task: the tokens",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 584,
-            "end_line": 584
+            "start_line": 592,
+            "end_line": 592
           },
           "evidence": "VERIFIED",
           "detail": "// feed (behind AP_INGEST_ENABLED). Non-fatal background task: the tokens",
@@ -3836,13 +3886,13 @@
           }
         },
         {
-          "id": "flow-72ec3920ca2f67e0:n13",
+          "id": "flow-72ec3920ca2f67e0:n16",
           "kind": "action",
           "label": "// below are returned synchronously either way.",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 585,
-            "end_line": 585
+            "start_line": 593,
+            "end_line": 593
           },
           "evidence": "VERIFIED",
           "detail": "// below are returned synchronously either way.",
@@ -3852,13 +3902,13 @@
           }
         },
         {
-          "id": "flow-72ec3920ca2f67e0:n14",
+          "id": "flow-72ec3920ca2f67e0:n17",
           "kind": "decision",
           "label": "linked.provider == \"mastodon\"",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 586,
-            "end_line": 586
+            "start_line": 594,
+            "end_line": 594
           },
           "evidence": "VERIFIED",
           "detail": "linked.provider == \"mastodon\"",
@@ -3889,13 +3939,13 @@
           }
         },
         {
-          "id": "flow-72ec3920ca2f67e0:n15",
+          "id": "flow-72ec3920ca2f67e0:n18",
           "kind": "call",
           "label": "Call linked .metadata .get(\"instance\") .and_then(serde_json::Value::as_str) .unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 587,
-            "end_line": 591
+            "start_line": 595,
+            "end_line": 599
           },
           "evidence": "VERIFIED",
           "detail": "let instance = linked .metadata .get(\"instance\") .and_then(serde_json::Value::as_str) .unwrap_or(\"\");",
@@ -3915,13 +3965,13 @@
           }
         },
         {
-          "id": "flow-72ec3920ca2f67e0:n16",
+          "id": "flow-72ec3920ca2f67e0:n19",
           "kind": "call",
           "label": "Call crate::ap::backfill::spawn_history_backfill()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 592,
-            "end_line": 598
+            "start_line": 600,
+            "end_line": 606
           },
           "evidence": "VERIFIED",
           "detail": "crate::ap::backfill::spawn_history_backfill( state.db.clone(), &linked.external_id, instance, user.id, state.config.jwt_secret.clone(), )",
@@ -3941,13 +3991,13 @@
           }
         },
         {
-          "id": "flow-72ec3920ca2f67e0:n17",
+          "id": "flow-72ec3920ca2f67e0:n20",
           "kind": "action",
           "label": "// Also pull the user's AP contacts' + interest-hashtag content into the",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 599,
-            "end_line": 599
+            "start_line": 607,
+            "end_line": 607
           },
           "evidence": "VERIFIED",
           "detail": "// Also pull the user's AP contacts' + interest-hashtag content into the",
@@ -3957,13 +4007,13 @@
           }
         },
         {
-          "id": "flow-72ec3920ca2f67e0:n18",
+          "id": "flow-72ec3920ca2f67e0:n21",
           "kind": "action",
           "label": "// feed (behind AP_INGEST_ENABLED). Non-fatal background task.",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 600,
-            "end_line": 600
+            "start_line": 608,
+            "end_line": 608
           },
           "evidence": "VERIFIED",
           "detail": "// feed (behind AP_INGEST_ENABLED). Non-fatal background task.",
@@ -3973,13 +4023,13 @@
           }
         },
         {
-          "id": "flow-72ec3920ca2f67e0:n19",
+          "id": "flow-72ec3920ca2f67e0:n22",
           "kind": "call",
           "label": "Call state.db.clone()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 601,
-            "end_line": 614
+            "start_line": 609,
+            "end_line": 622
           },
           "evidence": "VERIFIED",
           "detail": "{ let db = state.db.clone(); let uid = user.id; let jwt_secret = state.config.jwt_secret.clone(); tokio::spawn(async move { if crate::ap::ap_ingest_enabled() { if let Err(e) = crate::ap::follow_feed::populate_interests(&db, uid, &jwt_secret).await { tracing::warn!(\"[AP] populate_interests failed: {e}\"); } } }); }",
@@ -4003,13 +4053,13 @@
           }
         },
         {
-          "id": "flow-72ec3920ca2f67e0:n20",
+          "id": "flow-72ec3920ca2f67e0:n23",
           "kind": "call",
           "label": "Call state.db.clone()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 617,
-            "end_line": 617
+            "start_line": 625,
+            "end_line": 625
           },
           "evidence": "VERIFIED",
           "detail": "let manager = auth::RefreshTokenManager { db: state.db.clone() };",
@@ -4025,13 +4075,13 @@
           }
         },
         {
-          "id": "flow-72ec3920ca2f67e0:n21",
+          "id": "flow-72ec3920ca2f67e0:n24",
           "kind": "call",
           "label": "Call auth::create_token()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 618,
-            "end_line": 618
+            "start_line": 626,
+            "end_line": 626
           },
           "evidence": "VERIFIED",
           "detail": "let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;",
@@ -4047,13 +4097,13 @@
           }
         },
         {
-          "id": "flow-72ec3920ca2f67e0:n22",
+          "id": "flow-72ec3920ca2f67e0:n25",
           "kind": "call",
           "label": "Call manager.create()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 619,
-            "end_line": 619
+            "start_line": 627,
+            "end_line": 627
           },
           "evidence": "VERIFIED",
           "detail": "let (refresh_token, _family) = manager.create(user.id).await?;",
@@ -4072,13 +4122,13 @@
           }
         },
         {
-          "id": "flow-72ec3920ca2f67e0:n23",
+          "id": "flow-72ec3920ca2f67e0:n26",
           "kind": "call",
           "label": "Call request_host()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 621,
-            "end_line": 626
+            "start_line": 629,
+            "end_line": 634
           },
           "evidence": "VERIFIED",
           "detail": "let cookies = crate::api::auth::session_set_cookies( &request_host(&headers), &state.config.domain, &access_token, &refresh_token, );",
@@ -4099,13 +4149,13 @@
           }
         },
         {
-          "id": "flow-72ec3920ca2f67e0:n24",
+          "id": "flow-72ec3920ca2f67e0:n27",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 627,
-            "end_line": 641
+            "start_line": 635,
+            "end_line": 649
           },
           "evidence": "VERIFIED",
           "detail": "Ok(crate::api::auth::attach_cookies( Json(serde_json::json!({ \"access_token\": access_token, \"refresh_token\": refresh_token, \"expires_in\": 900, \"token_type\": \"Bearer\", \"user_id\": user.id.to_string(), \"username\": user.username, \"actor_url\": format!(\"https://{}/@{}\", state.config.domain, user.username), \"linked_provider\": linked.provider, \"linked_external_id\": linked.external_id, })) .into_response(), cookies, ))",
@@ -4127,13 +4177,13 @@
           }
         },
         {
-          "id": "flow-72ec3920ca2f67e0:n25",
+          "id": "flow-72ec3920ca2f67e0:n28",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 554,
-            "end_line": 642
+            "start_line": 558,
+            "end_line": 650
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4197,14 +4247,14 @@
           "id": "flow-72ec3920ca2f67e0:e8",
           "source": "flow-72ec3920ca2f67e0:n8",
           "target": "flow-72ec3920ca2f67e0:n9",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-72ec3920ca2f67e0:e9",
           "source": "flow-72ec3920ca2f67e0:n9",
           "target": "flow-72ec3920ca2f67e0:n10",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
@@ -4216,44 +4266,44 @@
         },
         {
           "id": "flow-72ec3920ca2f67e0:e11",
-          "source": "flow-72ec3920ca2f67e0:n9",
-          "target": "flow-72ec3920ca2f67e0:n11",
-          "label": "No",
+          "source": "flow-72ec3920ca2f67e0:n11",
+          "target": "flow-72ec3920ca2f67e0:n12",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-72ec3920ca2f67e0:e12",
-          "source": "flow-72ec3920ca2f67e0:n8",
-          "target": "flow-72ec3920ca2f67e0:n11",
-          "label": "No",
+          "source": "flow-72ec3920ca2f67e0:n12",
+          "target": "flow-72ec3920ca2f67e0:n13",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-72ec3920ca2f67e0:e13",
-          "source": "flow-72ec3920ca2f67e0:n11",
-          "target": "flow-72ec3920ca2f67e0:n12",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-72ec3920ca2f67e0:e14",
-          "source": "flow-72ec3920ca2f67e0:n12",
-          "target": "flow-72ec3920ca2f67e0:n13",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-72ec3920ca2f67e0:e15",
           "source": "flow-72ec3920ca2f67e0:n13",
           "target": "flow-72ec3920ca2f67e0:n14",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
+          "id": "flow-72ec3920ca2f67e0:e14",
+          "source": "flow-72ec3920ca2f67e0:n12",
+          "target": "flow-72ec3920ca2f67e0:n14",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-72ec3920ca2f67e0:e15",
+          "source": "flow-72ec3920ca2f67e0:n11",
+          "target": "flow-72ec3920ca2f67e0:n14",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
           "id": "flow-72ec3920ca2f67e0:e16",
           "source": "flow-72ec3920ca2f67e0:n14",
           "target": "flow-72ec3920ca2f67e0:n15",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
@@ -4274,7 +4324,7 @@
           "id": "flow-72ec3920ca2f67e0:e19",
           "source": "flow-72ec3920ca2f67e0:n17",
           "target": "flow-72ec3920ca2f67e0:n18",
-          "label": "",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
@@ -4293,30 +4343,30 @@
         },
         {
           "id": "flow-72ec3920ca2f67e0:e22",
-          "source": "flow-72ec3920ca2f67e0:n14",
-          "target": "flow-72ec3920ca2f67e0:n20",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-72ec3920ca2f67e0:e23",
           "source": "flow-72ec3920ca2f67e0:n20",
           "target": "flow-72ec3920ca2f67e0:n21",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-72ec3920ca2f67e0:e24",
+          "id": "flow-72ec3920ca2f67e0:e23",
           "source": "flow-72ec3920ca2f67e0:n21",
           "target": "flow-72ec3920ca2f67e0:n22",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-72ec3920ca2f67e0:e25",
+          "id": "flow-72ec3920ca2f67e0:e24",
           "source": "flow-72ec3920ca2f67e0:n22",
           "target": "flow-72ec3920ca2f67e0:n23",
           "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-72ec3920ca2f67e0:e25",
+          "source": "flow-72ec3920ca2f67e0:n17",
+          "target": "flow-72ec3920ca2f67e0:n23",
+          "label": "No",
           "evidence": "VERIFIED"
         },
         {
@@ -4330,6 +4380,27 @@
           "id": "flow-72ec3920ca2f67e0:e27",
           "source": "flow-72ec3920ca2f67e0:n24",
           "target": "flow-72ec3920ca2f67e0:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-72ec3920ca2f67e0:e28",
+          "source": "flow-72ec3920ca2f67e0:n25",
+          "target": "flow-72ec3920ca2f67e0:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-72ec3920ca2f67e0:e29",
+          "source": "flow-72ec3920ca2f67e0:n26",
+          "target": "flow-72ec3920ca2f67e0:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-72ec3920ca2f67e0:e30",
+          "source": "flow-72ec3920ca2f67e0:n27",
+          "target": "flow-72ec3920ca2f67e0:n28",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -4352,8 +4423,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/oauth.rs",
-        "start_line": 645,
-        "end_line": 682
+        "start_line": 653,
+        "end_line": 690
       },
       "nodes": [
         {
@@ -4362,8 +4433,8 @@
           "label": "oauth_status",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 645,
-            "end_line": 682
+            "start_line": 653,
+            "end_line": 690
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4379,8 +4450,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 649,
-            "end_line": 649
+            "start_line": 657,
+            "end_line": 657
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -4401,8 +4472,8 @@
           "label": "Call crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 650,
-            "end_line": 652
+            "start_line": 658,
+            "end_line": 660
           },
           "evidence": "VERIFIED",
           "detail": "let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id) .await .map_err(AppError::Database)?;",
@@ -4425,8 +4496,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 654,
-            "end_line": 654
+            "start_line": 662,
+            "end_line": 662
           },
           "evidence": "VERIFIED",
           "detail": "let mut results = Vec::new();",
@@ -4447,8 +4518,8 @@
           "label": "Repeat: for acct in &accounts",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 655,
-            "end_line": 679
+            "start_line": 663,
+            "end_line": 687
           },
           "evidence": "INFERRED",
           "detail": "for acct in &accounts { let valid = match acct.provider.as_str() { \"bluesky\" => { // Simple check: try a lightweight API call to see if token is valid let http = reqwest::Client::builder() .timeout(std::time::Duration::from_secs(5)) .build() .unwrap_or_else(|_| reqwest::Client::new()); let pds_url = oauth::bluesky::get_pds_url(&acct.metadata); let resp = http .get(format!(\"{}/xrpc/com.atproto.server.getSession\", pds_url)) .bearer_auth(&acct.access_token) .send() .await; resp.is_ok_and(|r| r.sta...",
@@ -4466,8 +4537,8 @@
           "label": "Call http .get(format!(\"{}/xrpc/com.atproto.server.getSession\", pds_url)) .bearer_auth(&acct.access_token) .send()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 656,
-            "end_line": 672
+            "start_line": 664,
+            "end_line": 680
           },
           "evidence": "VERIFIED",
           "detail": "let valid = match acct.provider.as_str() { \"bluesky\" => { // Simple check: try a lightweight API call to see if token is valid let http = reqwest::Client::builder() .timeout(std::time::Duration::from_secs(5)) .build() .unwrap_or_else(|_| reqwest::Client::new()); let pds_url = oauth::bluesky::get_pds_url(&acct.metadata); let resp = http .get(format!(\"{}/xrpc/com.atproto.server.getSession\", pds_url)) .bearer_auth(&acct.access_token) .send() .await; resp.is_ok_and(|r| r.status().is_success()) } _....",
@@ -4511,8 +4582,8 @@
           "label": "Call results.push()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 674,
-            "end_line": 678
+            "start_line": 682,
+            "end_line": 686
           },
           "evidence": "VERIFIED",
           "detail": "results.push(serde_json::json!({ \"provider\": acct.provider, \"external_id\": acct.external_id, \"valid\": valid, }))",
@@ -4533,8 +4604,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 681,
-            "end_line": 681
+            "start_line": 689,
+            "end_line": 689
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({ \"accounts\": results })))",
@@ -4557,8 +4628,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 645,
-            "end_line": 682
+            "start_line": 653,
+            "end_line": 690
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4651,8 +4722,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/oauth.rs",
-        "start_line": 687,
-        "end_line": 714
+        "start_line": 695,
+        "end_line": 722
       },
       "nodes": [
         {
@@ -4661,8 +4732,8 @@
           "label": "client_metadata",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 687,
-            "end_line": 714
+            "start_line": 695,
+            "end_line": 722
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4678,8 +4749,8 @@
           "label": "// Same-origin guarantee: client_uri/logo/tos/policy must share the",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 690,
-            "end_line": 690
+            "start_line": 698,
+            "end_line": 698
           },
           "evidence": "VERIFIED",
           "detail": "// Same-origin guarantee: client_uri/logo/tos/policy must share the",
@@ -4694,8 +4765,8 @@
           "label": "// client_id origin or Bluesky's PAR rejects the client. Derive them from",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 691,
-            "end_line": 691
+            "start_line": 699,
+            "end_line": 699
           },
           "evidence": "VERIFIED",
           "detail": "// client_id origin or Bluesky's PAR rejects the client. Derive them from",
@@ -4710,8 +4781,8 @@
           "label": "// the config's client_id so they track whatever origin it is served from.",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 692,
-            "end_line": 692
+            "start_line": 700,
+            "end_line": 700
           },
           "evidence": "VERIFIED",
           "detail": "// the config's client_id so they track whatever origin it is served from.",
@@ -4726,8 +4797,8 @@
           "label": "Call state .config .bluesky_client_id .rsplit_once(\"/oauth/client-metadata.json\") .map(|(b, _)| b.to_string()) .unwrap_...",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 693,
-            "end_line": 698
+            "start_line": 701,
+            "end_line": 706
           },
           "evidence": "VERIFIED",
           "detail": "let base = state .config .bluesky_client_id .rsplit_once(\"/oauth/client-metadata.json\") .map(|(b, _)| b.to_string()) .unwrap_or_else(|| format!(\"https://{}\", state.config.domain));",
@@ -4752,8 +4823,8 @@
           "label": "Call Json()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 699,
-            "end_line": 713
+            "start_line": 707,
+            "end_line": 721
           },
           "evidence": "VERIFIED",
           "detail": "Json(serde_json::json!({ \"client_id\": state.config.bluesky_client_id, \"client_name\": \"Bytescape\", \"client_uri\": base, \"logo_uri\": format!(\"{}/logo.png\", base), \"tos_uri\": format!(\"{}/tos\", base), \"policy_uri\": format!(\"{}/privacy\", base), \"redirect_uris\": [state.config.bluesky_redirect_uri], \"scope\": oauth::bluesky::BSKY_OAUTH_SCOPES, \"grant_types\": [\"authorization_code\", \"refresh_token\"], \"response_types\": [\"code\"], \"token_endpoint_auth_method\": \"none\", \"application_type\": \"native\", \"dpop_boun...",
@@ -4774,8 +4845,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 687,
-            "end_line": 714
+            "start_line": 695,
+            "end_line": 722
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4847,8 +4918,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/oauth.rs",
-        "start_line": 729,
-        "end_line": 752
+        "start_line": 737,
+        "end_line": 760
       },
       "nodes": [
         {
@@ -4857,8 +4928,8 @@
           "label": "mastodon_start",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 729,
-            "end_line": 752
+            "start_line": 737,
+            "end_line": 760
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4874,8 +4945,8 @@
           "label": "Call oauth::mastodon::normalize_instance(&req.instance) .map_err()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 733,
-            "end_line": 734
+            "start_line": 741,
+            "end_line": 742
           },
           "evidence": "VERIFIED",
           "detail": "let instance = oauth::mastodon::normalize_instance(&req.instance) .map_err(AppError::BadRequest)?;",
@@ -4898,8 +4969,8 @@
           "label": "Call reqwest::Client::new()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 735,
-            "end_line": 735
+            "start_line": 743,
+            "end_line": 743
           },
           "evidence": "VERIFIED",
           "detail": "let http = reqwest::Client::new();",
@@ -4920,8 +4991,8 @@
           "label": "let redirect_uri = format!( \"{}/api/auth/mastodon/callback\", state.config.frontend_url.tr...",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 736,
-            "end_line": 739
+            "start_line": 744,
+            "end_line": 747
           },
           "evidence": "VERIFIED",
           "detail": "let redirect_uri = format!( \"{}/api/auth/mastodon/callback\", state.config.frontend_url.trim_end_matches('/') );",
@@ -4936,8 +5007,8 @@
           "label": "Call oauth::mastodon::start( &http, &instance, \"Bytescape\", &redirect_uri, &req.invite_code, &req.username_hint, ) .awa...",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 740,
-            "end_line": 749
+            "start_line": 748,
+            "end_line": 757
           },
           "evidence": "VERIFIED",
           "detail": "let (state_token, url) = oauth::mastodon::start( &http, &instance, \"Bytescape\", &redirect_uri, &req.invite_code, &req.username_hint, ) .await .map_err(|e| AppError::OAuth(format!(\"Mastodon start failed: {e}\")))?;",
@@ -4960,8 +5031,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 751,
-            "end_line": 751
+            "start_line": 759,
+            "end_line": 759
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({ \"url\": url, \"state\": state_token })))",
@@ -4984,8 +5055,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 729,
-            "end_line": 752
+            "start_line": 737,
+            "end_line": 760
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5057,8 +5128,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/oauth.rs",
-        "start_line": 758,
-        "end_line": 869
+        "start_line": 766,
+        "end_line": 896
       },
       "nodes": [
         {
@@ -5067,8 +5138,8 @@
           "label": "mastodon_callback",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 758,
-            "end_line": 869
+            "start_line": 766,
+            "end_line": 896
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5084,8 +5155,8 @@
           "label": "let Some(err) = query.get(\"error\").cloned()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 763,
-            "end_line": 763
+            "start_line": 771,
+            "end_line": 771
           },
           "evidence": "VERIFIED",
           "detail": "let Some(err) = query.get(\"error\").cloned()",
@@ -5119,8 +5190,8 @@
           "label": "Call urlencoding::encode(&format!(\"MASTODON_AUTH_ERROR: {err}\")).to_string()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 764,
-            "end_line": 764
+            "start_line": 772,
+            "end_line": 772
           },
           "evidence": "VERIFIED",
           "detail": "let msg = urlencoding::encode(&format!(\"MASTODON_AUTH_ERROR: {err}\")).to_string();",
@@ -5143,8 +5214,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 765,
-            "end_line": 765
+            "start_line": 773,
+            "end_line": 773
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(Redirect::to(&format!(\"{}/?oauth_error={}\", state.config.frontend_url, msg)).into_response())",
@@ -5169,8 +5240,8 @@
           "label": "Return Ok(Redirect::to(&format!(\"{}/?oauth_error={}\", state.config.frontend_url, msg)).into_response())",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 765,
-            "end_line": 765
+            "start_line": 773,
+            "end_line": 773
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(Redirect::to(&format!(\"{}/?oauth_error={}\", state.config.frontend_url, msg)).into_response())",
@@ -5185,8 +5256,8 @@
           "label": "Call query.get(\"code\").cloned().unwrap_or_default()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 767,
-            "end_line": 767
+            "start_line": 775,
+            "end_line": 775
           },
           "evidence": "VERIFIED",
           "detail": "let code = query.get(\"code\").cloned().unwrap_or_default();",
@@ -5211,8 +5282,8 @@
           "label": "Call query.get(\"state\").cloned().unwrap_or_default()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 768,
-            "end_line": 768
+            "start_line": 776,
+            "end_line": 776
           },
           "evidence": "VERIFIED",
           "detail": "let state_token = query.get(\"state\").cloned().unwrap_or_default();",
@@ -5237,8 +5308,8 @@
           "label": "Call oauth::mastodon::consume_pending(&state_token) .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 769,
-            "end_line": 770
+            "start_line": 777,
+            "end_line": 778
           },
           "evidence": "VERIFIED",
           "detail": "let pending = oauth::mastodon::consume_pending(&state_token) .ok_or_else(|| AppError::BadRequest(\"Unknown or expired OAuth state\".into()))?;",
@@ -5261,8 +5332,8 @@
           "label": "Call reqwest::Client::new()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 772,
-            "end_line": 772
+            "start_line": 780,
+            "end_line": 780
           },
           "evidence": "VERIFIED",
           "detail": "let http = reqwest::Client::new();",
@@ -5283,8 +5354,8 @@
           "label": "let redirect_uri = format!( \"{}/api/auth/mastodon/callback\", state.config.frontend_url.tr...",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 773,
-            "end_line": 776
+            "start_line": 781,
+            "end_line": 784
           },
           "evidence": "VERIFIED",
           "detail": "let redirect_uri = format!( \"{}/api/auth/mastodon/callback\", state.config.frontend_url.trim_end_matches('/') );",
@@ -5299,8 +5370,8 @@
           "label": "Call oauth::mastodon::exchange_code(&http, &pending, &redirect_uri, &code) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 777,
-            "end_line": 779
+            "start_line": 785,
+            "end_line": 787
           },
           "evidence": "VERIFIED",
           "detail": "let token = oauth::mastodon::exchange_code(&http, &pending, &redirect_uri, &code) .await .map_err(|e| AppError::OAuth(format!(\"Mastodon token exchange failed: {e}\")))?;",
@@ -5323,8 +5394,8 @@
           "label": "Call oauth::mastodon::verify_credentials(&http, &pending.instance, &token.access_token) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 781,
-            "end_line": 783
+            "start_line": 789,
+            "end_line": 791
           },
           "evidence": "VERIFIED",
           "detail": "let me = oauth::mastodon::verify_credentials(&http, &pending.instance, &token.access_token) .await .map_err(|e| AppError::OAuth(format!(\"Mastodon verify_credentials failed: {e}\")))?;",
@@ -5347,8 +5418,8 @@
           "label": "// The Mastodon identity is the user's real AP identity (`@user@instance`).",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 785,
-            "end_line": 785
+            "start_line": 793,
+            "end_line": 793
           },
           "evidence": "VERIFIED",
           "detail": "// The Mastodon identity is the user's real AP identity (`@user@instance`).",
@@ -5363,8 +5434,8 @@
           "label": "Call me.acct.clone()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 786,
-            "end_line": 786
+            "start_line": 794,
+            "end_line": 794
           },
           "evidence": "VERIFIED",
           "detail": "let external_id = me.acct.clone();",
@@ -5385,8 +5456,8 @@
           "label": "// Existing link → log in (return tokens). Otherwise → temp token for signup.",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 788,
-            "end_line": 788
+            "start_line": 796,
+            "end_line": 796
           },
           "evidence": "VERIFIED",
           "detail": "// Existing link → log in (return tokens). Otherwise → temp token for signup.",
@@ -5401,8 +5472,8 @@
           "label": "Call sqlx::query_as( \"SELECT user_id FROM linked_accounts WHERE provider = 'mastodon' AND external_id = $1 LIMIT 1\", )...",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 789,
-            "end_line": 795
+            "start_line": 797,
+            "end_line": 803
           },
           "evidence": "VERIFIED",
           "detail": "let existing: Option<(Uuid,)> = sqlx::query_as( \"SELECT user_id FROM linked_accounts WHERE provider = 'mastodon' AND external_id = $1 LIMIT 1\", ) .bind(&external_id) .fetch_optional(&state.db) .await .map_err(|e| AppError::Internal(format!(\"link lookup: {e}\")))?;",
@@ -5432,8 +5503,8 @@
           "label": "let Some((user_id,)) = existing",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 797,
-            "end_line": 797
+            "start_line": 805,
+            "end_line": 805
           },
           "evidence": "VERIFIED",
           "detail": "let Some((user_id,)) = existing",
@@ -5467,8 +5538,8 @@
           "label": "Call crate::db::users::UserRow::find_by_id(&state.db, user_id) .await? .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 798,
-            "end_line": 800
+            "start_line": 806,
+            "end_line": 808
           },
           "evidence": "VERIFIED",
           "detail": "let user = crate::db::users::UserRow::find_by_id(&state.db, user_id) .await? .ok_or_else(|| AppError::Auth(\"linked account has no user\".into()))?;",
@@ -5488,11 +5559,79 @@
         {
           "id": "flow-562cd7e2be88898c:n19",
           "kind": "action",
+          "label": "// Re-link (also the re-consent path for read-only grants upgraded to",
+          "location": {
+            "path": "bytescape-server/src/api/oauth.rs",
+            "start_line": 809,
+            "end_line": 809
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Re-link (also the re-consent path for read-only grants upgraded to",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-562cd7e2be88898c:n20",
+          "kind": "action",
+          "label": "// favourites write): refresh the stored token + scope + actor ref.",
+          "location": {
+            "path": "bytescape-server/src/api/oauth.rs",
+            "start_line": 810,
+            "end_line": 810
+          },
+          "evidence": "VERIFIED",
+          "detail": "// favourites write): refresh the stored token + scope + actor ref.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-562cd7e2be88898c:n21",
+          "kind": "call",
+          "label": "Call sqlx::query( \"UPDATE linked_accounts SET access_token = $1, scope = $2, \\ metadata = metadata || $3::jsonb, update...",
+          "location": {
+            "path": "bytescape-server/src/api/oauth.rs",
+            "start_line": 811,
+            "end_line": 823
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"UPDATE linked_accounts SET access_token = $1, scope = $2, \\ metadata = metadata || $3::jsonb, updated_at = now() \\ WHERE user_id = $4 AND provider = 'mastodon' AND external_id = $5\", ) .bind(&token.access_token) .bind(&token.scope) .bind(serde_json::json!({ \"instance\": pending.instance, \"actor_url\": me.url })) .bind(user_id) .bind(&external_id) .execute(&state.db) .await .map_err(|e| AppError::Internal(format!(\"link refresh: {e}\")))?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"UPDATE linked_accounts SET access_token = $1, scope = $2, \\ metadata = metadata || $3::jsonb, updated_at = now() \\ WHERE user_id = $4 AND provider = 'mastodon' AND external_id = $5\", ) .bind(&token.access_token) .bind(&token.scope) .bind(serde_json::json!({ \"instance\": pending.instance, \"actor_url\": me.url })) .bind(user_id) .bind(&external_id) .execute(&state.db) .await .map_err",
+              "sqlx::query( \"UPDATE linked_accounts SET access_token = $1, scope = $2, \\ metadata = metadata || $3::jsonb, updated_at = now() \\ WHERE user_id = $4 AND provider = 'mastodon' AND external_id = $5\", ) .bind(&token.access_token) .bind(&token.scope) .bind(serde_json::json!({ \"instance\": pending.instance, \"actor_url\": me.url })) .bind(user_id) .bind(&external_id) .execute",
+              "sqlx::query( \"UPDATE linked_accounts SET access_token = $1, scope = $2, \\ metadata = metadata || $3::jsonb, updated_at = now() \\ WHERE user_id = $4 AND provider = 'mastodon' AND external_id = $5\", ) .bind(&token.access_token) .bind(&token.scope) .bind(serde_json::json!({ \"instance\": pending.instance, \"actor_url\": me.url })) .bind(user_id) .bind",
+              "sqlx::query( \"UPDATE linked_accounts SET access_token = $1, scope = $2, \\ metadata = metadata || $3::jsonb, updated_at = now() \\ WHERE user_id = $4 AND provider = 'mastodon' AND external_id = $5\", ) .bind(&token.access_token) .bind(&token.scope) .bind(serde_json::json!({ \"instance\": pending.instance, \"actor_url\": me.url })) .bind",
+              "sqlx::query( \"UPDATE linked_accounts SET access_token = $1, scope = $2, \\ metadata = metadata || $3::jsonb, updated_at = now() \\ WHERE user_id = $4 AND provider = 'mastodon' AND external_id = $5\", ) .bind(&token.access_token) .bind(&token.scope) .bind",
+              "sqlx::query( \"UPDATE linked_accounts SET access_token = $1, scope = $2, \\ metadata = metadata || $3::jsonb, updated_at = now() \\ WHERE user_id = $4 AND provider = 'mastodon' AND external_id = $5\", ) .bind(&token.access_token) .bind",
+              "sqlx::query( \"UPDATE linked_accounts SET access_token = $1, scope = $2, \\ metadata = metadata || $3::jsonb, updated_at = now() \\ WHERE user_id = $4 AND provider = 'mastodon' AND external_id = $5\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api:sqlx::query( \"UPDATE linked_accounts SET access_token = $1, scope = $2, \\ metadata = metadata || $3::jsonb, updated_at = now() \\ WHERE user_id = $4 AND provider = 'mastodon' AND external_id = $5\", ) .bind(&token.access_token) .bind(&token.scope) .bind(serde_json::json!({ \"instance\": pending.instance, \"actor_url\": me.url })) .bind(user_id) .bind(&external_id) .execute(&state.db) .await .map_err",
+              "bytescape-server.src.api:sqlx::query( \"UPDATE linked_accounts SET access_token = $1, scope = $2, \\ metadata = metadata || $3::jsonb, updated_at = now() \\ WHERE user_id = $4 AND provider = 'mastodon' AND external_id = $5\", ) .bind(&token.access_token) .bind(&token.scope) .bind(serde_json::json!({ \"instance\": pending.instance, \"actor_url\": me.url })) .bind(user_id) .bind(&external_id) .execute",
+              "bytescape-server.src.api:sqlx::query( \"UPDATE linked_accounts SET access_token = $1, scope = $2, \\ metadata = metadata || $3::jsonb, updated_at = now() \\ WHERE user_id = $4 AND provider = 'mastodon' AND external_id = $5\", ) .bind(&token.access_token) .bind(&token.scope) .bind(serde_json::json!({ \"instance\": pending.instance, \"actor_url\": me.url })) .bind(user_id) .bind",
+              "bytescape-server.src.api:sqlx::query( \"UPDATE linked_accounts SET access_token = $1, scope = $2, \\ metadata = metadata || $3::jsonb, updated_at = now() \\ WHERE user_id = $4 AND provider = 'mastodon' AND external_id = $5\", ) .bind(&token.access_token) .bind(&token.scope) .bind(serde_json::json!({ \"instance\": pending.instance, \"actor_url\": me.url })) .bind",
+              "bytescape-server.src.api:sqlx::query( \"UPDATE linked_accounts SET access_token = $1, scope = $2, \\ metadata = metadata || $3::jsonb, updated_at = now() \\ WHERE user_id = $4 AND provider = 'mastodon' AND external_id = $5\", ) .bind(&token.access_token) .bind(&token.scope) .bind",
+              "bytescape-server.src.api:sqlx::query( \"UPDATE linked_accounts SET access_token = $1, scope = $2, \\ metadata = metadata || $3::jsonb, updated_at = now() \\ WHERE user_id = $4 AND provider = 'mastodon' AND external_id = $5\", ) .bind(&token.access_token) .bind",
+              "bytescape-server.src.api:sqlx::query( \"UPDATE linked_accounts SET access_token = $1, scope = $2, \\ metadata = metadata || $3::jsonb, updated_at = now() \\ WHERE user_id = $4 AND provider = 'mastodon' AND external_id = $5\", ) .bind",
+              "bytescape-server.src.api:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-562cd7e2be88898c:n22",
+          "kind": "action",
           "label": "// Backfill this identity's own AP post history in the background",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 801,
-            "end_line": 801
+            "start_line": 824,
+            "end_line": 824
           },
           "evidence": "VERIFIED",
           "detail": "// Backfill this identity's own AP post history in the background",
@@ -5502,13 +5641,13 @@
           }
         },
         {
-          "id": "flow-562cd7e2be88898c:n20",
+          "id": "flow-562cd7e2be88898c:n23",
           "kind": "action",
           "label": "// (behind AP_INGEST_ENABLED). Non-fatal: the tokens below are returned",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 802,
-            "end_line": 802
+            "start_line": 825,
+            "end_line": 825
           },
           "evidence": "VERIFIED",
           "detail": "// (behind AP_INGEST_ENABLED). Non-fatal: the tokens below are returned",
@@ -5518,13 +5657,13 @@
           }
         },
         {
-          "id": "flow-562cd7e2be88898c:n21",
+          "id": "flow-562cd7e2be88898c:n24",
           "kind": "action",
           "label": "// synchronously regardless of the outcome.",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 803,
-            "end_line": 803
+            "start_line": 826,
+            "end_line": 826
           },
           "evidence": "VERIFIED",
           "detail": "// synchronously regardless of the outcome.",
@@ -5534,13 +5673,13 @@
           }
         },
         {
-          "id": "flow-562cd7e2be88898c:n22",
+          "id": "flow-562cd7e2be88898c:n25",
           "kind": "call",
           "label": "Call crate::ap::backfill::spawn_history_backfill()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 804,
-            "end_line": 810
+            "start_line": 827,
+            "end_line": 833
           },
           "evidence": "VERIFIED",
           "detail": "crate::ap::backfill::spawn_history_backfill( state.db.clone(), &external_id, &pending.instance, user.id, state.config.jwt_secret.clone(), )",
@@ -5560,13 +5699,13 @@
           }
         },
         {
-          "id": "flow-562cd7e2be88898c:n23",
+          "id": "flow-562cd7e2be88898c:n26",
           "kind": "action",
           "label": "// Also pull AP contacts + interest content into the feed (background).",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 811,
-            "end_line": 811
+            "start_line": 834,
+            "end_line": 834
           },
           "evidence": "VERIFIED",
           "detail": "// Also pull AP contacts + interest content into the feed (background).",
@@ -5576,13 +5715,13 @@
           }
         },
         {
-          "id": "flow-562cd7e2be88898c:n24",
+          "id": "flow-562cd7e2be88898c:n27",
           "kind": "call",
           "label": "Call state.db.clone()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 812,
-            "end_line": 825
+            "start_line": 835,
+            "end_line": 848
           },
           "evidence": "VERIFIED",
           "detail": "{ let db = state.db.clone(); let uid = user.id; let jwt_secret = state.config.jwt_secret.clone(); tokio::spawn(async move { if crate::ap::ap_ingest_enabled() { if let Err(e) = crate::ap::follow_feed::populate_interests(&db, uid, &jwt_secret).await { tracing::warn!(\"[AP] populate_interests failed: {e}\"); } } }); }",
@@ -5606,13 +5745,13 @@
           }
         },
         {
-          "id": "flow-562cd7e2be88898c:n25",
+          "id": "flow-562cd7e2be88898c:n28",
           "kind": "call",
           "label": "Call state.db.clone()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 826,
-            "end_line": 826
+            "start_line": 849,
+            "end_line": 849
           },
           "evidence": "VERIFIED",
           "detail": "let manager = auth::RefreshTokenManager { db: state.db.clone() };",
@@ -5628,13 +5767,13 @@
           }
         },
         {
-          "id": "flow-562cd7e2be88898c:n26",
+          "id": "flow-562cd7e2be88898c:n29",
           "kind": "call",
           "label": "Call auth::create_token()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 827,
-            "end_line": 827
+            "start_line": 850,
+            "end_line": 850
           },
           "evidence": "VERIFIED",
           "detail": "let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;",
@@ -5650,13 +5789,13 @@
           }
         },
         {
-          "id": "flow-562cd7e2be88898c:n27",
+          "id": "flow-562cd7e2be88898c:n30",
           "kind": "call",
           "label": "Call manager.create()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 828,
-            "end_line": 828
+            "start_line": 851,
+            "end_line": 851
           },
           "evidence": "VERIFIED",
           "detail": "let (refresh_token, _f) = manager.create(user.id).await?;",
@@ -5675,13 +5814,13 @@
           }
         },
         {
-          "id": "flow-562cd7e2be88898c:n28",
+          "id": "flow-562cd7e2be88898c:n31",
           "kind": "call",
           "label": "Call urlencoding::encode()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 829,
-            "end_line": 829
+            "start_line": 852,
+            "end_line": 852
           },
           "evidence": "VERIFIED",
           "detail": "let enc_a = urlencoding::encode(&access_token);",
@@ -5697,13 +5836,13 @@
           }
         },
         {
-          "id": "flow-562cd7e2be88898c:n29",
+          "id": "flow-562cd7e2be88898c:n32",
           "kind": "call",
           "label": "Call urlencoding::encode()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 830,
-            "end_line": 830
+            "start_line": 853,
+            "end_line": 853
           },
           "evidence": "VERIFIED",
           "detail": "let enc_r = urlencoding::encode(&refresh_token);",
@@ -5719,13 +5858,13 @@
           }
         },
         {
-          "id": "flow-562cd7e2be88898c:n30",
+          "id": "flow-562cd7e2be88898c:n33",
           "kind": "call",
           "label": "Call urlencoding::encode()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 831,
-            "end_line": 831
+            "start_line": 854,
+            "end_line": 854
           },
           "evidence": "VERIFIED",
           "detail": "let enc_u = urlencoding::encode(&user.username);",
@@ -5741,13 +5880,13 @@
           }
         },
         {
-          "id": "flow-562cd7e2be88898c:n31",
+          "id": "flow-562cd7e2be88898c:n34",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 832,
-            "end_line": 844
+            "start_line": 855,
+            "end_line": 867
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(crate::api::auth::attach_cookies( Redirect::to(&format!( \"{}/?oauth_complete=true&returning=true&access_token={enc_a}&refresh_token={enc_r}&username={enc_u}\", state.config.frontend_url, )) .into_response(), crate::api::auth::session_set_cookies( &request_host(&headers), &state.config.domain, &access_token, &refresh_token, ), ))",
@@ -5776,13 +5915,13 @@
           }
         },
         {
-          "id": "flow-562cd7e2be88898c:n32",
+          "id": "flow-562cd7e2be88898c:n35",
           "kind": "terminal",
           "label": "Return Ok(crate::api::auth::attach_cookies( Redirect::to(&format!( \"{}/?oauth_complete=true&returning=true&access_token...",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 832,
-            "end_line": 844
+            "start_line": 855,
+            "end_line": 867
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(crate::api::auth::attach_cookies( Redirect::to(&format!( \"{}/?oauth_complete=true&returning=true&access_token={enc_a}&refresh_token={enc_r}&username={enc_u}\", state.config.frontend_url, )) .into_response(), crate::api::auth::session_set_cookies( &request_host(&headers), &state.config.domain, &access_token, &refresh_token, ), ))",
@@ -5792,13 +5931,13 @@
           }
         },
         {
-          "id": "flow-562cd7e2be88898c:n33",
+          "id": "flow-562cd7e2be88898c:n36",
           "kind": "action",
           "label": "// New sign-in → build a temp token and hand off to the shared signup flow.",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 847,
-            "end_line": 847
+            "start_line": 870,
+            "end_line": 870
           },
           "evidence": "VERIFIED",
           "detail": "// New sign-in → build a temp token and hand off to the shared signup flow.",
@@ -5808,35 +5947,39 @@
           }
         },
         {
-          "id": "flow-562cd7e2be88898c:n34",
+          "id": "flow-562cd7e2be88898c:n37",
           "kind": "call",
           "label": "Call auth::oauth_signup::create_temp_token()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 848,
-            "end_line": 862
+            "start_line": 871,
+            "end_line": 889
           },
           "evidence": "VERIFIED",
-          "detail": "let temp_token = auth::oauth_signup::create_temp_token( &state.config.jwt_secret, \"mastodon\", &external_id, &token.access_token, None, None, serde_json::json!({ \"did\": external_id, \"display_name\": me.display_name, \"handle\": me.acct, \"instance\": pending.instance, \"avatar\": me.avatar, }), )?;",
+          "detail": "let temp_token = auth::oauth_signup::create_temp_token( &state.config.jwt_secret, \"mastodon\", &external_id, &token.access_token, None, None, Some(token.scope.clone()), serde_json::json!({ \"did\": external_id, \"display_name\": me.display_name, \"handle\": me.acct, \"instance\": pending.instance, \"avatar\": me.avatar, // The account's ActivityPub identity IS this actor (realignment: // no local AP actor is minted for Mastodon signups). \"actor_url\": me.url, }), )?;",
           "metadata": {
             "calls": [
-              "auth::oauth_signup::create_temp_token"
+              "auth::oauth_signup::create_temp_token",
+              "Some",
+              "token.scope.clone"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.api:auth::oauth_signup::create_temp_token"
+              "bytescape-server.src.api:auth::oauth_signup::create_temp_token",
+              "bytescape-server.src.api:Some",
+              "bytescape-server.src.api:token.scope.clone"
             ]
           }
         },
         {
-          "id": "flow-562cd7e2be88898c:n35",
+          "id": "flow-562cd7e2be88898c:n38",
           "kind": "call",
           "label": "Call urlencoding::encode()",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 863,
-            "end_line": 863
+            "start_line": 890,
+            "end_line": 890
           },
           "evidence": "VERIFIED",
           "detail": "let enc_t = urlencoding::encode(&temp_token);",
@@ -5852,13 +5995,13 @@
           }
         },
         {
-          "id": "flow-562cd7e2be88898c:n36",
+          "id": "flow-562cd7e2be88898c:n39",
           "kind": "call",
           "label": "Call Redirect::to(&format!( \"{}/?oauth_signup=true&provider=mastodon&temp_token={enc_t}\", state.config.frontend_url, ))...",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 864,
-            "end_line": 868
+            "start_line": 891,
+            "end_line": 895
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Redirect::to(&format!( \"{}/?oauth_signup=true&provider=mastodon&temp_token={enc_t}\", state.config.frontend_url, )) .into_response())",
@@ -5878,13 +6021,13 @@
           }
         },
         {
-          "id": "flow-562cd7e2be88898c:n37",
+          "id": "flow-562cd7e2be88898c:n40",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/oauth.rs",
-            "start_line": 758,
-            "end_line": 869
+            "start_line": 766,
+            "end_line": 896
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -6114,9 +6257,9 @@
         },
         {
           "id": "flow-562cd7e2be88898c:e32",
-          "source": "flow-562cd7e2be88898c:n17",
+          "source": "flow-562cd7e2be88898c:n32",
           "target": "flow-562cd7e2be88898c:n33",
-          "label": "No",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
@@ -6135,15 +6278,36 @@
         },
         {
           "id": "flow-562cd7e2be88898c:e35",
-          "source": "flow-562cd7e2be88898c:n35",
+          "source": "flow-562cd7e2be88898c:n17",
           "target": "flow-562cd7e2be88898c:n36",
-          "label": "",
+          "label": "No",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-562cd7e2be88898c:e36",
           "source": "flow-562cd7e2be88898c:n36",
           "target": "flow-562cd7e2be88898c:n37",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-562cd7e2be88898c:e37",
+          "source": "flow-562cd7e2be88898c:n37",
+          "target": "flow-562cd7e2be88898c:n38",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-562cd7e2be88898c:e38",
+          "source": "flow-562cd7e2be88898c:n38",
+          "target": "flow-562cd7e2be88898c:n39",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-562cd7e2be88898c:e39",
+          "source": "flow-562cd7e2be88898c:n39",
+          "target": "flow-562cd7e2be88898c:n40",
           "label": "",
           "evidence": "VERIFIED"
         }

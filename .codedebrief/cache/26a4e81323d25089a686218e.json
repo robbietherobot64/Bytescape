@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/db/users.rs",
   "language": "rust",
-  "sha256": "fa9849a02536a11b5658e5daf444132a5936299c6f75a9cb49fd303008d07ad7",
+  "sha256": "66d4effd7711c5759c8a94265e339acb3c5d30467f315e5314d7d1c8e3616e4b",
   "flows": [
     {
       "id": "flow-b5679f2d97e2087e",
@@ -2102,133 +2102,6 @@
       }
     },
     {
-      "id": "flow-f4022f612a68207c",
-      "name": "UserRow.purge_expired",
-      "symbol": "bytescape-server.src.db:UserRow.purge_expired",
-      "language": "rust",
-      "framework": "generic",
-      "entry_kind": "method",
-      "is_entrypoint": true,
-      "location": {
-        "path": "bytescape-server/src/db/users.rs",
-        "start_line": 378,
-        "end_line": 383
-      },
-      "nodes": [
-        {
-          "id": "flow-f4022f612a68207c:n1",
-          "kind": "entry",
-          "label": "UserRow.purge_expired",
-          "location": {
-            "path": "bytescape-server/src/db/users.rs",
-            "start_line": 378,
-            "end_line": 383
-          },
-          "evidence": "VERIFIED",
-          "detail": "",
-          "metadata": {
-            "symbol": "bytescape-server.src.db:UserRow.purge_expired",
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-f4022f612a68207c:n2",
-          "kind": "call",
-          "label": "Call sqlx::query(\"DELETE FROM users WHERE deleted_at IS NOT NULL AND deleted_at < NOW()\") .execute()",
-          "location": {
-            "path": "bytescape-server/src/db/users.rs",
-            "start_line": 379,
-            "end_line": 381
-          },
-          "evidence": "VERIFIED",
-          "detail": "let result = sqlx::query(\"DELETE FROM users WHERE deleted_at IS NOT NULL AND deleted_at < NOW()\") .execute(pool) .await?;",
-          "metadata": {
-            "calls": [
-              "sqlx::query(\"DELETE FROM users WHERE deleted_at IS NOT NULL AND deleted_at < NOW()\") .execute",
-              "sqlx::query"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.db:sqlx::query(\"DELETE FROM users WHERE deleted_at IS NOT NULL AND deleted_at < NOW()\") .execute",
-              "bytescape-server.src.db:sqlx::query"
-            ]
-          }
-        },
-        {
-          "id": "flow-f4022f612a68207c:n3",
-          "kind": "call",
-          "label": "Call Ok()",
-          "location": {
-            "path": "bytescape-server/src/db/users.rs",
-            "start_line": 382,
-            "end_line": 382
-          },
-          "evidence": "VERIFIED",
-          "detail": "Ok(result.rows_affected())",
-          "metadata": {
-            "calls": [
-              "Ok",
-              "result.rows_affected"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.db:Ok",
-              "bytescape-server.src.db:result.rows_affected"
-            ]
-          }
-        },
-        {
-          "id": "flow-f4022f612a68207c:n4",
-          "kind": "terminal",
-          "label": "Complete",
-          "location": {
-            "path": "bytescape-server/src/db/users.rs",
-            "start_line": 378,
-            "end_line": 383
-          },
-          "evidence": "INFERRED",
-          "detail": "",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        }
-      ],
-      "edges": [
-        {
-          "id": "flow-f4022f612a68207c:e1",
-          "source": "flow-f4022f612a68207c:n1",
-          "target": "flow-f4022f612a68207c:n2",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-f4022f612a68207c:e2",
-          "source": "flow-f4022f612a68207c:n2",
-          "target": "flow-f4022f612a68207c:n3",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-f4022f612a68207c:e3",
-          "source": "flow-f4022f612a68207c:n3",
-          "target": "flow-f4022f612a68207c:n4",
-          "label": "",
-          "evidence": "VERIFIED"
-        }
-      ],
-      "calls": [],
-      "called_by": [],
-      "tests": [],
-      "metadata": {
-        "test": false,
-        "performs_auth_check": false
-      }
-    },
-    {
       "id": "flow-3c50aa139e529c8f",
       "name": "UserRow.count",
       "symbol": "bytescape-server.src.db:UserRow.count",
@@ -2238,8 +2111,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/users.rs",
-        "start_line": 386,
-        "end_line": 390
+        "start_line": 378,
+        "end_line": 382
       },
       "nodes": [
         {
@@ -2248,8 +2121,8 @@
           "label": "UserRow.count",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 386,
-            "end_line": 390
+            "start_line": 378,
+            "end_line": 382
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2265,8 +2138,8 @@
           "label": "Call sqlx::query_scalar(\"SELECT COUNT(*) FROM users\") .fetch_one()",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 387,
-            "end_line": 389
+            "start_line": 379,
+            "end_line": 381
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_scalar(\"SELECT COUNT(*) FROM users\") .fetch_one(pool) .await",
@@ -2292,8 +2165,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/users.rs",
-            "start_line": 386,
-            "end_line": 390
+            "start_line": 378,
+            "end_line": 382
           },
           "evidence": "INFERRED",
           "detail": "",

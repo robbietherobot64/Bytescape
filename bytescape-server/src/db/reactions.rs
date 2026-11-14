@@ -120,6 +120,19 @@ impl ReactionRow {
         Ok(rows.into_iter().collect())
     }
 
+    /// All reactions of one user (full rows incl. metadata) — the
+    /// deletion-time home-REST retraction sweep walks these.
+    pub async fn all_for_user(pool: &PgPool, user_id: Uuid) -> Result<Vec<Self>, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            SELECT * FROM reactions WHERE user_id = $1
+            "#,
+        )
+        .bind(user_id)
+        .fetch_all(pool)
+        .await
+    }
+
     /// Find a reaction by user + post, returning the full row including metadata.
     pub async fn find_by_user_post_platform(
         pool: &PgPool,

@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/api/profile.rs",
   "language": "rust",
-  "sha256": "f4a2aa780cba806478012efced1b999ff173b6c05e779502325536aab63ddc51",
+  "sha256": "1bc5e962dcf964323b105b2d26dec661ad8ef922dc696b83bcf1b2f3111c7634",
   "flows": [
     {
       "id": "flow-e0e86d93e560be78",
@@ -14253,16 +14253,16 @@
             "end_line": 1654
           },
           "evidence": "VERIFIED",
-          "detail": "crate::db::accounts::LinkedAccountRow::create( &pool, user.id, \"mastodon\", &remote_handle, &remote_handle, \"at\", None, None, None, &serde_json::json!({\"instance\": \"mastodon.test\"}), ) .await .expect(\"link identity\")",
+          "detail": "crate::db::accounts::LinkedAccountRow::create( &pool, user.id, \"mastodon\", &remote_handle, &remote_handle, \"at\", None, None, None, None, &serde_json::json!({\"instance\": \"mastodon.test\"}), ) .await .expect(\"link identity\")",
           "metadata": {
             "calls": [
-              "crate::db::accounts::LinkedAccountRow::create( &pool, user.id, \"mastodon\", &remote_handle, &remote_handle, \"at\", None, None, None, &serde_json::json!({\"instance\": \"mastodon.test\"}), ) .await .expect",
+              "crate::db::accounts::LinkedAccountRow::create( &pool, user.id, \"mastodon\", &remote_handle, &remote_handle, \"at\", None, None, None, None, &serde_json::json!({\"instance\": \"mastodon.test\"}), ) .await .expect",
               "crate::db::accounts::LinkedAccountRow::create"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.api:crate::db::accounts::LinkedAccountRow::create( &pool, user.id, \"mastodon\", &remote_handle, &remote_handle, \"at\", None, None, None, &serde_json::json!({\"instance\": \"mastodon.test\"}), ) .await .expect",
+              "bytescape-server.src.api:crate::db::accounts::LinkedAccountRow::create( &pool, user.id, \"mastodon\", &remote_handle, &remote_handle, \"at\", None, None, None, None, &serde_json::json!({\"instance\": \"mastodon.test\"}), ) .await .expect",
               "bytescape-server.src.api:crate::db::accounts::LinkedAccountRow::create"
             ]
           }

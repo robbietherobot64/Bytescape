@@ -252,6 +252,13 @@ pub async fn sweep_expired(db: &PgPool) -> Result<u64, sqlx::Error> {
                 "[retire] staging for expired account {user_id} failed: {e} — purging anyway"
             );
         }
+        // Home-REST favourites need the home actor's unfavourite, not an AP
+        // Undo — sweep them while the link tokens still exist.
+        match crate::api::feed::retract_home_rest_reactions(db, user_id).await {
+            Ok(n) if n > 0 => tracing::info!("[retire] retracted {n} home-REST favourite(s) for expired {user_id}"),
+            Ok(_) => {}
+            Err(e) => tracing::warn!("[retire] home-REST retraction for expired {user_id} failed: {e} — purging anyway"),
+        }
         purged += sqlx::query("DELETE FROM users WHERE id = $1")
             .bind(user_id)
             .execute(db)

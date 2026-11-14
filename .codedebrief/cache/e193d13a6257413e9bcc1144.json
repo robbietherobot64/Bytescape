@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/ap/issue.rs",
   "language": "rust",
-  "sha256": "af49e9f877976745f6fe4cfcd76c445a0a4c26e7953098bc56dbf16b1a65a26f",
+  "sha256": "f062d4dd0b67cdbd789f7e7c6bd517c8084ff3b8e266a6a3f24c37062210fcf3",
   "flows": [
     {
       "id": "flow-b7044b5aa3875945",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/issue.rs",
-        "start_line": 33,
-        "end_line": 78
+        "start_line": 34,
+        "end_line": 94
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "issue_actor_for_user",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 33,
-            "end_line": 78
+            "start_line": 34,
+            "end_line": 94
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "Call UserRow::find_by_id(&state.db, user_id) .await .map_err(|e| format!(\"db: {e}\"))? .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 37,
-            "end_line": 40
+            "start_line": 38,
+            "end_line": 41
           },
           "evidence": "VERIFIED",
           "detail": "let user = UserRow::find_by_id(&state.db, user_id) .await .map_err(|e| format!(\"db: {e}\"))? .ok_or_else(|| \"user not found\".to_string())?;",
@@ -63,11 +63,184 @@
         {
           "id": "flow-b7044b5aa3875945:n3",
           "kind": "action",
+          "label": "// \"Issue actors only for accounts without an existing AP identity\"",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "// \"Issue actors only for accounts without an existing AP identity\"",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n4",
+          "kind": "action",
+          "label": "// (actors/spec.md, realignment 2026-11-14): a Mastodon signup brings its",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 44,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "// (actors/spec.md, realignment 2026-11-14): a Mastodon signup brings its",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n5",
+          "kind": "action",
+          "label": "// home-instance actor — minting one here would recreate the second",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 45,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "// home-instance actor — minting one here would recreate the second",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n6",
+          "kind": "action",
+          "label": "// dereferenceable person this change exists to kill. Single chokepoint:",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 46,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "// dereferenceable person this change exists to kill. Single chokepoint:",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n7",
+          "kind": "action",
+          "label": "// every issuance path (email/OAuth signup, oauth_complete, the reaction",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 47,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "// every issuance path (email/OAuth signup, oauth_complete, the reaction",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n8",
+          "kind": "action",
+          "label": "// repair in provision_ap_actor, ghost reclaim) funnels through here.",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 48,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "// repair in provision_ap_actor, ghost reclaim) funnels through here.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n9",
+          "kind": "decision",
+          "label": "crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id) .await .map_err(|e| format!(\"db: {e}\"))? .iter(...",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 49,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id) .await .map_err(|e| format!(\"db: {e}\"))? .iter() .any(|la| la.provider == \"mastodon\")",
+          "metadata": {
+            "condition": "crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id) .await .map_err(|e| format!(\"db: {e}\"))? .iter() .any(|la| la.provider == \"mastodon\")",
+            "domain": "state",
+            "values": [
+              "mastodon"
+            ],
+            "subject": "crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id) .await .map_err(|e| format!(\"db: {e}\"))? .iter() .any(|la| la.provider",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n10",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 55,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(\"account acts as its home-instance actor (mastodon signup) — no local AP actor is minted\".into())",
+          "metadata": {
+            "calls": [
+              "Err",
+              "\"account acts as its home-instance actor (mastodon signup) — no local AP actor is minted\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Err",
+              "bytescape-server.src.ap:\"account acts as its home-instance actor (mastodon signup) — no local AP actor is minted\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n11",
+          "kind": "terminal",
+          "label": "Return Err(\"account acts as its home-instance actor (mastodon signup) — no local AP actor is minted\".into())",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 55,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(\"account acts as its home-instance actor (mastodon signup) — no local AP actor is minted\".into())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b7044b5aa3875945:n12",
+          "kind": "action",
           "label": "let domain = &state.config.domain",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 42,
-            "end_line": 42
+            "start_line": 58,
+            "end_line": 58
           },
           "evidence": "VERIFIED",
           "detail": "let domain = &state.config.domain;",
@@ -77,13 +250,13 @@
           }
         },
         {
-          "id": "flow-b7044b5aa3875945:n4",
+          "id": "flow-b7044b5aa3875945:n13",
           "kind": "call",
           "label": "Call crate::ap::actor::canonical_actor_url()",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 43,
-            "end_line": 43
+            "start_line": 59,
+            "end_line": 59
           },
           "evidence": "VERIFIED",
           "detail": "let actor_id = crate::ap::actor::canonical_actor_url(domain, &user.username);",
@@ -99,13 +272,13 @@
           }
         },
         {
-          "id": "flow-b7044b5aa3875945:n5",
+          "id": "flow-b7044b5aa3875945:n14",
           "kind": "action",
           "label": "let inbox = format!(\"{}/inbox\", actor_id)",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 44,
-            "end_line": 44
+            "start_line": 60,
+            "end_line": 60
           },
           "evidence": "VERIFIED",
           "detail": "let inbox = format!(\"{}/inbox\", actor_id);",
@@ -115,13 +288,13 @@
           }
         },
         {
-          "id": "flow-b7044b5aa3875945:n6",
+          "id": "flow-b7044b5aa3875945:n15",
           "kind": "action",
           "label": "let outbox = format!(\"{}/outbox\", actor_id)",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 45,
-            "end_line": 45
+            "start_line": 61,
+            "end_line": 61
           },
           "evidence": "VERIFIED",
           "detail": "let outbox = format!(\"{}/outbox\", actor_id);",
@@ -131,13 +304,13 @@
           }
         },
         {
-          "id": "flow-b7044b5aa3875945:n7",
+          "id": "flow-b7044b5aa3875945:n16",
           "kind": "action",
           "label": "// Reuse an existing keypair; generate only if absent (idempotent reclaim",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 47,
-            "end_line": 47
+            "start_line": 63,
+            "end_line": 63
           },
           "evidence": "VERIFIED",
           "detail": "// Reuse an existing keypair; generate only if absent (idempotent reclaim",
@@ -147,13 +320,13 @@
           }
         },
         {
-          "id": "flow-b7044b5aa3875945:n8",
+          "id": "flow-b7044b5aa3875945:n17",
           "kind": "action",
           "label": "// must not rotate keys — a key change breaks delivery continuity).",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 48,
-            "end_line": 48
+            "start_line": 64,
+            "end_line": 64
           },
           "evidence": "VERIFIED",
           "detail": "// must not rotate keys — a key change breaks delivery continuity).",
@@ -163,13 +336,13 @@
           }
         },
         {
-          "id": "flow-b7044b5aa3875945:n9",
+          "id": "flow-b7044b5aa3875945:n18",
           "kind": "call",
           "label": "Call user.ap_private_key_pem.clone()",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 49,
-            "end_line": 59
+            "start_line": 65,
+            "end_line": 75
           },
           "evidence": "VERIFIED",
           "detail": "let (private_pem, public_pem) = match (user.ap_private_key_pem.clone(), user.ap_public_key_pem.clone()) { (Some(enc_priv), Some(pub_pem)) => { let priv_pem = keys::private_key_pem(&enc_priv, &state.config.jwt_secret)?; (priv_pem, pub_pem) } _ => { let kp = keys::generate_keypair()?; let enc_priv = keys::encrypt_private_key(&kp.private_pem, &state.config.jwt_secret)?; (enc_priv, kp.public_pem) } };",
@@ -193,13 +366,13 @@
           }
         },
         {
-          "id": "flow-b7044b5aa3875945:n10",
+          "id": "flow-b7044b5aa3875945:n19",
           "kind": "action",
           "label": "// Persist: if the account already carried an actor id (any form), this is a",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 61,
-            "end_line": 61
+            "start_line": 77,
+            "end_line": 77
           },
           "evidence": "VERIFIED",
           "detail": "// Persist: if the account already carried an actor id (any form), this is a",
@@ -209,13 +382,13 @@
           }
         },
         {
-          "id": "flow-b7044b5aa3875945:n11",
+          "id": "flow-b7044b5aa3875945:n20",
           "kind": "action",
           "label": "// reclaim/refresh; if not, it's a first issuance.",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 62,
-            "end_line": 62
+            "start_line": 78,
+            "end_line": 78
           },
           "evidence": "VERIFIED",
           "detail": "// reclaim/refresh; if not, it's a first issuance.",
@@ -225,13 +398,13 @@
           }
         },
         {
-          "id": "flow-b7044b5aa3875945:n12",
+          "id": "flow-b7044b5aa3875945:n21",
           "kind": "call",
           "label": "Call user.ap_actor_id.is_some()",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 63,
-            "end_line": 63
+            "start_line": 79,
+            "end_line": 79
           },
           "evidence": "VERIFIED",
           "detail": "let reclaimed = user.ap_actor_id.is_some() || user.ap_enabled;",
@@ -247,13 +420,13 @@
           }
         },
         {
-          "id": "flow-b7044b5aa3875945:n13",
+          "id": "flow-b7044b5aa3875945:n22",
           "kind": "call",
           "label": "Call UserRow::set_ap_actor( &state.db, user_id, &actor_id, &inbox, &outbox, &private_pem, &public_pem, ) .await .map_er...",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 65,
-            "end_line": 75
+            "start_line": 81,
+            "end_line": 91
           },
           "evidence": "VERIFIED",
           "detail": "UserRow::set_ap_actor( &state.db, user_id, &actor_id, &inbox, &outbox, &private_pem, &public_pem, ) .await .map_err(|e| format!(\"db: {e}\"))?",
@@ -271,13 +444,13 @@
           }
         },
         {
-          "id": "flow-b7044b5aa3875945:n14",
+          "id": "flow-b7044b5aa3875945:n23",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 77,
-            "end_line": 77
+            "start_line": 93,
+            "end_line": 93
           },
           "evidence": "VERIFIED",
           "detail": "Ok(IssuedActor { actor_id, reclaimed })",
@@ -293,13 +466,13 @@
           }
         },
         {
-          "id": "flow-b7044b5aa3875945:n15",
+          "id": "flow-b7044b5aa3875945:n24",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 33,
-            "end_line": 78
+            "start_line": 34,
+            "end_line": 94
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -370,7 +543,7 @@
           "id": "flow-b7044b5aa3875945:e9",
           "source": "flow-b7044b5aa3875945:n9",
           "target": "flow-b7044b5aa3875945:n10",
-          "label": "",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
@@ -382,9 +555,9 @@
         },
         {
           "id": "flow-b7044b5aa3875945:e11",
-          "source": "flow-b7044b5aa3875945:n11",
+          "source": "flow-b7044b5aa3875945:n9",
           "target": "flow-b7044b5aa3875945:n12",
-          "label": "",
+          "label": "No",
           "evidence": "VERIFIED"
         },
         {
@@ -407,6 +580,516 @@
           "target": "flow-b7044b5aa3875945:n15",
           "label": "",
           "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e15",
+          "source": "flow-b7044b5aa3875945:n15",
+          "target": "flow-b7044b5aa3875945:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e16",
+          "source": "flow-b7044b5aa3875945:n16",
+          "target": "flow-b7044b5aa3875945:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e17",
+          "source": "flow-b7044b5aa3875945:n17",
+          "target": "flow-b7044b5aa3875945:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e18",
+          "source": "flow-b7044b5aa3875945:n18",
+          "target": "flow-b7044b5aa3875945:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e19",
+          "source": "flow-b7044b5aa3875945:n19",
+          "target": "flow-b7044b5aa3875945:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e20",
+          "source": "flow-b7044b5aa3875945:n20",
+          "target": "flow-b7044b5aa3875945:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e21",
+          "source": "flow-b7044b5aa3875945:n21",
+          "target": "flow-b7044b5aa3875945:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e22",
+          "source": "flow-b7044b5aa3875945:n22",
+          "target": "flow-b7044b5aa3875945:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b7044b5aa3875945:e23",
+          "source": "flow-b7044b5aa3875945:n23",
+          "target": "flow-b7044b5aa3875945:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-94ec0b43d6728ef4",
+      "name": "ap_identity_for_user",
+      "symbol": "bytescape-server.src.ap:ap_identity_for_user",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/issue.rs",
+        "start_line": 101,
+        "end_line": 127
+      },
+      "nodes": [
+        {
+          "id": "flow-94ec0b43d6728ef4:n1",
+          "kind": "entry",
+          "label": "ap_identity_for_user",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 101,
+            "end_line": 127
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:ap_identity_for_user",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:n2",
+          "kind": "decision",
+          "label": "let Ok(links) = crate::db::accounts::LinkedAccountRow::find_by_user(db, user.id).await",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 106,
+            "end_line": 106
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Ok(links) = crate::db::accounts::LinkedAccountRow::find_by_user(db, user.id).await",
+          "metadata": {
+            "condition": "let Ok(links) = crate::db::accounts::LinkedAccountRow::find_by_user(db, user.id).await",
+            "domain": "",
+            "values": [],
+            "subject": "let Ok(links) = crate::db::accounts::LinkedAccountRow::find_by_user(db, user.id).await",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:n3",
+          "kind": "decision",
+          "label": "let Some(home) = links.iter().find(|la| la.provider == \"mastodon\")",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 107,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(home) = links.iter().find(|la| la.provider == \"mastodon\")",
+          "metadata": {
+            "condition": "let Some(home) = links.iter().find(|la| la.provider == \"mastodon\")",
+            "domain": "",
+            "values": [
+              "mastodon"
+            ],
+            "subject": "let Some(home) = links.iter().find(|la| la.provider",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:n4",
+          "kind": "decision",
+          "label": "let Some(url) = home .metadata .get(\"actor_url\") .and_then(|v| v.as_str()) .filter(|s| !s.is_empty())",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 108,
+            "end_line": 112
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(url) = home .metadata .get(\"actor_url\") .and_then(|v| v.as_str()) .filter(|s| !s.is_empty())",
+          "metadata": {
+            "condition": "let Some(url) = home .metadata .get(\"actor_url\") .and_then(|v| v.as_str()) .filter(|s| !s.is_empty())",
+            "domain": "",
+            "values": [],
+            "subject": "let Some(url) = home .metadata .get(\"actor_url\") .and_then(|v| v.as_str()) .filter(|s| !s.is_empty())",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:n5",
+          "kind": "call",
+          "label": "Call Some()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 114,
+            "end_line": 114
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(url.to_string())",
+          "metadata": {
+            "calls": [
+              "Some",
+              "url.to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Some",
+              "bytescape-server.src.ap:url.to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:n6",
+          "kind": "terminal",
+          "label": "Return Some(url.to_string())",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 114,
+            "end_line": 114
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(url.to_string())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:n7",
+          "kind": "action",
+          "label": "// No recorded URL (older link): derive the canonical home actor",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 116,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "// No recorded URL (older link): derive the canonical home actor",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:n8",
+          "kind": "action",
+          "label": "// URL from the `user@instance` identity.",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 117,
+            "end_line": 117
+          },
+          "evidence": "VERIFIED",
+          "detail": "// URL from the `user@instance` identity.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:n9",
+          "kind": "call",
+          "label": "Call home.metadata.get(\"instance\").and_then()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 118,
+            "end_line": 118
+          },
+          "evidence": "VERIFIED",
+          "detail": "let instance = home.metadata.get(\"instance\").and_then(|v| v.as_str())?;",
+          "metadata": {
+            "calls": [
+              "home.metadata.get(\"instance\").and_then",
+              "home.metadata.get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:home.metadata.get(\"instance\").and_then",
+              "bytescape-server.src.ap:home.metadata.get"
+            ]
+          }
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:n10",
+          "kind": "call",
+          "label": "Call home.external_id.split('@').next().filter()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 119,
+            "end_line": 119
+          },
+          "evidence": "VERIFIED",
+          "detail": "let handle = home.external_id.split('@').next().filter(|s| !s.is_empty())?;",
+          "metadata": {
+            "calls": [
+              "home.external_id.split('@').next().filter",
+              "home.external_id.split('@').next",
+              "home.external_id.split"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:home.external_id.split('@').next().filter",
+              "bytescape-server.src.ap:home.external_id.split('@').next",
+              "bytescape-server.src.ap:home.external_id.split"
+            ]
+          }
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:n11",
+          "kind": "call",
+          "label": "Call Some()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 120,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(format!(\"https://{}/@{}\", instance, handle))",
+          "metadata": {
+            "calls": [
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:n12",
+          "kind": "terminal",
+          "label": "Return Some(format!(\"https://{}/@{}\", instance, handle))",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 120,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(format!(\"https://{}/@{}\", instance, handle))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:n13",
+          "kind": "call",
+          "label": "Call user.ap_actor_id.clone().or_else()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 123,
+            "end_line": 126
+          },
+          "evidence": "VERIFIED",
+          "detail": "user.ap_actor_id.clone().or_else(|| { user.ap_enabled .then(|| crate::ap::actor::canonical_actor_url(domain, &user.username)) })",
+          "metadata": {
+            "calls": [
+              "user.ap_actor_id.clone().or_else",
+              "user.ap_actor_id.clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:user.ap_actor_id.clone().or_else",
+              "bytescape-server.src.ap:user.ap_actor_id.clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:n14",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 101,
+            "end_line": 127
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-94ec0b43d6728ef4:e1",
+          "source": "flow-94ec0b43d6728ef4:n1",
+          "target": "flow-94ec0b43d6728ef4:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:e2",
+          "source": "flow-94ec0b43d6728ef4:n2",
+          "target": "flow-94ec0b43d6728ef4:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:e3",
+          "source": "flow-94ec0b43d6728ef4:n3",
+          "target": "flow-94ec0b43d6728ef4:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:e4",
+          "source": "flow-94ec0b43d6728ef4:n4",
+          "target": "flow-94ec0b43d6728ef4:n5",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:e5",
+          "source": "flow-94ec0b43d6728ef4:n5",
+          "target": "flow-94ec0b43d6728ef4:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:e6",
+          "source": "flow-94ec0b43d6728ef4:n4",
+          "target": "flow-94ec0b43d6728ef4:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:e7",
+          "source": "flow-94ec0b43d6728ef4:n7",
+          "target": "flow-94ec0b43d6728ef4:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:e8",
+          "source": "flow-94ec0b43d6728ef4:n8",
+          "target": "flow-94ec0b43d6728ef4:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:e9",
+          "source": "flow-94ec0b43d6728ef4:n9",
+          "target": "flow-94ec0b43d6728ef4:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:e10",
+          "source": "flow-94ec0b43d6728ef4:n10",
+          "target": "flow-94ec0b43d6728ef4:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:e11",
+          "source": "flow-94ec0b43d6728ef4:n11",
+          "target": "flow-94ec0b43d6728ef4:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:e12",
+          "source": "flow-94ec0b43d6728ef4:n3",
+          "target": "flow-94ec0b43d6728ef4:n13",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:e13",
+          "source": "flow-94ec0b43d6728ef4:n2",
+          "target": "flow-94ec0b43d6728ef4:n13",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-94ec0b43d6728ef4:e14",
+          "source": "flow-94ec0b43d6728ef4:n13",
+          "target": "flow-94ec0b43d6728ef4:n14",
+          "label": "",
+          "evidence": "VERIFIED"
         }
       ],
       "calls": [],
@@ -427,8 +1110,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/issue.rs",
-        "start_line": 86,
-        "end_line": 104
+        "start_line": 135,
+        "end_line": 158
       },
       "nodes": [
         {
@@ -437,8 +1120,8 @@
           "label": "reclaim_ghost_handles",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 86,
-            "end_line": 104
+            "start_line": 135,
+            "end_line": 158
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -454,8 +1137,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 90,
-            "end_line": 90
+            "start_line": 139,
+            "end_line": 139
           },
           "evidence": "VERIFIED",
           "detail": "let mut issued = Vec::new();",
@@ -476,11 +1159,11 @@
           "label": "Repeat: for handle in handles",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 91,
-            "end_line": 102
+            "start_line": 140,
+            "end_line": 156
           },
           "evidence": "INFERRED",
-          "detail": "for handle in handles { match UserRow::find_by_username(&state.db, handle).await { Ok(Some(user)) => { issue_actor_for_user(state, user.id).await?; issued.push(handle.clone()); } Ok(None) => { tracing::warn!(\"[AP] reclaim: no local user for handle {handle}; skipping\"); } Err(e) => return Err(format!(\"db looking up {handle}: {e}\")), } }",
+          "detail": "for handle in handles { match UserRow::find_by_username(&state.db, handle).await { Ok(Some(user)) => match issue_actor_for_user(state, user.id).await { Ok(_) => issued.push(handle.clone()), // A Mastodon-signup handle deliberately has no local actor // (realignment) — skip it, don't fail the whole reclaim batch. Err(e) if e.contains(\"home-instance actor\") => { tracing::info!(\"[AP] reclaim skip for {handle}: {e}\"); } Err(e) => return Err(e), }, Ok(None) => { tracing::warn!(\"[AP] reclaim: no loca...",
           "metadata": {
             "loop": true,
             "body_outcome": "falls_through",
@@ -495,8 +1178,8 @@
           "label": "Switch on UserRow::find_by_username(&state.db, handle).await",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 92,
-            "end_line": 101
+            "start_line": 141,
+            "end_line": 155
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -535,24 +1218,46 @@
         },
         {
           "id": "flow-60b57c5cf4ef0d94:n5",
-          "kind": "call",
-          "label": "Call issue_actor_for_user()",
+          "kind": "decision",
+          "label": "Switch on issue_actor_for_user(state, user.id).await",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 94,
-            "end_line": 94
+            "start_line": 142,
+            "end_line": 150
           },
           "evidence": "VERIFIED",
-          "detail": "issue_actor_for_user(state, user.id).await?",
+          "detail": "",
           "metadata": {
-            "calls": [
-              "issue_actor_for_user"
+            "condition": "issue_actor_for_user(state, user.id).await",
+            "domain": "state",
+            "values": [
+              "Err(e)",
+              "Ok(_)",
+              "e.contains(\"home-instance actor\")"
+            ],
+            "subject": "issue_actor_for_user(state, user.id).await",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "e",
+            "branches": [
+              {
+                "label": "Ok(_)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Err(e) if e.contains(\"home-instance actor\")",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Err(e)",
+                "outcome": "returns",
+                "implicit": false
+              }
             ],
             "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.ap:issue_actor_for_user"
-            ]
+            "reaches_terminal": true
           }
         },
         {
@@ -561,8 +1266,8 @@
           "label": "Call issued.push()",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 95,
-            "end_line": 95
+            "start_line": 143,
+            "end_line": 143
           },
           "evidence": "VERIFIED",
           "detail": "issued.push(handle.clone())",
@@ -582,14 +1287,14 @@
         {
           "id": "flow-60b57c5cf4ef0d94:n7",
           "kind": "action",
-          "label": "tracing::warn!(\"[AP] reclaim: no local user for handle {handle}; skipping\")",
+          "label": "tracing::info!(\"[AP] reclaim skip for {handle}: {e}\")",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 98,
-            "end_line": 98
+            "start_line": 147,
+            "end_line": 147
           },
           "evidence": "VERIFIED",
-          "detail": "tracing::warn!(\"[AP] reclaim: no local user for handle {handle}; skipping\")",
+          "detail": "tracing::info!(\"[AP] reclaim skip for {handle}: {e}\")",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -601,8 +1306,62 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 100,
-            "end_line": 100
+            "start_line": 149,
+            "end_line": 149
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(e)",
+          "metadata": {
+            "calls": [
+              "Err"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Err"
+            ]
+          }
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:n9",
+          "kind": "terminal",
+          "label": "Return Err(e)",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 149,
+            "end_line": 149
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(e)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:n10",
+          "kind": "action",
+          "label": "tracing::warn!(\"[AP] reclaim: no local user for handle {handle}; skipping\")",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 152,
+            "end_line": 152
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::warn!(\"[AP] reclaim: no local user for handle {handle}; skipping\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:n11",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 154,
+            "end_line": 154
           },
           "evidence": "VERIFIED",
           "detail": "return Err(format!(\"db looking up {handle}: {e}\"))",
@@ -618,13 +1377,13 @@
           }
         },
         {
-          "id": "flow-60b57c5cf4ef0d94:n9",
+          "id": "flow-60b57c5cf4ef0d94:n12",
           "kind": "terminal",
           "label": "Return Err(format!(\"db looking up {handle}: {e}\"))",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 100,
-            "end_line": 100
+            "start_line": 154,
+            "end_line": 154
           },
           "evidence": "VERIFIED",
           "detail": "return Err(format!(\"db looking up {handle}: {e}\"))",
@@ -634,13 +1393,13 @@
           }
         },
         {
-          "id": "flow-60b57c5cf4ef0d94:n10",
+          "id": "flow-60b57c5cf4ef0d94:n13",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 103,
-            "end_line": 103
+            "start_line": 157,
+            "end_line": 157
           },
           "evidence": "VERIFIED",
           "detail": "Ok(issued)",
@@ -656,13 +1415,13 @@
           }
         },
         {
-          "id": "flow-60b57c5cf4ef0d94:n11",
+          "id": "flow-60b57c5cf4ef0d94:n14",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 86,
-            "end_line": 104
+            "start_line": 135,
+            "end_line": 158
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -705,19 +1464,19 @@
           "id": "flow-60b57c5cf4ef0d94:e5",
           "source": "flow-60b57c5cf4ef0d94:n5",
           "target": "flow-60b57c5cf4ef0d94:n6",
-          "label": "",
+          "label": "Ok(_)",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-60b57c5cf4ef0d94:e6",
-          "source": "flow-60b57c5cf4ef0d94:n4",
+          "source": "flow-60b57c5cf4ef0d94:n5",
           "target": "flow-60b57c5cf4ef0d94:n7",
-          "label": "Ok(None)",
+          "label": "Err(e) if e.contains(\"home-instance actor\")",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-60b57c5cf4ef0d94:e7",
-          "source": "flow-60b57c5cf4ef0d94:n4",
+          "source": "flow-60b57c5cf4ef0d94:n5",
           "target": "flow-60b57c5cf4ef0d94:n8",
           "label": "Err(e)",
           "evidence": "VERIFIED"
@@ -731,29 +1490,57 @@
         },
         {
           "id": "flow-60b57c5cf4ef0d94:e9",
-          "source": "flow-60b57c5cf4ef0d94:n3",
+          "source": "flow-60b57c5cf4ef0d94:n4",
           "target": "flow-60b57c5cf4ef0d94:n10",
-          "label": "Done",
+          "label": "Ok(None)",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-60b57c5cf4ef0d94:e10",
-          "source": "flow-60b57c5cf4ef0d94:n6",
-          "target": "flow-60b57c5cf4ef0d94:n10",
-          "label": "",
+          "source": "flow-60b57c5cf4ef0d94:n4",
+          "target": "flow-60b57c5cf4ef0d94:n11",
+          "label": "Err(e)",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-60b57c5cf4ef0d94:e11",
-          "source": "flow-60b57c5cf4ef0d94:n7",
-          "target": "flow-60b57c5cf4ef0d94:n10",
+          "source": "flow-60b57c5cf4ef0d94:n11",
+          "target": "flow-60b57c5cf4ef0d94:n12",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-60b57c5cf4ef0d94:e12",
+          "source": "flow-60b57c5cf4ef0d94:n3",
+          "target": "flow-60b57c5cf4ef0d94:n13",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:e13",
+          "source": "flow-60b57c5cf4ef0d94:n6",
+          "target": "flow-60b57c5cf4ef0d94:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:e14",
+          "source": "flow-60b57c5cf4ef0d94:n7",
+          "target": "flow-60b57c5cf4ef0d94:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:e15",
           "source": "flow-60b57c5cf4ef0d94:n10",
-          "target": "flow-60b57c5cf4ef0d94:n11",
+          "target": "flow-60b57c5cf4ef0d94:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-60b57c5cf4ef0d94:e16",
+          "source": "flow-60b57c5cf4ef0d94:n13",
+          "target": "flow-60b57c5cf4ef0d94:n14",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -776,8 +1563,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/issue.rs",
-        "start_line": 108,
-        "end_line": 125
+        "start_line": 162,
+        "end_line": 179
       },
       "nodes": [
         {
@@ -786,8 +1573,8 @@
           "label": "issue_self",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 108,
-            "end_line": 125
+            "start_line": 162,
+            "end_line": 179
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -803,8 +1590,8 @@
           "label": "!crate::ap::ap_actors_enabled()",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 112,
-            "end_line": 112
+            "start_line": 166,
+            "end_line": 166
           },
           "evidence": "VERIFIED",
           "detail": "!crate::ap::ap_actors_enabled()",
@@ -838,8 +1625,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 113,
-            "end_line": 113
+            "start_line": 167,
+            "end_line": 167
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(StatusCode::NOT_FOUND.into_response())",
@@ -862,8 +1649,8 @@
           "label": "Return Ok(StatusCode::NOT_FOUND.into_response())",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 113,
-            "end_line": 113
+            "start_line": 167,
+            "end_line": 167
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(StatusCode::NOT_FOUND.into_response())",
@@ -878,8 +1665,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 115,
-            "end_line": 115
+            "start_line": 169,
+            "end_line": 169
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -900,8 +1687,8 @@
           "label": "Call issue_actor_for_user(&state, user_id) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 116,
-            "end_line": 118
+            "start_line": 170,
+            "end_line": 172
           },
           "evidence": "VERIFIED",
           "detail": "let issued = issue_actor_for_user(&state, user_id) .await .map_err(crate::error::AppError::Internal)?;",
@@ -924,8 +1711,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 120,
-            "end_line": 124
+            "start_line": 174,
+            "end_line": 178
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({ \"actor_id\": issued.actor_id, \"reclaimed\": issued.reclaimed, })) .into_response())",
@@ -950,8 +1737,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 108,
-            "end_line": 125
+            "start_line": 162,
+            "end_line": 179
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1021,6 +1808,1028 @@
       }
     },
     {
+      "id": "flow-5a2ac10b8496d16a",
+      "name": "mastodon_signup_gets_no_local_actor",
+      "symbol": "bytescape-server.src.ap:mastodon_signup_gets_no_local_actor",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/ap/issue.rs",
+        "start_line": 191,
+        "end_line": 290
+      },
+      "nodes": [
+        {
+          "id": "flow-5a2ac10b8496d16a:n1",
+          "kind": "entry",
+          "label": "mastodon_signup_gets_no_local_actor",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 191,
+            "end_line": 290
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:mastodon_signup_gets_no_local_actor",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n2",
+          "kind": "call",
+          "label": "Call enable_ap_flags()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 192,
+            "end_line": 192
+          },
+          "evidence": "VERIFIED",
+          "detail": "enable_ap_flags()",
+          "metadata": {
+            "calls": [
+              "enable_ap_flags"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:enable_ap_flags"
+            ]
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n3",
+          "kind": "call",
+          "label": "Call connect_pool()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 193,
+            "end_line": 193
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(pool) = connect_pool().await else { return };",
+          "metadata": {
+            "calls": [
+              "connect_pool"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:connect_pool"
+            ]
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n4",
+          "kind": "call",
+          "label": "Call test_state()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 194,
+            "end_line": 194
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(state) = test_state(&pool) else { return };",
+          "metadata": {
+            "calls": [
+              "test_state"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:test_state"
+            ]
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n5",
+          "kind": "action",
+          "label": "let username = format!(\"iss_{}\", unique())",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 196,
+            "end_line": 196
+          },
+          "evidence": "VERIFIED",
+          "detail": "let username = format!(\"iss_{}\", unique());",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n6",
+          "kind": "call",
+          "label": "Call crate::db::users::UserRow::create_active(&pool, &username, \"\", \"x\", \"x\") .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 197,
+            "end_line": 199
+          },
+          "evidence": "VERIFIED",
+          "detail": "let user = crate::db::users::UserRow::create_active(&pool, &username, \"\", \"x\", \"x\") .await .expect(\"create user\");",
+          "metadata": {
+            "calls": [
+              "crate::db::users::UserRow::create_active(&pool, &username, \"\", \"x\", \"x\") .await .expect",
+              "crate::db::users::UserRow::create_active"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:crate::db::users::UserRow::create_active(&pool, &username, \"\", \"x\", \"x\") .await .expect",
+              "bytescape-server.src.ap:crate::db::users::UserRow::create_active"
+            ]
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n7",
+          "kind": "call",
+          "label": "Call crate::db::accounts::LinkedAccountRow::create( &pool, user.id, \"mastodon\", &format!(\"{username}@piaille.fr\"), &use...",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 200,
+            "end_line": 217
+          },
+          "evidence": "VERIFIED",
+          "detail": "crate::db::accounts::LinkedAccountRow::create( &pool, user.id, \"mastodon\", &format!(\"{username}@piaille.fr\"), &username, \"tok\", None, None, None, Some(\"read write:favourites\"), &serde_json::json!({ \"instance\": \"piaille.fr\", \"actor_url\": format!(\"https://piaille.fr/@{username}\"), }), ) .await .expect(\"link mastodon\")",
+          "metadata": {
+            "calls": [
+              "crate::db::accounts::LinkedAccountRow::create( &pool, user.id, \"mastodon\", &format!(\"{username}@piaille.fr\"), &username, \"tok\", None, None, None, Some(\"read write:favourites\"), &serde_json::json!({ \"instance\": \"piaille.fr\", \"actor_url\": format!(\"https://piaille.fr/@{username}\"), }), ) .await .expect",
+              "crate::db::accounts::LinkedAccountRow::create",
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:crate::db::accounts::LinkedAccountRow::create( &pool, user.id, \"mastodon\", &format!(\"{username}@piaille.fr\"), &username, \"tok\", None, None, None, Some(\"read write:favourites\"), &serde_json::json!({ \"instance\": \"piaille.fr\", \"actor_url\": format!(\"https://piaille.fr/@{username}\"), }), ) .await .expect",
+              "bytescape-server.src.ap:crate::db::accounts::LinkedAccountRow::create",
+              "bytescape-server.src.ap:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n8",
+          "kind": "call",
+          "label": "Call issue_actor_for_user(&state, user.id) .await .expect_err()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 219,
+            "end_line": 221
+          },
+          "evidence": "VERIFIED",
+          "detail": "let err = issue_actor_for_user(&state, user.id) .await .expect_err(\"mint must refuse for a mastodon signup\");",
+          "metadata": {
+            "calls": [
+              "issue_actor_for_user(&state, user.id) .await .expect_err",
+              "issue_actor_for_user"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:issue_actor_for_user(&state, user.id) .await .expect_err",
+              "bytescape-server.src.ap:issue_actor_for_user"
+            ]
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n9",
+          "kind": "action",
+          "label": "assert!(err.contains(\"home-instance actor\"), \"refusal names the reason: {err}\")",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 222,
+            "end_line": 222
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(err.contains(\"home-instance actor\"), \"refusal names the reason: {err}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n10",
+          "kind": "call",
+          "label": "Call crate::db::users::UserRow::find_by_id(&pool, user.id) .await .expect(\"reload\") .expect()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 224,
+            "end_line": 227
+          },
+          "evidence": "VERIFIED",
+          "detail": "let fresh = crate::db::users::UserRow::find_by_id(&pool, user.id) .await .expect(\"reload\") .expect(\"row\");",
+          "metadata": {
+            "calls": [
+              "crate::db::users::UserRow::find_by_id(&pool, user.id) .await .expect(\"reload\") .expect",
+              "crate::db::users::UserRow::find_by_id(&pool, user.id) .await .expect",
+              "crate::db::users::UserRow::find_by_id"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:crate::db::users::UserRow::find_by_id(&pool, user.id) .await .expect(\"reload\") .expect",
+              "bytescape-server.src.ap:crate::db::users::UserRow::find_by_id(&pool, user.id) .await .expect",
+              "bytescape-server.src.ap:crate::db::users::UserRow::find_by_id"
+            ]
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n11",
+          "kind": "action",
+          "label": "assert!(!fresh.ap_enabled, \"no AP actor was minted\")",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 228,
+            "end_line": 228
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(!fresh.ap_enabled, \"no AP actor was minted\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n12",
+          "kind": "action",
+          "label": "assert!(fresh.ap_actor_id.is_none(), \"no actor id was minted\")",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 229,
+            "end_line": 229
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(fresh.ap_actor_id.is_none(), \"no actor id was minted\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n13",
+          "kind": "action",
+          "label": "assert!(fresh.ap_private_key_pem.is_none(), \"no RSA key was minted\")",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 230,
+            "end_line": 230
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(fresh.ap_private_key_pem.is_none(), \"no RSA key was minted\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n14",
+          "kind": "action",
+          "label": "// Task 1.4: \"this user's AP identity\" is the home-instance actor.",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 232,
+            "end_line": 232
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Task 1.4: \"this user's AP identity\" is the home-instance actor.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n15",
+          "kind": "call",
+          "label": "Call ap_identity_for_user()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 233,
+            "end_line": 233
+          },
+          "evidence": "VERIFIED",
+          "detail": "let identity = ap_identity_for_user(&pool, \"bytescape.test\", &fresh).await;",
+          "metadata": {
+            "calls": [
+              "ap_identity_for_user"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:ap_identity_for_user"
+            ]
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n16",
+          "kind": "action",
+          "label": "assert_eq!( identity.as_deref(), Some(format!(\"https://piaille.fr/@{username}\").as_str())...",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 234,
+            "end_line": 237
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!( identity.as_deref(), Some(format!(\"https://piaille.fr/@{username}\").as_str()), )",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n17",
+          "kind": "action",
+          "label": "// Email signup (no pre-existing AP identity) keeps its minted actor.",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 239,
+            "end_line": 239
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Email signup (no pre-existing AP identity) keeps its minted actor.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n18",
+          "kind": "action",
+          "label": "let email_name = format!(\"iss_{}\", unique())",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 240,
+            "end_line": 240
+          },
+          "evidence": "VERIFIED",
+          "detail": "let email_name = format!(\"iss_{}\", unique());",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n19",
+          "kind": "call",
+          "label": "Call crate::db::users::UserRow::create_active(&pool, &email_name, \"\", \"x\", \"x\") .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 241,
+            "end_line": 243
+          },
+          "evidence": "VERIFIED",
+          "detail": "let email_user = crate::db::users::UserRow::create_active(&pool, &email_name, \"\", \"x\", \"x\") .await .expect(\"create email user\");",
+          "metadata": {
+            "calls": [
+              "crate::db::users::UserRow::create_active(&pool, &email_name, \"\", \"x\", \"x\") .await .expect",
+              "crate::db::users::UserRow::create_active"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:crate::db::users::UserRow::create_active(&pool, &email_name, \"\", \"x\", \"x\") .await .expect",
+              "bytescape-server.src.ap:crate::db::users::UserRow::create_active"
+            ]
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n20",
+          "kind": "call",
+          "label": "Call issue_actor_for_user(&state, email_user.id) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 244,
+            "end_line": 246
+          },
+          "evidence": "VERIFIED",
+          "detail": "issue_actor_for_user(&state, email_user.id) .await .expect(\"mint for email signup\")",
+          "metadata": {
+            "calls": [
+              "issue_actor_for_user(&state, email_user.id) .await .expect",
+              "issue_actor_for_user"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:issue_actor_for_user(&state, email_user.id) .await .expect",
+              "bytescape-server.src.ap:issue_actor_for_user"
+            ]
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n21",
+          "kind": "call",
+          "label": "Call crate::db::users::UserRow::find_by_id(&pool, email_user.id) .await .expect(\"reload\") .expect()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 247,
+            "end_line": 250
+          },
+          "evidence": "VERIFIED",
+          "detail": "let minted = crate::db::users::UserRow::find_by_id(&pool, email_user.id) .await .expect(\"reload\") .expect(\"row\");",
+          "metadata": {
+            "calls": [
+              "crate::db::users::UserRow::find_by_id(&pool, email_user.id) .await .expect(\"reload\") .expect",
+              "crate::db::users::UserRow::find_by_id(&pool, email_user.id) .await .expect",
+              "crate::db::users::UserRow::find_by_id"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:crate::db::users::UserRow::find_by_id(&pool, email_user.id) .await .expect(\"reload\") .expect",
+              "bytescape-server.src.ap:crate::db::users::UserRow::find_by_id(&pool, email_user.id) .await .expect",
+              "bytescape-server.src.ap:crate::db::users::UserRow::find_by_id"
+            ]
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n22",
+          "kind": "action",
+          "label": "assert!(minted.ap_enabled && minted.ap_actor_id.is_some())",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 251,
+            "end_line": 251
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(minted.ap_enabled && minted.ap_actor_id.is_some())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n23",
+          "kind": "call",
+          "label": "Call ap_identity_for_user()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 252,
+            "end_line": 252
+          },
+          "evidence": "VERIFIED",
+          "detail": "let minted_identity = ap_identity_for_user(&pool, &state.config.domain, &minted).await;",
+          "metadata": {
+            "calls": [
+              "ap_identity_for_user"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:ap_identity_for_user"
+            ]
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n24",
+          "kind": "action",
+          "label": "assert_eq!(minted_identity, minted.ap_actor_id, \"bluesky/email identity is the minted act...",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 253,
+            "end_line": 253
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(minted_identity, minted.ap_actor_id, \"bluesky/email identity is the minted actor\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n25",
+          "kind": "action",
+          "label": "// Task 1.4, third provider: a Bluesky signup's identity is ALSO the",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 255,
+            "end_line": 255
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Task 1.4, third provider: a Bluesky signup's identity is ALSO the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n26",
+          "kind": "action",
+          "label": "// minted actor (their real bsky presence lives on the AT side; the",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 256,
+            "end_line": 256
+          },
+          "evidence": "VERIFIED",
+          "detail": "// minted actor (their real bsky presence lives on the AT side; the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n27",
+          "kind": "action",
+          "label": "// minted actor is their fediverse identity).",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 257,
+            "end_line": 257
+          },
+          "evidence": "VERIFIED",
+          "detail": "// minted actor is their fediverse identity).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n28",
+          "kind": "action",
+          "label": "let sky_name = format!(\"iss_{}\", unique())",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 258,
+            "end_line": 258
+          },
+          "evidence": "VERIFIED",
+          "detail": "let sky_name = format!(\"iss_{}\", unique());",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n29",
+          "kind": "call",
+          "label": "Call crate::db::users::UserRow::create_active(&pool, &sky_name, \"\", \"x\", \"x\") .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 259,
+            "end_line": 261
+          },
+          "evidence": "VERIFIED",
+          "detail": "let sky_user = crate::db::users::UserRow::create_active(&pool, &sky_name, \"\", \"x\", \"x\") .await .expect(\"create bluesky user\");",
+          "metadata": {
+            "calls": [
+              "crate::db::users::UserRow::create_active(&pool, &sky_name, \"\", \"x\", \"x\") .await .expect",
+              "crate::db::users::UserRow::create_active"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:crate::db::users::UserRow::create_active(&pool, &sky_name, \"\", \"x\", \"x\") .await .expect",
+              "bytescape-server.src.ap:crate::db::users::UserRow::create_active"
+            ]
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n30",
+          "kind": "call",
+          "label": "Call crate::db::accounts::LinkedAccountRow::create( &pool, sky_user.id, \"bluesky\", \"did:plc:testsky\", &sky_name, \"tok\",...",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 262,
+            "end_line": 276
+          },
+          "evidence": "VERIFIED",
+          "detail": "crate::db::accounts::LinkedAccountRow::create( &pool, sky_user.id, \"bluesky\", \"did:plc:testsky\", &sky_name, \"tok\", None, None, None, None, &serde_json::json!({ \"did\": \"did:plc:testsky\" }), ) .await .expect(\"link bluesky\")",
+          "metadata": {
+            "calls": [
+              "crate::db::accounts::LinkedAccountRow::create( &pool, sky_user.id, \"bluesky\", \"did:plc:testsky\", &sky_name, \"tok\", None, None, None, None, &serde_json::json!({ \"did\": \"did:plc:testsky\" }), ) .await .expect",
+              "crate::db::accounts::LinkedAccountRow::create"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:crate::db::accounts::LinkedAccountRow::create( &pool, sky_user.id, \"bluesky\", \"did:plc:testsky\", &sky_name, \"tok\", None, None, None, None, &serde_json::json!({ \"did\": \"did:plc:testsky\" }), ) .await .expect",
+              "bytescape-server.src.ap:crate::db::accounts::LinkedAccountRow::create"
+            ]
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n31",
+          "kind": "call",
+          "label": "Call issue_actor_for_user(&state, sky_user.id) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 277,
+            "end_line": 279
+          },
+          "evidence": "VERIFIED",
+          "detail": "issue_actor_for_user(&state, sky_user.id) .await .expect(\"mint for bluesky signup\")",
+          "metadata": {
+            "calls": [
+              "issue_actor_for_user(&state, sky_user.id) .await .expect",
+              "issue_actor_for_user"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:issue_actor_for_user(&state, sky_user.id) .await .expect",
+              "bytescape-server.src.ap:issue_actor_for_user"
+            ]
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n32",
+          "kind": "call",
+          "label": "Call crate::db::users::UserRow::find_by_id(&pool, sky_user.id) .await .expect(\"reload\") .expect()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 280,
+            "end_line": 283
+          },
+          "evidence": "VERIFIED",
+          "detail": "let sky = crate::db::users::UserRow::find_by_id(&pool, sky_user.id) .await .expect(\"reload\") .expect(\"row\");",
+          "metadata": {
+            "calls": [
+              "crate::db::users::UserRow::find_by_id(&pool, sky_user.id) .await .expect(\"reload\") .expect",
+              "crate::db::users::UserRow::find_by_id(&pool, sky_user.id) .await .expect",
+              "crate::db::users::UserRow::find_by_id"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:crate::db::users::UserRow::find_by_id(&pool, sky_user.id) .await .expect(\"reload\") .expect",
+              "bytescape-server.src.ap:crate::db::users::UserRow::find_by_id(&pool, sky_user.id) .await .expect",
+              "bytescape-server.src.ap:crate::db::users::UserRow::find_by_id"
+            ]
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n33",
+          "kind": "call",
+          "label": "Call ap_identity_for_user()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 284,
+            "end_line": 284
+          },
+          "evidence": "VERIFIED",
+          "detail": "let sky_identity = ap_identity_for_user(&pool, &state.config.domain, &sky).await;",
+          "metadata": {
+            "calls": [
+              "ap_identity_for_user"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:ap_identity_for_user"
+            ]
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n34",
+          "kind": "action",
+          "label": "assert_eq!(sky_identity, sky.ap_actor_id, \"bluesky identity is the minted actor\")",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 285,
+            "end_line": 285
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(sky_identity, sky.ap_actor_id, \"bluesky identity is the minted actor\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n35",
+          "kind": "action",
+          "label": "Repeat: for uid in [user.id, email_user.id, sky_user.id]",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 287,
+            "end_line": 289
+          },
+          "evidence": "INFERRED",
+          "detail": "for uid in [user.id, email_user.id, sky_user.id] { let _ = sqlx::query(\"DELETE FROM users WHERE id = $1\").bind(uid).execute(&pool).await; }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n36",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM users WHERE id = $1\").bind(uid).execute()",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 288,
+            "end_line": 288
+          },
+          "evidence": "VERIFIED",
+          "detail": "let _ = sqlx::query(\"DELETE FROM users WHERE id = $1\").bind(uid).execute(&pool).await;",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM users WHERE id = $1\").bind(uid).execute",
+              "sqlx::query(\"DELETE FROM users WHERE id = $1\").bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:sqlx::query(\"DELETE FROM users WHERE id = $1\").bind(uid).execute",
+              "bytescape-server.src.ap:sqlx::query(\"DELETE FROM users WHERE id = $1\").bind",
+              "bytescape-server.src.ap:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:n37",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/issue.rs",
+            "start_line": 191,
+            "end_line": 290
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5a2ac10b8496d16a:e1",
+          "source": "flow-5a2ac10b8496d16a:n1",
+          "target": "flow-5a2ac10b8496d16a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e2",
+          "source": "flow-5a2ac10b8496d16a:n2",
+          "target": "flow-5a2ac10b8496d16a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e3",
+          "source": "flow-5a2ac10b8496d16a:n3",
+          "target": "flow-5a2ac10b8496d16a:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e4",
+          "source": "flow-5a2ac10b8496d16a:n4",
+          "target": "flow-5a2ac10b8496d16a:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e5",
+          "source": "flow-5a2ac10b8496d16a:n5",
+          "target": "flow-5a2ac10b8496d16a:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e6",
+          "source": "flow-5a2ac10b8496d16a:n6",
+          "target": "flow-5a2ac10b8496d16a:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e7",
+          "source": "flow-5a2ac10b8496d16a:n7",
+          "target": "flow-5a2ac10b8496d16a:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e8",
+          "source": "flow-5a2ac10b8496d16a:n8",
+          "target": "flow-5a2ac10b8496d16a:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e9",
+          "source": "flow-5a2ac10b8496d16a:n9",
+          "target": "flow-5a2ac10b8496d16a:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e10",
+          "source": "flow-5a2ac10b8496d16a:n10",
+          "target": "flow-5a2ac10b8496d16a:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e11",
+          "source": "flow-5a2ac10b8496d16a:n11",
+          "target": "flow-5a2ac10b8496d16a:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e12",
+          "source": "flow-5a2ac10b8496d16a:n12",
+          "target": "flow-5a2ac10b8496d16a:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e13",
+          "source": "flow-5a2ac10b8496d16a:n13",
+          "target": "flow-5a2ac10b8496d16a:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e14",
+          "source": "flow-5a2ac10b8496d16a:n14",
+          "target": "flow-5a2ac10b8496d16a:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e15",
+          "source": "flow-5a2ac10b8496d16a:n15",
+          "target": "flow-5a2ac10b8496d16a:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e16",
+          "source": "flow-5a2ac10b8496d16a:n16",
+          "target": "flow-5a2ac10b8496d16a:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e17",
+          "source": "flow-5a2ac10b8496d16a:n17",
+          "target": "flow-5a2ac10b8496d16a:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e18",
+          "source": "flow-5a2ac10b8496d16a:n18",
+          "target": "flow-5a2ac10b8496d16a:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e19",
+          "source": "flow-5a2ac10b8496d16a:n19",
+          "target": "flow-5a2ac10b8496d16a:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e20",
+          "source": "flow-5a2ac10b8496d16a:n20",
+          "target": "flow-5a2ac10b8496d16a:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e21",
+          "source": "flow-5a2ac10b8496d16a:n21",
+          "target": "flow-5a2ac10b8496d16a:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e22",
+          "source": "flow-5a2ac10b8496d16a:n22",
+          "target": "flow-5a2ac10b8496d16a:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e23",
+          "source": "flow-5a2ac10b8496d16a:n23",
+          "target": "flow-5a2ac10b8496d16a:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e24",
+          "source": "flow-5a2ac10b8496d16a:n24",
+          "target": "flow-5a2ac10b8496d16a:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e25",
+          "source": "flow-5a2ac10b8496d16a:n25",
+          "target": "flow-5a2ac10b8496d16a:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e26",
+          "source": "flow-5a2ac10b8496d16a:n26",
+          "target": "flow-5a2ac10b8496d16a:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e27",
+          "source": "flow-5a2ac10b8496d16a:n27",
+          "target": "flow-5a2ac10b8496d16a:n28",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e28",
+          "source": "flow-5a2ac10b8496d16a:n28",
+          "target": "flow-5a2ac10b8496d16a:n29",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e29",
+          "source": "flow-5a2ac10b8496d16a:n29",
+          "target": "flow-5a2ac10b8496d16a:n30",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e30",
+          "source": "flow-5a2ac10b8496d16a:n30",
+          "target": "flow-5a2ac10b8496d16a:n31",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e31",
+          "source": "flow-5a2ac10b8496d16a:n31",
+          "target": "flow-5a2ac10b8496d16a:n32",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e32",
+          "source": "flow-5a2ac10b8496d16a:n32",
+          "target": "flow-5a2ac10b8496d16a:n33",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e33",
+          "source": "flow-5a2ac10b8496d16a:n33",
+          "target": "flow-5a2ac10b8496d16a:n34",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e34",
+          "source": "flow-5a2ac10b8496d16a:n34",
+          "target": "flow-5a2ac10b8496d16a:n35",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e35",
+          "source": "flow-5a2ac10b8496d16a:n35",
+          "target": "flow-5a2ac10b8496d16a:n36",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e36",
+          "source": "flow-5a2ac10b8496d16a:n35",
+          "target": "flow-5a2ac10b8496d16a:n37",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5a2ac10b8496d16a:e37",
+          "source": "flow-5a2ac10b8496d16a:n36",
+          "target": "flow-5a2ac10b8496d16a:n37",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
       "id": "flow-0bd1dcae10c324d9",
       "name": "extract_user_id",
       "symbol": "bytescape-server.src.ap:extract_user_id",
@@ -1030,8 +2839,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/issue.rs",
-        "start_line": 129,
-        "end_line": 138
+        "start_line": 295,
+        "end_line": 304
       },
       "nodes": [
         {
@@ -1040,8 +2849,8 @@
           "label": "extract_user_id",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 129,
-            "end_line": 138
+            "start_line": 295,
+            "end_line": 304
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1057,8 +2866,8 @@
           "label": "Call headers .get(header::AUTHORIZATION) .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or...",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 130,
-            "end_line": 134
+            "start_line": 296,
+            "end_line": 300
           },
           "evidence": "VERIFIED",
           "detail": "let auth = headers .get(header::AUTHORIZATION) .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else(|| crate::error::AppError::Auth(\"Missing bearer token\".into()))?;",
@@ -1085,8 +2894,8 @@
           "label": "Call crate::auth::validate_token()",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 135,
-            "end_line": 135
+            "start_line": 301,
+            "end_line": 301
           },
           "evidence": "VERIFIED",
           "detail": "let claims = crate::auth::validate_token(auth, secret)?;",
@@ -1107,8 +2916,8 @@
           "label": "Call Uuid::parse_str(&claims.sub) .map_err()",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 136,
-            "end_line": 137
+            "start_line": 302,
+            "end_line": 303
           },
           "evidence": "VERIFIED",
           "detail": "Uuid::parse_str(&claims.sub) .map_err(|_| crate::error::AppError::Auth(\"Invalid user id in token\".into()))",
@@ -1131,8 +2940,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/issue.rs",
-            "start_line": 129,
-            "end_line": 138
+            "start_line": 295,
+            "end_line": 304
           },
           "evidence": "INFERRED",
           "detail": "",
