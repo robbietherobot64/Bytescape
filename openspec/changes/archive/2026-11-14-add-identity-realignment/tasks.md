@@ -75,4 +75,4 @@
 ## Workflow follow-up (untracked)
 
 - After apply: `/openspec-sync-specs` then `/openspec-archive-change`, per AGENTS.md process.
-- Resolve OQ2 with the owner before declaring the orphan-artefact story closed (OQ1 is resolved — see §5).
+- Resolve OQ2 with the owner before declaring the orphan-artefact story closed (OQ1 is resolved — see §5). — **OQ2 RESOLVED by the owner 2026-11-14**: the junk goes — bugged-out likes, old accounts, content get deleted; group 4's deletion federation is the mechanism. The orphan-artefact story is closed.
