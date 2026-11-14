@@ -149,9 +149,52 @@ pub async fn load_fetch_signer(
     }
 }
 
+/// The fetch signer for a LOCAL actor id: `(actor#main-key, private PEM)` read
+/// from the issuing `users` row. Used wherever the acting identity is known by
+/// actor id (the bridge's dereference, `store::audience_inboxes` fetch-on-miss)
+/// so every actor-document fetch on the delivery/dereference path can sign —
+/// authorized-fetch instances (e.g. vivaldi.net) answer unsigned GETs with 401.
+/// Best-effort: `None` (no actor/key, unreadable secret, decrypt failure) means
+/// callers fall back to an unsigned fetch; each gap is logged, never fatal.
+pub async fn actor_fetch_signer(
+    pool: &sqlx::PgPool,
+    actor_id: &str,
+) -> Option<(String, String)> {
+    let secret = std::env::var("JWT_SECRET").ok()?;
+    let row: (String,) =
+        sqlx::query_as("SELECT ap_private_key_pem FROM users WHERE ap_actor_id = $1")
+            .bind(actor_id)
+            .fetch_optional(pool)
+            .await
+            .map_err(|e| tracing::warn!("[AP] fetch signer load failed for {actor_id}: {e}"))
+            .ok()
+            .flatten()?;
+    let pem = private_key_pem(&row.0, &secret).map_err(|e| {
+        tracing::warn!("[AP] fetch signer key load failed for {actor_id}: {e}");
+    });
+    Some((format!("{actor_id}#main-key"), pem.ok()?))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn actor_fetch_signer_loads_the_actors_key() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else {
+            return;
+        };
+        // `connect_pool` loads .env (JWT_SECRET) — the same secret
+        // `set_ap_actor` encrypts at rest with, so the key round-trips.
+        let la = crate::ap::testutil::make_local_actor(&pool, "keys.test").await;
+        let signer = actor_fetch_signer(&pool, &la.actor_id)
+            .await
+            .expect("local actor must yield a fetch signer");
+        assert_eq!(signer.0, format!("{}#main-key", la.actor_id));
+        assert!(signer.1.contains("BEGIN RSA PRIVATE KEY"));
+        // Unknown actor → no signer (unsigned fallback, never fatal).
+        assert!(actor_fetch_signer(&pool, "https://keys.test/@nobody").await.is_none());
+    }
 
     #[test]
     fn keypair_roundtrips_through_encryption() {

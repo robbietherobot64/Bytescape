@@ -217,6 +217,45 @@ async fn object_author(db: &PgPool, object_uri: &str) -> String {
     row.map(|(a,)| a).unwrap_or_else(|| object_uri.to_string())
 }
 
+/// The audience target for an outbound Like on `object_uri`: the object's
+/// REAL author actor, dereferenced at like time via the object's own
+/// `attributedTo` (see [`crate::ap::remote::object_author_actor`]), with the
+/// `appview_posts` hint as fallback. The hint is routinely wrong for
+/// federation: it carries profile-page/API URLs that do not match the actor's
+/// canonical id, and the last-resort fallback (the object URI itself) resolves
+/// to nothing — "no known inbox … skipping" and the Like silently never lands.
+/// The dereference is signed (authorized-fetch instances 401 unsigned GETs)
+/// and caches the resolved actor, so the delivery enqueue below hits the
+/// cache instead of re-fetching.
+async fn dereferenced_author(db: &PgPool, actor_id: &str, object_uri: &str) -> String {
+    let hint = object_author(db, object_uri).await;
+    let signer = crate::ap::keys::actor_fetch_signer(db, actor_id).await;
+    crate::ap::remote::object_author_actor(
+        db,
+        object_uri,
+        &hint,
+        signer.as_ref().map(|(k, p)| (k.as_str(), p.as_str())),
+    )
+    .await
+}
+
+/// At most one Undo may ever reference `original_id` — queued, in flight, or
+/// delivered. The `undone_at` mark serializes the common paths, but any
+/// producer that inserts an Undo without it (remediation inserts, future
+/// callers) must not be able to double-retract: a second Undo for the same
+/// original is at best noise and at worst a remote-side toggle of the very
+/// state being retracted.
+async fn undo_already_queued(db: &PgPool, original_id: &str) -> Result<bool, String> {
+    let row: Option<(String,)> = sqlx::query_as(
+        "SELECT id FROM ap_activities WHERE object_id = $1 AND activity_type = 'Undo' LIMIT 1",
+    )
+    .bind(original_id)
+    .fetch_optional(db)
+    .await
+    .map_err(|e| format!("undo guard: {e}"))?;
+    Ok(row.is_some())
+}
+
 /// Build the AP object (Note/Story) for a mapped content record. `None` for
 /// unmapped/undecodable records.
 fn build_object(
@@ -463,9 +502,17 @@ async fn after_write_inner(
             let target = subject_uri(record).ok_or_else(|| "like/repost without subject.uri")?;
             let is_like = collection == "app.bsky.feed.like";
             let activity_type = if is_like { "Like" } else { "Announce" };
+            // Likes target the object's REAL author (dereferenced attributedTo,
+            // see `dereferenced_author`) — never the status URL, which resolves
+            // to no inbox and silently drops the Like.
+            let author = if is_like {
+                dereferenced_author(db, &actor.actor_id, &target).await
+            } else {
+                object_author(db, &target).await
+            };
             let (to, cc) = if is_like {
                 (
-                    json!([object_author(db, &target).await]),
+                    json!([author.clone()]),
                     json!([AS_PUBLIC, followers_url(&actor.actor_id)]),
                 )
             } else {
@@ -476,7 +523,7 @@ async fn after_write_inner(
             };
             let audience = if is_like {
                 vec![
-                    object_author(db, &target).await,
+                    author,
                     AS_PUBLIC.to_string(),
                     followers_url(&actor.actor_id),
                 ]
@@ -554,6 +601,11 @@ async fn after_delete_inner(
     let Some((original_id, _original_type, original_payload)) = stored else {
         return Ok(()); // never federated — nothing to undo
     };
+    // Exactly-once per original, structurally: if any Undo already references
+    // this original (queued, in flight, or delivered), never emit a second.
+    if undo_already_queued(db, &original_id).await? {
+        return Ok(());
+    }
 
     // Mark the original undone exactly once: a repeat delete (or a replayed
     // Undo) finds the flag already set and emits no second Undo.
@@ -656,24 +708,30 @@ async fn active_original(
 /// id.
 pub async fn ui_like(db: &PgPool, user_id: Uuid, object_uri: &str) -> Result<String, String> {
     let actor = actor_for_user(db, user_id).await?;
+    // Resolved once for both the idempotent and the fresh path: the audience
+    // must name the object's real author actor, not the hint's profile URL.
+    let author = dereferenced_author(db, &actor.actor_id, object_uri).await;
     if let Some((id, payload)) = active_original(db, &actor.actor_id, object_uri, "Like").await? {
         // Self-heal: pre-fix likes were stored but never queued (audience
         // resolution skipped unknown actors, silently). Re-queue the original
         // audience on the idempotent path — enqueue is ON CONFLICT DO NOTHING,
-        // so this costs nothing for already-delivered likes.
-        let audience = audience_of(&payload);
+        // so this costs nothing for already-delivered likes — plus the
+        // dereferenced author, which older rows predate.
+        let mut audience = audience_of(&payload);
+        if !audience.contains(&author) {
+            audience.push(author.clone());
+        }
         enqueue_audience(db, &actor.actor_id, &id, &audience).await;
         return Ok(id);
     }
     let id = ui_activity_id(&actor.actor_id, "like");
-    let author = object_author(db, object_uri).await;
     let payload = json!({
         "@context": AS_CONTEXT,
         "id": id,
         "type": "Like",
         "actor": actor.actor_id,
         "object": object_uri,
-        "to": [author],
+        "to": [author.clone()],
         "cc": [AS_PUBLIC, followers_url(&actor.actor_id)],
     });
     let domain = "";
@@ -782,6 +840,12 @@ async fn ui_undo_original(
     else {
         return Ok(false);
     };
+    // Exactly-once per original, structurally: an Undo already queued or in
+    // flight for this original means the retraction exists — a repeat unlike
+    // must never queue a second one (double-Undo can toggle remote state).
+    if undo_already_queued(db, &original_id).await? {
+        return Ok(false);
+    }
     let marked: Option<(String,)> = sqlx::query_as::<_, (String,)>(
         "UPDATE ap_activities SET undone_at = now() \
          WHERE id = $1 AND undone_at IS NULL RETURNING id",
@@ -1214,6 +1278,63 @@ mod tests {
         let again = ui_unlike(&pool, la.user.id, &target).await.expect("ui_unlike repeat");
         assert!(!again, "repeat unlike is a no-op");
         assert_eq!(count_activities(&pool, &la.actor_id, "Undo").await, 1);
+
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&target)
+            .execute(&pool)
+            .await;
+        cleanup(&pool, la.user.id, &la.actor_id, "did:web:none", &suffix).await;
+    }
+
+    /// Exactly-once Undo, structurally: when an Undo already references the
+    /// original — even one inserted OUTSIDE the `undone_at` mark (remediation
+    /// inserts, future producers) — no path may queue a second. A double Undo
+    /// is at best noise and at worst toggles remote state back on.
+    #[tokio::test]
+    async fn ui_unlike_never_queues_a_second_undo_for_one_original() {
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let suffix = unique();
+        let la = make_local_actor(&pool, "bytescape.test").await;
+
+        let target = format!("https://z.test/users/z/statuses/guard{suffix}");
+        let author = add_follower(&pool, la.user.id, &suffix, "z", "https://z.test/inbox", None).await;
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at) \
+             VALUES ($1, $1, $2, $3, 'ap post', now())",
+        )
+        .bind(&target)
+        .bind(&author)
+        .bind(format!("z_{suffix}@z.test"))
+        .execute(&pool)
+        .await
+        .expect("seed target post");
+
+        let like_id = ui_like(&pool, la.user.id, &target).await.expect("ui_like");
+
+        // Remediation-shaped Undo: inserted without marking `undone_at`
+        // (exactly what the corrected-Undo tooling does). The guard must see
+        // it and refuse every further retraction attempt.
+        let pre_undo = format!("{}/activities/undo-remed{suffix}", la.actor_id);
+        sqlx::query(
+            "INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \
+             VALUES ($1, $2, 'Undo', $3, 'out', $4)",
+        )
+        .bind(&pre_undo)
+        .bind(&la.actor_id)
+        .bind(&like_id)
+        .bind(serde_json::json!({"id": pre_undo, "type": "Undo", "object": {"id": like_id, "type": "Like"}}))
+        .execute(&pool)
+        .await
+        .expect("seed pre-existing undo");
+
+        let queued = ui_unlike(&pool, la.user.id, &target).await.expect("ui_unlike");
+        assert!(!queued, "an existing Undo makes every repeat unlike a no-op");
+        assert_eq!(count_activities(&pool, &la.actor_id, "Undo").await, 1, "never a second Undo");
+        // Native delete path applies the same structural guard.
+        let did = format!("did:web:guard{suffix}");
+        after_delete(&pool, "bytescape.test", &did, "app.bsky.feed.like", &suffix).await;
+        assert_eq!(count_activities(&pool, &la.actor_id, "Undo").await, 1, "delete path guarded too");
 
         let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
             .bind(&target)

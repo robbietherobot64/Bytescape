@@ -3811,6 +3811,35 @@ struct ReactionReq {
     reaction: String,
     url: Option<String>,
     cid: Option<String>,
+    /// The `user_reaction` this server last reported to the client (`""` =
+    /// none seen). Echoed back so a repeat click / stale unlike — byte-
+    /// identical to a genuine toggle — is recognized as a toggle-OFF intent
+    /// instead of re-federating a fresh Like. Absent = legacy toggle
+    /// semantics (payload-derived) for pre-contract clients.
+    seen_user_reaction: Option<String>,
+}
+
+/// How long a just-retracted federated Like keeps shadowing its object for
+/// echo-less (legacy) clients: the double-click race's trailing request lands
+/// within this window, so a same-payload request in it can only be that
+/// trailing click — never a genuine fresh like-on.
+const REPEAT_CLICK_WINDOW_SQL: &str = "now() - interval '30 seconds'";
+
+/// Did this user's federated Like of `post_id` retract within the
+/// repeat-click window? Collapses the trailing half of a legacy double-click
+/// race (byte-identical to the first request, arriving after the first already
+/// removed the row — proven live to re-federate the remote favourite).
+async fn recently_retracted(db: &sqlx::PgPool, user_id: Uuid, post_id: &str) -> Result<bool, AppError> {
+    let hit: Option<(String,)> = sqlx::query_as(&format!(
+        "SELECT id FROM ap_activities \
+         WHERE user_id = $1 AND object_id = $2 AND activity_type = 'Like' \
+           AND undone_at > {REPEAT_CLICK_WINDOW_SQL} LIMIT 1"
+    ))
+    .bind(user_id)
+    .bind(post_id)
+    .fetch_optional(db)
+    .await?;
+    Ok(hit.is_some())
 }
 
 async fn post_reaction(
@@ -3825,56 +3854,54 @@ async fn post_reaction(
     let existing = crate::db::reactions::ReactionRow::find(&state.db, &req.post_id, user_id)
         .await?;
 
-    if let Some(row) = &existing {
-        if row.emoji == req.reaction {
-            // Toggle-off: surface whether the unreact actually dispatched
-            // (false = "nothing queued / failed to resolve"), instead of
-            // silent success.
-            undo_queued = Some(
-                perform_platform_unreact(
-                    req.source.as_str(),
-                    &state,
-                    &req.post_id,
-                    is_negative,
-                    req.url.as_deref(),
-                    user_id,
-                )
-                .await?,
-            );
-            crate::db::reactions::ReactionRow::delete(&state.db, &req.post_id, user_id).await?;
-        } else {
-            // Emoji change: the federated Like converges — one Like stands
-            // regardless of which positive emoji is shown.
-            let existing_rkey = row.metadata["bluesky_like_rkey"].as_str();
-            let result = sync_federated_like(
+    // Toggle intent comes from what the client last SAW (its `seen_user_
+    // reaction` echo of this server's truth), not from the request payload
+    // alone: a repeat click and a stale unlike arrive byte-identical to a
+    // genuine toggle and mean the OPPOSITE of a fresh click. `seen == clicked`
+    // → the click was meant to remove that exact reaction. Legacy clients
+    // (field absent) keep the payload-derived toggle.
+    let toggle_off = match req.seen_user_reaction.as_deref() {
+        Some(seen) => seen == req.reaction,
+        None => match &existing {
+            Some(row) => row.emoji == req.reaction,
+            // Echo-less (legacy) client with nothing standing: the payload is
+            // equally a fresh like-on and the trailing half of a double-click
+            // race (both clicks carry the same toggle; the first already
+            // removed the row — proven live to RE-FEDERATE the favourite).
+            // Rapid repeats must collapse to one action: if a federated Like
+            // of this object retracted within the repeat-click window, this
+            // can only be that trailing click — never a fresh Like from it.
+            // (A contract client sends `seen` and is exact above; a genuine
+            // legacy re-like outside the window federates as usual. Negative
+            // emojis never federate, so their local rows are unaffected.)
+            None => !is_negative
+                && recently_retracted(&state.db, user_id, &req.post_id).await?,
+        },
+    };
+    let standing_same = existing.as_ref().is_some_and(|row| row.emoji == req.reaction);
+
+    if toggle_off && standing_same {
+        // Toggle-off: surface whether the unreact actually dispatched
+        // (false = "nothing queued / failed to resolve"), instead of
+        // silent success.
+        undo_queued = Some(
+            perform_platform_unreact(
                 req.source.as_str(),
                 &state,
                 &req.post_id,
                 is_negative,
+                req.url.as_deref(),
                 user_id,
-                req.cid.as_deref(),
-                existing_rkey,
             )
-            .await?;
-            crate::db::reactions::ReactionRow::upsert(
-                &state.db,
-                &req.post_id,
-                user_id,
-                &req.reaction,
-            )
-            .await?;
-            if let Some((rkey, identity)) = result {
-                crate::db::reactions::update_metadata(
-                    &state.db,
-                    user_id,
-                    &req.post_id,
-                    "bluesky",
-                    serde_json::json!({"bluesky_like_rkey": rkey, "like_identity": identity}),
-                )
-                .await?;
-            }
-        }
-    } else {
+            .await?,
+        );
+        crate::db::reactions::ReactionRow::delete(&state.db, &req.post_id, user_id).await?;
+    } else if !toggle_off && !standing_same {
+        // Toggle-on or emoji change (one Like stands regardless of which
+        // positive emoji is shown).
+        let existing_rkey = existing
+            .as_ref()
+            .and_then(|row| row.metadata["bluesky_like_rkey"].as_str());
         let result = sync_federated_like(
             req.source.as_str(),
             &state,
@@ -3882,7 +3909,7 @@ async fn post_reaction(
             is_negative,
             user_id,
             req.cid.as_deref(),
-            None,
+            existing_rkey,
         )
         .await?;
         crate::db::reactions::ReactionRow::upsert(
@@ -3903,6 +3930,14 @@ async fn post_reaction(
             .await?;
         }
     }
+    // Remaining combinations are idempotent no-ops by contract, and their
+    // absence is the double-federation bug this handler exists to kill:
+    // * toggle-off with nothing matching standing (repeat click / stale
+    //   unlike after the first click already landed) — NEVER re-federate a
+    //   fresh Like from an unlike;
+    // * like/change intent on an identical standing reaction (stale "none
+    //   seen" client) — never re-federate or remove what already stands.
+    // The response reports the standing truth either way.
 
     let post_ids = vec![req.post_id.clone()];
     let counts = crate::db::reactions::ReactionRow::counts_for_posts(&state.db, &post_ids)
@@ -4954,6 +4989,159 @@ mod tests {
         }
         let _ = sqlx::query("DELETE FROM users WHERE id = ANY($1)")
             .bind(&[user.id, orphan.id])
+            .execute(&pool)
+            .await;
+    }
+
+    /// Toggle idempotence (the proven double-federation bug): a repeat click
+    /// or a stale unlike — byte-identical to a genuine toggle — must never
+    /// re-federate a fresh Like. The client's `seen_user_reaction` echo of the
+    /// server's truth is what disambiguates; every response reports the truth.
+    #[tokio::test]
+    async fn reaction_toggle_is_idempotent_and_never_refederates_from_an_unlike() {
+        let Some(pool) = connect_pool().await else { return };
+        let Ok(config) = crate::config::AppConfig::from_env() else {
+            eprintln!("config incomplete — skipping reaction DB test");
+            return;
+        };
+        crate::ap::testutil::enable_ap_flags();
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: std::sync::Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
+        };
+        let la = crate::ap::testutil::make_local_actor(&pool, &state.config.domain).await;
+        let token = auth::create_token(la.user.id, &la.username, &state.config.jwt_secret)
+            .expect("viewer token");
+        let target = format!("https://z.test/users/z/statuses/toggle{}", la.username);
+
+        // Counts of what got FEDERATED — the invariant under test. A Like row
+        // carries the target as its `object_id`; its Undo carries the Like's
+        // id there instead and names the target via the embedded original
+        // (`payload.object.object`), so match either shape.
+        let count = {
+            let pool = pool.clone();
+            move |kind: &'static str, target: String, actor: String| {
+                let pool = pool.clone();
+                async move {
+                    let n: i64 = sqlx::query_scalar(
+                        "SELECT count(*) FROM ap_activities \
+                         WHERE actor_id = $1 AND activity_type = $2 \
+                           AND (object_id = $3 OR payload->'object'->>'object' = $3)",
+                    )
+                    .bind(&actor)
+                    .bind(kind)
+                    .bind(&target)
+                    .fetch_one(&pool)
+                    .await
+                    .expect("activity count");
+                    n
+                }
+            }
+        };
+
+        let post = {
+            let state = state.clone();
+            move |body: serde_json::Value, token: String| {
+                let state = state.clone();
+                async move {
+                    let app = Router::new().merge(routes()).with_state(state.clone());
+                    let request = axum::http::Request::builder()
+                        .method("POST")
+                        .uri("/api/feed/reaction")
+                        .header("Authorization", format!("Bearer {token}"))
+                        .header("content-type", "application/json")
+                        .body(axum::body::Body::from(serde_json::to_vec(&body).unwrap()))
+                        .expect("reaction request");
+                    let response = tower::ServiceExt::oneshot(app, request)
+                        .await
+                        .expect("reaction response");
+                    assert_eq!(response.status(), axum::http::StatusCode::OK);
+                    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                        .await
+                        .expect("reaction body");
+                    serde_json::from_slice::<serde_json::Value>(&bytes).expect("reaction JSON")
+                }
+            }
+        };
+
+        let like_body = |seen: &str| {
+            serde_json::json!({
+                "post_id": target, "source": "mastodon", "reaction": "❤️",
+                "seen_user_reaction": seen
+            })
+        };
+        // The proven-live shape: no `seen` echo at all (old UI / raw API).
+        let legacy_body =
+            serde_json::json!({"post_id": target, "source": "mastodon", "reaction": "❤️"});
+
+        // 1. Legacy like-on (nothing standing, no retraction history): a
+        //    genuine fresh Like federates.
+        let resp = post(legacy_body.clone(), token.clone()).await;
+        assert_eq!(resp["user_reaction"], serde_json::json!("❤️"), "server truth: standing");
+        assert_eq!(count("Like", target.clone(), la.actor_id.clone()).await, 1);
+
+        // 2. Legacy unlike (row standing): the Undo goes out.
+        let resp = post(legacy_body.clone(), token.clone()).await;
+        assert!(resp["user_reaction"].is_null(), "server truth: cleared");
+        assert_eq!(resp["undo_queued"], serde_json::json!(true), "the unreact dispatched");
+        assert_eq!(count("Undo", target.clone(), la.actor_id.clone()).await, 1);
+
+        // 3. THE proven live bug, legacy shape: the double-click's second
+        //    request is byte-identical to 2's and lands with the row already
+        //    gone. It must collapse into the first click — never a fresh Like.
+        let resp = post(legacy_body.clone(), token.clone()).await;
+        assert!(resp["user_reaction"].is_null(), "truth still cleared");
+        assert_eq!(count("Like", target.clone(), la.actor_id.clone()).await, 1, "an unlike must never re-federate a Like");
+        assert_eq!(count("Undo", target.clone(), la.actor_id.clone()).await, 1, "and never a second Undo");
+
+        // 4. Contract unlike-with-no-row (client saw ❤️): exact no-op, always.
+        let resp = post(like_body("❤️"), token.clone()).await;
+        assert!(resp["user_reaction"].is_null());
+        assert_eq!(count("Like", target.clone(), la.actor_id.clone()).await, 1);
+
+        // 5-6. Contract like-on, then a repeat with stale "none seen": the
+        //      repeat is a no-op, never a second Like.
+        let resp = post(like_body(""), token.clone()).await;
+        assert_eq!(resp["user_reaction"], serde_json::json!("❤️"));
+        assert_eq!(count("Like", target.clone(), la.actor_id.clone()).await, 2, "a genuine new like federates");
+        let resp = post(like_body(""), token.clone()).await;
+        assert_eq!(resp["user_reaction"], serde_json::json!("❤️"), "truth unchanged by the repeat");
+        assert_eq!(count("Like", target.clone(), la.actor_id.clone()).await, 2, "repeat click never duplicates the Like");
+
+        // 7-8. Contract unlike (Undo #2), then the double-click's trailing
+        //      identical request: no second Undo, no re-federated Like.
+        let resp = post(like_body("❤️"), token.clone()).await;
+        assert!(resp["user_reaction"].is_null());
+        assert_eq!(resp["undo_queued"], serde_json::json!(true));
+        assert_eq!(count("Undo", target.clone(), la.actor_id.clone()).await, 2);
+        let resp = post(like_body("❤️"), token.clone()).await;
+        assert!(resp["user_reaction"].is_null(), "truth still cleared");
+        assert_eq!(count("Like", target.clone(), la.actor_id.clone()).await, 2);
+        assert_eq!(count("Undo", target.clone(), la.actor_id.clone()).await, 2, "and never a third Undo");
+
+        let _ = sqlx::query("DELETE FROM reactions WHERE user_id = $1")
+            .bind(la.user.id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM ap_delivery_queue WHERE activity_id LIKE $1")
+            .bind(format!("{}/activities/%", la.actor_id))
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id = $1")
+            .bind(&la.actor_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM followers WHERE user_id = $1")
+            .bind(la.user.id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM ap_remote_actors WHERE actor_id LIKE $1")
+            .bind("https://z.test/%")
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(la.user.id)
             .execute(&pool)
             .await;
     }

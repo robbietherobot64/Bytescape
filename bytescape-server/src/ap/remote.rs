@@ -319,15 +319,18 @@ fn cache_is_fresh(fetched_at: chrono::DateTime<chrono::Utc>) -> bool {
 /// URL and caches under both keys so neither form re-fetches.
 ///
 /// Returns `None` on any failure — delivery targeting is best-effort and must
-/// never fail the write that triggered it.
+/// never fail the write that triggered it. `signer` authorizes the fetch:
+/// authorized-fetch instances (e.g. vivaldi.net) answer unsigned actor GETs
+/// with 401, so the dereference path must sign or it resolves nothing there.
 pub async fn resolve_delivery_actor(
     pool: &sqlx::PgPool,
     actor_url: &str,
+    signer: Option<(&str, &str)>,
 ) -> Option<RemoteActor> {
     if let Some(a) = load_cached_actor(pool, actor_url).await {
         return Some(a);
     }
-    let doc = get_json(actor_url, None).await.ok()?;
+    let doc = get_json(actor_url, signer).await.ok()?;
     let doc_id = doc
         .get("id")
         .and_then(|v| v.as_str())
@@ -353,6 +356,59 @@ pub async fn resolve_delivery_actor(
         let _ = upsert_actor(pool, &alias).await;
     }
     Some(actor)
+}
+
+/// The `attributedTo` of a fetched document: a string, the first usable entry
+/// of an array (string entries, or link/actor objects via `href`/`url`/`id`),
+/// `None` when absent.
+fn attributed_to_of(doc: &Value) -> Option<String> {
+    let one = |v: &Value| -> Option<String> {
+        match v {
+            Value::String(s) if !s.is_empty() => Some(s.clone()),
+            Value::Object(o) => o
+                .get("href")
+                .or_else(|| o.get("url"))
+                .or_else(|| o.get("id"))
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string),
+            _ => None,
+        }
+    };
+    match doc.get("attributedTo") {
+        Some(Value::Array(a)) => a.iter().find_map(one),
+        other => other.and_then(one),
+    }
+}
+
+/// The REAL author actor of a remote object, dereferenced at like time.
+///
+/// Why: `appview_posts.author_did` carries profile-page/API URLs that often do
+/// not match the actor's canonical id (a minds profile `…/jahmind` vs the
+/// served actor `…/api/activitypub/users/588529`), and the fallback of using
+/// the *object URI* as the audience entry resolves to nothing — "no known
+/// inbox … skipping" and the Like silently never reaches anyone. Fetching the
+/// object's own `attributedTo` and resolving that actor yields the true
+/// delivery target. Failures fall back to `hint` unchanged (best-effort: a
+/// hint is never worse than the pre-fix behavior).
+///
+/// The fetch is signed (`signer`): authorized-fetch instances reject unsigned
+/// GETs and would resolve nothing.
+pub async fn object_author_actor(
+    pool: &sqlx::PgPool,
+    object_uri: &str,
+    hint: &str,
+    signer: Option<(&str, &str)>,
+) -> String {
+    if let Ok(doc) = get_json(object_uri, signer).await {
+        if let Some(author) = attributed_to_of(&doc) {
+            return match resolve_delivery_actor(pool, &author, signer).await {
+                Some(a) => a.actor_id,
+                None => author,
+            };
+        }
+    }
+    hint.to_string()
 }
 
 /// Same scheme + host + port?
@@ -550,5 +606,55 @@ mod tests {
         let mut spoofed = doc.clone();
         spoofed["publicKey"]["owner"] = serde_json::json!("https://remote.test/users/bob");
         assert!(actor_from_doc(&spoofed, "https://remote.test/users/alice").is_err());
+    }
+
+    #[test]
+    fn attributed_to_of_extracts_the_real_actor_id() {
+        // Plain string.
+        assert_eq!(
+            attributed_to_of(&serde_json::json!({"attributedTo": "https://remote.test/users/z"})),
+            Some("https://remote.test/users/z".to_string())
+        );
+        // Array: first usable entry wins (link objects via `href`).
+        assert_eq!(
+            attributed_to_of(&serde_json::json!({
+                "attributedTo": [
+                    {"type": "Link", "href": "https://remote.test/users/z"},
+                    "https://remote.test/users/y"
+                ]
+            })),
+            Some("https://remote.test/users/z".to_string())
+        );
+        // Embedded actor object (Mastodon serves the actor inline).
+        assert_eq!(
+            attributed_to_of(&serde_json::json!({
+                "attributedTo": {"id": "https://remote.test/users/z", "type": "Person"}
+            })),
+            Some("https://remote.test/users/z".to_string())
+        );
+        // Absent / empty → None (caller keeps its hint).
+        assert_eq!(attributed_to_of(&serde_json::json!({"type": "Note"})), None);
+        assert_eq!(attributed_to_of(&serde_json::json!({"attributedTo": ""})), None);
+    }
+
+    #[tokio::test]
+    async fn object_author_actor_keeps_the_hint_when_dereference_fails() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else {
+            return;
+        };
+        // Loopback is SSRF-guarded, so the object fetch fails deterministically
+        // and offline: the dereference is best-effort and must never degrade
+        // below the pre-fix audience hint (unsigned AND signed callers).
+        let hint = "https://remote.test/users/z";
+        let got = object_author_actor(&pool, "https://127.0.0.1/statuses/1", hint, None).await;
+        assert_eq!(got, hint, "failed dereference falls back to the hint");
+        let got = object_author_actor(
+            &pool,
+            "https://127.0.0.1/statuses/1",
+            hint,
+            Some(("https://remote.test/users/y#main-key", "PEM")),
+        )
+        .await;
+        assert_eq!(got, hint, "signed caller degrades the same way");
     }
 }

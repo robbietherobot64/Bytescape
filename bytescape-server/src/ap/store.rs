@@ -153,10 +153,19 @@ pub async fn audience_inboxes(
                 // (liking a stranger's post names its author). Resolving here
                 // is what makes cross-protocol delivery actually reach the
                 // remote server — before this, every Like to an uncached
-                // author died at "no known inbox ...; skipping". Failures stay
-                // non-fatal and are skipped exactly as before.
+                // author died at "no known inbox ...; skipping". The fetch is
+                // signed with the acting actor's key (authorized-fetch
+                // instances 401 unsigned GETs). Failures stay non-fatal and
+                // are skipped exactly as before.
                 if entry.starts_with("http") {
-                    if let Some(a) = crate::ap::remote::resolve_delivery_actor(pool, entry).await {
+                    let signer = crate::ap::keys::actor_fetch_signer(pool, actor_id).await;
+                    if let Some(a) = crate::ap::remote::resolve_delivery_actor(
+                        pool,
+                        entry,
+                        signer.as_ref().map(|(k, p)| (k.as_str(), p.as_str())),
+                    )
+                    .await
+                    {
                         push(a.delivery_inbox().to_string(), &mut out, &mut seen);
                         continue;
                     }
