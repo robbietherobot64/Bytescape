@@ -287,6 +287,78 @@ pub async fn on_account_gone(db: &PgPool, user_id: Uuid) {
     }
 }
 
+/// One-shot migration runner (tasks.md 3.3): retire the minted AP actors of
+/// Mastodon-signed-up users — they act as their home-instance actor now, and a
+/// second dereferenceable "person" must not linger in remote caches. Gated by
+/// `RETIRE_MASTODON_MINTED_ACTORS` (absent = never runs, `apply` = execute,
+/// anything else = audit-only dry run) and audit-logged per actor.
+/// `allow_usernames` limits a run to specific accounts (verification hook);
+/// `None` = every eligible account. Returns how many actors were staged.
+///
+/// Per actor: stage the shared retraction+Delete routine
+/// ([`stage_actor_retirement`]), then drop the minted keypair from `users` —
+/// the staged copy signs the drain ([`crate::ap::delivery::signing_identity`]
+/// falls back to it). The actor id serves its key document while draining and
+/// a Tombstone afterwards; its published activity URLs stay dereferenceable
+/// for the live owner (actors/spec.md) — see `drain_once`'s finalize gate.
+/// Bluesky/email minted actors are untouched: eligibility requires a
+/// `linked_accounts` row with `provider = 'mastodon'`.
+pub async fn supersede_minted_actors(
+    state: &crate::AppState,
+    apply: bool,
+    allow_usernames: Option<Vec<String>>,
+) -> Result<u32, String> {
+    let rows: Vec<(Uuid, String)> = sqlx::query_as(
+        "SELECT u.id, u.username FROM users u \
+         JOIN linked_accounts la ON la.user_id = u.id AND la.provider = 'mastodon' \
+         WHERE u.ap_actor_id IS NOT NULL \
+           AND NOT EXISTS (SELECT 1 FROM retired_ap_actors r WHERE r.user_id = u.id) \
+         ORDER BY u.username",
+    )
+    .fetch_all(&state.db)
+    .await
+    .map_err(|e| format!("candidate query: {e}"))?;
+    let mut staged = 0u32;
+    for (user_id, username) in rows {
+        if let Some(allow) = &allow_usernames {
+            if !allow.contains(&username) {
+                continue;
+            }
+        }
+        if !apply {
+            tracing::info!("[retire][dry-run] would retire minted actor of mastodon user {username}");
+            continue;
+        }
+        match stage_actor_retirement(&state.db, user_id).await {
+            Ok(Some(actor_id)) => {
+                // Key material now lives in the retirement staging (the drain
+                // signs with it); the minted keypair goes away per design
+                // Decision 2 step 4. `ap_actor_id` is kept — the registry wins
+                // serving, and it keeps identity resolution unambiguous.
+                sqlx::query(
+                    "UPDATE users SET ap_enabled = false, \
+                     ap_private_key_pem = NULL, ap_public_key_pem = NULL WHERE id = $1",
+                )
+                .bind(user_id)
+                .execute(&state.db)
+                .await
+                .map_err(|e| format!("key drop for {username}: {e}"))?;
+                tracing::info!(
+                    "[retire] superseded minted actor {actor_id} of mastodon user {username} (owner row kept)"
+                );
+                staged += 1;
+            }
+            Ok(None) => {
+                tracing::info!("[retire] {username} has no minted actor; nothing to retire");
+            }
+            Err(e) => {
+                tracing::warn!("[retire] supersession of {username} failed: {e} — continuing");
+            }
+        }
+    }
+    Ok(staged)
+}
+
 /// Queue the `Delete(Tombstone)` fan-out for one retiring actor (drain phase).
 /// Idempotent: `delete_enqueued_at` marks the single enqueue moment.
 async fn enqueue_actor_delete(db: &PgPool, row: &RetiredActorStaging) -> Result<(), sqlx::Error> {
@@ -573,16 +645,40 @@ mod tests {
     /// rows survive the account's deletion (user_id NULL beats the cascade).
     #[tokio::test]
     async fn staging_retracts_survives_account_delete_and_drains() {
+        let _due = crate::ap::testutil::due_rows_lock().lock().await;
         enable_ap_flags();
         let Some(pool) = connect_pool().await else { return };
         let la = make_local_actor(&pool, "bytescape.test").await;
         let suffix = crate::ap::testutil::unique();
         let like_id = seed_standing_like(&pool, &la.actor_id, la.user.id, &suffix).await;
 
+        // Delivery history for the tombstone fan-out freeze (3.1): the
+        // original Like reached the author's inbox before retirement.
+        crate::ap::delivery::enqueue(&pool, &like_id, "https://remote.test/users/z/inbox")
+            .await
+            .expect("seed delivery history");
+        sqlx::query("UPDATE ap_delivery_queue SET status = 'delivered' WHERE activity_id = $1")
+            .bind(&like_id)
+            .execute(&pool)
+            .await
+            .expect("history delivered");
+
         let staged = stage_actor_retirement(&pool, la.user.id)
             .await
             .expect("stage");
         assert_eq!(staged.as_deref(), Some(la.actor_id.as_str()));
+        // 3.1: the frozen tombstone audience equals the delivery-history set.
+        let (frozen,): (Value,) =
+            sqlx::query_as("SELECT delete_inboxes FROM retired_ap_actors WHERE actor_id = $1")
+                .bind(&la.actor_id)
+                .fetch_one(&pool)
+                .await
+                .expect("frozen fan-out");
+        assert_eq!(
+            frozen,
+            json!(["https://remote.test/users/z/inbox"]),
+            "tombstone audience equals the delivery-history set"
+        );
 
         // The Undo embeds the full original — object.object must be present.
         let (undo_id, undo_payload): (String, Value) = sqlx::query_as(
@@ -675,6 +771,146 @@ mod tests {
                 .await
                 .expect("purge count");
         assert_eq!(remaining.0, 0, "staged rows purged after drain");
+
+        cleanup(&pool, &la.actor_id, la.user.id).await;
+    }
+
+    /// Tasks 3.3/3.4: the gated one-shot run retires Mastodon-signup minted
+    /// actors (retraction staged, keypair dropped, owner row kept) and never
+    /// touches Bluesky/email minted actors. Dry-run stages nothing.
+    #[tokio::test]
+    async fn supersede_retires_only_mastodon_minted_actors() {
+        let _due = crate::ap::testutil::due_rows_lock().lock().await;
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = crate::ap::testutil::test_state(&pool) else { return };
+        let la = make_local_actor(&pool, "bytescape.test").await;
+        let plain = make_local_actor(&pool, "bytescape.test").await;
+        let suffix = crate::ap::testutil::unique();
+        // `la` acts as its home-instance actor from now on: it has a mastodon link.
+        crate::db::accounts::LinkedAccountRow::create(
+            &pool,
+            la.user.id,
+            "mastodon",
+            &format!("{}@piaille.fr", la.username),
+            &la.username,
+            "tok",
+            None,
+            None,
+            None,
+            Some("read write:favourites"),
+            &json!({
+                "instance": "piaille.fr",
+                "actor_url": format!("https://piaille.fr/@{}", la.username),
+            }),
+        )
+        .await
+        .expect("link mastodon");
+        let like_id = seed_standing_like(&pool, &la.actor_id, la.user.id, &suffix).await;
+
+        // Gated: dry-run (audit log only) stages nothing.
+        let dry = supersede_minted_actors(
+            &state,
+            false,
+            Some(vec![la.username.clone(), plain.username.clone()]),
+        )
+        .await
+        .expect("dry run");
+        assert_eq!(dry, 0, "dry-run stages nothing");
+        assert!(load_retired_actor(&pool, &la.actor_id).await.is_none());
+
+        let staged = supersede_minted_actors(
+            &state,
+            true,
+            Some(vec![la.username.clone(), plain.username.clone()]),
+        )
+        .await
+        .expect("apply run");
+        assert_eq!(staged, 1, "only the mastodon-linked actor retires (3.3)");
+
+        // 3.3: keypair dropped from the owner row, retraction staged, owner kept.
+        let me = crate::db::users::UserRow::find_by_id(&pool, la.user.id)
+            .await
+            .expect("reload")
+            .expect("row");
+        assert!(!me.ap_enabled, "minted actor no longer serves live");
+        assert!(me.ap_private_key_pem.is_none() && me.ap_public_key_pem.is_none(), "keypair dropped");
+        assert!(load_retired_actor(&pool, &la.actor_id).await.is_some(), "registry row staged");
+        let (undos,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_activities WHERE actor_id = $1 AND activity_type = 'Undo'",
+        )
+        .bind(&la.actor_id)
+        .fetch_one(&pool)
+        .await
+        .expect("undo count");
+        assert_eq!(undos, 1, "standing interaction retracted");
+        let (marked,): (Option<chrono::DateTime<chrono::Utc>>,) =
+            sqlx::query_as("SELECT undone_at FROM ap_activities WHERE id = $1")
+                .bind(&like_id)
+                .fetch_one(&pool)
+                .await
+                .expect("original");
+        assert!(marked.is_some(), "original marked for retraction");
+
+        // 3.4: the Bluesky/email minted actor is untouched.
+        let untouched = crate::db::users::UserRow::find_by_id(&pool, plain.user.id)
+            .await
+            .expect("reload")
+            .expect("row");
+        assert!(untouched.ap_enabled, "bluesky/email actor untouched");
+        assert!(untouched.ap_private_key_pem.is_some(), "bluesky/email keys unchanged");
+
+        for actor in [&la, &plain] {
+            cleanup(&pool, &actor.actor_id, actor.user.id).await;
+        }
+    }
+
+    /// Task 4.2 acceptance: the grace-expiry death path runs the same
+    /// retirement before the row delete — retraction rows outlive the account
+    /// (user_id NULL) and drain in the background.
+    #[tokio::test]
+    async fn expiry_sweep_stages_retirement_before_delete() {
+        let _due = crate::ap::testutil::due_rows_lock().lock().await;
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let la = make_local_actor(&pool, "bytescape.test").await;
+        let suffix = crate::ap::testutil::unique();
+        let _like = seed_standing_like(&pool, &la.actor_id, la.user.id, &suffix).await;
+
+        crate::db::users::UserRow::soft_delete(
+            &pool,
+            la.user.id,
+            chrono::Utc::now() - chrono::Duration::hours(1),
+        )
+        .await
+        .expect("soft delete");
+
+        let purged = sweep_expired(&pool).await.expect("sweep");
+        assert!(purged >= 1, "expired account purged");
+
+        assert!(
+            crate::db::users::UserRow::find_by_id(&pool, la.user.id).await.expect("reload").is_none(),
+            "account row deleted at expiry"
+        );
+        assert!(
+            load_retired_actor(&pool, &la.actor_id).await.is_some(),
+            "retirement staged BEFORE the row delete"
+        );
+        let (undos,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_activities WHERE actor_id = $1 AND activity_type = 'Undo'",
+        )
+        .bind(&la.actor_id)
+        .fetch_one(&pool)
+        .await
+        .expect("undo count");
+        assert_eq!(undos, 1, "retraction rows created and outlive the account");
+        let (owner,): (Option<Uuid>,) =
+            sqlx::query_as("SELECT user_id FROM ap_activities WHERE actor_id = $1 AND activity_type = 'Undo'")
+                .bind(&la.actor_id)
+                .fetch_one(&pool)
+                .await
+                .expect("staged row");
+        assert!(owner.is_none(), "staged rows detached (survive the cascade)");
 
         cleanup(&pool, &la.actor_id, la.user.id).await;
     }
