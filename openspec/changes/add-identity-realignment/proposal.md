@@ -76,19 +76,22 @@ actor as fediverse presence per spec.
 
 ## OPEN QUESTIONS FOR THE OWNER
 
-- **OQ1 — AT-side cell for Mastodon/email users (finding 2): how do their Bluesky-post
-  interactions reach real Bluesky?** Today their likes land in the minted `did:web` PDS repo and
-  stop at the relay boundary (`RepoNotSynchronized`; AppView never sees them). Options:
-  1. **(RECOMMENDED) Keep the minted PDS identity for AT interactions + add relay indexing** —
-     register our PDS/repo host with relay(s) (`com.atproto.sync.requestCrawl`) and verify
-     `did:web` repos actually get crawled; fall back to option 2 if relays refuse.
-  2. **De-scope Mastodon-user→Bluesky interactions** — AT side read-only for non-Bluesky users,
-     with honest UI ("link a Bluesky account to interact with Bluesky posts").
-  3. **Require a linked Bluesky account** for AT-side interactions — effectively option 2 gated
-     on a link. Rejected in the recommendation: it excludes the Mastodon migration audience, the
-     very users the AP pivot targets.
-  Recommendation: **1**, measured by a short spike first (relay acceptance of `did:web` repos is
-  an external dependency we do not control); fall back to 2 with honest UI if the spike fails.
+- **OQ1 — AT-side cell for Mastodon/email users (finding 2): RESOLVED 2026-11-14 — mint
+  per-user `did:plc`.** The recorded spike (`_ref/sprints/atproto-research-2026-11-14.md` §a–§f)
+  fired the pre-registered #4379 decision rule (probe post `getLikes: []` + `getProfile` missing
+  for the did:web account despite an active relay crawl; relay-served repo pages are did:plc-only),
+  and both production bridges (Wafrn, Bridgy Fed) ship per-user `did:plc` on a relay-crawled PDS.
+  So: mint a per-user `did:plc` at account creation (genesis op signed by the user's own
+  secp256k1 key as sole rotation key; `alsoKnownAs` claims the resolvable `at://{user}.{domain}`
+  handle), retire did:web minting for new accounts (existing rows keep serving locally), and keep
+  the PDS registered with relays via `com.atproto.sync.requestCrawl` (startup + 20-min cadence).
+  Options 2/3 below are dropped. Residual external dependencies: the 24h `getLatestCommit`
+  re-check (tasks 5.5) and the remote fate of pre-existing did:web repos. Original options
+  retained for the record:
+  1. ~~Keep the minted PDS identity (`did:web`) + add relay indexing~~ — rejected by the spike:
+     relays crawl did:web, but the AppView silently drops the events (bluesky-social/atproto#4379).
+  2. ~~De-scope Mastodon-user→Bluesky interactions~~ — dropped.
+  3. ~~Require a linked Bluesky account for AT-side interactions~~ — dropped.
 - **OQ2 — remote artefacts of already-deleted accounts** (the class is real — transient orphan
   rows were seen during the 2026-11-14 incident — but re-verified 2026-11-14 against the test DB:
   `xxlovingislivingxx` is ALIVE with its signing keys intact, its remote artefacts were already

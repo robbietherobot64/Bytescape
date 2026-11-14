@@ -47,6 +47,9 @@ pub struct AppConfig {
     // Extra apexes the on-demand TLS ask endpoint vouches for (comma
     // separated) beyond DOMAIN — e.g. the staging domain on the shared box.
     pub tls_ask_extra_domains: Vec<String>,
+
+    // PLC directory base URL for minting did:plc DIDs (see `pds::plc`).
+    pub plc_directory: String,
 }
 
 impl AppConfig {
@@ -90,6 +93,8 @@ impl AppConfig {
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty())
                 .collect(),
+            plc_directory: env::var("PLC_DIRECTORY")
+                .unwrap_or_else(|_| "https://plc.directory".to_string()),
         })
     }
 }

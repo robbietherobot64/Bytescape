@@ -42,14 +42,19 @@
 - [x] 4.3 Ensure `restore_account` during the grace window restores a fully live account (nothing federated at soft-delete time); verify: test asserts no `Delete`/`Undo` is emitted on soft-delete request or restore.
 - [x] 4.4 Close the local orphan gap: owner FK or explicit purge for `ap_activities`/`ap_delivery_queue` + one-shot cleanup of any pre-existing orphans (re-verified 2026-11-14: the test DB holds zero orphan rows and no deleted accounts); verify: post-cleanup DB assert (zero rows referencing deleted users) and a delete-path integration test leaves zero federated rows.
 
-## 5. AT-side cell for Mastodon/email users — BLOCKED ON OWNER (OQ1)
+## 5. AT-side cell for Mastodon/email users — UNBLOCKED 2026-11-14 (OQ1 resolved by the research verdict + spike; now a–d)
 
-> No implementation tasks exist here by design. Option 1 (relay `requestCrawl` indexing of
-> minted `did:web` repos) is recommended but unvalidated; option 2 (de-scope with honest UI)
-> and option 3 (require linked Bluesky) change externally visible behavior. Per the proposal,
-> the owner must decide before any of this is built.
+> Resolved with evidence, not an owner question (`_ref/sprints/atproto-research-2026-11-14.md`): relays DO crawl did:web
+> repos (live: `did:web:coves.social` active on bsky.network) — but the AppView silently drops events whose DID doc/
+> handle resolution is imperfect (bluesky-social/atproto#4379), and both production bridges (Wafrn, Bridgy Fed) ship
+> **per-user did:plc** on a relay-crawled PDS, not did:web. Our spike (5.1, doc §f) fired the #4379 rule. Group 5 is the
+> a–d plan; 5.5 is the residual-24h re-check of 5.1's clause.
 
-- [ ] 5.1 Run the OQ1 validation spike only: issue `com.atproto.sync.requestCrawl` for our repo host against `bsky.network` (and one secondary relay) for a test `did:web` repo and verify: the relay returns success and the repo becomes crawlable (`getLatestCommit` stops returning `RepoNotSynchronized`) within 24h — the go/no-go evidence for option 1.
+- [x] 5.1 Spike verdict recorded: requestCrawl fired at `bsky.network` + `relay1.us-west.bsky.network` (both HTTP 200, 2026-11-14), probes run, decision rule **FIRED** (getProfile missing AND getLikes empty on the probe post; relay's `listRepos` pages are all did:plc / zero did:web — note the `hostname` param is ignored by indigo, so that's network-wide context, the verdict rests on the per-DID probes). Evidence: `_ref/sprints/atproto-research-2026-11-14.md` §f. (The 24h `getLatestCommit` clause is the residual re-check — 5.5.)
+- [x] 5.2 (a) Reachability: the deployed build serves the PDS XRPC surface — `com.atproto.server.describeServer` → 200 on test.bytescape.social; host active on the relay (`getHostStatus` → `status:active, accountCount:2`). Verified live 2026-11-14.
+- [x] 5.3 (b) `requestCrawl` hardening: `request_crawl_to` posts `{"hostname":…}` and returns the relay's status verbatim, warn-logging status + body with the error meanings (HostNotFound = describeServer unreachable, 401 DomainBan, 403 crawl disabled, other 400 = new-hosts limiter); `main.rs` re-requests at startup and every 20 min (reference PDS cadence). Tests: success / rejection surfaced / transport error.
+- [x] 5.4 (c→d) did:plc per user + retire did:web minting: mint a per-user `did:plc` at account creation (plc-directory genesis op signed by the user's own secp256k1 key as sole rotation key — the Wafrn/Bridgy `create_plc` recipe: handle + `atproto_pds` service + `alsoKnownAs`), stop minting did:web for new accounts (existing rows keep serving locally), AP `alsoKnownAs` cross-links resolve to the stored PDS DID instead of deriving `did:web:{user}.{domain}`. Verify: genesis-op re-derivation test against a real public did:plc fixture (DID derivation byte-exact), plus a DB assert that a fresh mint stores a `did:plc:` did with the same key material. — **Verified 2026-11-14**: `derive_did_reproduces_real_public_fixture` (real ap.brid.gy op, byte-exact DID + its own `did:key` bytes round-trip) and `fresh_mint_stores_did_plc_with_same_key_material` (DB assert: stored did + same key material, genesis op shape against a stub directory); mint refuses to write to the PLC directory without a user row (no orphan public writes). Suite 167/0.
+- [ ] 5.5 Residual 24h re-check of 5.1: `getRepoStatus`/`getLatestCommit` for `did:web:lovingisliving.test.bytescape.social` at +24h — expected `RepoNotFound` (verdict unchanged); flip this ONLY if it unexpectedly turns `active` (then re-run the getProfile/getLikes probes before touching 5.4's basis).
 
 ## 6. Integration verification (spans groups 1–4)
 

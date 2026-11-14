@@ -35,13 +35,17 @@ pub fn alias_actor_urls(domain: &str, username: &str) -> Vec<String> {
 }
 
 /// The `alsoKnownAs` list for an AP actor document (task 3.4): the alias actor
-/// forms plus the account's AT Protocol identity (`at://did:web:…` for a native
-/// Bytescape account), so one person resolves across both protocols. The AT id
-/// is derived as `at://did:web:{username}.{domain}` — the identity a native
-/// account's PDS minted at signup.
-pub fn actor_also_known_as(domain: &str, username: &str) -> Vec<String> {
+/// forms plus the account's ONE AT Protocol identity, so one person resolves
+/// across both protocols. `at_did` is the identity-spec AT identity — an
+/// existing Bluesky `did:plc` where the user linked one, else the stored PDS
+/// DID (post-5.4 a minted `did:plc`; pre-existing rows keep `did:web`) — never
+/// derived: deriving `did:web:{username}.{domain}` would cross-link a second,
+/// wrong identity.
+pub fn actor_also_known_as(domain: &str, username: &str, at_did: Option<&str>) -> Vec<String> {
     let mut aliases = alias_actor_urls(domain, username);
-    aliases.push(format!("at://did:web:{}.{}", username, domain));
+    if let Some(did) = at_did {
+        aliases.push(format!("at://{}", did));
+    }
     aliases
 }
 
@@ -76,6 +80,24 @@ pub async fn actor_document(
         .clone()
         .unwrap_or_else(|| canonical_actor_url(&state.config.domain, &user.username));
 
+    // The account's ONE cross-protocol AT identity (identity spec): an
+    // existing Bluesky DID where the user linked one (their real identity on
+    // the AT network), else the stored PDS DID (a minted did:plc since 5.4;
+    // did:web only for pre-existing rows) — never derived.
+    let bluesky_did: Option<String> = sqlx::query_scalar(
+        "SELECT external_id FROM linked_accounts WHERE user_id = $1 AND provider = 'bluesky' LIMIT 1",
+    )
+    .bind(user.id)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(|e| crate::error::AppError::Internal(format!("db: {e}")))?;
+    let pds_did: Option<String> = sqlx::query_scalar("SELECT did FROM pds_accounts WHERE user_id = $1")
+        .bind(user.id)
+        .fetch_optional(&state.db)
+        .await
+        .map_err(|e| crate::error::AppError::Internal(format!("db: {e}")))?;
+    let at_did = bluesky_did.or(pds_did);
+
     let doc: Value = json!({
         "@context": [
             "https://www.w3.org/ns/activitystreams",
@@ -91,7 +113,11 @@ pub async fn actor_document(
         "outbox": user.ap_outbox.clone().unwrap_or_else(|| format!("{}/outbox", actor_id)),
         "followers": format!("{}/followers", actor_id),
         "following": format!("{}/following", actor_id),
-        "alsoKnownAs": actor_also_known_as(&state.config.domain, &user.username),
+        "alsoKnownAs": actor_also_known_as(
+            &state.config.domain,
+            &user.username,
+            at_did.as_deref(),
+        ),
         "publicKey": {
             "id": format!("{}#main-key", actor_id),
             "owner": actor_id,
@@ -179,18 +205,115 @@ mod tests {
     use super::*;
     use crate::ap::testutil::{ap_router, connect_pool, enable_ap_flags, make_local_actor, test_state};
 
-    /// Task 3.4 acceptance: the actor doc's `alsoKnownAs` lists the AT identity
-    /// (`at://did:web:…`) alongside the alias actor forms, so one person
+    /// Task 3.4 acceptance (updated for 5.4): the actor doc's `alsoKnownAs`
+    /// carries the account's ONE AT identity (`at://did:plc:…` — an existing
+    /// linked Bluesky DID where present, else the stored PDS DID) alongside
+    /// the alias actor forms — never a derived did:web — so one person
     /// resolves across both protocols.
     #[test]
     fn also_known_as_includes_at_identity() {
-        let aka = actor_also_known_as("bytescape.social", "alice");
+        let aka = actor_also_known_as("bytescape.social", "alice", Some("did:plc:testsky"));
         assert!(
-            aka.contains(&"at://did:web:alice.bytescape.social".to_string()),
-            "alsoKnownAs must carry the AT identity: {aka:?}"
+            aka.contains(&"at://did:plc:testsky".to_string()),
+            "alsoKnownAs must carry the stored AT identity: {aka:?}"
         );
         assert!(aka.contains(&"https://bytescape.social/users/alice".to_string()));
         assert!(aka.contains(&"https://bytescape.social/actors/alice".to_string()));
+        // No stored PDS DID (no pds account) -> no cross-link, and never a
+        // derived did:web identity.
+        let bare = actor_also_known_as("bytescape.social", "alice", None);
+        assert!(!bare.iter().any(|a| a.starts_with("at://")), "no derived AT id: {bare:?}");
+    }
+
+    /// The cross-link resolution: the actor doc's `alsoKnownAs` carries the
+    /// account's ONE AT identity — an existing linked Bluesky DID (their real
+    /// identity on the AT network) takes precedence over the minted PDS DID;
+    /// with no Bluesky link the minted DID is it.
+    #[tokio::test]
+    async fn actor_doc_cross_link_prefers_the_real_bluesky_identity() {
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+        let la = make_local_actor(&pool, "bytescape.test").await;
+        let suffix = crate::ap::testutil::unique();
+
+        // Minted PDS DID (e.g. a did:plc mint at signup).
+        let minted_did = format!("did:plc:minted{suffix}");
+        sqlx::query(
+            "INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status, user_id) \
+             VALUES ($1, $2, $3, 'test-pub', 'active', $4)",
+        )
+        .bind(&minted_did)
+        .bind(&la.username)
+        .bind(&[0x21u8; 32][..])
+        .bind(la.user.id)
+        .execute(&pool)
+        .await
+        .expect("seed minted pds row");
+
+        // A linked Bluesky account: the user's REAL identity on the AT network.
+        let real_did = format!("did:plc:realbsky{suffix}");
+        crate::db::accounts::LinkedAccountRow::create(
+            &pool,
+            la.user.id,
+            "bluesky",
+            &real_did,
+            "Alice",
+            "tok",
+            None,
+            None,
+            None,
+            None,
+            &serde_json::json!({}),
+        )
+        .await
+        .expect("seed bluesky link");
+
+        let fetch_aka = |state: crate::AppState, user: String| async move {
+            let app = crate::ap::testutil::ap_router(state);
+            let req = axum::http::Request::builder()
+                .method("GET")
+                .uri(format!("/@{user}"))
+                .body(axum::body::Body::empty())
+                .expect("actor request");
+            let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+            assert_eq!(resp.status().as_u16(), 200);
+            let bytes = axum::body::to_bytes(resp.into_body(), 1024 * 1024).await.expect("body");
+            let doc: Value = serde_json::from_slice(&bytes).expect("doc JSON");
+            doc["alsoKnownAs"].clone()
+        };
+
+        let aka = fetch_aka(state.clone(), la.username.clone()).await;
+        assert!(
+            aka.to_string().contains(&format!("at://{real_did}")),
+            "linked Bluesky DID is THE AT identity: {aka}"
+        );
+        assert!(
+            !aka.to_string().contains(&minted_did),
+            "exactly one AT identity — the superseded mint does not cross-link: {aka}"
+        );
+
+        // No Bluesky link → the minted PDS DID is the AT identity.
+        let _ = sqlx::query("DELETE FROM linked_accounts WHERE user_id = $1 AND provider = 'bluesky'")
+            .bind(la.user.id)
+            .execute(&pool)
+            .await;
+        let aka = fetch_aka(state.clone(), la.username.clone()).await;
+        assert!(
+            aka.to_string().contains(&format!("at://{minted_did}")),
+            "minted PDS DID carries the cross-link with no Bluesky link: {aka}"
+        );
+
+        for table in ["pds_firehose_seq", "pds_indexed_records", "pds_repo_roots", "pds_accounts"] {
+            let _ = sqlx::query(&format!("DELETE FROM {table} WHERE did = ANY($1)"))
+                .bind(&[minted_did.clone()])
+                .execute(&pool)
+                .await;
+        }
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(la.user.id)
+            .execute(&pool)
+            .await;
     }
 
     /// Activity ids must be dereferenceable: GET /@{username}/activities/{rest}

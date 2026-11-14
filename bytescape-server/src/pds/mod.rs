@@ -6,6 +6,7 @@ pub mod account;
 pub mod did_doc;
 pub mod firehose_emit;
 pub mod firehose_consumer;
+pub mod plc;
 pub mod storage;
 
 use axum::{
@@ -1227,7 +1228,7 @@ async fn create_account(
     }
 
     // Create the PDS account with secp256k1 signing key
-    let account = PdsAccount::create(&state.db, &req.handle, &domain, None)
+    let account = PdsAccount::create(&state.db, &req.handle, &domain, None, &state.config.plc_directory)
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("Account creation failed: {e}")))?;
 
@@ -1272,15 +1273,15 @@ async fn create_session(
     State(state): State<AppState>,
     Json(req): Json<CreateSessionRequest>,
 ) -> Result<Json<CreateSessionResponse>, crate::error::AppError> {
-    let domain = state.config.domain.clone();
-
     let account = PdsAccount::load_by_handle(&state.db, &req.handle)
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("Account load failed: {e}")))?
         .ok_or_else(|| crate::error::AppError::NotFound("Account not found".into()))?;
 
     // TODO: verify password against hash (Sprint 3 — OAuth). For now, accept any password.
-    let did = format!("did:web:{}.{}", req.handle, domain);
+    // The session DID is the account's STORED did (did:plc since 5.4) — the
+    // old derived `did:web:{handle}.{domain}` contradicted the minted row.
+    let did = account.did.clone();
     let access_token = format!("pds_token_{}_{}", did, chrono::Utc::now().timestamp());
     let refresh_token = format!("pds_refresh_{}_{}", did, chrono::Utc::now().timestamp());
 
@@ -1301,7 +1302,7 @@ struct GetSessionResponse {
 }
 
 async fn get_session(
-    State(state): State<AppState>,
+    _state: State<AppState>,
 ) -> Result<Json<GetSessionResponse>, crate::error::AppError> {
     // TODO: extract DID from Authorization header (Sprint 3). For now, stub.
     Ok(Json(GetSessionResponse {

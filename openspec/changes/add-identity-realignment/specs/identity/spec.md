@@ -15,11 +15,11 @@ A Bytescape account SHALL carry the identities of the protocols it participates 
 
 #### Scenario: Mastodon sign-up reuses the existing actor
 - **WHEN** a user signs in with Mastodon
-- **THEN** their existing home-instance actor is their ActivityPub identity, NO local AP actor is created for them, and an AT identity (native `did:web`) is minted whose reference is cross-linked to that home-instance actor
+- **THEN** their existing home-instance actor is their ActivityPub identity, NO local AP actor is created for them, and an AT identity (minted `did:plc` — the OQ1 verdict, 2026-11-14) is minted whose reference is cross-linked to that home-instance actor
 
 #### Scenario: Email sign-up mints both
 - **WHEN** a user signs up with email+password
-- **THEN** a native AT identity (`did:web`) and a fresh AP actor are both minted and cross-linked
+- **THEN** a native AT identity (`did:plc`) and a fresh AP actor are both minted and cross-linked
 
 ### Requirement: One account, one person
 A single user SHALL NOT appear as two separate people across the two protocols. When multiple protocol identities are present, content and interactions attributed to any of them SHALL resolve to the one Bytescape account, and the user SHALL act on each network as exactly one actor: their existing actor where they already had one, otherwise their issued actor.

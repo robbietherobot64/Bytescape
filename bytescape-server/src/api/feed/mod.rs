@@ -4124,6 +4124,7 @@ async fn minted_pds_did(state: &AppState, user_id: Uuid) -> Result<String, AppEr
         &user.username,
         &state.config.domain,
         Some(user_id),
+        &state.config.plc_directory,
     )
     .await
     .map_err(|e| AppError::Internal(format!("PDS account mint failed: {e}")))?;
@@ -4964,10 +4965,16 @@ mod tests {
     #[tokio::test]
     async fn reactions_require_and_use_a_real_at_identity() {
         let Some(pool) = connect_pool().await else { return };
-        let Ok(config) = crate::config::AppConfig::from_env() else {
+        let Ok(mut config) = crate::config::AppConfig::from_env() else {
             eprintln!("config incomplete — skipping reaction DB test");
             return;
         };
+        // Point the PLC directory at a closed port: minting is an irreversible
+        // write to the PUBLIC directory and must never happen in tests. The
+        // on-demand block below drives the deterministic failure leg (loud
+        // error, no row); the mint success leg runs offline against a stub
+        // directory in pds::account::fresh_mint_stores_did_plc_with_same_key_material.
+        config.plc_directory = "http://127.0.0.1:9".to_string();
         let state = AppState {
             config: std::sync::Arc::new(config),
             db: pool.clone(),
@@ -4978,11 +4985,28 @@ mod tests {
         let user = db::users::UserRow::create_active(&pool, &username, "", "x", "x")
             .await
             .expect("create native user");
-        let account = crate::pds::account::PdsAccount::create(
-            &pool, &username, &state.config.domain, Some(user.id),
+        // Seed the pds_accounts row directly (same convention as ap/bridge.rs
+        // tests) instead of PdsAccount::create — minting a real did:plc is a
+        // network write to the PLC directory, and this test's subject is the
+        // DB/firehose commit path, not PLC minting (which plc.rs's unit tests
+        // cover offline). "account" is only read as `account.did` below.
+        let did = format!("did:plc:testnative{suffix}");
+        // Must be a loadable 32-byte secp256k1 secret — PdsAccount::load_by_handle
+        // parses it with SecretKey::from_slice, which rejects anything shorter.
+        let signing_key_private = [0x11u8; 32];
+        sqlx::query(
+            "INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status, user_id) \
+             VALUES ($1, $2, $3, 'test-pub', 'active', $4)",
         )
+        .bind(&did)
+        .bind(&username)
+        .bind(&signing_key_private[..])
+        .bind(user.id)
+        .execute(&pool)
         .await
-        .expect("create native PDS account");
+        .expect("seed native pds account");
+        struct TestAccount { did: String }
+        let account = TestAccount { did: did.clone() };
         let token = auth::create_token(user.id, &username, &state.config.jwt_secret)
             .expect("viewer token");
         let subject = format!("at://did:plc:example/app.bsky.feed.post/{suffix}");
@@ -5054,8 +5078,11 @@ mod tests {
         assert!(!local_like);
 
         // On-demand identity provisioning (permanent fix 2026-11-13): an
-        // account with no AT writer gets one minted at reaction time — the
-        // old "no AT identity linked to this account" 400 is gone for good.
+        // account with no AT writer gets one minted at reaction time. A mint
+        // failure is LOUD — the old "no AT identity linked to this account"
+        // silent 400 is gone, and there is no did:web fallback (config points
+        // `plc_directory` at a closed port, set at the top of this test), so
+        // this leg is deterministic offline: 500 + zero rows.
         let orphan_username = format!("orphan_{suffix}");
         let orphan = db::users::UserRow::create_active(&pool, &orphan_username, "", "x", "x")
             .await
@@ -5075,29 +5102,21 @@ mod tests {
             .expect("orphan reaction response");
         assert_eq!(
             response.status(),
-            axum::http::StatusCode::OK,
-            "identity-less accounts must be provisioned on demand, not rejected"
+            axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+            "a failed mint must surface as a visible server error, never a silent skip or fallback"
         );
         let minted_did: Option<String> = sqlx::query_scalar(
             "SELECT did FROM pds_accounts WHERE user_id = $1",
         )
         .bind(orphan.id)
-        .fetch_one(&pool)
+        .fetch_optional(&pool)
         .await
-        .expect("on-demand mint check");
+        .expect("on-demand mint check")
+        .flatten();
         assert!(
-            minted_did.as_deref().is_some_and(|d| !d.is_empty()),
-            "reaction must mint the missing PDS account"
+            minted_did.is_none(),
+            "a failed mint leaves no row (and never a did:web fallback): {minted_did:?}"
         );
-        let orphan_like: bool = sqlx::query_scalar(
-            "SELECT EXISTS(SELECT 1 FROM reactions WHERE user_id = $1 AND post_id = $2)",
-        )
-        .bind(orphan.id)
-        .bind(&subject)
-        .fetch_one(&pool)
-        .await
-        .expect("orphan local reaction check");
-        assert!(orphan_like, "provisioned reaction must land locally too");
 
         for table in ["pds_firehose_seq", "pds_indexed_records", "pds_repo_roots", "pds_accounts"] {
             let _ = sqlx::query(&format!("DELETE FROM {table} WHERE did = ANY($1)"))
