@@ -551,7 +551,7 @@ async fn after_delete_inner(
             .fetch_optional(db)
             .await
             .map_err(|e| format!("local_uri lookup: {e}"))?;
-    let Some((original_id, original_type, original_payload)) = stored else {
+    let Some((original_id, _original_type, original_payload)) = stored else {
         return Ok(()); // never federated — nothing to undo
     };
 
@@ -574,19 +574,20 @@ async fn after_delete_inner(
     };
     let id = undo_activity_id(&actor.actor_id, collection, rkey);
     let audience = audience_of(&original_payload);
-    // Undo copies the original's to/cc.
+    // Undo embeds the FULL original activity as its object (see
+    // `ui_undo_original`: a bare {id, type} stub is dropped by Mastodon).
     let mut payload = json!({
         "@context": AS_CONTEXT,
         "id": id,
         "type": "Undo",
         "actor": actor.actor_id,
-        "object": {"id": original_id, "type": original_type},
     });
     for key in ["to", "cc"] {
         if let Some(v) = original_payload.get(key) {
             payload[key] = v.clone();
         }
     }
+    payload["object"] = original_payload;
 
     store_and_index(
         db,
@@ -795,18 +796,22 @@ async fn ui_undo_original(
 
     let id = ui_activity_id(&actor.actor_id, "undo");
     let audience = audience_of(&original_payload);
+    // The Undo embeds the FULL original activity as its object: Mastodon's
+    // Undo handler dispatches on `object.type` and resolves the target via
+    // `value_or_id(object.object)` — a bare {id, type} stub has no nested
+    // `object`, so the Undo is silently dropped (the remote favourite stays).
     let mut payload = json!({
         "@context": AS_CONTEXT,
         "id": id,
         "type": "Undo",
         "actor": actor.actor_id,
-        "object": {"id": original_id, "type": activity_type},
     });
     for key in ["to", "cc"] {
         if let Some(v) = original_payload.get(key) {
             payload[key] = v.clone();
         }
     }
+    payload["object"] = original_payload;
     let domain = "";
     store_and_index(db, &actor, domain, &id, "Undo", Some(&original_id), None, &payload).await?;
     enqueue_audience(db, &actor.actor_id, &id, &audience).await;
@@ -1053,6 +1058,19 @@ mod tests {
             .await
             .expect("undo row");
         assert_eq!(n, 1, "Undo stored under the stable -undo id");
+        // The Undo embeds the FULL original Like as its object (a bare
+        // {id, type} stub is silently dropped by Mastodon).
+        let (undo_payload,): (Value,) = sqlx::query_as(
+            "SELECT payload FROM ap_activities WHERE id = $1",
+        )
+        .bind(&undo_id)
+        .fetch_one(&pool)
+        .await
+        .expect("undo payload");
+        let embedded = &undo_payload["object"];
+        assert_eq!(embedded["type"], "Like", "Undo.object carries the original activity type");
+        assert_eq!(embedded["id"], like_id, "Undo.object is the exact original Like");
+        assert_eq!(embedded["object"], target, "Undo.object embeds the Like target so remotes can resolve it");
         let (undone_at,): (Option<chrono::DateTime<chrono::Utc>>,) = sqlx::query_as(
             "SELECT undone_at FROM ap_activities WHERE id = $1",
         )
@@ -1175,6 +1193,24 @@ mod tests {
         let undone = ui_unlike(&pool, la.user.id, &target).await.expect("ui_unlike");
         assert!(undone, "first unlike queues the Undo");
         assert_eq!(count_activities(&pool, &la.actor_id, "Undo").await, 1);
+
+        // Regression (unlike not removing remote favourite): the Undo must
+        // embed the FULL original Like as its object — Mastodon resolves the
+        // target via value_or_id(object.object) and drops a bare {id,type}
+        // stub with a silent no-op.
+        let (undo_payload,): (Value,) = sqlx::query_as(
+            "SELECT payload FROM ap_activities WHERE actor_id = $1 AND activity_type = 'Undo'",
+        )
+        .bind(&la.actor_id)
+        .fetch_one(&pool)
+        .await
+        .expect("undo payload");
+        let embedded = &undo_payload["object"];
+        assert_eq!(embedded["type"], "Like", "Undo.object carries the original activity type");
+        assert_eq!(embedded["id"], like1, "Undo.object is the exact original Like");
+        assert_eq!(embedded["object"], target, "Undo.object embeds the Like target so remotes can resolve it");
+        assert_eq!(embedded["actor"], la.actor_id, "Undo.object embeds the original actor");
+
         let again = ui_unlike(&pool, la.user.id, &target).await.expect("ui_unlike repeat");
         assert!(!again, "repeat unlike is a no-op");
         assert_eq!(count_activities(&pool, &la.actor_id, "Undo").await, 1);

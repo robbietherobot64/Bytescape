@@ -158,11 +158,16 @@ pub async fn process_due(
     jwt_secret: &str,
     sender: &dyn DeliverySender,
 ) -> Result<u32, sqlx::Error> {
+    // FIFO within due rows: `seq` is insertion order. The old
+    // (next_attempt_at, id) tiebreak used gen_random_uuid() ids, so
+    // same-instant inserts (rapid Like → Undo) were claimed in random order
+    // and an Undo could leapfrog the Like it undoes. Retries stay governed by
+    // `next_attempt_at` (their due time simply comes later in seq order).
     let rows: Vec<(uuid::Uuid, String, String, i32, i32)> = sqlx::query_as(
         "SELECT id, activity_id, inbox_url, attempts, max_attempts \
          FROM ap_delivery_queue \
          WHERE status = 'pending' AND next_attempt_at <= now() \
-         ORDER BY next_attempt_at ASC, id ASC LIMIT $1",
+         ORDER BY seq ASC LIMIT $1",
     )
     .bind(SCAN_LIMIT)
     .fetch_all(db)
@@ -722,5 +727,52 @@ mod tests {
         assert_eq!(count, 2);
 
         cleanup(&pool, &suffix).await;
+    }
+
+    /// Two queue rows inserted back-to-back (same next_attempt_at) are claimed
+    /// in INSERTION order, not in gen_random_uuid() order — a rapid Like →
+    /// Undo must never let the Undo leapfrog the Like it undoes.
+    #[tokio::test]
+    async fn delivery_claims_due_rows_in_insertion_order() {
+        let Some(pool) = connect_pool().await else {
+            return;
+        };
+        let _serial = SERIAL.lock().await;
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let inbox = format!("https://remote.test/users/a/inbox-{suffix}");
+        let la = make_local_actor(&pool, "bytescape.test").await;
+
+        // Four back-to-back inserts: uuid tiebreak would order these
+        // randomly (1-in-24 chance of passing by luck), `seq` never does.
+        let mut expected: Vec<String> = Vec::new();
+        for i in 0..4 {
+            let row_suffix = format!("{i}{suffix}");
+            let (activity_id, _) = seed_delivery(&pool, &row_suffix, &inbox, &la.actor_id).await;
+            expected.push(activity_id);
+        }
+        let sender = FakeSender::new(vec![
+            SendOutcome::Delivered,
+            SendOutcome::Delivered,
+            SendOutcome::Delivered,
+            SendOutcome::Delivered,
+        ]);
+
+        let n = process_due(&pool, "unused", &sender).await.expect("process_due");
+        assert_eq!(n, 4, "all four due rows processed");
+
+        let sent: Vec<String> = sender
+            .sent
+            .lock()
+            .iter()
+            .map(|post| {
+                let payload: Value = serde_json::from_slice(&post.body).expect("body JSON");
+                payload["id"].as_str().expect("activity id").to_string()
+            })
+            .collect();
+        assert_eq!(sent, expected, "due rows claimed in insertion order");
+
+        for row_suffix in 0..4 {
+            cleanup(&pool, &format!("{row_suffix}{suffix}")).await;
+        }
     }
 }

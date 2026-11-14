@@ -70,6 +70,11 @@ pub fn routes() -> Router<AppState> {
         .route("/actors/{username}", get(actor::alias_redirect))
         // Interaction surface (Phase C).
         .route("/@{username}/outbox", get(outbox::outbox_handler))
+        // Dereferenceable activity ids (Undo originals resolve through here).
+        .route(
+            "/@{username}/activities/{*rest}",
+            get(actor::activity_document),
+        )
         .merge(inbox_routes)
         // Discovery.
         .route("/.well-known/webfinger", get(webfinger::webfinger))

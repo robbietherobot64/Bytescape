@@ -3820,20 +3820,27 @@ async fn post_reaction(
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
     let is_negative = NEGATIVE_REACTIONS.contains(&req.reaction.as_str());
+    // Set on toggle-off: whether the federated unreact was dispatched.
+    let mut undo_queued: Option<bool> = None;
     let existing = crate::db::reactions::ReactionRow::find(&state.db, &req.post_id, user_id)
         .await?;
 
     if let Some(row) = &existing {
         if row.emoji == req.reaction {
-            perform_platform_unreact(
-                req.source.as_str(),
-                &state,
-                &req.post_id,
-                is_negative,
-                req.url.as_deref(),
-                user_id,
-            )
-            .await?;
+            // Toggle-off: surface whether the unreact actually dispatched
+            // (false = "nothing queued / failed to resolve"), instead of
+            // silent success.
+            undo_queued = Some(
+                perform_platform_unreact(
+                    req.source.as_str(),
+                    &state,
+                    &req.post_id,
+                    is_negative,
+                    req.url.as_deref(),
+                    user_id,
+                )
+                .await?,
+            );
             crate::db::reactions::ReactionRow::delete(&state.db, &req.post_id, user_id).await?;
         } else {
             // Emoji change: the federated Like converges — one Like stands
@@ -3913,7 +3920,8 @@ async fn post_reaction(
         "ok": true,
         "reaction": req.reaction,
         "reaction_counts": counts.get(&req.post_id).cloned().unwrap_or_default(),
-        "user_reaction": user_reactions.get(&req.post_id).cloned()
+        "user_reaction": user_reactions.get(&req.post_id).cloned(),
+        "undo_queued": undo_queued
     })))
 }
 
@@ -4126,6 +4134,8 @@ pub(crate) async fn perform_platform_react(
 /// by URI scheme and dispatched to the *same* identity that created it (the
 /// `like_identity` hint in the reaction metadata). Idempotent: no recorded
 /// reaction is a no-op, and a missing identity can never block removal.
+/// Returns whether a federated undo was actually dispatched (false = nothing
+/// queued / nothing to resolve).
 pub(crate) async fn perform_platform_unreact(
     source: &str,
     state: &AppState,
@@ -4133,28 +4143,29 @@ pub(crate) async fn perform_platform_unreact(
     is_negative: bool,
     _status_url: Option<&str>,
     user_id: Uuid,
-) -> Result<(), AppError> {
+) -> Result<bool, AppError> {
     let target = reaction_target(post_id, source)
         .ok_or_else(|| AppError::BadRequest(format!("unsupported reaction source: {source}")))?;
     if is_negative {
-        return Ok(());
+        return Ok(false);
     }
     match target {
         ReactionTarget::Ap => {
             // No AP actor → nothing was ever federated → nothing to undo.
             if !crate::ap::ap_actors_enabled() {
-                return Ok(());
+                return Ok(false);
             }
             let user = db::users::UserRow::find_by_id(&state.db, user_id)
                 .await?
                 .ok_or_else(|| AppError::BadRequest("no such user".into()))?;
             if user.ap_actor_id.is_none() || !user.ap_enabled {
-                return Ok(());
+                return Ok(false);
             }
+            // `ui_unlike` reports whether it queued the Undo (false = no
+            // outstanding original to undo).
             crate::ap::bridge::ui_unlike(&state.db, user_id, post_id)
                 .await
-                .map_err(|e| AppError::Internal(format!("AP unlike failed: {e}")))?;
-            Ok(())
+                .map_err(|e| AppError::Internal(format!("AP unlike failed: {e}")))
         }
         ReactionTarget::At => {
             let reaction = db::reactions::ReactionRow::find_by_user_post_platform(
@@ -4168,7 +4179,7 @@ pub(crate) async fn perform_platform_unreact(
                 .as_ref()
                 .and_then(|r| r.metadata["bluesky_like_rkey"].as_str().map(str::to_string))
             else {
-                return Ok(()); // nothing was federated
+                return Ok(false); // nothing was federated
             };
             let hint = reaction
                 .as_ref()
@@ -4180,26 +4191,30 @@ pub(crate) async fn perform_platform_unreact(
                         oauth::bluesky::delete_like(&state.db, &acct, &rkey)
                             .await
                             .map_err(|e| AppError::Internal(format!("Bluesky unlike failed: {e}")))?;
+                        return Ok(true);
                     }
-                    Ok(())
+                    Ok(false)
                 }
                 Some("native") => {
                     if let Some(did) = minted_pds_row(&state.db, user_id).await? {
-                        return delete_native_like(state, &did, &rkey).await;
+                        delete_native_like(state, &did, &rkey).await?;
+                        return Ok(true);
                     }
-                    Ok(())
+                    Ok(false)
                 }
                 // Legacy rows predate the hint: old resolution order.
                 _ => match crate::api::stories::at_identity_for(&state.db, user_id).await? {
                     Some(crate::api::stories::AtId::Native(did)) => {
-                        delete_native_like(state, &did, &rkey).await
+                        delete_native_like(state, &did, &rkey).await?;
+                        Ok(true)
                     }
                     Some(crate::api::stories::AtId::Linked(acct)) => {
                         oauth::bluesky::delete_like(&state.db, &acct, &rkey)
                             .await
-                            .map_err(|e| AppError::Internal(format!("Bluesky unlike failed: {e}")))
+                            .map_err(|e| AppError::Internal(format!("Bluesky unlike failed: {e}")))?;
+                        Ok(true)
                     }
-                    None => Ok(()),
+                    None => Ok(false),
                 },
             }
         }
