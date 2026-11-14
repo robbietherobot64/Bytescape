@@ -145,6 +145,35 @@ async fn main() {
         });
     }
 
+    // One-shot did:web -> did:plc re-identity (group-5 migration): pre-realignment
+    // minted `did:web` AT identities are invisible to the real Atmosphere
+    // (the AppView drops their events — bluesky-social/atproto#4379), so
+    // m→bsky likes never federate. Gated like the actor supersession below:
+    // REIDENTIFY_DID_WEB=apply executes the run, any other value dry-runs it
+    // (audit log only), absent = never runs.
+    if let Ok(mode) = std::env::var("REIDENTIFY_DID_WEB") {
+        let apply = mode.eq_ignore_ascii_case("apply");
+        let db = db.clone();
+        let plc = config.plc_directory.clone();
+        let domain = config.domain.clone();
+        tokio::spawn(async move {
+            match pds::reidentify::supersede_did_web(&db, &plc, &domain, apply, None).await {
+                Ok(n) => {
+                    tracing::info!(
+                        "[reidentify] run ({}) migrated {n} account(s)",
+                        if apply { "apply" } else { "dry-run" }
+                    );
+                    // One host-level crawl covers every re-pointed repo (same
+                    // ping account mint fires). Fire-and-forget.
+                    if apply && n > 0 {
+                        pds::account::request_crawl(&domain).await;
+                    }
+                }
+                Err(e) => tracing::warn!("[reidentify] run failed: {e}"),
+            }
+        });
+    }
+
     // One-shot minted-actor supersession (tasks.md 3.3), opt-in and
     // audit-logged: RETIRE_MASTODON_MINTED_ACTORS=apply executes the run,
     // any other value dry-runs it (audit log only), absent = never runs.
