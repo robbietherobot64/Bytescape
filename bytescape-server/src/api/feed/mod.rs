@@ -4064,7 +4064,7 @@ async fn home_rest_react(
 /// migration's field for legacy rows) wins over the record-id slot, which
 /// carries the home status id for rows this codepath created.
 async fn home_rest_unreact(
-    state: &AppState,
+    db: &sqlx::PgPool,
     user_id: Uuid,
     row: &db::reactions::ReactionRow,
 ) -> Result<bool, AppError> {
@@ -4075,19 +4075,50 @@ async fn home_rest_unreact(
     let Some(status_id) = status_id else {
         return Ok(false); // nothing was ever resolved/favourited → nothing to undo
     };
-    let Some(acct) = linked_mastodon_account(&state.db, user_id).await? else {
+    let Some(acct) = linked_mastodon_account(db, user_id).await? else {
         return Ok(false); // the link is gone — nothing can act as that actor
     };
     oauth::mastodon::ensure_favourites_scope(acct.scope.as_deref()).map_err(mastodon_error)?;
     let instance = home_instance_of(&acct)?;
     let http = feed_http();
-    let token = oauth::mastodon::refresh_mastodon_token(&state.db, &http, &acct)
+    let token = oauth::mastodon::refresh_mastodon_token(db, &http, &acct)
         .await
         .map_err(mastodon_error)?;
     oauth::mastodon::unfavourite_status(&http, &instance, &token, &status_id)
         .await
         .map_err(mastodon_error)?;
     Ok(true)
+}
+
+/// Death-path sweep (immediate delete + grace expiry): retract every standing
+/// home-REST favourite of the user AS ITS HOME ACTOR before the account (and
+/// its link tokens) go away — the AP retraction routine
+/// ([`crate::ap::retire::stage_actor_retirement`]) never covers these: they
+/// live on the home instance under the home actor, not in `ap_activities`.
+/// Best-effort per row (spec: "recorded, never blocks deletion"); returns how
+/// many remote favourites were actually removed.
+pub(crate) async fn retract_home_rest_reactions(
+    db: &sqlx::PgPool,
+    user_id: Uuid,
+) -> Result<usize, AppError> {
+    let mut retracted = 0usize;
+    let rows = db::reactions::ReactionRow::all_for_user(db, user_id).await?;
+    for row in rows {
+        if row.metadata["like_identity"].as_str() != Some("home-rest") {
+            continue; // AP/linked/native rows are retracted on their own identity
+        }
+        match home_rest_unreact(db, user_id, &row).await {
+            Ok(true) => retracted += 1,
+            Ok(false) => {} // nothing standing (no status id / no link)
+            Err(e) => {
+                tracing::warn!(
+                    "[delete] home-REST retraction of reaction {} failed: {e} — continuing",
+                    row.post_id
+                );
+            }
+        }
+    }
+    Ok(retracted)
 }
 
 /// The home instance recorded at link time (`metadata.instance`).
@@ -4302,7 +4333,7 @@ pub(crate) async fn perform_platform_unreact(
                 .as_ref()
                 .filter(|r| r.metadata["like_identity"].as_str() == Some("home-rest"))
             {
-                return home_rest_unreact(state, user_id, row).await;
+                return home_rest_unreact(&state.db, user_id, row).await;
             }
             // Minted-actor rows (Bluesky/email signups + pre-realignment rows):
             // no AP actor → nothing was ever federated → nothing to undo.
@@ -5457,6 +5488,187 @@ mod tests {
         assert_eq!(queue_rows, 0, "clean cutover: nothing queued for this cohort");
         let me = db::users::UserRow::find_by_id(&pool, user.id).await.expect("reload").expect("row");
         assert!(me.ap_actor_id.is_none(), "no second fediverse identity was minted");
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user.id).execute(&pool).await;
+    }
+
+    /// Death-path sweep (deletion E2E / tasks 6.2): retract_home_rest_reactions
+    /// unfavourites every standing home-REST favourite AS THE HOME ACTOR (the
+    /// minted-actor AP routine never covers these) and covers rows whose home
+    /// status id lives only in the 089 `home_status_id` metadata slot.
+    #[tokio::test]
+    async fn deletion_sweep_retracts_standing_home_rest_favourites() {
+        let Some(pool) = connect_pool().await else { return };
+        let Ok(config) = crate::config::AppConfig::from_env() else {
+            eprintln!("config incomplete — skipping home-REST death-path test");
+            return;
+        };
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: Default::default(),
+        };
+        let (base, seen, stub) = home_instance_stub(2);
+
+        let username = format!("mhrd_{}", crate::ap::testutil::unique());
+        let user = db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        db::accounts::LinkedAccountRow::create(
+            &pool,
+            user.id,
+            "mastodon",
+            &format!("{username}@home.test"),
+            &username,
+            "tok-death",
+            None,
+            Some(chrono::Utc::now() + chrono::Duration::hours(1)),
+            None,
+            Some("read write:favourites"),
+            &serde_json::json!({
+                "instance": base.clone(),
+                "actor_url": format!("https://home.test/@{username}"),
+            }),
+        )
+        .await
+        .expect("link mastodon");
+
+        // Two standing home-REST favourites: one created post-realignment (id
+        // in the record-id slot), one 089-migrated (id in home_status_id only)
+        // — plus one AP row the sweep must leave to its own identity.
+        for (post_id, metadata) in [
+            (
+                format!("{base}/users/z/statuses/42"),
+                serde_json::json!({"like_identity": "home-rest", "bluesky_like_rkey": "42"}),
+            ),
+            (
+                "https://remote.test/users/z/statuses/77".to_string(),
+                serde_json::json!({"like_identity": "home-rest", "home_status_id": "77"}),
+            ),
+            (
+                "https://remote.test/users/z/statuses/99".to_string(),
+                serde_json::json!({"like_identity": "ap"}),
+            ),
+        ] {
+            sqlx::query(
+                "INSERT INTO reactions (post_id, user_id, emoji, metadata) \
+                 VALUES ($1, $2, '⭐', $3)",
+            )
+            .bind(&post_id)
+            .bind(user.id)
+            .bind(metadata)
+            .execute(&pool)
+            .await
+            .expect("seed reaction");
+        }
+
+        let n = retract_home_rest_reactions(&pool, user.id)
+            .await
+            .expect("death-path sweep");
+        assert_eq!(n, 2, "both home-REST favourites retracted; AP row untouched");
+
+        let _ = stub.join();
+        let heads = seen.lock().clone();
+        let deletes: Vec<&String> = heads
+            .iter()
+            .filter(|h| h.contains("DELETE /api/v1/statuses/"))
+            .collect();
+        assert_eq!(deletes.len(), 2, "one unfavourite per standing favourite: {heads:?}");
+        assert!(
+            deletes.iter().all(|h| h.to_lowercase().contains("authorization: bearer tok-death")),
+            "both dispatched with the home token"
+        );
+
+        // The AP row is not this sweep's business (its own identity retracts it).
+        let (ap_left,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM reactions WHERE user_id = $1 AND metadata->>'like_identity' = 'ap'",
+        )
+        .bind(user.id)
+        .fetch_one(&pool)
+        .await
+        .expect("ap row count");
+        assert_eq!(ap_left, 1);
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user.id).execute(&pool).await;
+    }
+
+    /// Task 2.4 dispatch half (verify): after the 089 metadata migration the
+    /// reaction's UNREACT dispatches the same identity that created it — a
+    /// `home-rest` row (home status id in the `home_status_id` slot) is
+    /// undone via the home instance's unfavourite API AS THE HOME ACTOR, and
+    /// no minted-actor row/activity is touched.
+    #[tokio::test]
+    async fn post_migration_unreact_dispatches_home_rest_identity() {
+        let Some(pool) = connect_pool().await else { return };
+        let Ok(config) = crate::config::AppConfig::from_env() else {
+            eprintln!("config incomplete — skipping unreact-dispatch test");
+            return;
+        };
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: Default::default(),
+        };
+        let (base, seen, stub) = home_instance_stub(1);
+
+        let username = format!("m089d_{}", crate::ap::testutil::unique());
+        let user = db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        db::accounts::LinkedAccountRow::create(
+            &pool,
+            user.id,
+            "mastodon",
+            &format!("{username}@home.test"),
+            &username,
+            "tok-m089",
+            None,
+            Some(chrono::Utc::now() + chrono::Duration::hours(1)),
+            None,
+            Some("read write:favourites"),
+            &serde_json::json!({
+                "instance": base.clone(),
+                "actor_url": format!("https://home.test/@{username}"),
+            }),
+        )
+        .await
+        .expect("link mastodon");
+
+        // The post-migration row shape (089 output): identity hint + home
+        // status id in `home_status_id`, no record-id slot.
+        let post_id = "https://remote.test/users/z/statuses/55";
+        sqlx::query(
+            "INSERT INTO reactions (post_id, user_id, emoji, metadata) \
+             VALUES ($1, $2, '⭐', $3)",
+        )
+        .bind(post_id)
+        .bind(user.id)
+        .bind(serde_json::json!({"like_identity": "home-rest", "home_status_id": "55"}))
+        .execute(&pool)
+        .await
+        .expect("seed migrated reaction");
+
+        let undone = perform_platform_unreact("mastodon", &state, post_id, false, None, user.id)
+            .await
+            .expect("unreact dispatch");
+        assert!(undone, "the home-REST undo dispatched");
+
+        let _ = stub.join();
+        let heads = seen.lock().clone();
+        assert_eq!(heads.len(), 1, "exactly one call: {heads:?}");
+        assert!(
+            heads[0].contains("DELETE /api/v1/statuses/55/favourite"),
+            "unfavourite as the home actor: {}",
+            heads[0]
+        );
+        let (ap_rows,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_activities WHERE user_id = $1",
+        )
+        .bind(user.id)
+        .fetch_one(&pool)
+        .await
+        .expect("ap row count");
+        assert_eq!(ap_rows, 0, "unreact stayed on the home identity");
 
         let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user.id).execute(&pool).await;
     }

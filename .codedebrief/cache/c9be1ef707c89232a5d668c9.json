@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/ap/testutil.rs",
   "language": "rust",
-  "sha256": "1da460f432b86dd85122a8bbd5153e4b896cf4c77d8925a0da1ae49b028b8b03",
+  "sha256": "be0e44adc6743032f983dded3e7ad31fc94855c147a4a99d4461a25476847b76",
   "flows": [
     {
       "id": "flow-e5332b5d96ef695f",
@@ -146,6 +146,123 @@
       }
     },
     {
+      "id": "flow-cddbfcbca615500f",
+      "name": "due_rows_lock",
+      "symbol": "bytescape-server.src.ap:due_rows_lock",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/testutil.rs",
+        "start_line": 38,
+        "end_line": 42
+      },
+      "nodes": [
+        {
+          "id": "flow-cddbfcbca615500f:n1",
+          "kind": "entry",
+          "label": "due_rows_lock",
+          "location": {
+            "path": "bytescape-server/src/ap/testutil.rs",
+            "start_line": 38,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:due_rows_lock",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cddbfcbca615500f:n2",
+          "kind": "call",
+          "label": "Call std::sync::LazyLock::new()",
+          "location": {
+            "path": "bytescape-server/src/ap/testutil.rs",
+            "start_line": 39,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "static LOCK: std::sync::LazyLock<tokio::sync::Mutex<()>> = std::sync::LazyLock::new(tokio::sync::Mutex::default);",
+          "metadata": {
+            "calls": [
+              "std::sync::LazyLock::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:std::sync::LazyLock::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-cddbfcbca615500f:n3",
+          "kind": "action",
+          "label": "&LOCK",
+          "location": {
+            "path": "bytescape-server/src/ap/testutil.rs",
+            "start_line": 41,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "&LOCK",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cddbfcbca615500f:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/testutil.rs",
+            "start_line": 38,
+            "end_line": 42
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-cddbfcbca615500f:e1",
+          "source": "flow-cddbfcbca615500f:n1",
+          "target": "flow-cddbfcbca615500f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cddbfcbca615500f:e2",
+          "source": "flow-cddbfcbca615500f:n2",
+          "target": "flow-cddbfcbca615500f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cddbfcbca615500f:e3",
+          "source": "flow-cddbfcbca615500f:n3",
+          "target": "flow-cddbfcbca615500f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
       "id": "flow-eb3cad5102b86991",
       "name": "connect_pool",
       "symbol": "bytescape-server.src.ap:connect_pool",
@@ -155,8 +272,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/testutil.rs",
-        "start_line": 30,
-        "end_line": 48
+        "start_line": 44,
+        "end_line": 62
       },
       "nodes": [
         {
@@ -165,8 +282,8 @@
           "label": "connect_pool",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 30,
-            "end_line": 48
+            "start_line": 44,
+            "end_line": 62
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -182,8 +299,8 @@
           "label": "Handle internal condition: std::env::var(\"DATABASE_URL\").is_err()",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 31,
-            "end_line": 34
+            "start_line": 45,
+            "end_line": 48
           },
           "evidence": "INFERRED",
           "detail": "if std::env::var(\"DATABASE_URL\").is_err() { let _ = dotenvy::dotenv(); let _ = dotenvy::from_filename(\"bytescape-server/.env\"); }",
@@ -198,8 +315,8 @@
           "label": "Switch on std::env::var(\"DATABASE_URL\")",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 35,
-            "end_line": 47
+            "start_line": 49,
+            "end_line": 61
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -236,8 +353,8 @@
           "label": "Call PgPool::connect(&url).await.expect()",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 37,
-            "end_line": 37
+            "start_line": 51,
+            "end_line": 51
           },
           "evidence": "VERIFIED",
           "detail": "let pool = PgPool::connect(&url).await.expect(\"db connect\");",
@@ -260,8 +377,8 @@
           "label": "Call MIGRATED .get_or_init()",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 38,
-            "end_line": 40
+            "start_line": 52,
+            "end_line": 54
           },
           "evidence": "VERIFIED",
           "detail": "MIGRATED .get_or_init(|| async { crate::db::run_migrations(&pool).await }) .await",
@@ -282,8 +399,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 41,
-            "end_line": 41
+            "start_line": 55,
+            "end_line": 55
           },
           "evidence": "VERIFIED",
           "detail": "Some(pool)",
@@ -304,8 +421,8 @@
           "label": "eprintln!(\"DATABASE_URL unset — skipping DB integration test\")",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 44,
-            "end_line": 44
+            "start_line": 58,
+            "end_line": 58
           },
           "evidence": "VERIFIED",
           "detail": "eprintln!(\"DATABASE_URL unset — skipping DB integration test\")",
@@ -320,8 +437,8 @@
           "label": "None",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 45,
-            "end_line": 45
+            "start_line": 59,
+            "end_line": 59
           },
           "evidence": "VERIFIED",
           "detail": "None",
@@ -336,8 +453,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 30,
-            "end_line": 48
+            "start_line": 44,
+            "end_line": 62
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -430,8 +547,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/testutil.rs",
-        "start_line": 50,
-        "end_line": 60
+        "start_line": 64,
+        "end_line": 74
       },
       "nodes": [
         {
@@ -440,8 +557,8 @@
           "label": "test_state",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 50,
-            "end_line": 60
+            "start_line": 64,
+            "end_line": 74
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -457,8 +574,8 @@
           "label": "Call crate::config::AppConfig::from_env()",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 51,
-            "end_line": 54
+            "start_line": 65,
+            "end_line": 68
           },
           "evidence": "VERIFIED",
           "detail": "let Ok(config) = crate::config::AppConfig::from_env() else { eprintln!(\"config incomplete — skipping AP DB test\"); return None; };",
@@ -479,8 +596,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 55,
-            "end_line": 59
+            "start_line": 69,
+            "end_line": 73
           },
           "evidence": "VERIFIED",
           "detail": "Some(crate::AppState { config: std::sync::Arc::new(config), db: pool.clone(), og_cache: std::sync::Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())), })",
@@ -511,8 +628,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 50,
-            "end_line": 60
+            "start_line": 64,
+            "end_line": 74
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -563,8 +680,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/testutil.rs",
-        "start_line": 63,
-        "end_line": 65
+        "start_line": 77,
+        "end_line": 79
       },
       "nodes": [
         {
@@ -573,8 +690,8 @@
           "label": "unique",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 63,
-            "end_line": 65
+            "start_line": 77,
+            "end_line": 79
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -590,8 +707,8 @@
           "label": "Call uuid::Uuid::new_v4().simple().to_string()[..12].to_string()",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 64,
-            "end_line": 64
+            "start_line": 78,
+            "end_line": 78
           },
           "evidence": "VERIFIED",
           "detail": "uuid::Uuid::new_v4().simple().to_string()[..12].to_string()",
@@ -618,8 +735,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 63,
-            "end_line": 65
+            "start_line": 77,
+            "end_line": 79
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -663,8 +780,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/testutil.rs",
-        "start_line": 77,
-        "end_line": 85
+        "start_line": 91,
+        "end_line": 99
       },
       "nodes": [
         {
@@ -673,8 +790,8 @@
           "label": "make_signer",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 77,
-            "end_line": 85
+            "start_line": 91,
+            "end_line": 99
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -690,8 +807,8 @@
           "label": "Call keys::generate_keypair().expect()",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 78,
-            "end_line": 78
+            "start_line": 92,
+            "end_line": 92
           },
           "evidence": "VERIFIED",
           "detail": "let kp = keys::generate_keypair().expect(\"keygen\");",
@@ -714,8 +831,8 @@
           "label": "Call actor_id.to_string()",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 79,
-            "end_line": 84
+            "start_line": 93,
+            "end_line": 98
           },
           "evidence": "VERIFIED",
           "detail": "TestSigner { actor_id: actor_id.to_string(), key_id: format!(\"{actor_id}#main-key\"), private_pem: kp.private_pem, public_pem: kp.public_pem, }",
@@ -736,8 +853,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 77,
-            "end_line": 85
+            "start_line": 91,
+            "end_line": 99
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -788,8 +905,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/testutil.rs",
-        "start_line": 89,
-        "end_line": 110
+        "start_line": 103,
+        "end_line": 124
       },
       "nodes": [
         {
@@ -798,8 +915,8 @@
           "label": "seed_remote_actor",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 89,
-            "end_line": 110
+            "start_line": 103,
+            "end_line": 124
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -815,8 +932,8 @@
           "label": "Call sqlx::query( \"INSERT INTO ap_remote_actors \\ (actor_id, inbox_url, shared_inbox_url, public_key_pem, preferred_use...",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 95,
-            "end_line": 109
+            "start_line": 109,
+            "end_line": 123
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"INSERT INTO ap_remote_actors \\ (actor_id, inbox_url, shared_inbox_url, public_key_pem, preferred_username, fetched_at, updated_at) \\ VALUES ($1, $2, $3, $4, $5, now(), now()) \\ ON CONFLICT (actor_id) DO UPDATE SET \\ inbox_url = $2, shared_inbox_url = $3, public_key_pem = $4, fetched_at = now(), updated_at = now()\", ) .bind(&signer.actor_id) .bind(inbox_url) .bind(shared_inbox_url) .bind(&signer.public_pem) .bind(signer.actor_id.rsplit('/').next().unwrap_or(\"remote\")) .execute(pool...",
@@ -857,8 +974,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 89,
-            "end_line": 110
+            "start_line": 103,
+            "end_line": 124
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -902,8 +1019,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/testutil.rs",
-        "start_line": 121,
-        "end_line": 145
+        "start_line": 135,
+        "end_line": 159
       },
       "nodes": [
         {
@@ -912,8 +1029,8 @@
           "label": "make_local_actor",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 121,
-            "end_line": 145
+            "start_line": 135,
+            "end_line": 159
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -929,8 +1046,8 @@
           "label": "let username = format!(\"aptest_{}\", unique())",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 122,
-            "end_line": 122
+            "start_line": 136,
+            "end_line": 136
           },
           "evidence": "VERIFIED",
           "detail": "let username = format!(\"aptest_{}\", unique());",
@@ -945,8 +1062,8 @@
           "label": "Call UserRow::create_active(pool, &username, \"\", \"x\", \"x\") .await .expect()",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 123,
-            "end_line": 125
+            "start_line": 137,
+            "end_line": 139
           },
           "evidence": "VERIFIED",
           "detail": "let user = UserRow::create_active(pool, &username, \"\", \"x\", \"x\") .await .expect(\"create user\");",
@@ -969,8 +1086,8 @@
           "label": "Call keys::generate_keypair().expect()",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 126,
-            "end_line": 126
+            "start_line": 140,
+            "end_line": 140
           },
           "evidence": "VERIFIED",
           "detail": "let kp = keys::generate_keypair().expect(\"keygen\");",
@@ -993,8 +1110,8 @@
           "label": "Call crate::ap::actor::canonical_actor_url()",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 127,
-            "end_line": 127
+            "start_line": 141,
+            "end_line": 141
           },
           "evidence": "VERIFIED",
           "detail": "let actor_id = crate::ap::actor::canonical_actor_url(domain, &username);",
@@ -1015,8 +1132,8 @@
           "label": "Call UserRow::set_ap_actor( pool, user.id, &actor_id, &format!(\"{actor_id}/inbox\"), &format!(\"{actor_id}/outbox\"), &kp....",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 128,
-            "end_line": 138
+            "start_line": 142,
+            "end_line": 152
           },
           "evidence": "VERIFIED",
           "detail": "UserRow::set_ap_actor( pool, user.id, &actor_id, &format!(\"{actor_id}/inbox\"), &format!(\"{actor_id}/outbox\"), &kp.private_pem, &kp.public_pem, ) .await .expect(\"issue AP actor\")",
@@ -1039,8 +1156,8 @@
           "label": "TestLocalActor { user, actor_id, username, private_pem: kp.private_pem, }",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 139,
-            "end_line": 144
+            "start_line": 153,
+            "end_line": 158
           },
           "evidence": "VERIFIED",
           "detail": "TestLocalActor { user, actor_id, username, private_pem: kp.private_pem, }",
@@ -1055,8 +1172,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 121,
-            "end_line": 145
+            "start_line": 135,
+            "end_line": 159
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1135,8 +1252,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/testutil.rs",
-        "start_line": 149,
-        "end_line": 176
+        "start_line": 163,
+        "end_line": 190
       },
       "nodes": [
         {
@@ -1145,8 +1262,8 @@
           "label": "signed_inbox_request",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 149,
-            "end_line": 176
+            "start_line": 163,
+            "end_line": 190
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1162,8 +1279,8 @@
           "label": "Call http_sig::http_date()",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 155,
-            "end_line": 155
+            "start_line": 169,
+            "end_line": 169
           },
           "evidence": "VERIFIED",
           "detail": "let date = http_sig::http_date();",
@@ -1184,8 +1301,8 @@
           "label": "Call http_sig::digest_header()",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 156,
-            "end_line": 156
+            "start_line": 170,
+            "end_line": 170
           },
           "evidence": "VERIFIED",
           "detail": "let digest = http_sig::digest_header(body);",
@@ -1206,8 +1323,8 @@
           "label": "Call http_sig::sign_request( &signer.private_pem, &signer.key_id, \"POST\", path, &[(\"host\", host), (\"date\", &date), (\"di...",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 157,
-            "end_line": 165
+            "start_line": 171,
+            "end_line": 179
           },
           "evidence": "VERIFIED",
           "detail": "let signature = http_sig::sign_request( &signer.private_pem, &signer.key_id, \"POST\", path, &[(\"host\", host), (\"date\", &date), (\"digest\", &digest)], &[\"(request-target)\", \"host\", \"date\", \"digest\"], ) .expect(\"sign inbox request\");",
@@ -1233,8 +1350,8 @@
           "label": "Call Request::builder() .method(\"POST\") .uri(path) .header(\"host\", host) .header(\"date\", date) .header(\"digest\", digest...",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 166,
-            "end_line": 175
+            "start_line": 180,
+            "end_line": 189
           },
           "evidence": "VERIFIED",
           "detail": "Request::builder() .method(\"POST\") .uri(path) .header(\"host\", host) .header(\"date\", date) .header(\"digest\", digest) .header(\"signature\", signature) .header(\"content-type\", \"application/activity+json\") .body(Body::from(body.to_vec())) .expect(\"inbox request\")",
@@ -1277,8 +1394,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 149,
-            "end_line": 176
+            "start_line": 163,
+            "end_line": 190
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1343,8 +1460,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/testutil.rs",
-        "start_line": 179,
-        "end_line": 183
+        "start_line": 193,
+        "end_line": 197
       },
       "nodes": [
         {
@@ -1353,8 +1470,8 @@
           "label": "ap_router",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 179,
-            "end_line": 183
+            "start_line": 193,
+            "end_line": 197
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1370,8 +1487,8 @@
           "label": "Call axum::Router::new() .merge(crate::ap::routes()) .with_state()",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 180,
-            "end_line": 182
+            "start_line": 194,
+            "end_line": 196
           },
           "evidence": "VERIFIED",
           "detail": "axum::Router::new() .merge(crate::ap::routes()) .with_state(state)",
@@ -1398,8 +1515,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/testutil.rs",
-            "start_line": 179,
-            "end_line": 183
+            "start_line": 193,
+            "end_line": 197
           },
           "evidence": "INFERRED",
           "detail": "",

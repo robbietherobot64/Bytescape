@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/api/feed/filter.rs",
   "language": "rust",
-  "sha256": "85a32f42c29a7c3165893463ad13eecd142532c4574ee6e12f95bc1dff9eb08c",
+  "sha256": "217f424e66601703d20e8aedcc1ce1a52e00863b9abc130b7a40c6608cc3252a",
   "flows": [
     {
       "id": "flow-164d1e2380ac7dde",
@@ -839,7 +839,7 @@
       "location": {
         "path": "bytescape-server/src/api/feed/filter.rs",
         "start_line": 104,
-        "end_line": 149
+        "end_line": 141
       },
       "nodes": [
         {
@@ -849,7 +849,7 @@
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
             "start_line": 104,
-            "end_line": 149
+            "end_line": 141
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1193,14 +1193,14 @@
         {
           "id": "flow-e9c46c70d472cf94:n16",
           "kind": "action",
-          "label": "// 4. Suspended/deleted accounts (did:web with no valid handle)",
+          "label": "// 4. Future-dated posts",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
             "start_line": 131,
             "end_line": 131
           },
           "evidence": "VERIFIED",
-          "detail": "// 4. Suspended/deleted accounts (did:web with no valid handle)",
+          "detail": "// 4. Future-dated posts",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -1209,115 +1209,11 @@
         {
           "id": "flow-e9c46c70d472cf94:n17",
           "kind": "decision",
-          "label": "let Some(ref ext_id) = post.author_external_id",
+          "label": "!post.created_at.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
             "start_line": 132,
             "end_line": 132
-          },
-          "evidence": "VERIFIED",
-          "detail": "let Some(ref ext_id) = post.author_external_id",
-          "metadata": {
-            "condition": "let Some(ref ext_id) = post.author_external_id",
-            "domain": "",
-            "values": [],
-            "subject": "let Some(ref ext_id) = post.author_external_id",
-            "operator": "",
-            "negation": false,
-            "value_namespace": "",
-            "branches": [
-              {
-                "label": "Yes",
-                "outcome": "falls_through",
-                "implicit": false
-              },
-              {
-                "label": "No",
-                "outcome": "falls_through",
-                "implicit": true
-              }
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-e9c46c70d472cf94:n18",
-          "kind": "decision",
-          "label": "ext_id.starts_with(\"did:web:\") && (handle_clean.is_empty() || handle_clean == \"unknown\")",
-          "location": {
-            "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 133,
-            "end_line": 133
-          },
-          "evidence": "VERIFIED",
-          "detail": "ext_id.starts_with(\"did:web:\") && (handle_clean.is_empty() || handle_clean == \"unknown\")",
-          "metadata": {
-            "condition": "ext_id.starts_with(\"did:web:\") && (handle_clean.is_empty() || handle_clean == \"unknown\")",
-            "domain": "",
-            "values": [
-              "unknown"
-            ],
-            "subject": "ext_id.starts_with(\"did:web:\") && (handle_clean.is_empty() || handle_clean",
-            "operator": "==",
-            "negation": false,
-            "value_namespace": "",
-            "branches": [
-              {
-                "label": "Yes",
-                "outcome": "falls_through",
-                "implicit": false
-              },
-              {
-                "label": "No",
-                "outcome": "falls_through",
-                "implicit": true
-              }
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-e9c46c70d472cf94:n19",
-          "kind": "terminal",
-          "label": "Return false",
-          "location": {
-            "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 135,
-            "end_line": 135
-          },
-          "evidence": "VERIFIED",
-          "detail": "return false",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-e9c46c70d472cf94:n20",
-          "kind": "action",
-          "label": "// 5. Future-dated posts",
-          "location": {
-            "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 139,
-            "end_line": 139
-          },
-          "evidence": "VERIFIED",
-          "detail": "// 5. Future-dated posts",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-e9c46c70d472cf94:n21",
-          "kind": "decision",
-          "label": "!post.created_at.is_empty()",
-          "location": {
-            "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 140,
-            "end_line": 140
           },
           "evidence": "VERIFIED",
           "detail": "!post.created_at.is_empty()",
@@ -1346,13 +1242,13 @@
           }
         },
         {
-          "id": "flow-e9c46c70d472cf94:n22",
+          "id": "flow-e9c46c70d472cf94:n18",
           "kind": "decision",
           "label": "let Ok(dt) = chrono::DateTime::parse_from_rfc3339(&post.created_at)",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 141,
-            "end_line": 141
+            "start_line": 133,
+            "end_line": 133
           },
           "evidence": "VERIFIED",
           "detail": "let Ok(dt) = chrono::DateTime::parse_from_rfc3339(&post.created_at)",
@@ -1381,13 +1277,13 @@
           }
         },
         {
-          "id": "flow-e9c46c70d472cf94:n23",
+          "id": "flow-e9c46c70d472cf94:n19",
           "kind": "decision",
           "label": "dt.with_timezone(&chrono::Utc) > chrono::Utc::now()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 142,
-            "end_line": 142
+            "start_line": 134,
+            "end_line": 134
           },
           "evidence": "VERIFIED",
           "detail": "dt.with_timezone(&chrono::Utc) > chrono::Utc::now()",
@@ -1416,13 +1312,13 @@
           }
         },
         {
-          "id": "flow-e9c46c70d472cf94:n24",
+          "id": "flow-e9c46c70d472cf94:n20",
           "kind": "terminal",
           "label": "Return false",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 143,
-            "end_line": 143
+            "start_line": 135,
+            "end_line": 135
           },
           "evidence": "VERIFIED",
           "detail": "return false",
@@ -1432,13 +1328,13 @@
           }
         },
         {
-          "id": "flow-e9c46c70d472cf94:n25",
+          "id": "flow-e9c46c70d472cf94:n21",
           "kind": "action",
           "label": "true",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 148,
-            "end_line": 148
+            "start_line": 140,
+            "end_line": 140
           },
           "evidence": "VERIFIED",
           "detail": "true",
@@ -1448,13 +1344,13 @@
           }
         },
         {
-          "id": "flow-e9c46c70d472cf94:n26",
+          "id": "flow-e9c46c70d472cf94:n22",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
             "start_line": 104,
-            "end_line": 149
+            "end_line": 141
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1600,71 +1496,36 @@
         },
         {
           "id": "flow-e9c46c70d472cf94:e20",
-          "source": "flow-e9c46c70d472cf94:n18",
+          "source": "flow-e9c46c70d472cf94:n19",
           "target": "flow-e9c46c70d472cf94:n20",
-          "label": "No",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-e9c46c70d472cf94:e21",
-          "source": "flow-e9c46c70d472cf94:n17",
-          "target": "flow-e9c46c70d472cf94:n20",
+          "source": "flow-e9c46c70d472cf94:n19",
+          "target": "flow-e9c46c70d472cf94:n21",
           "label": "No",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-e9c46c70d472cf94:e22",
-          "source": "flow-e9c46c70d472cf94:n20",
+          "source": "flow-e9c46c70d472cf94:n18",
           "target": "flow-e9c46c70d472cf94:n21",
-          "label": "",
+          "label": "No",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-e9c46c70d472cf94:e23",
-          "source": "flow-e9c46c70d472cf94:n21",
-          "target": "flow-e9c46c70d472cf94:n22",
-          "label": "Yes",
+          "source": "flow-e9c46c70d472cf94:n17",
+          "target": "flow-e9c46c70d472cf94:n21",
+          "label": "No",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-e9c46c70d472cf94:e24",
-          "source": "flow-e9c46c70d472cf94:n22",
-          "target": "flow-e9c46c70d472cf94:n23",
-          "label": "Yes",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-e9c46c70d472cf94:e25",
-          "source": "flow-e9c46c70d472cf94:n23",
-          "target": "flow-e9c46c70d472cf94:n24",
-          "label": "Yes",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-e9c46c70d472cf94:e26",
-          "source": "flow-e9c46c70d472cf94:n23",
-          "target": "flow-e9c46c70d472cf94:n25",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-e9c46c70d472cf94:e27",
-          "source": "flow-e9c46c70d472cf94:n22",
-          "target": "flow-e9c46c70d472cf94:n25",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-e9c46c70d472cf94:e28",
           "source": "flow-e9c46c70d472cf94:n21",
-          "target": "flow-e9c46c70d472cf94:n25",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-e9c46c70d472cf94:e29",
-          "source": "flow-e9c46c70d472cf94:n25",
-          "target": "flow-e9c46c70d472cf94:n26",
+          "target": "flow-e9c46c70d472cf94:n22",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -1687,8 +1548,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feed/filter.rs",
-        "start_line": 153,
-        "end_line": 165
+        "start_line": 145,
+        "end_line": 157
       },
       "nodes": [
         {
@@ -1697,8 +1558,8 @@
           "label": "extract_user_id",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 153,
-            "end_line": 165
+            "start_line": 145,
+            "end_line": 157
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1714,8 +1575,8 @@
           "label": "Call headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 154,
-            "end_line": 160
+            "start_line": 146,
+            "end_line": 152
           },
           "evidence": "VERIFIED",
           "detail": "let auth_header = headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else(|| { crate::error::AppError::Auth(\"Missing or invalid Authorization header\".into()) })?;",
@@ -1742,8 +1603,8 @@
           "label": "Call auth::validate_token()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 162,
-            "end_line": 162
+            "start_line": 154,
+            "end_line": 154
           },
           "evidence": "VERIFIED",
           "detail": "let claims = auth::validate_token(auth_header, secret)?;",
@@ -1764,8 +1625,8 @@
           "label": "Call Uuid::parse_str(&claims.sub) .map_err()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 163,
-            "end_line": 164
+            "start_line": 155,
+            "end_line": 156
           },
           "evidence": "VERIFIED",
           "detail": "Uuid::parse_str(&claims.sub) .map_err(|_| crate::error::AppError::Auth(\"Invalid user ID in token\".into()))",
@@ -1788,8 +1649,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 153,
-            "end_line": 165
+            "start_line": 145,
+            "end_line": 157
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1847,8 +1708,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feed/filter.rs",
-        "start_line": 169,
-        "end_line": 196
+        "start_line": 161,
+        "end_line": 188
       },
       "nodes": [
         {
@@ -1857,8 +1718,8 @@
           "label": "get_interest_tags",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 169,
-            "end_line": 196
+            "start_line": 161,
+            "end_line": 188
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1874,8 +1735,8 @@
           "label": "// Subscription rows are the truth: interests expand into hashtag",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 174,
-            "end_line": 174
+            "start_line": 166,
+            "end_line": 166
           },
           "evidence": "VERIFIED",
           "detail": "// Subscription rows are the truth: interests expand into hashtag",
@@ -1890,8 +1751,8 @@
           "label": "// subscriptions at bootstrap time. The old path resolved user.interests",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 175,
-            "end_line": 175
+            "start_line": 167,
+            "end_line": 167
           },
           "evidence": "VERIFIED",
           "detail": "// subscriptions at bootstrap time. The old path resolved user.interests",
@@ -1906,8 +1767,8 @@
           "label": "// through a hand-maintained side map — the \"picked interests get ignored\"",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 176,
-            "end_line": 176
+            "start_line": 168,
+            "end_line": 168
           },
           "evidence": "VERIFIED",
           "detail": "// through a hand-maintained side map — the \"picked interests get ignored\"",
@@ -1922,8 +1783,8 @@
           "label": "// bug.",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 177,
-            "end_line": 177
+            "start_line": 169,
+            "end_line": 169
           },
           "evidence": "VERIFIED",
           "detail": "// bug.",
@@ -1938,8 +1799,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 178,
-            "end_line": 178
+            "start_line": 170,
+            "end_line": 170
           },
           "evidence": "VERIFIED",
           "detail": "let mut tags = Vec::new();",
@@ -1960,8 +1821,8 @@
           "label": "let Ok(user_id) = extract_user_id(headers, secret)",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 179,
-            "end_line": 179
+            "start_line": 171,
+            "end_line": 171
           },
           "evidence": "VERIFIED",
           "detail": "let Ok(user_id) = extract_user_id(headers, secret)",
@@ -1995,8 +1856,8 @@
           "label": "let Ok(rows) = crate::db::subscriptions::SubscriptionRow::find_by_user(db, user_id).await",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 180,
-            "end_line": 181
+            "start_line": 172,
+            "end_line": 173
           },
           "evidence": "VERIFIED",
           "detail": "let Ok(rows) = crate::db::subscriptions::SubscriptionRow::find_by_user(db, user_id).await",
@@ -2030,8 +1891,8 @@
           "label": "Repeat: for row in rows.iter().filter(|r| r.enabled && r.category == \"hashtags\")",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 183,
-            "end_line": 192
+            "start_line": 175,
+            "end_line": 184
           },
           "evidence": "INFERRED",
           "detail": "for row in rows.iter().filter(|r| r.enabled && r.category == \"hashtags\") { let tag = row .source_id .trim_start_matches(\"mastodon:\") .trim_start_matches('#') .to_lowercase(); if !tag.is_empty() && !tags.contains(&tag) { tags.push(tag); } }",
@@ -2049,8 +1910,8 @@
           "label": "Call row .source_id .trim_start_matches(\"mastodon:\") .trim_start_matches('#') .to_lowercase()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 184,
-            "end_line": 188
+            "start_line": 176,
+            "end_line": 180
           },
           "evidence": "VERIFIED",
           "detail": "let tag = row .source_id .trim_start_matches(\"mastodon:\") .trim_start_matches('#') .to_lowercase();",
@@ -2075,8 +1936,8 @@
           "label": "Handle internal condition: !tag.is_empty() && !tags.contains(&tag)",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 189,
-            "end_line": 191
+            "start_line": 181,
+            "end_line": 183
           },
           "evidence": "INFERRED",
           "detail": "if !tag.is_empty() && !tags.contains(&tag) { tags.push(tag); }",
@@ -2091,8 +1952,8 @@
           "label": "tags",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 195,
-            "end_line": 195
+            "start_line": 187,
+            "end_line": 187
           },
           "evidence": "VERIFIED",
           "detail": "tags",
@@ -2107,8 +1968,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 169,
-            "end_line": 196
+            "start_line": 161,
+            "end_line": 188
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2243,8 +2104,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feed/filter.rs",
-        "start_line": 201,
-        "end_line": 210
+        "start_line": 193,
+        "end_line": 202
       },
       "nodes": [
         {
@@ -2253,8 +2114,8 @@
           "label": "apply_nsfw_policy",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 201,
-            "end_line": 210
+            "start_line": 193,
+            "end_line": 202
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2270,8 +2131,8 @@
           "label": "Repeat: for p in posts.iter_mut()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 202,
-            "end_line": 206
+            "start_line": 194,
+            "end_line": 198
           },
           "evidence": "INFERRED",
           "detail": "for p in posts.iter_mut() { if !p.nsfw && is_nsfw_content(&p.content, &p.labels) { p.nsfw = true; } }",
@@ -2289,8 +2150,8 @@
           "label": "Handle internal condition: !p.nsfw && is_nsfw_content(&p.content, &p.labels)",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 203,
-            "end_line": 205
+            "start_line": 195,
+            "end_line": 197
           },
           "evidence": "INFERRED",
           "detail": "if !p.nsfw && is_nsfw_content(&p.content, &p.labels) { p.nsfw = true; }",
@@ -2305,8 +2166,8 @@
           "label": "Handle internal condition: !viewer_show_nsfw",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 207,
-            "end_line": 209
+            "start_line": 199,
+            "end_line": 201
           },
           "evidence": "INFERRED",
           "detail": "if !viewer_show_nsfw { posts.retain(|p| !p.nsfw); }",
@@ -2321,8 +2182,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 201,
-            "end_line": 210
+            "start_line": 193,
+            "end_line": 202
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2387,8 +2248,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feed/filter.rs",
-        "start_line": 215,
-        "end_line": 221
+        "start_line": 207,
+        "end_line": 213
       },
       "nodes": [
         {
@@ -2397,8 +2258,8 @@
           "label": "is_nsfw_content",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 215,
-            "end_line": 221
+            "start_line": 207,
+            "end_line": 213
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2414,8 +2275,8 @@
           "label": "labels.iter().any(|l| NSFW_LABELS.contains(&l.to_lowercase().as_str()))",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 216,
-            "end_line": 216
+            "start_line": 208,
+            "end_line": 208
           },
           "evidence": "VERIFIED",
           "detail": "labels.iter().any(|l| NSFW_LABELS.contains(&l.to_lowercase().as_str()))",
@@ -2449,8 +2310,8 @@
           "label": "Return true",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 217,
-            "end_line": 217
+            "start_line": 209,
+            "end_line": 209
           },
           "evidence": "VERIFIED",
           "detail": "return true",
@@ -2465,8 +2326,8 @@
           "label": "Call text.to_lowercase()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 219,
-            "end_line": 219
+            "start_line": 211,
+            "end_line": 211
           },
           "evidence": "VERIFIED",
           "detail": "let content_lower = text.to_lowercase();",
@@ -2487,8 +2348,8 @@
           "label": "Call NSFW_TAGS.iter().any()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 220,
-            "end_line": 220
+            "start_line": 212,
+            "end_line": 212
           },
           "evidence": "VERIFIED",
           "detail": "NSFW_TAGS.iter().any(|tag| content_lower.contains(tag))",
@@ -2511,8 +2372,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 215,
-            "end_line": 221
+            "start_line": 207,
+            "end_line": 213
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2577,8 +2438,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feed/filter.rs",
-        "start_line": 227,
-        "end_line": 238
+        "start_line": 219,
+        "end_line": 230
       },
       "nodes": [
         {
@@ -2587,8 +2448,8 @@
           "label": "parse_types",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 227,
-            "end_line": 238
+            "start_line": 219,
+            "end_line": 230
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2604,8 +2465,8 @@
           "label": "Call raw? .split(',') .map(|s| s.trim().to_lowercase()) .filter(|s| !s.is_empty() && s != \"all\") .collect()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 228,
-            "end_line": 232
+            "start_line": 220,
+            "end_line": 224
           },
           "evidence": "VERIFIED",
           "detail": "let v: Vec<String> = raw? .split(',') .map(|s| s.trim().to_lowercase()) .filter(|s| !s.is_empty() && s != \"all\") .collect();",
@@ -2632,8 +2493,8 @@
           "label": "v.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 233,
-            "end_line": 233
+            "start_line": 225,
+            "end_line": 225
           },
           "evidence": "VERIFIED",
           "detail": "v.is_empty()",
@@ -2667,8 +2528,8 @@
           "label": "None",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 234,
-            "end_line": 234
+            "start_line": 226,
+            "end_line": 226
           },
           "evidence": "VERIFIED",
           "detail": "None",
@@ -2683,8 +2544,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 236,
-            "end_line": 236
+            "start_line": 228,
+            "end_line": 228
           },
           "evidence": "VERIFIED",
           "detail": "Some(v)",
@@ -2705,8 +2566,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 227,
-            "end_line": 238
+            "start_line": 219,
+            "end_line": 230
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2778,8 +2639,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feed/filter.rs",
-        "start_line": 242,
-        "end_line": 248
+        "start_line": 234,
+        "end_line": 240
       },
       "nodes": [
         {
@@ -2788,8 +2649,8 @@
           "label": "type_boost",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 242,
-            "end_line": 248
+            "start_line": 234,
+            "end_line": 240
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2805,8 +2666,8 @@
           "label": "Handle internal condition: parse_types(raw).is_some()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 243,
-            "end_line": 247
+            "start_line": 235,
+            "end_line": 239
           },
           "evidence": "INFERRED",
           "detail": "if parse_types(raw).is_some() { 3 } else { 1 }",
@@ -2821,8 +2682,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 242,
-            "end_line": 248
+            "start_line": 234,
+            "end_line": 240
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2866,8 +2727,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feed/filter.rs",
-        "start_line": 251,
-        "end_line": 254
+        "start_line": 243,
+        "end_line": 246
       },
       "nodes": [
         {
@@ -2876,8 +2737,8 @@
           "label": "filter_by_types",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 251,
-            "end_line": 254
+            "start_line": 243,
+            "end_line": 246
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2893,8 +2754,8 @@
           "label": "let Some(sel) = types else { return }",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 252,
-            "end_line": 252
+            "start_line": 244,
+            "end_line": 244
           },
           "evidence": "VERIFIED",
           "detail": "let Some(sel) = types else { return };",
@@ -2909,8 +2770,8 @@
           "label": "Call posts.retain()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 253,
-            "end_line": 253
+            "start_line": 245,
+            "end_line": 245
           },
           "evidence": "VERIFIED",
           "detail": "posts.retain(|p| sel.iter().any(|t| bucket_matches(t, &p.content_type)))",
@@ -2931,8 +2792,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 251,
-            "end_line": 254
+            "start_line": 243,
+            "end_line": 246
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2983,8 +2844,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feed/filter.rs",
-        "start_line": 257,
-        "end_line": 273
+        "start_line": 249,
+        "end_line": 265
       },
       "nodes": [
         {
@@ -2993,8 +2854,8 @@
           "label": "bucket_matches",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 257,
-            "end_line": 273
+            "start_line": 249,
+            "end_line": 265
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3010,8 +2871,8 @@
           "label": "Switch on bucket",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 258,
-            "end_line": 272
+            "start_line": 250,
+            "end_line": 264
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3113,8 +2974,8 @@
           "label": "content_type == \"short\"",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 259,
-            "end_line": 259
+            "start_line": 251,
+            "end_line": 251
           },
           "evidence": "VERIFIED",
           "detail": "content_type == \"short\"",
@@ -3129,8 +2990,8 @@
           "label": "content_type == \"long\"",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 260,
-            "end_line": 260
+            "start_line": 252,
+            "end_line": 252
           },
           "evidence": "VERIFIED",
           "detail": "content_type == \"long\"",
@@ -3145,8 +3006,8 @@
           "label": "content_type == \"image\"",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 261,
-            "end_line": 261
+            "start_line": 253,
+            "end_line": 253
           },
           "evidence": "VERIFIED",
           "detail": "content_type == \"image\"",
@@ -3161,8 +3022,8 @@
           "label": "content_type == \"video\"",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 262,
-            "end_line": 262
+            "start_line": 254,
+            "end_line": 254
           },
           "evidence": "VERIFIED",
           "detail": "content_type == \"video\"",
@@ -3177,8 +3038,8 @@
           "label": "content_type == \"link\"",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 263,
-            "end_line": 263
+            "start_line": 255,
+            "end_line": 255
           },
           "evidence": "VERIFIED",
           "detail": "content_type == \"link\"",
@@ -3193,8 +3054,8 @@
           "label": "content_type == \"event\"",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 264,
-            "end_line": 264
+            "start_line": 256,
+            "end_line": 256
           },
           "evidence": "VERIFIED",
           "detail": "content_type == \"event\"",
@@ -3209,8 +3070,8 @@
           "label": "content_type == \"market\"",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 265,
-            "end_line": 265
+            "start_line": 257,
+            "end_line": 257
           },
           "evidence": "VERIFIED",
           "detail": "content_type == \"market\"",
@@ -3225,8 +3086,8 @@
           "label": "content_type == \"live\"",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 266,
-            "end_line": 266
+            "start_line": 258,
+            "end_line": 258
           },
           "evidence": "VERIFIED",
           "detail": "content_type == \"live\"",
@@ -3241,8 +3102,8 @@
           "label": "content_type == \"audio\"",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 267,
-            "end_line": 267
+            "start_line": 259,
+            "end_line": 259
           },
           "evidence": "VERIFIED",
           "detail": "content_type == \"audio\"",
@@ -3257,8 +3118,8 @@
           "label": "content_type == \"poll\"",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 268,
-            "end_line": 268
+            "start_line": 260,
+            "end_line": 260
           },
           "evidence": "VERIFIED",
           "detail": "content_type == \"poll\"",
@@ -3273,8 +3134,8 @@
           "label": "content_type == \"list\"",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 269,
-            "end_line": 269
+            "start_line": 261,
+            "end_line": 261
           },
           "evidence": "VERIFIED",
           "detail": "content_type == \"list\"",
@@ -3289,8 +3150,8 @@
           "label": "content_type == \"other\"",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 270,
-            "end_line": 270
+            "start_line": 262,
+            "end_line": 262
           },
           "evidence": "VERIFIED",
           "detail": "content_type == \"other\"",
@@ -3305,8 +3166,8 @@
           "label": "false",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 271,
-            "end_line": 271
+            "start_line": 263,
+            "end_line": 263
           },
           "evidence": "VERIFIED",
           "detail": "false",
@@ -3321,8 +3182,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 257,
-            "end_line": 273
+            "start_line": 249,
+            "end_line": 265
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3541,8 +3402,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feed/filter.rs",
-        "start_line": 275,
-        "end_line": 307
+        "start_line": 267,
+        "end_line": 299
       },
       "nodes": [
         {
@@ -3551,8 +3412,8 @@
           "label": "deduplicate",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 275,
-            "end_line": 307
+            "start_line": 267,
+            "end_line": 299
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3568,8 +3429,8 @@
           "label": "use std::collections::HashMap",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 276,
-            "end_line": 276
+            "start_line": 268,
+            "end_line": 268
           },
           "evidence": "VERIFIED",
           "detail": "use std::collections::HashMap;",
@@ -3584,8 +3445,8 @@
           "label": "Call HashMap::new()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 277,
-            "end_line": 277
+            "start_line": 269,
+            "end_line": 269
           },
           "evidence": "VERIFIED",
           "detail": "let mut seen_ids: HashMap<String, usize> = HashMap::new();",
@@ -3606,8 +3467,8 @@
           "label": "Call HashMap::new()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 278,
-            "end_line": 278
+            "start_line": 270,
+            "end_line": 270
           },
           "evidence": "VERIFIED",
           "detail": "let mut seen_content: HashMap<(String, String), usize> = HashMap::new();",
@@ -3628,8 +3489,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 279,
-            "end_line": 279
+            "start_line": 271,
+            "end_line": 271
           },
           "evidence": "VERIFIED",
           "detail": "let mut kept: Vec<FeedPost> = Vec::new();",
@@ -3650,8 +3511,8 @@
           "label": "Repeat: for mut p in posts",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 281,
-            "end_line": 305
+            "start_line": 273,
+            "end_line": 297
           },
           "evidence": "INFERRED",
           "detail": "for mut p in posts { if let Some(&i) = seen_ids.get(&p.id) { merge_matched_sources(&mut kept[i], &mut p); continue; } // Content dedup key: (author_external_id + normalized content) let author_key = p .author_external_id .clone() .unwrap_or_else(|| p.author.handle.clone()); let text_key = p.content.to_lowercase(); let normalized = text_key .split_whitespace() .filter(|w| !w.starts_with(\"http\")) .collect::<Vec<_>>() .join(\" \"); let key = (author_key, normalized); if let Some(&i) = seen_content.g...",
@@ -3669,8 +3530,8 @@
           "label": "Handle internal condition: let Some(&i) = seen_ids.get(&p.id)",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 282,
-            "end_line": 285
+            "start_line": 274,
+            "end_line": 277
           },
           "evidence": "INFERRED",
           "detail": "if let Some(&i) = seen_ids.get(&p.id) { merge_matched_sources(&mut kept[i], &mut p); continue; }",
@@ -3685,8 +3546,8 @@
           "label": "// Content dedup key: (author_external_id + normalized content)",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 286,
-            "end_line": 286
+            "start_line": 278,
+            "end_line": 278
           },
           "evidence": "VERIFIED",
           "detail": "// Content dedup key: (author_external_id + normalized content)",
@@ -3701,8 +3562,8 @@
           "label": "Call p .author_external_id .clone() .unwrap_or_else()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 287,
-            "end_line": 290
+            "start_line": 279,
+            "end_line": 282
           },
           "evidence": "VERIFIED",
           "detail": "let author_key = p .author_external_id .clone() .unwrap_or_else(|| p.author.handle.clone());",
@@ -3725,8 +3586,8 @@
           "label": "Call p.content.to_lowercase()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 291,
-            "end_line": 291
+            "start_line": 283,
+            "end_line": 283
           },
           "evidence": "VERIFIED",
           "detail": "let text_key = p.content.to_lowercase();",
@@ -3747,8 +3608,8 @@
           "label": "Call text_key .split_whitespace() .filter(|w| !w.starts_with(\"http\")) .collect::<Vec<_>>() .join()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 292,
-            "end_line": 296
+            "start_line": 284,
+            "end_line": 288
           },
           "evidence": "VERIFIED",
           "detail": "let normalized = text_key .split_whitespace() .filter(|w| !w.starts_with(\"http\")) .collect::<Vec<_>>() .join(\" \");",
@@ -3775,8 +3636,8 @@
           "label": "let key = (author_key, normalized)",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 297,
-            "end_line": 297
+            "start_line": 289,
+            "end_line": 289
           },
           "evidence": "VERIFIED",
           "detail": "let key = (author_key, normalized);",
@@ -3791,8 +3652,8 @@
           "label": "Handle internal condition: let Some(&i) = seen_content.get(&key)",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 298,
-            "end_line": 301
+            "start_line": 290,
+            "end_line": 293
           },
           "evidence": "INFERRED",
           "detail": "if let Some(&i) = seen_content.get(&key) { merge_matched_sources(&mut kept[i], &mut p); continue; }",
@@ -3807,8 +3668,8 @@
           "label": "Call seen_ids.insert()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 302,
-            "end_line": 302
+            "start_line": 294,
+            "end_line": 294
           },
           "evidence": "VERIFIED",
           "detail": "seen_ids.insert(p.id.clone(), kept.len())",
@@ -3836,8 +3697,8 @@
           "label": "Call seen_content.insert()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 303,
-            "end_line": 303
+            "start_line": 295,
+            "end_line": 295
           },
           "evidence": "VERIFIED",
           "detail": "seen_content.insert(key, kept.len())",
@@ -3863,8 +3724,8 @@
           "label": "Call kept.push()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 304,
-            "end_line": 304
+            "start_line": 296,
+            "end_line": 296
           },
           "evidence": "VERIFIED",
           "detail": "kept.push(p)",
@@ -3885,8 +3746,8 @@
           "label": "kept",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 306,
-            "end_line": 306
+            "start_line": 298,
+            "end_line": 298
           },
           "evidence": "VERIFIED",
           "detail": "kept",
@@ -3901,8 +3762,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 275,
-            "end_line": 307
+            "start_line": 267,
+            "end_line": 299
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4058,8 +3919,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feed/filter.rs",
-        "start_line": 312,
-        "end_line": 335
+        "start_line": 307,
+        "end_line": 333
       },
       "nodes": [
         {
@@ -4068,8 +3929,8 @@
           "label": "tag_matches",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 312,
-            "end_line": 335
+            "start_line": 307,
+            "end_line": 333
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4085,11 +3946,11 @@
           "label": "Repeat: for p in posts.iter_mut()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 313,
-            "end_line": 334
+            "start_line": 308,
+            "end_line": 332
           },
           "evidence": "INFERRED",
-          "detail": "for p in posts.iter_mut() { let content_lower = p.content.to_lowercase(); let words: Vec<&str> = content_lower .split(|c: char| !c.is_alphanumeric()) .collect(); for tag in interest_tags { let tag_lower = tag.to_lowercase(); if words.iter().any(|w| **w == tag_lower) && !p .matched_sources .iter() .any(|m| m.kind == \"hashtag\" && m.label == *tag) { p.matched_sources.push(super::SourceMatch { label: tag.clone(), kind: \"hashtag\".to_string(), rank: 1, }); } } p.matched_sources.sort_by_key(|m| m.rank...",
+          "detail": "for p in posts.iter_mut() { for tag in interest_tags { // Shared chip truth (crate::tags) — identical to the events feed. if let Some(claim) = crate::tags::chip_claim(&p.content, tag) { let kind = match claim { crate::tags::ChipClaim::Hashtag => \"hashtag\", crate::tags::ChipClaim::Word => \"interest\", }; // Labels are bare (`cats`); the FE renders `#` for hashtag kind. let label = tag.trim_start_matches('#').to_string(); if !p .matched_sources .iter() .any(|m| m.kind == kind && m.label == label)....",
           "metadata": {
             "loop": true,
             "body_outcome": "falls_through",
@@ -4100,61 +3961,15 @@
         },
         {
           "id": "flow-a7162802c398c6d1:n3",
-          "kind": "call",
-          "label": "Call p.content.to_lowercase()",
-          "location": {
-            "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 314,
-            "end_line": 314
-          },
-          "evidence": "VERIFIED",
-          "detail": "let content_lower = p.content.to_lowercase();",
-          "metadata": {
-            "calls": [
-              "p.content.to_lowercase"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api.feed:p.content.to_lowercase"
-            ]
-          }
-        },
-        {
-          "id": "flow-a7162802c398c6d1:n4",
-          "kind": "call",
-          "label": "Call content_lower .split(|c: char| !c.is_alphanumeric()) .collect()",
-          "location": {
-            "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 315,
-            "end_line": 317
-          },
-          "evidence": "VERIFIED",
-          "detail": "let words: Vec<&str> = content_lower .split(|c: char| !c.is_alphanumeric()) .collect();",
-          "metadata": {
-            "calls": [
-              "content_lower .split(|c: char| !c.is_alphanumeric()) .collect",
-              "content_lower .split"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api.feed:content_lower .split(|c: char| !c.is_alphanumeric()) .collect",
-              "bytescape-server.src.api.feed:content_lower .split"
-            ]
-          }
-        },
-        {
-          "id": "flow-a7162802c398c6d1:n5",
           "kind": "action",
           "label": "Repeat: for tag in interest_tags",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 318,
-            "end_line": 332
+            "start_line": 309,
+            "end_line": 330
           },
           "evidence": "INFERRED",
-          "detail": "for tag in interest_tags { let tag_lower = tag.to_lowercase(); if words.iter().any(|w| **w == tag_lower) && !p .matched_sources .iter() .any(|m| m.kind == \"hashtag\" && m.label == *tag) { p.matched_sources.push(super::SourceMatch { label: tag.clone(), kind: \"hashtag\".to_string(), rank: 1, }); } }",
+          "detail": "for tag in interest_tags { // Shared chip truth (crate::tags) — identical to the events feed. if let Some(claim) = crate::tags::chip_claim(&p.content, tag) { let kind = match claim { crate::tags::ChipClaim::Hashtag => \"hashtag\", crate::tags::ChipClaim::Word => \"interest\", }; // Labels are bare (`cats`); the FE renders `#` for hashtag kind. let label = tag.trim_start_matches('#').to_string(); if !p .matched_sources .iter() .any(|m| m.kind == kind && m.label == label) { p.matched_sources.push(sup...",
           "metadata": {
             "loop": true,
             "body_outcome": "falls_through",
@@ -4164,51 +3979,45 @@
           }
         },
         {
-          "id": "flow-a7162802c398c6d1:n6",
-          "kind": "call",
-          "label": "Call tag.to_lowercase()",
+          "id": "flow-a7162802c398c6d1:n4",
+          "kind": "action",
+          "label": "// Shared chip truth (crate::tags) — identical to the events feed.",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 319,
-            "end_line": 319
+            "start_line": 310,
+            "end_line": 310
           },
           "evidence": "VERIFIED",
-          "detail": "let tag_lower = tag.to_lowercase();",
-          "metadata": {
-            "calls": [
-              "tag.to_lowercase"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api.feed:tag.to_lowercase"
-            ]
-          }
-        },
-        {
-          "id": "flow-a7162802c398c6d1:n7",
-          "kind": "action",
-          "label": "Handle internal condition: words.iter().any(|w| **w == tag_lower) && !p .matched_sources .iter() .any(|m| m.kind == \"ha...",
-          "location": {
-            "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 320,
-            "end_line": 331
-          },
-          "evidence": "INFERRED",
-          "detail": "if words.iter().any(|w| **w == tag_lower) && !p .matched_sources .iter() .any(|m| m.kind == \"hashtag\" && m.label == *tag) { p.matched_sources.push(super::SourceMatch { label: tag.clone(), kind: \"hashtag\".to_string(), rank: 1, }); }",
+          "detail": "// Shared chip truth (crate::tags) — identical to the events feed.",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
           }
         },
         {
-          "id": "flow-a7162802c398c6d1:n8",
+          "id": "flow-a7162802c398c6d1:n5",
+          "kind": "action",
+          "label": "Handle internal condition: let Some(claim) = crate::tags::chip_claim(&p.content, tag)",
+          "location": {
+            "path": "bytescape-server/src/api/feed/filter.rs",
+            "start_line": 311,
+            "end_line": 329
+          },
+          "evidence": "INFERRED",
+          "detail": "if let Some(claim) = crate::tags::chip_claim(&p.content, tag) { let kind = match claim { crate::tags::ChipClaim::Hashtag => \"hashtag\", crate::tags::ChipClaim::Word => \"interest\", }; // Labels are bare (`cats`); the FE renders `#` for hashtag kind. let label = tag.trim_start_matches('#').to_string(); if !p .matched_sources .iter() .any(|m| m.kind == kind && m.label == label) { p.matched_sources.push(super::SourceMatch { label, kind: kind.to_string(), rank: 1, }); } }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a7162802c398c6d1:n6",
           "kind": "call",
           "label": "Call p.matched_sources.sort_by_key()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 333,
-            "end_line": 333
+            "start_line": 331,
+            "end_line": 331
           },
           "evidence": "VERIFIED",
           "detail": "p.matched_sources.sort_by_key(|m| m.rank)",
@@ -4224,13 +4033,13 @@
           }
         },
         {
-          "id": "flow-a7162802c398c6d1:n9",
+          "id": "flow-a7162802c398c6d1:n7",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 312,
-            "end_line": 335
+            "start_line": 307,
+            "end_line": 333
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4259,7 +4068,7 @@
           "id": "flow-a7162802c398c6d1:e3",
           "source": "flow-a7162802c398c6d1:n3",
           "target": "flow-a7162802c398c6d1:n4",
-          "label": "",
+          "label": "Iteration",
           "evidence": "VERIFIED"
         },
         {
@@ -4271,43 +4080,29 @@
         },
         {
           "id": "flow-a7162802c398c6d1:e5",
-          "source": "flow-a7162802c398c6d1:n5",
+          "source": "flow-a7162802c398c6d1:n3",
           "target": "flow-a7162802c398c6d1:n6",
-          "label": "Iteration",
+          "label": "Done",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-a7162802c398c6d1:e6",
-          "source": "flow-a7162802c398c6d1:n6",
-          "target": "flow-a7162802c398c6d1:n7",
+          "source": "flow-a7162802c398c6d1:n5",
+          "target": "flow-a7162802c398c6d1:n6",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-a7162802c398c6d1:e7",
-          "source": "flow-a7162802c398c6d1:n5",
-          "target": "flow-a7162802c398c6d1:n8",
+          "source": "flow-a7162802c398c6d1:n2",
+          "target": "flow-a7162802c398c6d1:n7",
           "label": "Done",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-a7162802c398c6d1:e8",
-          "source": "flow-a7162802c398c6d1:n7",
-          "target": "flow-a7162802c398c6d1:n8",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-a7162802c398c6d1:e9",
-          "source": "flow-a7162802c398c6d1:n2",
-          "target": "flow-a7162802c398c6d1:n9",
-          "label": "Done",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-a7162802c398c6d1:e10",
-          "source": "flow-a7162802c398c6d1:n8",
-          "target": "flow-a7162802c398c6d1:n9",
+          "source": "flow-a7162802c398c6d1:n6",
+          "target": "flow-a7162802c398c6d1:n7",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -4330,8 +4125,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feed/filter.rs",
-        "start_line": 337,
-        "end_line": 354
+        "start_line": 335,
+        "end_line": 352
       },
       "nodes": [
         {
@@ -4340,8 +4135,8 @@
           "label": "merge_matched_sources",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 337,
-            "end_line": 354
+            "start_line": 335,
+            "end_line": 352
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4357,8 +4152,8 @@
           "label": "Repeat: for m in from.matched_sources.drain(..)",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 338,
-            "end_line": 346
+            "start_line": 336,
+            "end_line": 344
           },
           "evidence": "INFERRED",
           "detail": "for m in from.matched_sources.drain(..) { if !into .matched_sources .iter() .any(|x| x.kind == m.kind && x.label == m.label) { into.matched_sources.push(m); } }",
@@ -4376,8 +4171,8 @@
           "label": "Handle internal condition: !into .matched_sources .iter() .any(|x| x.kind == m.kind && x.label == m.label)",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 339,
-            "end_line": 345
+            "start_line": 337,
+            "end_line": 343
           },
           "evidence": "INFERRED",
           "detail": "if !into .matched_sources .iter() .any(|x| x.kind == m.kind && x.label == m.label) { into.matched_sources.push(m); }",
@@ -4392,8 +4187,8 @@
           "label": "Call into.matched_sources.sort_by_key()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 347,
-            "end_line": 347
+            "start_line": 345,
+            "end_line": 345
           },
           "evidence": "VERIFIED",
           "detail": "into.matched_sources.sort_by_key(|m| m.rank)",
@@ -4414,8 +4209,8 @@
           "label": "// Counts too: the local index under-counts (incremental counters only",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 348,
-            "end_line": 348
+            "start_line": 346,
+            "end_line": 346
           },
           "evidence": "VERIFIED",
           "detail": "// Counts too: the local index under-counts (incremental counters only",
@@ -4430,8 +4225,8 @@
           "label": "// see events since indexing), so a stale copy must not clobber an",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 349,
-            "end_line": 349
+            "start_line": 347,
+            "end_line": 347
           },
           "evidence": "VERIFIED",
           "detail": "// see events since indexing), so a stale copy must not clobber an",
@@ -4446,8 +4241,8 @@
           "label": "// authoritative one during dedup.",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 350,
-            "end_line": 350
+            "start_line": 348,
+            "end_line": 348
           },
           "evidence": "VERIFIED",
           "detail": "// authoritative one during dedup.",
@@ -4462,8 +4257,8 @@
           "label": "Call into.likes_count.max()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 351,
-            "end_line": 351
+            "start_line": 349,
+            "end_line": 349
           },
           "evidence": "VERIFIED",
           "detail": "into.likes_count = into.likes_count.max(from.likes_count)",
@@ -4484,8 +4279,8 @@
           "label": "Call into.shares_count.max()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 352,
-            "end_line": 352
+            "start_line": 350,
+            "end_line": 350
           },
           "evidence": "VERIFIED",
           "detail": "into.shares_count = into.shares_count.max(from.shares_count)",
@@ -4506,8 +4301,8 @@
           "label": "Call into.replies_count.max()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 353,
-            "end_line": 353
+            "start_line": 351,
+            "end_line": 351
           },
           "evidence": "VERIFIED",
           "detail": "into.replies_count = into.replies_count.max(from.replies_count)",
@@ -4528,8 +4323,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 337,
-            "end_line": 354
+            "start_line": 335,
+            "end_line": 352
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4636,8 +4431,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feed/filter.rs",
-        "start_line": 362,
-        "end_line": 369
+        "start_line": 360,
+        "end_line": 367
       },
       "nodes": [
         {
@@ -4646,8 +4441,8 @@
           "label": "nsfw_labels_mark_content",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 362,
-            "end_line": 369
+            "start_line": 360,
+            "end_line": 367
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4663,8 +4458,8 @@
           "label": "let porn = vec![\"porn\".to_string()]",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 363,
-            "end_line": 363
+            "start_line": 361,
+            "end_line": 361
           },
           "evidence": "VERIFIED",
           "detail": "let porn = vec![\"porn\".to_string()];",
@@ -4679,8 +4474,8 @@
           "label": "assert!(is_nsfw_content(\"just text\", &porn))",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 364,
-            "end_line": 364
+            "start_line": 362,
+            "end_line": 362
           },
           "evidence": "VERIFIED",
           "detail": "assert!(is_nsfw_content(\"just text\", &porn))",
@@ -4695,8 +4490,8 @@
           "label": "let warn = vec![\"!warn\".to_string()]",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 365,
-            "end_line": 365
+            "start_line": 363,
+            "end_line": 363
           },
           "evidence": "VERIFIED",
           "detail": "let warn = vec![\"!warn\".to_string()];",
@@ -4711,8 +4506,8 @@
           "label": "assert!(is_nsfw_content(\"just text\", &warn))",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 366,
-            "end_line": 366
+            "start_line": 364,
+            "end_line": 364
           },
           "evidence": "VERIFIED",
           "detail": "assert!(is_nsfw_content(\"just text\", &warn))",
@@ -4727,8 +4522,8 @@
           "label": "let mixed = vec![\"cooking\".to_string(), \"Nudity\".to_string()]",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 367,
-            "end_line": 367
+            "start_line": 365,
+            "end_line": 365
           },
           "evidence": "VERIFIED",
           "detail": "let mixed = vec![\"cooking\".to_string(), \"Nudity\".to_string()];",
@@ -4743,8 +4538,8 @@
           "label": "assert!(is_nsfw_content(\"just text\", &mixed))",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 368,
-            "end_line": 368
+            "start_line": 366,
+            "end_line": 366
           },
           "evidence": "VERIFIED",
           "detail": "assert!(is_nsfw_content(\"just text\", &mixed))",
@@ -4759,8 +4554,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 362,
-            "end_line": 369
+            "start_line": 360,
+            "end_line": 367
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4839,8 +4634,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feed/filter.rs",
-        "start_line": 372,
-        "end_line": 375
+        "start_line": 370,
+        "end_line": 373
       },
       "nodes": [
         {
@@ -4849,8 +4644,8 @@
           "label": "nsfw_text_hashtags_mark_content",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 372,
-            "end_line": 375
+            "start_line": 370,
+            "end_line": 373
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4866,8 +4661,8 @@
           "label": "assert!(is_nsfw_content(\"check this #nsfw drop\", &[]))",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 373,
-            "end_line": 373
+            "start_line": 371,
+            "end_line": 371
           },
           "evidence": "VERIFIED",
           "detail": "assert!(is_nsfw_content(\"check this #nsfw drop\", &[]))",
@@ -4882,8 +4677,8 @@
           "label": "assert!(is_nsfw_content(\"NEW #OnlyFans link in bio\", &[]))",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 374,
-            "end_line": 374
+            "start_line": 372,
+            "end_line": 372
           },
           "evidence": "VERIFIED",
           "detail": "assert!(is_nsfw_content(\"NEW #OnlyFans link in bio\", &[]))",
@@ -4898,8 +4693,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 372,
-            "end_line": 375
+            "start_line": 370,
+            "end_line": 373
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4950,8 +4745,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feed/filter.rs",
-        "start_line": 378,
-        "end_line": 384
+        "start_line": 376,
+        "end_line": 382
       },
       "nodes": [
         {
@@ -4960,8 +4755,8 @@
           "label": "clean_content_is_not_marked",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 378,
-            "end_line": 384
+            "start_line": 376,
+            "end_line": 382
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4977,8 +4772,8 @@
           "label": "assert!(!is_nsfw_content(\"my cat is adorable #cats\", &[]))",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 379,
-            "end_line": 379
+            "start_line": 377,
+            "end_line": 377
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!is_nsfw_content(\"my cat is adorable #cats\", &[]))",
@@ -4993,8 +4788,8 @@
           "label": "assert!(!is_nsfw_content( \"the word snafu contains no tag markers\", &[\"cooking\".to_string...",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 380,
-            "end_line": 383
+            "start_line": 378,
+            "end_line": 381
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!is_nsfw_content( \"the word snafu contains no tag markers\", &[\"cooking\".to_string()] ))",
@@ -5009,8 +4804,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 378,
-            "end_line": 384
+            "start_line": 376,
+            "end_line": 382
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5061,8 +4856,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feed/filter.rs",
-        "start_line": 387,
-        "end_line": 438
+        "start_line": 385,
+        "end_line": 395
       },
       "nodes": [
         {
@@ -5071,8 +4866,8 @@
           "label": "policy_hides_by_default_and_keeps_when_opted_in",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 387,
-            "end_line": 438
+            "start_line": 385,
+            "end_line": 395
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5085,32 +4880,22 @@
         {
           "id": "flow-7feb2c113d985dfb:n2",
           "kind": "call",
-          "label": "Call \"at://did:plc:x/app.bsky.feed.post/1\".to_string()",
+          "label": "Call sample_post()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 388,
-            "end_line": 429
+            "start_line": 386,
+            "end_line": 386
           },
           "evidence": "VERIFIED",
-          "detail": "let post = FeedPost { id: \"at://did:plc:x/app.bsky.feed.post/1\".to_string(), source: \"bluesky\".to_string(), author: AuthorInfo { handle: \"@smoke.bsky.social\".to_string(), display_name: None, avatar: None, }, content: \"#nsfw drop\".to_string(), content_type: \"short\".to_string(), media: vec![], embeds: vec![], likes_count: 0, shares_count: 0, replies_count: 0, created_at: String::new(), url: None, thread_id: None, start_time: None, end_time: None, location: None, display_name: None, action_text: N...",
+          "detail": "let post = sample_post(\"#nsfw drop\");",
           "metadata": {
             "calls": [
-              "\"at://did:plc:x/app.bsky.feed.post/1\".to_string",
-              "\"bluesky\".to_string",
-              "\"@smoke.bsky.social\".to_string",
-              "\"#nsfw drop\".to_string",
-              "\"short\".to_string",
-              "String::new"
+              "sample_post"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.api.feed:\"at://did:plc:x/app.bsky.feed.post/1\".to_string",
-              "bytescape-server.src.api.feed:\"bluesky\".to_string",
-              "bytescape-server.src.api.feed:\"@smoke.bsky.social\".to_string",
-              "bytescape-server.src.api.feed:\"#nsfw drop\".to_string",
-              "bytescape-server.src.api.feed:\"short\".to_string",
-              "bytescape-server.src.api.feed:String::new"
+              "bytescape-server.src.api.feed:sample_post"
             ]
           }
         },
@@ -5120,8 +4905,8 @@
           "label": "let mut kept = vec![post.clone()]",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 430,
-            "end_line": 430
+            "start_line": 387,
+            "end_line": 387
           },
           "evidence": "VERIFIED",
           "detail": "let mut kept = vec![post.clone()];",
@@ -5136,8 +4921,8 @@
           "label": "Call apply_nsfw_policy()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 431,
-            "end_line": 431
+            "start_line": 388,
+            "end_line": 388
           },
           "evidence": "VERIFIED",
           "detail": "apply_nsfw_policy(&mut kept, true)",
@@ -5158,8 +4943,8 @@
           "label": "assert_eq!(kept.len(), 1, \"opted-in viewers keep the post\")",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 432,
-            "end_line": 432
+            "start_line": 389,
+            "end_line": 389
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(kept.len(), 1, \"opted-in viewers keep the post\")",
@@ -5174,8 +4959,8 @@
           "label": "assert!(kept[0].nsfw, \"kept post is marked for blur\")",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 433,
-            "end_line": 433
+            "start_line": 390,
+            "end_line": 390
           },
           "evidence": "VERIFIED",
           "detail": "assert!(kept[0].nsfw, \"kept post is marked for blur\")",
@@ -5190,8 +4975,8 @@
           "label": "let mut hidden = vec![post]",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 435,
-            "end_line": 435
+            "start_line": 392,
+            "end_line": 392
           },
           "evidence": "VERIFIED",
           "detail": "let mut hidden = vec![post];",
@@ -5206,8 +4991,8 @@
           "label": "Call apply_nsfw_policy()",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 436,
-            "end_line": 436
+            "start_line": 393,
+            "end_line": 393
           },
           "evidence": "VERIFIED",
           "detail": "apply_nsfw_policy(&mut hidden, false)",
@@ -5228,8 +5013,8 @@
           "label": "assert!(hidden.is_empty(), \"default policy hides NSFW entirely\")",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 437,
-            "end_line": 437
+            "start_line": 394,
+            "end_line": 394
           },
           "evidence": "VERIFIED",
           "detail": "assert!(hidden.is_empty(), \"default policy hides NSFW entirely\")",
@@ -5244,8 +5029,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feed/filter.rs",
-            "start_line": 387,
-            "end_line": 438
+            "start_line": 385,
+            "end_line": 395
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5316,6 +5101,367 @@
           "id": "flow-7feb2c113d985dfb:e9",
           "source": "flow-7feb2c113d985dfb:n9",
           "target": "flow-7feb2c113d985dfb:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-cd7326afca93b41d",
+      "name": "tag_matches_chips_are_literal",
+      "symbol": "bytescape-server.src.api.feed:tag_matches_chips_are_literal",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/feed/filter.rs",
+        "start_line": 402,
+        "end_line": 420
+      },
+      "nodes": [
+        {
+          "id": "flow-cd7326afca93b41d:n1",
+          "kind": "entry",
+          "label": "tag_matches_chips_are_literal",
+          "location": {
+            "path": "bytescape-server/src/api/feed/filter.rs",
+            "start_line": 402,
+            "end_line": 420
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api.feed:tag_matches_chips_are_literal",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cd7326afca93b41d:n2",
+          "kind": "action",
+          "label": "let mut posts = vec![ sample_post(\"I love #climate talk\"), sample_post(\"CLIMATE report fo...",
+          "location": {
+            "path": "bytescape-server/src/api/feed/filter.rs",
+            "start_line": 403,
+            "end_line": 407
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut posts = vec![ sample_post(\"I love #climate talk\"), sample_post(\"CLIMATE report for the region\"), sample_post(\"a #climatechange march\"), ];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cd7326afca93b41d:n3",
+          "kind": "call",
+          "label": "Call tag_matches()",
+          "location": {
+            "path": "bytescape-server/src/api/feed/filter.rs",
+            "start_line": 408,
+            "end_line": 408
+          },
+          "evidence": "VERIFIED",
+          "detail": "tag_matches(&mut posts, &[\"climate\".to_string()])",
+          "metadata": {
+            "calls": [
+              "tag_matches",
+              "\"climate\".to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.feed:tag_matches",
+              "bytescape-server.src.api.feed:\"climate\".to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-cd7326afca93b41d:n4",
+          "kind": "action",
+          "label": "let chip = |p: &FeedPost, kind: &str| { p.matched_sources .iter() .any(|m| m.kind == kind...",
+          "location": {
+            "path": "bytescape-server/src/api/feed/filter.rs",
+            "start_line": 410,
+            "end_line": 414
+          },
+          "evidence": "VERIFIED",
+          "detail": "let chip = |p: &FeedPost, kind: &str| { p.matched_sources .iter() .any(|m| m.kind == kind && m.label == \"climate\") };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cd7326afca93b41d:n5",
+          "kind": "action",
+          "label": "assert!(chip(&posts[0], \"hashtag\"), \"literal #climate earns #chip: {:?}\", posts[0].matche...",
+          "location": {
+            "path": "bytescape-server/src/api/feed/filter.rs",
+            "start_line": 415,
+            "end_line": 415
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(chip(&posts[0], \"hashtag\"), \"literal #climate earns #chip: {:?}\", posts[0].matched_sources)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cd7326afca93b41d:n6",
+          "kind": "action",
+          "label": "assert!(!chip(&posts[0], \"interest\"))",
+          "location": {
+            "path": "bytescape-server/src/api/feed/filter.rs",
+            "start_line": 416,
+            "end_line": 416
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(!chip(&posts[0], \"interest\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cd7326afca93b41d:n7",
+          "kind": "action",
+          "label": "assert!(chip(&posts[1], \"interest\"), \"bare word earns plain interest chip: {:?}\", posts[1...",
+          "location": {
+            "path": "bytescape-server/src/api/feed/filter.rs",
+            "start_line": 417,
+            "end_line": 417
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(chip(&posts[1], \"interest\"), \"bare word earns plain interest chip: {:?}\", posts[1].matched_sources)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cd7326afca93b41d:n8",
+          "kind": "action",
+          "label": "assert!(!chip(&posts[1], \"hashtag\"), \"bare word must NOT earn a #chip: {:?}\", posts[1].ma...",
+          "location": {
+            "path": "bytescape-server/src/api/feed/filter.rs",
+            "start_line": 418,
+            "end_line": 418
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(!chip(&posts[1], \"hashtag\"), \"bare word must NOT earn a #chip: {:?}\", posts[1].matched_sources)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cd7326afca93b41d:n9",
+          "kind": "action",
+          "label": "assert!(posts[2].matched_sources.is_empty(), \"#climatechange earns no climate chip: {:?}\"...",
+          "location": {
+            "path": "bytescape-server/src/api/feed/filter.rs",
+            "start_line": 419,
+            "end_line": 419
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(posts[2].matched_sources.is_empty(), \"#climatechange earns no climate chip: {:?}\", posts[2].matched_sources)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cd7326afca93b41d:n10",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/feed/filter.rs",
+            "start_line": 402,
+            "end_line": 420
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-cd7326afca93b41d:e1",
+          "source": "flow-cd7326afca93b41d:n1",
+          "target": "flow-cd7326afca93b41d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cd7326afca93b41d:e2",
+          "source": "flow-cd7326afca93b41d:n2",
+          "target": "flow-cd7326afca93b41d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cd7326afca93b41d:e3",
+          "source": "flow-cd7326afca93b41d:n3",
+          "target": "flow-cd7326afca93b41d:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cd7326afca93b41d:e4",
+          "source": "flow-cd7326afca93b41d:n4",
+          "target": "flow-cd7326afca93b41d:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cd7326afca93b41d:e5",
+          "source": "flow-cd7326afca93b41d:n5",
+          "target": "flow-cd7326afca93b41d:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cd7326afca93b41d:e6",
+          "source": "flow-cd7326afca93b41d:n6",
+          "target": "flow-cd7326afca93b41d:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cd7326afca93b41d:e7",
+          "source": "flow-cd7326afca93b41d:n7",
+          "target": "flow-cd7326afca93b41d:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cd7326afca93b41d:e8",
+          "source": "flow-cd7326afca93b41d:n8",
+          "target": "flow-cd7326afca93b41d:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cd7326afca93b41d:e9",
+          "source": "flow-cd7326afca93b41d:n9",
+          "target": "flow-cd7326afca93b41d:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-4d4f2d1c664a1638",
+      "name": "sample_post",
+      "symbol": "bytescape-server.src.api.feed:sample_post",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/feed/filter.rs",
+        "start_line": 422,
+        "end_line": 465
+      },
+      "nodes": [
+        {
+          "id": "flow-4d4f2d1c664a1638:n1",
+          "kind": "entry",
+          "label": "sample_post",
+          "location": {
+            "path": "bytescape-server/src/api/feed/filter.rs",
+            "start_line": 422,
+            "end_line": 465
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api.feed:sample_post",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4d4f2d1c664a1638:n2",
+          "kind": "call",
+          "label": "Call \"at://did:plc:x/app.bsky.feed.post/1\".to_string()",
+          "location": {
+            "path": "bytescape-server/src/api/feed/filter.rs",
+            "start_line": 423,
+            "end_line": 464
+          },
+          "evidence": "VERIFIED",
+          "detail": "FeedPost { id: \"at://did:plc:x/app.bsky.feed.post/1\".to_string(), source: \"bluesky\".to_string(), author: AuthorInfo { handle: \"@smoke.bsky.social\".to_string(), display_name: None, avatar: None, }, content: content.to_string(), content_type: \"short\".to_string(), media: vec![], embeds: vec![], likes_count: 0, shares_count: 0, replies_count: 0, created_at: String::new(), url: None, thread_id: None, start_time: None, end_time: None, location: None, display_name: None, action_text: None, group_name:...",
+          "metadata": {
+            "calls": [
+              "\"at://did:plc:x/app.bsky.feed.post/1\".to_string",
+              "\"bluesky\".to_string",
+              "\"@smoke.bsky.social\".to_string",
+              "content.to_string",
+              "\"short\".to_string",
+              "String::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.feed:\"at://did:plc:x/app.bsky.feed.post/1\".to_string",
+              "bytescape-server.src.api.feed:\"bluesky\".to_string",
+              "bytescape-server.src.api.feed:\"@smoke.bsky.social\".to_string",
+              "bytescape-server.src.api.feed:content.to_string",
+              "bytescape-server.src.api.feed:\"short\".to_string",
+              "bytescape-server.src.api.feed:String::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-4d4f2d1c664a1638:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/feed/filter.rs",
+            "start_line": 422,
+            "end_line": 465
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4d4f2d1c664a1638:e1",
+          "source": "flow-4d4f2d1c664a1638:n1",
+          "target": "flow-4d4f2d1c664a1638:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4d4f2d1c664a1638:e2",
+          "source": "flow-4d4f2d1c664a1638:n2",
+          "target": "flow-4d4f2d1c664a1638:n3",
           "label": "",
           "evidence": "VERIFIED"
         }

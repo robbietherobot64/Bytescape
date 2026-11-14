@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/api/auth.rs",
   "language": "rust",
-  "sha256": "e4cfb3f48ee31f36be4351fabc213843aa3a47e71f8d99b14265c4cad021007a",
+  "sha256": "20e6c32e06bb23fafb14783a0b345a6df804fa31e017728a1c03050571c969aa",
   "flows": [
     {
       "id": "flow-e0e86d93e560be78",
@@ -140,9 +140,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -367,9 +367,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -506,9 +506,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -801,9 +801,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -925,9 +925,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -1049,9 +1049,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -1156,9 +1156,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -1506,9 +1506,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -1710,9 +1710,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -1861,9 +1861,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -1968,9 +1968,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -2592,9 +2592,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -3098,9 +3098,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -3115,7 +3115,7 @@
       "location": {
         "path": "bytescape-server/src/api/auth.rs",
         "start_line": 312,
-        "end_line": 449
+        "end_line": 451
       },
       "nodes": [
         {
@@ -3125,7 +3125,7 @@
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
             "start_line": 312,
-            "end_line": 449
+            "end_line": 451
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4116,7 +4116,7 @@
         {
           "id": "flow-ab3954896d66c7ad:n42",
           "kind": "decision",
-          "label": "Switch on crate::pds::account::PdsAccount::create(&state.db, handle, &state.config.domain, Some(user.id)).await",
+          "label": "Switch on crate::pds::account::PdsAccount::create(&state.db, handle, &state.config.domain, Some(user.id), &state.config...",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
             "start_line": 386,
@@ -4125,13 +4125,13 @@
           "evidence": "VERIFIED",
           "detail": "",
           "metadata": {
-            "condition": "crate::pds::account::PdsAccount::create(&state.db, handle, &state.config.domain, Some(user.id)).await",
+            "condition": "crate::pds::account::PdsAccount::create(&state.db, handle, &state.config.domain, Some(user.id), &state.config.plc_directory).await",
             "domain": "state",
             "values": [
               "Err(e)",
               "Ok(account)"
             ],
-            "subject": "crate::pds::account::PdsAccount::create(&state.db, handle, &state.config.domain, Some(user.id)).await",
+            "subject": "crate::pds::account::PdsAccount::create(&state.db, handle, &state.config.domain, Some(user.id), &state.config.plc_directory).await",
             "operator": "switch",
             "negation": false,
             "value_namespace": "",
@@ -4217,12 +4217,44 @@
         },
         {
           "id": "flow-ab3954896d66c7ad:n47",
-          "kind": "decision",
-          "label": "crate::ap::ap_actors_enabled()",
+          "kind": "action",
+          "label": "// Email accounts have no pre-existing AP actor: the minted actor IS their",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
             "start_line": 397,
             "end_line": 397
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Email accounts have no pre-existing AP actor: the minted actor IS their",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ab3954896d66c7ad:n48",
+          "kind": "action",
+          "label": "// fediverse presence (realignment 2026-11-14 — only Mastodon signups skip).",
+          "location": {
+            "path": "bytescape-server/src/api/auth.rs",
+            "start_line": 398,
+            "end_line": 398
+          },
+          "evidence": "VERIFIED",
+          "detail": "// fediverse presence (realignment 2026-11-14 — only Mastodon signups skip).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ab3954896d66c7ad:n49",
+          "kind": "decision",
+          "label": "crate::ap::ap_actors_enabled()",
+          "location": {
+            "path": "bytescape-server/src/api/auth.rs",
+            "start_line": 399,
+            "end_line": 399
           },
           "evidence": "VERIFIED",
           "detail": "crate::ap::ap_actors_enabled()",
@@ -4251,13 +4283,13 @@
           }
         },
         {
-          "id": "flow-ab3954896d66c7ad:n48",
+          "id": "flow-ab3954896d66c7ad:n50",
           "kind": "decision",
           "label": "let Err(e) = crate::ap::issue::issue_actor_for_user(&state, user.id).await",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 398,
-            "end_line": 398
+            "start_line": 400,
+            "end_line": 400
           },
           "evidence": "VERIFIED",
           "detail": "let Err(e) = crate::ap::issue::issue_actor_for_user(&state, user.id).await",
@@ -4286,13 +4318,13 @@
           }
         },
         {
-          "id": "flow-ab3954896d66c7ad:n49",
+          "id": "flow-ab3954896d66c7ad:n51",
           "kind": "action",
           "label": "tracing::warn!(\"[AUTH] AP actor issuance failed (user still created): {e}\")",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 399,
-            "end_line": 399
+            "start_line": 401,
+            "end_line": 401
           },
           "evidence": "VERIFIED",
           "detail": "tracing::warn!(\"[AUTH] AP actor issuance failed (user still created): {e}\")",
@@ -4302,13 +4334,13 @@
           }
         },
         {
-          "id": "flow-ab3954896d66c7ad:n50",
+          "id": "flow-ab3954896d66c7ad:n52",
           "kind": "action",
           "label": "// When invite-only: return tokens immediately (no email verification)",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 403,
-            "end_line": 403
+            "start_line": 405,
+            "end_line": 405
           },
           "evidence": "VERIFIED",
           "detail": "// When invite-only: return tokens immediately (no email verification)",
@@ -4318,13 +4350,13 @@
           }
         },
         {
-          "id": "flow-ab3954896d66c7ad:n51",
+          "id": "flow-ab3954896d66c7ad:n53",
           "kind": "decision",
           "label": "skip_email_verify",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 404,
-            "end_line": 404
+            "start_line": 406,
+            "end_line": 406
           },
           "evidence": "VERIFIED",
           "detail": "skip_email_verify",
@@ -4353,13 +4385,13 @@
           }
         },
         {
-          "id": "flow-ab3954896d66c7ad:n52",
+          "id": "flow-ab3954896d66c7ad:n54",
           "kind": "call",
           "label": "Call user.username.clone()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 405,
-            "end_line": 405
+            "start_line": 407,
+            "end_line": 407
           },
           "evidence": "VERIFIED",
           "detail": "let username = user.username.clone();",
@@ -4375,13 +4407,13 @@
           }
         },
         {
-          "id": "flow-ab3954896d66c7ad:n53",
+          "id": "flow-ab3954896d66c7ad:n55",
           "kind": "call",
           "label": "Call state.db.clone()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 406,
-            "end_line": 406
+            "start_line": 408,
+            "end_line": 408
           },
           "evidence": "VERIFIED",
           "detail": "let manager = auth::RefreshTokenManager { db: state.db.clone() };",
@@ -4397,13 +4429,13 @@
           }
         },
         {
-          "id": "flow-ab3954896d66c7ad:n54",
+          "id": "flow-ab3954896d66c7ad:n56",
           "kind": "call",
           "label": "Call auth::create_token()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 407,
-            "end_line": 407
+            "start_line": 409,
+            "end_line": 409
           },
           "evidence": "VERIFIED",
           "detail": "let access_token = auth::create_token(user.id, &username, &state.config.jwt_secret)?;",
@@ -4419,13 +4451,13 @@
           }
         },
         {
-          "id": "flow-ab3954896d66c7ad:n55",
+          "id": "flow-ab3954896d66c7ad:n57",
           "kind": "call",
           "label": "Call manager.create()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 408,
-            "end_line": 408
+            "start_line": 410,
+            "end_line": 410
           },
           "evidence": "VERIFIED",
           "detail": "let (refresh_token, _family) = manager.create(user.id).await?;",
@@ -4444,13 +4476,13 @@
           }
         },
         {
-          "id": "flow-ab3954896d66c7ad:n56",
+          "id": "flow-ab3954896d66c7ad:n58",
           "kind": "call",
           "label": "Call request_host()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 410,
-            "end_line": 410
+            "start_line": 412,
+            "end_line": 412
           },
           "evidence": "VERIFIED",
           "detail": "let cookies = session_set_cookies(&request_host(&headers), &state.config.domain, &access_token, &refresh_token);",
@@ -4471,13 +4503,13 @@
           }
         },
         {
-          "id": "flow-ab3954896d66c7ad:n57",
+          "id": "flow-ab3954896d66c7ad:n59",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 411,
-            "end_line": 423
+            "start_line": 413,
+            "end_line": 425
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(attach_cookies( Json(serde_json::json!({ \"status\": \"active\", \"access_token\": access_token, \"refresh_token\": refresh_token, \"expires_in\": 900, \"token_type\": \"Bearer\", \"user_id\": user.id.to_string(), \"username\": username, })) .into_response(), cookies, ))",
@@ -4499,13 +4531,13 @@
           }
         },
         {
-          "id": "flow-ab3954896d66c7ad:n58",
+          "id": "flow-ab3954896d66c7ad:n60",
           "kind": "terminal",
           "label": "Return Ok(attach_cookies( Json(serde_json::json!({ \"status\": \"active\", \"access_token\": access_token, \"refresh_token\": r...",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 411,
-            "end_line": 423
+            "start_line": 413,
+            "end_line": 425
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(attach_cookies( Json(serde_json::json!({ \"status\": \"active\", \"access_token\": access_token, \"refresh_token\": refresh_token, \"expires_in\": 900, \"token_type\": \"Bearer\", \"user_id\": user.id.to_string(), \"username\": username, })) .into_response(), cookies, ))",
@@ -4515,13 +4547,13 @@
           }
         },
         {
-          "id": "flow-ab3954896d66c7ad:n59",
+          "id": "flow-ab3954896d66c7ad:n61",
           "kind": "action",
           "label": "// Otherwise: generate and send verification code",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 426,
-            "end_line": 426
+            "start_line": 428,
+            "end_line": 428
           },
           "evidence": "VERIFIED",
           "detail": "// Otherwise: generate and send verification code",
@@ -4531,13 +4563,13 @@
           }
         },
         {
-          "id": "flow-ab3954896d66c7ad:n60",
+          "id": "flow-ab3954896d66c7ad:n62",
           "kind": "call",
           "label": "Call auth::email_verification::generate_code()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 427,
-            "end_line": 427
+            "start_line": 429,
+            "end_line": 429
           },
           "evidence": "VERIFIED",
           "detail": "let code = auth::email_verification::generate_code(&state.db, &req.email).await?;",
@@ -4553,13 +4585,13 @@
           }
         },
         {
-          "id": "flow-ab3954896d66c7ad:n61",
+          "id": "flow-ab3954896d66c7ad:n63",
           "kind": "call",
           "label": "Call auth::email_verification::send_verification_email()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 428,
-            "end_line": 437
+            "start_line": 430,
+            "end_line": 439
           },
           "evidence": "VERIFIED",
           "detail": "let email_sent = auth::email_verification::send_verification_email( &state.config.smtp_host, state.config.smtp_port, &state.config.smtp_username, &state.config.smtp_password, &state.config.smtp_from_address, &req.email, &code, ) .await?;",
@@ -4575,13 +4607,13 @@
           }
         },
         {
-          "id": "flow-ab3954896d66c7ad:n62",
+          "id": "flow-ab3954896d66c7ad:n64",
           "kind": "action",
           "label": "let mut response = serde_json::json!({ \"status\": \"pending\", \"message\": \"Check your email...",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 439,
-            "end_line": 442
+            "start_line": 441,
+            "end_line": 444
           },
           "evidence": "VERIFIED",
           "detail": "let mut response = serde_json::json!({ \"status\": \"pending\", \"message\": \"Check your email for the verification code\" });",
@@ -4591,13 +4623,13 @@
           }
         },
         {
-          "id": "flow-ab3954896d66c7ad:n63",
+          "id": "flow-ab3954896d66c7ad:n65",
           "kind": "action",
           "label": "Handle internal condition: !email_sent",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 443,
-            "end_line": 446
+            "start_line": 445,
+            "end_line": 448
           },
           "evidence": "INFERRED",
           "detail": "if !email_sent { response[\"code\"] = code.into(); response[\"message\"] = \"SMTP not configured — your verification code is displayed below\".into(); }",
@@ -4607,13 +4639,13 @@
           }
         },
         {
-          "id": "flow-ab3954896d66c7ad:n64",
+          "id": "flow-ab3954896d66c7ad:n66",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 448,
-            "end_line": 448
+            "start_line": 450,
+            "end_line": 450
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(response).into_response())",
@@ -4633,13 +4665,13 @@
           }
         },
         {
-          "id": "flow-ab3954896d66c7ad:n65",
+          "id": "flow-ab3954896d66c7ad:n67",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
             "start_line": 312,
-            "end_line": 449
+            "end_line": 451
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5011,49 +5043,49 @@
           "id": "flow-ab3954896d66c7ad:e52",
           "source": "flow-ab3954896d66c7ad:n47",
           "target": "flow-ab3954896d66c7ad:n48",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-ab3954896d66c7ad:e53",
           "source": "flow-ab3954896d66c7ad:n48",
           "target": "flow-ab3954896d66c7ad:n49",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-ab3954896d66c7ad:e54",
           "source": "flow-ab3954896d66c7ad:n49",
           "target": "flow-ab3954896d66c7ad:n50",
-          "label": "",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-ab3954896d66c7ad:e55",
-          "source": "flow-ab3954896d66c7ad:n48",
-          "target": "flow-ab3954896d66c7ad:n50",
-          "label": "No",
+          "source": "flow-ab3954896d66c7ad:n50",
+          "target": "flow-ab3954896d66c7ad:n51",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-ab3954896d66c7ad:e56",
-          "source": "flow-ab3954896d66c7ad:n47",
-          "target": "flow-ab3954896d66c7ad:n50",
-          "label": "No",
+          "source": "flow-ab3954896d66c7ad:n51",
+          "target": "flow-ab3954896d66c7ad:n52",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-ab3954896d66c7ad:e57",
           "source": "flow-ab3954896d66c7ad:n50",
-          "target": "flow-ab3954896d66c7ad:n51",
-          "label": "",
+          "target": "flow-ab3954896d66c7ad:n52",
+          "label": "No",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-ab3954896d66c7ad:e58",
-          "source": "flow-ab3954896d66c7ad:n51",
+          "source": "flow-ab3954896d66c7ad:n49",
           "target": "flow-ab3954896d66c7ad:n52",
-          "label": "Yes",
+          "label": "No",
           "evidence": "VERIFIED"
         },
         {
@@ -5067,7 +5099,7 @@
           "id": "flow-ab3954896d66c7ad:e60",
           "source": "flow-ab3954896d66c7ad:n53",
           "target": "flow-ab3954896d66c7ad:n54",
-          "label": "",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
@@ -5100,9 +5132,9 @@
         },
         {
           "id": "flow-ab3954896d66c7ad:e65",
-          "source": "flow-ab3954896d66c7ad:n51",
+          "source": "flow-ab3954896d66c7ad:n58",
           "target": "flow-ab3954896d66c7ad:n59",
-          "label": "No",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
@@ -5114,9 +5146,9 @@
         },
         {
           "id": "flow-ab3954896d66c7ad:e67",
-          "source": "flow-ab3954896d66c7ad:n60",
+          "source": "flow-ab3954896d66c7ad:n53",
           "target": "flow-ab3954896d66c7ad:n61",
-          "label": "",
+          "label": "No",
           "evidence": "VERIFIED"
         },
         {
@@ -5146,6 +5178,20 @@
           "target": "flow-ab3954896d66c7ad:n65",
           "label": "",
           "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ab3954896d66c7ad:e72",
+          "source": "flow-ab3954896d66c7ad:n65",
+          "target": "flow-ab3954896d66c7ad:n66",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ab3954896d66c7ad:e73",
+          "source": "flow-ab3954896d66c7ad:n66",
+          "target": "flow-ab3954896d66c7ad:n67",
+          "label": "",
+          "evidence": "VERIFIED"
         }
       ],
       "calls": [],
@@ -5157,9 +5203,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -5173,8 +5219,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/auth.rs",
-        "start_line": 452,
-        "end_line": 489
+        "start_line": 454,
+        "end_line": 491
       },
       "nodes": [
         {
@@ -5183,8 +5229,8 @@
           "label": "verify_email",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 452,
-            "end_line": 489
+            "start_line": 454,
+            "end_line": 491
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5200,8 +5246,8 @@
           "label": "// Verify the code",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 457,
-            "end_line": 457
+            "start_line": 459,
+            "end_line": 459
           },
           "evidence": "VERIFIED",
           "detail": "// Verify the code",
@@ -5216,8 +5262,8 @@
           "label": "Call auth::email_verification::verify_code()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 458,
-            "end_line": 458
+            "start_line": 460,
+            "end_line": 460
           },
           "evidence": "VERIFIED",
           "detail": "auth::email_verification::verify_code(&state.db, &req.email, &req.code).await?",
@@ -5238,8 +5284,8 @@
           "label": "// Find the pending user by email",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 460,
-            "end_line": 460
+            "start_line": 462,
+            "end_line": 462
           },
           "evidence": "VERIFIED",
           "detail": "// Find the pending user by email",
@@ -5254,8 +5300,8 @@
           "label": "Call crate::db::users::UserRow::find_by_email(&state.db, &req.email) .await? .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 461,
-            "end_line": 463
+            "start_line": 463,
+            "end_line": 465
           },
           "evidence": "VERIFIED",
           "detail": "let user = crate::db::users::UserRow::find_by_email(&state.db, &req.email) .await? .ok_or_else(|| AppError::NotFound(\"User not found\".into()))?;",
@@ -5278,8 +5324,8 @@
           "label": "// Activate the user",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 465,
-            "end_line": 465
+            "start_line": 467,
+            "end_line": 467
           },
           "evidence": "VERIFIED",
           "detail": "// Activate the user",
@@ -5294,8 +5340,8 @@
           "label": "Call crate::db::users::UserRow::activate_user(&state.db, user.id) .await? .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 466,
-            "end_line": 468
+            "start_line": 468,
+            "end_line": 470
           },
           "evidence": "VERIFIED",
           "detail": "let activated = crate::db::users::UserRow::activate_user(&state.db, user.id) .await? .ok_or_else(|| AppError::BadRequest(\"User is not in pending state\".into()))?;",
@@ -5318,8 +5364,8 @@
           "label": "Call activated.username.clone()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 470,
-            "end_line": 470
+            "start_line": 472,
+            "end_line": 472
           },
           "evidence": "VERIFIED",
           "detail": "let username = activated.username.clone();",
@@ -5340,8 +5386,8 @@
           "label": "Call state.db.clone()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 471,
-            "end_line": 471
+            "start_line": 473,
+            "end_line": 473
           },
           "evidence": "VERIFIED",
           "detail": "let manager = auth::RefreshTokenManager { db: state.db.clone() };",
@@ -5362,8 +5408,8 @@
           "label": "Call auth::create_token()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 472,
-            "end_line": 472
+            "start_line": 474,
+            "end_line": 474
           },
           "evidence": "VERIFIED",
           "detail": "let access_token = auth::create_token(activated.id, &username, &state.config.jwt_secret)?;",
@@ -5384,8 +5430,8 @@
           "label": "Call manager.create()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 473,
-            "end_line": 473
+            "start_line": 475,
+            "end_line": 475
           },
           "evidence": "VERIFIED",
           "detail": "let (refresh_token, _family) = manager.create(activated.id).await?;",
@@ -5409,8 +5455,8 @@
           "label": "Call request_host()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 475,
-            "end_line": 475
+            "start_line": 477,
+            "end_line": 477
           },
           "evidence": "VERIFIED",
           "detail": "let cookies = session_set_cookies(&request_host(&headers), &state.config.domain, &access_token, &refresh_token);",
@@ -5436,8 +5482,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 476,
-            "end_line": 488
+            "start_line": 478,
+            "end_line": 490
           },
           "evidence": "VERIFIED",
           "detail": "Ok(attach_cookies( Json(SignupResponse { access_token, refresh_token, expires_in: 900, token_type: \"Bearer\", user_id: activated.id.to_string(), username, actor_url: format!(\"https://{}/@{}\", state.config.domain, activated.username), }) .into_response(), cookies, ))",
@@ -5466,8 +5512,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 452,
-            "end_line": 489
+            "start_line": 454,
+            "end_line": 491
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5579,9 +5625,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -5595,8 +5641,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/auth.rs",
-        "start_line": 508,
-        "end_line": 564
+        "start_line": 510,
+        "end_line": 566
       },
       "nodes": [
         {
@@ -5605,8 +5651,8 @@
           "label": "login",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 508,
-            "end_line": 564
+            "start_line": 510,
+            "end_line": 566
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5622,8 +5668,8 @@
           "label": "tracing::error!(\"[AUTH DEBUG] Login attempt for email: {:?}\", req.email)",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 513,
-            "end_line": 513
+            "start_line": 515,
+            "end_line": 515
           },
           "evidence": "VERIFIED",
           "detail": "tracing::error!(\"[AUTH DEBUG] Login attempt for email: {:?}\", req.email)",
@@ -5638,8 +5684,8 @@
           "label": "Call crate::db::users::UserRow::find_by_email()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 515,
-            "end_line": 528
+            "start_line": 517,
+            "end_line": 530
           },
           "evidence": "VERIFIED",
           "detail": "let user = match crate::db::users::UserRow::find_by_email(&state.db, &req.email).await { Ok(Some(u)) => { tracing::error!(\"[AUTH DEBUG] User found: id={}, hash_prefix={:?}\", u.id, &u.password_hash[..20.min(u.password_hash.len())]); u } Ok(None) => { tracing::error!(\"[AUTH DEBUG] User not found for email: {:?}\", req.email); return Err(AppError::Auth(\"Invalid email or password\".into())); } Err(e) => { tracing::error!(\"[AUTH DEBUG] DB error looking up email: {:?}\", e); return Err(AppError::Auth(\"I...",
@@ -5672,8 +5718,8 @@
           "label": "// Reject deleted accounts",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 530,
-            "end_line": 530
+            "start_line": 532,
+            "end_line": 532
           },
           "evidence": "VERIFIED",
           "detail": "// Reject deleted accounts",
@@ -5688,8 +5734,8 @@
           "label": "user.deleted_at.is_some() || user.status == \"deleted\"",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 531,
-            "end_line": 531
+            "start_line": 533,
+            "end_line": 533
           },
           "evidence": "VERIFIED",
           "detail": "user.deleted_at.is_some() || user.status == \"deleted\"",
@@ -5725,8 +5771,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 532,
-            "end_line": 532
+            "start_line": 534,
+            "end_line": 534
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Auth(\"ACCOUNT_DELETED\".into()))",
@@ -5751,8 +5797,8 @@
           "label": "Return Err(AppError::Auth(\"ACCOUNT_DELETED\".into()))",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 532,
-            "end_line": 532
+            "start_line": 534,
+            "end_line": 534
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Auth(\"ACCOUNT_DELETED\".into()))",
@@ -5767,8 +5813,8 @@
           "label": "// Reject pending accounts (email not verified)",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 535,
-            "end_line": 535
+            "start_line": 537,
+            "end_line": 537
           },
           "evidence": "VERIFIED",
           "detail": "// Reject pending accounts (email not verified)",
@@ -5783,8 +5829,8 @@
           "label": "user.status == \"pending\"",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 536,
-            "end_line": 536
+            "start_line": 538,
+            "end_line": 538
           },
           "evidence": "VERIFIED",
           "detail": "user.status == \"pending\"",
@@ -5820,8 +5866,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 537,
-            "end_line": 537
+            "start_line": 539,
+            "end_line": 539
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Auth(\"ACCOUNT_PENDING_VERIFICATION\".into()))",
@@ -5846,8 +5892,8 @@
           "label": "Return Err(AppError::Auth(\"ACCOUNT_PENDING_VERIFICATION\".into()))",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 537,
-            "end_line": 537
+            "start_line": 539,
+            "end_line": 539
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Auth(\"ACCOUNT_PENDING_VERIFICATION\".into()))",
@@ -5862,8 +5908,8 @@
           "label": "Call auth::verify_password()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 540,
-            "end_line": 540
+            "start_line": 542,
+            "end_line": 542
           },
           "evidence": "VERIFIED",
           "detail": "let valid = auth::verify_password(&req.password, &user.password_hash)?;",
@@ -5884,8 +5930,8 @@
           "label": "tracing::error!(\"[AUTH DEBUG] Password verify result: {}\", valid)",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 541,
-            "end_line": 541
+            "start_line": 543,
+            "end_line": 543
           },
           "evidence": "VERIFIED",
           "detail": "tracing::error!(\"[AUTH DEBUG] Password verify result: {}\", valid)",
@@ -5900,8 +5946,8 @@
           "label": "!valid",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 542,
-            "end_line": 542
+            "start_line": 544,
+            "end_line": 544
           },
           "evidence": "VERIFIED",
           "detail": "!valid",
@@ -5935,8 +5981,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 543,
-            "end_line": 543
+            "start_line": 545,
+            "end_line": 545
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Auth(\"Invalid email or password\".into()))",
@@ -5961,8 +6007,8 @@
           "label": "Return Err(AppError::Auth(\"Invalid email or password\".into()))",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 543,
-            "end_line": 543
+            "start_line": 545,
+            "end_line": 545
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Auth(\"Invalid email or password\".into()))",
@@ -5977,8 +6023,8 @@
           "label": "Call state.db.clone()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 546,
-            "end_line": 546
+            "start_line": 548,
+            "end_line": 548
           },
           "evidence": "VERIFIED",
           "detail": "let manager = auth::RefreshTokenManager { db: state.db.clone() };",
@@ -5999,8 +6045,8 @@
           "label": "Call auth::create_token()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 547,
-            "end_line": 547
+            "start_line": 549,
+            "end_line": 549
           },
           "evidence": "VERIFIED",
           "detail": "let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;",
@@ -6021,8 +6067,8 @@
           "label": "Call manager.create()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 548,
-            "end_line": 548
+            "start_line": 550,
+            "end_line": 550
           },
           "evidence": "VERIFIED",
           "detail": "let (refresh_token, _family) = manager.create(user.id).await?;",
@@ -6046,8 +6092,8 @@
           "label": "Call request_host()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 550,
-            "end_line": 550
+            "start_line": 552,
+            "end_line": 552
           },
           "evidence": "VERIFIED",
           "detail": "let cookies = session_set_cookies(&request_host(&headers), &state.config.domain, &access_token, &refresh_token);",
@@ -6073,8 +6119,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 551,
-            "end_line": 563
+            "start_line": 553,
+            "end_line": 565
           },
           "evidence": "VERIFIED",
           "detail": "Ok(attach_cookies( Json(LoginResponse { access_token, refresh_token, expires_in: 900, token_type: \"Bearer\", user_id: user.id.to_string(), username: user.username.clone(), actor_url: format!(\"https://{}/@{}\", state.config.domain, user.username), }) .into_response(), cookies, ))",
@@ -6105,8 +6151,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 508,
-            "end_line": 564
+            "start_line": 510,
+            "end_line": 566
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -6274,9 +6320,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -6290,8 +6336,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/auth.rs",
-        "start_line": 591,
-        "end_line": 683
+        "start_line": 593,
+        "end_line": 685
       },
       "nodes": [
         {
@@ -6300,8 +6346,8 @@
           "label": "google_auth",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 591,
-            "end_line": 683
+            "start_line": 593,
+            "end_line": 685
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -6317,8 +6363,8 @@
           "label": "state.config.google_client_id.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 596,
-            "end_line": 596
+            "start_line": 598,
+            "end_line": 598
           },
           "evidence": "VERIFIED",
           "detail": "state.config.google_client_id.is_empty()",
@@ -6352,8 +6398,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 597,
-            "end_line": 597
+            "start_line": 599,
+            "end_line": 599
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Auth(\"Google sign-in is not configured on this server\".into()))",
@@ -6378,8 +6424,8 @@
           "label": "Return Err(AppError::Auth(\"Google sign-in is not configured on this server\".into()))",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 597,
-            "end_line": 597
+            "start_line": 599,
+            "end_line": 599
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Auth(\"Google sign-in is not configured on this server\".into()))",
@@ -6394,8 +6440,8 @@
           "label": "// Verify the ID token with Google's tokeninfo endpoint",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 600,
-            "end_line": 600
+            "start_line": 602,
+            "end_line": 602
           },
           "evidence": "VERIFIED",
           "detail": "// Verify the ID token with Google's tokeninfo endpoint",
@@ -6410,8 +6456,8 @@
           "label": "let verify_url = format!( \"https://oauth2.googleapis.com/tokeninfo?id_token={}\", req.id_t...",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 601,
-            "end_line": 604
+            "start_line": 603,
+            "end_line": 606
           },
           "evidence": "VERIFIED",
           "detail": "let verify_url = format!( \"https://oauth2.googleapis.com/tokeninfo?id_token={}\", req.id_token );",
@@ -6426,8 +6472,8 @@
           "label": "Call reqwest::get(&verify_url).await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 605,
-            "end_line": 606
+            "start_line": 607,
+            "end_line": 608
           },
           "evidence": "VERIFIED",
           "detail": "let resp = reqwest::get(&verify_url).await .map_err(|e| AppError::Internal(format!(\"Google token verification failed: {}\", e)))?;",
@@ -6450,8 +6496,8 @@
           "label": "!resp.status().is_success()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 608,
-            "end_line": 608
+            "start_line": 610,
+            "end_line": 610
           },
           "evidence": "VERIFIED",
           "detail": "!resp.status().is_success()",
@@ -6485,8 +6531,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 609,
-            "end_line": 609
+            "start_line": 611,
+            "end_line": 611
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Auth(\"Invalid Google token\".into()))",
@@ -6511,8 +6557,8 @@
           "label": "Return Err(AppError::Auth(\"Invalid Google token\".into()))",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 609,
-            "end_line": 609
+            "start_line": 611,
+            "end_line": 611
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Auth(\"Invalid Google token\".into()))",
@@ -6527,8 +6573,8 @@
           "label": "Call resp.json().await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 612,
-            "end_line": 613
+            "start_line": 614,
+            "end_line": 615
           },
           "evidence": "VERIFIED",
           "detail": "let info: serde_json::Value = resp.json().await .map_err(|e| AppError::Internal(format!(\"Failed to parse Google response: {}\", e)))?;",
@@ -6551,8 +6597,8 @@
           "label": "// Verify the audience matches our client ID",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 615,
-            "end_line": 615
+            "start_line": 617,
+            "end_line": 617
           },
           "evidence": "VERIFIED",
           "detail": "// Verify the audience matches our client ID",
@@ -6567,8 +6613,8 @@
           "label": "Call info.get(\"aud\").and_then(|v| v.as_str()).unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 616,
-            "end_line": 616
+            "start_line": 618,
+            "end_line": 618
           },
           "evidence": "VERIFIED",
           "detail": "let aud = info.get(\"aud\").and_then(|v| v.as_str()).unwrap_or(\"\");",
@@ -6593,8 +6639,8 @@
           "label": "aud != state.config.google_client_id",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 617,
-            "end_line": 617
+            "start_line": 619,
+            "end_line": 619
           },
           "evidence": "VERIFIED",
           "detail": "aud != state.config.google_client_id",
@@ -6630,8 +6676,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 618,
-            "end_line": 618
+            "start_line": 620,
+            "end_line": 620
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Auth(\"Google token audience mismatch\".into()))",
@@ -6656,8 +6702,8 @@
           "label": "Return Err(AppError::Auth(\"Google token audience mismatch\".into()))",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 618,
-            "end_line": 618
+            "start_line": 620,
+            "end_line": 620
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::Auth(\"Google token audience mismatch\".into()))",
@@ -6672,8 +6718,8 @@
           "label": "Call info.get(\"email\") .and_then(|v| v.as_str()) .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 621,
-            "end_line": 623
+            "start_line": 623,
+            "end_line": 625
           },
           "evidence": "VERIFIED",
           "detail": "let email = info.get(\"email\") .and_then(|v| v.as_str()) .ok_or_else(|| AppError::Auth(\"Google token missing email\".into()))?;",
@@ -6698,8 +6744,8 @@
           "label": "Call email.split('@').next() .unwrap_or(\"user\").to_lowercase() .chars().filter(|c| c.is_alphanumeric() || *c == '_' ||...",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 625,
-            "end_line": 627
+            "start_line": 627,
+            "end_line": 629
           },
           "evidence": "VERIFIED",
           "detail": "let base_username = email.split('@').next() .unwrap_or(\"user\").to_lowercase() .chars().filter(|c| c.is_alphanumeric() || *c == '_' || *c == '-').collect::<String>();",
@@ -6732,8 +6778,8 @@
           "label": "Call base_username.len()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 628,
-            "end_line": 628
+            "start_line": 630,
+            "end_line": 630
           },
           "evidence": "VERIFIED",
           "detail": "let username = if base_username.len() < 2 { \"user\".to_string() } else { base_username };",
@@ -6756,8 +6802,8 @@
           "label": "Call state.db.clone()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 630,
-            "end_line": 630
+            "start_line": 632,
+            "end_line": 632
           },
           "evidence": "VERIFIED",
           "detail": "let manager = auth::RefreshTokenManager { db: state.db.clone() };",
@@ -6778,8 +6824,8 @@
           "label": "// Check if user already exists",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 632,
-            "end_line": 632
+            "start_line": 634,
+            "end_line": 634
           },
           "evidence": "VERIFIED",
           "detail": "// Check if user already exists",
@@ -6794,8 +6840,8 @@
           "label": "let Some(user) = crate::db::users::UserRow::find_by_email(&state.db, email).await?",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 633,
-            "end_line": 633
+            "start_line": 635,
+            "end_line": 635
           },
           "evidence": "VERIFIED",
           "detail": "let Some(user) = crate::db::users::UserRow::find_by_email(&state.db, email).await?",
@@ -6829,8 +6875,8 @@
           "label": "Call auth::create_token()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 634,
-            "end_line": 634
+            "start_line": 636,
+            "end_line": 636
           },
           "evidence": "VERIFIED",
           "detail": "let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;",
@@ -6851,8 +6897,8 @@
           "label": "Call manager.create()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 635,
-            "end_line": 635
+            "start_line": 637,
+            "end_line": 637
           },
           "evidence": "VERIFIED",
           "detail": "let (refresh_token, _family) = manager.create(user.id).await?;",
@@ -6876,8 +6922,8 @@
           "label": "Call request_host()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 636,
-            "end_line": 636
+            "start_line": 638,
+            "end_line": 638
           },
           "evidence": "VERIFIED",
           "detail": "let cookies = session_set_cookies(&request_host(&headers), &state.config.domain, &access_token, &refresh_token);",
@@ -6903,8 +6949,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 637,
-            "end_line": 646
+            "start_line": 639,
+            "end_line": 648
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(attach_cookies( Json(GoogleAuthResponse { access_token, refresh_token, expires_in: 900, token_type: \"Bearer\", user_id: user.id.to_string(), username: user.username.clone(), actor_url: format!(\"https://{}/@{}\", state.config.domain, user.username), is_new_user: false, }) .into_response(), cookies, ))",
@@ -6935,8 +6981,8 @@
           "label": "Return Ok(attach_cookies( Json(GoogleAuthResponse { access_token, refresh_token, expires_in: 900, token_type: \"Bearer\",...",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 637,
-            "end_line": 646
+            "start_line": 639,
+            "end_line": 648
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(attach_cookies( Json(GoogleAuthResponse { access_token, refresh_token, expires_in: 900, token_type: \"Bearer\", user_id: user.id.to_string(), username: user.username.clone(), actor_url: format!(\"https://{}/@{}\", state.config.domain, user.username), is_new_user: false, }) .into_response(), cookies, ))",
@@ -6951,8 +6997,8 @@
           "label": "// New user — generate keypair server-side for now (client-side key gen is future)",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 649,
-            "end_line": 649
+            "start_line": 651,
+            "end_line": 651
           },
           "evidence": "VERIFIED",
           "detail": "// New user — generate keypair server-side for now (client-side key gen is future)",
@@ -6967,8 +7013,8 @@
           "label": "let mut key_bytes = [0u8; 32]",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 650,
-            "end_line": 650
+            "start_line": 652,
+            "end_line": 652
           },
           "evidence": "VERIFIED",
           "detail": "let mut key_bytes = [0u8; 32];",
@@ -6983,8 +7029,8 @@
           "label": "Call rand::RngCore::fill_bytes()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 651,
-            "end_line": 651
+            "start_line": 653,
+            "end_line": 653
           },
           "evidence": "VERIFIED",
           "detail": "rand::RngCore::fill_bytes(&mut rand::rng(), &mut key_bytes)",
@@ -7007,8 +7053,8 @@
           "label": "Call ed25519_dalek::SigningKey::from_bytes()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 652,
-            "end_line": 652
+            "start_line": 654,
+            "end_line": 654
           },
           "evidence": "VERIFIED",
           "detail": "let signing_key = ed25519_dalek::SigningKey::from_bytes(&key_bytes);",
@@ -7029,8 +7075,8 @@
           "label": "Call hex::encode()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 653,
-            "end_line": 653
+            "start_line": 655,
+            "end_line": 655
           },
           "evidence": "VERIFIED",
           "detail": "let public_key_hex = hex::encode(signing_key.verifying_key().to_bytes());",
@@ -7055,8 +7101,8 @@
           "label": "Call uuid::Uuid::new_v4().to_string()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 654,
-            "end_line": 654
+            "start_line": 656,
+            "end_line": 656
           },
           "evidence": "VERIFIED",
           "detail": "let random_password = uuid::Uuid::new_v4().to_string();",
@@ -7079,8 +7125,8 @@
           "label": "Call auth::hash_password()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 655,
-            "end_line": 655
+            "start_line": 657,
+            "end_line": 657
           },
           "evidence": "VERIFIED",
           "detail": "let password_hash = auth::hash_password(&random_password)?;",
@@ -7101,8 +7147,8 @@
           "label": "state.config.require_invite_code",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 657,
-            "end_line": 657
+            "start_line": 659,
+            "end_line": 659
           },
           "evidence": "VERIFIED",
           "detail": "state.config.require_invite_code",
@@ -7136,8 +7182,8 @@
           "label": "req.invite_code.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 658,
-            "end_line": 658
+            "start_line": 660,
+            "end_line": 660
           },
           "evidence": "VERIFIED",
           "detail": "req.invite_code.is_empty()",
@@ -7171,8 +7217,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 659,
-            "end_line": 659
+            "start_line": 661,
+            "end_line": 661
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Invite code required\".into()))",
@@ -7200,8 +7246,8 @@
           "label": "Return Err(AppError::BadRequest(\"Invite code required\".into()))",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 659,
-            "end_line": 659
+            "start_line": 661,
+            "end_line": 661
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Invite code required\".into()))",
@@ -7216,8 +7262,8 @@
           "label": "!crate::db::invite_codes::InviteCodeRow::is_valid(&state.db, &req.invite_code).await?",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 661,
-            "end_line": 661
+            "start_line": 663,
+            "end_line": 663
           },
           "evidence": "VERIFIED",
           "detail": "!crate::db::invite_codes::InviteCodeRow::is_valid(&state.db, &req.invite_code).await?",
@@ -7251,8 +7297,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 662,
-            "end_line": 662
+            "start_line": 664,
+            "end_line": 664
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Invalid or expired invite code\".into()))",
@@ -7280,8 +7326,8 @@
           "label": "Return Err(AppError::BadRequest(\"Invalid or expired invite code\".into()))",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 662,
-            "end_line": 662
+            "start_line": 664,
+            "end_line": 664
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Invalid or expired invite code\".into()))",
@@ -7296,8 +7342,8 @@
           "label": "Call crate::db::users::UserRow::create()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 665,
-            "end_line": 665
+            "start_line": 667,
+            "end_line": 667
           },
           "evidence": "VERIFIED",
           "detail": "let user = crate::db::users::UserRow::create(&state.db, &username, email, &password_hash, &public_key_hex).await?;",
@@ -7318,8 +7364,8 @@
           "label": "state.config.require_invite_code && !req.invite_code.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 666,
-            "end_line": 666
+            "start_line": 668,
+            "end_line": 668
           },
           "evidence": "VERIFIED",
           "detail": "state.config.require_invite_code && !req.invite_code.is_empty()",
@@ -7353,8 +7399,8 @@
           "label": "Call crate::db::invite_codes::InviteCodeRow::validate_and_consume()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 667,
-            "end_line": 667
+            "start_line": 669,
+            "end_line": 669
           },
           "evidence": "VERIFIED",
           "detail": "let _ = crate::db::invite_codes::InviteCodeRow::validate_and_consume(&state.db, &req.invite_code, user.id).await;",
@@ -7375,8 +7421,8 @@
           "label": "Call auth::create_token()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 670,
-            "end_line": 670
+            "start_line": 672,
+            "end_line": 672
           },
           "evidence": "VERIFIED",
           "detail": "let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;",
@@ -7397,8 +7443,8 @@
           "label": "Call manager.create()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 671,
-            "end_line": 671
+            "start_line": 673,
+            "end_line": 673
           },
           "evidence": "VERIFIED",
           "detail": "let (refresh_token, _family) = manager.create(user.id).await?;",
@@ -7422,8 +7468,8 @@
           "label": "Call request_host()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 672,
-            "end_line": 672
+            "start_line": 674,
+            "end_line": 674
           },
           "evidence": "VERIFIED",
           "detail": "let cookies = session_set_cookies(&request_host(&headers), &state.config.domain, &access_token, &refresh_token);",
@@ -7449,8 +7495,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 673,
-            "end_line": 682
+            "start_line": 675,
+            "end_line": 684
           },
           "evidence": "VERIFIED",
           "detail": "Ok(attach_cookies( Json(GoogleAuthResponse { access_token, refresh_token, expires_in: 900, token_type: \"Bearer\", user_id: user.id.to_string(), username: user.username.clone(), actor_url: format!(\"https://{}/@{}\", state.config.domain, user.username), is_new_user: true, }) .into_response(), cookies, ))",
@@ -7481,8 +7527,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 591,
-            "end_line": 683
+            "start_line": 593,
+            "end_line": 685
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -7853,9 +7899,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -7869,8 +7915,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/auth.rs",
-        "start_line": 691,
-        "end_line": 724
+        "start_line": 693,
+        "end_line": 726
       },
       "nodes": [
         {
@@ -7879,8 +7925,8 @@
           "label": "refresh",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 691,
-            "end_line": 724
+            "start_line": 693,
+            "end_line": 726
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -7896,8 +7942,8 @@
           "label": "Call state.db.clone()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 696,
-            "end_line": 696
+            "start_line": 698,
+            "end_line": 698
           },
           "evidence": "VERIFIED",
           "detail": "let manager = auth::RefreshTokenManager { db: state.db.clone() };",
@@ -7918,8 +7964,8 @@
           "label": "Call req.refresh_token.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 697,
-            "end_line": 697
+            "start_line": 699,
+            "end_line": 699
           },
           "evidence": "VERIFIED",
           "detail": "let via_cookie = req.refresh_token.is_empty();",
@@ -7940,8 +7986,8 @@
           "label": "Call cookie_value(&headers, REFRESH_COOKIE) .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 698,
-            "end_line": 703
+            "start_line": 700,
+            "end_line": 705
           },
           "evidence": "VERIFIED",
           "detail": "let raw = if via_cookie { cookie_value(&headers, REFRESH_COOKIE) .ok_or_else(|| AppError::Auth(\"No refresh token\".into()))? } else { req.refresh_token.clone() };",
@@ -7966,8 +8012,8 @@
           "label": "Call manager.validate()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 704,
-            "end_line": 704
+            "start_line": 706,
+            "end_line": 706
           },
           "evidence": "VERIFIED",
           "detail": "let record = manager.validate(&raw).await?;",
@@ -7988,8 +8034,8 @@
           "label": "Call manager.get_username()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 705,
-            "end_line": 705
+            "start_line": 707,
+            "end_line": 707
           },
           "evidence": "VERIFIED",
           "detail": "let username = manager.get_username(record.user_id).await?;",
@@ -8010,8 +8056,8 @@
           "label": "Call auth::create_token()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 706,
-            "end_line": 706
+            "start_line": 708,
+            "end_line": 708
           },
           "evidence": "VERIFIED",
           "detail": "let new_access = auth::create_token(record.user_id, &username, &state.config.jwt_secret)?;",
@@ -8032,8 +8078,8 @@
           "label": "Call manager.rotate()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 707,
-            "end_line": 711
+            "start_line": 709,
+            "end_line": 713
           },
           "evidence": "VERIFIED",
           "detail": "let refresh_out = if via_cookie { raw } else { manager.rotate(&raw).await?.0 };",
@@ -8054,8 +8100,8 @@
           "label": "Call request_host()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 713,
-            "end_line": 713
+            "start_line": 715,
+            "end_line": 715
           },
           "evidence": "VERIFIED",
           "detail": "let cookies = session_set_cookies(&request_host(&headers), &state.config.domain, &new_access, &refresh_out);",
@@ -8081,8 +8127,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 714,
-            "end_line": 723
+            "start_line": 716,
+            "end_line": 725
           },
           "evidence": "VERIFIED",
           "detail": "Ok(attach_cookies( Json(AuthTokenResponse { access_token: new_access, refresh_token: refresh_out, expires_in: 900, token_type: \"Bearer\", }) .into_response(), cookies, ))",
@@ -8109,8 +8155,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 691,
-            "end_line": 724
+            "start_line": 693,
+            "end_line": 726
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -8201,9 +8247,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -8217,8 +8263,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/auth.rs",
-        "start_line": 734,
-        "end_line": 734
+        "start_line": 736,
+        "end_line": 736
       },
       "nodes": [
         {
@@ -8227,8 +8273,8 @@
           "label": "default_max_uses",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 734,
-            "end_line": 734
+            "start_line": 736,
+            "end_line": 736
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -8244,8 +8290,8 @@
           "label": "1",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 734,
-            "end_line": 734
+            "start_line": 736,
+            "end_line": 736
           },
           "evidence": "VERIFIED",
           "detail": "1",
@@ -8260,8 +8306,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 734,
-            "end_line": 734
+            "start_line": 736,
+            "end_line": 736
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -8296,9 +8342,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -8312,8 +8358,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/auth.rs",
-        "start_line": 736,
-        "end_line": 744
+        "start_line": 738,
+        "end_line": 746
       },
       "nodes": [
         {
@@ -8322,8 +8368,8 @@
           "label": "create_invite_code",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 736,
-            "end_line": 744
+            "start_line": 738,
+            "end_line": 746
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -8339,8 +8385,8 @@
           "label": "Call crate::db::invite_codes::InviteCodeRow::create(&state.db, None, params.max_uses) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 740,
-            "end_line": 742
+            "start_line": 742,
+            "end_line": 744
           },
           "evidence": "VERIFIED",
           "detail": "let code = crate::db::invite_codes::InviteCodeRow::create(&state.db, None, params.max_uses) .await .map_err(|e| AppError::Internal(format!(\"Failed to create invite code: {e}\")))?;",
@@ -8363,8 +8409,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 743,
-            "end_line": 743
+            "start_line": 745,
+            "end_line": 745
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({ \"code\": code, \"max_uses\": params.max_uses })))",
@@ -8387,8 +8433,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 736,
-            "end_line": 744
+            "start_line": 738,
+            "end_line": 746
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -8430,9 +8476,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -8446,8 +8492,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/auth.rs",
-        "start_line": 746,
-        "end_line": 762
+        "start_line": 748,
+        "end_line": 764
       },
       "nodes": [
         {
@@ -8456,8 +8502,8 @@
           "label": "list_invite_codes",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 746,
-            "end_line": 762
+            "start_line": 748,
+            "end_line": 764
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -8473,8 +8519,8 @@
           "label": "Call crate::db::invite_codes::InviteCodeRow::list(&state.db) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 749,
-            "end_line": 751
+            "start_line": 751,
+            "end_line": 753
           },
           "evidence": "VERIFIED",
           "detail": "let codes = crate::db::invite_codes::InviteCodeRow::list(&state.db) .await .map_err(|e| AppError::Internal(format!(\"Failed to list invite codes: {e}\")))?;",
@@ -8497,8 +8543,8 @@
           "label": "Call codes.iter().map(|c| { serde_json::json!({ \"code\": c.code, \"max_uses\": c.max_uses, \"use_count\": c.use_count, \"is_a...",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 752,
-            "end_line": 760
+            "start_line": 754,
+            "end_line": 762
           },
           "evidence": "VERIFIED",
           "detail": "let result: Vec<serde_json::Value> = codes.iter().map(|c| { serde_json::json!({ \"code\": c.code, \"max_uses\": c.max_uses, \"use_count\": c.use_count, \"is_active\": c.is_active, \"used_at\": c.used_at, }) }).collect();",
@@ -8523,8 +8569,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 761,
-            "end_line": 761
+            "start_line": 763,
+            "end_line": 763
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({ \"codes\": result })))",
@@ -8547,8 +8593,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 746,
-            "end_line": 762
+            "start_line": 748,
+            "end_line": 764
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -8597,9 +8643,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -8613,8 +8659,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/auth.rs",
-        "start_line": 767,
-        "end_line": 785
+        "start_line": 769,
+        "end_line": 787
       },
       "nodes": [
         {
@@ -8623,8 +8669,8 @@
           "label": "get_logs",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 767,
-            "end_line": 785
+            "start_line": 769,
+            "end_line": 787
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -8640,8 +8686,8 @@
           "label": "Call params.token.as_deref().unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 771,
-            "end_line": 771
+            "start_line": 773,
+            "end_line": 773
           },
           "evidence": "VERIFIED",
           "detail": "let token = params.token.as_deref().unwrap_or(\"\");",
@@ -8664,8 +8710,8 @@
           "label": "token != state.config.admin_token",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 772,
-            "end_line": 772
+            "start_line": 774,
+            "end_line": 774
           },
           "evidence": "VERIFIED",
           "detail": "token != state.config.admin_token",
@@ -8701,8 +8747,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 773,
-            "end_line": 773
+            "start_line": 775,
+            "end_line": 775
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Invalid admin token\".into()))",
@@ -8730,8 +8776,8 @@
           "label": "Return Err(AppError::BadRequest(\"Invalid admin token\".into()))",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 773,
-            "end_line": 773
+            "start_line": 775,
+            "end_line": 775
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Invalid admin token\".into()))",
@@ -8746,8 +8792,8 @@
           "label": "Call params.lines.unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 775,
-            "end_line": 775
+            "start_line": 777,
+            "end_line": 777
           },
           "evidence": "VERIFIED",
           "detail": "let lines = params.lines.unwrap_or(100);",
@@ -8768,8 +8814,8 @@
           "label": "Call tokio::process::Command::new(\"journalctl\") .arg(\"-u\").arg(\"bytescape\") .arg(\"--no-pager\") .arg(\"-n\").arg(lines.to_...",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 776,
-            "end_line": 782
+            "start_line": 778,
+            "end_line": 784
           },
           "evidence": "VERIFIED",
           "detail": "let output = tokio::process::Command::new(\"journalctl\") .arg(\"-u\").arg(\"bytescape\") .arg(\"--no-pager\") .arg(\"-n\").arg(lines.to_string()) .output() .await .map_err(|e| AppError::Internal(format!(\"Failed to read logs: {e}\")))?;",
@@ -8806,8 +8852,8 @@
           "label": "Call String::from_utf8_lossy()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 783,
-            "end_line": 783
+            "start_line": 785,
+            "end_line": 785
           },
           "evidence": "VERIFIED",
           "detail": "let log_text = String::from_utf8_lossy(&output.stdout);",
@@ -8828,8 +8874,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 784,
-            "end_line": 784
+            "start_line": 786,
+            "end_line": 786
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(serde_json::json!({ \"lines\": lines, \"logs\": log_text })))",
@@ -8852,8 +8898,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 767,
-            "end_line": 785
+            "start_line": 769,
+            "end_line": 787
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -8937,9 +8983,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     },
@@ -8953,8 +8999,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/auth.rs",
-        "start_line": 788,
-        "end_line": 797
+        "start_line": 790,
+        "end_line": 799
       },
       "nodes": [
         {
@@ -8963,8 +9009,8 @@
           "label": "log_viewer_page",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 788,
-            "end_line": 797
+            "start_line": 790,
+            "end_line": 799
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -8980,8 +9026,8 @@
           "label": "Call params.token.as_deref().unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 792,
-            "end_line": 792
+            "start_line": 794,
+            "end_line": 794
           },
           "evidence": "VERIFIED",
           "detail": "let token = params.token.as_deref().unwrap_or(\"\");",
@@ -9004,8 +9050,8 @@
           "label": "token != state.config.admin_token",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 793,
-            "end_line": 793
+            "start_line": 795,
+            "end_line": 795
           },
           "evidence": "VERIFIED",
           "detail": "token != state.config.admin_token",
@@ -9041,8 +9087,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 794,
-            "end_line": 794
+            "start_line": 796,
+            "end_line": 796
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Invalid admin token\".into()))",
@@ -9070,8 +9116,8 @@
           "label": "Return Err(AppError::BadRequest(\"Invalid admin token\".into()))",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 794,
-            "end_line": 794
+            "start_line": 796,
+            "end_line": 796
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"Invalid admin token\".into()))",
@@ -9086,8 +9132,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 796,
-            "end_line": 796
+            "start_line": 798,
+            "end_line": 798
           },
           "evidence": "VERIFIED",
           "detail": "Ok(axum::response::Html(LOG_VIEWER_HTML))",
@@ -9110,8 +9156,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/auth.rs",
-            "start_line": 788,
-            "end_line": 797
+            "start_line": 790,
+            "end_line": 799
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -9174,9 +9220,9 @@
         "parse_error": {
           "language": "rust",
           "path": "bytescape-server/src/api/auth.rs",
-          "line": 704,
+          "line": 706,
           "kind": "ERROR",
-          "reason": "rust parse error in bytescape-server/src/api/auth.rs:704 near ERROR"
+          "reason": "rust parse error in bytescape-server/src/api/auth.rs:706 near ERROR"
         }
       }
     }

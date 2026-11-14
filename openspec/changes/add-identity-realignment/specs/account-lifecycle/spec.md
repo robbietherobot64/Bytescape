@@ -22,7 +22,7 @@ Before a federated identity dies, its standing outbound interactions on remote s
 
 #### Scenario: Deleted account had favourited a remote post
 - **WHEN** an account with a standing remote favourite is deleted
-- **THEN** an Undo referencing the exact original activity is delivered to that remote before/with the actor deletion, and the remote favourite is removed
+- **THEN** the favourite is undone on the identity that created it — a full-embed `Undo` referencing the exact original activity for minted-actor interactions, the home instance's unfavourite API as the home actor for home-REST favourites — before/with the actor deletion, and the remote favourite is removed
 
 #### Scenario: Original activity needed for retraction
 - **WHEN** a retraction must reference the exact original interaction

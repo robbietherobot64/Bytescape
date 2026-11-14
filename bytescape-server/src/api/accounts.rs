@@ -572,6 +572,14 @@ async fn delete_account(
         if let Err(e) = crate::ap::retire::stage_actor_retirement(&state.db, user_id).await {
             tracing::warn!("[retire] staging for deleted account {user_id} failed: {e} — purging anyway");
         }
+        // Home-REST favourites are NOT in `ap_activities` — retract them as
+        // the home actor while the link tokens still exist (best-effort,
+        // recorded; deletion never blocks).
+        match crate::api::feed::retract_home_rest_reactions(&state.db, user_id).await {
+            Ok(n) if n > 0 => tracing::info!("[delete] retracted {n} home-REST favourite(s) for {user_id}"),
+            Ok(_) => {}
+            Err(e) => tracing::warn!("[delete] home-REST retraction for {user_id} failed: {e} — purging anyway"),
+        }
 
         // Purge Bytescape-authored content (stories + mirrored status) from the
         // AT Protocol repo before the DB row goes away. Per deletion policy this

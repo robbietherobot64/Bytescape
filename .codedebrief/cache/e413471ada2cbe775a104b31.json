@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/ap/webfinger.rs",
   "language": "rust",
-  "sha256": "bad0c737d23726e3a6f5a2d1f446c4c6b79dfc1240e5a7706e463d5f55db4fa2",
+  "sha256": "d5955e384c903774a275d95a7aeba731ce19079e7cbec6bb4b8fe80d0c4fb3dd",
   "flows": [
     {
       "id": "flow-0f453c600d1ce48b",
@@ -14,7 +14,7 @@
       "location": {
         "path": "bytescape-server/src/ap/webfinger.rs",
         "start_line": 27,
-        "end_line": 72
+        "end_line": 81
       },
       "nodes": [
         {
@@ -24,7 +24,7 @@
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
             "start_line": 27,
-            "end_line": 72
+            "end_line": 81
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -152,24 +152,22 @@
         {
           "id": "flow-0f453c600d1ce48b:n7",
           "kind": "call",
-          "label": "Call UserRow::find_ap_enabled_by_username(&state.db, &username) .await .map_err(|e| crate::error::AppError::Internal(fo...",
+          "label": "Call UserRow::find_ap_enabled_by_username(&state.db, &username) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
             "start_line": 39,
-            "end_line": 42
+            "end_line": 41
           },
           "evidence": "VERIFIED",
-          "detail": "let user = UserRow::find_ap_enabled_by_username(&state.db, &username) .await .map_err(|e| crate::error::AppError::Internal(format!(\"db: {e}\")))? .ok_or_else(|| crate::error::AppError::NotFound(\"no such actor\".into()))?;",
+          "detail": "let user = UserRow::find_ap_enabled_by_username(&state.db, &username) .await .map_err(|e| crate::error::AppError::Internal(format!(\"db: {e}\")))?;",
           "metadata": {
             "calls": [
-              "UserRow::find_ap_enabled_by_username(&state.db, &username) .await .map_err(|e| crate::error::AppError::Internal(format!(\"db: {e}\")))? .ok_or_else",
               "UserRow::find_ap_enabled_by_username(&state.db, &username) .await .map_err",
               "UserRow::find_ap_enabled_by_username"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.ap:UserRow::find_ap_enabled_by_username(&state.db, &username) .await .map_err(|e| crate::error::AppError::Internal(format!(\"db: {e}\")))? .ok_or_else",
               "bytescape-server.src.ap:UserRow::find_ap_enabled_by_username(&state.db, &username) .await .map_err",
               "bytescape-server.src.ap:UserRow::find_ap_enabled_by_username"
             ]
@@ -177,12 +175,157 @@
         },
         {
           "id": "flow-0f453c600d1ce48b:n8",
+          "kind": "action",
+          "label": "// A retired actor's handle stops resolving as live the moment retirement",
+          "location": {
+            "path": "bytescape-server/src/ap/webfinger.rs",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "// A retired actor's handle stops resolving as live the moment retirement",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0f453c600d1ce48b:n9",
+          "kind": "action",
+          "label": "// starts (add-identity-realignment) — remote signature verification fetches",
+          "location": {
+            "path": "bytescape-server/src/ap/webfinger.rs",
+            "start_line": 44,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "// starts (add-identity-realignment) — remote signature verification fetches",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0f453c600d1ce48b:n10",
+          "kind": "action",
+          "label": "// the keyId URL directly, so WebFinger need not cooperate with the drain.",
+          "location": {
+            "path": "bytescape-server/src/ap/webfinger.rs",
+            "start_line": 45,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "// the keyId URL directly, so WebFinger need not cooperate with the drain.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0f453c600d1ce48b:n11",
+          "kind": "decision",
+          "label": "crate::ap::retire::load_retired_actor_by_username(&state.db, &username).await.is_some()",
+          "location": {
+            "path": "bytescape-server/src/ap/webfinger.rs",
+            "start_line": 46,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "crate::ap::retire::load_retired_actor_by_username(&state.db, &username).await.is_some()",
+          "metadata": {
+            "condition": "crate::ap::retire::load_retired_actor_by_username(&state.db, &username).await.is_some()",
+            "domain": "state",
+            "values": [],
+            "subject": "crate::ap::retire::load_retired_actor_by_username(&state.db, &username).await.is_some()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0f453c600d1ce48b:n12",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/ap/webfinger.rs",
+            "start_line": 47,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(StatusCode::NOT_FOUND.into_response())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "StatusCode::NOT_FOUND.into_response"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Ok",
+              "bytescape-server.src.ap:StatusCode::NOT_FOUND.into_response"
+            ]
+          }
+        },
+        {
+          "id": "flow-0f453c600d1ce48b:n13",
+          "kind": "terminal",
+          "label": "Return Ok(StatusCode::NOT_FOUND.into_response())",
+          "location": {
+            "path": "bytescape-server/src/ap/webfinger.rs",
+            "start_line": 47,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Ok(StatusCode::NOT_FOUND.into_response())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0f453c600d1ce48b:n14",
+          "kind": "call",
+          "label": "Call user .ok_or_else()",
+          "location": {
+            "path": "bytescape-server/src/ap/webfinger.rs",
+            "start_line": 50,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "let user = user .ok_or_else(|| crate::error::AppError::NotFound(\"no such actor\".into()))?;",
+          "metadata": {
+            "calls": [
+              "user .ok_or_else"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:user .ok_or_else"
+            ]
+          }
+        },
+        {
+          "id": "flow-0f453c600d1ce48b:n15",
           "kind": "call",
           "label": "Call user .ap_actor_id .clone() .unwrap_or_else()",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 44,
-            "end_line": 47
+            "start_line": 53,
+            "end_line": 56
           },
           "evidence": "VERIFIED",
           "detail": "let actor_id = user .ap_actor_id .clone() .unwrap_or_else(|| canonical_actor_url(domain, &user.username));",
@@ -200,13 +343,13 @@
           }
         },
         {
-          "id": "flow-0f453c600d1ce48b:n9",
+          "id": "flow-0f453c600d1ce48b:n16",
           "kind": "action",
           "label": "// subject + self link → canonical actor; aliases listed so a cached alias id",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 49,
-            "end_line": 49
+            "start_line": 58,
+            "end_line": 58
           },
           "evidence": "VERIFIED",
           "detail": "// subject + self link → canonical actor; aliases listed so a cached alias id",
@@ -216,13 +359,13 @@
           }
         },
         {
-          "id": "flow-0f453c600d1ce48b:n10",
+          "id": "flow-0f453c600d1ce48b:n17",
           "kind": "action",
           "label": "// still finds the canonical actor.",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 50,
-            "end_line": 50
+            "start_line": 59,
+            "end_line": 59
           },
           "evidence": "VERIFIED",
           "detail": "// still finds the canonical actor.",
@@ -232,13 +375,13 @@
           }
         },
         {
-          "id": "flow-0f453c600d1ce48b:n11",
+          "id": "flow-0f453c600d1ce48b:n18",
           "kind": "action",
           "label": "let mut aliases = vec![actor_id.clone()]",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 51,
-            "end_line": 51
+            "start_line": 60,
+            "end_line": 60
           },
           "evidence": "VERIFIED",
           "detail": "let mut aliases = vec![actor_id.clone()];",
@@ -248,13 +391,13 @@
           }
         },
         {
-          "id": "flow-0f453c600d1ce48b:n12",
+          "id": "flow-0f453c600d1ce48b:n19",
           "kind": "call",
           "label": "Call aliases.extend()",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 52,
-            "end_line": 52
+            "start_line": 61,
+            "end_line": 61
           },
           "evidence": "VERIFIED",
           "detail": "aliases.extend(alias_actor_urls(domain, &user.username))",
@@ -272,13 +415,13 @@
           }
         },
         {
-          "id": "flow-0f453c600d1ce48b:n13",
+          "id": "flow-0f453c600d1ce48b:n20",
           "kind": "action",
           "label": "let doc: Value = json!({ \"subject\": format!(\"acct:{}@{}\", user.username, domain), \"aliase...",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 54,
-            "end_line": 69
+            "start_line": 63,
+            "end_line": 78
           },
           "evidence": "VERIFIED",
           "detail": "let doc: Value = json!({ \"subject\": format!(\"acct:{}@{}\", user.username, domain), \"aliases\": aliases, \"links\": [ { \"rel\": \"self\", \"type\": \"application/activity+json\", \"href\": actor_id, }, { \"rel\": \"http://webfinger.net/rel/profile-page\", \"type\": \"text/html\", \"href\": actor_id, }, ], });",
@@ -288,13 +431,13 @@
           }
         },
         {
-          "id": "flow-0f453c600d1ce48b:n14",
+          "id": "flow-0f453c600d1ce48b:n21",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 71,
-            "end_line": 71
+            "start_line": 80,
+            "end_line": 80
           },
           "evidence": "VERIFIED",
           "detail": "Ok(([(header::CONTENT_TYPE, \"application/jrd+json\")], Json(doc)).into_response())",
@@ -314,13 +457,13 @@
           }
         },
         {
-          "id": "flow-0f453c600d1ce48b:n15",
+          "id": "flow-0f453c600d1ce48b:n22",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
             "start_line": 27,
-            "end_line": 72
+            "end_line": 81
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -405,7 +548,7 @@
           "id": "flow-0f453c600d1ce48b:e11",
           "source": "flow-0f453c600d1ce48b:n11",
           "target": "flow-0f453c600d1ce48b:n12",
-          "label": "",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
@@ -417,15 +560,64 @@
         },
         {
           "id": "flow-0f453c600d1ce48b:e13",
-          "source": "flow-0f453c600d1ce48b:n13",
+          "source": "flow-0f453c600d1ce48b:n11",
           "target": "flow-0f453c600d1ce48b:n14",
-          "label": "",
+          "label": "No",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-0f453c600d1ce48b:e14",
           "source": "flow-0f453c600d1ce48b:n14",
           "target": "flow-0f453c600d1ce48b:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0f453c600d1ce48b:e15",
+          "source": "flow-0f453c600d1ce48b:n15",
+          "target": "flow-0f453c600d1ce48b:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0f453c600d1ce48b:e16",
+          "source": "flow-0f453c600d1ce48b:n16",
+          "target": "flow-0f453c600d1ce48b:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0f453c600d1ce48b:e17",
+          "source": "flow-0f453c600d1ce48b:n17",
+          "target": "flow-0f453c600d1ce48b:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0f453c600d1ce48b:e18",
+          "source": "flow-0f453c600d1ce48b:n18",
+          "target": "flow-0f453c600d1ce48b:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0f453c600d1ce48b:e19",
+          "source": "flow-0f453c600d1ce48b:n19",
+          "target": "flow-0f453c600d1ce48b:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0f453c600d1ce48b:e20",
+          "source": "flow-0f453c600d1ce48b:n20",
+          "target": "flow-0f453c600d1ce48b:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0f453c600d1ce48b:e21",
+          "source": "flow-0f453c600d1ce48b:n21",
+          "target": "flow-0f453c600d1ce48b:n22",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -448,8 +640,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/webfinger.rs",
-        "start_line": 76,
-        "end_line": 86
+        "start_line": 85,
+        "end_line": 95
       },
       "nodes": [
         {
@@ -458,8 +650,8 @@
           "label": "parse_acct",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 76,
-            "end_line": 86
+            "start_line": 85,
+            "end_line": 95
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -475,8 +667,8 @@
           "label": "Call resource.strip_prefix(\"acct:\").unwrap_or()",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 77,
-            "end_line": 77
+            "start_line": 86,
+            "end_line": 86
           },
           "evidence": "VERIFIED",
           "detail": "let acct = resource.strip_prefix(\"acct:\").unwrap_or(resource);",
@@ -499,8 +691,8 @@
           "label": "Call acct.split_once()",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 78,
-            "end_line": 78
+            "start_line": 87,
+            "end_line": 87
           },
           "evidence": "VERIFIED",
           "detail": "let (user, host) = acct.split_once('@')?;",
@@ -521,8 +713,8 @@
           "label": "!host.eq_ignore_ascii_case(domain)",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 79,
-            "end_line": 79
+            "start_line": 88,
+            "end_line": 88
           },
           "evidence": "VERIFIED",
           "detail": "!host.eq_ignore_ascii_case(domain)",
@@ -556,8 +748,8 @@
           "label": "Return None",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 80,
-            "end_line": 80
+            "start_line": 89,
+            "end_line": 89
           },
           "evidence": "VERIFIED",
           "detail": "return None",
@@ -572,8 +764,8 @@
           "label": "user.is_empty()",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 82,
-            "end_line": 82
+            "start_line": 91,
+            "end_line": 91
           },
           "evidence": "VERIFIED",
           "detail": "user.is_empty()",
@@ -607,8 +799,8 @@
           "label": "Return None",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 83,
-            "end_line": 83
+            "start_line": 92,
+            "end_line": 92
           },
           "evidence": "VERIFIED",
           "detail": "return None",
@@ -623,8 +815,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 85,
-            "end_line": 85
+            "start_line": 94,
+            "end_line": 94
           },
           "evidence": "VERIFIED",
           "detail": "Some(user.to_string())",
@@ -647,8 +839,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 76,
-            "end_line": 86
+            "start_line": 85,
+            "end_line": 95
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -734,8 +926,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/webfinger.rs",
-        "start_line": 89,
-        "end_line": 101
+        "start_line": 98,
+        "end_line": 110
       },
       "nodes": [
         {
@@ -744,8 +936,8 @@
           "label": "nodeinfo_pointer",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 89,
-            "end_line": 101
+            "start_line": 98,
+            "end_line": 110
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -761,8 +953,8 @@
           "label": "!ap_actors_enabled()",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 90,
-            "end_line": 90
+            "start_line": 99,
+            "end_line": 99
           },
           "evidence": "VERIFIED",
           "detail": "!ap_actors_enabled()",
@@ -796,8 +988,8 @@
           "label": "Call StatusCode::NOT_FOUND.into_response()",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 91,
-            "end_line": 91
+            "start_line": 100,
+            "end_line": 100
           },
           "evidence": "VERIFIED",
           "detail": "return StatusCode::NOT_FOUND.into_response()",
@@ -818,8 +1010,8 @@
           "label": "Return StatusCode::NOT_FOUND.into_response()",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 91,
-            "end_line": 91
+            "start_line": 100,
+            "end_line": 100
           },
           "evidence": "VERIFIED",
           "detail": "return StatusCode::NOT_FOUND.into_response()",
@@ -834,8 +1026,8 @@
           "label": "let domain = &state.config.domain",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 93,
-            "end_line": 93
+            "start_line": 102,
+            "end_line": 102
           },
           "evidence": "VERIFIED",
           "detail": "let domain = &state.config.domain;",
@@ -850,8 +1042,8 @@
           "label": "let doc = json!({ \"links\": [{ \"rel\": \"http://nodeinfo.diaspora.software/ns/schema/2.0\", \"...",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 94,
-            "end_line": 99
+            "start_line": 103,
+            "end_line": 108
           },
           "evidence": "VERIFIED",
           "detail": "let doc = json!({ \"links\": [{ \"rel\": \"http://nodeinfo.diaspora.software/ns/schema/2.0\", \"href\": format!(\"https://{}/nodeinfo/2.0\", domain), }], });",
@@ -866,8 +1058,8 @@
           "label": "Call Json(doc).into_response()",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 100,
-            "end_line": 100
+            "start_line": 109,
+            "end_line": 109
           },
           "evidence": "VERIFIED",
           "detail": "Json(doc).into_response()",
@@ -890,8 +1082,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 89,
-            "end_line": 101
+            "start_line": 98,
+            "end_line": 110
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -970,8 +1162,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/webfinger.rs",
-        "start_line": 104,
-        "end_line": 119
+        "start_line": 113,
+        "end_line": 128
       },
       "nodes": [
         {
@@ -980,8 +1172,8 @@
           "label": "nodeinfo",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 104,
-            "end_line": 119
+            "start_line": 113,
+            "end_line": 128
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -997,8 +1189,8 @@
           "label": "!ap_actors_enabled()",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 105,
-            "end_line": 105
+            "start_line": 114,
+            "end_line": 114
           },
           "evidence": "VERIFIED",
           "detail": "!ap_actors_enabled()",
@@ -1032,8 +1224,8 @@
           "label": "Call StatusCode::NOT_FOUND.into_response()",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 106,
-            "end_line": 106
+            "start_line": 115,
+            "end_line": 115
           },
           "evidence": "VERIFIED",
           "detail": "return StatusCode::NOT_FOUND.into_response()",
@@ -1054,8 +1246,8 @@
           "label": "Return StatusCode::NOT_FOUND.into_response()",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 106,
-            "end_line": 106
+            "start_line": 115,
+            "end_line": 115
           },
           "evidence": "VERIFIED",
           "detail": "return StatusCode::NOT_FOUND.into_response()",
@@ -1070,8 +1262,8 @@
           "label": "let domain = &state.config.domain",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 108,
-            "end_line": 108
+            "start_line": 117,
+            "end_line": 117
           },
           "evidence": "VERIFIED",
           "detail": "let domain = &state.config.domain;",
@@ -1086,8 +1278,8 @@
           "label": "let doc = json!({ \"version\": \"2.0\", \"software\": { \"name\": \"bytescape\", \"version\": \"0.1.0\"...",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 109,
-            "end_line": 117
+            "start_line": 118,
+            "end_line": 126
           },
           "evidence": "VERIFIED",
           "detail": "let doc = json!({ \"version\": \"2.0\", \"software\": { \"name\": \"bytescape\", \"version\": \"0.1.0\" }, \"protocols\": [\"activitypub\"], \"services\": { \"inbound\": [], \"outbound\": [] }, \"openRegistrations\": true, \"usage\": { \"users\": { \"total\": 0 } }, \"metadata\": { \"domain\": domain }, });",
@@ -1102,8 +1294,8 @@
           "label": "Call ([(header::CONTENT_TYPE, \"application/json\")], Json(doc)).into_response()",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 118,
-            "end_line": 118
+            "start_line": 127,
+            "end_line": 127
           },
           "evidence": "VERIFIED",
           "detail": "([(header::CONTENT_TYPE, \"application/json\")], Json(doc)).into_response()",
@@ -1126,8 +1318,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/webfinger.rs",
-            "start_line": 104,
-            "end_line": 119
+            "start_line": 113,
+            "end_line": 128
           },
           "evidence": "INFERRED",
           "detail": "",

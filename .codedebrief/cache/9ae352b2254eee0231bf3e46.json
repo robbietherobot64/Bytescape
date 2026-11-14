@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/db/reactions.rs",
   "language": "rust",
-  "sha256": "a69afc0127bb36860377c342391dc79c87c05c7a802ce431e8570d1c15c4c776",
+  "sha256": "39a9037352dc42f4d95be92517076ff25a43ad7842bf8d84d9fe470758611363",
   "flows": [
     {
       "id": "flow-a464aa2e9da7155d",
@@ -678,6 +678,107 @@
       }
     },
     {
+      "id": "flow-5e7cd704399eebc3",
+      "name": "ReactionRow.all_for_user",
+      "symbol": "bytescape-server.src.db:ReactionRow.all_for_user",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/reactions.rs",
+        "start_line": 125,
+        "end_line": 134
+      },
+      "nodes": [
+        {
+          "id": "flow-5e7cd704399eebc3:n1",
+          "kind": "entry",
+          "label": "ReactionRow.all_for_user",
+          "location": {
+            "path": "bytescape-server/src/db/reactions.rs",
+            "start_line": 125,
+            "end_line": 134
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ReactionRow.all_for_user",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5e7cd704399eebc3:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 \"#, ) .bind(user_id) .fetch_all()",
+          "location": {
+            "path": "bytescape-server/src/db/reactions.rs",
+            "start_line": 126,
+            "end_line": 133
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 \"#, ) .bind(user_id) .fetch_all(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 \"#, ) .bind(user_id) .fetch_all",
+              "sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 \"#, ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 \"#, ) .bind(user_id) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-5e7cd704399eebc3:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/reactions.rs",
+            "start_line": 125,
+            "end_line": 134
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5e7cd704399eebc3:e1",
+          "source": "flow-5e7cd704399eebc3:n1",
+          "target": "flow-5e7cd704399eebc3:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5e7cd704399eebc3:e2",
+          "source": "flow-5e7cd704399eebc3:n2",
+          "target": "flow-5e7cd704399eebc3:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
       "id": "flow-38c69da9a4c6bff8",
       "name": "ReactionRow.find_by_user_post_platform",
       "symbol": "bytescape-server.src.db:ReactionRow.find_by_user_post_platform",
@@ -687,8 +788,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/reactions.rs",
-        "start_line": 124,
-        "end_line": 139
+        "start_line": 137,
+        "end_line": 152
       },
       "nodes": [
         {
@@ -697,8 +798,8 @@
           "label": "ReactionRow.find_by_user_post_platform",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 124,
-            "end_line": 139
+            "start_line": 137,
+            "end_line": 152
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -714,8 +815,8 @@
           "label": "Call sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2 \"#, ) .bind(user_id) .bind(post_id...",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 130,
-            "end_line": 138
+            "start_line": 143,
+            "end_line": 151
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2 \"#, ) .bind(user_id) .bind(post_id) .fetch_optional(pool) .await",
@@ -745,8 +846,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 124,
-            "end_line": 139
+            "start_line": 137,
+            "end_line": 152
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -790,8 +891,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/reactions.rs",
-        "start_line": 143,
-        "end_line": 162
+        "start_line": 156,
+        "end_line": 175
       },
       "nodes": [
         {
@@ -800,8 +901,8 @@
           "label": "update_metadata",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 143,
-            "end_line": 162
+            "start_line": 156,
+            "end_line": 175
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -817,8 +918,8 @@
           "label": "Call sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND...",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 150,
-            "end_line": 160
+            "start_line": 163,
+            "end_line": 173
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND post_id = $3 \"#, ) .bind(metadata) .bind(user_id) .bind(post_id) .execute(pool) .await?",
@@ -847,8 +948,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 161,
-            "end_line": 161
+            "start_line": 174,
+            "end_line": 174
           },
           "evidence": "VERIFIED",
           "detail": "Ok(())",
@@ -869,8 +970,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 143,
-            "end_line": 162
+            "start_line": 156,
+            "end_line": 175
           },
           "evidence": "INFERRED",
           "detail": "",

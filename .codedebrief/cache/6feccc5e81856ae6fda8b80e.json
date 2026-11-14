@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/calendar.rs",
   "language": "rust",
-  "sha256": "e873c823d69146061c2950bed629720bfde70a0ed59173e8621fa8afb635c205",
+  "sha256": "4beeb997807d246bd0e9fe49017b3441e2e02cac7f10ef4dadf9ae5b720f3a25",
   "flows": [
     {
       "id": "flow-3c26a67b4e10b646",
@@ -2404,419 +2404,6 @@
       }
     },
     {
-      "id": "flow-00a818d6f136e166",
-      "name": "contains_word",
-      "symbol": "bytescape-server.src:contains_word",
-      "language": "rust",
-      "framework": "generic",
-      "entry_kind": "function",
-      "is_entrypoint": false,
-      "location": {
-        "path": "bytescape-server/src/calendar.rs",
-        "start_line": 261,
-        "end_line": 277
-      },
-      "nodes": [
-        {
-          "id": "flow-00a818d6f136e166:n1",
-          "kind": "entry",
-          "label": "contains_word",
-          "location": {
-            "path": "bytescape-server/src/calendar.rs",
-            "start_line": 261,
-            "end_line": 277
-          },
-          "evidence": "VERIFIED",
-          "detail": "",
-          "metadata": {
-            "symbol": "bytescape-server.src:contains_word",
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-00a818d6f136e166:n2",
-          "kind": "decision",
-          "label": "needle.is_empty()",
-          "location": {
-            "path": "bytescape-server/src/calendar.rs",
-            "start_line": 262,
-            "end_line": 262
-          },
-          "evidence": "VERIFIED",
-          "detail": "needle.is_empty()",
-          "metadata": {
-            "condition": "needle.is_empty()",
-            "domain": "",
-            "values": [],
-            "subject": "needle.is_empty()",
-            "operator": "",
-            "negation": false,
-            "value_namespace": "",
-            "branches": [
-              {
-                "label": "Yes",
-                "outcome": "falls_through",
-                "implicit": false
-              },
-              {
-                "label": "No",
-                "outcome": "falls_through",
-                "implicit": true
-              }
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-00a818d6f136e166:n3",
-          "kind": "terminal",
-          "label": "Return false",
-          "location": {
-            "path": "bytescape-server/src/calendar.rs",
-            "start_line": 263,
-            "end_line": 263
-          },
-          "evidence": "VERIFIED",
-          "detail": "return false",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-00a818d6f136e166:n4",
-          "kind": "action",
-          "label": "let mut start = 0usize",
-          "location": {
-            "path": "bytescape-server/src/calendar.rs",
-            "start_line": 265,
-            "end_line": 265
-          },
-          "evidence": "VERIFIED",
-          "detail": "let mut start = 0usize;",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-00a818d6f136e166:n5",
-          "kind": "action",
-          "label": "Repeat: while let Some(pos) = haystack[start..].find(needle)",
-          "location": {
-            "path": "bytescape-server/src/calendar.rs",
-            "start_line": 266,
-            "end_line": 275
-          },
-          "evidence": "INFERRED",
-          "detail": "while let Some(pos) = haystack[start..].find(needle) { let at = start + pos; let before = haystack[..at].chars().next_back(); let after = haystack[at + needle.len()..].chars().next(); let boundary = |c: Option<char>| c.map_or(true, |c| !c.is_alphanumeric()); if boundary(before) && boundary(after) { return true; } start = at + needle.len(); }",
-          "metadata": {
-            "loop": true,
-            "body_outcome": "falls_through",
-            "has_else": false,
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-00a818d6f136e166:n6",
-          "kind": "action",
-          "label": "let at = start + pos",
-          "location": {
-            "path": "bytescape-server/src/calendar.rs",
-            "start_line": 267,
-            "end_line": 267
-          },
-          "evidence": "VERIFIED",
-          "detail": "let at = start + pos;",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-00a818d6f136e166:n7",
-          "kind": "call",
-          "label": "Call haystack[..at].chars().next_back()",
-          "location": {
-            "path": "bytescape-server/src/calendar.rs",
-            "start_line": 268,
-            "end_line": 268
-          },
-          "evidence": "VERIFIED",
-          "detail": "let before = haystack[..at].chars().next_back();",
-          "metadata": {
-            "calls": [
-              "haystack[..at].chars().next_back",
-              "haystack[..at].chars"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src:haystack[..at].chars().next_back",
-              "bytescape-server.src:haystack[..at].chars"
-            ]
-          }
-        },
-        {
-          "id": "flow-00a818d6f136e166:n8",
-          "kind": "call",
-          "label": "Call haystack[at + needle.len()..].chars().next()",
-          "location": {
-            "path": "bytescape-server/src/calendar.rs",
-            "start_line": 269,
-            "end_line": 269
-          },
-          "evidence": "VERIFIED",
-          "detail": "let after = haystack[at + needle.len()..].chars().next();",
-          "metadata": {
-            "calls": [
-              "haystack[at + needle.len()..].chars().next",
-              "haystack[at + needle.len()..].chars",
-              "needle.len"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src:haystack[at + needle.len()..].chars().next",
-              "bytescape-server.src:haystack[at + needle.len()..].chars",
-              "bytescape-server.src:needle.len"
-            ]
-          }
-        },
-        {
-          "id": "flow-00a818d6f136e166:n9",
-          "kind": "action",
-          "label": "let boundary = |c: Option<char>| c.map_or(true, |c| !c.is_alphanumeric())",
-          "location": {
-            "path": "bytescape-server/src/calendar.rs",
-            "start_line": 270,
-            "end_line": 270
-          },
-          "evidence": "VERIFIED",
-          "detail": "let boundary = |c: Option<char>| c.map_or(true, |c| !c.is_alphanumeric());",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-00a818d6f136e166:n10",
-          "kind": "decision",
-          "label": "boundary(before) && boundary(after)",
-          "location": {
-            "path": "bytescape-server/src/calendar.rs",
-            "start_line": 271,
-            "end_line": 271
-          },
-          "evidence": "VERIFIED",
-          "detail": "boundary(before) && boundary(after)",
-          "metadata": {
-            "condition": "boundary(before) && boundary(after)",
-            "domain": "",
-            "values": [],
-            "subject": "boundary(before) && boundary(after)",
-            "operator": "",
-            "negation": false,
-            "value_namespace": "",
-            "branches": [
-              {
-                "label": "Yes",
-                "outcome": "falls_through",
-                "implicit": false
-              },
-              {
-                "label": "No",
-                "outcome": "falls_through",
-                "implicit": true
-              }
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-00a818d6f136e166:n11",
-          "kind": "terminal",
-          "label": "Return true",
-          "location": {
-            "path": "bytescape-server/src/calendar.rs",
-            "start_line": 272,
-            "end_line": 272
-          },
-          "evidence": "VERIFIED",
-          "detail": "return true",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-00a818d6f136e166:n12",
-          "kind": "call",
-          "label": "Call needle.len()",
-          "location": {
-            "path": "bytescape-server/src/calendar.rs",
-            "start_line": 274,
-            "end_line": 274
-          },
-          "evidence": "VERIFIED",
-          "detail": "start = at + needle.len()",
-          "metadata": {
-            "calls": [
-              "needle.len"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src:needle.len"
-            ]
-          }
-        },
-        {
-          "id": "flow-00a818d6f136e166:n13",
-          "kind": "action",
-          "label": "false",
-          "location": {
-            "path": "bytescape-server/src/calendar.rs",
-            "start_line": 276,
-            "end_line": 276
-          },
-          "evidence": "VERIFIED",
-          "detail": "false",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-00a818d6f136e166:n14",
-          "kind": "terminal",
-          "label": "Complete",
-          "location": {
-            "path": "bytescape-server/src/calendar.rs",
-            "start_line": 261,
-            "end_line": 277
-          },
-          "evidence": "INFERRED",
-          "detail": "",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        }
-      ],
-      "edges": [
-        {
-          "id": "flow-00a818d6f136e166:e1",
-          "source": "flow-00a818d6f136e166:n1",
-          "target": "flow-00a818d6f136e166:n2",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-00a818d6f136e166:e2",
-          "source": "flow-00a818d6f136e166:n2",
-          "target": "flow-00a818d6f136e166:n3",
-          "label": "Yes",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-00a818d6f136e166:e3",
-          "source": "flow-00a818d6f136e166:n2",
-          "target": "flow-00a818d6f136e166:n4",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-00a818d6f136e166:e4",
-          "source": "flow-00a818d6f136e166:n4",
-          "target": "flow-00a818d6f136e166:n5",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-00a818d6f136e166:e5",
-          "source": "flow-00a818d6f136e166:n5",
-          "target": "flow-00a818d6f136e166:n6",
-          "label": "Iteration",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-00a818d6f136e166:e6",
-          "source": "flow-00a818d6f136e166:n6",
-          "target": "flow-00a818d6f136e166:n7",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-00a818d6f136e166:e7",
-          "source": "flow-00a818d6f136e166:n7",
-          "target": "flow-00a818d6f136e166:n8",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-00a818d6f136e166:e8",
-          "source": "flow-00a818d6f136e166:n8",
-          "target": "flow-00a818d6f136e166:n9",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-00a818d6f136e166:e9",
-          "source": "flow-00a818d6f136e166:n9",
-          "target": "flow-00a818d6f136e166:n10",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-00a818d6f136e166:e10",
-          "source": "flow-00a818d6f136e166:n10",
-          "target": "flow-00a818d6f136e166:n11",
-          "label": "Yes",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-00a818d6f136e166:e11",
-          "source": "flow-00a818d6f136e166:n10",
-          "target": "flow-00a818d6f136e166:n12",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-00a818d6f136e166:e12",
-          "source": "flow-00a818d6f136e166:n5",
-          "target": "flow-00a818d6f136e166:n13",
-          "label": "Done",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-00a818d6f136e166:e13",
-          "source": "flow-00a818d6f136e166:n12",
-          "target": "flow-00a818d6f136e166:n13",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-00a818d6f136e166:e14",
-          "source": "flow-00a818d6f136e166:n13",
-          "target": "flow-00a818d6f136e166:n14",
-          "label": "",
-          "evidence": "VERIFIED"
-        }
-      ],
-      "calls": [],
-      "called_by": [],
-      "tests": [],
-      "metadata": {
-        "test": false,
-        "performs_auth_check": false
-      }
-    },
-    {
       "id": "flow-5de6d2c785c7069d",
       "name": "derive_topics",
       "symbol": "bytescape-server.src:derive_topics",
@@ -2826,8 +2413,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 281,
-        "end_line": 307
+        "start_line": 267,
+        "end_line": 296
       },
       "nodes": [
         {
@@ -2836,8 +2423,8 @@
           "label": "derive_topics",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 281,
-            "end_line": 307
+            "start_line": 267,
+            "end_line": 296
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2850,14 +2437,14 @@
         {
           "id": "flow-5de6d2c785c7069d:n2",
           "kind": "action",
-          "label": "let haystack = format!( \" {} {} {} \", name.to_lowercase(), description.unwrap_or_default(...",
+          "label": "let haystack = format!( \" {} {} {} \", name, description.unwrap_or_default(), location_tex...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 286,
-            "end_line": 291
+            "start_line": 272,
+            "end_line": 277
           },
           "evidence": "VERIFIED",
-          "detail": "let haystack = format!( \" {} {} {} \", name.to_lowercase(), description.unwrap_or_default().to_lowercase(), location_text.unwrap_or_default().to_lowercase(), );",
+          "detail": "let haystack = format!( \" {} {} {} \", name, description.unwrap_or_default(), location_text.unwrap_or_default(), );",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -2869,8 +2456,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 292,
-            "end_line": 292
+            "start_line": 278,
+            "end_line": 278
           },
           "evidence": "VERIFIED",
           "detail": "let mut out: Vec<String> = Vec::new();",
@@ -2891,11 +2478,11 @@
           "label": "Repeat: for topic in crate::api::feedgen::TOPICS",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 293,
-            "end_line": 305
+            "start_line": 279,
+            "end_line": 294
           },
           "evidence": "INFERRED",
-          "detail": "for topic in crate::api::feedgen::TOPICS { if out.iter().any(|t| t == topic.rkey) { continue; } let hit = topic .tags .iter() .chain(topic.keywords.iter()) .any(|needle| contains_word(&haystack, needle)); if hit { out.push(topic.rkey.to_string()); } }",
+          "detail": "for topic in crate::api::feedgen::TOPICS { if out.iter().any(|t| t == topic.rkey) { continue; } let hit = topic .tags .iter() .any(|t| crate::tags::text_has_hashtag(&haystack, t)) || topic .keywords .iter() .any(|k| crate::tags::text_has_word(&haystack, k)); if hit { out.push(topic.rkey.to_string()); } }",
           "metadata": {
             "loop": true,
             "body_outcome": "falls_through",
@@ -2910,8 +2497,8 @@
           "label": "Handle internal condition: out.iter().any(|t| t == topic.rkey)",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 294,
-            "end_line": 296
+            "start_line": 280,
+            "end_line": 282
           },
           "evidence": "INFERRED",
           "detail": "if out.iter().any(|t| t == topic.rkey) { continue; }",
@@ -2923,28 +2510,28 @@
         {
           "id": "flow-5de6d2c785c7069d:n6",
           "kind": "call",
-          "label": "Call topic .tags .iter() .chain(topic.keywords.iter()) .any()",
+          "label": "Call topic .tags .iter() .any()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 297,
-            "end_line": 301
+            "start_line": 283,
+            "end_line": 290
           },
           "evidence": "VERIFIED",
-          "detail": "let hit = topic .tags .iter() .chain(topic.keywords.iter()) .any(|needle| contains_word(&haystack, needle));",
+          "detail": "let hit = topic .tags .iter() .any(|t| crate::tags::text_has_hashtag(&haystack, t)) || topic .keywords .iter() .any(|k| crate::tags::text_has_word(&haystack, k));",
           "metadata": {
             "calls": [
-              "topic .tags .iter() .chain(topic.keywords.iter()) .any",
-              "topic .tags .iter() .chain",
+              "topic .tags .iter() .any",
               "topic .tags .iter",
-              "topic.keywords.iter"
+              "topic .keywords .iter() .any",
+              "topic .keywords .iter"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src:topic .tags .iter() .chain(topic.keywords.iter()) .any",
-              "bytescape-server.src:topic .tags .iter() .chain",
+              "bytescape-server.src:topic .tags .iter() .any",
               "bytescape-server.src:topic .tags .iter",
-              "bytescape-server.src:topic.keywords.iter"
+              "bytescape-server.src:topic .keywords .iter() .any",
+              "bytescape-server.src:topic .keywords .iter"
             ]
           }
         },
@@ -2954,8 +2541,8 @@
           "label": "Handle internal condition: hit",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 302,
-            "end_line": 304
+            "start_line": 291,
+            "end_line": 293
           },
           "evidence": "INFERRED",
           "detail": "if hit { out.push(topic.rkey.to_string()); }",
@@ -2970,8 +2557,8 @@
           "label": "out",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 306,
-            "end_line": 306
+            "start_line": 295,
+            "end_line": 295
           },
           "evidence": "VERIFIED",
           "detail": "out",
@@ -2986,8 +2573,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 281,
-            "end_line": 307
+            "start_line": 267,
+            "end_line": 296
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3071,6 +2658,297 @@
       }
     },
     {
+      "id": "flow-5ffb45caa6215c12",
+      "name": "tags_match_only_as_hashtags",
+      "symbol": "bytescape-server.src:tags_match_only_as_hashtags",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/calendar.rs",
+        "start_line": 306,
+        "end_line": 314
+      },
+      "nodes": [
+        {
+          "id": "flow-5ffb45caa6215c12:n1",
+          "kind": "entry",
+          "label": "tags_match_only_as_hashtags",
+          "location": {
+            "path": "bytescape-server/src/calendar.rs",
+            "start_line": 306,
+            "end_line": 314
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src:tags_match_only_as_hashtags",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5ffb45caa6215c12:n2",
+          "kind": "action",
+          "label": "assert!(!derive_topics(\"Resin Koi Pond Workshop\", Some(\"a creative environment\"), None) ....",
+          "location": {
+            "path": "bytescape-server/src/calendar.rs",
+            "start_line": 307,
+            "end_line": 308
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(!derive_topics(\"Resin Koi Pond Workshop\", Some(\"a creative environment\"), None) .contains(&\"climate\".to_string()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5ffb45caa6215c12:n3",
+          "kind": "action",
+          "label": "assert!(derive_topics(\"Resin Koi Pond Workshop\", Some(\"our #environment pledge\"), None) ....",
+          "location": {
+            "path": "bytescape-server/src/calendar.rs",
+            "start_line": 309,
+            "end_line": 310
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(derive_topics(\"Resin Koi Pond Workshop\", Some(\"our #environment pledge\"), None) .contains(&\"climate\".to_string()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5ffb45caa6215c12:n4",
+          "kind": "action",
+          "label": "assert!(!derive_topics(\"Art Therapy Night\", None, None).contains(&\"mental-health\".to_stri...",
+          "location": {
+            "path": "bytescape-server/src/calendar.rs",
+            "start_line": 311,
+            "end_line": 311
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(!derive_topics(\"Art Therapy Night\", None, None).contains(&\"mental-health\".to_string()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5ffb45caa6215c12:n5",
+          "kind": "action",
+          "label": "assert!(!derive_topics(\"Block Party\", None, Some(\"Garden Layout, Bengaluru\")) .contains(&...",
+          "location": {
+            "path": "bytescape-server/src/calendar.rs",
+            "start_line": 312,
+            "end_line": 313
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(!derive_topics(\"Block Party\", None, Some(\"Garden Layout, Bengaluru\")) .contains(&\"gardening\".to_string()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5ffb45caa6215c12:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/calendar.rs",
+            "start_line": 306,
+            "end_line": 314
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5ffb45caa6215c12:e1",
+          "source": "flow-5ffb45caa6215c12:n1",
+          "target": "flow-5ffb45caa6215c12:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5ffb45caa6215c12:e2",
+          "source": "flow-5ffb45caa6215c12:n2",
+          "target": "flow-5ffb45caa6215c12:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5ffb45caa6215c12:e3",
+          "source": "flow-5ffb45caa6215c12:n3",
+          "target": "flow-5ffb45caa6215c12:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5ffb45caa6215c12:e4",
+          "source": "flow-5ffb45caa6215c12:n4",
+          "target": "flow-5ffb45caa6215c12:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5ffb45caa6215c12:e5",
+          "source": "flow-5ffb45caa6215c12:n5",
+          "target": "flow-5ffb45caa6215c12:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-5acb81ec24318158",
+      "name": "keywords_match_as_words",
+      "symbol": "bytescape-server.src:keywords_match_as_words",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/calendar.rs",
+        "start_line": 319,
+        "end_line": 324
+      },
+      "nodes": [
+        {
+          "id": "flow-5acb81ec24318158:n1",
+          "kind": "entry",
+          "label": "keywords_match_as_words",
+          "location": {
+            "path": "bytescape-server/src/calendar.rs",
+            "start_line": 319,
+            "end_line": 324
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src:keywords_match_as_words",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5acb81ec24318158:n2",
+          "kind": "action",
+          "label": "assert!(derive_topics(\"Board Games Night\", None, None).contains(&\"tabletop\".to_string()))",
+          "location": {
+            "path": "bytescape-server/src/calendar.rs",
+            "start_line": 320,
+            "end_line": 320
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(derive_topics(\"Board Games Night\", None, None).contains(&\"tabletop\".to_string()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5acb81ec24318158:n3",
+          "kind": "action",
+          "label": "assert!(derive_topics(\"Board Games Night\", Some(\"#boardgames\"), None) .contains(&\"tableto...",
+          "location": {
+            "path": "bytescape-server/src/calendar.rs",
+            "start_line": 321,
+            "end_line": 322
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(derive_topics(\"Board Games Night\", Some(\"#boardgames\"), None) .contains(&\"tabletop\".to_string()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5acb81ec24318158:n4",
+          "kind": "action",
+          "label": "assert!(!derive_topics(\"The skater landed it\", None, None).contains(&\"ska\".to_string()))",
+          "location": {
+            "path": "bytescape-server/src/calendar.rs",
+            "start_line": 323,
+            "end_line": 323
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(!derive_topics(\"The skater landed it\", None, None).contains(&\"ska\".to_string()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5acb81ec24318158:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/calendar.rs",
+            "start_line": 319,
+            "end_line": 324
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5acb81ec24318158:e1",
+          "source": "flow-5acb81ec24318158:n1",
+          "target": "flow-5acb81ec24318158:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5acb81ec24318158:e2",
+          "source": "flow-5acb81ec24318158:n2",
+          "target": "flow-5acb81ec24318158:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5acb81ec24318158:e3",
+          "source": "flow-5acb81ec24318158:n3",
+          "target": "flow-5acb81ec24318158:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5acb81ec24318158:e4",
+          "source": "flow-5acb81ec24318158:n4",
+          "target": "flow-5acb81ec24318158:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
       "id": "flow-1b0ca453ba16dc52",
       "name": "upsert_event",
       "symbol": "bytescape-server.src:upsert_event",
@@ -3080,8 +2958,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 314,
-        "end_line": 368
+        "start_line": 332,
+        "end_line": 386
       },
       "nodes": [
         {
@@ -3090,8 +2968,8 @@
           "label": "upsert_event",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 314,
-            "end_line": 368
+            "start_line": 332,
+            "end_line": 386
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3107,8 +2985,8 @@
           "label": "Call sqlx::query_scalar( \"SELECT handle FROM appview_did_handle WHERE did = $1 AND handle IS NOT NULL\", ) .bind(author_...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 321,
-            "end_line": 326
+            "start_line": 339,
+            "end_line": 344
           },
           "evidence": "VERIFIED",
           "detail": "let handle: Option<String> = sqlx::query_scalar( \"SELECT handle FROM appview_did_handle WHERE did = $1 AND handle IS NOT NULL\", ) .bind(author_did) .fetch_optional(pool) .await?;",
@@ -3136,8 +3014,8 @@
           "label": "Call derive_topics()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 328,
-            "end_line": 332
+            "start_line": 346,
+            "end_line": 350
           },
           "evidence": "VERIFIED",
           "detail": "let topics = derive_topics( &event.name, event.description.as_deref(), event.location_text.as_deref(), );",
@@ -3162,8 +3040,8 @@
           "label": "Call sqlx::query( r#\"INSERT INTO calendar_events (uri, cid, author_did, author_handle, name, description, starts_at, en...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 334,
-            "end_line": 366
+            "start_line": 352,
+            "end_line": 384
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( r#\"INSERT INTO calendar_events (uri, cid, author_did, author_handle, name, description, starts_at, ends_at, mode, status, location_text, locations, uris, record_created_at, topics, source) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'atproto') ON CONFLICT (uri) DO UPDATE SET cid = EXCLUDED.cid, author_did = EXCLUDED.author_did, author_handle = COALESCE(EXCLUDED.author_handle, calendar_events.author_handle), name = EXCLUDED.name, description = EXCLUDED....",
@@ -3216,8 +3094,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 367,
-            "end_line": 367
+            "start_line": 385,
+            "end_line": 385
           },
           "evidence": "VERIFIED",
           "detail": "Ok(())",
@@ -3238,8 +3116,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 314,
-            "end_line": 368
+            "start_line": 332,
+            "end_line": 386
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3304,8 +3182,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 374,
-        "end_line": 395
+        "start_line": 392,
+        "end_line": 413
       },
       "nodes": [
         {
@@ -3314,8 +3192,8 @@
           "label": "backfill_topics",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 374,
-            "end_line": 395
+            "start_line": 392,
+            "end_line": 413
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3331,8 +3209,8 @@
           "label": "Call sqlx::query_as( \"SELECT uri, name, description, location_text, topics FROM calendar_events\", ) .fetch_all()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 375,
-            "end_line": 380
+            "start_line": 393,
+            "end_line": 398
           },
           "evidence": "VERIFIED",
           "detail": "let rows: Vec<(String, String, Option<String>, Option<String>, Vec<String>)> = sqlx::query_as( \"SELECT uri, name, description, location_text, topics FROM calendar_events\", ) .fetch_all(pool) .await?;",
@@ -3358,8 +3236,8 @@
           "label": "let mut repaired = 0u64",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 381,
-            "end_line": 381
+            "start_line": 399,
+            "end_line": 399
           },
           "evidence": "VERIFIED",
           "detail": "let mut repaired = 0u64;",
@@ -3374,8 +3252,8 @@
           "label": "Repeat: for (uri, name, description, location_text, current) in rows",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 382,
-            "end_line": 393
+            "start_line": 400,
+            "end_line": 411
           },
           "evidence": "INFERRED",
           "detail": "for (uri, name, description, location_text, current) in rows { let topics = derive_topics(&name, description.as_deref(), location_text.as_deref()); if topics == current { continue; } sqlx::query(\"UPDATE calendar_events SET topics = $2 WHERE uri = $1\") .bind(&uri) .bind(&topics) .execute(pool) .await?; repaired += 1; }",
@@ -3393,8 +3271,8 @@
           "label": "Call derive_topics()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 383,
-            "end_line": 383
+            "start_line": 401,
+            "end_line": 401
           },
           "evidence": "VERIFIED",
           "detail": "let topics = derive_topics(&name, description.as_deref(), location_text.as_deref());",
@@ -3419,8 +3297,8 @@
           "label": "Handle internal condition: topics == current",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 384,
-            "end_line": 386
+            "start_line": 402,
+            "end_line": 404
           },
           "evidence": "INFERRED",
           "detail": "if topics == current { continue; }",
@@ -3435,8 +3313,8 @@
           "label": "Call sqlx::query(\"UPDATE calendar_events SET topics = $2 WHERE uri = $1\") .bind(&uri) .bind(&topics) .execute()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 387,
-            "end_line": 391
+            "start_line": 405,
+            "end_line": 409
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"UPDATE calendar_events SET topics = $2 WHERE uri = $1\") .bind(&uri) .bind(&topics) .execute(pool) .await?",
@@ -3463,8 +3341,8 @@
           "label": "repaired += 1",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 392,
-            "end_line": 392
+            "start_line": 410,
+            "end_line": 410
           },
           "evidence": "VERIFIED",
           "detail": "repaired += 1",
@@ -3479,8 +3357,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 394,
-            "end_line": 394
+            "start_line": 412,
+            "end_line": 412
           },
           "evidence": "VERIFIED",
           "detail": "Ok(repaired)",
@@ -3501,8 +3379,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 374,
-            "end_line": 395
+            "start_line": 392,
+            "end_line": 413
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3602,8 +3480,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 401,
-        "end_line": 423
+        "start_line": 419,
+        "end_line": 441
       },
       "nodes": [
         {
@@ -3612,8 +3490,8 @@
           "label": "upsert_rsvp",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 401,
-            "end_line": 423
+            "start_line": 419,
+            "end_line": 441
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3629,8 +3507,8 @@
           "label": "Call sqlx::query( r#\"INSERT INTO calendar_rsvps (uri, event_uri, author_did, status, record_created_at) VALUES ($1, $2,...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 407,
-            "end_line": 421
+            "start_line": 425,
+            "end_line": 439
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( r#\"INSERT INTO calendar_rsvps (uri, event_uri, author_did, status, record_created_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (uri) DO UPDATE SET status = EXCLUDED.status, record_created_at = EXCLUDED.record_created_at, indexed_at = now()\"#, ) .bind(uri) .bind(&rsvp.subject_uri) .bind(author_did) .bind(&rsvp.status) .bind(rsvp.record_created_at) .execute(pool) .await?",
@@ -3663,8 +3541,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 422,
-            "end_line": 422
+            "start_line": 440,
+            "end_line": 440
           },
           "evidence": "VERIFIED",
           "detail": "Ok(())",
@@ -3685,8 +3563,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 401,
-            "end_line": 423
+            "start_line": 419,
+            "end_line": 441
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3737,8 +3615,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 427,
-        "end_line": 442
+        "start_line": 445,
+        "end_line": 460
       },
       "nodes": [
         {
@@ -3747,8 +3625,8 @@
           "label": "delete_event",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 427,
-            "end_line": 442
+            "start_line": 445,
+            "end_line": 460
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3764,8 +3642,8 @@
           "label": "Call sqlx::query(\"DELETE FROM event_comments WHERE event_uri = $1\") .bind(uri) .execute()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 428,
-            "end_line": 431
+            "start_line": 446,
+            "end_line": 449
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM event_comments WHERE event_uri = $1\") .bind(uri) .execute(pool) .await?",
@@ -3790,8 +3668,8 @@
           "label": "// reactions.target is keyed by TEXT post_id — at-URIs for events.",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 432,
-            "end_line": 432
+            "start_line": 450,
+            "end_line": 450
           },
           "evidence": "VERIFIED",
           "detail": "// reactions.target is keyed by TEXT post_id — at-URIs for events.",
@@ -3806,8 +3684,8 @@
           "label": "Call sqlx::query(\"DELETE FROM reactions WHERE post_id = $1\") .bind(uri) .execute()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 433,
-            "end_line": 436
+            "start_line": 451,
+            "end_line": 454
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM reactions WHERE post_id = $1\") .bind(uri) .execute(pool) .await?",
@@ -3832,8 +3710,8 @@
           "label": "Call sqlx::query(\"DELETE FROM calendar_events WHERE uri = $1\") .bind(uri) .execute()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 437,
-            "end_line": 440
+            "start_line": 455,
+            "end_line": 458
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM calendar_events WHERE uri = $1\") .bind(uri) .execute(pool) .await?",
@@ -3858,8 +3736,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 441,
-            "end_line": 441
+            "start_line": 459,
+            "end_line": 459
           },
           "evidence": "VERIFIED",
           "detail": "Ok(())",
@@ -3880,8 +3758,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 427,
-            "end_line": 442
+            "start_line": 445,
+            "end_line": 460
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3953,8 +3831,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 445,
-        "end_line": 451
+        "start_line": 463,
+        "end_line": 469
       },
       "nodes": [
         {
@@ -3963,8 +3841,8 @@
           "label": "delete_rsvp",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 445,
-            "end_line": 451
+            "start_line": 463,
+            "end_line": 469
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3980,8 +3858,8 @@
           "label": "Call sqlx::query(\"DELETE FROM calendar_rsvps WHERE uri = $1\") .bind(uri) .execute()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 446,
-            "end_line": 449
+            "start_line": 464,
+            "end_line": 467
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM calendar_rsvps WHERE uri = $1\") .bind(uri) .execute(pool) .await?",
@@ -4006,8 +3884,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 450,
-            "end_line": 450
+            "start_line": 468,
+            "end_line": 468
           },
           "evidence": "VERIFIED",
           "detail": "Ok(())",
@@ -4028,8 +3906,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 445,
-            "end_line": 451
+            "start_line": 463,
+            "end_line": 469
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4080,8 +3958,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 467,
-        "end_line": 469
+        "start_line": 485,
+        "end_line": 487
       },
       "nodes": [
         {
@@ -4090,8 +3968,8 @@
           "label": "RsvpCounts.total",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 467,
-            "end_line": 469
+            "start_line": 485,
+            "end_line": 487
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4107,8 +3985,8 @@
           "label": "self.going + self.interested + self.notgoing",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 468,
-            "end_line": 468
+            "start_line": 486,
+            "end_line": 486
           },
           "evidence": "VERIFIED",
           "detail": "self.going + self.interested + self.notgoing",
@@ -4123,8 +4001,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 467,
-            "end_line": 469
+            "start_line": 485,
+            "end_line": 487
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4168,8 +4046,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 472,
-        "end_line": 498
+        "start_line": 490,
+        "end_line": 516
       },
       "nodes": [
         {
@@ -4178,8 +4056,8 @@
           "label": "rsvp_counts",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 472,
-            "end_line": 498
+            "start_line": 490,
+            "end_line": 516
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4195,8 +4073,8 @@
           "label": "Call sqlx::query_as( r#\"WITH latest AS ( SELECT DISTINCT ON (author_did) status FROM calendar_rsvps WHERE event_uri = $...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 473,
-            "end_line": 492
+            "start_line": 491,
+            "end_line": 510
           },
           "evidence": "VERIFIED",
           "detail": "let (going, interested, notgoing): (i64, i64, i64) = sqlx::query_as( r#\"WITH latest AS ( SELECT DISTINCT ON (author_did) status FROM calendar_rsvps WHERE event_uri = $1 ORDER BY author_did, COALESCE(record_created_at, indexed_at) DESC, uri DESC ) SELECT count(*) FILTER (WHERE status = $2), count(*) FILTER (WHERE status = $3), count(*) FILTER (WHERE status = $4) FROM latest\"#, ) .bind(event_uri) .bind(KNOWN_RSVP_STATUSES[0]) // #going .bind(KNOWN_RSVP_STATUSES[1]) // #interested .bind(KNOWN_RSVP...",
@@ -4230,8 +4108,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 493,
-            "end_line": 497
+            "start_line": 511,
+            "end_line": 515
           },
           "evidence": "VERIFIED",
           "detail": "Ok(RsvpCounts { going, interested, notgoing, })",
@@ -4252,8 +4130,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 472,
-            "end_line": 498
+            "start_line": 490,
+            "end_line": 516
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4304,8 +4182,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 502,
-        "end_line": 517
+        "start_line": 520,
+        "end_line": 535
       },
       "nodes": [
         {
@@ -4314,8 +4192,8 @@
           "label": "viewer_rsvp",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 502,
-            "end_line": 517
+            "start_line": 520,
+            "end_line": 535
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4331,8 +4209,8 @@
           "label": "Call sqlx::query_scalar( r#\"SELECT status FROM calendar_rsvps WHERE event_uri = $1 AND author_did = $2 ORDER BY COALESC...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 507,
-            "end_line": 516
+            "start_line": 525,
+            "end_line": 534
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_scalar( r#\"SELECT status FROM calendar_rsvps WHERE event_uri = $1 AND author_did = $2 ORDER BY COALESCE(record_created_at, indexed_at) DESC, uri DESC LIMIT 1\"#, ) .bind(event_uri) .bind(author_did) .fetch_optional(pool) .await",
@@ -4362,8 +4240,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 502,
-            "end_line": 517
+            "start_line": 520,
+            "end_line": 535
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4407,8 +4285,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 520,
-        "end_line": 548
+        "start_line": 538,
+        "end_line": 566
       },
       "nodes": [
         {
@@ -4417,8 +4295,8 @@
           "label": "rsvp_counts_for_many",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 520,
-            "end_line": 548
+            "start_line": 538,
+            "end_line": 566
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4434,8 +4312,8 @@
           "label": "event_uris.is_empty()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 524,
-            "end_line": 524
+            "start_line": 542,
+            "end_line": 542
           },
           "evidence": "VERIFIED",
           "detail": "event_uris.is_empty()",
@@ -4469,8 +4347,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 525,
-            "end_line": 525
+            "start_line": 543,
+            "end_line": 543
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(HashMap::new())",
@@ -4493,8 +4371,8 @@
           "label": "Return Ok(HashMap::new())",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 525,
-            "end_line": 525
+            "start_line": 543,
+            "end_line": 543
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(HashMap::new())",
@@ -4509,8 +4387,8 @@
           "label": "Call sqlx::query_as( r#\"SELECT DISTINCT ON (event_uri, author_did) event_uri, author_did, status FROM calendar_rsvps WH...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 527,
-            "end_line": 536
+            "start_line": 545,
+            "end_line": 554
           },
           "evidence": "VERIFIED",
           "detail": "let rows: Vec<(String, String, String)> = sqlx::query_as( r#\"SELECT DISTINCT ON (event_uri, author_did) event_uri, author_did, status FROM calendar_rsvps WHERE event_uri = ANY($1) ORDER BY event_uri, author_did, COALESCE(record_created_at, indexed_at) DESC, uri DESC\"#, ) .bind(event_uris) .fetch_all(pool) .await?;",
@@ -4538,8 +4416,8 @@
           "label": "Call HashMap::new()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 537,
-            "end_line": 537
+            "start_line": 555,
+            "end_line": 555
           },
           "evidence": "VERIFIED",
           "detail": "let mut out: HashMap<String, RsvpCounts> = HashMap::new();",
@@ -4560,8 +4438,8 @@
           "label": "Repeat: for (event_uri, _, status) in rows",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 538,
-            "end_line": 546
+            "start_line": 556,
+            "end_line": 564
           },
           "evidence": "INFERRED",
           "detail": "for (event_uri, _, status) in rows { let counts = out.entry(event_uri).or_default(); match status.as_str() { s if s == KNOWN_RSVP_STATUSES[0] => counts.going += 1, s if s == KNOWN_RSVP_STATUSES[1] => counts.interested += 1, s if s == KNOWN_RSVP_STATUSES[2] => counts.notgoing += 1, _ => {} } }",
@@ -4579,8 +4457,8 @@
           "label": "Call out.entry(event_uri).or_default()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 539,
-            "end_line": 539
+            "start_line": 557,
+            "end_line": 557
           },
           "evidence": "VERIFIED",
           "detail": "let counts = out.entry(event_uri).or_default();",
@@ -4603,8 +4481,8 @@
           "label": "Switch on status.as_str()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 540,
-            "end_line": 545
+            "start_line": 558,
+            "end_line": 563
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4653,8 +4531,8 @@
           "label": "counts.going += 1",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 541,
-            "end_line": 541
+            "start_line": 559,
+            "end_line": 559
           },
           "evidence": "VERIFIED",
           "detail": "counts.going += 1",
@@ -4669,8 +4547,8 @@
           "label": "counts.interested += 1",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 542,
-            "end_line": 542
+            "start_line": 560,
+            "end_line": 560
           },
           "evidence": "VERIFIED",
           "detail": "counts.interested += 1",
@@ -4685,8 +4563,8 @@
           "label": "counts.notgoing += 1",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 543,
-            "end_line": 543
+            "start_line": 561,
+            "end_line": 561
           },
           "evidence": "VERIFIED",
           "detail": "counts.notgoing += 1",
@@ -4701,8 +4579,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 547,
-            "end_line": 547
+            "start_line": 565,
+            "end_line": 565
           },
           "evidence": "VERIFIED",
           "detail": "Ok(out)",
@@ -4723,8 +4601,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 520,
-            "end_line": 548
+            "start_line": 538,
+            "end_line": 566
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4873,8 +4751,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 553,
-        "end_line": 572
+        "start_line": 571,
+        "end_line": 590
       },
       "nodes": [
         {
@@ -4883,8 +4761,8 @@
           "label": "viewer_rsvps_for",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 553,
-            "end_line": 572
+            "start_line": 571,
+            "end_line": 590
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4900,8 +4778,8 @@
           "label": "event_uris.is_empty() || viewer_dids.is_empty()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 558,
-            "end_line": 558
+            "start_line": 576,
+            "end_line": 576
           },
           "evidence": "VERIFIED",
           "detail": "event_uris.is_empty() || viewer_dids.is_empty()",
@@ -4935,8 +4813,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 559,
-            "end_line": 559
+            "start_line": 577,
+            "end_line": 577
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(HashMap::new())",
@@ -4959,8 +4837,8 @@
           "label": "Return Ok(HashMap::new())",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 559,
-            "end_line": 559
+            "start_line": 577,
+            "end_line": 577
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(HashMap::new())",
@@ -4975,8 +4853,8 @@
           "label": "Call sqlx::query_as( r#\"SELECT DISTINCT ON (event_uri) event_uri, status FROM calendar_rsvps WHERE event_uri = ANY($1)...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 561,
-            "end_line": 570
+            "start_line": 579,
+            "end_line": 588
           },
           "evidence": "VERIFIED",
           "detail": "let rows: Vec<(String, String)> = sqlx::query_as( r#\"SELECT DISTINCT ON (event_uri) event_uri, status FROM calendar_rsvps WHERE event_uri = ANY($1) AND author_did = ANY($2) ORDER BY event_uri, COALESCE(record_created_at, indexed_at) DESC, uri DESC\"#, ) .bind(event_uris) .bind(viewer_dids) .fetch_all(pool) .await?;",
@@ -5006,8 +4884,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 571,
-            "end_line": 571
+            "start_line": 589,
+            "end_line": 589
           },
           "evidence": "VERIFIED",
           "detail": "Ok(rows.into_iter().collect())",
@@ -5032,8 +4910,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 553,
-            "end_line": 572
+            "start_line": 571,
+            "end_line": 590
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5105,8 +4983,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 576,
-        "end_line": 583
+        "start_line": 594,
+        "end_line": 601
       },
       "nodes": [
         {
@@ -5115,8 +4993,8 @@
           "label": "rsvp_status_to_lexicon",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 576,
-            "end_line": 583
+            "start_line": 594,
+            "end_line": 601
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5132,8 +5010,8 @@
           "label": "Switch on ui",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 577,
-            "end_line": 582
+            "start_line": 595,
+            "end_line": 600
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5181,8 +5059,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 578,
-            "end_line": 578
+            "start_line": 596,
+            "end_line": 596
           },
           "evidence": "VERIFIED",
           "detail": "Some(KNOWN_RSVP_STATUSES[0])",
@@ -5203,8 +5081,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 579,
-            "end_line": 579
+            "start_line": 597,
+            "end_line": 597
           },
           "evidence": "VERIFIED",
           "detail": "Some(KNOWN_RSVP_STATUSES[1])",
@@ -5225,8 +5103,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 580,
-            "end_line": 580
+            "start_line": 598,
+            "end_line": 598
           },
           "evidence": "VERIFIED",
           "detail": "Some(KNOWN_RSVP_STATUSES[2])",
@@ -5247,8 +5125,8 @@
           "label": "None",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 581,
-            "end_line": 581
+            "start_line": 599,
+            "end_line": 599
           },
           "evidence": "VERIFIED",
           "detail": "None",
@@ -5263,8 +5141,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 576,
-            "end_line": 583
+            "start_line": 594,
+            "end_line": 601
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5357,8 +5235,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 586,
-        "end_line": 592
+        "start_line": 604,
+        "end_line": 610
       },
       "nodes": [
         {
@@ -5367,8 +5245,8 @@
           "label": "rsvp_status_to_ui",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 586,
-            "end_line": 592
+            "start_line": 604,
+            "end_line": 610
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5384,8 +5262,8 @@
           "label": "Switch on lexicon",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 587,
-            "end_line": 591
+            "start_line": 605,
+            "end_line": 609
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5428,8 +5306,8 @@
           "label": "\"maybe\"",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 588,
-            "end_line": 588
+            "start_line": 606,
+            "end_line": 606
           },
           "evidence": "VERIFIED",
           "detail": "\"maybe\"",
@@ -5444,8 +5322,8 @@
           "label": "\"not_going\"",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 589,
-            "end_line": 589
+            "start_line": 607,
+            "end_line": 607
           },
           "evidence": "VERIFIED",
           "detail": "\"not_going\"",
@@ -5460,8 +5338,8 @@
           "label": "\"going\"",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 590,
-            "end_line": 590
+            "start_line": 608,
+            "end_line": 608
           },
           "evidence": "VERIFIED",
           "detail": "\"going\"",
@@ -5476,8 +5354,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 586,
-            "end_line": 592
+            "start_line": 604,
+            "end_line": 610
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5556,8 +5434,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 602,
-        "end_line": 638
+        "start_line": 620,
+        "end_line": 656
       },
       "nodes": [
         {
@@ -5566,8 +5444,8 @@
           "label": "parses_canonical_event",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 602,
-            "end_line": 638
+            "start_line": 620,
+            "end_line": 656
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5583,8 +5461,8 @@
           "label": "let v = json!({ \"$type\": EVENT_NSID, \"name\": \"Climate book club\", \"description\": \"Bring y...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 603,
-            "end_line": 623
+            "start_line": 621,
+            "end_line": 641
           },
           "evidence": "VERIFIED",
           "detail": "let v = json!({ \"$type\": EVENT_NSID, \"name\": \"Climate book club\", \"description\": \"Bring your own book\\n\\u{0}no NULs please\", \"createdAt\": \"2026-11-01T10:00:00.000Z\", \"startsAt\": \"2026-11-15T18:30:00.000Z\", \"endsAt\": \"2026-11-15T20:00:00.000Z\", \"mode\": \"community.lexicon.calendar.event#inperson\", \"status\": \"community.lexicon.calendar.event#scheduled\", \"locations\": [{ \"$type\": \"community.lexicon.location.address\", \"name\": \"The Reading Room\", \"street\": \"12 Main St\", \"locality\": \"Berlin\", \"region\":...",
@@ -5599,8 +5477,8 @@
           "label": "Call parse_event(&v, EVENT_NSID).expect()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 624,
-            "end_line": 624
+            "start_line": 642,
+            "end_line": 642
           },
           "evidence": "VERIFIED",
           "detail": "let e = parse_event(&v, EVENT_NSID).expect(\"canonical event parses\");",
@@ -5623,8 +5501,8 @@
           "label": "assert_eq!(e.name, \"Climate book club\")",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 625,
-            "end_line": 625
+            "start_line": 643,
+            "end_line": 643
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(e.name, \"Climate book club\")",
@@ -5639,8 +5517,8 @@
           "label": "assert_eq!(e.record_created_at, parse_rfc3339(\"2026-11-01T10:00:00.000Z\"))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 626,
-            "end_line": 626
+            "start_line": 644,
+            "end_line": 644
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(e.record_created_at, parse_rfc3339(\"2026-11-01T10:00:00.000Z\"))",
@@ -5655,8 +5533,8 @@
           "label": "assert_eq!(e.starts_at, parse_rfc3339(\"2026-11-15T18:30:00.000Z\"))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 627,
-            "end_line": 627
+            "start_line": 645,
+            "end_line": 645
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(e.starts_at, parse_rfc3339(\"2026-11-15T18:30:00.000Z\"))",
@@ -5671,8 +5549,8 @@
           "label": "assert_eq!(e.ends_at, parse_rfc3339(\"2026-11-15T20:00:00.000Z\"))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 628,
-            "end_line": 628
+            "start_line": 646,
+            "end_line": 646
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(e.ends_at, parse_rfc3339(\"2026-11-15T20:00:00.000Z\"))",
@@ -5687,8 +5565,8 @@
           "label": "assert_eq!(e.mode.as_deref(), Some(\"community.lexicon.calendar.event#inperson\"))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 629,
-            "end_line": 629
+            "start_line": 647,
+            "end_line": 647
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(e.mode.as_deref(), Some(\"community.lexicon.calendar.event#inperson\"))",
@@ -5703,8 +5581,8 @@
           "label": "assert_eq!(e.status, \"community.lexicon.calendar.event#scheduled\")",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 630,
-            "end_line": 630
+            "start_line": 648,
+            "end_line": 648
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(e.status, \"community.lexicon.calendar.event#scheduled\")",
@@ -5719,8 +5597,8 @@
           "label": "assert_eq!( e.location_text.as_deref(), Some(\"The Reading Room, 12 Main St, Berlin, BE, 1...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 631,
-            "end_line": 634
+            "start_line": 649,
+            "end_line": 652
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( e.location_text.as_deref(), Some(\"The Reading Room, 12 Main St, Berlin, BE, 10115\") )",
@@ -5735,8 +5613,8 @@
           "label": "assert!(e.locations.is_array() && e.uris.is_array())",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 635,
-            "end_line": 635
+            "start_line": 653,
+            "end_line": 653
           },
           "evidence": "VERIFIED",
           "detail": "assert!(e.locations.is_array() && e.uris.is_array())",
@@ -5751,8 +5629,8 @@
           "label": "// NUL bytes never reach Postgres",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 636,
-            "end_line": 636
+            "start_line": 654,
+            "end_line": 654
           },
           "evidence": "VERIFIED",
           "detail": "// NUL bytes never reach Postgres",
@@ -5767,8 +5645,8 @@
           "label": "assert!(!e.description.as_deref().unwrap().contains('\\u{0}'))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 637,
-            "end_line": 637
+            "start_line": 655,
+            "end_line": 655
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!e.description.as_deref().unwrap().contains('\\u{0}'))",
@@ -5783,8 +5661,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 602,
-            "end_line": 638
+            "start_line": 620,
+            "end_line": 656
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5905,8 +5783,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 641,
-        "end_line": 647
+        "start_line": 659,
+        "end_line": 665
       },
       "nodes": [
         {
@@ -5915,8 +5793,8 @@
           "label": "parses_minimal_event",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 641,
-            "end_line": 647
+            "start_line": 659,
+            "end_line": 665
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5932,8 +5810,8 @@
           "label": "let v = json!({\"$type\": EVENT_NSID, \"name\": \"Minimal\", \"createdAt\": \"2026-11-01T10:00:00Z...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 642,
-            "end_line": 642
+            "start_line": 660,
+            "end_line": 660
           },
           "evidence": "VERIFIED",
           "detail": "let v = json!({\"$type\": EVENT_NSID, \"name\": \"Minimal\", \"createdAt\": \"2026-11-01T10:00:00Z\"});",
@@ -5948,8 +5826,8 @@
           "label": "Call parse_event(&v, EVENT_NSID).expect()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 643,
-            "end_line": 643
+            "start_line": 661,
+            "end_line": 661
           },
           "evidence": "VERIFIED",
           "detail": "let e = parse_event(&v, EVENT_NSID).expect(\"minimal event is valid (spec: lexicon requires only name+createdAt)\");",
@@ -5972,8 +5850,8 @@
           "label": "assert!(e.starts_at.is_none() && e.ends_at.is_none())",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 644,
-            "end_line": 644
+            "start_line": 662,
+            "end_line": 662
           },
           "evidence": "VERIFIED",
           "detail": "assert!(e.starts_at.is_none() && e.ends_at.is_none())",
@@ -5988,8 +5866,8 @@
           "label": "assert!(e.location_text.is_none())",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 645,
-            "end_line": 645
+            "start_line": 663,
+            "end_line": 663
           },
           "evidence": "VERIFIED",
           "detail": "assert!(e.location_text.is_none())",
@@ -6004,8 +5882,8 @@
           "label": "assert_eq!(e.status, DEFAULT_EVENT_STATUS)",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 646,
-            "end_line": 646
+            "start_line": 664,
+            "end_line": 664
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(e.status, DEFAULT_EVENT_STATUS)",
@@ -6020,8 +5898,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 641,
-            "end_line": 647
+            "start_line": 659,
+            "end_line": 665
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -6093,8 +5971,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 650,
-        "end_line": 667
+        "start_line": 668,
+        "end_line": 685
       },
       "nodes": [
         {
@@ -6103,8 +5981,8 @@
           "label": "rejects_invalid_canonical_events",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 650,
-            "end_line": 667
+            "start_line": 668,
+            "end_line": 685
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -6120,8 +5998,8 @@
           "label": "// missing createdAt (canonical required)",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 651,
-            "end_line": 651
+            "start_line": 669,
+            "end_line": 669
           },
           "evidence": "VERIFIED",
           "detail": "// missing createdAt (canonical required)",
@@ -6136,8 +6014,8 @@
           "label": "assert!(parse_event(&json!({\"name\": \"x\"}), EVENT_NSID).is_none())",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 652,
-            "end_line": 652
+            "start_line": 670,
+            "end_line": 670
           },
           "evidence": "VERIFIED",
           "detail": "assert!(parse_event(&json!({\"name\": \"x\"}), EVENT_NSID).is_none())",
@@ -6152,8 +6030,8 @@
           "label": "// malformed createdAt",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 653,
-            "end_line": 653
+            "start_line": 671,
+            "end_line": 671
           },
           "evidence": "VERIFIED",
           "detail": "// malformed createdAt",
@@ -6168,8 +6046,8 @@
           "label": "assert!(parse_event( &json!({\"name\": \"x\", \"createdAt\": \"yesterday\"}), EVENT_NSID ).is_non...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 654,
-            "end_line": 656
+            "start_line": 672,
+            "end_line": 674
           },
           "evidence": "VERIFIED",
           "detail": "assert!(parse_event( &json!({\"name\": \"x\", \"createdAt\": \"yesterday\"}), EVENT_NSID ).is_none())",
@@ -6184,8 +6062,8 @@
           "label": "// missing / empty name",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 657,
-            "end_line": 657
+            "start_line": 675,
+            "end_line": 675
           },
           "evidence": "VERIFIED",
           "detail": "// missing / empty name",
@@ -6200,8 +6078,8 @@
           "label": "assert!(parse_event(&json!({\"createdAt\": \"2026-11-01T10:00:00Z\"}), EVENT_NSID).is_none())",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 658,
-            "end_line": 658
+            "start_line": 676,
+            "end_line": 676
           },
           "evidence": "VERIFIED",
           "detail": "assert!(parse_event(&json!({\"createdAt\": \"2026-11-01T10:00:00Z\"}), EVENT_NSID).is_none())",
@@ -6216,8 +6094,8 @@
           "label": "assert!(parse_event( &json!({\"name\": \" \", \"createdAt\": \"2026-11-01T10:00:00Z\"}), EVENT_NS...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 659,
-            "end_line": 661
+            "start_line": 677,
+            "end_line": 679
           },
           "evidence": "VERIFIED",
           "detail": "assert!(parse_event( &json!({\"name\": \" \", \"createdAt\": \"2026-11-01T10:00:00Z\"}), EVENT_NSID ).is_none())",
@@ -6232,8 +6110,8 @@
           "label": "// malformed startsAt → reject, never index without it (spec)",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 662,
-            "end_line": 662
+            "start_line": 680,
+            "end_line": 680
           },
           "evidence": "VERIFIED",
           "detail": "// malformed startsAt → reject, never index without it (spec)",
@@ -6248,8 +6126,8 @@
           "label": "assert!(parse_event( &json!({\"name\": \"x\", \"createdAt\": \"2026-11-01T10:00:00Z\", \"startsAt\"...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 663,
-            "end_line": 666
+            "start_line": 681,
+            "end_line": 684
           },
           "evidence": "VERIFIED",
           "detail": "assert!(parse_event( &json!({\"name\": \"x\", \"createdAt\": \"2026-11-01T10:00:00Z\", \"startsAt\": \"soon\"}), EVENT_NSID ).is_none())",
@@ -6264,8 +6142,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 650,
-            "end_line": 667
+            "start_line": 668,
+            "end_line": 685
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -6365,8 +6243,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 670,
-        "end_line": 685
+        "start_line": 688,
+        "end_line": 703
       },
       "nodes": [
         {
@@ -6375,8 +6253,8 @@
           "label": "parses_legacy_event_without_created_at",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 670,
-            "end_line": 685
+            "start_line": 688,
+            "end_line": 703
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -6392,8 +6270,8 @@
           "label": "let v = json!({ \"$type\": \"events.smokesignal.Event\", \"name\": \"Old meetup\", \"description\":...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 671,
-            "end_line": 678
+            "start_line": 689,
+            "end_line": 696
           },
           "evidence": "VERIFIED",
           "detail": "let v = json!({ \"$type\": \"events.smokesignal.Event\", \"name\": \"Old meetup\", \"description\": \"From the archive\", \"startDate\": \"2025-06-01T17:00:00.000Z\", \"endDate\": \"2025-06-01T19:00:00.000Z\", \"location\": {\"name\": \"Old venue\"} });",
@@ -6408,8 +6286,8 @@
           "label": "Call parse_event(&v, \"events.smokesignal.Event\") .expect()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 679,
-            "end_line": 680
+            "start_line": 697,
+            "end_line": 698
           },
           "evidence": "VERIFIED",
           "detail": "let e = parse_event(&v, \"events.smokesignal.Event\") .expect(\"legacy event parses without createdAt\");",
@@ -6432,8 +6310,8 @@
           "label": "assert!(e.record_created_at.is_none())",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 681,
-            "end_line": 681
+            "start_line": 699,
+            "end_line": 699
           },
           "evidence": "VERIFIED",
           "detail": "assert!(e.record_created_at.is_none())",
@@ -6448,8 +6326,8 @@
           "label": "assert_eq!(e.starts_at, parse_rfc3339(\"2025-06-01T17:00:00.000Z\"))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 682,
-            "end_line": 682
+            "start_line": 700,
+            "end_line": 700
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(e.starts_at, parse_rfc3339(\"2025-06-01T17:00:00.000Z\"))",
@@ -6464,8 +6342,8 @@
           "label": "assert_eq!(e.ends_at, parse_rfc3339(\"2025-06-01T19:00:00.000Z\"))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 683,
-            "end_line": 683
+            "start_line": 701,
+            "end_line": 701
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(e.ends_at, parse_rfc3339(\"2025-06-01T19:00:00.000Z\"))",
@@ -6480,8 +6358,8 @@
           "label": "assert_eq!(e.name, \"Old meetup\")",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 684,
-            "end_line": 684
+            "start_line": 702,
+            "end_line": 702
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(e.name, \"Old meetup\")",
@@ -6496,8 +6374,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 670,
-            "end_line": 685
+            "start_line": 688,
+            "end_line": 703
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -6576,8 +6454,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 688,
-        "end_line": 696
+        "start_line": 706,
+        "end_line": 714
       },
       "nodes": [
         {
@@ -6586,8 +6464,8 @@
           "label": "location_text_skips_urls",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 688,
-            "end_line": 696
+            "start_line": 706,
+            "end_line": 714
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -6603,8 +6481,8 @@
           "label": "let locs = json!([ {\"uri\": \"https://maps.example/x\", \"name\": \"Venue\"}, {\"$type\": \"communi...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 689,
-            "end_line": 692
+            "start_line": 707,
+            "end_line": 710
           },
           "evidence": "VERIFIED",
           "detail": "let locs = json!([ {\"uri\": \"https://maps.example/x\", \"name\": \"Venue\"}, {\"$type\": \"community.lexicon.location.geo\", \"lat\": 1.5, \"long\": 2.5} ]);",
@@ -6619,8 +6497,8 @@
           "label": "Call location_text(&locs).expect()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 693,
-            "end_line": 693
+            "start_line": 711,
+            "end_line": 711
           },
           "evidence": "VERIFIED",
           "detail": "let t = location_text(&locs).expect(\"venue name extracted\");",
@@ -6643,8 +6521,8 @@
           "label": "assert_eq!(t, \"Venue\")",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 694,
-            "end_line": 694
+            "start_line": 712,
+            "end_line": 712
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(t, \"Venue\")",
@@ -6659,8 +6537,8 @@
           "label": "assert!(!t.contains(\"https://\"))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 695,
-            "end_line": 695
+            "start_line": 713,
+            "end_line": 713
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!t.contains(\"https://\"))",
@@ -6675,8 +6553,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 688,
-            "end_line": 696
+            "start_line": 706,
+            "end_line": 714
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -6741,8 +6619,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 699,
-        "end_line": 717
+        "start_line": 717,
+        "end_line": 735
       },
       "nodes": [
         {
@@ -6751,8 +6629,8 @@
           "label": "parses_rsvp_statuses",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 699,
-            "end_line": 717
+            "start_line": 717,
+            "end_line": 735
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -6768,8 +6646,8 @@
           "label": "let base = \"at://did:plc:abc/community.lexicon.calendar.event/3abc\"",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 700,
-            "end_line": 700
+            "start_line": 718,
+            "end_line": 718
           },
           "evidence": "VERIFIED",
           "detail": "let base = \"at://did:plc:abc/community.lexicon.calendar.event/3abc\";",
@@ -6784,8 +6662,8 @@
           "label": "// known tokens",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 701,
-            "end_line": 701
+            "start_line": 719,
+            "end_line": 719
           },
           "evidence": "VERIFIED",
           "detail": "// known tokens",
@@ -6800,8 +6678,8 @@
           "label": "Repeat: for status in KNOWN_RSVP_STATUSES",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 702,
-            "end_line": 705
+            "start_line": 720,
+            "end_line": 723
           },
           "evidence": "INFERRED",
           "detail": "for status in KNOWN_RSVP_STATUSES { let v = json!({\"$type\": RSVP_NSID, \"subject\": {\"uri\": base, \"cid\": \"bafy\"}, \"status\": status}); assert_eq!(parse_rsvp(&v).expect(\"known status\").status, *status); }",
@@ -6819,8 +6697,8 @@
           "label": "let v = json!({\"$type\": RSVP_NSID, \"subject\": {\"uri\": base, \"cid\": \"bafy\"}, \"status\": sta...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 703,
-            "end_line": 703
+            "start_line": 721,
+            "end_line": 721
           },
           "evidence": "VERIFIED",
           "detail": "let v = json!({\"$type\": RSVP_NSID, \"subject\": {\"uri\": base, \"cid\": \"bafy\"}, \"status\": status});",
@@ -6835,8 +6713,8 @@
           "label": "assert_eq!(parse_rsvp(&v).expect(\"known status\").status, *status)",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 704,
-            "end_line": 704
+            "start_line": 722,
+            "end_line": 722
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parse_rsvp(&v).expect(\"known status\").status, *status)",
@@ -6851,8 +6729,8 @@
           "label": "// absent status → lexicon default #going",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 706,
-            "end_line": 706
+            "start_line": 724,
+            "end_line": 724
           },
           "evidence": "VERIFIED",
           "detail": "// absent status → lexicon default #going",
@@ -6867,8 +6745,8 @@
           "label": "let v = json!({\"$type\": RSVP_NSID, \"subject\": {\"uri\": base, \"cid\": \"bafy\"}})",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 707,
-            "end_line": 707
+            "start_line": 725,
+            "end_line": 725
           },
           "evidence": "VERIFIED",
           "detail": "let v = json!({\"$type\": RSVP_NSID, \"subject\": {\"uri\": base, \"cid\": \"bafy\"}});",
@@ -6883,8 +6761,8 @@
           "label": "assert_eq!(parse_rsvp(&v).expect(\"default status\").status, RSVP_GOING)",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 708,
-            "end_line": 708
+            "start_line": 726,
+            "end_line": 726
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parse_rsvp(&v).expect(\"default status\").status, RSVP_GOING)",
@@ -6899,8 +6777,8 @@
           "label": "// unknown token rejected",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 709,
-            "end_line": 709
+            "start_line": 727,
+            "end_line": 727
           },
           "evidence": "VERIFIED",
           "detail": "// unknown token rejected",
@@ -6915,8 +6793,8 @@
           "label": "let v = json!({\"subject\": {\"uri\": base}, \"status\": \"community.lexicon.calendar.rsvp#maybe...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 710,
-            "end_line": 710
+            "start_line": 728,
+            "end_line": 728
           },
           "evidence": "VERIFIED",
           "detail": "let v = json!({\"subject\": {\"uri\": base}, \"status\": \"community.lexicon.calendar.rsvp#maybe\"});",
@@ -6931,8 +6809,8 @@
           "label": "assert!(parse_rsvp(&v).is_none())",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 711,
-            "end_line": 711
+            "start_line": 729,
+            "end_line": 729
           },
           "evidence": "VERIFIED",
           "detail": "assert!(parse_rsvp(&v).is_none())",
@@ -6947,8 +6825,8 @@
           "label": "// non-at subject rejected (spec: strongRef to the event's at-URI)",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 712,
-            "end_line": 712
+            "start_line": 730,
+            "end_line": 730
           },
           "evidence": "VERIFIED",
           "detail": "// non-at subject rejected (spec: strongRef to the event's at-URI)",
@@ -6963,8 +6841,8 @@
           "label": "let v = json!({\"subject\": {\"uri\": \"https://example.com/e/1\"}, \"status\": RSVP_GOING})",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 713,
-            "end_line": 713
+            "start_line": 731,
+            "end_line": 731
           },
           "evidence": "VERIFIED",
           "detail": "let v = json!({\"subject\": {\"uri\": \"https://example.com/e/1\"}, \"status\": RSVP_GOING});",
@@ -6979,8 +6857,8 @@
           "label": "assert!(parse_rsvp(&v).is_none())",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 714,
-            "end_line": 714
+            "start_line": 732,
+            "end_line": 732
           },
           "evidence": "VERIFIED",
           "detail": "assert!(parse_rsvp(&v).is_none())",
@@ -6995,8 +6873,8 @@
           "label": "// missing subject rejected",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 715,
-            "end_line": 715
+            "start_line": 733,
+            "end_line": 733
           },
           "evidence": "VERIFIED",
           "detail": "// missing subject rejected",
@@ -7011,8 +6889,8 @@
           "label": "assert!(parse_rsvp(&json!({\"status\": RSVP_GOING})).is_none())",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 716,
-            "end_line": 716
+            "start_line": 734,
+            "end_line": 734
           },
           "evidence": "VERIFIED",
           "detail": "assert!(parse_rsvp(&json!({\"status\": RSVP_GOING})).is_none())",
@@ -7027,8 +6905,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 699,
-            "end_line": 717
+            "start_line": 717,
+            "end_line": 735
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -7184,8 +7062,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 720,
-        "end_line": 729
+        "start_line": 738,
+        "end_line": 747
       },
       "nodes": [
         {
@@ -7194,8 +7072,8 @@
           "label": "path_gates_match_collections",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 720,
-            "end_line": 729
+            "start_line": 738,
+            "end_line": 747
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -7211,8 +7089,8 @@
           "label": "assert!(is_event_path(\"community.lexicon.calendar.event/3abc\"))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 721,
-            "end_line": 721
+            "start_line": 739,
+            "end_line": 739
           },
           "evidence": "VERIFIED",
           "detail": "assert!(is_event_path(\"community.lexicon.calendar.event/3abc\"))",
@@ -7227,8 +7105,8 @@
           "label": "assert!(is_event_path(\"events.smokesignal.Event/3abc\"))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 722,
-            "end_line": 722
+            "start_line": 740,
+            "end_line": 740
           },
           "evidence": "VERIFIED",
           "detail": "assert!(is_event_path(\"events.smokesignal.Event/3abc\"))",
@@ -7243,8 +7121,8 @@
           "label": "assert!(is_event_path(\"events.smokesignal.calendar.event/3abc\"))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 723,
-            "end_line": 723
+            "start_line": 741,
+            "end_line": 741
           },
           "evidence": "VERIFIED",
           "detail": "assert!(is_event_path(\"events.smokesignal.calendar.event/3abc\"))",
@@ -7259,8 +7137,8 @@
           "label": "assert!(!is_event_path(\"community.lexicon.calendar.rsvp/3abc\"))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 724,
-            "end_line": 724
+            "start_line": 742,
+            "end_line": 742
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!is_event_path(\"community.lexicon.calendar.rsvp/3abc\"))",
@@ -7275,8 +7153,8 @@
           "label": "assert!(is_rsvp_path(\"community.lexicon.calendar.rsvp/3abc\"))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 725,
-            "end_line": 725
+            "start_line": 743,
+            "end_line": 743
           },
           "evidence": "VERIFIED",
           "detail": "assert!(is_rsvp_path(\"community.lexicon.calendar.rsvp/3abc\"))",
@@ -7291,8 +7169,8 @@
           "label": "// chat namespaces never reach the calendar tables (spec)",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 726,
-            "end_line": 726
+            "start_line": 744,
+            "end_line": 744
           },
           "evidence": "VERIFIED",
           "detail": "// chat namespaces never reach the calendar tables (spec)",
@@ -7307,8 +7185,8 @@
           "label": "assert!(!is_event_path(\"place.stream.chat.message/3abc\"))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 727,
-            "end_line": 727
+            "start_line": 745,
+            "end_line": 745
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!is_event_path(\"place.stream.chat.message/3abc\"))",
@@ -7323,8 +7201,8 @@
           "label": "assert!(!is_event_path(\"app.bsky.graph.follow/3abc\"))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 728,
-            "end_line": 728
+            "start_line": 746,
+            "end_line": 746
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!is_event_path(\"app.bsky.graph.follow/3abc\"))",
@@ -7339,8 +7217,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 720,
-            "end_line": 729
+            "start_line": 738,
+            "end_line": 747
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -7433,8 +7311,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 732,
-        "end_line": 753
+        "start_line": 750,
+        "end_line": 771
       },
       "nodes": [
         {
@@ -7443,8 +7321,8 @@
           "label": "cbor_bridge_preserves_calendar_shapes",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 732,
-            "end_line": 753
+            "start_line": 750,
+            "end_line": 771
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -7460,8 +7338,8 @@
           "label": "use serde_cbor::Value as C",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 733,
-            "end_line": 733
+            "start_line": 751,
+            "end_line": 751
           },
           "evidence": "VERIFIED",
           "detail": "use serde_cbor::Value as C;",
@@ -7476,8 +7354,8 @@
           "label": "Call C::Map()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 734,
-            "end_line": 748
+            "start_line": 752,
+            "end_line": 766
           },
           "evidence": "VERIFIED",
           "detail": "let cbor = C::Map( [ (C::Text(\"name\".into()), C::Text(\"Meetup\".into())), (C::Text(\"rsvpExpected\".into()), C::Bool(true)), ( C::Text(\"uris\".into()), C::Array(vec![C::Map([( C::Text(\"uri\".into()), C::Text(\"https://x.test/i.png\".into()), )].into_iter().collect())]), ), ] .into_iter() .collect(), );",
@@ -7522,8 +7400,8 @@
           "label": "Call cbor_to_json()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 749,
-            "end_line": 749
+            "start_line": 767,
+            "end_line": 767
           },
           "evidence": "VERIFIED",
           "detail": "let v = cbor_to_json(&cbor);",
@@ -7544,8 +7422,8 @@
           "label": "assert_eq!(v[\"name\"], \"Meetup\")",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 750,
-            "end_line": 750
+            "start_line": 768,
+            "end_line": 768
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(v[\"name\"], \"Meetup\")",
@@ -7560,8 +7438,8 @@
           "label": "assert_eq!(v[\"rsvpExpected\"], true)",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 751,
-            "end_line": 751
+            "start_line": 769,
+            "end_line": 769
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(v[\"rsvpExpected\"], true)",
@@ -7576,8 +7454,8 @@
           "label": "assert_eq!(v[\"uris\"][0][\"uri\"], \"https://x.test/i.png\")",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 752,
-            "end_line": 752
+            "start_line": 770,
+            "end_line": 770
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(v[\"uris\"][0][\"uri\"], \"https://x.test/i.png\")",
@@ -7592,8 +7470,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 732,
-            "end_line": 753
+            "start_line": 750,
+            "end_line": 771
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -7672,8 +7550,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 759,
-        "end_line": 836
+        "start_line": 777,
+        "end_line": 854
       },
       "nodes": [
         {
@@ -7682,8 +7560,8 @@
           "label": "rsvp_rollup_latest_wins",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 759,
-            "end_line": 836
+            "start_line": 777,
+            "end_line": 854
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -7699,8 +7577,8 @@
           "label": "Call std::env::var()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 760,
-            "end_line": 763
+            "start_line": 778,
+            "end_line": 781
           },
           "evidence": "VERIFIED",
           "detail": "let Ok(url) = std::env::var(\"DATABASE_URL\") else { eprintln!(\"DATABASE_URL unset — skipping DB integration test\"); return; };",
@@ -7721,8 +7599,8 @@
           "label": "Call PgPool::connect(&url).await.expect()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 764,
-            "end_line": 764
+            "start_line": 782,
+            "end_line": 782
           },
           "evidence": "VERIFIED",
           "detail": "let pool = PgPool::connect(&url).await.expect(\"db connect\");",
@@ -7745,8 +7623,8 @@
           "label": "Call std::time::SystemTime::now() .duration_since(std::time::UNIX_EPOCH) .unwrap() .as_millis()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 765,
-            "end_line": 768
+            "start_line": 783,
+            "end_line": 786
           },
           "evidence": "VERIFIED",
           "detail": "let stamp = std::time::SystemTime::now() .duration_since(std::time::UNIX_EPOCH) .unwrap() .as_millis();",
@@ -7773,8 +7651,8 @@
           "label": "let did_a = format!(\"did:plc:ctestrolla{}\", stamp)",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 769,
-            "end_line": 769
+            "start_line": 787,
+            "end_line": 787
           },
           "evidence": "VERIFIED",
           "detail": "let did_a = format!(\"did:plc:ctestrolla{}\", stamp);",
@@ -7789,8 +7667,8 @@
           "label": "let did_b = format!(\"did:plc:ctestrollb{}\", stamp)",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 770,
-            "end_line": 770
+            "start_line": 788,
+            "end_line": 788
           },
           "evidence": "VERIFIED",
           "detail": "let did_b = format!(\"did:plc:ctestrollb{}\", stamp);",
@@ -7805,8 +7683,8 @@
           "label": "let event_uri = format!(\"at://{}/community.lexicon.calendar.event/ev\", did_a)",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 771,
-            "end_line": 771
+            "start_line": 789,
+            "end_line": 789
           },
           "evidence": "VERIFIED",
           "detail": "let event_uri = format!(\"at://{}/community.lexicon.calendar.event/ev\", did_a);",
@@ -7821,8 +7699,8 @@
           "label": "Call parse_rfc3339(\"2026-11-01T12:00:00Z\").unwrap()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 772,
-            "end_line": 772
+            "start_line": 790,
+            "end_line": 790
           },
           "evidence": "VERIFIED",
           "detail": "let t0 = parse_rfc3339(\"2026-11-01T12:00:00Z\").unwrap();",
@@ -7845,8 +7723,8 @@
           "label": "Call chrono::Duration::hours()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 773,
-            "end_line": 773
+            "start_line": 791,
+            "end_line": 791
           },
           "evidence": "VERIFIED",
           "detail": "let t1 = t0 + chrono::Duration::hours(1);",
@@ -7867,8 +7745,8 @@
           "label": "// author A: going first, then interested (later — wins)",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 775,
-            "end_line": 775
+            "start_line": 793,
+            "end_line": 793
           },
           "evidence": "VERIFIED",
           "detail": "// author A: going first, then interested (later — wins)",
@@ -7883,8 +7761,8 @@
           "label": "Call upsert_rsvp( &pool, &format!(\"at://{}/community.lexicon.calendar.rsvp/r1\", did_a), &did_a, ParsedRsvp { subject_ur...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 776,
-            "end_line": 787
+            "start_line": 794,
+            "end_line": 805
           },
           "evidence": "VERIFIED",
           "detail": "upsert_rsvp( &pool, &format!(\"at://{}/community.lexicon.calendar.rsvp/r1\", did_a), &did_a, ParsedRsvp { subject_uri: event_uri.clone(), status: RSVP_GOING.to_string(), record_created_at: Some(t0), }, ) .await .unwrap()",
@@ -7916,8 +7794,8 @@
           "label": "Call upsert_rsvp( &pool, &format!(\"at://{}/community.lexicon.calendar.rsvp/r2\", did_a), &did_a, ParsedRsvp { subject_ur...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 788,
-            "end_line": 799
+            "start_line": 806,
+            "end_line": 817
           },
           "evidence": "VERIFIED",
           "detail": "upsert_rsvp( &pool, &format!(\"at://{}/community.lexicon.calendar.rsvp/r2\", did_a), &did_a, ParsedRsvp { subject_uri: event_uri.clone(), status: KNOWN_RSVP_STATUSES[1].to_string(), // #interested record_created_at: Some(t1), }, ) .await .unwrap()",
@@ -7949,8 +7827,8 @@
           "label": "// author B: going",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 800,
-            "end_line": 800
+            "start_line": 818,
+            "end_line": 818
           },
           "evidence": "VERIFIED",
           "detail": "// author B: going",
@@ -7965,8 +7843,8 @@
           "label": "Call upsert_rsvp( &pool, &format!(\"at://{}/community.lexicon.calendar.rsvp/r3\", did_b), &did_b, ParsedRsvp { subject_ur...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 801,
-            "end_line": 812
+            "start_line": 819,
+            "end_line": 830
           },
           "evidence": "VERIFIED",
           "detail": "upsert_rsvp( &pool, &format!(\"at://{}/community.lexicon.calendar.rsvp/r3\", did_b), &did_b, ParsedRsvp { subject_uri: event_uri.clone(), status: RSVP_GOING.to_string(), record_created_at: Some(t0), }, ) .await .unwrap()",
@@ -7998,8 +7876,8 @@
           "label": "// Three stored rows, two authors → counts of two, latest status wins.",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 814,
-            "end_line": 814
+            "start_line": 832,
+            "end_line": 832
           },
           "evidence": "VERIFIED",
           "detail": "// Three stored rows, two authors → counts of two, latest status wins.",
@@ -8014,8 +7892,8 @@
           "label": "Call rsvp_counts(&pool, &event_uri).await.unwrap()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 815,
-            "end_line": 815
+            "start_line": 833,
+            "end_line": 833
           },
           "evidence": "VERIFIED",
           "detail": "let counts = rsvp_counts(&pool, &event_uri).await.unwrap();",
@@ -8038,8 +7916,8 @@
           "label": "assert_eq!(counts.going, 1, \"author B going\")",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 816,
-            "end_line": 816
+            "start_line": 834,
+            "end_line": 834
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(counts.going, 1, \"author B going\")",
@@ -8054,8 +7932,8 @@
           "label": "assert_eq!(counts.interested, 1, \"author A latest = interested, not the earlier going\")",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 817,
-            "end_line": 817
+            "start_line": 835,
+            "end_line": 835
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(counts.interested, 1, \"author A latest = interested, not the earlier going\")",
@@ -8070,8 +7948,8 @@
           "label": "assert_eq!(counts.notgoing, 0)",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 818,
-            "end_line": 818
+            "start_line": 836,
+            "end_line": 836
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(counts.notgoing, 0)",
@@ -8086,8 +7964,8 @@
           "label": "assert_eq!(counts.total(), 2)",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 819,
-            "end_line": 819
+            "start_line": 837,
+            "end_line": 837
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(counts.total(), 2)",
@@ -8102,8 +7980,8 @@
           "label": "assert_eq!( viewer_rsvp(&pool, &event_uri, &did_a).await.unwrap().as_deref(), Some(KNOWN_...",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 821,
-            "end_line": 825
+            "start_line": 839,
+            "end_line": 843
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( viewer_rsvp(&pool, &event_uri, &did_a).await.unwrap().as_deref(), Some(KNOWN_RSVP_STATUSES[1]), \"own status resolves to the newest response\" )",
@@ -8118,8 +7996,8 @@
           "label": "assert_eq!( viewer_rsvp(&pool, &event_uri, \"did:plc:stranger\").await.unwrap(), None )",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 826,
-            "end_line": 829
+            "start_line": 844,
+            "end_line": 847
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( viewer_rsvp(&pool, &event_uri, \"did:plc:stranger\").await.unwrap(), None )",
@@ -8134,8 +8012,8 @@
           "label": "// Cleanup.",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 831,
-            "end_line": 831
+            "start_line": 849,
+            "end_line": 849
           },
           "evidence": "VERIFIED",
           "detail": "// Cleanup.",
@@ -8150,8 +8028,8 @@
           "label": "Call sqlx::query(\"DELETE FROM calendar_rsvps WHERE event_uri = $1\") .bind(&event_uri) .execute()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 832,
-            "end_line": 835
+            "start_line": 850,
+            "end_line": 853
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query(\"DELETE FROM calendar_rsvps WHERE event_uri = $1\") .bind(&event_uri) .execute(&pool) .await;",
@@ -8176,8 +8054,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 759,
-            "end_line": 836
+            "start_line": 777,
+            "end_line": 854
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -8375,8 +8253,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 839,
-        "end_line": 851
+        "start_line": 857,
+        "end_line": 869
       },
       "nodes": [
         {
@@ -8385,8 +8263,8 @@
           "label": "topic_derivation_is_word_bounded",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 839,
-            "end_line": 851
+            "start_line": 857,
+            "end_line": 869
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -8402,8 +8280,8 @@
           "label": "// Interests are topics: a Ska subscriber sees ska events, not tasks.",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 840,
-            "end_line": 840
+            "start_line": 858,
+            "end_line": 858
           },
           "evidence": "VERIFIED",
           "detail": "// Interests are topics: a Ska subscriber sees ska events, not tasks.",
@@ -8418,8 +8296,8 @@
           "label": "assert!(derive_topics(\"Ska Night at the Roxy\", None, None) .contains(&\"ska\".to_string()))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 841,
-            "end_line": 842
+            "start_line": 859,
+            "end_line": 860
           },
           "evidence": "VERIFIED",
           "detail": "assert!(derive_topics(\"Ska Night at the Roxy\", None, None) .contains(&\"ska\".to_string()))",
@@ -8434,8 +8312,8 @@
           "label": "assert!(derive_topics(\"Live tonight #ska\", None, None) .contains(&\"ska\".to_string()))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 843,
-            "end_line": 844
+            "start_line": 861,
+            "end_line": 862
           },
           "evidence": "VERIFIED",
           "detail": "assert!(derive_topics(\"Live tonight #ska\", None, None) .contains(&\"ska\".to_string()))",
@@ -8450,8 +8328,8 @@
           "label": "// \"task\" and \"skateboard\" contain \"ska\" but are not ska events.",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 845,
-            "end_line": 845
+            "start_line": 863,
+            "end_line": 863
           },
           "evidence": "VERIFIED",
           "detail": "// \"task\" and \"skateboard\" contain \"ska\" but are not ska events.",
@@ -8466,8 +8344,8 @@
           "label": "assert!(!derive_topics(\"Community task force\", None, None) .contains(&\"ska\".to_string()))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 846,
-            "end_line": 847
+            "start_line": 864,
+            "end_line": 865
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!derive_topics(\"Community task force\", None, None) .contains(&\"ska\".to_string()))",
@@ -8482,8 +8360,8 @@
           "label": "Call derive_topics()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 848,
-            "end_line": 848
+            "start_line": 866,
+            "end_line": 866
           },
           "evidence": "VERIFIED",
           "detail": "let skate = derive_topics(\"Skateboard meetup\", None, None);",
@@ -8504,8 +8382,8 @@
           "label": "assert!(skate.contains(&\"skateboarding\".to_string()))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 849,
-            "end_line": 849
+            "start_line": 867,
+            "end_line": 867
           },
           "evidence": "VERIFIED",
           "detail": "assert!(skate.contains(&\"skateboarding\".to_string()))",
@@ -8520,8 +8398,8 @@
           "label": "assert!(!skate.contains(&\"ska\".to_string()))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 850,
-            "end_line": 850
+            "start_line": 868,
+            "end_line": 868
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!skate.contains(&\"ska\".to_string()))",
@@ -8536,8 +8414,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 839,
-            "end_line": 851
+            "start_line": 857,
+            "end_line": 869
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -8630,8 +8508,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/calendar.rs",
-        "start_line": 854,
-        "end_line": 863
+        "start_line": 872,
+        "end_line": 881
       },
       "nodes": [
         {
@@ -8640,8 +8518,8 @@
           "label": "topic_derivation_reads_description_and_location",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 854,
-            "end_line": 863
+            "start_line": 872,
+            "end_line": 881
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -8657,8 +8535,8 @@
           "label": "Call derive_topics()",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 855,
-            "end_line": 859
+            "start_line": 873,
+            "end_line": 877
           },
           "evidence": "VERIFIED",
           "detail": "let topics = derive_topics( \"Record fair\", Some(\"punk and hardcore crates\"), Some(\"Erfurt\"), );",
@@ -8683,8 +8561,8 @@
           "label": "assert!(topics.contains(&\"punk\".to_string()))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 860,
-            "end_line": 860
+            "start_line": 878,
+            "end_line": 878
           },
           "evidence": "VERIFIED",
           "detail": "assert!(topics.contains(&\"punk\".to_string()))",
@@ -8699,8 +8577,8 @@
           "label": "assert!(topics.contains(&\"hardcore\".to_string()))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 861,
-            "end_line": 861
+            "start_line": 879,
+            "end_line": 879
           },
           "evidence": "VERIFIED",
           "detail": "assert!(topics.contains(&\"hardcore\".to_string()))",
@@ -8715,8 +8593,8 @@
           "label": "assert!(!topics.contains(&\"ska\".to_string()))",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 862,
-            "end_line": 862
+            "start_line": 880,
+            "end_line": 880
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!topics.contains(&\"ska\".to_string()))",
@@ -8731,8 +8609,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/calendar.rs",
-            "start_line": 854,
-            "end_line": 863
+            "start_line": 872,
+            "end_line": 881
           },
           "evidence": "INFERRED",
           "detail": "",
