@@ -3920,14 +3920,15 @@ async fn post_reaction(
         )
         .await?;
         if let Some((rkey, identity)) = result {
-            crate::db::reactions::update_metadata(
-                &state.db,
-                user_id,
-                &req.post_id,
-                "bluesky",
-                serde_json::json!({"bluesky_like_rkey": rkey, "like_identity": identity}),
-            )
-            .await?;
+            // Home-REST rows also record the resolved home status id in its
+            // own slot: `home_rest_unreact` prefers it over the record-id slot
+            // (the 089 migration's field for legacy rows).
+            let mut meta = serde_json::json!({"bluesky_like_rkey": rkey, "like_identity": identity});
+            if identity == "home-rest" {
+                meta["home_status_id"] = rkey.clone().into();
+            }
+            crate::db::reactions::update_metadata(&state.db, user_id, &req.post_id, "bluesky", meta)
+                .await?;
         }
     }
     // Remaining combinations are idempotent no-ops by contract, and their
@@ -4051,10 +4052,28 @@ async fn home_rest_react(
         .map_err(mastodon_error)?;
     let status_id = oauth::mastodon::resolve_status_id(&http, &instance, &token, post_id)
         .await
-        .map_err(mastodon_error)?;
+        .map_err(|e| {
+            tracing::warn!(
+                action = "home-REST react (resolve)",
+                instance = %instance,
+                post_id,
+                error = %e,
+                "home-instance adapter error"
+            );
+            mastodon_error(e)
+        })?;
     oauth::mastodon::favourite_status(&http, &instance, &token, &status_id)
         .await
-        .map_err(mastodon_error)?;
+        .map_err(|e| {
+            tracing::warn!(
+                action = "home-REST react (favourite)",
+                instance = %instance,
+                post_id,
+                error = %e,
+                "home-instance adapter error"
+            );
+            mastodon_error(e)
+        })?;
     let _ = user_id;
     Ok(Some((status_id, "home-rest")))
 }
@@ -4086,7 +4105,16 @@ async fn home_rest_unreact(
         .map_err(mastodon_error)?;
     oauth::mastodon::unfavourite_status(&http, &instance, &token, &status_id)
         .await
-        .map_err(mastodon_error)?;
+        .map_err(|e| {
+            tracing::warn!(
+                action = "home-REST unreact (unfavourite)",
+                instance = %instance,
+                post_id = %row.post_id,
+                error = %e,
+                "home-instance adapter error"
+            );
+            mastodon_error(e)
+        })?;
     Ok(true)
 }
 
@@ -5320,6 +5348,18 @@ mod tests {
     fn home_instance_stub(
         responses: usize,
     ) -> (String, std::sync::Arc<parking_lot::Mutex<Vec<String>>>, std::thread::JoinHandle<()>) {
+        home_instance_stub_mode(responses, false)
+    }
+
+    /// [`home_instance_stub`] with the production-4.x shape (`lookup_gone`):
+    /// `/api/v1/statuses/lookup` 404s (the endpoint was removed upstream) and
+    /// `/api/v2/search?q=…&resolve=true` returns the home-LOCAL id for the
+    /// piaille status — the proven working resolution. Favourite/unfavourite
+    /// acknowledge that local id.
+    fn home_instance_stub_mode(
+        responses: usize,
+        lookup_gone: bool,
+    ) -> (String, std::sync::Arc<parking_lot::Mutex<Vec<String>>>, std::thread::JoinHandle<()>) {
         use std::io::{Read, Write};
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("stub bind");
         let base = format!("http://{}", listener.local_addr().expect("stub addr"));
@@ -5342,13 +5382,22 @@ mod tests {
                     }
                 }
                 let head = String::from_utf8_lossy(&buf).to_string();
-                let body = if head.contains("statuses/lookup") {
-                    r#"{"id":"42"}"#
+                let (status_line, body): (&str, &str) = if head.contains("statuses/lookup") {
+                    if lookup_gone {
+                        ("HTTP/1.1 404 Not Found", r#"{"error":"Not found"}"#)
+                    } else {
+                        ("HTTP/1.1 200 OK", r#"{"id":"42"}"#)
+                    }
+                } else if head.contains("/api/v2/search") {
+                    (
+                        "HTTP/1.1 200 OK",
+                        r#"{"accounts":[],"statuses":[{"id":"117616332435798026","uri":"https://piaille.fr/users/CatEveryHour/statuses/117616332269977505"}],"hashtags":[]}"#,
+                    )
                 } else {
-                    r#"{"id":"42","favourited":true}"#
+                    ("HTTP/1.1 200 OK", r#"{"id":"42","favourited":true}"#)
                 };
                 let resp = format!(
-                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    "{status_line}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
                     body.len(),
                     body
                 );
@@ -5463,7 +5512,7 @@ mod tests {
         let heads = seen.lock().clone();
         assert!(heads[0].contains("GET /api/v1/statuses/lookup?uri="), "lookup first: {}", heads[0]);
         assert!(heads[1].contains("POST /api/v1/statuses/42/favourite"), "favourited as the real actor");
-        assert!(heads[2].contains("DELETE /api/v1/statuses/42/favourite"), "unfavourited as the real actor");
+        assert!(heads[2].contains("POST /api/v1/statuses/42/unfavourite"), "unfavourited as the real actor");
         assert!(
             heads[1].to_lowercase().contains("authorization: bearer tok-abc"),
             "the home token signs the call: {}",
@@ -5488,6 +5537,149 @@ mod tests {
         assert_eq!(queue_rows, 0, "clean cutover: nothing queued for this cohort");
         let me = db::users::UserRow::find_by_id(&pool, user.id).await.expect("reload").expect("row");
         assert!(me.ap_actor_id.is_none(), "no second fediverse identity was minted");
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user.id).execute(&pool).await;
+    }
+
+    /// THE production 404 (2026-11-14): a Mastodon 4.x home instance (lookup
+    /// endpoint removed upstream) reacting to a FOREIGN-host status — the URI
+    /// numeric tail is the remote server's id and must never be used. The
+    /// chain falls to `/api/v2/search?…&resolve=true`, favouriting the
+    /// home-LOCAL id, and the unlike undoes it on that same local id. Zero AP
+    /// rows for the pair (home-REST cohort writes none).
+    #[tokio::test]
+    async fn home_rest_resolves_foreign_status_via_search_when_lookup_is_gone() {
+        let Some(pool) = connect_pool().await else { return };
+        let Ok(config) = crate::config::AppConfig::from_env() else {
+            eprintln!("config incomplete — skipping home-REST search test");
+            return;
+        };
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: Default::default(),
+        };
+        let (base, seen, stub) = home_instance_stub_mode(4, true);
+
+        let username = format!("mhs_{}", crate::ap::testutil::unique());
+        let user = db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        db::accounts::LinkedAccountRow::create(
+            &pool,
+            user.id,
+            "mastodon",
+            &format!("{username}@home.test"),
+            &username,
+            "tok-abc",
+            None,
+            Some(chrono::Utc::now() + chrono::Duration::hours(1)),
+            None,
+            Some("read write:favourites"),
+            &serde_json::json!({
+                "instance": base.clone(),
+                "actor_url": format!("https://home.test/@{username}"),
+            }),
+        )
+        .await
+        .expect("link mastodon");
+        let token = auth::create_token(user.id, &username, &state.config.jwt_secret).expect("token");
+        let target = "https://piaille.fr/users/CatEveryHour/statuses/117616332269977505";
+
+        let post = {
+            let state = state.clone();
+            move |body: serde_json::Value, token: String| {
+                let state = state.clone();
+                async move {
+                    let app = Router::new().merge(routes()).with_state(state.clone());
+                    let request = axum::http::Request::builder()
+                        .method("POST")
+                        .uri("/api/feed/reaction")
+                        .header("Authorization", format!("Bearer {token}"))
+                        .header("content-type", "application/json")
+                        .body(axum::body::Body::from(serde_json::to_vec(&body).unwrap()))
+                        .expect("reaction request");
+                    let response = tower::ServiceExt::oneshot(app, request)
+                        .await
+                        .expect("reaction response");
+                    let status = response.status();
+                    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                        .await
+                        .expect("reaction body");
+                    (status, String::from_utf8_lossy(&bytes).to_string())
+                }
+            }
+        };
+
+        // Like-on: 200 (was 404 in production) via the search fallback.
+        let (status, body) = post(
+            serde_json::json!({
+                "post_id": target, "source": "mastodon", "reaction": "❤️",
+                "seen_user_reaction": ""
+            }),
+            token.clone(),
+        )
+        .await;
+        assert_eq!(status, axum::http::StatusCode::OK, "like-on: {body}");
+        let row = db::reactions::ReactionRow::find(&pool, target, user.id)
+            .await
+            .expect("reaction row")
+            .expect("standing reaction");
+        assert_eq!(row.metadata["like_identity"], serde_json::json!("home-rest"));
+        assert_eq!(
+            row.metadata["home_status_id"], serde_json::json!("117616332435798026"),
+            "the home-LOCAL id is recorded — never the URI's remote numeric tail"
+        );
+
+        // Unlike: undone on the SAME home-local id.
+        let (status, body) = post(
+            serde_json::json!({
+                "post_id": target, "source": "mastodon", "reaction": "❤️",
+                "seen_user_reaction": "❤️"
+            }),
+            token.clone(),
+        )
+        .await;
+        assert_eq!(status, axum::http::StatusCode::OK, "unlike: {body}");
+        let doc: serde_json::Value = serde_json::from_str(&body).expect("JSON");
+        assert_eq!(doc["undo_queued"], serde_json::json!(true), "the unfavourite dispatched");
+
+        let _ = stub.join();
+        let heads = seen.lock().clone();
+        assert_eq!(heads.len(), 4, "sequence: lookup, search, favourite, unfavourite — got {heads:?}");
+        assert!(heads[0].contains("GET /api/v1/statuses/lookup?uri="), "lookup first: {}", heads[0]);
+        assert!(
+            heads[1].contains("GET /api/v2/search?q=") && heads[1].contains("&resolve=true"),
+            "search second (resolve=true): {}",
+            heads[1]
+        );
+        assert!(
+            heads[2].contains("POST /api/v1/statuses/117616332435798026/favourite"),
+            "favourited the home-LOCAL id: {}",
+            heads[2]
+        );
+        assert!(
+            heads[3].contains("POST /api/v1/statuses/117616332435798026/unfavourite"),
+            "unfavourited the same home-LOCAL id: {}",
+            heads[3]
+        );
+        drop(heads);
+
+        let (ap_rows,): (i64,) = sqlx::query_as("SELECT count(*) FROM ap_activities WHERE user_id = $1")
+            .bind(user.id)
+            .fetch_one(&pool)
+            .await
+            .expect("ap row count");
+        assert_eq!(ap_rows, 0, "clean cutover: zero minted-actor rows for this cohort");
+        let (queue_rows,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_delivery_queue q \
+             JOIN ap_activities a ON a.id = q.activity_id WHERE a.user_id = $1",
+        )
+        .bind(user.id)
+        .fetch_one(&pool)
+        .await
+        .expect("queue row count");
+        assert_eq!(queue_rows, 0, "clean cutover: nothing queued for this cohort");
 
         let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user.id).execute(&pool).await;
     }
@@ -5571,7 +5763,8 @@ mod tests {
         let heads = seen.lock().clone();
         let deletes: Vec<&String> = heads
             .iter()
-            .filter(|h| h.contains("DELETE /api/v1/statuses/"))
+            .filter(|h| h.contains("POST /api/v1/statuses/"))
+            .filter(|h| h.contains("/unfavourite"))
             .collect();
         assert_eq!(deletes.len(), 2, "one unfavourite per standing favourite: {heads:?}");
         assert!(
@@ -5657,7 +5850,7 @@ mod tests {
         let heads = seen.lock().clone();
         assert_eq!(heads.len(), 1, "exactly one call: {heads:?}");
         assert!(
-            heads[0].contains("DELETE /api/v1/statuses/55/favourite"),
+            heads[0].contains("POST /api/v1/statuses/55/unfavourite"),
             "unfavourite as the home actor: {}",
             heads[0]
         );
