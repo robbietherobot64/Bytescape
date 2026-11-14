@@ -236,6 +236,12 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
   const cleanHandle = (post.author.handle || 'unknown').replace(/^@+/, '').trim();
   const userUrl = cleanHandle ? `${lemmyBase}/u/${cleanHandle}` : '#';
 
+  // The last reaction state the SERVER confirmed for this post. Echoed back as
+  // `seen_user_reaction` so a repeat click or stale client can never flip the
+  // toggle the wrong way server-side, and rendered from the response so the UI
+  // never shows state the server didn't confirm.
+  const lastServerReaction = useRef(post.user_reaction || '');
+
   const handleReaction = async (emoji: string) => {
     if (reacting) return;
     setReacting(true);
@@ -243,16 +249,29 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
       const source = isLemmy ? 'lemmy' : post.source;
       // api() auto-refreshes an expired token, so a refreshable 401 recovers
       // instead of surfacing a misleading "re-link" error.
-      const data = await api<{ reaction_counts?: Record<string, number> }>(`/api/feed/reaction`, {
+      const data = await api<{ reaction_counts?: Record<string, number>; user_reaction?: string | null; undo_queued?: boolean | null }>(`/api/feed/reaction`, {
         method: 'POST',
-        body: JSON.stringify({ post_id: post.id, source, reaction: emoji, url: post.url, cid: post.cid }),
+        body: JSON.stringify({ post_id: post.id, source, reaction: emoji, url: post.url, cid: post.cid, seen_user_reaction: lastServerReaction.current }),
       });
-      const wasHeart = selectedEmoji === '❤️';
-      const nowSelected = selectedEmoji === emoji ? '' : emoji;
-      setSelectedEmoji(nowSelected);
-      const nowHeart = nowSelected === '❤️';
+      // Server truth, never the optimistic flip: `user_reaction` is what now
+      // actually stands (a repeat click / stale unlike resolves to a no-op).
+      const wasHeart = lastServerReaction.current === '❤️';
+      const now = data.user_reaction ?? '';
+      lastServerReaction.current = now;
+      setSelectedEmoji(now);
+      const nowHeart = now === '❤️';
       setLikeDelta(d => d + (nowHeart ? 1 : 0) - (wasHeart ? 1 : 0));
       if (data.reaction_counts) setLocalCounts(data.reaction_counts);
+      // An un-like that dispatched nothing federated (no original to resolve):
+      // say so instead of silently pretending. Local-only emojis never
+      // federate, so `undo_queued: false` is expected for them.
+      if (data.undo_queued === false && !['😢', '😡', '👎'].includes(emoji)) {
+        const toast = document.createElement('div');
+        toast.textContent = 'Removed here, but nothing could be sent to the fediverse — the post may still show your like remotely.';
+        toast.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 20px;border-radius:8px;z-index:9999;font-size:14px;';
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 6000);
+      }
     } catch {
       interactionFailedToast();
     }
