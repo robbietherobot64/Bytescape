@@ -256,6 +256,21 @@ async fn undo_already_queued(db: &PgPool, original_id: &str) -> Result<bool, Str
     Ok(row.is_some())
 }
 
+/// Best-effort reversal of the `undone_at` CAS when the Undo row that justi-
+/// fied it failed to become durable. The mark's exactly-once contract stands
+/// only while a retraction actually exists; on failure we clear it so the
+/// delete/unlike intent can be retried (`undo_already_queued` then also sees
+/// nothing, keeping the two guards consistent).
+async fn unmark_undone(db: &PgPool, original_id: &str) {
+    if let Err(e) = sqlx::query("UPDATE ap_activities SET undone_at = NULL WHERE id = $1")
+        .bind(original_id)
+        .execute(db)
+        .await
+    {
+        tracing::warn!("[AP bridge] unmark of {original_id} failed: {e}");
+    }
+}
+
 /// Build the AP object (Note/Story) for a mapped content record. `None` for
 /// unmapped/undecodable records.
 fn build_object(
@@ -607,6 +622,15 @@ async fn after_delete_inner(
         return Ok(());
     }
 
+    // Resolve the actor BEFORE the `undone_at` mark: without it no Undo can
+    // be staged, so marking here would strand the retraction permanently
+    // (every retry no-ops once `undone_at` is set). Leave the original intact
+    // so a retried delete (e.g. after the account mapping appears) still
+    // emits the Undo.
+    let Some(actor) = local_actor(db, did).await else {
+        return Ok(());
+    };
+
     // Mark the original undone exactly once: a repeat delete (or a replayed
     // Undo) finds the flag already set and emits no second Undo.
     let marked: Option<(String,)> = sqlx::query_as::<_, (String,)>(
@@ -621,9 +645,6 @@ async fn after_delete_inner(
         return Ok(());
     }
 
-    let Some(actor) = local_actor(db, did).await else {
-        return Ok(());
-    };
     let id = undo_activity_id(&actor.actor_id, collection, rkey);
     let audience = audience_of(&original_payload);
     // Undo embeds the FULL original activity as its object (see
@@ -641,7 +662,7 @@ async fn after_delete_inner(
     }
     payload["object"] = original_payload;
 
-    store_and_index(
+    if let Err(e) = store_and_index(
         db,
         &actor,
         domain,
@@ -651,7 +672,14 @@ async fn after_delete_inner(
         None,
         &payload,
     )
-    .await?;
+    .await
+    {
+        // The CAS mark promises "an Undo exists". If the Undo row never
+        // became durable, undo the mark (best-effort) so a retried delete
+        // re-attempts the retraction instead of no-op'ing forever.
+        unmark_undone(db, &original_id).await;
+        return Err(e);
+    }
     tracing::info!("[AP bridge] Undo {id} stored for {lu}");
     enqueue_audience(db, &actor.actor_id, &id, &audience).await;
     Ok(())
@@ -877,7 +905,14 @@ async fn ui_undo_original(
     }
     payload["object"] = original_payload;
     let domain = "";
-    store_and_index(db, &actor, domain, &id, "Undo", Some(&original_id), None, &payload).await?;
+    if let Err(e) =
+        store_and_index(db, &actor, domain, &id, "Undo", Some(&original_id), None, &payload).await
+    {
+        // Same contract as `after_delete_inner`: the mark promised a durable
+        // Undo — un-mark (best-effort) and propagate so the caller can retry.
+        unmark_undone(db, &original_id).await;
+        return Err(e);
+    }
     enqueue_audience(db, &actor.actor_id, &id, &audience).await;
     Ok(true)
 }
@@ -1341,5 +1376,105 @@ mod tests {
             .execute(&pool)
             .await;
         cleanup(&pool, la.user.id, &la.actor_id, "did:web:none", &suffix).await;
+    }
+
+    /// CR-6: `after_delete` must never mark the original undone unless the
+    /// Undo row becomes durable. With no `pds_accounts` mapping for the DID
+    /// (actor unresolvable) the original is left untouched — and once the
+    /// mapping appears, a retried delete emits the Undo instead of no-op'ing
+    /// forever (the pre-fix code marked `undone_at` BEFORE resolving the actor
+    /// and inserting, stranding the retraction permanently).
+    #[tokio::test]
+    async fn after_delete_without_actor_mapping_retries_until_the_undo_lands() {
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let suffix = unique();
+        let la = make_local_actor(&pool, "bytescape.test").await;
+        let did = format!("did:web:bytescape.test:nomap_{suffix}");
+        let collection = "app.bsky.feed.like";
+        let rkey = format!("lk{suffix}");
+
+        // Stored federated original (the shape `after_write` leaves) whose DID
+        // maps to NO pds_accounts row yet.
+        let like_id = write_activity_id(&la.actor_id, collection, &rkey);
+        let lu = local_uri(&did, collection, &rkey);
+        let payload = serde_json::json!({
+            "@context": AS_CONTEXT,
+            "id": like_id,
+            "type": "Like",
+            "actor": la.actor_id,
+            "object": format!("https://remote.test/users/z/statuses/{suffix}"),
+            "to": ["https://remote.test/users/z"],
+        });
+        sqlx::query(
+            "INSERT INTO ap_activities \
+               (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \
+             VALUES ($1, $2, 'Like', $3, $4, 'out', $5, $6)",
+        )
+        .bind(&like_id)
+        .bind(&la.actor_id)
+        .bind(format!("https://remote.test/users/z/statuses/{suffix}"))
+        .bind(&lu)
+        .bind(&payload)
+        .bind(la.user.id)
+        .execute(&pool)
+        .await
+        .expect("seed stored original");
+
+        // (a) Unresolvable actor: nothing marked, nothing staged.
+        after_delete(&pool, "bytescape.test", &did, collection, &rkey).await;
+        let (undone_at,): (Option<chrono::DateTime<chrono::Utc>>,) = sqlx::query_as(
+            "SELECT undone_at FROM ap_activities WHERE id = $1",
+        )
+        .bind(&like_id)
+        .fetch_one(&pool)
+        .await
+        .expect("original row");
+        assert!(undone_at.is_none(), "(a) unresolvable actor must leave the original unmarked");
+        assert_eq!(
+            count_activities(&pool, &la.actor_id, "Undo").await,
+            0,
+            "(a) no Undo can be staged without an actor"
+        );
+
+        // (b) The account mapping appears — the SAME delete intent retried
+        // must now land the Undo (pre-fix the mark made every retry a no-op).
+        sqlx::query(
+            "INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status, user_id) \
+             VALUES ($1, $2, $3, 'test-pub', 'active', $4)",
+        )
+        .bind(&did)
+        .bind(format!("nomap_{suffix}@bytescape.test"))
+        .bind(&b"\x00"[..])
+        .bind(la.user.id)
+        .execute(&pool)
+        .await
+        .expect("seed pds account");
+        after_delete(&pool, "bytescape.test", &did, collection, &rkey).await;
+
+        let undo_id = undo_activity_id(&la.actor_id, collection, &rkey);
+        assert_eq!(
+            count_activities(&pool, &la.actor_id, "Undo").await,
+            1,
+            "(b) retried delete emits the Undo once the actor resolves"
+        );
+        let (undo_object,): (String,) = sqlx::query_as(
+            "SELECT object_id FROM ap_activities WHERE id = $1",
+        )
+        .bind(&undo_id)
+        .fetch_one(&pool)
+        .await
+        .expect("undo row");
+        assert_eq!(undo_object, like_id, "(b) the Undo references the original");
+        let (undone_at,): (Option<chrono::DateTime<chrono::Utc>>,) = sqlx::query_as(
+            "SELECT undone_at FROM ap_activities WHERE id = $1",
+        )
+        .bind(&like_id)
+        .fetch_one(&pool)
+        .await
+        .expect("original row");
+        assert!(undone_at.is_some(), "(b) marked only alongside the durable Undo");
+
+        cleanup(&pool, la.user.id, &la.actor_id, &did, &suffix).await;
     }
 }

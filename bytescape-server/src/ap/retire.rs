@@ -172,10 +172,18 @@ pub async fn stage_actor_retirement(
     // 3) Retractions: full-embed Undo per standing Like/Follow/Announce. The
     //    exactly-once `undone_at` mark is the concurrency guard (same one the
     //    bridge relies on); only rows we mark ourselves are retracted here.
+    //    In addition, an original that ALREADY references an Undo (e.g. a
+    //    remediation insert carrying `undone_at = NULL` on the original) is
+    //    excluded entirely — the shared "at most one Undo per original"
+    //    invariant (`bridge::undo_already_queued`), honoured here by NOT
+    //    EXISTS before the CAS so the guard short-circuits without marking.
     let standing: Vec<(String, String, Value)> = sqlx::query_as(
         "UPDATE ap_activities SET undone_at = now() \
          WHERE actor_id = $1 AND activity_type IN ('Like','Follow','Announce') \
            AND undone_at IS NULL \
+           AND NOT EXISTS (SELECT 1 FROM ap_activities u \
+                            WHERE u.object_id = ap_activities.id \
+                              AND u.activity_type = 'Undo') \
          RETURNING id, activity_type, payload",
     )
     .bind(&actor_id)
@@ -1008,6 +1016,69 @@ mod tests {
         assert!(
             load_retired_actor(&pool, &la.actor_id).await.is_none(),
             "no retirement staged on soft-delete/restore"
+        );
+
+        cleanup(&pool, &la.actor_id, la.user.id).await;
+    }
+
+    /// CR-5: the retirement retraction loop must honour the shared "at most
+    /// one Undo per original" invariant (`bridge::undo_already_queued`). An
+    /// original that already carries a referencing Undo — e.g. a remediation
+    /// insert whose `undone_at` mark was never set — must NOT get a second
+    /// Undo at retirement (a double Undo can toggle remote state back on).
+    #[tokio::test]
+    async fn staging_never_double_undoes_a_remediation_shaped_original() {
+        let _due = crate::ap::testutil::due_rows_lock().lock().await;
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let la = make_local_actor(&pool, "bytescape.test").await;
+        let suffix = crate::ap::testutil::unique();
+        let like_id = seed_standing_like(&pool, &la.actor_id, la.user.id, &suffix).await;
+
+        // Remediation-shaped Undo: inserted WITHOUT the `undone_at` mark
+        // (exactly the shape the committed bridge test constructs — the
+        // corrected-Undo tooling does this). `undone_at` on the original
+        // stays NULL.
+        let pre_undo = format!("{}/activities/undo-remed{suffix}", la.actor_id.trim_end_matches('/'));
+        sqlx::query(
+            "INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \
+             VALUES ($1, $2, 'Undo', $3, 'out', $4, $5)",
+        )
+        .bind(&pre_undo)
+        .bind(&la.actor_id)
+        .bind(&like_id)
+        .bind(serde_json::json!({"id": pre_undo, "type": "Undo", "object": {"id": like_id, "type": "Like"}}))
+        .bind(la.user.id)
+        .execute(&pool)
+        .await
+        .expect("seed pre-existing undo");
+
+        let staged = stage_actor_retirement(&pool, la.user.id)
+            .await
+            .expect("stage");
+        assert_eq!(staged.as_deref(), Some(la.actor_id.as_str()));
+
+        // Exactly ONE Undo references the original: the remediation one. The
+        // row is excluded from the standing query entirely (same short-circuit
+        // as `undo_already_queued` before the bridge's CAS), so its `undone_at`
+        // is left alone — the remediation Undo IS the retraction.
+        let (undo_count,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_activities WHERE object_id = $1 AND activity_type = 'Undo'",
+        )
+        .bind(&like_id)
+        .fetch_one(&pool)
+        .await
+        .expect("undo count");
+        assert_eq!(undo_count, 1, "exactly one Undo may ever reference one original");
+        let (undone_at,): (Option<chrono::DateTime<chrono::Utc>>,) =
+            sqlx::query_as("SELECT undone_at FROM ap_activities WHERE id = $1")
+                .bind(&like_id)
+                .fetch_one(&pool)
+                .await
+                .expect("original row");
+        assert!(
+            undone_at.is_none(),
+            "the guard short-circuits before the CAS — no mark, no second Undo"
         );
 
         cleanup(&pool, &la.actor_id, la.user.id).await;
