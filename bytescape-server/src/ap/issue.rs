@@ -252,7 +252,39 @@ mod tests {
         let minted_identity = ap_identity_for_user(&pool, &state.config.domain, &minted).await;
         assert_eq!(minted_identity, minted.ap_actor_id, "bluesky/email identity is the minted actor");
 
-        for uid in [user.id, email_user.id] {
+        // Task 1.4, third provider: a Bluesky signup's identity is ALSO the
+        // minted actor (their real bsky presence lives on the AT side; the
+        // minted actor is their fediverse identity).
+        let sky_name = format!("iss_{}", unique());
+        let sky_user = crate::db::users::UserRow::create_active(&pool, &sky_name, "", "x", "x")
+            .await
+            .expect("create bluesky user");
+        crate::db::accounts::LinkedAccountRow::create(
+            &pool,
+            sky_user.id,
+            "bluesky",
+            "did:plc:testsky",
+            &sky_name,
+            "tok",
+            None,
+            None,
+            None,
+            None,
+            &serde_json::json!({ "did": "did:plc:testsky" }),
+        )
+        .await
+        .expect("link bluesky");
+        issue_actor_for_user(&state, sky_user.id)
+            .await
+            .expect("mint for bluesky signup");
+        let sky = crate::db::users::UserRow::find_by_id(&pool, sky_user.id)
+            .await
+            .expect("reload")
+            .expect("row");
+        let sky_identity = ap_identity_for_user(&pool, &state.config.domain, &sky).await;
+        assert_eq!(sky_identity, sky.ap_actor_id, "bluesky identity is the minted actor");
+
+        for uid in [user.id, email_user.id, sky_user.id] {
             let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(uid).execute(&pool).await;
         }
     }
