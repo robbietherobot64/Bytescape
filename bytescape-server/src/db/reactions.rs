@@ -26,7 +26,7 @@ impl ReactionRow {
             INSERT INTO reactions (post_id, user_id, emoji)
             VALUES ($1, $2, $3)
             ON CONFLICT (post_id, user_id)
-            DO UPDATE SET emoji = EXCLUDED.emoji, updated_at = NOW()
+            DO UPDATE SET emoji = EXCLUDED.emoji, retracted_at = NULL, updated_at = NOW()
             RETURNING *
             "#,
         )
@@ -46,7 +46,7 @@ impl ReactionRow {
             r#"
             SELECT post_id, emoji, COUNT(*) as cnt
             FROM reactions
-            WHERE post_id = ANY($1)
+            WHERE post_id = ANY($1) AND retracted_at IS NULL
             GROUP BY post_id, emoji
             "#,
         )
@@ -72,7 +72,7 @@ impl ReactionRow {
     ) -> Result<Option<Self>, sqlx::Error> {
         sqlx::query_as(
             r#"
-            SELECT * FROM reactions WHERE post_id = $1 AND user_id = $2
+            SELECT * FROM reactions WHERE post_id = $1 AND user_id = $2 AND retracted_at IS NULL
             "#,
         )
         .bind(post_id)
@@ -81,22 +81,53 @@ impl ReactionRow {
         .await
     }
 
-    /// Delete a user's reaction on a post. Returns true if a row was deleted.
+    /// Soft-delete a user's reaction on a post (each user can only have one
+    /// reaction per post). The row flips to its retraction shadow
+    /// (`retracted_at` = now, emoji cleared) instead of disappearing — the
+    /// 30s repeat-click window needs it (CR-2/CR-10: ap_activities' shadow
+    /// covers only the minted-AP cohort, and at:// has none at all). Shadows
+    /// older than a day are opportunistically purged here (the window is 30s).
+    /// Returns true if a row was removed.
     pub async fn delete(
         pool: &PgPool,
         post_id: &str,
         user_id: Uuid,
     ) -> Result<u64, sqlx::Error> {
-        sqlx::query(
+        let n = sqlx::query(
             r#"
-            DELETE FROM reactions WHERE post_id = $1 AND user_id = $2
+            UPDATE reactions SET retracted_at = now(), emoji = '', updated_at = now()
+            WHERE post_id = $1 AND user_id = $2 AND retracted_at IS NULL
             "#,
         )
         .bind(post_id)
         .bind(user_id)
         .execute(pool)
+        .await?
+        .rows_affected();
+        sqlx::query("DELETE FROM reactions WHERE retracted_at < now() - interval '1 day'")
+            .execute(pool)
+            .await?;
+        Ok(n)
+    }
+
+    /// Was this user's reaction of `post_id` removed within the last 30
+    /// seconds? The shadow half of the legacy double-click collapse
+    /// (see `api/feed/mod.rs::recently_retracted`) — identity-agnostic, so
+    /// home-REST (CR-2) and at:// (CR-10) reactions are covered too.
+    pub async fn recently_retracted(
+        pool: &PgPool,
+        user_id: Uuid,
+        post_id: &str,
+    ) -> Result<bool, sqlx::Error> {
+        sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS(SELECT 1 FROM reactions \
+             WHERE user_id = $1 AND post_id = $2 \
+               AND retracted_at > now() - interval '30 seconds')",
+        )
+        .bind(user_id)
+        .bind(post_id)
+        .fetch_one(pool)
         .await
-        .map(|r| r.rows_affected())
     }
 
     /// Get the current user's reaction for a list of posts.
@@ -109,7 +140,7 @@ impl ReactionRow {
             r#"
             SELECT post_id, emoji
             FROM reactions
-            WHERE post_id = ANY($1) AND user_id = $2
+            WHERE post_id = ANY($1) AND user_id = $2 AND retracted_at IS NULL
             "#,
         )
         .bind(post_ids)
@@ -120,12 +151,13 @@ impl ReactionRow {
         Ok(rows.into_iter().collect())
     }
 
-    /// All reactions of one user (full rows incl. metadata) — the
-    /// deletion-time home-REST retraction sweep walks these.
+    /// All standing reactions of one user (full rows incl. metadata) — the
+    /// deletion-time home-REST retraction sweep walks these (retraction
+    /// shadows excluded).
     pub async fn all_for_user(pool: &PgPool, user_id: Uuid) -> Result<Vec<Self>, sqlx::Error> {
         sqlx::query_as(
             r#"
-            SELECT * FROM reactions WHERE user_id = $1
+            SELECT * FROM reactions WHERE user_id = $1 AND retracted_at IS NULL
             "#,
         )
         .bind(user_id)
@@ -142,7 +174,7 @@ impl ReactionRow {
     ) -> Result<Option<Self>, sqlx::Error> {
         sqlx::query_as(
             r#"
-            SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2
+            SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2 AND retracted_at IS NULL
             "#,
         )
         .bind(user_id)
@@ -163,7 +195,7 @@ pub async fn update_metadata(
     sqlx::query(
         r#"
         UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW()
-        WHERE user_id = $2 AND post_id = $3
+        WHERE user_id = $2 AND post_id = $3 AND retracted_at IS NULL
         "#,
     )
     .bind(metadata)

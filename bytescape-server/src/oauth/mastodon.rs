@@ -455,9 +455,10 @@ pub async fn lookup_status_id(
 /// (`GET /api/v2/search?q=<uri>&resolve=true`): the working resolution path on
 /// Mastodon 4.x, where the lookup endpoint is gone. `resolve=true` makes the
 /// home instance pull the remote status in and return its home-LOCAL id.
-/// `type=` is deliberately omitted for pre-4.1 compatibility; the `statuses`
-/// array is filtered here — the entry whose `uri` equals the requested URI
-/// wins, else `statuses[0]`. A 200 with no status is `NotFound`, never a guess.
+/// `type=` is deliberately omitted for pre-4.1 compatibility. ONLY an exact
+/// `uri` match is accepted (CR-1: instances may return unmatched statuses for
+/// a full-URI query — a loose hit would favourite an unrelated home status);
+/// no match is `NotFound`, never a guess.
 pub async fn search_status_id(
     http: &reqwest::Client,
     instance: &str,
@@ -484,8 +485,7 @@ pub async fn search_status_id(
         })?;
     let hit = statuses
         .iter()
-        .find(|s| s.get("uri").and_then(Value::as_str) == Some(uri))
-        .or_else(|| statuses.first());
+        .find(|s| s.get("uri").and_then(Value::as_str) == Some(uri));
     hit.and_then(|s| s.get("id"))
         .and_then(|id| {
             id.as_str()
@@ -602,11 +602,19 @@ pub async fn refresh_mastodon_token(
     let token_expires_at = parsed
         .expires_in
         .map(|s| chrono::Utc::now() + chrono::Duration::seconds(s));
+    // SEC-1: the rotation re-SEALS the new tokens before binding — only
+    // `enc:v1:` ciphertext ever reaches the database (the same contract as
+    // `LinkedAccountRow::create`; a plaintext write here would undo the
+    // at-rest encryption until the next boot's backfill re-seals it).
+    let secret = crate::db::accounts::jwt_secret();
     sqlx::query(
         "UPDATE linked_accounts SET access_token = $1, refresh_token = $2, token_expires_at = $3, updated_at = NOW() WHERE id = $4",
     )
-    .bind(&parsed.access_token)
-    .bind(parsed.refresh_token.as_deref().unwrap_or(refresh_token))
+    .bind(crate::secret::seal(&parsed.access_token, &secret))
+    .bind(crate::secret::seal(
+        parsed.refresh_token.as_deref().unwrap_or(refresh_token),
+        &secret,
+    ))
     .bind(token_expires_at)
     .bind(acct.id)
     .execute(db)
@@ -726,8 +734,31 @@ mod tests {
             .collect();
         let n = responses.len();
         let thread = std::thread::spawn(move || {
+            // Bounded accept: a call-count regression must fail the head
+            // assertions, not hang the join (8s arrival window per call).
+            if listener.set_nonblocking(true).is_err() {
+                return;
+            }
             for i in 0..n {
-                let Ok((mut stream, _)) = listener.accept() else { return };
+                let mut accepted = None;
+                let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+                loop {
+                    match listener.accept() {
+                        Ok(pair) => {
+                            accepted = Some(pair);
+                            break;
+                        }
+                        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                            if std::time::Instant::now() >= deadline {
+                                break;
+                            }
+                            std::thread::sleep(std::time::Duration::from_millis(25));
+                        }
+                        Err(_) => break,
+                    }
+                }
+                let Some((mut stream, _)) = accepted else { return };
+                let _ = stream.set_nonblocking(false);
                 let mut head = Vec::new();
                 let mut buf = [0u8; 1024];
                 loop {
@@ -836,6 +867,30 @@ mod tests {
             head.contains("q=https%3A%2F%2Fpiaille.fr%2Fusers%2FCatEveryHour%2Fstatuses%2F117616332269977505"),
             "the URI must be urlencoded in q: {head}"
         );
+        let _ = thread.join();
+    }
+
+    /// CR-1 (sprint review 2026-11-14): a search hit whose `uri` is not the
+    /// requested URI must NEVER be used — the old `statuses[0]` fallback could
+    /// favourite an unrelated home status. No exact match is NotFound, and a
+    /// foreign-host URI is never guessed.
+    #[tokio::test]
+    async fn search_rejects_loose_hits_and_never_guesses() {
+        let (base, heads, thread) = stub_http_seq(vec![
+            ("HTTP/1.1 404 Not Found", r#"{"error":"Not found"}"#),
+            (
+                "HTTP/1.1 200 OK",
+                r#"{"statuses":[{"id":"999","uri":"https://piaille.fr/users/SomeoneElse/statuses/555"}]}"#,
+            ),
+        ]);
+        let http = reqwest::Client::new();
+        let uri = "https://piaille.fr/users/CatEveryHour/statuses/117616332269977505";
+        let err = resolve_status_id(&http, &base, "tok", uri)
+            .await
+            .expect_err("a loose search hit must never resolve");
+        assert!(matches!(err, MastodonApiError::NotFound(_)), "got {err:?}");
+        let head = heads.lock().clone();
+        assert!(head.contains("GET /api/v2/search?q="), "search ran: {head}");
         let _ = thread.join();
     }
 
@@ -974,6 +1029,25 @@ mod tests {
             .expect("row");
         assert_eq!(updated.access_token, "newtok");
         assert_eq!(updated.refresh_token.as_deref(), Some("rt2"));
+        // SEC-1 regression: the rotation must re-SEAL the new tokens at rest —
+        // the raw columns carry `enc:v1:` ciphertext, never plaintext (a
+        // plaintext rotation write would undo the at-rest encryption).
+        let (raw_access, raw_refresh): (String, String) = sqlx::query_as(
+            "SELECT access_token, refresh_token FROM linked_accounts WHERE id = $1",
+        )
+        .bind(acct.id)
+        .fetch_one(&pool)
+        .await
+        .expect("raw token columns");
+        assert!(
+            raw_access.starts_with("enc:v1:"),
+            "rotated access_token must be sealed at rest: {raw_access}"
+        );
+        assert!(
+            raw_refresh.starts_with("enc:v1:"),
+            "rotated refresh_token must be sealed at rest: {raw_refresh}"
+        );
+        assert_ne!(raw_access, "newtok", "the raw column must never hold the plaintext");
         assert!(
             updated.token_expires_at.expect("expiry persisted") > chrono::Utc::now(),
             "expires_in must roll the expiry forward"
