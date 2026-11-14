@@ -52,7 +52,12 @@ pub async fn instance_did_document(
             });
             return Ok(Json(doc));
         }
-        // Fall through to instance if user not found
+        // Unknown subdomain handle → honest AT tombstone: 404 (RepoNotFound/
+        // HandleNotFound class), never the instance doc. A wildcard subdomain
+        // must not serve the instance DID for a dead/never-existed handle
+        // (add-identity-realignment: the did.json of a deleted account must
+        // stop resolving).
+        return Err(crate::error::AppError::NotFound("no such handle".into()));
     }
 
     let did_id = format!("did:web:{}", domain);

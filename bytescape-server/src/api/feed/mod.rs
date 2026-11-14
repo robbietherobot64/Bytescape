@@ -4677,6 +4677,7 @@ mod tests {
             None,
             None,
             None,
+            None,
             &serde_json::json!({"instance": "mastodon.test"}),
         )
         .await

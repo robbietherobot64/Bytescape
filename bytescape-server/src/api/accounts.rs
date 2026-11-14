@@ -222,6 +222,7 @@ async fn link_account_credentials(
                 Some(&refresh_token),
                 None,
                 None,
+                None,
                 &serde_json::json!({"instance": pds_url, "did": did, "followers": followers, "following": following, "posts_count": posts_count}),
             )
             .await
@@ -561,6 +562,17 @@ async fn delete_account(
     let username = username.ok_or_else(|| AppError::NotFound("User not found".into()))?;
 
     if req.immediate {
+        // Federated retirement FIRST (add-identity-realignment): standing
+        // remote interactions get their full-embed Undos and the actor's
+        // Delete fan-out is frozen while followers/delivery history still
+        // exist. The staged rows outlive the row delete below (user_id NULL)
+        // and the drain worker delivers them. Staging before the content
+        // purge is load-bearing: it marks standing originals undone_at, so
+        // purge_native_repo's after_delete cannot double-emit retractions.
+        if let Err(e) = crate::ap::retire::stage_actor_retirement(&state.db, user_id).await {
+            tracing::warn!("[retire] staging for deleted account {user_id} failed: {e} — purging anyway");
+        }
+
         // Purge Bytescape-authored content (stories + mirrored status) from the
         // AT Protocol repo before the DB row goes away. Per deletion policy this
         // removes com.bytescape.story + app.bsky.actor.status for BOTH native and
@@ -636,6 +648,9 @@ async fn delete_account(
             .execute(&state.db)
             .await
             .map_err(|e| AppError::Internal(format!("Failed to delete account: {}", e)))?;
+        // Any previously-retired minted actor's staged rows purge now if its
+        // drain already completed (spec: "purged with the account").
+        crate::ap::retire::on_account_gone(&state.db, user_id).await;
 
         if result.rows_affected() == 0 {
             return Err(AppError::NotFound("User not found".into()));

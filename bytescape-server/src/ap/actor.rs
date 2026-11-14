@@ -54,6 +54,16 @@ pub async fn actor_document(
         return Ok(StatusCode::NOT_FOUND.into_response());
     }
 
+    // Retirement registry first (add-identity-realignment): a superseded or
+    // deleted actor's id keeps answering — its PUBLIC key document while the
+    // retraction drain runs (remote signature verification fetches the signing
+    // actor's key and would otherwise drop the Undo/Delete), a Tombstone after.
+    if let Some(retired) = crate::ap::retire::load_retired_actor_by_username(&state.db, &username).await
+    {
+        let doc = crate::ap::retire::retired_actor_document(&retired);
+        return Ok(([(header::CONTENT_TYPE, "application/activity+json")], Json(doc)).into_response());
+    }
+
     let user = UserRow::find_ap_enabled_by_username(&state.db, &username)
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("db: {e}")))?
@@ -111,14 +121,22 @@ pub async fn activity_document(
     if !ap_actors_enabled() {
         return Ok(StatusCode::NOT_FOUND.into_response());
     }
-    let user = UserRow::find_ap_enabled_by_username(&state.db, &username)
-        .await
-        .map_err(|e| crate::error::AppError::Internal(format!("db: {e}")))?
-        .ok_or_else(|| crate::error::AppError::NotFound("no such actor".into()))?;
-    let actor_id = user
-        .ap_actor_id
-        .clone()
-        .unwrap_or_else(|| canonical_actor_url(&state.config.domain, &user.username));
+    // Retired actor first (add-identity-realignment): published activity URLs
+    // stay dereferenceable after retirement for retraction processing — even
+    // after the owning account row is gone (the registry knows the actor id).
+    let actor_id = match crate::ap::retire::load_retired_actor_by_username(&state.db, &username).await
+    {
+        Some(retired) => retired.actor_id,
+        None => {
+            let user = UserRow::find_ap_enabled_by_username(&state.db, &username)
+                .await
+                .map_err(|e| crate::error::AppError::Internal(format!("db: {e}")))?
+                .ok_or_else(|| crate::error::AppError::NotFound("no such actor".into()))?;
+            user.ap_actor_id
+                .clone()
+                .unwrap_or_else(|| canonical_actor_url(&state.config.domain, &user.username))
+        }
+    };
     let activity_id = format!("{}/activities/{}", actor_id.trim_end_matches('/'), rest);
 
     let payload: Option<(Value,)> =

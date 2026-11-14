@@ -896,6 +896,22 @@ pub async fn purge_native_repo(db: &sqlx::PgPool, did: &str) {
             tracing::warn!("[PDS] purge deleteRecord failed for {did}/{collection}/{rkey}: {e}");
         }
     }
+    // AT-side tombstone (add-identity-realignment, task 4.1 "deletion federates
+    // on both protocols"): drop the repo root so com.atproto.sync.getRepo /
+    // getLatestCommit answer RepoNotFound for the dead account. The root row
+    // has no FK and would otherwise serve a dead account's repo forever — the
+    // pds_repo_roots orphan class. Any index rows whose per-record delete
+    // failed above go with it.
+    sqlx::query("DELETE FROM pds_repo_roots WHERE did = $1")
+        .bind(did)
+        .execute(db)
+        .await
+        .ok();
+    sqlx::query("DELETE FROM pds_indexed_records WHERE did = $1")
+        .bind(did)
+        .execute(db)
+        .await
+        .ok();
 }
 
 // ─── describeServer ─────────────────────────────────────────────

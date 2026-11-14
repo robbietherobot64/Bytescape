@@ -125,13 +125,19 @@ async fn main() {
     // deliveries survive restarts.
     ap::delivery::spawn_worker(db.clone(), config.jwt_secret.clone());
 
+    // Retirement drain worker (add-identity-realignment): delivers staged
+    // retractions + Delete fan-outs, then finalizes tombstones.
+    ap::retire::spawn_drain_worker(db.clone());
+
     // Background task: process expired soft-deletions every hour
     {
         let db = db.clone();
         tokio::spawn(async move {
             loop {
                 tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
-                match crate::db::users::UserRow::purge_expired(&db).await {
+                // Federated retirement runs before the row delete (staged
+                // rows outlive the delete and drain in the background).
+                match crate::ap::retire::sweep_expired(&db).await {
                     Ok(count) => {
                         if count > 0 {
                             tracing::info!("Purged {} expired soft-deleted accounts", count);

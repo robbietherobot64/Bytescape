@@ -1647,7 +1647,7 @@ mod tests {
 
         // Linked identity: the local user's remote identity is `remote_handle`.
         crate::db::accounts::LinkedAccountRow::create(
-            &pool, user.id, "mastodon", &remote_handle, &remote_handle, "at", None, None, None,
+            &pool, user.id, "mastodon", &remote_handle, &remote_handle, "at", None, None, None, None,
             &serde_json::json!({"instance": "mastodon.test"}),
         )
         .await

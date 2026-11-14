@@ -25,6 +25,10 @@ pub struct TempTokenClaims {
     /// Must be stored in linked_accounts.dpop_private_key — NOT the access
     /// token, which is a JWT and will fail hex-decode at call sites.
     pub dpop_private_key: Option<String>,
+    /// The OAuth scope the provider granted (Mastodon: recorded so read-only
+    /// grants can be told apart from favourites-write grants).
+    #[serde(default)]
+    pub scope: Option<String>,
     /// Metadata JSON
     pub metadata: serde_json::Value,
     pub iat: i64,
@@ -40,6 +44,7 @@ pub fn create_temp_token(
     access_token: &str,
     refresh_token: Option<String>,
     dpop_private_key: Option<String>,
+    scope: Option<String>,
     metadata: serde_json::Value,
 ) -> Result<String, AppError> {
     let now = Utc::now().timestamp();
@@ -50,6 +55,7 @@ pub fn create_temp_token(
         access_token: access_token.to_string(),
         refresh_token,
         dpop_private_key,
+        scope,
         metadata,
         iat: now,
         exp: now + 300, // 5 minutes
@@ -149,6 +155,7 @@ pub async fn consume_temp_token(
         claims.refresh_token.as_deref(),
         None,
         claims.dpop_private_key.as_deref(),
+        claims.scope.as_deref(),
         &claims.metadata,
     )
     .await?;

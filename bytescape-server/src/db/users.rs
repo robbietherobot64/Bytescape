@@ -374,14 +374,6 @@ impl UserRow {
         .await
     }
 
-    /// Cascade-delete all users whose grace period has expired (deleted_at < NOW()).
-    pub async fn purge_expired(pool: &PgPool) -> Result<u64, sqlx::Error> {
-        let result = sqlx::query("DELETE FROM users WHERE deleted_at IS NOT NULL AND deleted_at < NOW()")
-            .execute(pool)
-            .await?;
-        Ok(result.rows_affected())
-    }
-
     /// Count total users.
     pub async fn count(pool: &PgPool) -> Result<i64, sqlx::Error> {
         sqlx::query_scalar("SELECT COUNT(*) FROM users")

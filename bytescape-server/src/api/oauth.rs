@@ -236,6 +236,7 @@ async fn bluesky_callback(
             token.refresh_token.as_deref(),
             token.expires_in.map(|exp| chrono::Utc::now() + chrono::Duration::seconds(exp)),
             Some(&hex::encode(&pending.dpop_private_key)),
+            None,
             &serde_json::json!({
                 "pds_url": pds_url,
                 "client_id": state.config.bluesky_client_id,
@@ -317,6 +318,7 @@ async fn bluesky_callback(
             token.refresh_token.as_deref(),
             token.expires_in.map(|exp| chrono::Utc::now() + chrono::Duration::seconds(exp)),
             Some(&hex::encode(&pending.dpop_private_key)),
+            None,
             &serde_json::json!({
                 "pds_url": pds_url,
                 "client_id": state.config.bluesky_client_id,
@@ -388,6 +390,7 @@ async fn bluesky_callback(
                 &token.access_token,
                 token.refresh_token.clone(),
                 Some(hex::encode(&pending.dpop_private_key)),
+                None,
                 serde_json::json!({"did": did, "display_name": handle, "handle": handle, "pds_url": pds_url, "client_id": state.config.bluesky_client_id}),
             )?,
             &username,
@@ -574,7 +577,10 @@ async fn oauth_complete(
 
     // Mint the ActivityPub actor at account birth (dual-protocol identity),
     // behind AP_ACTORS_ENABLED. Non-fatal: never blocks OAuth completion.
-    if crate::ap::ap_actors_enabled() {
+    // Realignment (owner decision 2026-11-14): Mastodon-signed-up users act AS
+    // their existing home-instance actor — NO local AP actor is minted for
+    // them ("one account, one person"). Bluesky/email signups keep minting.
+    if crate::ap::ap_actors_enabled() && linked.provider != "mastodon" {
         if let Err(e) = crate::ap::issue::issue_actor_for_user(&state, user.id).await {
             tracing::warn!("[OAUTH] AP actor issuance failed (user still created): {e}");
         }
@@ -798,6 +804,21 @@ async fn mastodon_callback(
         let user = crate::db::users::UserRow::find_by_id(&state.db, user_id)
             .await?
             .ok_or_else(|| AppError::Auth("linked account has no user".into()))?;
+        // Re-link (also the re-consent path for read-only grants upgraded to
+        // favourites write): refresh the stored token + scope + actor ref.
+        sqlx::query(
+            "UPDATE linked_accounts SET access_token = $1, scope = $2, \
+             metadata = metadata || $3::jsonb, updated_at = now() \
+             WHERE user_id = $4 AND provider = 'mastodon' AND external_id = $5",
+        )
+        .bind(&token.access_token)
+        .bind(&token.scope)
+        .bind(serde_json::json!({ "instance": pending.instance, "actor_url": me.url }))
+        .bind(user_id)
+        .bind(&external_id)
+        .execute(&state.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("link refresh: {e}")))?;
         // Backfill this identity's own AP post history in the background
         // (behind AP_INGEST_ENABLED). Non-fatal: the tokens below are returned
         // synchronously regardless of the outcome.
@@ -852,12 +873,16 @@ async fn mastodon_callback(
         &token.access_token,
         None,
         None,
+        Some(token.scope.clone()),
         serde_json::json!({
             "did": external_id,
             "display_name": me.display_name,
             "handle": me.acct,
             "instance": pending.instance,
             "avatar": me.avatar,
+            // The account's ActivityPub identity IS this actor (realignment:
+            // no local AP actor is minted for Mastodon signups).
+            "actor_url": me.url,
         }),
     )?;
     let enc_t = urlencoding::encode(&temp_token);

@@ -31,9 +31,12 @@ pub async fn insert_activity(
 ) -> Result<bool, sqlx::Error> {
     // Bare ON CONFLICT DO NOTHING covers BOTH unique columns (id PK and the
     // local_uri undoable-original slot): one undoable original per record.
+    // user_id is derived from the owning local actor (NULL for remote actors
+    // and for retirement-staging rows): migration 087's ON DELETE CASCADE is
+    // what guarantees "federated artifacts do not outlive their account".
     let r = sqlx::query(
-        "INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7) \
+        "INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT id FROM users WHERE ap_actor_id = $2)) \
          ON CONFLICT DO NOTHING",
     )
     .bind(id)

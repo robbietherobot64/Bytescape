@@ -1,0 +1,63 @@
+# Design
+
+## Context
+
+See proposal.md — Why for motivation. Current state that shapes the approach (verified 2026-11-14, evidence in `_ref/sprints/xp-diagnosis-2026-11-14.md`):
+
+- Every signup flavor funnels through `auth/oauth_signup.rs::consume_temp_token` (OAuth) or `api/auth.rs::signup` (email); both call `pds::account::PdsAccount::create` (minted `did:web` AT identity) and `ap::issue::issue_actor_for_user` (minted AP actor) unconditionally per provider. `api/oauth.rs::oauth_complete` is the single choke point for OAuth signups and already branches on `linked.provider == "mastodon"` (spawns history backfill) — the natural place to record the home-actor reference and skip AP issuance.
+- `linked_accounts` already stores `provider`, `external_id` (mastodon: `acct@instance`-form id), `access_token`/`refresh_token`/`token_expires_at`, `metadata` (carries `instance`, `display_name`), and `api/feed/mod.rs::refresh_if_expired` already handles token refresh for feed reads.
+- **The Mastodon OAuth app is registered with `scope=read` only** (`oauth/mastodon.rs:81,112,143`) — favourite/unfavourite needs write scope (`write:favourites` granular or `write`). Acting as the home actor is impossible with today's consent.
+- Reaction dispatch: `api/feed/mod.rs::perform_platform_react/perform_platform_unreact` route by URI scheme (`at://` → linked-Bluesky or minted-PDS write; `https://` → `ap::bridge::ui_like/ui_unlike` as the minted actor). Metadata `like_identity` (`"ap"`/`"linked"`/`"native"`) records where the federated reaction lives. There is no Mastodon REST favourite code in the repo.
+- Deletion: `api/accounts.rs::delete_account` supports `immediate` (purge now) and soft-delete (30-day grace, `restore` within it); expiry is swept by `db/users.rs::purge_expired` from `main.rs:134`, a bare `DELETE FROM users` cascade. Neither path federates anything today. `ap_activities`/`ap_delivery_queue` have **no FK to `users`** — hard deletes orphan them (schema defect; transient orphan rows were seen during the 2026-11-14 incident — the test DB was re-verified 2026-11-14 with zero orphan rows and every named test account alive).
+- Retired-actor serving: `ap/actor.rs` serves actor docs; `ap::issue::issue_actor_for_user` mints `https://{domain}/@{username}` + RSA keys stored on `users`; `ap::store::insert_activity` keeps payloads dereferenceable via the `GET /@{user}/activities/{rest}` route (added in b8cca74).
+
+## Goals / Non-Goals
+
+**Goals:**
+- One federated actor per person: Mastodon signups act as their home-instance actor; minted actors for that cohort are retired cleanly (remotes see a tombstone, not a live second person).
+- Account death federates: standing remote interactions retracted and the actor deleted at every real deletion path (immediate + grace expiry), before keys/rows die.
+- Retraction correctness per Mastodon semantics: `Undo(Like)` must embed the full original (nested `object.object`) and the original must stay dereferenceable until processed — both already true of b8cca74's payload shape; the retirement design must not break them.
+- No orphan local federated rows after account deletion.
+
+**Non-Goals:**
+- The five parallel small fixes (BP3a audience dereference, BP3b signed actor-doc fetch, toggle idempotence, PostCard server-truth state, exactly-once Undo guard) — in flight separately, not work items here.
+- The AT-side cell for Mastodon/email users (OQ1) — options + recommendation only; implementation blocked on the owner.
+- Bluesky-user minted-actor delivery improvements, outbound publishing, events/groups federation.
+
+## Decisions
+
+1. **Home-instance REST as the dispatch for Mastodon signups (`https://` targets).** `perform_platform_react`/`perform_platform_unreact` gain a provider branch: account has a `linked_accounts` row with `provider='mastodon'` and the target is `https://` → REST adapter against `metadata.instance` (`POST|DELETE /api/v1/statuses/{id}/favourite`), as the real actor, with `refresh_if_expired` token handling. Everyone else keeps the existing minted-actor path. *Alternative considered:* AP activities signed by an actor aliasing the home actor — rejected: the home instance owns that actor's keys; we cannot sign as it, so AP dispatch could never carry the real identity. The REST route is the only way to act *as* the home actor (symmetric to Bluesky linked-account likes via OAuth).
+   - **Scope upgrade is a prerequisite:** the stored token grants `read` only. The link flow must request `read write` (or `read write:favourites` where supported) and already-linked accounts need a one-time re-consent (re-run the OAuth link with the wider scope). Favourite dispatch fails with a visible "re-link" error (never silent, never falls back to the minted actor) until consent is current. Scope string per-instance varies — request the granular `write:favourites` and fall back to `write`.
+   - **Status-id resolution:** our feed rows carry the canonical status URI (`/users/…/statuses/N` form, `appview_posts.uri`). The REST adapter resolves URI → the user's home instance's local status id via `GET /api/v1/statuses/lookup?uri=…` on the home instance (Mastodon ≥4.0), falling back to the numeric id parsed from the URI path for same-host statuses. Resolution is cached with the reaction metadata.
+   - **Reaction metadata migration:** rows with `like_identity='ap'` whose user is Mastodon-signed-up migrate to `like_identity='home-rest'` + home instance + resolved status id; their old minted-actor Like is covered by the retirement retraction (Decision 2). The unreact path reads the hint and dispatches on the same identity that created the reaction — unchanged principle, new identity kind.
+
+2. **Minted-actor retirement = retract, then tombstone, then purge (in that order).** For each superseded minted actor:
+   1. *Retract standing interactions*: for every non-undone `Like`/`Follow` stored under the actor, queue a full-embed `Undo` (b8cca74 shape: `object` = stored original payload) to the same audience the original targeted. Signing uses the retired actor's own key — **keys and stored originals must survive until these deliveries complete**.
+   2. *Tombstone*: deliver `Delete(Tombstone)` to every inbox the actor ever delivered to (accepted followers + `ap_remote_actors` + `ap_delivery_queue` history, sharedInbox-deduped — the same fan-out set as account deletion, Decision 4).
+   3. *Serve the tombstone*: the actor id route returns `{"id": …, "type": "Tombstone"}` (and WebFinger stops resolving the handle) so late fetchers see death, while `GET /@{user}/activities/{rest}` keeps serving stored payloads (retraction dereference) indefinitely — storage is cheap; correctness first.
+   4. *Purge*: after the queue drains (bounded window, e.g. delivered or terminally failed), drop the RSA keypair and mark the actor retired.
+   *Alternative considered:* keep the minted actor alive as an alias (`alsoKnownAs` → home actor, webfinger redirect — the `reclaim_ghost_handles` machinery could do this). Rejected as the primary mechanism: a redirect keeps a second dereferenceable "person" in remote caches and re-follow graphs (the exact "one account, one person" violation), and remote re-follow semantics of a redirect are undefined across implementations. Tombstone is the honest death. (If the owner later wants continuity of follower graphs, aliasing can be layered on per-actor — open, see OQ2-adjacent note in proposal.)
+   - Migration runs as a one-shot for existing Mastodon-signup minted actors, gated and log-audited; Bluesky/email minted actors are NOT retired.
+
+3. **Home-actor reference on the account.** The account's AP identity for Mastodon signups = the `linked_accounts` row (`external_id` + `metadata.instance`, plus a stored canonical actor URL recorded at link time via the existing verify_credentials/actor-doc resolution). `users.ap_actor_id`/`ap_enabled` are not set for these accounts (no local actor exists). Resolution helpers (`actor_for_user` equivalents) answer "this user's AP identity" per provider: home actor URL (mastodon) vs minted actor (bluesky/email). No new identity table — the linked-account pattern is the identity record, symmetric to Bluesky's.
+
+4. **Account-deletion federation runs BEFORE the row cascade, at every real death.** One shared "federated retirement" routine (Decision 2's steps 1–2 keyed to any actor identity being destroyed) is invoked from both death paths:
+   - `delete_account(immediate=true)`: run retraction + `Delete` fan-out first, then existing purge (PDS repo wipe etc.).
+   - Grace expiry (`purge_expired` in the main.rs sweeper): the sweeper must first select expiring users, run the retirement per user, then delete — today it is a bare `DELETE FROM users` and would recreate the orphan-artefact gap (a soft-deleted user's minted key is destroyed at expiry with zero retraction). *Restore path untouched:* nothing federates at soft-delete request time (the 30-day restore window must restore a fully live account); only real death federates.
+   - Delivery failures never block deletion (spec: record for audit) — but retraction attempts are made synchronously best-effort first, then the remaining queue rows are handed to the delivery worker before purge, with a bounded drain window.
+   - Local purge: add the missing referential integrity — `ap_activities`/`ap_delivery_queue` gain an owner FK (or an explicit purge step in the deletion routine) so no federated row survives its account. Pre-existing orphans (transient rows were seen during the 2026-11-14 incident; the test DB was re-verified 2026-11-14 with zero) are cleaned by a one-shot data migration.
+
+5. **OQ1 (AT-side cell) stays a decision, not code.** Recommendation recorded: option 1 (keep minted PDS identity + relay `requestCrawl` registration for our repo host), validated by a short spike against `bsky.network` before committing; fall back to option 2 (de-scope with honest UI) if relays refuse `did:web` repos. No implementation tasks for this cell exist in tasks.md — it is explicitly blocked on the owner.
+
+## Risks / Trade-offs
+
+- **Scope re-consent friction**: existing Mastodon links stop being able to like until the user re-authorizes with write scope. Mitigation: explicit "re-link" error surfaced in the UI (small-fix pass owns the toast surface), and the scope upgrade is requested transparently on the next link attempt. Trade-off accepted: silent minted-actor fallback is forbidden (it would resurrect the second-identity problem).
+- **`/api/v1/statuses/lookup` availability**: older/other ActivityPub servers (Pleroma/Akkoma, GoToSocial, Pixelfed) may lack it or key statuses differently. Mitigation: numeric-id fallback for same-host URIs; non-Mastodon remote targets *liked by a Mastodon-signed-up user* still route to their home instance's REST (their instance already knows those statuses through federation; lookup by URI is the instance's job). Residual risk: instances without lookup and foreign-id statuses fail with a visible error rather than a silent skip.
+- **Retirement ordering vs. remote processing**: `Undo` and `Delete(Tombstone)` in quick succession — a remote that processes `Delete` first may drop the actor before applying the Undo (Mastodon `undo_like` early-returns on unresolvable status/actor). Mitigation: retraction deliveries precede the tombstone in the FIFO queue (insertion-order claiming already exists, migration 086) and the tombstone fan-out is enqueued only after retraction rows leave `pending`. Trade-off: a bounded drain window (hours) between "locally deleted" and "remotely deleted".
+- **Delete fan-out is one-way**: we cannot verify remote removal (spec accepts: failures recorded for audit). The aus.social-class artefact can still occur if a remote is unreachable at deletion time — the design narrows but cannot close that window.
+- **Key lifetime during retirement**: private keys outlive the account row by the drain window (held in the retirement staging, not on `users`). Small, time-bounded exposure; accepted for retraction correctness.
+- **Follower-graph loss for retired actors**: remotes drop follows of the tombstoned actor; users' real home actors do not inherit those followers. Accepted per the owner decision ("one account, one person"); aliasing remains a future option if the owner wants follower continuity.
+
+## Context — parallel small fixes, in flight (not this change)
+
+BP3a audience dereference · BP3b signed actor-doc fetch · toggle idempotence (unlike with no row = no-op) · PostCard server-truth state · exactly-once Undo guard. These ship independently; this design assumes the b8cca74 full-embed Undo shape and FIFO queue ordering they build on.
