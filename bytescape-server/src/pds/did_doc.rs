@@ -59,6 +59,16 @@ pub async fn instance_did_document(
             .unwrap_or(host);
 
         if let Ok(Some(account)) = PdsAccount::load_by_handle(&state.db, handle).await {
+            // Retired `did:web` identity (pds::reidentify supersession): this
+            // host resolves `did:web:{handle}.{domain}` but the account now
+            // lives on a `did:plc` — serving its doc here would be a
+            // mismatched-DID doc (the "imperfect resolution" class the
+            // AppView drops events for). Same honest AT tombstone as a
+            // deleted account: 404. Handle resolution stays live via
+            // /{handle}/.well-known/atproto-did.
+            if !account.did.starts_with("did:web:") {
+                return Err(crate::error::AppError::NotFound("identity retired".into()));
+            }
             return Ok(Json(account_did_doc(&account, &host, &domain)));
         }
         // Unknown subdomain handle → honest AT tombstone: 404 (RepoNotFound/
@@ -122,6 +132,17 @@ pub async fn user_did_document(
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("Failed to load account: {e}")))?
         .ok_or_else(|| crate::error::AppError::NotFound("Account not found".into()))?;
+
+    // Retired `did:web` identity: this URL resolves `did:web:{path}`, but the
+    // account now lives on a `did:plc` (pds::reidentify supersession). A doc
+    // whose `id` doesn't match the requested DID is exactly the "imperfect
+    // resolution" the AppView drops events for (bluesky-social/atproto#4379),
+    // so retire the old identity with the same honest AT tombstone a deleted
+    // account gets — 404, never a mismatched doc. Handle → DID resolution
+    // (/.well-known/atproto-did) keeps working and returns the live DID.
+    if !account.did.starts_with("did:web:") {
+        return Err(crate::error::AppError::NotFound("identity retired".into()));
+    }
 
     let doc = account_did_doc(&account, &path, &domain);
 
@@ -229,5 +250,59 @@ mod tests {
             "the document carries the account's REAL signing key"
         );
         assert_eq!(doc["service"][0]["id"], json!("did:plc:storedidentity#atproto_pds"));
+    }
+
+    /// Retired `did:web` identity (reidentify supersession): the doc routes
+    /// must 404 rather than serve a doc whose `id` mismatches the requested
+    /// `did:web:{host}` DID — a mismatched doc is the "imperfect resolution"
+    /// class the AppView drops events for (bluesky-social/atproto#4379).
+    #[tokio::test]
+    async fn retired_did_web_doc_routes_tombstone_rather_than_serve_mismatched_doc() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        let suffix = crate::ap::testutil::unique();
+        let username = format!("retired_{suffix}");
+        let user = crate::db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create fixture user");
+        let signing_key_private = [0x33u8; 32];
+        sqlx::query(
+            "INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status, user_id) \
+             VALUES ($1, $2, $3, 'test-pub', 'active', $4)",
+        )
+        .bind(format!("did:plc:reidentified{suffix}"))
+        .bind(&username)
+        .bind(&signing_key_private[..])
+        .bind(user.id)
+        .execute(&pool)
+        .await
+        .expect("seed re-identified pds account");
+
+        let mut config = crate::config::AppConfig::from_env().expect("test config");
+        config.domain = "test.bytescape.social".to_string();
+        let state = crate::AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: Default::default(),
+        };
+
+        // Per-user route: /{handle}.{domain}/.well-known/did.json
+        let res = user_did_document(
+            axum::extract::State(state.clone()),
+            axum::extract::Path(format!("{username}.test.bytescape.social")),
+        )
+        .await;
+        assert!(
+            matches!(res, Err(crate::error::AppError::NotFound(_))),
+            "retired did:web doc must tombstone, got {res:?}"
+        );
+
+        // Wildcard-subdomain route: Host = {handle}.{domain}
+        let mut headers = axum::http::HeaderMap::new();
+        headers.insert("host", format!("{username}.test.bytescape.social").parse().unwrap());
+        let res = instance_did_document(axum::extract::State(state), headers).await;
+        assert!(
+            matches!(res, Err(crate::error::AppError::NotFound(_))),
+            "retired did:web wildcard doc must tombstone, got {res:?}"
+        );
     }
 }
