@@ -1,7 +1,7 @@
 {
   "artifact": "codedebrief.json",
-  "artifact_mtime_ns": 1794540347830542763,
-  "artifact_size": 19144831,
-  "model_hash": "8ce63b95e02e58ec3d6f6dd3a32bc745be0c11e8f53a6dd2e30c5181771fa2cc",
+  "artifact_mtime_ns": 1794668955597277333,
+  "artifact_size": 21151808,
+  "model_hash": "8b4fa4826aa29f34242e16a75021dfcd71b85b7455da1b3bbd02f8c884ab756b",
   "schema_version": "codedebrief_model_hash.v1"
 }

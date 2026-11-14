@@ -11,8 +11,8 @@
 > Scope note: the five parallel small fixes (BP3a audience dereference, BP3b signed
 > actor-doc fetch, toggle idempotence, PostCard server-truth state, exactly-once Undo
 > guard) are **in flight separately and are NOT tasks of this change** — see proposal.md
-> "Context only". Group 5 is **blocked on the owner's OQ1 decision** and deliberately
-> contains validation work only.
+> "Context only". Group 5's OQ1 was **resolved 2026-11-14 by the research verdict + spike**
+> (unblocked, executed per its a–d plan — see §5).
 
 ## 1. Home-actor linkage + authorization (prerequisite for all dispatch work)
 
@@ -64,4 +64,4 @@
 ## Workflow follow-up (untracked)
 
 - After apply: `/openspec-sync-specs` then `/openspec-archive-change`, per AGENTS.md process.
-- Resolve OQ1/OQ2 with the owner before starting group 5 or declaring the orphan-artefact story closed.
+- Resolve OQ2 with the owner before declaring the orphan-artefact story closed (OQ1 is resolved — see §5).
