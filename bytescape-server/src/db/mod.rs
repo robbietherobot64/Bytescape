@@ -118,6 +118,7 @@ const MIGRATIONS_085: &str = include_str!("../../migrations/085_calendar_rsvps_a
 const MIGRATIONS_086: &str = include_str!("../../migrations/086_ap_delivery_fifo.sql");
 const MIGRATIONS_087: &str = include_str!("../../migrations/087_federated_account_lifecycle.sql");
 const MIGRATIONS_088: &str = include_str!("../../migrations/088_orphan_cleanup.sql");
+const MIGRATIONS_089: &str = include_str!("../../migrations/089_reaction_home_rest_metadata.sql");
 
 // 067_text_trgm.sql (text trigram indexes) is registered as separate
 // statements below: CREATE INDEX CONCURRENTLY cannot run inside a transaction
@@ -571,6 +572,10 @@ pub async fn run_migrations(pool: &DbPool) {
         .execute(pool)
         .await
         .expect("Migration 088 failed");
+    sqlx::raw_sql(MIGRATIONS_089)
+        .execute(pool)
+        .await
+        .expect("Migration 089 failed");
 
     sqlx::raw_sql("CREATE EXTENSION IF NOT EXISTS pg_trgm;")
         .execute(pool)
@@ -619,5 +624,288 @@ mod migration_coverage_tests {
             }
         }
         assert!(missing.is_empty(), "migrations not registered in db/mod.rs: {missing:?}");
+    }
+}
+
+/// add-identity-realignment phase-1 migration verification (tasks 2.4 + 4.4).
+/// Integration tests against the test database (skipped without DATABASE_URL),
+/// mirroring the `ap::retire` test style.
+#[cfg(test)]
+mod identity_realignment_migration_tests {
+    use serde_json::json;
+    use sqlx::PgPool;
+    use uuid::Uuid;
+
+    use crate::ap::testutil::{connect_pool, unique};
+    use crate::db::accounts::LinkedAccountRow;
+    use crate::db::users::UserRow;
+
+    async fn reaction_metadata(
+        pool: &PgPool,
+        user_id: Uuid,
+        post_id: &str,
+    ) -> serde_json::Value {
+        sqlx::query_scalar::<_, serde_json::Value>(
+            "SELECT metadata FROM reactions WHERE user_id = $1 AND post_id = $2",
+        )
+        .bind(user_id)
+        .bind(post_id)
+        .fetch_one(pool)
+        .await
+        .expect("reaction row")
+    }
+
+    /// Seed one `ap_activities` row (user_id left NULL) plus its delivery row.
+    async fn seed_activity_with_queue(
+        pool: &PgPool,
+        id: &str,
+        actor_id: &str,
+        direction: &str,
+        inbox_url: &str,
+    ) {
+        sqlx::query(
+            "INSERT INTO ap_activities (id, actor_id, activity_type, direction, payload) \
+             VALUES ($1, $2, 'Like', $3, $4)",
+        )
+        .bind(id)
+        .bind(actor_id)
+        .bind(direction)
+        .bind(json!({"id": id, "type": "Like", "actor": actor_id}))
+        .execute(pool)
+        .await
+        .expect("seed activity");
+        sqlx::query("INSERT INTO ap_delivery_queue (activity_id, inbox_url) VALUES ($1, $2)")
+            .bind(id)
+            .bind(inbox_url)
+            .execute(pool)
+            .await
+            .expect("seed queue row");
+    }
+
+    async fn activity_count(pool: &PgPool, id: &str) -> i64 {
+        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM ap_activities WHERE id = $1")
+            .bind(id)
+            .fetch_one(pool)
+            .await
+            .expect("activity count")
+    }
+
+    async fn queue_count(pool: &PgPool, id: &str) -> i64 {
+        sqlx::query_scalar::<_, i64>(
+            "SELECT count(*) FROM ap_delivery_queue WHERE activity_id = $1",
+        )
+        .bind(id)
+        .fetch_one(pool)
+        .await
+        .expect("queue count")
+    }
+
+    /// Task 2.4: reaction metadata created under the old minted-actor identity
+    /// by a Mastodon-signed-up user migrates to the home-REST identity (link
+    /// instance + status id parsed from the post URI), so unreact dispatches
+    /// the way the react was created. Other identities and already-migrated
+    /// rows are untouched; the second run is a no-op (the `like_identity =
+    /// 'ap'` predicate stops matching after the first).
+    #[tokio::test]
+    async fn m089_migrates_mastodon_ap_reaction_metadata_to_home_rest() {
+        let Some(pool) = connect_pool().await else { return };
+        let suffix = unique();
+
+        let masto = UserRow::create_active(&pool, &format!("mig089m_{suffix}"), "", "x", "x")
+            .await
+            .expect("mastodon user");
+        let bsky = UserRow::create_active(&pool, &format!("mig089b_{suffix}"), "", "x", "x")
+            .await
+            .expect("bluesky user");
+        LinkedAccountRow::create(
+            &pool,
+            masto.id,
+            "mastodon",
+            &format!("z@{suffix}"),
+            "z",
+            "tok",
+            None,
+            None,
+            None,
+            Some("read write"),
+            &json!({"instance": "mastodon.example"}),
+        )
+        .await
+        .expect("mastodon link");
+        LinkedAccountRow::create(
+            &pool,
+            bsky.id,
+            "bluesky",
+            &format!("did:plc:{suffix}"),
+            "z",
+            "tok",
+            None,
+            None,
+            None,
+            None,
+            &json!({}),
+        )
+        .await
+        .expect("bluesky link");
+
+        let post_a = "https://mastodon.example/users/z/statuses/123";
+        let post_b = "https://remote.test/users/z/statuses/456";
+        let post_c = "https://mastodon.example/users/z/statuses/789";
+        for (post_id, user_id, metadata) in [
+            (post_a, masto.id, json!({"like_identity": "ap", "bluesky_like_rkey": "x"})),
+            (post_b, bsky.id, json!({"like_identity": "ap", "bluesky_like_rkey": "y"})),
+            (post_c, masto.id, json!({"like_identity": "home-rest", "marker": "keep"})),
+        ] {
+            sqlx::query(
+                "INSERT INTO reactions (post_id, user_id, emoji, metadata) \
+                 VALUES ($1, $2, '⭐', $3)",
+            )
+            .bind(post_id)
+            .bind(user_id)
+            .bind(metadata)
+            .execute(&pool)
+            .await
+            .expect("seed reaction");
+        }
+
+        // The boot runner re-runs every migration at each start — run twice to
+        // prove the second pass is a no-op.
+        for _ in 0..2 {
+            sqlx::raw_sql(include_str!(
+                "../../migrations/089_reaction_home_rest_metadata.sql"
+            ))
+            .execute(&pool)
+            .await
+            .expect("migration 089");
+        }
+
+        // (a) Mastodon user's minted-actor reaction → home-REST identity.
+        let a = reaction_metadata(&pool, masto.id, post_a).await;
+        assert_eq!(a["like_identity"], json!("home-rest"), "(a) identity migrated");
+        assert_eq!(a["home_instance"], json!("mastodon.example"), "(a) home instance from the link");
+        assert_eq!(a["home_status_id"], json!("123"), "(a) status id parsed from the URI");
+        assert_eq!(
+            a["bluesky_like_rkey"],
+            json!("x"),
+            "(a) unrelated metadata keys survive the || merge"
+        );
+
+        // (b) Bluesky user's identical 'ap' metadata is not ours to migrate.
+        let b = reaction_metadata(&pool, bsky.id, post_b).await;
+        assert_eq!(
+            b,
+            json!({"like_identity": "ap", "bluesky_like_rkey": "y"}),
+            "(b) non-mastodon reaction untouched"
+        );
+
+        // (c) Already home-rest with a marker key: never re-matched.
+        let c = reaction_metadata(&pool, masto.id, post_c).await;
+        assert_eq!(
+            c,
+            json!({"like_identity": "home-rest", "marker": "keep"}),
+            "(c) already-migrated reaction untouched"
+        );
+
+        sqlx::query("DELETE FROM reactions WHERE user_id = ANY($1)")
+            .bind(vec![masto.id, bsky.id])
+            .execute(&pool)
+            .await
+            .expect("cleanup reactions");
+        sqlx::query("DELETE FROM linked_accounts WHERE user_id = ANY($1)")
+            .bind(vec![masto.id, bsky.id])
+            .execute(&pool)
+            .await
+            .expect("cleanup links");
+        sqlx::query("DELETE FROM users WHERE id = ANY($1)")
+            .bind(vec![masto.id, bsky.id])
+            .execute(&pool)
+            .await
+            .expect("cleanup users");
+    }
+
+    /// Task 4.4: 088's one-shot orphan cleanup removes ONLY outbound rows
+    /// under a vanished local actor. Inbound remote history and
+    /// registry-staged retirement rows are deliberately preserved (see the
+    /// 088 header), and a second run deletes nothing new.
+    #[tokio::test]
+    async fn m088_orphan_cleanup_spares_inbound_and_registry_staged_rows() {
+        let Some(pool) = connect_pool().await else { return };
+        let suffix = unique();
+
+        // (i) orphan outbound activity: direction 'out', user_id NULL, actor
+        // mapping to no live user and no retirement-registry entry.
+        let orphan_id = format!("https://gone.test/@ghost/activities/like-{suffix}");
+        seed_activity_with_queue(
+            &pool,
+            &orphan_id,
+            "https://gone.test/@ghost",
+            "out",
+            "https://gone.test/inbox",
+        )
+        .await;
+
+        // (ii) inbound federated history of a remote actor (user_id NULL).
+        let inbound_id = format!("https://remote.test/users/z/activities/like-{suffix}");
+        seed_activity_with_queue(
+            &pool,
+            &inbound_id,
+            "https://remote.test/users/z",
+            "in",
+            "https://remote.test/users/z/inbox",
+        )
+        .await;
+
+        // (iii) registry-staged row: retired_ap_actors entry first (as the
+        // retirement staging does), then its user-less activity + queue row.
+        let staged_actor = format!("https://bytescape.test/@retired_{suffix}");
+        sqlx::query("INSERT INTO retired_ap_actors (actor_id, username) VALUES ($1, $2)")
+            .bind(&staged_actor)
+            .bind(format!("retired_{suffix}"))
+            .execute(&pool)
+            .await
+            .expect("registry row");
+        let staged_id = format!("{staged_actor}/activities/undo-{suffix}");
+        seed_activity_with_queue(
+            &pool,
+            &staged_id,
+            &staged_actor,
+            "out",
+            "https://bytescape.test/inbox",
+        )
+        .await;
+
+        // The boot runner re-runs 088 every start — twice proves idempotence.
+        for _ in 0..2 {
+            sqlx::raw_sql(include_str!("../../migrations/088_orphan_cleanup.sql"))
+                .execute(&pool)
+                .await
+                .expect("migration 088");
+        }
+
+        // (i) gone: the activity and its delivery row.
+        assert_eq!(activity_count(&pool, &orphan_id).await, 0, "(i) orphan activity purged");
+        assert_eq!(queue_count(&pool, &orphan_id).await, 0, "(i) orphan queue row purged");
+        // (ii)+(iii) present: 088 must never touch inbound history or
+        // registry-staged rows (deliberate — see the 088 header).
+        assert_eq!(activity_count(&pool, &inbound_id).await, 1, "(ii) inbound activity preserved");
+        assert_eq!(queue_count(&pool, &inbound_id).await, 1, "(ii) inbound queue row preserved");
+        assert_eq!(activity_count(&pool, &staged_id).await, 1, "(iii) staged activity preserved");
+        assert_eq!(queue_count(&pool, &staged_id).await, 1, "(iii) staged queue row preserved");
+
+        sqlx::query("DELETE FROM ap_delivery_queue WHERE activity_id = ANY($1)")
+            .bind(vec![orphan_id.clone(), inbound_id.clone(), staged_id.clone()])
+            .execute(&pool)
+            .await
+            .expect("cleanup queue rows");
+        sqlx::query("DELETE FROM ap_activities WHERE id = ANY($1)")
+            .bind(vec![orphan_id, inbound_id, staged_id])
+            .execute(&pool)
+            .await
+            .expect("cleanup activities");
+        sqlx::query("DELETE FROM retired_ap_actors WHERE actor_id = $1")
+            .bind(&staged_actor)
+            .execute(&pool)
+            .await
+            .expect("cleanup registry row");
     }
 }

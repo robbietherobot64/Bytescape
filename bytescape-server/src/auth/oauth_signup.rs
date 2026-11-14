@@ -162,3 +162,60 @@ pub async fn consume_temp_token(
 
     Ok((user, linked))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Task 1.3 acceptance (chokepoint half): `consume_temp_token` for a
+    /// Mastodon signup stores the home-actor reference + granted scope on the
+    /// linked row and mints NO local AP actor (no `ap_actor_id`, no RSA key).
+    #[tokio::test]
+    async fn mastodon_signup_records_home_actor_and_mints_nothing() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        let suffix = crate::ap::testutil::unique();
+        let token = create_temp_token(
+            "test-secret",
+            "mastodon",
+            &format!("ctt_{suffix}@piaille.fr"),
+            "tok-abc",
+            None,
+            None,
+            Some("read write:favourites".to_string()),
+            serde_json::json!({
+                "instance": "piaille.fr",
+                "display_name": "CTT",
+                "actor_url": format!("https://piaille.fr/@ctt_{suffix}"),
+            }),
+        )
+        .expect("temp token");
+
+        let (user, linked) = consume_temp_token(
+            &pool,
+            &token,
+            &format!("ctt_{suffix}"),
+            "pk",
+            "test-secret",
+            false,
+            "",
+            "bytescape.test",
+        )
+        .await
+        .expect("consume");
+
+        assert_eq!(linked.provider, "mastodon");
+        assert_eq!(linked.scope.as_deref(), Some("read write:favourites"), "granted scope recorded");
+        assert_eq!(
+            linked.metadata.get("actor_url").and_then(|v| v.as_str()),
+            Some(format!("https://piaille.fr/@ctt_{suffix}").as_str()),
+            "home-actor reference recorded at link time"
+        );
+        assert!(user.ap_actor_id.is_none(), "no minted AP actor for a mastodon signup");
+        assert!(user.ap_private_key_pem.is_none(), "no minted RSA key for a mastodon signup");
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
+    }
+}

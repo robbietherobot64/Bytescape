@@ -15,6 +15,11 @@
 //!
 //! Mastodon OAuth is per-instance (unlike Bluesky's one entrypoint): the user
 //! supplies their instance domain (`@user@mastodon.example` → `mastodon.example`).
+//!
+//! This file also hosts the home-instance REST adapter (tasks.md 2.1/2.2,
+//! design.md Decision 1): Mastodon-signed-up users favourite/unfavourite
+//! remote statuses AS their real home actor through their instance's REST API
+//! with the stored OAuth token.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -74,6 +79,18 @@ pub fn normalize_instance(raw: &str) -> Result<String, String> {
     Ok(trimmed.to_lowercase())
 }
 
+/// Base URL for every request to a home instance. Production callers pass a
+/// bare [`normalize_instance`] host (`https://` assumed); tests pass a full
+/// `http://127.0.0.1:PORT` stub base, which is used verbatim.
+fn rest_base(instance: &str) -> String {
+    let trimmed = instance.trim().trim_end_matches('/');
+    if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
+        trimmed.to_string()
+    } else {
+        format!("https://{trimmed}")
+    }
+}
+
 /// `@user@instance` → `(user, instance)`; also accepts bare `user@instance`.
 pub fn split_handle(raw: &str) -> Option<(String, String)> {
     let trimmed = raw.trim().trim_start_matches('@');
@@ -102,7 +119,7 @@ pub async fn start(
     // servers reject the granular grant: fall back to coarse `read write`.
     let mut registered_scope = OAUTH_SCOPE;
     let mut app: Value = http
-        .post(format!("https://{instance}/api/v1/apps"))
+        .post(format!("{}/api/v1/apps", rest_base(&instance)))
         .json(&json!({
             "client_name": client_name,
             "redirect_uris": redirect_uri,
@@ -122,7 +139,7 @@ pub async fn start(
         // body without a client_id — retry with the coarse scope.
         registered_scope = OAUTH_SCOPE_FALLBACK;
         app = http
-            .post(format!("https://{instance}/api/v1/apps"))
+            .post(format!("{}/api/v1/apps", rest_base(&instance)))
             .json(&json!({
                 "client_name": client_name,
                 "redirect_uris": redirect_uri,
@@ -161,8 +178,9 @@ pub async fn start(
     );
 
     let authorize_url = format!(
-        "https://{instance}/oauth/authorize?response_type=code&client_id={client_id}\
+        "{}/oauth/authorize?response_type=code&client_id={client_id}\
          &redirect_uri={redirect_uri}&scope={}&state={state}",
+        rest_base(&instance),
         urlencoding::encode(&scope)
     );
     Ok((state, authorize_url))
@@ -179,6 +197,14 @@ pub struct MastodonTokenResponse {
     pub access_token: String,
     pub token_type: String,
     pub scope: String,
+    /// Rotation: an instance may hand out a new refresh token; absent means
+    /// the previous one stays valid.
+    #[serde(default)]
+    pub refresh_token: Option<String>,
+    /// Access-token lifetime in seconds; absent = non-expiring (the Mastodon
+    /// default).
+    #[serde(default)]
+    pub expires_in: Option<i64>,
 }
 
 pub async fn exchange_code(
@@ -187,7 +213,7 @@ pub async fn exchange_code(
     redirect_uri: &str,
     code: &str,
 ) -> Result<MastodonTokenResponse, String> {
-    http.post(format!("https://{}/oauth/token", pending.instance))
+    http.post(format!("{}/oauth/token", rest_base(&pending.instance)))
         .json(&json!({
             "grant_type": "authorization_code",
             "code": code,
@@ -225,7 +251,7 @@ pub async fn verify_credentials(
     access_token: &str,
 ) -> Result<MastodonAccount, String> {
     let me: Value = http
-        .get(format!("https://{instance}/api/v1/accounts/verify_credentials"))
+        .get(format!("{}/api/v1/accounts/verify_credentials", rest_base(instance)))
         .bearer_auth(access_token)
         .send()
         .await
@@ -260,9 +286,295 @@ fn generate_code_verifier() -> String {
     base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes)
 }
 
+// ---------------------------------------------------------------------------
+// Home-instance REST adapter (tasks.md 2.1/2.2 — design.md Decision 1).
+//
+// Mastodon-signed-up users act AS their real home-instance actor: favourite
+// and unfavourite go through the home instance's REST API with the stored
+// OAuth token. A grant that can no longer act (revoked token, legacy
+// read-only scope) surfaces a visible "re-link" error — a silent fallback to
+// the minted actor is forbidden (design.md Risks), it would resurrect the
+// second-identity problem.
+// ---------------------------------------------------------------------------
+
+/// Errors from the home-instance REST adapter. The variant is what the UI
+/// acts on: [`Self::ReauthRequired`] is a consent problem only the user can
+/// fix (re-link the Mastodon account), [`Self::NotFound`] is a missing
+/// status, [`Self::Remote`] is a transient/remote failure.
+#[derive(Debug)]
+pub enum MastodonApiError {
+    /// The stored grant cannot act as the home actor — the user must re-link
+    /// their Mastodon account (message is human-visible).
+    ReauthRequired(String),
+    /// The status does not exist on the home instance.
+    NotFound(String),
+    /// Transport, remote, or parse failure — retryable, no re-link needed.
+    Remote(String),
+}
+
+impl std::fmt::Display for MastodonApiError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::ReauthRequired(m) | Self::NotFound(m) | Self::Remote(m) => f.write_str(m),
+        }
+    }
+}
+
+impl std::error::Error for MastodonApiError {}
+
+/// Map a home-instance REST response to JSON, or to the error class the UI
+/// acts on. 401/403 (and any explicit scope rejection) mean the stored token
+/// can no longer act as the home actor → re-link; 404 is a missing status;
+/// everything else is remote.
+async fn rest_json(resp: reqwest::Response, action: &str) -> Result<Value, MastodonApiError> {
+    let status = resp.status();
+    let body = resp
+        .text()
+        .await
+        .map_err(|e| MastodonApiError::Remote(format!("{action}: reading response: {e}")))?;
+    if status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::FORBIDDEN {
+        return Err(MastodonApiError::ReauthRequired(format!(
+            "{action}: the home instance rejected the stored token — please re-link your Mastodon account"
+        )));
+    }
+    if status == reqwest::StatusCode::NOT_FOUND {
+        return Err(MastodonApiError::NotFound(format!("{action}: status not found")));
+    }
+    if !status.is_success() {
+        // Some instances reject an insufficient grant with a plain error body
+        // instead of 403 — that is still a consent problem.
+        if body.to_lowercase().contains("scope") {
+            return Err(MastodonApiError::ReauthRequired(format!(
+                "{action}: the grant is missing write:favourites — please re-link your Mastodon account"
+            )));
+        }
+        return Err(MastodonApiError::Remote(format!(
+            "{action}: home instance returned HTTP {status}"
+        )));
+    }
+    serde_json::from_str(&body)
+        .map_err(|e| MastodonApiError::Remote(format!("{action}: parse: {e}")))
+}
+
+/// Favourite a status as the real home-instance actor
+/// (`POST /api/v1/statuses/{id}/favourite`). Returns the status JSON.
+pub async fn favourite_status(
+    http: &reqwest::Client,
+    instance: &str,
+    token: &str,
+    status_id: &str,
+) -> Result<Value, MastodonApiError> {
+    let url = format!("{}/api/v1/statuses/{status_id}/favourite", rest_base(instance));
+    let resp = http
+        .post(&url)
+        .bearer_auth(token)
+        .send()
+        .await
+        .map_err(|e| MastodonApiError::Remote(format!("favourite request: {e}")))?;
+    rest_json(resp, "favourite").await
+}
+
+/// Unfavourite a status as the real home-instance actor
+/// (`DELETE /api/v1/statuses/{id}/favourite`). Returns the status JSON.
+pub async fn unfavourite_status(
+    http: &reqwest::Client,
+    instance: &str,
+    token: &str,
+    status_id: &str,
+) -> Result<Value, MastodonApiError> {
+    let url = format!("{}/api/v1/statuses/{status_id}/favourite", rest_base(instance));
+    let resp = http
+        .delete(&url)
+        .bearer_auth(token)
+        .send()
+        .await
+        .map_err(|e| MastodonApiError::Remote(format!("unfavourite request: {e}")))?;
+    rest_json(resp, "unfavourite").await
+}
+
+/// Numeric-status-id fallback (tasks.md 2.2): the last non-empty path segment
+/// of a canonical status URI (`/users/x/statuses/123`, `/@x/123`) when it is
+/// all ASCII digits. Trailing slashes are fine; anything else is None — an id
+/// is never guessed.
+pub fn status_id_from_uri(uri: &str) -> Option<String> {
+    let path = uri.split(['?', '#']).next().unwrap_or(uri);
+    let segment = path.trim_end_matches('/').rsplit('/').next()?;
+    if !segment.is_empty() && segment.bytes().all(|b| b.is_ascii_digit()) {
+        Some(segment.to_string())
+    } else {
+        None
+    }
+}
+
+/// Host part of a URI or instance spec, scheme and port stripped
+/// (`https://host:4430/x` → `host`).
+fn host_of(s: &str) -> &str {
+    let after_scheme = s.split_once("://").map(|(_, rest)| rest).unwrap_or(s);
+    let host_port = after_scheme.split('/').next().unwrap_or(after_scheme);
+    host_port.split(':').next().unwrap_or(host_port)
+}
+
+/// Resolve a status URI to the home instance's own status id
+/// (`GET /api/v1/statuses/lookup?uri=…`, Mastodon ≥4.0).
+pub async fn lookup_status_id(
+    http: &reqwest::Client,
+    instance: &str,
+    token: &str,
+    uri: &str,
+) -> Result<String, MastodonApiError> {
+    let url = format!(
+        "{}/api/v1/statuses/lookup?uri={}",
+        rest_base(instance),
+        urlencoding::encode(uri)
+    );
+    let resp = http
+        .get(&url)
+        .bearer_auth(token)
+        .send()
+        .await
+        .map_err(|e| MastodonApiError::Remote(format!("status lookup request: {e}")))?;
+    let body = rest_json(resp, "status lookup").await?;
+    body.get("id")
+        .and_then(Value::as_str)
+        .map(String::from)
+        .or_else(|| body.get("id").and_then(Value::as_u64).map(|n| n.to_string()))
+        .ok_or_else(|| MastodonApiError::Remote("status lookup response has no id".to_string()))
+}
+
+/// URI → home-instance status id: try the lookup endpoint; when it is
+/// unavailable (NotFound/Remote) fall back to the numeric path id, but ONLY
+/// for same-host URIs — a foreign-host id is not ours to guess (design.md
+/// Risks), the lookup error surfaces instead.
+pub async fn resolve_status_id(
+    http: &reqwest::Client,
+    instance: &str,
+    token: &str,
+    uri: &str,
+) -> Result<String, MastodonApiError> {
+    match lookup_status_id(http, instance, token, uri).await {
+        Ok(id) => Ok(id),
+        Err(e) => {
+            let can_fall_back = matches!(
+                e,
+                MastodonApiError::NotFound(_) | MastodonApiError::Remote(_)
+            ) && host_of(uri) == host_of(instance);
+            if can_fall_back {
+                if let Some(id) = status_id_from_uri(uri) {
+                    return Ok(id);
+                }
+            }
+            Err(e)
+        }
+    }
+}
+
+/// Refresh a linked Mastodon account's OAuth token when expired or expiring —
+/// the home-REST mirror of `api/feed/mod.rs::refresh_if_expired`. A stored
+/// `token_expires_at` of None means the instance issued a non-expiring token
+/// (the Mastodon default) and it is used as-is. A dead grant is a visible
+/// "re-link" error, never a silent fallback (design.md Risks).
+pub async fn refresh_mastodon_token(
+    db: &crate::db::DbPool,
+    http: &reqwest::Client,
+    acct: &crate::db::accounts::LinkedAccountRow,
+) -> Result<String, MastodonApiError> {
+    let expiring = acct
+        .token_expires_at
+        .map(|t| t < chrono::Utc::now() + chrono::Duration::seconds(60))
+        .unwrap_or(false);
+    if !expiring {
+        return Ok(acct.access_token.clone());
+    }
+    let refresh_token = acct.refresh_token.as_deref().ok_or_else(|| {
+        MastodonApiError::ReauthRequired(
+            "the Mastodon token expired and no refresh token is stored — please re-link your Mastodon account"
+                .to_string(),
+        )
+    })?;
+    let instance = acct
+        .metadata
+        .get("instance")
+        .and_then(Value::as_str)
+        .ok_or_else(|| {
+            MastodonApiError::Remote("linked Mastodon account has no instance in metadata".to_string())
+        })?;
+
+    let mut form = json!({
+        "grant_type": "refresh_token",
+        "refresh_token": refresh_token,
+    });
+    // The app credentials were recorded at link time; include them when present.
+    for key in ["client_id", "client_secret"] {
+        if let Some(v) = acct.metadata.get(key).and_then(Value::as_str) {
+            form[key] = v.into();
+        }
+    }
+    if let Some(scope) = acct.scope.as_deref() {
+        form["scope"] = scope.into();
+    }
+
+    let resp = http
+        .post(format!("{}/oauth/token", rest_base(instance)))
+        .json(&form)
+        .send()
+        .await
+        .map_err(|e| MastodonApiError::Remote(format!("token refresh request: {e}")))?;
+    let status = resp.status();
+    let body = resp
+        .text()
+        .await
+        .map_err(|e| MastodonApiError::Remote(format!("token refresh response: {e}")))?;
+    if !status.is_success() {
+        // The grant is dead (revoked or already rotated away) — the user
+        // must re-link.
+        return Err(MastodonApiError::ReauthRequired(format!(
+            "the home instance rejected the token refresh (HTTP {status}) — please re-link your Mastodon account"
+        )));
+    }
+    let parsed: MastodonTokenResponse = serde_json::from_str(&body)
+        .map_err(|e| MastodonApiError::Remote(format!("token refresh parse: {e}")))?;
+
+    // Persist the rotation — without it every call re-enters refresh. An
+    // absent refresh_token keeps the old one; absent expires_in keeps the
+    // token non-expiring.
+    let token_expires_at = parsed
+        .expires_in
+        .map(|s| chrono::Utc::now() + chrono::Duration::seconds(s));
+    sqlx::query(
+        "UPDATE linked_accounts SET access_token = $1, refresh_token = $2, token_expires_at = $3, updated_at = NOW() WHERE id = $4",
+    )
+    .bind(&parsed.access_token)
+    .bind(parsed.refresh_token.as_deref().unwrap_or(refresh_token))
+    .bind(token_expires_at)
+    .bind(acct.id)
+    .execute(db)
+    .await
+    .map_err(|e| MastodonApiError::Remote(format!("token refresh persist: {e}")))?;
+
+    Ok(parsed.access_token)
+}
+
+/// Consent gate for acting as the home actor (tasks.md 1.2): the stored grant
+/// must cover favourites write. Legacy `read`-only links get the visible
+/// re-link error — never a silent fallback to another identity.
+pub fn ensure_favourites_scope(scope: Option<&str>) -> Result<(), MastodonApiError> {
+    match scope {
+        Some(s) if scopes_favourites_write(s) => Ok(()),
+        _ => Err(MastodonApiError::ReauthRequired(
+            "your Mastodon link cannot write favourites — please re-link your Mastodon account to grant write:favourites"
+                .to_string(),
+        )),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ap::testutil::{connect_pool, unique};
+    use crate::db::accounts::LinkedAccountRow;
+    use crate::db::users::UserRow;
+    use std::io::{Read, Write};
+    use std::sync::Arc;
 
     #[test]
     fn split_handle_parses_full_and_bare_forms() {
@@ -285,5 +597,244 @@ mod tests {
         assert_eq!(normalize_instance("social.example").unwrap(), "social.example");
         assert!(normalize_instance("nodots").is_err());
         assert!(normalize_instance("has/slash.com").is_err());
+    }
+
+    /// One fixed-response HTTP stub: accepts `calls` connections, captures
+    /// every request head into one string, answers each with the same
+    /// `status_line`/`body` (correct Content-Length, `Connection: close`).
+    /// Returns `(base_url, captured_heads, thread)` — pass `base_url` as the
+    /// `instance` argument.
+    fn stub_http(
+        status_line: &str,
+        body: &str,
+        calls: usize,
+    ) -> (String, Arc<Mutex<String>>, std::thread::JoinHandle<()>) {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind stub listener");
+        let base = format!("http://{}", listener.local_addr().expect("stub addr"));
+        let heads = Arc::new(Mutex::new(String::new()));
+        let captured = Arc::clone(&heads);
+        let status_line = status_line.to_string();
+        let body = body.to_string();
+        let thread = std::thread::spawn(move || {
+            let response = format!(
+                "{status_line}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            for _ in 0..calls {
+                let Ok((mut stream, _)) = listener.accept() else { return };
+                // Read until the blank line that ends the request head.
+                let mut head = Vec::new();
+                let mut buf = [0u8; 1024];
+                loop {
+                    let Ok(n) = stream.read(&mut buf) else { break };
+                    if n == 0 {
+                        break;
+                    }
+                    head.extend_from_slice(&buf[..n]);
+                    if head.windows(4).any(|w| w == b"\r\n\r\n") {
+                        break;
+                    }
+                }
+                captured.lock().push_str(&String::from_utf8_lossy(&head));
+                let _ = stream.write_all(response.as_bytes());
+            }
+        });
+        (base, heads, thread)
+    }
+
+    /// Task 2.1: favourite posts to the home instance's status endpoint.
+    #[tokio::test]
+    async fn favourite_posts_to_home_instance() {
+        let (base, heads, thread) =
+            stub_http("HTTP/1.1 200 OK", r#"{"id":"1","favourited":true}"#, 1);
+        let http = reqwest::Client::new();
+        let status = favourite_status(&http, &base, "tok", "1").await.expect("favourite");
+        assert_eq!(status["favourited"], json!(true));
+        let head = heads.lock().clone();
+        assert!(head.contains("POST /api/v1/statuses/1/favourite"), "head: {head}");
+        let _ = thread.join();
+    }
+
+    /// Task 2.1: unfavourite deletes the same endpoint.
+    #[tokio::test]
+    async fn unfavourite_deletes_favourite_endpoint() {
+        let (base, heads, thread) =
+            stub_http("HTTP/1.1 200 OK", r#"{"id":"1","favourited":false}"#, 1);
+        let http = reqwest::Client::new();
+        let status = unfavourite_status(&http, &base, "tok", "1").await.expect("unfavourite");
+        assert_eq!(status["favourited"], json!(false));
+        let head = heads.lock().clone();
+        assert!(head.contains("DELETE /api/v1/statuses/1/favourite"), "head: {head}");
+        let _ = thread.join();
+    }
+
+    /// Task 2.2: resolution uses the lookup endpoint's local id.
+    #[tokio::test]
+    async fn resolve_status_id_uses_lookup_id() {
+        let (base, heads, thread) = stub_http("HTTP/1.1 200 OK", r#"{"id":"42"}"#, 1);
+        let http = reqwest::Client::new();
+        let id = resolve_status_id(&http, &base, "tok", "https://remote.test/users/x/statuses/42")
+            .await
+            .expect("lookup resolves");
+        assert_eq!(id, "42");
+        let head = heads.lock().clone();
+        assert!(head.contains("GET /api/v1/statuses/lookup?uri="), "head: {head}");
+        assert!(head.contains("uri=https%3A%2F%2Fremote.test"), "uri must be urlencoded, head: {head}");
+        let _ = thread.join();
+    }
+
+    /// Task 2.2: same-host numeric fallback when lookup is unavailable.
+    #[tokio::test]
+    async fn resolve_falls_back_to_numeric_id_for_same_host_uri() {
+        let (base, _heads, thread) =
+            stub_http("HTTP/1.1 404 Not Found", r#"{"error":"Not found"}"#, 1);
+        let http = reqwest::Client::new();
+        let uri = format!("{base}/users/x/statuses/123");
+        let id = resolve_status_id(&http, &base, "tok", &uri)
+            .await
+            .expect("same-host numeric fallback");
+        assert_eq!(id, "123");
+        let _ = thread.join();
+    }
+
+    /// design.md Risks: a foreign-host URI with a failing lookup must surface
+    /// the error — the numeric tail is never guessed across hosts.
+    #[tokio::test]
+    async fn resolve_never_guesses_a_foreign_host_id() {
+        let (base, _heads, thread) =
+            stub_http("HTTP/1.1 404 Not Found", r#"{"error":"Not found"}"#, 1);
+        let http = reqwest::Client::new();
+        let err = resolve_status_id(&http, &base, "tok", "https://remote.test/users/x/statuses/123")
+            .await
+            .expect_err("foreign URI must not resolve locally");
+        assert!(matches!(err, MastodonApiError::NotFound(_)), "got {err:?}");
+        let _ = thread.join();
+    }
+
+    /// Task 2.2: numeric-id parsing from canonical URI forms.
+    #[test]
+    fn status_id_from_uri_extracts_numeric_tail() {
+        assert_eq!(
+            status_id_from_uri("https://remote.test/users/x/statuses/123/"),
+            Some("123".to_string())
+        );
+        assert_eq!(status_id_from_uri("https://remote.test/@x/9"), Some("9".to_string()));
+        // Non-numeric tails are never guessed.
+        assert_eq!(status_id_from_uri("https://remote.test/users/x/statuses/abc"), None);
+        assert_eq!(status_id_from_uri("https://remote.test/@x"), None);
+    }
+
+    /// design.md Risks: a revoked token demands a visible re-link, never a
+    /// silent fallback to another identity.
+    #[tokio::test]
+    async fn revoked_token_demands_relink() {
+        let (base, _heads, thread) = stub_http(
+            "HTTP/1.1 401 Unauthorized",
+            r#"{"error":"The access token is invalid"}"#,
+            1,
+        );
+        let http = reqwest::Client::new();
+        let err = favourite_status(&http, &base, "revoked", "1")
+            .await
+            .expect_err("401 must demand re-link");
+        assert!(matches!(err, MastodonApiError::ReauthRequired(_)), "got {err:?}");
+        let _ = thread.join();
+    }
+
+    /// Task 1.2: the favourites-write scope gate passes write grants and
+    /// demands a visible re-link for legacy read-only ones.
+    #[test]
+    fn favourites_scope_gate_passes_write_grants_and_rejects_read_only() {
+        assert!(ensure_favourites_scope(Some("read write:favourites")).is_ok());
+        assert!(ensure_favourites_scope(Some("read write")).is_ok());
+        for scope in [Some("read"), None] {
+            let err = ensure_favourites_scope(scope).expect_err("read-only grant must demand re-link");
+            assert!(matches!(err, MastodonApiError::ReauthRequired(_)), "got {err:?}");
+        }
+    }
+
+    #[test]
+    fn scopes_favourites_write_covers_granular_and_comma_forms() {
+        assert!(scopes_favourites_write("read,write:favourites"));
+        assert!(scopes_favourites_write("read write:statuses"));
+        assert!(scopes_favourites_write("read write:favourites"));
+        assert!(scopes_favourites_write("read write"));
+        assert!(!scopes_favourites_write("read"));
+    }
+
+    /// Task 2.1: expired-token refresh rotates via the home instance's token
+    /// endpoint and persists the new tokens; a link without a refresh token
+    /// gets the visible re-link error.
+    #[tokio::test]
+    async fn refresh_mastodon_token_rotates_and_persists() {
+        let Some(pool) = connect_pool().await else { return };
+        let suffix = unique();
+        let user = UserRow::create_active(&pool, &format!("mstoken_{suffix}"), "", "x", "x")
+            .await
+            .expect("create user");
+        let (base, heads, thread) = stub_http(
+            "HTTP/1.1 200 OK",
+            r#"{"access_token":"newtok","refresh_token":"rt2","token_type":"Bearer","scope":"read write:favourites","expires_in":3600}"#,
+            1,
+        );
+        let metadata = json!({"instance": base, "client_id": "c", "client_secret": "s"});
+        let expired = chrono::Utc::now() - chrono::Duration::seconds(3600);
+        let acct = LinkedAccountRow::create(
+            &pool,
+            user.id,
+            "mastodon",
+            &format!("alice_{suffix}@home.test"),
+            "alice",
+            "oldtok",
+            Some("rt1"),
+            Some(expired),
+            None,
+            Some("read write:favourites"),
+            &metadata,
+        )
+        .await
+        .expect("link Mastodon account");
+
+        let http = reqwest::Client::new();
+        let new_token = refresh_mastodon_token(&pool, &http, &acct).await.expect("refresh");
+        assert_eq!(new_token, "newtok");
+        let head = heads.lock().clone();
+        assert!(head.contains("POST /oauth/token"), "head: {head}");
+        let updated = LinkedAccountRow::find_by_id(&pool, acct.id)
+            .await
+            .expect("re-read account")
+            .expect("row");
+        assert_eq!(updated.access_token, "newtok");
+        assert_eq!(updated.refresh_token.as_deref(), Some("rt2"));
+        assert!(
+            updated.token_expires_at.expect("expiry persisted") > chrono::Utc::now(),
+            "expires_in must roll the expiry forward"
+        );
+
+        // Same account with the refresh token gone and the token expired →
+        // visible re-link error.
+        sqlx::query(
+            "UPDATE linked_accounts SET refresh_token = NULL, token_expires_at = $1 WHERE id = $2",
+        )
+        .bind(expired)
+        .bind(acct.id)
+        .execute(&pool)
+        .await
+        .expect("drop refresh token");
+        let stale = LinkedAccountRow::find_by_id(&pool, acct.id)
+            .await
+            .expect("re-read account")
+            .expect("row");
+        let err = refresh_mastodon_token(&pool, &http, &stale)
+            .await
+            .expect_err("missing refresh token must demand re-link");
+        assert!(matches!(err, MastodonApiError::ReauthRequired(_)), "got {err:?}");
+
+        // User delete cascades the linked account.
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
+        let _ = thread.join();
     }
 }

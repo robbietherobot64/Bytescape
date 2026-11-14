@@ -42,7 +42,7 @@ pub mod store;
 pub mod webfinger;
 
 #[cfg(test)]
-mod testutil;
+pub(crate) mod testutil;
 
 use axum::{
     extract::DefaultBodyLimit,

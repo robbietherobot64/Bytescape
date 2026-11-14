@@ -177,7 +177,7 @@ pub async fn alias_redirect(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ap::testutil::{connect_pool, enable_ap_flags, make_local_actor, test_state};
+    use crate::ap::testutil::{ap_router, connect_pool, enable_ap_flags, make_local_actor, test_state};
 
     /// Task 3.4 acceptance: the actor doc's `alsoKnownAs` lists the AT identity
     /// (`at://did:web:…`) alongside the alias actor forms, so one person
@@ -256,6 +256,142 @@ mod tests {
             .execute(&pool)
             .await;
         let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id = $1")
+            .bind(&la.actor_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(la.user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    /// Task 3.2 acceptance: a retired actor id serves its key document while
+    /// the drain runs (remote signature verification window), a Tombstone
+    /// afterwards; its handle stops resolving via WebFinger the moment
+    /// retirement starts; published activity URLs stay dereferenceable for the
+    /// live owner ("available until the retraction is delivered").
+    #[tokio::test]
+    async fn retired_actor_serving_serves_key_doc_then_tombstone() {
+        let _due = crate::ap::testutil::due_rows_lock().lock().await;
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+        let la = make_local_actor(&pool, "bytescape.test").await;
+        let suffix = crate::ap::testutil::unique();
+        let payload = json!({
+            "@context": "https://www.w3.org/ns/activitystreams",
+            "id": format!("{}/activities/like-{}", la.actor_id.trim_end_matches('/'), suffix),
+            "type": "Like",
+            "actor": la.actor_id,
+            "object": format!("https://remote.test/users/z/statuses/{suffix}"),
+            "to": ["https://remote.test/users/z"],
+        });
+        sqlx::query(
+            "INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \
+             VALUES ($1, $2, 'Like', $3, 'out', $4)",
+        )
+        .bind(payload["id"].as_str().unwrap())
+        .bind(&la.actor_id)
+        .bind(format!("https://remote.test/users/z/statuses/{suffix}"))
+        .bind(&payload)
+        .execute(&pool)
+        .await
+        .expect("seed activity");
+
+        crate::ap::retire::stage_actor_retirement(&pool, la.user.id)
+            .await
+            .expect("stage");
+
+        // Draining: key-bearing document (the actor is dying but its
+        // retractions are in flight — verification fetches publicKey).
+        let app = ap_router(state.clone());
+        let req = axum::http::Request::builder()
+            .method("GET")
+            .uri(format!("/@{}", la.username))
+            .body(axum::body::Body::empty())
+            .expect("actor request");
+        let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 200);
+        let bytes = axum::body::to_bytes(resp.into_body(), 1024 * 1024).await.expect("body");
+        let doc: Value = serde_json::from_slice(&bytes).expect("JSON");
+        assert_eq!(doc["type"], json!("Person"), "draining actor serves a key document");
+        assert!(
+            doc["publicKey"]["publicKeyPem"].as_str().is_some_and(|p| !p.is_empty()),
+            "key document carries the public key for signature verification"
+        );
+
+        // WebFinger stops resolving the handle the moment retirement starts.
+        let app = ap_router(state.clone());
+        let req = axum::http::Request::builder()
+            .method("GET")
+            .uri(format!(
+                "/.well-known/webfinger?resource=acct:{}@{}",
+                la.username, state.config.domain
+            ))
+            .body(axum::body::Body::empty())
+            .expect("webfinger request");
+        let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 404, "retired handle must not resolve as live");
+
+        // Published activity URLs stay dereferenceable (superseded actor, live
+        // owner — payloads outlive retirement for retraction processing).
+        let app = ap_router(state.clone());
+        let req = axum::http::Request::builder()
+            .method("GET")
+            .uri(format!("/@{}/activities/like-{}", la.username, suffix))
+            .body(axum::body::Body::empty())
+            .expect("activity request");
+        let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 200, "published activity stays dereferenceable");
+
+        // Drain to completion: the staged Undo has a real queue row (the
+        // remote-author fixture resolves its inbox) — emulate the delivery
+        // worker's success before each pass so the drain advances through
+        // retraction → Delete fan-out → finalize.
+        for _ in 0..3 {
+            sqlx::query(
+                "UPDATE ap_delivery_queue SET status = 'delivered' \
+                 WHERE status = 'pending' AND activity_id IN \
+                 (SELECT id FROM ap_activities WHERE actor_id = $1)",
+            )
+            .bind(&la.actor_id)
+            .execute(&pool)
+            .await
+            .expect("deliver staged rows");
+            crate::ap::retire::drain_once(&pool).await.expect("drain pass");
+        }
+
+        // End state: Tombstone on the actor id, activity URLs still served.
+        let app = ap_router(state.clone());
+        let req = axum::http::Request::builder()
+            .method("GET")
+            .uri(format!("/@{}", la.username))
+            .body(axum::body::Body::empty())
+            .expect("actor request");
+        let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 200);
+        let bytes = axum::body::to_bytes(resp.into_body(), 1024 * 1024).await.expect("body");
+        let doc: Value = serde_json::from_slice(&bytes).expect("JSON");
+        assert_eq!(doc["type"], json!("Tombstone"), "drained actor serves a Tombstone");
+
+        let app = ap_router(state);
+        let req = axum::http::Request::builder()
+            .method("GET")
+            .uri(format!("/@{}/activities/like-{}", la.username, suffix))
+            .body(axum::body::Body::empty())
+            .expect("activity request");
+        let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 200, "superseded payloads kept for the live owner");
+
+        let _ = sqlx::query("DELETE FROM ap_delivery_queue WHERE activity_id IN (SELECT id FROM ap_activities WHERE actor_id = $1)")
+            .bind(&la.actor_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id = $1")
+            .bind(&la.actor_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM retired_ap_actors WHERE actor_id = $1")
             .bind(&la.actor_id)
             .execute(&pool)
             .await;

@@ -26,6 +26,7 @@ use sqlx::PgPool;
 
 /// One ready-to-send delivery: exact body bytes plus the signed headers that
 /// cover them.
+#[derive(Clone)]
 pub struct OutboundPost {
     pub inbox_url: String,
     /// Exact bytes sent; the `Digest` header covers exactly these.
@@ -39,6 +40,7 @@ pub struct OutboundPost {
 }
 
 /// Result of one delivery attempt.
+#[derive(Clone)]
 pub enum SendOutcome {
     Delivered,
     /// Transient failure — retry with bounded backoff. `retry_after` is the
@@ -327,7 +329,12 @@ async fn signing_identity(
         }
     };
     if let Some(user) = user {
-        return crate::ap::keys::load_fetch_signer(db, user.id, jwt_secret).await;
+        if let Some(signer) = crate::ap::keys::load_fetch_signer(db, user.id, jwt_secret).await {
+            return Some(signer);
+        }
+        // Fall through to retirement staging: a superseded actor's keypair is
+        // dropped from `users` at stage time, but its in-flight retractions
+        // must still sign during the drain (the registry holds the staged key).
     }
     // Retirement staging (add-identity-realignment): the account row is gone
     // but its retractions/Delete must still deliver during the drain window —
@@ -407,39 +414,82 @@ mod tests {
     use super::*;
     use crate::ap::testutil::{connect_pool, make_local_actor};
     use parking_lot::Mutex;
+    use std::collections::HashMap;
 
-    /// Serializes delivery tests. `process_due` scans ALL due queue rows, so
-    /// concurrent delivery tests would cross-process each other's rows with the
-    /// wrong `FakeSender` outcome (e.g. a `Permanent` sender would terminate a
-    /// `Retry` test's row). Held across each test's seed→process→assert→cleanup.
-    static SERIAL: std::sync::LazyLock<tokio::sync::Mutex<()>> =
-        std::sync::LazyLock::new(tokio::sync::Mutex::default);
+    /// Delivery tests (and ANY test that seeds due queue rows) serialize on
+    /// `testutil::due_rows_lock`: `process_due` scans ALL due rows, so a
+    /// concurrent test's worker would cross-process rows with the wrong
+    /// `FakeSender` outcome (e.g. a `Permanent` sender terminating a `Retry`
+    /// test's row). Held across each test's seed→process→assert→cleanup.
+    use crate::ap::testutil::due_rows_lock as SERIAL;
 
-    /// Deterministic transport: pops canned outcomes, records every post.
+    /// Deterministic transport: canned outcomes PER INBOX; records every post.
+    /// `process_due` claims all due rows in the shared test DB globally, so rows
+    /// from other suites (bridge/inbox fixtures, retirement staging) are
+    /// routinely claimed alongside this test's row — keying outcomes per inbox
+    /// makes those foreign sends take the fallback outcome instead of shifting
+    /// this test's canned sequence (observed flake: foreign rows consuming a
+    /// `Permanent`/`Retry` outcome and flipping the row to `delivered`).
     struct FakeSender {
-        outcomes: Mutex<Vec<SendOutcome>>,
+        by_inbox: Mutex<HashMap<String, Vec<SendOutcome>>>,
+        fallback: SendOutcome,
         sent: Mutex<Vec<OutboundPost>>,
     }
 
     impl FakeSender {
         fn new(outcomes: Vec<SendOutcome>) -> Self {
             Self {
-                outcomes: Mutex::new(outcomes),
+                by_inbox: Mutex::new(HashMap::new()),
+                fallback: outcomes.into_iter().next().unwrap_or(SendOutcome::Delivered),
                 sent: Mutex::new(Vec::new()),
             }
+        }
+
+        /// Canned outcomes for one inbox only (`queue_for` order).
+        fn new_for(inbox: &str, fallback: SendOutcome, outcomes: Vec<SendOutcome>) -> Self {
+            let s = Self {
+                by_inbox: Mutex::new(HashMap::new()),
+                fallback,
+                sent: Mutex::new(Vec::new()),
+            };
+            s.queue_for(inbox, outcomes);
+            s
+        }
+
+        fn queue_for(&self, inbox: &str, outcomes: Vec<SendOutcome>) {
+            self.by_inbox.lock().insert(inbox.to_string(), outcomes);
+        }
+
+        /// The posts recorded for one inbox (foreign suites' sends excluded).
+        fn sent_for(&self, inbox: &str) -> Vec<OutboundPost> {
+            self.sent
+                .lock()
+                .iter()
+                .filter(|p| p.inbox_url == inbox)
+                .cloned()
+                .collect()
         }
     }
 
     impl DeliverySender for FakeSender {
         fn send(&self, post: OutboundPost) -> BoxFuture<'static, Result<SendOutcome, String>> {
             let outcome = self
-                .outcomes
+                .by_inbox
                 .lock()
-                .pop()
-                .unwrap_or(SendOutcome::Delivered);
+                .get_mut(&post.inbox_url)
+                .and_then(|queue| queue.pop())
+                .unwrap_or_else(|| self.fallback.clone());
             self.sent.lock().push(post);
             Box::pin(async move { Ok(outcome) })
         }
+    }
+
+    /// The one recorded post for `inbox` (assertions are own-inbox scoped:
+    /// foreign suites' sends are ignored).
+    fn only_post(sender: &FakeSender, inbox: &str) -> OutboundPost {
+        let mine = sender.sent_for(inbox);
+        assert_eq!(mine.len(), 1, "exactly one post to {inbox}");
+        mine.into_iter().next().unwrap()
     }
 
     /// Insert an activity + queue row directly (raw fixtures — the bridge's
@@ -517,17 +567,17 @@ mod tests {
         let Some(pool) = connect_pool().await else {
             return;
         };
-        let _serial = SERIAL.lock().await;
+        let _serial = SERIAL().lock().await;
         let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
         let inbox = format!("https://remote.test/users/a/inbox-{suffix}");
         let la = make_local_actor(&pool, "bytescape.test").await;
         let (activity_id, row_id) = seed_delivery(&pool, &suffix, &inbox, &la.actor_id).await;
-        let sender = FakeSender::new(vec![SendOutcome::Delivered]);
+        let sender = FakeSender::new_for(&inbox, SendOutcome::Delivered, vec![]);
 
         let n = process_due(&pool, "unused", &sender)
             .await
             .expect("process_due");
-        assert_eq!(n, 1, "one due row processed");
+        assert!(n >= 1, "the due row was processed");
 
         let (status, attempts, last_error): (String, i32, Option<String>) = sqlx::query_as(
             "SELECT status, attempts, last_error FROM ap_delivery_queue WHERE id = $1",
@@ -541,9 +591,8 @@ mod tests {
         assert!(last_error.is_none());
 
         // The bytes sent are the stored activity's exact serialization and
-        // the headers cover them.
-        let sent = sender.sent.lock();
-        let post = &sent[0];
+        // the headers cover them (own-inbox scoped).
+        let post = only_post(&sender, &inbox);
         assert_eq!(post.inbox_url, inbox);
         let payload: Value = serde_json::from_slice(&post.body).expect("body JSON");
         assert_eq!(payload["id"], activity_id);
@@ -561,7 +610,7 @@ mod tests {
         let Some(pool) = connect_pool().await else {
             return;
         };
-        let _serial = SERIAL.lock().await;
+        let _serial = SERIAL().lock().await;
         let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
         let la = make_local_actor(&pool, "bytescape.test").await;
         let (_, row_id) = seed_delivery(
@@ -571,10 +620,14 @@ mod tests {
             &la.actor_id,
         )
         .await;
-        let sender = FakeSender::new(vec![SendOutcome::Retry {
-            retry_after: Some(std::time::Duration::from_secs(900)),
-            reason: "HTTP 429".into(),
-        }]);
+        let sender = FakeSender::new_for(
+            &format!("https://remote.test/inbox-{suffix}"),
+            SendOutcome::Delivered,
+            vec![SendOutcome::Retry {
+                retry_after: Some(std::time::Duration::from_secs(900)),
+                reason: "HTTP 429".into(),
+            }],
+        );
 
         process_due(&pool, "unused", &sender).await.expect("process_due");
 
@@ -592,11 +645,22 @@ mod tests {
         assert!(next <= chrono::Utc::now() + chrono::Duration::seconds(930), "{next}");
         assert!(last_error.as_deref() == Some("HTTP 429"), "{last_error:?}");
 
-        // Not due again yet → no second attempt.
-        let n = process_due(&pool, "unused", &FakeSender::new(vec![]))
+        // Not due again yet → our row sees no second attempt (foreign due
+        // rows may legitimately process in this pass; assert on OUR row).
+        let before: (i32,) = sqlx::query_as("SELECT attempts FROM ap_delivery_queue WHERE id = $1")
+            .bind(row_id)
+            .fetch_one(&pool)
+            .await
+            .expect("queue row");
+        let _ = process_due(&pool, "unused", &FakeSender::new(vec![]))
             .await
             .expect("process_due");
-        assert_eq!(n, 0, "row is scheduled for the future");
+        let after: (i32,) = sqlx::query_as("SELECT attempts FROM ap_delivery_queue WHERE id = $1")
+            .bind(row_id)
+            .fetch_one(&pool)
+            .await
+            .expect("queue row");
+        assert_eq!(after.0, before.0, "row is scheduled for the future — no second attempt");
 
         cleanup(&pool, &suffix).await;
     }
@@ -607,7 +671,7 @@ mod tests {
         let Some(pool) = connect_pool().await else {
             return;
         };
-        let _serial = SERIAL.lock().await;
+        let _serial = SERIAL().lock().await;
         let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
         let la = make_local_actor(&pool, "bytescape.test").await;
         let (_, row_id) = seed_delivery(
@@ -617,9 +681,13 @@ mod tests {
             &la.actor_id,
         )
         .await;
-        let sender = FakeSender::new(vec![SendOutcome::Permanent {
-            reason: "HTTP 404: gone".into(),
-        }]);
+        let sender = FakeSender::new_for(
+            &format!("https://remote.test/inbox-{suffix}"),
+            SendOutcome::Delivered,
+            vec![SendOutcome::Permanent {
+                reason: "HTTP 404: gone".into(),
+            }],
+        );
 
         process_due(&pool, "unused", &sender).await.expect("process_due");
 
@@ -643,7 +711,7 @@ mod tests {
         let Some(pool) = connect_pool().await else {
             return;
         };
-        let _serial = SERIAL.lock().await;
+        let _serial = SERIAL().lock().await;
         let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
         let la = make_local_actor(&pool, "bytescape.test").await;
         let (_, row_id) = seed_delivery(
@@ -658,10 +726,14 @@ mod tests {
             .execute(&pool)
             .await
             .expect("set attempts");
-        let sender = FakeSender::new(vec![SendOutcome::Retry {
-            retry_after: None,
-            reason: "transport: boom".into(),
-        }]);
+        let sender = FakeSender::new_for(
+            &format!("https://remote.test/inbox-{suffix}"),
+            SendOutcome::Delivered,
+            vec![SendOutcome::Retry {
+                retry_after: None,
+                reason: "transport: boom".into(),
+            }],
+        );
 
         process_due(&pool, "unused", &sender).await.expect("process_due");
 
@@ -685,7 +757,7 @@ mod tests {
         let Some(pool) = connect_pool().await else {
             return;
         };
-        let _serial = SERIAL.lock().await;
+        let _serial = SERIAL().lock().await;
         let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
         let (activity_id, row_id) = seed_delivery(
             &pool,
@@ -719,7 +791,7 @@ mod tests {
         let Some(pool) = connect_pool().await else {
             return;
         };
-        let _serial = SERIAL.lock().await;
+        let _serial = SERIAL().lock().await;
         let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
         let (activity_id, _) = seed_delivery(
             &pool,
@@ -759,7 +831,7 @@ mod tests {
         let Some(pool) = connect_pool().await else {
             return;
         };
-        let _serial = SERIAL.lock().await;
+        let _serial = SERIAL().lock().await;
         let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
         let inbox = format!("https://remote.test/users/a/inbox-{suffix}");
         let la = make_local_actor(&pool, "bytescape.test").await;
@@ -772,19 +844,13 @@ mod tests {
             let (activity_id, _) = seed_delivery(&pool, &row_suffix, &inbox, &la.actor_id).await;
             expected.push(activity_id);
         }
-        let sender = FakeSender::new(vec![
-            SendOutcome::Delivered,
-            SendOutcome::Delivered,
-            SendOutcome::Delivered,
-            SendOutcome::Delivered,
-        ]);
+        let sender = FakeSender::new_for(&inbox, SendOutcome::Delivered, vec![]);
 
-        let n = process_due(&pool, "unused", &sender).await.expect("process_due");
-        assert_eq!(n, 4, "all four due rows processed");
+        let _ = process_due(&pool, "unused", &sender).await.expect("process_due");
+        assert_eq!(sender.sent_for(&inbox).len(), 4, "all four of our due rows processed");
 
         let sent: Vec<String> = sender
-            .sent
-            .lock()
+            .sent_for(&inbox)
             .iter()
             .map(|post| {
                 let payload: Value = serde_json::from_slice(&post.body).expect("body JSON");

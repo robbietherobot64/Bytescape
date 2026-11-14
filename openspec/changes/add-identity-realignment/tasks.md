@@ -1,5 +1,13 @@
 # Tasks
 
+> **Implementation status (2026-11-14, phase 1):** code + local tests for groups 1–4 are
+> landed and the suite is green. Held for the small-fix landing signal: 2.3 call-site routing
+> (`api/feed/mod.rs` conflict zone) and 1.2's federated-like re-link API test (rides on 2.3),
+> plus group 5 (AT cell — research verdict in, sequenced per the AT-research plan). Live
+> test-server verification clauses still pending: 1.1 (one live link), 3.3 (remote
+> favourite removal within a delivery cycle), 6.1/6.2 (end-to-end). Checkboxes flip only
+> when each task's full verify — including its live clause — passes.
+
 > Scope note: the five parallel small fixes (BP3a audience dereference, BP3b signed
 > actor-doc fetch, toggle idempotence, PostCard server-truth state, exactly-once Undo
 > guard) are **in flight separately and are NOT tasks of this change** — see proposal.md

@@ -27,6 +27,20 @@ pub fn enable_ap_flags() {
 /// data-backfill migrations (051) the way per-call syncing allowed.
 static MIGRATED: tokio::sync::OnceCell<()> = tokio::sync::OnceCell::const_new();
 
+/// Serializes tests that create DUE `ap_delivery_queue` rows. The delivery
+/// worker (`process_due`) scans all due rows globally, so a concurrently
+/// running delivery/retirement test would cross-process another test's rows
+/// with the wrong sender outcome or drain state (observed: a `Permanent`
+/// delivery test racing a retirement test's queued rows). Held across each
+/// test's seed→process→assert→cleanup — mirroring the delivery tests' private
+/// guard (d2486f1), generalized here when retirement staging started enqueueing
+/// due rows of its own.
+pub fn due_rows_lock() -> &'static tokio::sync::Mutex<()> {
+    static LOCK: std::sync::LazyLock<tokio::sync::Mutex<()>> =
+        std::sync::LazyLock::new(tokio::sync::Mutex::default);
+    &LOCK
+}
+
 pub async fn connect_pool() -> Option<PgPool> {
     if std::env::var("DATABASE_URL").is_err() {
         let _ = dotenvy::dotenv();

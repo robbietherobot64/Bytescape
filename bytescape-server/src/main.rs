@@ -129,6 +129,23 @@ async fn main() {
     // retractions + Delete fan-outs, then finalizes tombstones.
     ap::retire::spawn_drain_worker(db.clone());
 
+    // One-shot minted-actor supersession (tasks.md 3.3), opt-in and
+    // audit-logged: RETIRE_MASTODON_MINTED_ACTORS=apply executes the run,
+    // any other value dry-runs it (audit log only), absent = never runs.
+    if let Ok(mode) = std::env::var("RETIRE_MASTODON_MINTED_ACTORS") {
+        let apply = mode.eq_ignore_ascii_case("apply");
+        let state = state.clone();
+        tokio::spawn(async move {
+            match crate::ap::retire::supersede_minted_actors(&state, apply, None).await {
+                Ok(n) => tracing::info!(
+                    "[retire] supersession run ({}) staged {n} actor(s)",
+                    if apply { "apply" } else { "dry-run" }
+                ),
+                Err(e) => tracing::warn!("[retire] supersession run failed: {e}"),
+            }
+        });
+    }
+
     // Background task: process expired soft-deletions every hour
     {
         let db = db.clone();

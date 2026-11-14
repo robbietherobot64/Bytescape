@@ -701,3 +701,234 @@ async fn restore_account(
         "username": restored.username,
     })))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ap::testutil::{connect_pool, enable_ap_flags, make_local_actor, test_state, unique};
+    use sqlx::PgPool;
+
+    /// Seed one standing outbound Like + its delivery-history row (the shape
+    /// `insert_activity` + a delivered fan-out leave behind).
+    async fn seed_standing_like(pool: &PgPool, actor_id: &str, user_id: Uuid, suffix: &str) -> String {
+        let id = format!("{actor_id}/activities/like-{suffix}");
+        let payload = serde_json::json!({
+            "@context": "https://www.w3.org/ns/activitystreams",
+            "id": id,
+            "type": "Like",
+            "actor": actor_id,
+            "object": format!("https://remote.test/users/z/statuses/{suffix}"),
+            "to": ["https://remote.test/users/z"],
+        });
+        sqlx::query(
+            "INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \
+             VALUES ($1, $2, 'Like', $3, 'out', $4, $5)",
+        )
+        .bind(&id)
+        .bind(actor_id)
+        .bind(format!("https://remote.test/users/z/statuses/{suffix}"))
+        .bind(&payload)
+        .bind(user_id)
+        .execute(pool)
+        .await
+        .expect("seed like");
+        crate::ap::delivery::enqueue(pool, &id, "https://remote.test/users/z/inbox")
+            .await
+            .expect("seed delivery history");
+        sqlx::query("UPDATE ap_delivery_queue SET status = 'delivered' WHERE activity_id = $1")
+            .bind(&id)
+            .execute(pool)
+            .await
+            .expect("history delivered");
+        id
+    }
+
+    /// Task 4.1 acceptance (handler level): `delete_account(immediate)` stages
+    /// the shared retraction+Delete routine BEFORE the purge — the standing
+    /// remote favourite gets its full-embed Undo and the `Delete` is queued to
+    /// every delivery-history inbox before the row delete, and the staged rows
+    /// outlive the account (user_id NULL beats the 087 cascade).
+    #[tokio::test]
+    async fn immediate_delete_stages_retraction_and_delete_before_purge() {
+        let _due = crate::ap::testutil::due_rows_lock().lock().await;
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+        let la = make_local_actor(&pool, "bytescape.test").await;
+        let suffix = unique();
+        let like_id = seed_standing_like(&pool, &la.actor_id, la.user.id, &suffix).await;
+
+        let jwt = crate::auth::create_token(la.user.id, &la.username, &state.config.jwt_secret)
+            .expect("token");
+        let app = crate::api::routes()
+            .merge(crate::ap::routes())
+            .with_state(state.clone());
+        let req = axum::http::Request::builder()
+            .method("POST")
+            .uri("/api/account/delete")
+            .header("authorization", format!("Bearer {jwt}"))
+            .header("content-type", "application/json")
+            .body(axum::body::Body::from(r#"{"immediate":true}"#))
+            .expect("delete request");
+        let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 200, "delete completes");
+        let bytes = axum::body::to_bytes(resp.into_body(), 1024 * 1024).await.expect("body");
+        let doc: serde_json::Value = serde_json::from_slice(&bytes).expect("JSON");
+        assert_eq!(doc["ok"], serde_json::json!(true));
+
+        // Account row gone; staged rows survive (the drain delivers them).
+        assert!(
+            crate::db::users::UserRow::find_by_id(&pool, la.user.id).await.expect("reload").is_none(),
+            "account deleted"
+        );
+        // Undo embeds the exact original and is queued to the delivery-history
+        // inbox BEFORE the row delete — the Delete(Tombstone) is deliberately
+        // deferred until the retractions leave `pending` (FIFO tombstone
+        // ordering, drain pass 2), then finalize purges the staged rows.
+        let (undo_id, undo_payload): (String, serde_json::Value) = sqlx::query_as(
+            "SELECT id, payload FROM ap_activities \
+             WHERE actor_id = $1 AND activity_type = 'Undo'",
+        )
+        .bind(&la.actor_id)
+        .fetch_one(&pool)
+        .await
+        .expect("staged undo");
+        assert_eq!(
+            undo_payload["object"]["id"], serde_json::json!(like_id),
+            "Undo embeds the exact original (Mastodon undo_like rule)"
+        );
+        let (queued,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_delivery_queue \
+             WHERE inbox_url = 'https://remote.test/users/z/inbox' AND activity_id = $1",
+        )
+        .bind(&undo_id)
+        .fetch_one(&pool)
+        .await
+        .expect("queue rows");
+        assert_eq!(queued, 1, "retraction queued to every delivery-history inbox");
+
+        // Drain choreography: retractions first…
+        sqlx::query("UPDATE ap_delivery_queue SET status = 'delivered' WHERE activity_id = $1")
+            .bind(&undo_id)
+            .execute(&pool)
+            .await
+            .expect("deliver undo");
+        crate::ap::retire::drain_once(&pool).await.expect("drain 1");
+        let (delete_payload,): (serde_json::Value,) = sqlx::query_as(
+            "SELECT payload FROM ap_activities \
+             WHERE actor_id = $1 AND activity_type = 'Delete'",
+        )
+        .bind(&la.actor_id)
+        .fetch_one(&pool)
+        .await
+        .expect("staged delete after retractions drain");
+        assert_eq!(
+            delete_payload["object"]["type"], serde_json::json!("Tombstone"),
+            "Delete(Tombstone) staged once retractions left pending"
+        );
+        let (delivered_del,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_delivery_queue \
+             WHERE inbox_url = 'https://remote.test/users/z/inbox' AND activity_id = $1",
+        )
+        .bind(delete_payload["id"].as_str().unwrap())
+        .fetch_one(&pool)
+        .await
+        .expect("delete queue rows");
+        assert_eq!(delivered_del, 1, "Delete queued to every delivery-history inbox");
+
+        // …then finalize purges the staged rows ("purged with the account").
+        sqlx::query("UPDATE ap_delivery_queue SET status = 'delivered' WHERE activity_id = $1")
+            .bind(delete_payload["id"].as_str().unwrap())
+            .execute(&pool)
+            .await
+            .expect("deliver delete");
+        crate::ap::retire::drain_once(&pool).await.expect("drain 2 (finalize)");
+        let (remaining,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_activities WHERE actor_id = $1",
+        )
+        .bind(&la.actor_id)
+        .fetch_one(&pool)
+        .await
+        .expect("staged rows");
+        assert_eq!(remaining, 0, "staged rows purged after the drain");
+
+        let _ = sqlx::query(
+            "DELETE FROM ap_delivery_queue WHERE activity_id IN (SELECT id FROM ap_activities WHERE actor_id = $1)",
+        )
+        .bind(&la.actor_id)
+        .execute(&pool)
+        .await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id = $1")
+            .bind(&la.actor_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM retired_ap_actors WHERE actor_id = $1")
+            .bind(&la.actor_id)
+            .execute(&pool)
+            .await;
+    }
+
+    /// Task 4.3 acceptance (death-path half): soft-delete and restore emit
+    /// NOTHING federated — only real death federates (design.md Decision 4).
+    /// Complements `ap/retire.rs::soft_delete_and_restore_emit_no_federation`.
+    #[tokio::test]
+    async fn soft_delete_and_restore_through_handlers_emit_nothing() {
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+        let la = make_local_actor(&pool, "bytescape.test").await;
+        let suffix = unique();
+        let _ = seed_standing_like(&pool, &la.actor_id, la.user.id, &suffix).await;
+        let jwt = crate::auth::create_token(la.user.id, &la.username, &state.config.jwt_secret)
+            .expect("token");
+
+        let app = crate::api::routes().with_state(state.clone());
+        let req = axum::http::Request::builder()
+            .method("POST")
+            .uri("/api/account/delete")
+            .header("authorization", format!("Bearer {jwt}"))
+            .header("content-type", "application/json")
+            .body(axum::body::Body::from(r#"{"immediate":false}"#))
+            .expect("soft delete request");
+        let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 200);
+
+        let app = crate::api::routes().with_state(state);
+        let req = axum::http::Request::builder()
+            .method("POST")
+            .uri("/api/account/restore")
+            .header("authorization", format!("Bearer {jwt}"))
+            .body(axum::body::Body::empty())
+            .expect("restore request");
+        let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 200);
+
+        let (federated,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_activities WHERE actor_id = $1 AND activity_type IN ('Undo','Delete')",
+        )
+        .bind(&la.actor_id)
+        .fetch_one(&pool)
+        .await
+        .expect("federated count");
+        assert_eq!(federated, 0, "nothing federated at soft-delete or restore");
+        assert!(
+            crate::ap::retire::load_retired_actor(&pool, &la.actor_id).await.is_none(),
+            "no retirement staged on soft-delete/restore"
+        );
+
+        let _ = sqlx::query(
+            "DELETE FROM ap_delivery_queue WHERE activity_id IN (SELECT id FROM ap_activities WHERE actor_id = $1)",
+        )
+        .bind(&la.actor_id)
+        .execute(&pool)
+        .await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id = $1")
+            .bind(&la.actor_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(la.user.id)
+            .execute(&pool)
+            .await;
+    }
+}
