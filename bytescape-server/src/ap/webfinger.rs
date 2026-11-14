@@ -38,7 +38,16 @@ pub async fn webfinger(
 
     let user = UserRow::find_ap_enabled_by_username(&state.db, &username)
         .await
-        .map_err(|e| crate::error::AppError::Internal(format!("db: {e}")))?
+        .map_err(|e| crate::error::AppError::Internal(format!("db: {e}")))?;
+
+    // A retired actor's handle stops resolving as live the moment retirement
+    // starts (add-identity-realignment) — remote signature verification fetches
+    // the keyId URL directly, so WebFinger need not cooperate with the drain.
+    if crate::ap::retire::load_retired_actor_by_username(&state.db, &username).await.is_some() {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    }
+
+    let user = user
         .ok_or_else(|| crate::error::AppError::NotFound("no such actor".into()))?;
 
     let actor_id = user

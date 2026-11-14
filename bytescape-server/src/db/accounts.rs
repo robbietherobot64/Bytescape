@@ -30,20 +30,22 @@ impl LinkedAccountRow {
         refresh_token: Option<&str>,
         token_expires_at: Option<chrono::DateTime<chrono::Utc>>,
         dpop_private_key: Option<&str>,
+        scope: Option<&str>,
         metadata: &serde_json::Value,
     ) -> Result<Self, sqlx::Error> {
         sqlx::query_as(
             r#"
             INSERT INTO linked_accounts
                 (user_id, provider, external_id, external_username, access_token, refresh_token,
-                 token_expires_at, dpop_private_key, metadata)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                 token_expires_at, dpop_private_key, scope, metadata)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
             ON CONFLICT (user_id, provider, external_id)
             DO UPDATE SET
                 access_token = EXCLUDED.access_token,
                 refresh_token = EXCLUDED.refresh_token,
                 token_expires_at = EXCLUDED.token_expires_at,
                 dpop_private_key = EXCLUDED.dpop_private_key,
+                scope = EXCLUDED.scope,
                 metadata = EXCLUDED.metadata,
                 updated_at = NOW()
             RETURNING *
@@ -57,6 +59,7 @@ impl LinkedAccountRow {
         .bind(refresh_token)
         .bind(token_expires_at)
         .bind(dpop_private_key)
+        .bind(scope)
         .bind(metadata)
         .fetch_one(pool)
         .await

@@ -325,8 +325,30 @@ async fn signing_identity(
                     .flatten()
             }
         }
-    }?;
-    crate::ap::keys::load_fetch_signer(db, user.id, jwt_secret).await
+    };
+    if let Some(user) = user {
+        return crate::ap::keys::load_fetch_signer(db, user.id, jwt_secret).await;
+    }
+    // Retirement staging (add-identity-realignment): the account row is gone
+    // but its retractions/Delete must still deliver during the drain window —
+    // signed with the staged key (same `{actor_id}#main-key` id the actor doc
+    // served before retirement, so remote verification resolves it).
+    let staged: Option<(Option<String>,)> =
+        sqlx::query_as("SELECT private_key_pem FROM retired_ap_actors WHERE actor_id = $1")
+            .bind(actor_id)
+            .fetch_optional(db)
+            .await
+            .ok()
+            .flatten();
+    let (enc_pem,) = staged?;
+    let enc_pem = enc_pem?;
+    match crate::ap::keys::private_key_pem(&enc_pem, jwt_secret) {
+        Ok(pem) => Some((format!("{}#main-key", actor_id.trim_end_matches('/')), pem)),
+        Err(e) => {
+            tracing::warn!("[AP] retired signer key load failed for {actor_id}: {e}");
+            None
+        }
+    }
 }
 
 // ─── Enqueue API (used by the bridge / inbox) ──────────────────────────────

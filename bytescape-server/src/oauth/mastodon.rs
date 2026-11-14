@@ -23,6 +23,27 @@ use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+/// OAuth scope for the link flow. Identity read is not enough: the account
+/// acts AS its home-instance actor (favourite/unfavourite remote statuses),
+/// which needs favourites write. `read` alone is the legacy scope — see
+/// [`scopes_favourites_write`] for how stored grants are told apart.
+pub const OAUTH_SCOPE: &str = "read write:favourites";
+
+/// Fallback scope for instances that reject the granular grant at app
+/// registration (older servers): plain `write` covers favourites.
+pub const OAUTH_SCOPE_FALLBACK: &str = "read write";
+
+/// Does a granted scope string cover status favouriting? Handles both the
+/// granular (`write:favourites`) and coarse (`write`) grants; `read`-only
+/// (the pre-realignment grant) returns false — those accounts must re-link
+/// before they can act as their home actor.
+pub fn scopes_favourites_write(scope: &str) -> bool {
+    scope
+        .split(|c: char| c == ' ' || c == ',')
+        .map(str::trim)
+        .any(|s| s == "write" || s == "write:favourites" || s == "write:statuses")
+}
+
 /// A pending Mastodon OAuth attempt, keyed by `state`.
 #[derive(Clone)]
 pub struct PendingMastodon {
@@ -32,6 +53,9 @@ pub struct PendingMastodon {
     pub code_verifier: String,
     pub invite_code: String,
     pub username_hint: String,
+    /// The scope the app was registered with — the authorize URL and the token
+    /// exchange must repeat it exactly.
+    pub scope: String,
 }
 
 static PENDING: LazyLock<Mutex<HashMap<String, PendingMastodon>>> =
@@ -72,13 +96,17 @@ pub async fn start(
 ) -> Result<(String, String), String> {
     let instance = normalize_instance(instance)?;
 
-    // Mastodon app registration (POST /api/v1/apps). Scopes: read identity.
-    let app: Value = http
+    // Mastodon app registration (POST /api/v1/apps). Scopes: identity read +
+    // favourites write — the account acts AS its home-instance actor when it
+    // likes/unlikes remote statuses, which needs `write:favourites`. Older
+    // servers reject the granular grant: fall back to coarse `read write`.
+    let mut registered_scope = OAUTH_SCOPE;
+    let mut app: Value = http
         .post(format!("https://{instance}/api/v1/apps"))
         .json(&json!({
             "client_name": client_name,
             "redirect_uris": redirect_uri,
-            "scopes": "read",
+            "scopes": OAUTH_SCOPE,
             "website": redirect_uri,
         }))
         .send()
@@ -89,6 +117,30 @@ pub async fn start(
         .json()
         .await
         .map_err(|e| format!("app registration parse: {e}"))?;
+    if app.get("client_id").is_none() {
+        // Registration with the granular scope failed or returned an error
+        // body without a client_id — retry with the coarse scope.
+        registered_scope = OAUTH_SCOPE_FALLBACK;
+        app = http
+            .post(format!("https://{instance}/api/v1/apps"))
+            .json(&json!({
+                "client_name": client_name,
+                "redirect_uris": redirect_uri,
+                "scopes": OAUTH_SCOPE_FALLBACK,
+                "website": redirect_uri,
+            }))
+            .send()
+            .await
+            .map_err(|e| format!("app registration request: {e}"))?
+            .error_for_status()
+            .map_err(|e| format!("app registration rejected: {e}"))?
+            .json()
+            .await
+            .map_err(|e| format!("app registration parse: {e}"))?;
+    }
+    // The authorize URL and the token exchange must carry the exact scope the
+    // app was registered with, or Mastodon rejects the grant.
+    let scope = registered_scope.to_string();
 
     let client_id = app["client_id"].as_str().ok_or("missing client_id")?.to_string();
     let client_secret = app["client_secret"].as_str().ok_or("missing client_secret")?.to_string();
@@ -104,12 +156,14 @@ pub async fn start(
             code_verifier: code_verifier.clone(),
             invite_code: invite_code.to_string(),
             username_hint: username_hint.to_string(),
+            scope: scope.clone(),
         },
     );
 
     let authorize_url = format!(
         "https://{instance}/oauth/authorize?response_type=code&client_id={client_id}\
-         &redirect_uri={redirect_uri}&scope=read&state={state}"
+         &redirect_uri={redirect_uri}&scope={}&state={state}",
+        urlencoding::encode(&scope)
     );
     Ok((state, authorize_url))
 }
@@ -140,7 +194,7 @@ pub async fn exchange_code(
             "client_id": pending.app_client_id,
             "client_secret": pending.app_client_secret,
             "redirect_uri": redirect_uri,
-            "scope": "read",
+            "scope": pending.scope,
         }))
         .send()
         .await
