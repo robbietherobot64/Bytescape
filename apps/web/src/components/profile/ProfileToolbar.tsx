@@ -14,8 +14,6 @@ interface Props {
   onResetLayout: () => void;
   theme: string;
   onThemeChange: (theme: string) => void;
-  showNsfw: boolean;
-  onShowNsfwChange: (show: boolean) => void;
 }
 
 const THEME_PRESETS: { id: string; label: string }[] = [
@@ -49,8 +47,6 @@ export default function ProfileToolbar({
   onResetLayout,
   theme,
   onThemeChange,
-  showNsfw,
-  onShowNsfwChange,
 }: Props) {
   const [showPalette, setShowPalette] = useState(false);
 
@@ -81,14 +77,6 @@ export default function ProfileToolbar({
               {t.label}
             </button>
           ))}
-          <button
-            className={`btn profile-toolbar-btn${showNsfw ? ' active' : ''}`}
-            style={{ fontSize: 11, padding: '2px 8px', marginLeft: 8 }}
-            onClick={() => onShowNsfwChange(!showNsfw)}
-            title="Show NSFW-marked posts in feeds (stays blurred until you reveal each one)"
-          >
-            🔞 NSFW: {showNsfw ? 'On' : 'Off'}
-          </button>
         </div>
       </div>
     );
