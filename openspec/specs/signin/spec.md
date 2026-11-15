@@ -51,6 +51,10 @@ account, sign-in SHALL link to that account rather than creating a duplicate.
   info that resolves to the same account
 - **THEN** they access the same account, not a new one
 
+#### Scenario: Re-keyed DID is the same person
+- **WHEN** a user whose account was re-identified (its `did:web` AT identity swapped to a `did:plc` — see `identity`) signs in again
+- **THEN** sign-in links to the same account via the handle mapping (handle resolution returns the live DID), and no duplicate account is created for the retired DID
+
 ### Requirement: Mastodon sign-in carries the home actor forward
 Completing "Sign in with Mastodon" SHALL record the user's home-instance actor as the account's ActivityPub identity (so later interactions resolve to it), alongside the authorization needed to act as that actor.
 

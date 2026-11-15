@@ -1,10 +1,26 @@
 ---
-updated: 2026-11-12
+updated: 2026-11-14
 ---
 
 # Decisions
 
 One line per decision, newest first. Rationale lives in the referenced doc.
+
+## 2026-11-14
+
+- **did:web → did:plc re-identify — the pre-realignment cohort is migrated,
+  not preserved (user 2026-11-14):** resolves the archived realignment's OQ1
+  residual ("the remote fate of pre-existing did:web repos"): those identities
+  never worked on the real Atmosphere (the AppView drops their events —
+  bluesky-social/atproto#4379), so they had no live remote state to lose. A
+  one-shot `REIDENTIFY_DID_WEB` runner (091 claim registry) re-keys each to a
+  per-user `did:plc` — record rkeys + values preserved verbatim, exactly one
+  public mint per account (stage-before-mint), old identity retired with an
+  honest tombstone, Update fan-out so cached remotes converge — and the
+  identity spec's non-destructive-migration clause is superseded in part on
+  that basis. Rationale + surviving guarantees:
+  `openspec/changes/archive/2026-11-14-add-at-identity-reidentify/design.md`
+  ("Spec question: non-destructive migration").
 
 ## 2026-11-12
 

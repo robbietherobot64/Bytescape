@@ -29,6 +29,10 @@ A Bytescape account SHALL carry the identities of the protocols it participates 
 - **WHEN** a user signs up with email+password
 - **THEN** a native AT identity (`did:plc`) and a fresh AP actor are both minted and cross-linked
 
+#### Scenario: Existing did:web account is re-identified
+- **WHEN** an account created before the did:plc verdict is migrated (the pre-realignment `did:web` cohort)
+- **THEN** its AT identity becomes a per-user `did:plc` for the same account and handle, its content is preserved (see `Re-identify preserves the account's content`), and the cross-links resolve to the new identity
+
 ### Requirement: One account, one person
 A single user SHALL NOT appear as two separate people across the two protocols. When multiple protocol identities are present, content and interactions attributed to any of them SHALL resolve to the one Bytescape account, and the user SHALL act on each network as exactly one actor: their existing actor where they already had one, otherwise their issued actor.
 
@@ -40,8 +44,23 @@ A single user SHALL NOT appear as two separate people across the two protocols. 
 - **WHEN** a Mastodon-signed-up user performs an ActivityPub-visible interaction
 - **THEN** it is attributed to their home-instance actor, never to a second, Bytescape-minted actor
 
+#### Scenario: Re-keyed DID continuity
+- **WHEN** an account's AT identity is re-keyed and swapped (the `did:web` → `did:plc` re-identify)
+- **THEN** the account, handle, and content continue as the same person — no duplicate account is created and identity resolution across protocols still converges on the one account
+
 ### Requirement: Migration path is non-destructive
 Adding or realigning the ActivityPub side of an existing (already-shipped) account SHALL NOT change, re-key, or lose the account's existing AT identity, posts, follows, or stories. Retiring a superseded minted AP actor SHALL NOT affect the account's AT side or its reused home-instance actor.
+
+> **Superseded 2026-11-14 (in part) — see `add-at-identity-reidentify` design.md
+> "Spec question: non-destructive migration".** For the pre-realignment `did:web` cohort
+> only, the migration re-keys and swaps the AT identity (retroactive `did:web` →
+> `did:plc` re-identify), by dated decision: those identities never worked on the real
+> Atmosphere (the AppView drops their events — bluesky-social/atproto#4379), so the
+> non-destructive guarantee protected identities with no live remote state to lose. The
+> surviving guarantees — record rkeys + values preserved verbatim, exactly one public
+> mint per account, honest tombstone for the old identity, Update fan-out so cached
+> remotes converge — are pinned by `Re-identify preserves the account's content` below.
+> The requirement's original text is preserved above as history.
 
 #### Scenario: Existing Bluesky account gains AP actor
 - **WHEN** an already-deployed AT-only account is upgraded to dual-protocol
@@ -50,6 +69,10 @@ Adding or realigning the ActivityPub side of an existing (already-shipped) accou
 #### Scenario: Existing Mastodon-signed-up account is realigned
 - **WHEN** an account that was given a minted AP actor at Mastodon sign-up is realigned
 - **THEN** its minted actor is retired (see `Retirement of superseded minted actors`) while its AT identity and its home-instance actor remain unchanged
+
+#### Scenario: Re-identify of a did:web account (superseded clause, by decision)
+- **WHEN** the pre-realignment `did:web` cohort is migrated to `did:plc`
+- **THEN** the account's posts, follows, and stories survive verbatim (record rkeys + values preserved) while the AT identity itself is re-keyed and swapped, per the dated supersession note above
 
 ### Requirement: Feature-flagged rollout
 The AP actor issuance SHALL be gated by `AP_ACTORS_ENABLED`. When the flag is off, accounts
@@ -104,3 +127,37 @@ When a Bytescape account stops existing (deleted or expired), no federated artif
 #### Scenario: Account is deleted
 - **WHEN** a Bytescape account with federated interactions is deleted
 - **THEN** its remote standing interactions are retracted and its federated activity/delivery state is purged with the account
+
+### Requirement: Re-identify preserves the account's content
+Re-keying and swapping an account's AT identity (the `did:web` → `did:plc` re-identify) SHALL preserve the account's content exactly and mint at most one public identity: every record SHALL keep its rkey and value verbatim (only the repo commit and its signature are new), the account SHALL NOT lose records — the old root is dropped only with a walk-completeness proof and a rev check, and writes racing the migration SHALL be refused with a retryable error rather than lost — and exactly one public DID SHALL ever be minted per account (the minted identity is staged before the public mint so a retry resumes with the same identity).
+
+#### Scenario: Records preserved verbatim
+- **WHEN** an account with repo records is re-identified
+- **THEN** every record survives under the new identity with the same rkey and byte-identical value (including nested-map records), and the account remains the same person (see `One account, one person`)
+
+#### Scenario: No second public mint
+- **WHEN** a re-identify crashes or loses the mint response and is retried (or two runners race)
+- **THEN** exactly one public DID is ever minted for the account — the retry resumes with the staged identity — and at most one runner performs the cutover
+
+#### Scenario: A write racing the migration is refused, not lost
+- **WHEN** a record write lands during the walk→cutover window of the account's re-identify
+- **THEN** it is refused with a retryable error and succeeds after the migration, never silently destroyed
+
+#### Scenario: Migration aborts rather than losing records
+- **WHEN** the record walk cannot prove completeness (untraversable record, count mismatch, or the repo's rev moved past the walk)
+- **THEN** the migration aborts before any drop, leaving the old identity intact and the account retryable
+
+### Requirement: Superseded AT identity is honestly tombstoned
+When an account's `did:web` AT identity is superseded by its re-identified `did:plc` identity, the old identity SHALL stop serving as a live identity — its DID-document routes answer an honest tombstone (not a document describing a different DID) and its repo endpoints answer not-found — while handle resolution keeps returning the account's live identity, and the account's ActivityPub `alsoKnownAs` cross-link change is fanned out so cached remotes converge.
+
+#### Scenario: Remote fetches the retired identity's DID document
+- **WHEN** a fetcher resolves the retired `did:web` identity's DID-document routes
+- **THEN** they receive an honest tombstone (404), never a document whose `id` is a different DID
+
+#### Scenario: Handle resolution stays live
+- **WHEN** a resolver looks up the account's handle (`/.well-known/atproto-did`)
+- **THEN** it receives the account's live DID (`did:plc:` after re-identification)
+
+#### Scenario: Cached remotes converge on the new cross-link
+- **WHEN** an account's AP `alsoKnownAs` cross-link swaps to the new AT identity at cutover
+- **THEN** an Update of the actor document is fanned out to the account's known inboxes so cached remotes resolve to the new identity (a no-op for accounts with no AP actor)
