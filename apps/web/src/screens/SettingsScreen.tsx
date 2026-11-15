@@ -31,28 +31,7 @@ const NSFW_OPTIONS: Array<{ value: NsfwPref; label: string; desc: string }> = [
   { value: 'show', label: 'Show', desc: 'Show NSFW content normally' },
 ];
 
-function useBreakpoint() {
-  const [bp, setBp] = useState<'desktop' | 'tablet' | 'mobile'>(() => {
-    const w = window.innerWidth;
-    if (w > 1200) return 'desktop';
-    if (w > 900) return 'tablet';
-    return 'mobile';
-  });
-  useEffect(() => {
-    const onResize = () => {
-      const w = window.innerWidth;
-      if (w > 1200) setBp('desktop');
-      else if (w > 900) setBp('tablet');
-      else setBp('mobile');
-    };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-  return bp;
-}
-
 export default function SettingsScreen() {
-  const bp = useBreakpoint();
   const [active, setActive] = useState<SectionId>('appearance');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -381,64 +360,31 @@ export default function SettingsScreen() {
   };
 
   if (loading) {
-    return <div className="screen accounts-screen"><div className="accounts-scroll"><div className="empty-feed"><p>Loading...</p></div></div></div>;
+    return <div className="screen settings-screen"><div className="settings-body"><div className="empty-feed"><p>Loading...</p></div></div></div>;
   }
 
   return (
-    <div className="screen accounts-screen">
-      <div className="settings-layout">
-        {loadError && <div className="error-text" style={{ margin: '8px 0' }}>{loadError}</div>}
-
-        {/* Desktop: left section nav. Tablet: horizontal tabs. Mobile: accordion. */}
-        {bp === 'desktop' && (
-          <nav className="settings-nav">
-            {SECTIONS.map((s) => (
-              <button
-                key={s.id}
-                className={`settings-nav-item${active === s.id ? ' active' : ''}`}
-                onClick={() => setActive(s.id)}
-              >
-                <span className="settings-nav-icon">{s.icon}</span> {s.label}
-              </button>
-            ))}
-          </nav>
-        )}
-
-        {bp === 'tablet' && (
-          <div className="settings-tabs">
-            {SECTIONS.map((s) => (
-              <button
-                key={s.id}
-                className={`settings-tab${active === s.id ? ' active' : ''}`}
-                onClick={() => setActive(s.id)}
-              >
-                {s.icon} {s.label}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="settings-content">
-          {bp !== 'mobile' ? (
-            <>
-              <h2 className="section-title">{SECTIONS.find((s) => s.id === active)?.label}</h2>
-              {sectionBody[active]()}
-            </>
-          ) : (
-            SECTIONS.map((s) => (
-              <div key={s.id} className="settings-accordion-item">
-                <button
-                  className={`settings-accordion-header${active === s.id ? ' active' : ''}`}
-                  onClick={() => setActive(s.id)}
-                >
-                  <span>{s.icon} {s.label}</span>
-                  <span style={{ transform: active === s.id ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s' }}>▶</span>
-                </button>
-                {active === s.id && sectionBody[s.id]()}
-              </div>
-            ))
-          )}
+    <div className="screen settings-screen">
+      {/* Top horizontal tab bar — sticky, scrollable if 4 tabs don't fit. */}
+      <div className="settings-topbar">
+        <div className="settings-topbar-inner">
+          {SECTIONS.map((s) => (
+            <button
+              key={s.id}
+              className={`settings-top-tab${active === s.id ? ' active' : ''}`}
+              onClick={() => setActive(s.id)}
+            >
+              <span className="settings-top-tab-icon">{s.icon}</span>
+              <span className="settings-top-tab-label">{s.label}</span>
+            </button>
+          ))}
         </div>
+      </div>
+
+      <div className="settings-body">
+        {loadError && <div className="error-text" style={{ margin: '8px 0' }}>{loadError}</div>}
+        <h2 className="section-title">{SECTIONS.find((s) => s.id === active)?.label}</h2>
+        {sectionBody[active]()}
       </div>
     </div>
   );
