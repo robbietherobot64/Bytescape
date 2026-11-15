@@ -240,7 +240,14 @@ pub fn parse_bluesky_view_embed(embed: &serde_json::Value) -> (Vec<MediaAttachme
 /// Handles embeds, media, handles, engagement counts.
 /// **Requires author_handle** — posts with NULL handle are skipped (no @unknown).
 /// Collect moderation and self labels from a Bluesky API post item
-/// (record self-labels, applied labels, author labels).
+/// (record self-labels, applied labels, author labels, and — crucially — the
+/// labels of a quoted post).
+///
+/// A quote post is a clean shell around whatever it quotes: the outer record
+/// carries no labels even when the quoted post is explicitly `porn`. Reading
+/// only the outer labels let explicit quoted media into opted-out feeds
+/// (2026-11-15 incident, post 3n2e57n3o422u), so the quote record's labels are
+/// folded in here.
 pub fn extract_post_labels(post: &serde_json::Value) -> Vec<String> {
     let mut out = Vec::new();
     if let Some(vals) = post.pointer("/record/labels/values").and_then(|v| v.as_array()) {
@@ -252,6 +259,46 @@ pub fn extract_post_labels(post: &serde_json::Value) -> Vec<String> {
     if let Some(author_labels) = post.pointer("/author/labels").and_then(|v| v.as_array()) {
         out.extend(author_labels.iter().filter_map(|l| l.get("val")).filter_map(|v| v.as_str()).map(|s| s.to_lowercase()));
     }
+    // Quoted post labels: view-form `labels: [{val}]` and record-form
+    // `value.labels.values: [{val}]`. Both `embed.record` (getFeed/getAuthorFeed)
+    // and `record.embed.record` (record-shaped embeds) are covered, including
+    // the doubly-wrapped `record.record` shape some proxies return.
+    for ptr in [
+        "/embed/record/labels",
+        "/embed/record/record/labels",
+        "/record/embed/record/labels",
+        "/record/embed/record/record/labels",
+        "/embed/record/value/labels/values",
+        "/embed/record/record/value/labels/values",
+        "/record/embed/record/value/labels/values",
+        "/record/embed/record/record/value/labels/values",
+    ] {
+        if let Some(arr) = post.pointer(ptr).and_then(|v| v.as_array()) {
+            out.extend(
+                arr.iter()
+                    .filter_map(|l| l.as_str().or_else(|| l.get("val").and_then(|v| v.as_str())))
+                    .map(|s| s.to_lowercase()),
+            );
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// Parse the `appview_posts.labels` column (JSON array of strings) into the
+/// label list the feed policy consumes. Lowercased and deduped so the SQL,
+/// ingest and in-memory checks agree even for records that self-label `NSFW`.
+pub fn labels_from_json(labels: &Option<serde_json::Value>) -> Vec<String> {
+    let mut out: Vec<String> = labels
+        .as_ref()
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(|s| s.to_lowercase()))
+                .collect()
+        })
+        .unwrap_or_default();
     out.sort();
     out.dedup();
     out
@@ -324,6 +371,7 @@ pub fn normalize_appview_post(
     text: Option<String>,
     created_at: Option<chrono::DateTime<chrono::Utc>>,
     embeds: Option<serde_json::Value>,
+    labels: Vec<String>,
     like_count: i32,
     repost_count: i32,
     reply_count: i32,
@@ -389,7 +437,7 @@ pub fn normalize_appview_post(
         follow_pending: None,
         cross_posts: vec![],
         matched_sources: vec![],
-        labels: vec![],
+        labels,
         nsfw: false,
         author_external_id: Some(author_did),
     })
@@ -501,7 +549,16 @@ pub fn normalize_bluesky_api_post(item: &serde_json::Value) -> Option<FeedPost> 
     // Fold image/external alt text into the NSFW check — spam packs explicit
     // descriptions there while keeping labels and tags clean.
     let mut check_text = built.content.clone();
-    for ptr in ["/embed/images", "/record/embed/images", "/embed/items", "/record/embed/items"] {
+    for ptr in [
+        "/embed/images",
+        "/record/embed/images",
+        "/embed/items",
+        "/record/embed/items",
+        "/embed/media/images",
+        "/embed/media/items",
+        "/record/embed/media/images",
+        "/record/embed/media/items",
+    ] {
         if let Some(arr) = post.pointer(ptr).and_then(|v| v.as_array()) {
             for img in arr {
                 if let Some(alt) = img.get("alt").and_then(|v| v.as_str()) {
@@ -519,6 +576,31 @@ pub fn normalize_bluesky_api_post(item: &serde_json::Value) -> Option<FeedPost> 
             if let Some(s) = ext.get(k).and_then(|v| v.as_str()) {
                 check_text.push(' ');
                 check_text.push_str(s);
+            }
+        }
+    }
+    // Quoted-post media alt text ("Nsfw🔞", etc.) — the quoted record's own
+    // description is the only signal on media-heavy posts with empty text.
+    for ptr in [
+        "/embed/record/value/embed",
+        "/record/embed/record/value/embed",
+        "/embed/record/record/value/embed",
+        "/record/embed/record/record/value/embed",
+    ] {
+        if let Some(emb) = post.pointer(ptr) {
+            if let Some(alt) = emb.get("alt").and_then(|v| v.as_str()) {
+                check_text.push(' ');
+                check_text.push_str(alt);
+            }
+            for arr_key in ["images", "items"] {
+                if let Some(arr) = emb.get(arr_key).and_then(|v| v.as_array()) {
+                    for img in arr {
+                        if let Some(alt) = img.get("alt").and_then(|v| v.as_str()) {
+                            check_text.push(' ');
+                            check_text.push_str(alt);
+                        }
+                    }
+                }
             }
         }
     }
@@ -569,7 +651,96 @@ pub fn format_handle(raw_handle: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::source_from_uri;
+    use super::*;
+
+    /// The 2026-11-15 leak: a clean outer post quoting an explicitly labeled
+    /// one. The shell's text carries no markers and its own labels are empty —
+    /// only the quoted record's labels can flag it.
+    #[test]
+    fn quote_post_inherits_quoted_labels() {
+        let item = serde_json::json!({
+            "post": {
+                "uri": "at://did:plc:author/app.bsky.feed.post/outer",
+                "cid": "bafyouter",
+                "author": { "did": "did:plc:author", "handle": "quote.example" },
+                "record": {
+                    "$type": "app.bsky.feed.post",
+                    "text": "Omfg it's SO tight Kitten!!!",
+                    "embed": {
+                        "$type": "app.bsky.embed.record",
+                        "record": { "uri": "at://did:plc:x/app.bsky.feed.post/inner", "cid": "bafyinner" }
+                    }
+                },
+                "embed": {
+                    "$type": "app.bsky.embed.record#view",
+                    "record": {
+                        "uri": "at://did:plc:x/app.bsky.feed.post/inner",
+                        "cid": "bafyinner",
+                        "author": { "did": "did:plc:x", "handle": "inner.example" },
+                        "value": {
+                            "$type": "app.bsky.feed.post",
+                            "text": "",
+                            "embed": { "$type": "app.bsky.embed.video", "alt": "Nsfw" },
+                            "labels": {
+                                "$type": "com.atproto.label.defs#selfLabels",
+                                "values": [{ "val": "graphic-media" }, { "val": "porn" }]
+                            }
+                        },
+                        "labels": [{ "val": "porn", "src": "did:plc:labeler" }]
+                    }
+                }
+            }
+        });
+
+        let post = normalize_bluesky_api_post(&item).expect("normalizes");
+        assert!(post.labels.iter().any(|l| l == "porn"), "quote labels folded: {:?}", post.labels);
+        assert!(post.nsfw, "quoted label must flag the outer shell");
+
+        let mut hidden = vec![post.clone()];
+        crate::api::feed::filter::apply_nsfw_policy(&mut hidden, false);
+        assert!(hidden.is_empty(), "opted-out viewer must not receive the quote shell");
+
+        let mut kept = vec![post];
+        crate::api::feed::filter::apply_nsfw_policy(&mut kept, true);
+        assert_eq!(kept.len(), 1);
+        assert!(kept[0].nsfw, "opted-in viewer keeps it, marked for blur");
+    }
+
+    /// The DB (AppView) path used to discard `appview_posts.labels` entirely.
+    #[test]
+    fn appview_rows_keep_their_labels() {
+        let post = normalize_appview_post(
+            "at://did:plc:x/app.bsky.feed.post/db1".to_string(),
+            "bafydb".to_string(),
+            "did:plc:x".to_string(),
+            Some("db.example".to_string()),
+            None,
+            None,
+            Some("clean text with no markers".to_string()),
+            Some(chrono::Utc::now()),
+            Some(serde_json::json!([{ "uri": "at://did:plc:y/app.bsky.feed.post/q", "type": "quote" }])),
+            vec!["graphic-media".to_string()],
+            0,
+            0,
+            0,
+        )
+        .expect("normalizes");
+
+        assert_eq!(post.labels, vec!["graphic-media".to_string()]);
+        let mut posts = vec![post];
+        crate::api::feed::filter::apply_nsfw_policy(&mut posts, false);
+        assert!(posts.is_empty(), "DB labels must reach the policy");
+    }
+
+    #[test]
+    fn labels_from_json_lowercases_and_dedups() {
+        let labels = Some(serde_json::json!(["NSFW", "porn", "porn", "cooking"]));
+        assert_eq!(
+            labels_from_json(&labels),
+            vec!["cooking".to_string(), "nsfw".to_string(), "porn".to_string()]
+        );
+        assert!(labels_from_json(&None).is_empty());
+    }
 
     #[test]
     fn source_from_uri_detects_network_by_path_shape() {

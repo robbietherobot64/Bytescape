@@ -856,9 +856,9 @@ pub(crate) async fn identity_appview_posts(
         .execute(&mut *tx)
         .await
         .map_err(AppError::Database)?;
-    let rows: Vec<(String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>)> =
+    let rows: Vec<(String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>)> =
         sqlx::query_as(
-            r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, like_count, repost_count, reply_count
+            r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, labels, like_count, repost_count, reply_count
                FROM appview_posts
                WHERE (author_handle = ANY($1) OR author_did = ANY($1))
                  AND reply_parent IS NULL
@@ -871,9 +871,10 @@ pub(crate) async fn identity_appview_posts(
         .map_err(AppError::Database)?;
 
     let mut appview: Vec<FeedPost> = Vec::new();
-    for (uri, cid, did, author_handle, avatar, display_name, text, created, embeds, likes, reposts, replies) in rows {
+    for (uri, cid, did, author_handle, avatar, display_name, text, created, embeds, labels, likes, reposts, replies) in rows {
         if let Some(p) = crate::api::feed::normalize::normalize_appview_post(
             uri, cid, did, author_handle, avatar, display_name, text, created, embeds,
+            crate::api::feed::normalize::labels_from_json(&labels),
             likes.unwrap_or(0), reposts.unwrap_or(0), replies.unwrap_or(0),
         ) {
             appview.push(p);

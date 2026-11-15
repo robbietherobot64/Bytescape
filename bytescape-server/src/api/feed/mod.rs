@@ -724,7 +724,7 @@ async fn combined_feed(
     // The seed never waits on the pipeline: a stored response (or a cheap
     // approximation of the feed) is returned immediately and the real
     // computation runs in the background. See feed/snapshots.rs.
-    let snap_key = snapshots::seed_key(user_id.as_ref(), &query);
+    let snap_key = snapshots::seed_key(user_id.as_ref(), &query, viewer_show_nsfw);
     // First page only: cursor requests are pagination and run the live path.
     if query.phase.as_deref() != Some("full")
         && query.phase.as_deref() != Some("rebuild")
@@ -740,6 +740,12 @@ async fn combined_feed(
                         snap_key.clone(),
                     );
                 }
+                // The snapshot is served in place of the pipeline, so the
+                // policy has to run here too: a stored payload is not a
+                // guarantee. Items keep the labels/nsfw they were built with,
+                // and this is the last gate before an opted-out viewer sees
+                // them (feed spec OQ-8: hide entirely unless opted in).
+                filter::apply_nsfw_policy(&mut resp_body.items, viewer_show_nsfw);
                 sources::fill_missing_profiles(&state.db, &mut resp_body.items).await;
                 let mut resp_headers = HeaderMap::new();
                 resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
@@ -1099,9 +1105,9 @@ async fn combined_feed(
                 // Query appview_posts directly by author_handle or author_did (prefix match)
                 let mut author_posts: Vec<FeedPost> = sqlx::query_as::<
                     _,
-                    (String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
+                    (String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
                 >(
-                    r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, like_count, repost_count, reply_count
+                    r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, labels, like_count, repost_count, reply_count
                        FROM appview_posts
                        WHERE (author_handle ILIKE $1 || '%' OR author_did ILIKE $1 || '%')
                                                   AND reply_parent IS NULL
@@ -1114,9 +1120,10 @@ async fn combined_feed(
                 .await
                 .unwrap_or_default()
                 .into_iter()
-                .filter_map(|(uri, cid, did, author_handle, avatar, display_name, text, created, embeds, likes, reposts, replies)| {
+                .filter_map(|(uri, cid, did, author_handle, avatar, display_name, text, created, embeds, labels, likes, reposts, replies)| {
                     normalize::normalize_appview_post(
                         uri, cid, did, author_handle, avatar, display_name, text, created, embeds,
+                        normalize::labels_from_json(&labels),
                         likes.unwrap_or(0), reposts.unwrap_or(0), replies.unwrap_or(0),
                     )
                 })
@@ -1670,7 +1677,7 @@ async fn combined_feed(
 
             // Query appview_posts with cursor-based pagination
             let query_sql = format!(
-                r#"SELECT uri, cid, author_did, author_handle, text, created_at, embeds, like_count, repost_count, reply_count
+                r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, labels, like_count, repost_count, reply_count
                    FROM appview_posts
                    WHERE (author_handle ILIKE $1 || '%' OR author_did ILIKE $1 || '%')
                                           AND reply_parent IS NULL
@@ -1683,16 +1690,17 @@ async fn combined_feed(
 
             let mut author_posts: Vec<FeedPost> = sqlx::query_as::<
                 _,
-                (String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
+                (String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
             >(&query_sql)
             .bind(&author_clean)
             .fetch_all(&state.db)
             .await
             .unwrap_or_default()
             .into_iter()
-            .filter_map(|(uri, cid, did, author_handle, avatar, display_name, text, created, embeds, likes, reposts, replies)| {
+            .filter_map(|(uri, cid, did, author_handle, avatar, display_name, text, created, embeds, labels, likes, reposts, replies)| {
                 normalize::normalize_appview_post(
                     uri, cid, did, author_handle, avatar, display_name, text, created, embeds,
+                    normalize::labels_from_json(&labels),
                     likes.unwrap_or(0), reposts.unwrap_or(0), replies.unwrap_or(0),
                 )
             })
@@ -2510,14 +2518,17 @@ async fn interest_feed(
                 Option<i64>,
             ),
         >(
-            r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name, labels,
+            &format!(
+                r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name, labels,
                       like_count::bigint, repost_count::bigint, reply_count::bigint
                FROM appview_posts
                WHERE reply_parent IS NULL AND text IS NOT NULL AND text != ''
                                   AND created_at <= now()
-                 AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%')
+                 AND {}
                ORDER BY created_at DESC NULLS LAST
                LIMIT 30"#,
+                filter::sql_labels_clean("labels"),
+            ),
         )
         .fetch_all(&state.db)
         .await;
@@ -2678,16 +2689,16 @@ async fn sources_feed(
                     Option<serde_json::Value>,
                 ),
             >(
-                r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name, labels
+                &format!(
+                    r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name, labels
                    FROM appview_posts
                    WHERE text ~* $1 AND reply_parent IS NULL
                                           AND created_at <= now()
-                     AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
-                          AND labels::text NOT LIKE '%porn%'
-                          AND labels::text NOT LIKE '%sexual%'
-                          AND labels::text NOT LIKE '%!warn%')
+                     AND {}
                    ORDER BY created_at DESC NULLS LAST
                    LIMIT 20"#,
+                    filter::sql_labels_clean("labels"),
+                ),
             )
             .bind(&hashtag_pattern)
             .fetch_all(&db)
@@ -2884,16 +2895,16 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
             Option<String>,
         ),
     >(
-        r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name
+        &format!(
+            r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name
            FROM appview_posts
            WHERE text IS NOT NULL AND text != '' AND reply_parent IS NULL
                           AND created_at <= now()
-             AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
-                  AND labels::text NOT LIKE '%porn%'
-                  AND labels::text NOT LIKE '%sexual%'
-                  AND labels::text NOT LIKE '%!warn%')
+             AND {}
            ORDER BY created_at DESC NULLS LAST
            LIMIT 30"#,
+            filter::sql_labels_clean("labels"),
+        ),
     )
     .fetch_all(pool)
     .await
@@ -3208,6 +3219,18 @@ async fn appview_search_multi_uncached(
 
     // Hydrate the matched URIs in one indexed lookup, preserving the
     // original row filters (no replies, clean labels).
+    let hydrate_sql = format!(
+        r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, labels, like_count, repost_count, reply_count
+           FROM appview_posts
+           WHERE uri = ANY($1::text[])
+             AND text IS NOT NULL AND text != ''
+             AND reply_parent IS NULL
+             AND created_at <= now()
+             AND {}
+           ORDER BY created_at DESC NULLS LAST
+           LIMIT $2"#,
+        filter::sql_labels_clean("labels"),
+    );
     let rows = sqlx::query_as::<
         _,
         (
@@ -3220,32 +3243,20 @@ async fn appview_search_multi_uncached(
             Option<String>,
             Option<chrono::DateTime<chrono::Utc>>,
             Option<serde_json::Value>,
+            Option<serde_json::Value>,
             Option<i32>,
             Option<i32>,
             Option<i32>,
         ),
-    >(
-        r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, like_count, repost_count, reply_count
-           FROM appview_posts
-           WHERE uri = ANY($1::text[])
-             AND text IS NOT NULL AND text != ''
-             AND reply_parent IS NULL
-             AND created_at <= now()
-             AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
-                  AND labels::text NOT LIKE '%porn%'
-                  AND labels::text NOT LIKE '%sexual%'
-                  AND labels::text NOT LIKE '%!warn%')
-           ORDER BY created_at DESC NULLS LAST
-           LIMIT $2"#,
-    )
-    .bind(&candidate_uris)
-    .bind(limit)
-    .fetch_all(pool)
-    .await
-    .unwrap_or_default();
+    >(&hydrate_sql)
+        .bind(&candidate_uris)
+        .bind(limit)
+        .fetch_all(pool)
+        .await
+        .unwrap_or_default();
 
     rows.into_iter()
-        .filter_map(|(uri, cid, did, handle, avatar, display_name, text, created, embeds, likes, reposts, replies)| {
+        .filter_map(|(uri, cid, did, handle, avatar, display_name, text, created, embeds, labels, likes, reposts, replies)| {
             normalize::normalize_appview_post(
                 uri,
                 cid,
@@ -3256,6 +3267,7 @@ async fn appview_search_multi_uncached(
                 text,
                 created,
                 embeds,
+                normalize::labels_from_json(&labels),
                 likes.unwrap_or(0),
                 reposts.unwrap_or(0),
                 replies.unwrap_or(0),
@@ -3293,18 +3305,18 @@ async fn appview_search_uncached(
                 Option<String>,
             ),
         >(
-            r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle, author_avatar, author_display_name
+            &format!(
+                r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle, author_avatar, author_display_name
                FROM appview_posts
                WHERE text ~* $1 AND text IS NOT NULL AND text != ''
                  AND reply_parent IS NULL
                                   AND created_at <= now()
-                 AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
-                      AND labels::text NOT LIKE '%porn%'
-                      AND labels::text NOT LIKE '%sexual%'
-                      AND labels::text NOT LIKE '%!warn%')
+                 AND {}
                  AND (created_at, uri) < ($3::timestamptz, $4::text)
                ORDER BY created_at DESC NULLS LAST
                LIMIT $2"#,
+                filter::sql_labels_clean("labels"),
+            ),
         )
         .bind(&hashtag_pattern)
         .bind(limit)
@@ -3329,17 +3341,17 @@ async fn appview_search_uncached(
                 Option<String>,
             ),
         >(
-            r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle, author_avatar, author_display_name
+            &format!(
+                r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle, author_avatar, author_display_name
                FROM appview_posts
                WHERE text ~* $1 AND text IS NOT NULL AND text != ''
                  AND reply_parent IS NULL
                                   AND created_at <= now()
-                 AND (labels IS NULL OR labels::text NOT LIKE '%nsfw%'
-                      AND labels::text NOT LIKE '%porn%'
-                      AND labels::text NOT LIKE '%sexual%'
-                      AND labels::text NOT LIKE '%!warn%')
+                 AND {}
                ORDER BY created_at DESC NULLS LAST
                LIMIT $2"#,
+                filter::sql_labels_clean("labels"),
+            ),
         )
         .bind(&hashtag_pattern)
         .bind(limit)
@@ -3348,23 +3360,14 @@ async fn appview_search_uncached(
         .unwrap_or_default()
     };
 
-    // NSFW text filtering in Rust
-    const NSFW_TAGS: &[&str] = &[
-        "#nsfw", "#porn", "#adultcontent", "#sexual", "#nude", "#lewd", "#18plus", "#xxx",
-        "#boobs", "#nipples", "#pussy", "#dick", "#anal", "#cum", "#gayporn", "#furrynsfw",
-        "#rule34", "#onlyfans",
-        "#gay", "#sex", "#erotica", "#mature", "#explicit", "#horny", "#fetish", "#kink",
-        "#nsfwcontent", "#adult", "#xxxcontent", "#hardcore", "#nsfwart", "#bdsm",
-        "#sexy", "#nsfwpost", "#nsfwpic", "#afterdark", "#pornhub",
-        "#naked", "#nudist",
-    ];
+    // NSFW text filtering in Rust — the single shared tag list, not a copy.
     let rows: Vec<_> = rows
         .into_iter()
         .filter(|row| {
             let text = &row.3;
             if let Some(t) = text {
                 let lower = t.to_lowercase();
-                !NSFW_TAGS.iter().any(|tag| lower.contains(tag))
+                !filter::NSFW_TAGS.iter().any(|tag| lower.contains(tag))
             } else {
                 false
             }
@@ -3375,7 +3378,7 @@ async fn appview_search_uncached(
 
     rows.into_iter()
         .filter_map(
-            |(uri, cid, did, text, created, embeds, _labels, author_handle, author_avatar, author_display_name)| {
+            |(uri, cid, did, text, created, embeds, labels, author_handle, author_avatar, author_display_name)| {
                 let display_handle = author_handle
                     .as_deref()
                     .filter(|s| !s.is_empty())
@@ -3431,7 +3434,7 @@ async fn appview_search_uncached(
                     follow_pending: None,
                     cross_posts: vec![],
                     matched_sources: vec![],
-                    labels: vec![],
+                    labels: normalize::labels_from_json(&labels),
                     nsfw: false,
                     author_external_id: Some(did),
                 })

@@ -1335,8 +1335,26 @@ interface QuoteEmbed {
 }
 interface QuotedPostView {
   author?: QuoteAuthor;
-  record?: { text?: string };
+  record?: { text?: string; labels?: { values?: Array<{ val?: string }> } };
   embed?: QuoteEmbed;
+  labels?: Array<{ val?: string } | string>;
+}
+
+/** Content labels that make a post sensitive (mirrors backend NSFW_LABELS). */
+const QUOTE_NSFW_LABELS = [
+  'nsfw', 'porn', 'sexual', 'nudity', 'graphic-media', 'adult',
+  '!warn', '!hide', '!no-unspecified',
+];
+
+/** Labels on a proxied quoted post — applied labels plus record self-labels. */
+function quotedPostLabels(post: QuotedPostView): string[] {
+  const vals = [
+    ...(post.labels ?? []).map((l) => (typeof l === 'string' ? l : l?.val)),
+    ...((post.record?.labels?.values ?? []).map((l) => l?.val)),
+  ];
+  return vals
+    .filter((v): v is string => typeof v === 'string' && v.length > 0)
+    .map((v) => v.toLowerCase());
 }
 
 function isQuotedPostView(v: unknown): v is QuotedPostView {
@@ -1348,6 +1366,7 @@ function QuotePostEmbed({ uri }: { uri: string }) {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [enlarged, setEnlarged] = useState<string | null>(null);
+  const [quoteRevealed, setQuoteRevealed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -1396,6 +1415,10 @@ function QuotePostEmbed({ uri }: { uri: string }) {
   const author: QuoteAuthor = quotedPost.author ?? {};
   const record: { text?: string } = quotedPost.record ?? {};
   const embed: QuoteEmbed = quotedPost.embed ?? {};
+  // A clean outer post can quote an explicitly labeled one (the 2026-11-15
+  // leak: caption + quote of a `porn`-labeled video). The quoted post's own
+  // labels gate its media here — never render it clear while flagged.
+  const quoteFlagged = quotedPostLabels(quotedPost).some((v) => QUOTE_NSFW_LABELS.includes(v));
 
   // Extract all images from the quoted post. AppView returns view-form
   // embeds (direct fullsize/thumb URLs); record-form only carries blob refs.
@@ -1427,7 +1450,25 @@ function QuotePostEmbed({ uri }: { uri: string }) {
 
   return (
     <>
-    <div className="quote-embed" onClick={e => e.stopPropagation()}>
+    <div style={{ position: 'relative' }}>
+    {quoteFlagged && !quoteRevealed && (
+      <button
+        className="nsfw-reveal"
+        onClick={(e) => { e.stopPropagation(); setQuoteRevealed(true); }}
+        style={{
+          position: 'absolute', inset: 0, zIndex: 10, width: '100%',
+          background: 'rgba(0,0,0,0.55)', color: '#fff', border: 'none',
+          fontSize: 14, fontWeight: 700, cursor: 'pointer', borderRadius: 8,
+        }}
+      >
+        ⚠️ NSFW — click to reveal
+      </button>
+    )}
+    <div
+      className="quote-embed"
+      onClick={e => e.stopPropagation()}
+      style={{ filter: quoteFlagged && !quoteRevealed ? 'blur(22px)' : 'none' }}
+    >
       <a href={bskyProfileUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', color: 'inherit' }}>
         <div className="quote-header">
           {author.avatar && <img src={author.avatar} className="quote-avatar" alt="" />}
@@ -1478,6 +1519,7 @@ function QuotePostEmbed({ uri }: { uri: string }) {
           <HlsVideo src={quoteVideoUrl} />
         </div>
       )}
+    </div>
     </div>
     {enlarged && (
       <div

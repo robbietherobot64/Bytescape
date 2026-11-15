@@ -193,7 +193,7 @@ pub async fn fetch_appview_follows(
     }
 
     let sql = format!(
-        r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle,
+        r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle,
                    author_avatar, author_display_name,
                    like_count, repost_count, reply_count
             FROM appview_posts
@@ -220,6 +220,7 @@ pub async fn fetch_appview_follows(
         Option<String>,
         Option<chrono::DateTime<chrono::Utc>>,
         Option<serde_json::Value>,
+        Option<serde_json::Value>,
         Option<String>,
         Option<String>,
         Option<String>,
@@ -238,7 +239,7 @@ pub async fn fetch_appview_follows(
 
     let posts: Vec<FeedPost> = rows
         .into_iter()
-        .filter_map(|(uri, cid, did, text, created, embeds, handle, avatar, display_name, likes, reposts, replies)| {
+        .filter_map(|(uri, cid, did, text, created, embeds, labels, handle, avatar, display_name, likes, reposts, replies)| {
             normalize::normalize_appview_post(
                 uri,
                 cid,
@@ -249,6 +250,7 @@ pub async fn fetch_appview_follows(
                 text,
                 created,
                 embeds,
+                normalize::labels_from_json(&labels),
                 likes.unwrap_or(0),
                 reposts.unwrap_or(0),
                 replies.unwrap_or(0),
@@ -279,7 +281,7 @@ pub async fn fetch_appview_recent(
     let time_filter = sort.time_filter();
 
     let sql = format!(
-        r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle,
+        r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle,
                    author_avatar, author_display_name,
                    like_count, repost_count, reply_count
             FROM appview_posts
@@ -305,6 +307,7 @@ pub async fn fetch_appview_recent(
         Option<String>,
         Option<chrono::DateTime<chrono::Utc>>,
         Option<serde_json::Value>,
+        Option<serde_json::Value>,
         Option<String>,
         Option<String>,
         Option<String>,
@@ -322,7 +325,7 @@ pub async fn fetch_appview_recent(
 
     let posts: Vec<FeedPost> = rows
         .into_iter()
-        .filter_map(|(uri, cid, did, text, created, embeds, handle, avatar, display_name, likes, reposts, replies)| {
+        .filter_map(|(uri, cid, did, text, created, embeds, labels, handle, avatar, display_name, likes, reposts, replies)| {
             normalize::normalize_appview_post(
                 uri,
                 cid,
@@ -333,6 +336,7 @@ pub async fn fetch_appview_recent(
                 text,
                 created,
                 embeds,
+                normalize::labels_from_json(&labels),
                 likes.unwrap_or(0),
                 reposts.unwrap_or(0),
                 replies.unwrap_or(0),
@@ -455,7 +459,7 @@ pub async fn fetch_appview_ap(
     // index covers only AP rows).
     let candidate_limit = (limit * 20).max(1000);
     let sql = format!(
-        r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle,
+        r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle,
                   author_avatar, author_display_name,
                   like_count, repost_count, reply_count
            FROM appview_posts
@@ -474,6 +478,7 @@ pub async fn fetch_appview_ap(
         String,
         Option<String>,
         Option<chrono::DateTime<chrono::Utc>>,
+        Option<serde_json::Value>,
         Option<serde_json::Value>,
         Option<String>,
         Option<String>,
@@ -503,7 +508,7 @@ pub async fn fetch_appview_ap(
 
     rows.into_iter()
         .filter_map(
-            |(uri, cid, did, text, created, embeds, handle, avatar, display_name, likes, reposts, replies)| {
+            |(uri, cid, did, text, created, embeds, labels, handle, avatar, display_name, likes, reposts, replies)| {
                 let body = text.as_deref().unwrap_or("");
                 if !interest_membership(&pairs, body) {
                     return None;
@@ -519,6 +524,7 @@ pub async fn fetch_appview_ap(
                     text,
                     created,
                     embeds,
+                    normalize::labels_from_json(&labels),
                     likes.unwrap_or(0),
                     reposts.unwrap_or(0),
                     replies.unwrap_or(0),
@@ -593,6 +599,7 @@ async fn fetch_appview_hashtags_uncached(
         Option<String>,
         Option<chrono::DateTime<chrono::Utc>>,
         Option<serde_json::Value>,
+        Option<serde_json::Value>,
         Option<i32>,
         Option<i32>,
         Option<i32>,
@@ -639,18 +646,16 @@ async fn fetch_appview_hashtags_uncached(
     }
 
     let sql = format!(
-        r#"SELECT p.uri, p.cid, p.author_did, p.author_handle, p.author_avatar, p.author_display_name, p.text, p.created_at, p.embeds, p.like_count, p.repost_count, p.reply_count
+        r#"SELECT p.uri, p.cid, p.author_did, p.author_handle, p.author_avatar, p.author_display_name, p.text, p.created_at, p.embeds, p.labels, p.like_count, p.repost_count, p.reply_count
            FROM appview_posts p
            WHERE p.uri = ANY($1::text[])
              AND p.reply_parent IS NULL
                           AND p.created_at <= now()
-             AND (p.labels IS NULL OR p.labels::text NOT LIKE '%nsfw%'
-                  AND p.labels::text NOT LIKE '%porn%'
-                  AND p.labels::text NOT LIKE '%sexual%'
-                  AND p.labels::text NOT LIKE '%!warn%')
+             AND {}
              {}
            ORDER BY {}
            LIMIT $2"#,
+        super::filter::sql_labels_clean("p.labels"),
         time_window,
         order_by,
     );
@@ -663,9 +668,10 @@ async fn fetch_appview_hashtags_uncached(
 
     let posts: Vec<FeedPost> = rows
         .into_iter()
-        .filter_map(|(uri, cid, did, handle, avatar, display_name, text, created, embeds, likes, reposts, replies)| {
+        .filter_map(|(uri, cid, did, handle, avatar, display_name, text, created, embeds, labels, likes, reposts, replies)| {
             normalize::normalize_appview_post(
                 uri, cid, did, handle, avatar, display_name, text, created, embeds,
+                normalize::labels_from_json(&labels),
                 likes.unwrap_or(0), reposts.unwrap_or(0), replies.unwrap_or(0),
             )
         })
