@@ -1,10 +1,22 @@
 ---
-updated: 2026-11-14
+updated: 2026-11-15
 ---
 
 # Decisions
 
 One line per decision, newest first. Rationale lives in the referenced doc.
+
+## 2026-11-15
+
+- **`REIDENTIFY_DID_WEB` disarmed on test.bytescape.social after the cohort
+  completed (2026-11-15):** the 091 runner migrated 8/8 eligible accounts
+  (`state='done'`, only `_instance` remains `did:web` by design). With the
+  cohort complete, leaving an armed irreversible flag is the review-#2
+  R2-19/SEC2-6 standing hazard — the flag is commented out in
+  `/opt/bytescape-test/.env` (unset = the runner never starts; proven live:
+  zero `[reidentify]` log lines and 091 registry rows untouched across a
+  restart). Re-arm with `REIDENTIFY_DID_WEB=apply` only to resume a
+  deliberately paused cohort.
 
 ## 2026-11-14
 
