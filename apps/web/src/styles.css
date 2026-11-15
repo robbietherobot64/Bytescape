@@ -6800,6 +6800,7 @@ button.action-btn {
   --font-mono: 'Consolas', 'Courier New', monospace;
   background: #3a6ea5;
   color: #1a1a1a;
+  font-family: 'Tahoma', 'Verdana', 'Segoe UI', sans-serif;
 }
 .app-theme-xp .account-card,
 .app-theme-xp .widget-card,
@@ -6892,6 +6893,7 @@ button.action-btn {
   --font-mono: 'SF Mono', 'Consolas', monospace;
   background: #f5f5f7;
   color: #1a1d21;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 .app-theme-light .account-card,
 .app-theme-light .widget-card,
@@ -6922,6 +6924,7 @@ button.action-btn {
   --font-mono: 'SF Mono', 'Consolas', monospace;
   background: #1c1c1e;
   color: #f5f5f7;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 .app-theme-dark .account-card,
 .app-theme-dark .widget-card,
@@ -7071,7 +7074,6 @@ button.action-btn {
 @media (max-width: 550px) {
   .settings-topbar-inner { padding: 6px 12px 0; gap: 2px; }
   .settings-top-tab { padding: 8px 10px; font-size: 13px; }
-  .settings-body { padding: 12px; }
   .settings-theme-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
   .settings-segment { padding: 8px 14px; }
 }
