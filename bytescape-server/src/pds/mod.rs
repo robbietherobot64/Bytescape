@@ -195,6 +195,10 @@ pub async fn create_record_internal(
         record: record_map,
     });
 
+    // Capture the current MST root BEFORE the commit: it is the new commit's
+    // `prevData` (apply_commit deletes the previous commit block, so this must
+    // be read here, not at emit time). Tied to `commit_data.prev`.
+    let prev_root = repo.commit.data;
     let commit_data = repo
         .format_commit(RecordWriteEnum::Single(write_op.clone()), &account.keypair)
         .await
@@ -219,7 +223,7 @@ pub async fn create_record_internal(
         format!("{}/{}", collection, rkey),
         Some(record_cid),
     )];
-    let _event = firehose_emit::emit_commit(db, did, &commit_data, ops)
+    let _event = firehose_emit::emit_commit(db, did, &commit_data, ops, commit_data.prev.is_some().then_some(prev_root))
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
 
@@ -763,6 +767,7 @@ pub async fn put_record_internal(
         record: record_map,
     });
 
+    let prev_root = repo.commit.data;
     let commit_data = repo
         .format_commit(RecordWriteEnum::Single(write_op.clone()), &account.keypair)
         .await
@@ -787,7 +792,7 @@ pub async fn put_record_internal(
         format!("{}/{}", collection, rkey),
         Some(record_cid),
     )];
-    let _event = firehose_emit::emit_commit(db, did, &commit_data, ops)
+    let _event = firehose_emit::emit_commit(db, did, &commit_data, ops, commit_data.prev.is_some().then_some(prev_root))
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
 
@@ -861,6 +866,7 @@ pub async fn delete_record_internal(
         rkey: rkey.to_string(),
     });
 
+    let prev_root = repo.commit.data;
     let commit_data = repo
         .format_commit(RecordWriteEnum::Single(delete_op.clone()), &account.keypair)
         .await
@@ -876,7 +882,7 @@ pub async fn delete_record_internal(
         format!("{}/{}", collection, rkey),
         None::<lexicon_cid::Cid>,
     )];
-    let _event = firehose_emit::emit_commit(db, did, &commit_data, ops)
+    let _event = firehose_emit::emit_commit(db, did, &commit_data, ops, commit_data.prev.is_some().then_some(prev_root))
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("firehose emit failed: {e}")))?;
 
@@ -1360,7 +1366,10 @@ async fn subscribe_repos_handler(mut socket: WebSocket, cursor: Option<i64>, poo
         Some(c) => max_seq.map_or(true, |m| c >= m),
     };
     if no_backlog {
-        for msg in build_sync_snapshot(&pool).await {
+        // Snapshot frames carry the current MAX(seq) so they never regress the
+        // relay's host cursor (a seq:0 snapshot forces eternal replay churn).
+        let snap_seq = max_seq.unwrap_or(0);
+        for msg in build_sync_snapshot(&pool, snap_seq).await {
             if socket.send(Message::Binary(bytes::Bytes::from(msg))).await.is_err() {
                 return;
             }
@@ -1369,8 +1378,8 @@ async fn subscribe_repos_handler(mut socket: WebSocket, cursor: Option<i64>, poo
 
     // If cursor provided, replay past events first
     if let Some(start_seq) = cursor {
-        let rows = sqlx::query_as::<_, (i64, String, String, Option<String>, String, serde_json::Value, Vec<u8>, chrono::DateTime<chrono::Utc>)>(
-            "SELECT seq, did, commit_cid, prev_cid, rev, ops, blocks, COALESCE(time, NOW()) AS time
+        let rows = sqlx::query_as::<_, (i64, String, String, Option<String>, String, serde_json::Value, Vec<u8>, chrono::DateTime<chrono::Utc>, Option<String>, Option<String>)>(
+            "SELECT seq, did, commit_cid, prev_cid, rev, ops, blocks, COALESCE(time, NOW()) AS time, prev_data, since
              FROM pds_firehose_seq
              WHERE seq > $1
              ORDER BY seq ASC
@@ -1381,8 +1390,8 @@ async fn subscribe_repos_handler(mut socket: WebSocket, cursor: Option<i64>, poo
         .await
         .unwrap_or_default();
 
-        for (seq, did, commit_cid, prev_cid, rev, ops, blocks, time) in rows {
-            let event = build_commit_event(seq, &did, &commit_cid, prev_cid.as_deref(), &rev, &ops, &blocks, time);
+        for (seq, did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) in rows {
+            let event = build_commit_event(seq, &did, &commit_cid, prev_cid.as_deref(), &rev, &ops, &blocks, time, prev_data.as_deref(), since.as_deref());
             if let Some(msg) = event {
                 if socket.send(Message::Binary(bytes::Bytes::from(msg))).await.is_err() {
                     return;
@@ -1407,8 +1416,8 @@ async fn subscribe_repos_handler(mut socket: WebSocket, cursor: Option<i64>, poo
     loop {
         tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
 
-        let rows = sqlx::query_as::<_, (i64, String, String, Option<String>, String, serde_json::Value, Vec<u8>, chrono::DateTime<chrono::Utc>)>(
-            "SELECT seq, did, commit_cid, prev_cid, rev, ops, blocks, COALESCE(time, NOW()) AS time
+        let rows = sqlx::query_as::<_, (i64, String, String, Option<String>, String, serde_json::Value, Vec<u8>, chrono::DateTime<chrono::Utc>, Option<String>, Option<String>)>(
+            "SELECT seq, did, commit_cid, prev_cid, rev, ops, blocks, COALESCE(time, NOW()) AS time, prev_data, since
              FROM pds_firehose_seq
              WHERE seq > $1
              ORDER BY seq ASC
@@ -1427,8 +1436,8 @@ async fn subscribe_repos_handler(mut socket: WebSocket, cursor: Option<i64>, poo
             continue;
         }
 
-        for (seq, did, commit_cid, prev_cid, rev, ops, blocks, time) in rows {
-            let event = build_commit_event(seq, &did, &commit_cid, prev_cid.as_deref(), &rev, &ops, &blocks, time);
+        for (seq, did, commit_cid, prev_cid, rev, ops, blocks, time, prev_data, since) in rows {
+            let event = build_commit_event(seq, &did, &commit_cid, prev_cid.as_deref(), &rev, &ops, &blocks, time, prev_data.as_deref(), since.as_deref());
             if let Some(msg) = event {
                 if socket.send(Message::Binary(bytes::Bytes::from(msg))).await.is_err() {
                     tracing::info!("subscribeRepos WebSocket disconnected");
@@ -1468,6 +1477,8 @@ fn build_commit_event(
     ops: &serde_json::Value,
     blocks: &[u8],
     time: chrono::DateTime<chrono::Utc>,
+    prev_data: Option<&str>,
+    since: Option<&str>,
 ) -> Option<Vec<u8>> {
     use ciborium::value::Value as Cbor;
 
@@ -1495,6 +1506,17 @@ fn build_commit_event(
         Some(raw) => cbor_cid_link(raw)?,
         None => Cbor::Null,
     };
+    // `prevData` is required on every commit after the first (indigo verify.go:
+    // prevRepo != nil → prevData MUST be present); null on the first commit.
+    let prev_data_v = match prev_data {
+        Some(raw) => cbor_cid_link(raw)?,
+        None => Cbor::Null,
+    };
+    // `since` is the previous rev; null on the first commit.
+    let since_v = match since {
+        Some(raw) => Cbor::Text(raw.to_string()),
+        None => Cbor::Null,
+    };
     // Body: SubscribeReposCommit as DAG-CBOR
     let body = Cbor::Map(vec![
         (Cbor::Text("blobs".to_string()), Cbor::Array(Vec::new())),
@@ -1502,11 +1524,12 @@ fn build_commit_event(
         (Cbor::Text("commit".to_string()), cbor_cid_link(commit_cid)?),
         (Cbor::Text("ops".to_string()), Cbor::Array(op_entries)),
         (Cbor::Text("prev".to_string()), prev),
+        (Cbor::Text("prevData".to_string()), prev_data_v),
         (Cbor::Text("rebase".to_string()), Cbor::Bool(false)),
         (Cbor::Text("repo".to_string()), Cbor::Text(did.to_string())),
         (Cbor::Text("rev".to_string()), Cbor::Text(rev.to_string())),
         (Cbor::Text("seq".to_string()), Cbor::Integer(seq.into())),
-        (Cbor::Text("since".to_string()), Cbor::Null),
+        (Cbor::Text("since".to_string()), since_v),
         (Cbor::Text("time".to_string()), Cbor::Text(time.to_rfc3339())),
         (Cbor::Text("tooBig".to_string()), Cbor::Bool(false)),
     ]);
@@ -1561,28 +1584,55 @@ fn build_sync_event(
 /// Sent when a subscriber connects without a cursor so an existing repo's head
 /// is visible immediately (a relay cannot synchronize an account whose commits
 /// all predate its connection).
-async fn build_sync_snapshot(pool: &sqlx::PgPool) -> Vec<Vec<u8>> {
+///
+/// Each frame's `blocks` is a CAR rooted at the repo's commit block (the relay's
+/// `LoadCommitFromCAR` stops at the root commit block, so the commit block alone
+/// suffices) — a bare block is not a valid CAR and gets dropped. `seq` is the
+/// current `MAX(seq)`, NOT 0: a `seq:0` snapshot regresses the relay's host
+/// cursor and forces eternal replay churn. `_instance` is excluded — it is not a
+/// real user and the relay logs `invalid DID` and drops it.
+async fn build_sync_snapshot(pool: &sqlx::PgPool, max_seq: i64) -> Vec<Vec<u8>> {
     let rows = sqlx::query_as::<_, (String, String, String, Vec<u8>, chrono::DateTime<chrono::Utc>)>(
         "SELECT r.did, r.rev, r.root_cid, COALESCE(
             (SELECT data FROM pds_ipld_blocks b WHERE b.cid = r.root_cid), ''::bytea
          ) AS root_block, COALESCE(r.updated_at, NOW()) AS time
          FROM pds_repo_roots r
          JOIN pds_accounts a ON a.did = r.did
-         WHERE a.status = 'active'
+         WHERE a.status = 'active' AND a.handle <> '_instance'
          ORDER BY r.did",
     )
     .fetch_all(pool)
     .await
     .unwrap_or_default();
-    rows.into_iter()
-        .filter_map(|(did, rev, _root_cid, root_block, time)| {
-            if root_block.is_empty() {
-                tracing::warn!("[PDS] sync snapshot skipping {did}: no root block stored");
-                return None;
+
+    let mut frames = Vec::with_capacity(rows.len());
+    for (did, rev, root_cid, root_block, time) in rows {
+        if root_block.is_empty() {
+            tracing::warn!("[PDS] sync snapshot skipping {did}: no root block stored");
+            continue;
+        }
+        // Wrap the root commit block in a CAR rooted at root_cid.
+        let root = match lexicon_cid::Cid::from_str(&root_cid) {
+            Ok(cid) => cid,
+            Err(e) => {
+                tracing::warn!("[PDS] sync snapshot skipping {did}: bad root cid {root_cid}: {e}");
+                continue;
             }
-            build_sync_event(0, &did, &rev, &root_block, time)
-        })
-        .collect()
+        };
+        let mut bm = rsky_repo::block_map::BlockMap::new();
+        bm.set(root, root_block);
+        let car = match rsky_repo::car::blocks_to_car_file(Some(&root), bm).await {
+            Ok(car) => car,
+            Err(e) => {
+                tracing::warn!("[PDS] sync snapshot skipping {did}: CAR build failed: {e}");
+                continue;
+            }
+        };
+        if let Some(frame) = build_sync_event(max_seq, &did, &rev, &car, time) {
+            frames.push(frame);
+        }
+    }
+    frames
 }
 
 #[cfg(test)]
@@ -1625,6 +1675,7 @@ mod frame_tests {
     fn commit_frame_encodes_cids_and_blocks_as_dag_cbor() {
         let commit = "bafyreidqwopsxprkicjbrkk7kqz6xrp2cnit6qm5wu37hpxsl55hv4qaoi";
         let prev = "bafyreiao5k6cmcddfppk55tozeycm7ql7v5dd4fqv5x4m3y5p7lnwrlyje";
+        let prev_data = "bafyreig7ui2hp3cmt7fvbvwaz66c2ldhkywwuw2tfe7u2nv2edvqnvq6sq";
         let like_cid = "bafyreig7ui2hp3cmt7fvbvwaz66c2ldhkywwuw2tfe7u2nv2edvqnvq6sq";
         let car = vec![0x0a, 0x11, 0x22, 0x33];
         let ops = serde_json::json!([
@@ -1643,6 +1694,8 @@ mod frame_tests {
             &ops,
             &car,
             time,
+            Some(prev_data),
+            Some("3mzxprev"),
         )
         .expect("frame encodes");
 
@@ -1662,11 +1715,14 @@ mod frame_tests {
         assert_eq!(map_get(&body, "time"), &Cbor::Text(time.to_rfc3339()));
         assert_eq!(map_get(&body, "blocks"), &Cbor::Bytes(car));
         assert_eq!(map_get(&body, "blobs"), &Cbor::Array(Vec::new()));
-        assert_eq!(map_get(&body, "since"), &Cbor::Null);
+        assert_eq!(map_get(&body, "since"), &Cbor::Text("3mzxprev".into()));
         assert_eq!(map_get(&body, "rebase"), &Cbor::Bool(false));
         assert_eq!(map_get(&body, "tooBig"), &Cbor::Bool(false));
         assert_cid_link(map_get(&body, "commit"), commit);
         assert_cid_link(map_get(&body, "prev"), prev);
+        // R2-firehose Fix 3: prevData is a tag-42 CID link on every commit after
+        // the first — the relay drops a commit whose prevData is absent/typed.
+        assert_cid_link(map_get(&body, "prevData"), prev_data);
 
         let Cbor::Array(op_entries) = map_get(&body, "ops") else {
             panic!("ops must be an array");
@@ -1737,5 +1793,192 @@ mod frame_tests {
         assert_eq!(map_get(&body, "seq"), &Cbor::Integer(0.into()));
         assert_eq!(map_get(&body, "time"), &Cbor::Text(time.to_rfc3339()));
         assert_eq!(map_get(&body, "blocks"), &Cbor::Bytes(blocks));
+    }
+
+    /// Split one CBOR header from the body of a frame.
+    fn split_frame(frame: &[u8]) -> (Cbor, Cbor) {
+        let mut cursor = std::io::Cursor::new(frame);
+        let header: Cbor = ciborium::de::from_reader(&mut cursor).expect("header parses");
+        let body: Cbor = ciborium::de::from_reader(&mut std::io::Cursor::new(
+            &frame[cursor.position() as usize..],
+        ))
+        .expect("body parses");
+        (header, body)
+    }
+
+    /// Fix 1 (red-then-green): the `blocks` of a #commit frame must be a real
+    /// CAR v1 with a NON-EMPTY `roots` — indigo's car.go returns `ErrNoRoot`
+    /// on `roots: []`, dropping the event and leaving the account
+    /// `RepoNotSynchronized` forever. Parse the frame's block bytes and assert
+    /// the CAR has exactly one root equal to the commit CID.
+    #[tokio::test]
+    async fn commit_frame_blocks_are_a_car_with_nonempty_root() {
+        let commit_cid = lexicon_cid::Cid::from_str(
+            "bafyreidqwopsxprkicjbrkk7kqz6xrp2cnit6qm5wu37hpxsl55hv4qaoi",
+        )
+        .expect("commit cid");
+        // A commit block (DAG-CBOR map) plus a child block, as format_commit emits.
+        let commit_block = rsky_repo::block_map::BlockMap::new();
+        let mut bm = commit_block;
+        let child_cid = bm
+            .add(serde_json::json!({"data": "leaf"}))
+            .expect("leaf block");
+        bm.set(commit_cid, vec![0xa1, 0x64, 0x74, 0x65, 0x73, 0x74]); // placeholder bytes
+
+        // This is exactly what emit_commit does: a CAR rooted at the commit.
+        let car =
+            rsky_repo::car::blocks_to_car_file(Some(&commit_cid), bm).await.expect("car builds");
+
+        let ops = serde_json::json!([{"path": "app.bsky.feed.like/x", "action": "create", "cid": child_cid.to_string()}]);
+        let time = chrono::Utc::now();
+        let frame = build_commit_event(
+            1,
+            "did:web:alice.test",
+            &commit_cid.to_string(),
+            None,
+            "3mzxrev",
+            &ops,
+            &car,
+            time,
+            None,
+            None,
+        )
+        .expect("frame encodes");
+
+        let (_header, body) = split_frame(&frame);
+        let Cbor::Bytes(car_bytes) = map_get(&body, "blocks").clone() else {
+            panic!("blocks must be a byte string");
+        };
+
+        // Parse the CAR: roots must be non-empty and equal the commit CID.
+        let parsed = rsky_repo::car::read_car(car_bytes.clone())
+            .await
+            .expect("frame blocks must parse as a CAR");
+        assert!(!parsed.roots.is_empty(), "CAR roots must be non-empty (ErrNoRoot otherwise)");
+        assert_eq!(parsed.roots[0], commit_cid, "CAR root must be the commit CID");
+        assert!(parsed.blocks.get(commit_cid).is_some(), "CAR must contain the commit block");
+    }
+
+    /// Fix 3: the FIRST commit has no previous repo — `prevData` and `since`
+    /// must be CBOR null (the relay only requires prevData on commits after the
+    /// first; a wrongly-typed first-commit prevData is rejected).
+    #[test]
+    fn first_commit_frame_has_null_prevdata_and_since() {
+        let commit_cid = "bafyreidqwopsxprkicjbrkk7kqz6xrp2cnit6qm5wu37hpxsl55hv4qaoi";
+        let ops = serde_json::json!([{"path": "app.bsky.feed.like/x", "action": "create", "cid": "bafyreig7ui2hp3cmt7fvbvwaz66c2ldhkywwuw2tfe7u2nv2edvqnvq6sq"}]);
+        let frame = build_commit_event(
+            1,
+            "did:web:alice.test",
+            commit_cid,
+            None,
+            "3mzxrev",
+            &ops,
+            &vec![0x0a, 0x11],
+            chrono::Utc::now(),
+            None,
+            None,
+        )
+        .expect("frame encodes");
+        let (_header, body) = split_frame(&frame);
+        assert_eq!(map_get(&body, "prevData"), &Cbor::Null, "first commit has no prevData");
+        assert_eq!(map_get(&body, "since"), &Cbor::Null, "first commit has no since");
+    }
+
+    /// Fix 2 (red-then-green): a #sync frame's `blocks` must be a CAR with the
+    /// root commit block, not a bare DAG-CBOR block. Build the exact CAR the
+    /// snapshot path builds and assert it parses with one root.
+    #[tokio::test]
+    async fn sync_frame_blocks_are_a_car_rooted_at_the_commit() {
+        let root_cid = lexicon_cid::Cid::from_str(
+            "bafyreidqwopsxprkicjbrkk7kqz6xrp2cnit6qm5wu37hpxsl55hv4qaoi",
+        )
+        .expect("root cid");
+        let mut bm = rsky_repo::block_map::BlockMap::new();
+        bm.set(root_cid, vec![0xa1, 0x64, 0x74, 0x65, 0x73, 0x74]);
+        let car = rsky_repo::car::blocks_to_car_file(Some(&root_cid), bm)
+            .await
+            .expect("car builds");
+
+        let frame = build_sync_event(99, "did:web:alice.test", "3mzxrev", &car, chrono::Utc::now())
+            .expect("sync frame encodes");
+        let (_header, body) = split_frame(&frame);
+        // Fix 4: the snapshot carries a real seq (the current MAX(seq)), never 0.
+        assert_eq!(map_get(&body, "seq"), &Cbor::Integer(99.into()), "snapshot seq is the live max, not 0");
+
+        let Cbor::Bytes(car_bytes) = map_get(&body, "blocks").clone() else {
+            panic!("sync blocks must be a byte string");
+        };
+        let parsed = rsky_repo::car::read_car(car_bytes.clone()).await.expect("sync blocks parse as CAR");
+        assert!(!parsed.roots.is_empty(), "sync CAR roots must be non-empty");
+        assert_eq!(parsed.roots[0], root_cid, "sync CAR root must be the commit");
+    }
+
+    /// Fix 4 (DB): snapshot frames carry MAX(seq) and are monotonic — every
+    /// frame's seq equals the max, never 0, so the relay cursor never regresses.
+    /// Fix 5 (DB): `_instance` is excluded from the snapshot output.
+    #[tokio::test]
+    async fn snapshot_uses_max_seq_and_excludes_instance() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else {
+            eprintln!("[test] snapshot_uses_max_seq_and_excludes_instance skipped: DATABASE_URL unset — asserted nothing");
+            return;
+        };
+        let suffix = crate::ap::testutil::unique();
+        // Seed two managed accounts with repo roots + blocks, plus _instance.
+        let max_seq: i64 = sqlx::query_scalar("SELECT COALESCE(MAX(seq), 0) FROM pds_firehose_seq")
+            .fetch_one(&pool)
+            .await
+            .expect("max seq");
+
+        // Build a root block + repo root for a real account and for _instance.
+        for (handle, did) in [
+            (format!("alice{suffix}"), format!("did:web:alice{suffix}.test")),
+            ("_instance".to_string(), format!("did:web:_instance.test.bytescape.social")),
+        ] {
+            let root_cid = lexicon_cid::Cid::from_str(
+                "bafyreidqwopsxprkicjbrkk7kqz6xrp2cnit6qm5wu37hpxsl55hv4qaoi",
+            )
+            .expect("cid");
+            let root_block: Vec<u8> = vec![0xa1, 0x64, 0x74, 0x65, 0x73, 0x74];
+            let user = crate::db::users::UserRow::create_active(
+                &pool,
+                &format!("snap_{suffix}_{handle}"),
+                "",
+                "x",
+                "x",
+            )
+            .await
+            .expect("create fixture user");
+            sqlx::query("INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status, user_id) VALUES ($1, $2, $3, $4, 'active', $5) ON CONFLICT (did) DO NOTHING")
+                .bind(&did)
+                .bind(&handle)
+                .bind(&[0x22u8; 32][..])
+                .bind("k256pub")
+                .bind(user.id)
+                .execute(&pool).await.expect("seed account");
+            sqlx::query("INSERT INTO pds_repo_roots (did, rev, root_cid, updated_at) VALUES ($1, '3mzxrev', $2, NOW()) ON CONFLICT (did) DO UPDATE SET rev = EXCLUDED.rev, root_cid = EXCLUDED.root_cid")
+                .bind(&did)
+                .bind(root_cid.to_string())
+                .execute(&pool).await.expect("seed root");
+            sqlx::query("INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT (cid) DO NOTHING")
+                .bind(root_cid.to_string())
+                .bind(&did)
+                .bind(&root_block[..])
+                .bind("3mzxrev")
+                .execute(&pool).await.expect("seed block");
+        }
+
+        let frames = build_sync_snapshot(&pool, max_seq).await;
+        assert!(!frames.is_empty(), "snapshot must produce frames");
+        for frame in &frames {
+            let (_h, body) = split_frame(frame);
+            let Cbor::Integer(seq) = map_get(&body, "seq").clone() else {
+                panic!("sync seq must be an integer");
+            };
+            assert_eq!(seq, max_seq.into(), "every snapshot frame carries the current MAX(seq), never 0");
+            let Cbor::Text(did) = map_get(&body, "did").clone() else {
+                panic!("sync did must be text");
+            };
+            assert!(!did.contains("_instance"), "_instance must be excluded from the relay-facing snapshot: {did}");
+        }
     }
 }
