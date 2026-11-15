@@ -71,6 +71,9 @@ struct AccountView {
     following: u32,
     followers: u32,
     posts: u32,
+    /// Mastodon only: how many home-instance follows the link-time import
+    /// mirrored into `follows` (0 until an import has run).
+    imported_follows: u32,
 }
 
 async fn list_accounts(
@@ -93,6 +96,8 @@ async fn list_accounts(
             following: r.metadata["following"].as_u64().unwrap_or(0) as u32,
             followers: r.metadata["followers"].as_u64().unwrap_or(0) as u32,
             posts: r.metadata["posts_count"].as_u64().unwrap_or(0) as u32,
+            imported_follows: r.metadata["mastodon_following_imported"].as_u64().unwrap_or(0)
+                as u32,
         })
         .collect();
 
@@ -551,6 +556,47 @@ async fn refresh_follows(
                         }
                     }
                     Err(e) => { tracing::warn!("Failed to refresh saved Bluesky feeds: {}", e); }
+                }
+            }
+            "mastodon" => {
+                // Live re-import of the home-instance follow graph (the same
+                // delete-then-reimport the sign-up/link hooks run). Synchronous
+                // here: this endpoint is an explicit user action whose whole
+                // point is the resulting count.
+                let instance = acct
+                    .metadata
+                    .get("instance")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("")
+                    .to_string();
+                if instance.is_empty() {
+                    tracing::warn!(
+                        "Mastodon account {} has no instance metadata — skipping follow import",
+                        acct.external_username
+                    );
+                    continue;
+                }
+                match crate::ap::follow_import::import_follows(
+                    &state.db,
+                    user_id,
+                    &instance,
+                    &acct.access_token,
+                    &state.config.jwt_secret,
+                )
+                .await
+                {
+                    Ok(outcome) => {
+                        crate::ap::follow_import::persist_outcome(&state.db, user_id, &outcome)
+                            .await;
+                        total += outcome.written;
+                    }
+                    Err(e) => {
+                        tracing::warn!(
+                            "Failed to import Mastodon follows for {}: {}",
+                            acct.external_username,
+                            e
+                        );
+                    }
                 }
             }
             _ => {}

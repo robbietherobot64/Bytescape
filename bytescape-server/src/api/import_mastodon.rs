@@ -863,6 +863,22 @@ pub async fn match_mastodon_contacts(
             consider(id, 2, "handle_match", "likely");
         }
 
+        // 2b) the handle IS a Bytescape account's canonical AP actor: the
+        // archive stores `@user@host`, and a minted actor is
+        // `https://{host}/@{user}` (alias form `…/users/{user}`). Resolved
+        // offline via `users.ap_actor_id` — this matcher never touches the
+        // network (spec R6: ZIP only), so only locally stored ids are compared.
+        for candidate in [
+            format!("https://{instance}/@{user}"),
+            format!("https://{instance}/users/{user}"),
+        ] {
+            if let Ok(Some(target)) =
+                db::users::UserRow::find_by_ap_actor_id(pool, &candidate).await
+            {
+                consider(target.id, 1, "handle_match", "certain");
+            }
+        }
+
         // 3) some archive identity lives on the same instance (likely).
         let by_instance: Vec<(Uuid,)> = sqlx::query_as(
             r#"

@@ -28,6 +28,7 @@ pub mod backfill;
 pub mod bridge;
 pub mod delivery;
 pub mod follow_feed;
+pub mod follow_import;
 pub mod http_sig;
 pub mod inbox;
 pub mod ingest;

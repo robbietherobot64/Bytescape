@@ -1,5 +1,5 @@
-import { useState, useRef, type ReactNode } from 'react';
-import { importApi } from '../utils/api';
+import { useState, useRef, useEffect, type ReactNode } from 'react';
+import { importApi, accountApi } from '../utils/api';
 import ImportResults from './ImportResults';
 
 interface Props {
@@ -122,6 +122,29 @@ export default function ImportStep({ onComplete, onSkip, embedded }: Props) {
   const [dragOver, setDragOver] = useState(false);
   const [guidePlatform, setGuidePlatform] = useState<Platform | null>(null);
   const [guideStep, setGuideStep] = useState(0);
+
+  // Mastodon users arrive with their follow graph already mirrored into the
+  // following list (live home-instance import at link/sign-up time). Say so
+  // here — this screen was the first thing a fresh sign-up saw while the
+  // following list was empty and unexplained.
+  const [importedFollows, setImportedFollows] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    accountApi
+      .list()
+      .then((accounts) => {
+        if (!alive) return;
+        setImportedFollows(
+          accounts
+            .filter((a) => a.provider === 'mastodon')
+            .reduce((sum, a) => sum + (a.imported_follows || 0), 0),
+        );
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // Import processing terminal state
   const [importPhase, setImportPhase] = useState('');
@@ -322,6 +345,12 @@ export default function ImportStep({ onComplete, onSkip, embedded }: Props) {
       {/* ── Entry: equal source picker + quick actions ── */}
         {phase === 'entry' && (
           <div>
+            {importedFollows > 0 && (
+              <p style={{ color: '#4caf50', fontSize: 12, marginBottom: 12, marginTop: 0 }}>
+                ✅ {importedFollows} {importedFollows === 1 ? 'person' : 'people'} you follow on
+                Mastodon {importedFollows === 1 ? 'is' : 'are'} now in your following list.
+              </p>
+            )}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
               {(['instagram', 'facebook', 'threads', 'mastodon'] as Platform[]).map((p) => (
                 <button

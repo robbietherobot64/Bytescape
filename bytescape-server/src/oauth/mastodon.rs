@@ -235,6 +235,9 @@ pub async fn exchange_code(
 /// The verified-account payload we care about from `/api/v1/accounts/verify_credentials`.
 #[derive(Debug, Clone)]
 pub struct MastodonAccount {
+    /// Opaque home-instance account id — the path segment every
+    /// `/api/v1/accounts/{id}/…` call needs (e.g. the follow graph).
+    pub id: String,
     pub username: String,
     pub display_name: String,
     pub acct: String, // `@user@instance` (or `user` for local)
@@ -269,6 +272,12 @@ pub async fn verify_credentials(
         .unwrap_or_else(|| format!("{username}@{instance}"));
 
     Ok(MastodonAccount {
+        // Ids are strings on Mastodon but tolerated as numbers by some forks.
+        id: me["id"]
+            .as_str()
+            .map(str::to_string)
+            .or_else(|| me["id"].as_u64().map(|n| n.to_string()))
+            .unwrap_or_default(),
         username,
         display_name: me["display_name"].as_str().unwrap_or("").to_string(),
         acct,
@@ -277,6 +286,160 @@ pub async fn verify_credentials(
         note: me["note"].as_str().unwrap_or("").to_string(),
         url: me["url"].as_str().unwrap_or("").to_string(),
     })
+}
+
+// ---------------------------------------------------------------------------
+// Follow-graph reads (`GET /api/v1/accounts/{id}/following|followers`).
+//
+// The `read` grant the link flow already stores covers these; nothing below
+// writes to the home instance. Both walks are bounded: Mastodon caps `limit`
+// at 80 and pages through the `Link: <…>; rel="next"` header, so the caller
+// gets one flat list without knowing the pagination.
+// ---------------------------------------------------------------------------
+
+/// Page size for the graph walks (Mastodon's documented maximum).
+const GRAPH_PAGE_LIMIT: usize = 80;
+/// Hard page cap per walk. A 33-follow account needs one page; the cap keeps a
+/// pathological instance from streaming without end into a background task.
+const GRAPH_MAX_PAGES: usize = 3;
+
+/// One account from the home instance's following / followers list.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MastodonFollowAccount {
+    /// Canonical `user@host`: remote accounts already come back that way, an
+    /// account local to the instance comes back bare and is qualified here.
+    pub acct: String,
+    /// Home-instance profile URL when the instance advertises one.
+    pub url: Option<String>,
+    pub display_name: String,
+}
+
+/// The `rel="next"` URL of a pagination `Link` header, if any.
+///
+/// Mastodon sends one comma-separated header per page
+/// (`<…?max_id=…>; rel="next", <…?min_id=…>; rel="prev"`). Only the `next`
+/// relation's bracketed URL is returned — a malformed header is `None`, an
+/// URL is never guessed.
+pub fn next_page_url(link: Option<&str>) -> Option<String> {
+    let link = link?;
+    link.split(',').find_map(|part| {
+        let mut segments = part.split(';');
+        let target = segments.next()?.trim().strip_prefix('<')?.strip_suffix('>')?;
+        segments
+            .any(|s| matches!(s.trim(), "rel=\"next\"" | "rel=next"))
+            .then(|| target.to_string())
+    })
+}
+
+/// Normalize one list entry. `acct` is qualified with `instance` when bare
+/// (Mastodon returns the bare username for accounts local to that instance).
+fn follow_account(instance: &str, item: &Value) -> Option<MastodonFollowAccount> {
+    let acct = item["acct"]
+        .as_str()
+        .unwrap_or("")
+        .trim()
+        .trim_start_matches('@')
+        .to_lowercase();
+    if acct.is_empty() {
+        return None;
+    }
+    let acct = if acct.contains('@') {
+        acct
+    } else {
+        format!("{acct}@{}", instance.to_lowercase())
+    };
+    let display_name = item["display_name"]
+        .as_str()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| acct.split('@').next().unwrap_or(&acct).to_string());
+    Some(MastodonFollowAccount {
+        url: item["url"]
+            .as_str()
+            .filter(|u| u.starts_with("https://"))
+            .map(str::to_string),
+        acct,
+        display_name,
+    })
+}
+
+/// Walk one collection of the token's own account: verify the identity (for
+/// its id), then page through `{kind}` until the list ends or the page cap is
+/// hit. `kind` is the literal path segment `following` or `followers`.
+async fn walk_account_graph(
+    http: &reqwest::Client,
+    instance: &str,
+    token: &str,
+    kind: &str,
+) -> Result<Vec<MastodonFollowAccount>, MastodonApiError> {
+    let me = verify_credentials(http, instance, token)
+        .await
+        .map_err(MastodonApiError::Remote)?;
+    if me.id.is_empty() {
+        return Err(MastodonApiError::Remote(
+            "verify_credentials returned no account id".to_string(),
+        ));
+    }
+
+    let mut next = Some(format!(
+        "{}/api/v1/accounts/{}/{kind}?limit={GRAPH_PAGE_LIMIT}",
+        rest_base(instance),
+        me.id
+    ));
+    let mut out = Vec::new();
+    let mut pages = 0usize;
+    while let Some(page_url) = next.take() {
+        if pages >= GRAPH_MAX_PAGES {
+            break;
+        }
+        pages += 1;
+        let resp = http
+            .get(&page_url)
+            .bearer_auth(token)
+            .header(reqwest::header::ACCEPT, "application/json")
+            .send()
+            .await
+            .map_err(|e| MastodonApiError::Remote(format!("{kind} request: {e}")))?;
+        // The Link header is consumed with the response body, so read it first.
+        let link = resp
+            .headers()
+            .get(reqwest::header::LINK)
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_string);
+        let body = rest_json(resp, kind).await?;
+        let items = body
+            .as_array()
+            .ok_or_else(|| MastodonApiError::Remote(format!("{kind} response is not a list")))?;
+        out.extend(items.iter().filter_map(|item| follow_account(instance, item)));
+        next = next_page_url(link.as_deref());
+    }
+    Ok(out)
+}
+
+/// Accounts the token's owner follows on their home instance
+/// (`GET /api/v1/accounts/{id}/following`, at most [`GRAPH_MAX_PAGES`] pages of
+/// [`GRAPH_PAGE_LIMIT`]). Needs only the stored `read` grant.
+pub async fn following_accounts(
+    http: &reqwest::Client,
+    instance: &str,
+    token: &str,
+) -> Result<Vec<MastodonFollowAccount>, MastodonApiError> {
+    walk_account_graph(http, instance, token, "following").await
+}
+
+/// Accounts that follow the token's owner
+/// (`GET /api/v1/accounts/{id}/followers`). Built now, consumed by the merged
+/// follower read model (identity-graph-unification Phase 1/3): inbound
+/// followers are not importable into `followers` while a Mastodon-signed-up
+/// account has no minted AP actor to expand an audience for.
+#[allow(dead_code)]
+pub async fn follower_accounts(
+    http: &reqwest::Client,
+    instance: &str,
+    token: &str,
+) -> Result<Vec<MastodonFollowAccount>, MastodonApiError> {
+    walk_account_graph(http, instance, token, "followers").await
 }
 
 /// RFC 7636 code verifier (43–128 chars).
@@ -719,17 +882,38 @@ mod tests {
     fn stub_http_seq(
         responses: Vec<(&str, &str)>,
     ) -> (String, Arc<Mutex<String>>, std::thread::JoinHandle<()>) {
+        stub_http_seq_hdrs(
+            responses
+                .into_iter()
+                .map(|(status_line, body)| (status_line, Vec::new(), body))
+                .collect(),
+        )
+    }
+
+    /// [`stub_http_seq`] with per-response extra headers:
+    /// `responses[i] = (status_line, extra_headers, body)`. The follow-graph
+    /// walks page through the `Link` header, which the plain stubs omit.
+    fn stub_http_seq_hdrs(
+        responses: Vec<(&str, Vec<(&str, &str)>, &str)>,
+    ) -> (String, Arc<Mutex<String>>, std::thread::JoinHandle<()>) {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind stub listener");
         let base = format!("http://{}", listener.local_addr().expect("stub addr"));
         let heads = Arc::new(Mutex::new(String::new()));
         let captured = Arc::clone(&heads);
         let responses: Vec<String> = responses
             .into_iter()
-            .map(|(status_line, body)| {
-                format!(
-                    "{status_line}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            .map(|(status_line, headers, body)| {
+                let mut out = format!("{status_line}\r\nContent-Type: application/json\r\n");
+                for (name, value) in headers {
+                    // `__BASE__` is the stub's own origin — a Link header
+                    // cannot name it before the listener is bound.
+                    out.push_str(&format!("{name}: {}\r\n", value.replace("__BASE__", &base)));
+                }
+                out.push_str(&format!(
+                    "Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
                     body.len()
-                )
+                ));
+                out
             })
             .collect();
         let n = responses.len();
@@ -1077,6 +1261,75 @@ mod tests {
             .bind(user.id)
             .execute(&pool)
             .await;
+        let _ = thread.join();
+    }
+
+    #[test]
+    fn next_page_url_takes_only_the_next_relation() {
+        assert_eq!(
+            next_page_url(Some(
+                r#"<https://m.example/api/v1/accounts/1/following?max_id=40>; rel="next", <https://m.example/api/v1/accounts/1/following?min_id=81>; rel="prev""#
+            )),
+            Some("https://m.example/api/v1/accounts/1/following?max_id=40".to_string())
+        );
+        // A header without a next relation never yields a page.
+        assert_eq!(
+            next_page_url(Some(r#"<https://m.example/x?min_id=1>; rel="prev""#)),
+            None
+        );
+        assert_eq!(next_page_url(Some("garbage")), None);
+        assert_eq!(next_page_url(None), None);
+    }
+
+    /// The follow-graph walk: resolve the account id first, then page through
+    /// the `Link: rel="next"` header; an acct local to the instance (bare, no
+    /// `@host`) is qualified with the instance host.
+    #[tokio::test]
+    async fn following_accounts_pages_and_qualifies_local_accts() {
+        let (base, heads, thread) = stub_http_seq_hdrs(vec![
+            (
+                "HTTP/1.1 200 OK",
+                vec![],
+                r#"{"id":"42","acct":"lovingisliving","username":"lovingisliving"}"#,
+            ),
+            (
+                "HTTP/1.1 200 OK",
+                vec![("Link", r#"<__BASE__/api/v1/accounts/42/following?max_id=40>; rel="next""#)],
+                r#"[{"acct":"eff@mastodon.social","url":"https://mastodon.social/@eff","display_name":"EFF"},
+                    {"acct":"localuser","url":"https://indieweb.social/@localuser","display_name":""}]"#,
+            ),
+            (
+                "HTTP/1.1 200 OK",
+                vec![],
+                r#"[{"acct":"Cory@mamot.fr","url":"https://mamot.fr/@pluralistic","display_name":"Cory"}]"#,
+            ),
+        ]);
+        let http = reqwest::Client::new();
+        let accounts = following_accounts(&http, &base, "tok")
+            .await
+            .expect("following walk");
+
+        assert_eq!(accounts.len(), 3, "both pages collected: {accounts:?}");
+        assert_eq!(accounts[0].acct, "eff@mastodon.social");
+        assert_eq!(accounts[0].display_name, "EFF");
+        assert_eq!(accounts[0].url.as_deref(), Some("https://mastodon.social/@eff"));
+        // Bare acct → qualified with the instance; empty name → user part.
+        assert_eq!(accounts[1].acct, format!("localuser@{}", base.to_lowercase()));
+        assert_eq!(accounts[1].display_name, "localuser");
+        // Handles are lowercased (the matcher compares case-insensitively).
+        assert_eq!(accounts[2].acct, "cory@mamot.fr");
+
+        let head = heads.lock().clone();
+        assert!(
+            head.contains("GET /api/v1/accounts/42/following?limit=80"),
+            "walk must page the account's own following list: {head}"
+        );
+        // Headers are captured as sent (hyper lowercases them).
+        assert!(
+            head.to_lowercase().contains("authorization: bearer tok"),
+            "the stored token authenticates the read: {head}"
+        );
+        assert!(head.contains("max_id=40"), "page 2 must follow rel=next: {head}");
         let _ = thread.join();
     }
 }

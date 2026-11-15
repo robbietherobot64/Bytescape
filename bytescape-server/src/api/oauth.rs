@@ -611,34 +611,77 @@ async fn oauth_complete(
     // Backfill the linked Mastodon identity's own AP post history into the
     // feed (behind AP_INGEST_ENABLED). Non-fatal background task: the tokens
     // below are returned synchronously either way.
+    //
+    // Then import the home-instance FOLLOW GRAPH (live REST read, already
+    // covered by the stored `read` grant) — without it a Mastodon sign-up
+    // starts with an empty following list and an empty following feed tier.
+    // This one runs inline (bounded) so the completion UI can report the count;
+    // a slow instance degrades to the background task and reports 0.
+    let mut imported_follows: u32 = 0;
     if linked.provider == "mastodon" {
         let instance = linked
             .metadata
             .get("instance")
             .and_then(serde_json::Value::as_str)
-            .unwrap_or("");
+            .unwrap_or("")
+            .to_string();
         crate::ap::backfill::spawn_history_backfill(
             state.db.clone(),
             &linked.external_id,
-            instance,
+            &instance,
             user.id,
             state.config.jwt_secret.clone(),
         );
-        // Also pull the user's AP contacts' + interest-hashtag content into the
-        // feed (behind AP_INGEST_ENABLED). Non-fatal background task.
-        {
-            let db = state.db.clone();
-            let uid = user.id;
-            let jwt_secret = state.config.jwt_secret.clone();
-            tokio::spawn(async move {
-                if crate::ap::ap_ingest_enabled() {
-                    if let Err(e) =
-                        crate::ap::follow_feed::populate_interests(&db, uid, &jwt_secret).await
-                    {
-                        tracing::warn!("[AP] populate_interests failed: {e}");
-                    }
+        if !instance.is_empty() {
+            let imported = tokio::time::timeout(
+                std::time::Duration::from_secs(20),
+                crate::ap::follow_import::import_follows(
+                    &state.db,
+                    user.id,
+                    &instance,
+                    &linked.access_token,
+                    &state.config.jwt_secret,
+                ),
+            )
+            .await;
+            match imported {
+                Ok(Ok(outcome)) => {
+                    imported_follows = outcome.written as u32;
+                    crate::ap::follow_import::persist_outcome(&state.db, user.id, &outcome).await;
+                    crate::ap::follow_import::spawn_interest_ingest(
+                        state.db.clone(),
+                        user.id,
+                        state.config.jwt_secret.clone(),
+                    );
                 }
-            });
+                Ok(Err(e)) => {
+                    tracing::warn!(
+                        user_id = %user.id,
+                        error = %e,
+                        "[OAUTH] Mastodon follow import failed (signup continues)"
+                    );
+                    crate::ap::follow_import::spawn_interest_ingest(
+                        state.db.clone(),
+                        user.id,
+                        state.config.jwt_secret.clone(),
+                    );
+                }
+                Err(_) => {
+                    // Timed out: the run wrote whatever resolved so far and the
+                    // retry re-runs the whole (idempotent) import.
+                    tracing::warn!(
+                        user_id = %user.id,
+                        "[OAUTH] Mastodon follow import timed out — retrying in background"
+                    );
+                    crate::ap::follow_import::spawn_follow_import(
+                        state.db.clone(),
+                        user.id,
+                        instance,
+                        linked.access_token.clone(),
+                        state.config.jwt_secret.clone(),
+                    );
+                }
+            }
         }
     }
 
@@ -663,6 +706,9 @@ async fn oauth_complete(
             "actor_url": format!("https://{}/@{}", state.config.domain, user.username),
             "linked_provider": linked.provider,
             "linked_external_id": linked.external_id,
+            // Mastodon only: how many home-instance follows the sign-up import
+            // mirrored into `follows` (0 = nothing to import / still running).
+            "imported_follows": imported_follows,
         }))
         .into_response(),
         cookies,
@@ -810,14 +856,26 @@ async fn mastodon_callback(
         .await
         .map_err(|e| AppError::OAuth(format!("Mastodon verify_credentials failed: {e}")))?;
 
-    // The Mastodon identity is the user's real AP identity (`@user@instance`).
-    let external_id = me.acct.clone();
+    // The Mastodon identity is the user's real AP identity (`user@instance`).
+    // `me.acct` is BARE for an account local to its own instance — the normal
+    // sign-in case — so it is qualified here: a bare username is neither
+    // globally unique nor WebFinger-able. Rows linked before this fix stored
+    // the bare form, so the lookup accepts both; the re-link UPDATE below
+    // promotes the row to the canonical form.
+    let previous_id = me.acct.trim().trim_start_matches('@').to_string();
+    let external_id = if previous_id.contains('@') {
+        previous_id.clone()
+    } else {
+        format!("{previous_id}@{}", pending.instance.to_lowercase())
+    };
 
     // Existing link → log in (return tokens). Otherwise → temp token for signup.
     let existing: Option<(Uuid,)> = sqlx::query_as(
-        "SELECT user_id FROM linked_accounts WHERE provider = 'mastodon' AND external_id = $1 LIMIT 1",
+        "SELECT user_id FROM linked_accounts WHERE provider = 'mastodon' \
+         AND (external_id = $1 OR external_id = $2) LIMIT 1",
     )
     .bind(&external_id)
+    .bind(&previous_id)
     .fetch_optional(&state.db)
     .await
     .map_err(|e| AppError::Internal(format!("link lookup: {e}")))?;
@@ -827,18 +885,21 @@ async fn mastodon_callback(
             .await?
             .ok_or_else(|| AppError::Auth("linked account has no user".into()))?;
         // Re-link (also the re-consent path for read-only grants upgraded to
-        // favourites write): refresh the stored token + scope + actor ref.
+        // favourites write): refresh the stored token + scope + actor ref, and
+        // promote the identity to the canonical `user@instance` form. One
+        // Mastodon link per user (`ensure_one_per_network`), so targeting the
+        // provider is unambiguous.
         // Token sealed at rest (SEC-1) — only `enc:v1:` ciphertext is bound.
         sqlx::query(
-            "UPDATE linked_accounts SET access_token = $1, scope = $2, \
-             metadata = metadata || $3::jsonb, updated_at = now() \
-             WHERE user_id = $4 AND provider = 'mastodon' AND external_id = $5",
+            "UPDATE linked_accounts SET access_token = $1, scope = $2, external_id = $3, \
+             metadata = metadata || $4::jsonb, updated_at = now() \
+             WHERE user_id = $5 AND provider = 'mastodon'",
         )
         .bind(crate::secret::seal(&token.access_token, &state.config.jwt_secret))
         .bind(&token.scope)
+        .bind(&external_id)
         .bind(serde_json::json!({ "instance": pending.instance, "actor_url": me.url }))
         .bind(user_id)
-        .bind(&external_id)
         .execute(&state.db)
         .await
         .map_err(|e| AppError::Internal(format!("link refresh: {e}")))?;
@@ -852,21 +913,17 @@ async fn mastodon_callback(
             user.id,
             state.config.jwt_secret.clone(),
         );
-        // Also pull AP contacts + interest content into the feed (background).
-        {
-            let db = state.db.clone();
-            let uid = user.id;
-            let jwt_secret = state.config.jwt_secret.clone();
-            tokio::spawn(async move {
-                if crate::ap::ap_ingest_enabled() {
-                    if let Err(e) =
-                        crate::ap::follow_feed::populate_interests(&db, uid, &jwt_secret).await
-                    {
-                        tracing::warn!("[AP] populate_interests failed: {e}");
-                    }
-                }
-            });
-        }
+        // Re-import the home-instance follow graph (delete-then-reimport, so an
+        // unfollow on the instance is reflected), then pull those contacts'
+        // content into the feed. Background: the login redirect must not wait
+        // on the WebFinger fan-out.
+        crate::ap::follow_import::spawn_follow_import(
+            state.db.clone(),
+            user.id,
+            pending.instance.clone(),
+            token.access_token.clone(),
+            state.config.jwt_secret.clone(),
+        );
         let manager = auth::RefreshTokenManager { db: state.db.clone() };
         let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
         let (refresh_token, _f) = manager.create(user.id).await?;
@@ -900,9 +957,9 @@ async fn mastodon_callback(
         None,
         Some(token.scope.clone()),
         serde_json::json!({
-            "did": external_id,
+            "did": external_id.clone(),
             "display_name": me.display_name,
-            "handle": me.acct,
+            "handle": external_id,
             "instance": pending.instance,
             "avatar": me.avatar,
             // The account's ActivityPub identity IS this actor (realignment:
