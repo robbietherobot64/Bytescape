@@ -5,8 +5,11 @@
 //! never resolve on the real AT Protocol network (bridges/relays require
 //! `did:plc`, see bluesky-social/atproto discussion #4379), so every new
 //! account now gets a self-certifying `did:plc` derived from a signed genesis
-//! operation. Existing `did:web` rows in `pds_accounts` keep loading/serving
-//! untouched — only new mints use this path.
+//! operation. Existing `did:web` rows in `pds_accounts` are re-identified to
+//! `did:plc` by the 091 runner (`pds::reidentify`, `REIDENTIFY_DID_WEB`) and
+//! the old identity is tombstoned (its well-known routes answer an honest 404)
+//! — they are NOT kept loading/serving (the pre-091 comment here claimed they
+//! "keep loading/serving untouched"; corrected 2026-11-14).
 
 use base64::Engine as _;
 use indexmap::IndexMap;

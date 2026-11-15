@@ -73,6 +73,10 @@ Every PDS sync endpoint (getRepo/getLatestCommit/getRepoStatus/listRepos/
 describeServer), the CAR, the DAG-CBOR firehose framing (matches the rsky
 reference impl), and the `did:web` DID doc were re-verified correct — the gap
 was purely the snapshot gating + missing crawl registration.
+  *(Corrected 2026-11-14: "purely" is no longer true — the `did:web` cohort also
+  proved permanently invisible to the AppView (bluesky-social/atproto#4379), now
+  resolved by the did:web→did:plc re-identify, see `DECISIONS.md` and the archived
+  change `add-at-identity-reidentify`.)*
 
 ## What we just fixed (2026-11-13) — chips truthful, AP reactions, relay registration
 
@@ -495,7 +499,11 @@ bytescape.social:
   public AppView still reports `RepoNotSynchronized`/profile-not-found — the relay
   is consuming the firehose but the new `did:web` account has not yet finished
   network indexing (relay-side ingest lag, not a client defect); re-check
-  `getProfile` after Bluesky's pipeline catches up.
+  `getProfile` after Bluesky's pipeline catches up. *(Corrected 2026-11-14: not
+  ingest lag — `did:web` events are dropped by the AppView permanently
+  (bluesky-social/atproto#4379). The account was re-identified to a per-user
+  `did:plc` (091 runner, `REIDENTIFY_DID_WEB`) and the old identity tombstoned;
+  see `DECISIONS.md` 2026-11-14.)*
 - **The firehose speaks DAG-CBOR.** `#commit`/`#sync` frames were built through
   `serde_json` (text CIDs, integer-array blocks) and relays rejected them; they
   now use tag-42 CID links and byte-string blocks. Fresh `subscribeRepos`

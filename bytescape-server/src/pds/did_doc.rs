@@ -483,6 +483,14 @@ mod tests {
                 body, &did_json_bodies[0],
                 "did.json 404 body must be byte-identical for {class}: {body:?}"
             );
+            // R2-11 negative pin (advisor decision 2026-11-14): the body must
+            // never disclose migration state — no "retired"/"migrated" wording
+            // may ever leak through a tombstone 404.
+            let text = String::from_utf8_lossy(body);
+            assert!(
+                !text.contains("retired") && !text.contains("migrated"),
+                "the 404 body must not disclose migration state: {text:?}"
+            );
         }
         for (class, body) in ["deleted", "unknown"].iter().zip(&atproto_did_bodies) {
             assert_eq!(

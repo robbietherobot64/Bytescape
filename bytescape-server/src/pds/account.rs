@@ -89,9 +89,12 @@ impl PdsAccount {
     /// initial `app.bsky.actor.profile` record so the user appears on Bluesky
     /// search immediately. Everything `create` does except the relay ping —
     /// the seam tests exercise so a mint never writes to the public relay.
-    /// Pre-existing `did:web` rows in `pds_accounts` are untouched and keep
-    /// loading/serving — only new mints use `did:plc` (no `did:web` fallback:
-    /// PLC minting failure is an error).
+    /// Pre-existing `did:web` rows in `pds_accounts` are re-identified to
+    /// `did:plc` by the 091 runner (`pds::reidentify`, `REIDENTIFY_DID_WEB`)
+    /// and the old identity is tombstoned — they are NOT kept loading/serving
+    /// (the pre-091 comment here claimed they were "untouched and keep
+    /// loading/serving"; corrected 2026-11-14). New mints use `did:plc` only
+    /// (no `did:web` fallback: PLC minting failure is an error).
     async fn mint(
         pool: &PgPool,
         handle: &str,
