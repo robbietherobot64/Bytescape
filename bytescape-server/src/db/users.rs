@@ -3,6 +3,57 @@
 use sqlx::PgPool;
 use uuid::Uuid;
 
+/// The three-state NSFW content preference (`users.nsfw_pref`).
+///
+/// - `Exclude` — NSFW content hidden entirely (SQL pre-filter + in-memory
+///   policy drop). Default for new accounts.
+/// - `Blur` — NSFW content is kept and marked (`nsfw = true`) so the frontend
+///   can render its blur + click-to-reveal layer.
+/// - `Show` — NSFW content is treated as clean (unmarked/unflagged).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NsfwPref {
+    Exclude,
+    Blur,
+    Show,
+}
+
+impl NsfwPref {
+    /// The canonical DB/API string form.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            NsfwPref::Exclude => "exclude",
+            NsfwPref::Blur => "blur",
+            NsfwPref::Show => "show",
+        }
+    }
+
+    /// Parse from the stored/API string. Unknown values fall back to `Exclude`
+    /// (the safe default) when `strict` is false; `from_api` uses strict parsing
+    /// so bad client input is rejected rather than silently coerced.
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "exclude" => Some(NsfwPref::Exclude),
+            "blur" => Some(NsfwPref::Blur),
+            "show" => Some(NsfwPref::Show),
+            _ => None,
+        }
+    }
+
+    /// Lenient read from a stored column value (unknown -> `Exclude`).
+    pub fn from_db(s: &str) -> Self {
+        Self::parse(s).unwrap_or(NsfwPref::Exclude)
+    }
+
+    /// Snapshot-seed axis: `exclude` -> `n=0`, `blur`/`show` -> `n=1` (both
+    /// keep marked items in the snapshot, so they share a key).
+    pub fn snapshot_axis(&self) -> u8 {
+        match self {
+            NsfwPref::Exclude => 0,
+            NsfwPref::Blur | NsfwPref::Show => 1,
+        }
+    }
+}
+
 /// Row shape for the `users` table.
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct UserRow {
@@ -29,7 +80,8 @@ pub struct UserRow {
     pub widget_layout: serde_json::Value,
     pub widget_themes: serde_json::Value,
     pub custom_profile_fields: serde_json::Value,
-    pub show_nsfw: bool,
+    pub nsfw_pref: String,
+    pub feed_prefs: Option<serde_json::Value>,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub updated_at: chrono::DateTime<chrono::Utc>,
     pub status: String,
@@ -71,6 +123,53 @@ impl UserRow {
             .execute(db)
             .await
             .map(|_| ())
+    }
+
+    /// Set the app theme id (validated by the caller against the roster).
+    pub async fn set_theme(
+        db: &sqlx::PgPool,
+        user_id: uuid::Uuid,
+        theme: &str,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query("UPDATE users SET theme = $1, updated_at = NOW() WHERE id = $2")
+            .bind(theme)
+            .bind(user_id)
+            .execute(db)
+            .await
+            .map(|_| ())
+    }
+
+    /// Set the three-state NSFW preference.
+    pub async fn set_nsfw_pref(
+        db: &sqlx::PgPool,
+        user_id: uuid::Uuid,
+        pref: NsfwPref,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query("UPDATE users SET nsfw_pref = $1, updated_at = NOW() WHERE id = $2")
+            .bind(pref.as_str())
+            .bind(user_id)
+            .execute(db)
+            .await
+            .map(|_| ())
+    }
+
+    /// Merge the feed-preferences patch (`{"sort": ..., "source_mix": ...}`)
+    /// into `users.feed_prefs`, leaving unspecified keys untouched. Keys set to
+    /// JSON `null` are removed.
+    pub async fn merge_feed_prefs(
+        db: &sqlx::PgPool,
+        user_id: uuid::Uuid,
+        patch: &serde_json::Value,
+    ) -> Result<serde_json::Value, sqlx::Error> {
+        let merged: serde_json::Value = sqlx::query_scalar(
+            "UPDATE users SET feed_prefs = COALESCE(feed_prefs, '{}'::jsonb) || $2, \
+             updated_at = NOW() WHERE id = $1 RETURNING COALESCE(feed_prefs, '{}'::jsonb)",
+        )
+        .bind(user_id)
+        .bind(patch)
+        .fetch_one(db)
+        .await?;
+        Ok(merged)
     }
 
     /// Create a new user (status = 'pending' if email verification required).
@@ -184,7 +283,7 @@ impl UserRow {
         widget_layout: Option<&serde_json::Value>,
         widget_themes: Option<&serde_json::Value>,
         custom_profile_fields: Option<&serde_json::Value>,
-        show_nsfw: Option<bool>,
+        nsfw_pref: Option<&str>,
     ) -> Result<Self, sqlx::Error> {
         sqlx::query_as(
             r#"
@@ -208,7 +307,7 @@ impl UserRow {
                 widget_layout = COALESCE($14, widget_layout),
                 widget_themes = COALESCE($15, widget_themes),
                 custom_profile_fields = COALESCE($16, custom_profile_fields),
-                show_nsfw = COALESCE($17, show_nsfw),
+                nsfw_pref = COALESCE($17, nsfw_pref),
                 updated_at = NOW()
             WHERE id = $18
             RETURNING *
@@ -230,7 +329,7 @@ impl UserRow {
         .bind(widget_layout)
         .bind(widget_themes)
         .bind(custom_profile_fields)
-        .bind(show_nsfw)
+        .bind(nsfw_pref)
         .bind(id)
         .fetch_one(pool)
         .await

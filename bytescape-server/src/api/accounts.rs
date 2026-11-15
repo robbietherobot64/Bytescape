@@ -38,6 +38,30 @@ fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> 
     Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth("Invalid user ID in token".into()))
 }
 
+/// One-per-network rule: reject a second link for a provider that already has
+/// one. Exactly one Bluesky link and one Mastodon link per Bytescape account.
+/// Applies to authenticated linking only (not fresh signup provisioning).
+pub(crate) async fn ensure_one_per_network(
+    db: &sqlx::PgPool,
+    user_id: Uuid,
+    provider: &str,
+) -> Result<(), AppError> {
+    let existing =
+        crate::db::accounts::LinkedAccountRow::count_by_user_provider(db, user_id, provider).await?;
+    if existing > 0 {
+        let network = match provider {
+            "bluesky" => "Bluesky",
+            "mastodon" => "Mastodon",
+            other => other,
+        };
+        return Err(AppError::BadRequest(format!(
+            "You already have a {} account linked",
+            network
+        )));
+    }
+    Ok(())
+}
+
 #[derive(Serialize)]
 struct AccountView {
     id: String,
@@ -187,6 +211,13 @@ async fn link_account_credentials(
     }
     let user_id = auth_user_id.or_else(|| login_user.as_ref().map(|(id, _)| *id))
         .ok_or_else(|| AppError::Auth("Authentication required".into()))?;
+
+    // One-per-network rule: an AUTHENTICATED user may hold at most one link per
+    // network (anti-spam-farm). This is linking, not the unauthenticated login/
+    // signup provisioning path — a fresh account is exempt until it links.
+    if auth_user_id.is_some() {
+        ensure_one_per_network(&state.db, user_id, req.provider.as_str()).await?;
+    }
 
     match req.provider.as_str() {
          "bluesky" => {

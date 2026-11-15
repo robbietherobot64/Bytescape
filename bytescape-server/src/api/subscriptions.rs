@@ -335,38 +335,7 @@ async fn bootstrap_subscriptions(
         .filter(|id| seen.insert((*id).clone()))
         .cloned()
         .collect();
-    let old_ids = crate::db::users::UserRow::find_by_id(&state.db, user_id)
-        .await
-        .map_err(AppError::Database)?
-        .map(|u| u.interests)
-        .unwrap_or_default();
-    for id in &old_ids {
-        if !new_ids.contains(id) {
-            remove_interest_grouping(&state.db, user_id, id)
-                .await
-                .map_err(AppError::Database)?;
-        }
-    }
-
-    // Delete remaining bootstrap rows (stale kinds), then re-expand below.
-    crate::db::subscriptions::SubscriptionRow::delete_bootstrap_subscriptions(&state.db, user_id)
-        .await
-        .map_err(AppError::Database)?;
-
-    // One interest = one topic feed + its hashtags (the topic catalog in
-    // feedgen is the single vocabulary).
-    let rows = expand_interests(&state.db, user_id, &new_ids)
-        .await
-        .map_err(AppError::Database)?;
-
-    // Interests are set here — the client does not need a separate profile
-    // write, and doing one first would hide the deselection delta above.
-    crate::db::users::UserRow::set_interests(&state.db, user_id, &new_ids)
-        .await
-        .map_err(AppError::Database)?;
-    // Saving interests is the onboarding action: mark the account onboarded so
-    // the frontend stops routing it through onboarding on subsequent loads.
-    crate::db::users::UserRow::set_onboarded(&state.db, user_id, true)
+    let rows = reconcile_interests(&state.db, user_id, &new_ids)
         .await
         .map_err(AppError::Database)?;
     let created: Vec<SubscriptionView> = rows
@@ -383,6 +352,44 @@ async fn bootstrap_subscriptions(
         })
         .collect();
 
-    crate::api::prefs::push_async(state.db.clone(), user_id);
     Ok((StatusCode::OK, Json(created)))
+}
+
+/// Reconcile a user's interest set to exactly `new_ids`: drop deselected
+/// groupings, clear stale bootstrap rows, re-expand into topic-feed + hashtag
+/// subscriptions, persist `users.interests`, and mark the account onboarded.
+/// Shared by `POST /api/subscriptions/bootstrap` and
+/// `PATCH /api/settings/interests` (the Settings section is a second entry
+/// point to the same picker). Returns the created subscription rows.
+pub(crate) async fn reconcile_interests(
+    db: &crate::db::DbPool,
+    user_id: Uuid,
+    new_ids: &[String],
+) -> Result<Vec<crate::db::subscriptions::SubscriptionRow>, sqlx::Error> {
+    let old_ids = crate::db::users::UserRow::find_by_id(db, user_id)
+        .await?
+        .map(|u| u.interests)
+        .unwrap_or_default();
+    for id in &old_ids {
+        if !new_ids.contains(id) {
+            remove_interest_grouping(db, user_id, id).await?;
+        }
+    }
+
+    // Delete remaining bootstrap rows (stale kinds), then re-expand below.
+    crate::db::subscriptions::SubscriptionRow::delete_bootstrap_subscriptions(db, user_id).await?;
+
+    // One interest = one topic feed + its hashtags (the topic catalog in
+    // feedgen is the single vocabulary).
+    let rows = expand_interests(db, user_id, new_ids).await?;
+
+    // Interests are set here — the client does not need a separate profile
+    // write, and doing one first would hide the deselection delta above.
+    crate::db::users::UserRow::set_interests(db, user_id, new_ids).await?;
+    // Saving interests is the onboarding action: mark the account onboarded so
+    // the frontend stops routing it through onboarding on subsequent loads.
+    crate::db::users::UserRow::set_onboarded(db, user_id, true).await?;
+
+    crate::api::prefs::push_async(db.clone(), user_id);
+    Ok(rows)
 }

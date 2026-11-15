@@ -37,6 +37,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::api::interest_sources;
+use crate::db::users::NsfwPref;
 use crate::{auth, db, error::AppError, oauth, AppState};
 
 use filter::{deduplicate, FeedFilters};
@@ -481,6 +482,10 @@ pub struct CombinedQuery {
     pub sort: Option<String>,
     pub author: Option<String>,
     pub source_categories: Option<String>,
+    /// Network mix filter: "all" (absent/default) | "bluesky" | "mastodon".
+    /// "bluesky" keeps only AT-origin items; "mastodon" keeps only AP/fediverse
+    /// origin items. Distinct from `source_categories` (the category axis).
+    pub source_mix: Option<String>,
     /// Content-type filter (comma-separated buckets, e.g. "video,market").
     pub types: Option<String>,
 }
@@ -513,16 +518,17 @@ pub fn routes() -> Router<AppState> {
 // ---------------------------------------------------------------------------
 // Auth helper
 // ---------------------------------------------------------------------------
-/// Viewer's NSFW opt-in from users.show_nsfw (default false = hide NSFW).
-async fn fetch_show_nsfw(db: &sqlx::PgPool, headers: &HeaderMap, secret: &str) -> bool {
+/// Viewer's three-state NSFW preference from users.nsfw_pref (default
+/// `exclude` = hide NSFW; unauthenticated viewers are always `exclude`).
+async fn fetch_nsfw_pref(db: &sqlx::PgPool, headers: &HeaderMap, secret: &str) -> NsfwPref {
     match extract_user_id(headers, secret).ok() {
         Some(uid) => crate::db::users::UserRow::find_by_id(db, uid)
             .await
             .ok()
             .flatten()
-            .map(|u| u.show_nsfw)
-            .unwrap_or(false),
-        None => false,
+            .map(|u| NsfwPref::from_db(&u.nsfw_pref))
+            .unwrap_or(NsfwPref::Exclude),
+        None => NsfwPref::Exclude,
     }
 }
 
@@ -718,13 +724,31 @@ async fn combined_feed(
 
     // Load user context (interests, muted accounts, followed DIDs)
     let user_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
-    let viewer_show_nsfw = fetch_show_nsfw(&state.db, &headers, &state.config.jwt_secret).await;
+    let viewer_nsfw_pref = fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
+
+    // Source mix: the request param wins; when omitted, fall back to the saved
+    // preference (users.feed_prefs.source_mix). Normalize onto the query so the
+    // snapshot key and the pipeline see the same effective value.
+    let mut query = query;
+    if query.source_mix.is_none() {
+        if let Some(uid) = user_id {
+            if let Ok(Some(u)) = crate::db::users::UserRow::find_by_id(&state.db, uid).await {
+                let saved = u
+                    .feed_prefs
+                    .as_ref()
+                    .and_then(|v| v.get("source_mix"))
+                    .and_then(|s| s.as_str())
+                    .map(|s| s.to_string());
+                query.source_mix = saved;
+            }
+        }
+    }
 
     // ── Serve-first snapshots ─────────────────────────────────────────────
     // The seed never waits on the pipeline: a stored response (or a cheap
     // approximation of the feed) is returned immediately and the real
     // computation runs in the background. See feed/snapshots.rs.
-    let snap_key = snapshots::seed_key(user_id.as_ref(), &query, viewer_show_nsfw);
+    let snap_key = snapshots::seed_key(user_id.as_ref(), &query, viewer_nsfw_pref);
     // First page only: cursor requests are pagination and run the live path.
     if query.phase.as_deref() != Some("full")
         && query.phase.as_deref() != Some("rebuild")
@@ -745,7 +769,8 @@ async fn combined_feed(
                 // guarantee. Items keep the labels/nsfw they were built with,
                 // and this is the last gate before an opted-out viewer sees
                 // them (feed spec OQ-8: hide entirely unless opted in).
-                filter::apply_nsfw_policy(&mut resp_body.items, viewer_show_nsfw);
+                filter::apply_nsfw_policy(&mut resp_body.items, viewer_nsfw_pref);
+                filter::apply_source_mix(&mut resp_body.items, query.source_mix.as_deref());
                 sources::fill_missing_profiles(&state.db, &mut resp_body.items).await;
                 let mut resp_headers = HeaderMap::new();
                 resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
@@ -1192,7 +1217,8 @@ async fn combined_feed(
         // NSFW policy (feed spec OQ-8 amended 2026-10-11): mark, then hide
         // unless the viewer opted in. Before the floor — hidden posts must not
         // consume floored slots.
-        filter::apply_nsfw_policy(&mut posts, viewer_show_nsfw);
+        filter::apply_nsfw_policy(&mut posts, viewer_nsfw_pref);
+        filter::apply_source_mix(&mut posts, query.source_mix.as_deref());
         // Follow state from the viewer's real follow graph — before the floor,
         // which guarantees followed posts a place on the page.
         for p in posts.iter_mut() {
@@ -1574,7 +1600,7 @@ async fn combined_feed(
             // One batched scan for all tags — the per-tag loop ran up to 64
             // SCAN_SLOTS-serialized table scans per request (28s+ warm).
             let tags_vec: Vec<String> = all_tags.iter().cloned().collect();
-            let search_posts = appview_search_multi(&state.db, &tags_vec, 120, cursor_ref).await;
+            let search_posts = appview_search_multi_pref(&state.db, &tags_vec, 120, cursor_ref, viewer_nsfw_pref).await;
             tracing::debug!(
                 "[FEED] appview_search_multi({} tags) returned {} posts",
                 tags_vec.len(),
@@ -1878,7 +1904,8 @@ async fn combined_feed(
 
     // NSFW policy (feed spec OQ-8 amended 2026-10-11): mark, then hide
     // unless the viewer opted in.
-    filter::apply_nsfw_policy(&mut posts, viewer_show_nsfw);
+    filter::apply_nsfw_policy(&mut posts, viewer_nsfw_pref);
+    filter::apply_source_mix(&mut posts, query.source_mix.as_deref());
     fill_provenance(&mut posts);
 
     // Build cursor
@@ -2059,7 +2086,7 @@ pub(crate) async fn build_aggregated(state: AppState, user_id: Uuid) -> Vec<Feed
                             sources::fetch_feed_posts(db, http, uri, *limit).await
                         }
                         SourceFetch::Search(term, limit) => {
-                            appview_search(db, term, *limit, None).await
+                            appview_search(db, term, *limit, None, NsfwPref::Exclude).await
                         }
                     }
                 };
@@ -2421,6 +2448,7 @@ async fn interest_feed(
     headers: HeaderMap,
     Query(query): Query<InterestQuery>,
 ) -> Result<Json<FeedResponse>, AppError> {
+    let viewer_nsfw_pref = fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
     let mut interest_ids: Vec<String> = query
         .ids
         .split(',')
@@ -2527,7 +2555,7 @@ async fn interest_feed(
                  AND {}
                ORDER BY created_at DESC NULLS LAST
                LIMIT 30"#,
-                filter::sql_labels_clean("labels"),
+                filter::sql_labels_filter("labels", viewer_nsfw_pref),
             ),
         )
         .fetch_all(&state.db)
@@ -2620,7 +2648,7 @@ async fn interest_feed(
 
     filter::apply_nsfw_policy(
         &mut all_posts,
-        fetch_show_nsfw(&state.db, &headers, &state.config.jwt_secret).await,
+        fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await,
     );
     sources::fill_missing_profiles(&state.db, &mut all_posts).await;
 
@@ -2643,6 +2671,7 @@ async fn sources_feed(
     headers: HeaderMap,
     Query(query): Query<SourcesQuery>,
 ) -> Result<Json<FeedResponse>, AppError> {
+    let viewer_nsfw_pref = fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
     let mut all_posts: Vec<FeedPost> = Vec::new();
     let mut seen_ids: HashSet<String> = HashSet::new();
 
@@ -2697,7 +2726,7 @@ async fn sources_feed(
                      AND {}
                    ORDER BY created_at DESC NULLS LAST
                    LIMIT 20"#,
-                    filter::sql_labels_clean("labels"),
+                    filter::sql_labels_filter("labels", viewer_nsfw_pref),
                 ),
             )
             .bind(&hashtag_pattern)
@@ -2839,7 +2868,7 @@ async fn sources_feed(
 
     filter::apply_nsfw_policy(
         &mut all_posts,
-        fetch_show_nsfw(&state.db, &headers, &state.config.jwt_secret).await,
+        fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await,
     );
     sources::fill_missing_profiles(&state.db, &mut all_posts).await;
 
@@ -3101,15 +3130,16 @@ async fn appview_search(
     query: &str,
     limit: i64,
     cursor: Option<(&str, &str)>,
+    pref: NsfwPref,
 ) -> Vec<FeedPost> {
     // One cached batch per term; cursor pages slice from it. Per-cursor keys
     // defeated the cache on every scroll page (each page = a fresh scan set).
     let batch_limit = limit.max(60);
-    let cache_key = format!("{}|{}", query, batch_limit);
+    let cache_key = format!("{}|{}|n{}", query, batch_limit, pref.snapshot_axis());
     let batch = match sources::cache_get(&sources::SEARCH_CACHE, &cache_key) {
         Some(hit) => hit,
         None => {
-            let r = appview_search_uncached(pool, query, batch_limit, None).await;
+            let r = appview_search_uncached(pool, query, batch_limit, None, pref).await;
             if !r.is_empty() {
                 sources::cache_put(&sources::SEARCH_CACHE, cache_key, r.clone());
             }
@@ -3128,12 +3158,24 @@ async fn appview_search(
 
 /// Batched variant of `appview_search`: all tags in ONE regex-any scan
 /// instead of one SCAN_SLOTS-serialized table scan per tag. Cursor pages
-/// slice from the cached batch, same as `appview_search`.
+/// slice from the cached batch, same as `appview_search`. The 4-arg form is the
+/// `exclude` default kept for callers without viewer context (e.g. `sources.rs`);
+/// prefer [`appview_search_multi_pref`] when the viewer's [`NsfwPref`] is known.
 async fn appview_search_multi(
     pool: &sqlx::PgPool,
     queries: &[String],
     limit: i64,
     cursor: Option<(&str, &str)>,
+) -> Vec<FeedPost> {
+    appview_search_multi_pref(pool, queries, limit, cursor, NsfwPref::Exclude).await
+}
+
+async fn appview_search_multi_pref(
+    pool: &sqlx::PgPool,
+    queries: &[String],
+    limit: i64,
+    cursor: Option<(&str, &str)>,
+    pref: NsfwPref,
 ) -> Vec<FeedPost> {
     if queries.is_empty() {
         return Vec::new();
@@ -3141,11 +3183,11 @@ async fn appview_search_multi(
     let batch_limit = limit.max(60);
     let mut sorted = queries.to_vec();
     sorted.sort();
-    let cache_key = format!("multi|{}|{}", sorted.join(","), batch_limit);
+    let cache_key = format!("multi|{}|{}|n{}", sorted.join(","), batch_limit, pref.snapshot_axis());
     let batch = match sources::cache_get(&sources::SEARCH_CACHE, &cache_key) {
         Some(hit) => hit,
         None => {
-            let r = appview_search_multi_uncached(pool, queries, batch_limit).await;
+            let r = appview_search_multi_uncached(pool, queries, batch_limit, pref).await;
             if !r.is_empty() {
                 sources::cache_put(&sources::SEARCH_CACHE, cache_key, r.clone());
             }
@@ -3166,6 +3208,7 @@ async fn appview_search_multi_uncached(
     pool: &sqlx::PgPool,
     queries: &[String],
     limit: i64,
+    pref: NsfwPref,
 ) -> Vec<FeedPost> {
     // Hashtag lookups go through the extracted-tag index
     // (appview_post_tags, migration 064) via per-tag bounded walks — the
@@ -3229,7 +3272,7 @@ async fn appview_search_multi_uncached(
              AND {}
            ORDER BY created_at DESC NULLS LAST
            LIMIT $2"#,
-        filter::sql_labels_clean("labels"),
+        filter::sql_labels_filter("labels", pref),
     );
     let rows = sqlx::query_as::<
         _,
@@ -3281,6 +3324,7 @@ async fn appview_search_uncached(
     query: &str,
     limit: i64,
     cursor: Option<(&str, &str)>,
+    pref: NsfwPref,
 ) -> Vec<FeedPost> {
     let _permit = crate::api::feedgen::SCAN_SLOTS
         .acquire()
@@ -3315,7 +3359,7 @@ async fn appview_search_uncached(
                  AND (created_at, uri) < ($3::timestamptz, $4::text)
                ORDER BY created_at DESC NULLS LAST
                LIMIT $2"#,
-                filter::sql_labels_clean("labels"),
+                filter::sql_labels_filter("labels", pref),
             ),
         )
         .bind(&hashtag_pattern)
@@ -3350,7 +3394,7 @@ async fn appview_search_uncached(
                  AND {}
                ORDER BY created_at DESC NULLS LAST
                LIMIT $2"#,
-                filter::sql_labels_clean("labels"),
+                filter::sql_labels_filter("labels", pref),
             ),
         )
         .bind(&hashtag_pattern)

@@ -82,7 +82,7 @@ struct ProfileResponse {
     occupation: Option<String>,
     interests: Vec<String>,
     onboarded: bool,
-    show_nsfw: bool,
+    nsfw_pref: String,
     widget_layout: Vec<WidgetConfig>,
     widget_themes: Vec<WidgetTheme>,
     custom_profile_fields: Vec<CustomProfileField>,
@@ -110,7 +110,7 @@ struct UpdateProfileRequest {
     birthday: Option<String>,
     occupation: Option<String>,
     interests: Option<Vec<String>>,
-    show_nsfw: Option<bool>,
+    nsfw_pref: Option<String>,
     widget_layout: Option<Vec<WidgetConfig>>,
     widget_themes: Option<Vec<WidgetTheme>>,
     custom_profile_fields: Option<Vec<CustomProfileField>>,
@@ -449,7 +449,7 @@ async fn build_profile_response(
         occupation: user.occupation.clone(),
         interests: user.interests.clone(),
         onboarded: user.onboarded,
-        show_nsfw: user.show_nsfw,
+        nsfw_pref: user.nsfw_pref.clone(),
         widget_layout,
         widget_themes,
         custom_profile_fields,
@@ -736,6 +736,17 @@ async fn update_profile(
         .await?
         .ok_or_else(|| AppError::NotFound("User not found".into()))?;
 
+    // Clean cutover: the boolean `show_nsfw` is gone; `nsfw_pref` is a strict
+    // three-state string. Reject unknown values rather than coerce them.
+    if let Some(pref) = body.nsfw_pref.as_deref() {
+        if crate::db::users::NsfwPref::parse(pref).is_none() {
+            return Err(AppError::BadRequest(format!(
+                "Invalid nsfw_pref '{}'. Must be 'exclude', 'blur', or 'show'",
+                pref
+            )));
+        }
+    }
+
     let display_name = body.display_name.unwrap_or(current.display_name);
     let bio = body.bio.unwrap_or(current.bio);
     let theme = body.theme.unwrap_or(current.theme);
@@ -774,7 +785,7 @@ async fn update_profile(
         widget_layout.as_ref(),
         widget_themes.as_ref(),
         custom_profile_fields.as_ref(),
-        body.show_nsfw,
+        body.nsfw_pref.as_deref(),
     )
     .await?;
 
@@ -1150,7 +1161,7 @@ async fn remote_public_profile(
         occupation: None,
         interests: vec![],
         onboarded: false,
-        show_nsfw: false,
+        nsfw_pref: "exclude".into(),
         widget_layout: vec![],
         widget_themes: vec![],
         custom_profile_fields: vec![],

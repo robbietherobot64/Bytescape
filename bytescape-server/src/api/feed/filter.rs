@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 use super::FeedPost;
 use crate::auth;
+use crate::db::users::NsfwPref;
 
 /// NSFW label values (from self-labels in appview_posts.labels JSON array).
 const NSFW_LABELS: &[&str] = &[
@@ -33,7 +34,24 @@ const NSFW_LABELS: &[&str] = &[
 ///
 /// `labels_column` is the (optionally qualified) column name, e.g. `labels`
 /// or `p.labels`. Splice the result into a query as `AND {predicate}`.
+///
+/// This is the `exclude` predicate — it keeps only rows free of NSFW labels.
+/// Prefer [`sql_labels_filter`] when the viewer's [`NsfwPref`] is known; this
+/// wrapper is the `exclude` default used by call sites with no viewer context.
 pub fn sql_labels_clean(labels_column: &str) -> String {
+    sql_labels_filter(labels_column, NsfwPref::Exclude)
+}
+
+/// NSFW SQL pre-filter for a given three-state preference.
+///
+/// Only `exclude` restricts the SQL result set (NSFW rows never leave the
+/// database). `blur` and `show` must FETCH the marked rows — the in-memory
+/// [`apply_nsfw_policy`] then marks (blur) or unmarks (show) them — so both
+/// return a no-op `TRUE` predicate here.
+pub fn sql_labels_filter(labels_column: &str, pref: NsfwPref) -> String {
+    if pref != NsfwPref::Exclude {
+        return "TRUE".to_string();
+    }
     let checks: Vec<String> = NSFW_LABELS
         .iter()
         .map(|l| format!("{labels_column}::text ILIKE '%{l}%'"))
@@ -205,17 +223,42 @@ pub async fn get_interest_tags(
     tags
 }
 
-/// NSFW policy (feed spec OQ-8 amended 2026-10-11): always mark suspect
-/// content, then hide it entirely unless the viewer opted into NSFW. When
-/// shown, the frontend keeps its blur + click-to-reveal layer.
-pub fn apply_nsfw_policy(posts: &mut Vec<FeedPost>, viewer_show_nsfw: bool) {
+/// NSFW policy — three-state (`users.nsfw_pref`), always marking suspect
+/// content first:
+///
+/// - `Exclude` (default): hide NSFW entirely (post-marking retain).
+/// - `Blur`: keep NSFW items and leave them marked (`nsfw = true`) so the
+///   frontend renders its blur + click-to-reveal layer.
+/// - `Show`: treat NSFW as clean — clear the flag so nothing is blurred or
+///   hidden.
+pub fn apply_nsfw_policy(posts: &mut Vec<FeedPost>, pref: NsfwPref) {
     for p in posts.iter_mut() {
         if !p.nsfw && is_nsfw_content(&p.content, &p.labels) {
             p.nsfw = true;
         }
     }
-    if !viewer_show_nsfw {
-        posts.retain(|p| !p.nsfw);
+    match pref {
+        NsfwPref::Exclude => posts.retain(|p| !p.nsfw),
+        NsfwPref::Blur => { /* keep marked items for the blur + reveal layer */ }
+        NsfwPref::Show => {
+            for p in posts.iter_mut() {
+                p.nsfw = false;
+            }
+        }
+    }
+}
+
+/// Network source-mix filter (`users.feed_prefs.source_mix`, request
+/// `source_mix=`): "bluesky" keeps only AT-origin items, "mastodon" keeps only
+/// AP/fediverse-origin items, absent/"all" keeps everything. The post `source`
+/// field is the single network truth (`normalize::source_from_uri`): `"bluesky"`
+/// is AT; everything else (`mastodon`, `lemmy`, `pixelfed`, …) is fediverse.
+pub fn apply_source_mix(posts: &mut Vec<FeedPost>, mix: Option<&str>) {
+    match mix {
+        Some("bluesky") => posts.retain(|p| p.source == "bluesky"),
+        Some("mastodon") => posts.retain(|p| p.source != "bluesky"),
+        // "all" or absent → current behavior (no filtering).
+        _ => {}
     }
 }
 
@@ -417,14 +460,61 @@ mod tests {
     #[test]
     fn policy_hides_by_default_and_keeps_when_opted_in() {
         let post = sample_post("#nsfw drop");
-        let mut kept = vec![post.clone()];
-        apply_nsfw_policy(&mut kept, true);
-        assert_eq!(kept.len(), 1, "opted-in viewers keep the post");
-        assert!(kept[0].nsfw, "kept post is marked for blur");
 
-        let mut hidden = vec![post];
-        apply_nsfw_policy(&mut hidden, false);
+        // Exclude (default): hidden entirely.
+        let mut hidden = vec![post.clone()];
+        apply_nsfw_policy(&mut hidden, NsfwPref::Exclude);
         assert!(hidden.is_empty(), "default policy hides NSFW entirely");
+
+        // Blur: kept and marked for the blur + reveal layer.
+        let mut blurred = vec![post.clone()];
+        apply_nsfw_policy(&mut blurred, NsfwPref::Blur);
+        assert_eq!(blurred.len(), 1, "blur keeps the post");
+        assert!(blurred[0].nsfw, "blur keeps the post marked");
+
+        // Show: kept and unmarked (treated as clean).
+        let mut shown = vec![post];
+        apply_nsfw_policy(&mut shown, NsfwPref::Show);
+        assert_eq!(shown.len(), 1, "show keeps the post");
+        assert!(!shown[0].nsfw, "show unmarks the post");
+    }
+
+    /// Source-mix network filter: "bluesky" keeps only AT-origin items,
+    /// "mastodon" keeps only AP/fediverse-origin items, absent/"all" keeps all.
+    #[test]
+    fn source_mix_partitions_bluesky_vs_fediverse() {
+        let mut mk = |source: &str| {
+            let mut p = sample_post("hello");
+            p.source = source.to_string();
+            p
+        };
+        let mut posts = vec![
+            mk("bluesky"),
+            mk("mastodon"),
+            mk("lemmy"),
+            mk("pixelfed"),
+            mk("bytescape"),
+        ];
+
+        // bluesky → only the AT-origin item.
+        let mut bsky = posts.clone();
+        apply_source_mix(&mut bsky, Some("bluesky"));
+        assert_eq!(bsky.len(), 1);
+        assert!(bsky.iter().all(|p| p.source == "bluesky"), "{:?}", bsky);
+
+        // mastodon → only AP/fediverse-origin items (not Bluesky).
+        let mut ap = posts.clone();
+        apply_source_mix(&mut ap, Some("mastodon"));
+        assert_eq!(ap.len(), 4);
+        assert!(ap.iter().all(|p| p.source != "bluesky"), "{:?}", ap);
+
+        // all / absent → unchanged.
+        let mut all = posts.clone();
+        apply_source_mix(&mut all, Some("all"));
+        assert_eq!(all.len(), 5);
+        apply_source_mix(&mut posts, None);
+        assert_eq!(posts.len(), 5);
+        let _ = &mut mk;
     }
 
     /// Chip truth on the main feed: a `#tag` chip only for the literal
