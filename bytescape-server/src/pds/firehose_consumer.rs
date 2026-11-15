@@ -172,7 +172,7 @@ async fn process_event(pool: &PgPool, event: &FirehoseRow) -> Result<()> {
                         } else {
                             match crate::calendar::parse_event(&value_json, collection) {
                                 Some(ev) => {
-                                    crate::calendar::upsert_event(pool, &uri, cid_str, &event.did, ev).await?;
+                                    crate::calendar::upsert_event(pool, &uri, cid_str, &event.did, ev, "atproto").await?;
                                 }
                                 None => {
                                     tracing::warn!("[PDS] Skipping malformed calendar event {}", uri);

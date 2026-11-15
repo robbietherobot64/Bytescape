@@ -407,7 +407,7 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
                                     let nsid = path.split('/').next().unwrap_or("");
                                     match crate::calendar::parse_event(&value, nsid) {
                                         Some(ev) => {
-                                            if let Err(e) = crate::calendar::upsert_event(pool, &uri, &cid_str, did, ev).await {
+                                            if let Err(e) = crate::calendar::upsert_event(pool, &uri, &cid_str, did, ev, "atproto").await {
                                                 warn!("[AppView] Failed to upsert event {}: {}", uri, e);
                                             }
                                         }

@@ -1,9 +1,9 @@
 //! Fediverse content-source registry for the standing ActivityPub feed puller.
 //!
 //! The AP feed is populated by polling public timelines on a broad, managed set
-//! of fediverse instances (Mastodon / Pixelfed / Lemmy / generic). Each instance
-//! is a row in `ap_sources` carrying health/verification state so the source set
-//! can evolve on its own:
+//! of fediverse instances (Mastodon / Pixelfed / Lemmy / PieFed / Mobilizon /
+//! generic). Each instance is a row in `ap_sources` carrying health/verification
+//! state so the source set can evolve on its own:
 //!
 //! * **Seed** — a broad initial list of well-known healthy instances
 //!   ([`seed_defaults`]).
@@ -15,8 +15,14 @@
 //!   periodically re-probed for recovery ([`reprobe`]). This is the "criterion
 //!   of verification": reachability + content yield, tunable here.
 //!
-//! The poller takes the least-recently-fetched enabled source each pass
-//! ([`next_due`]) so load is spread across the set.
+//! The poller takes the least-recently-fetched enabled sources each pass
+//! ([`next_due`]) so load is spread across the set. Two lanes share the pass
+//! budget: hosts that have produced content at least once (the main,
+//! least-recently-fetched lane) and hosts that have **never** succeeded (the
+//! probe lane). Discovery inflates the registry far faster than a single lane
+//! can sweep it — on the 2026-11 audit the main lane held 1,662 healthy hosts
+//! and 1,504 never-successful ones, which is why untried hosts no longer
+//! consume main-lane slots (`next_due`).
 
 use sqlx::Row;
 
@@ -58,6 +64,14 @@ pub async fn seed_defaults(pool: &sqlx::PgPool) -> Result<usize, sqlx::Error> {
         ("beehaw.org", "lemmy"),
         ("sopuli.xyz", "lemmy"),
         ("programming.dev", "lemmy"),
+        // PieFed (Lemmy-compatible forum software, different REST path)
+        ("piefed.social", "piefed"),
+        ("piefed.world", "piefed"),
+        ("piefed.ca", "piefed"),
+        // Mobilizon (events; GraphQL API + AP `Event` objects, no public
+        // timeline — see `public_feed::fetch_mobilizon`)
+        ("mobilizon.fr", "mobilizon"),
+        ("mobilizon.it", "mobilizon"),
     ];
     let mut n = 0usize;
     for (host, kind) in defaults {
@@ -75,8 +89,22 @@ pub async fn seed_defaults(pool: &sqlx::PgPool) -> Result<usize, sqlx::Error> {
 
 /// Infer `kind` from a URL or bare host. Path-shape detection is more reliable
 /// than host names (e.g. `sh.itjust.works` is Lemmy without "lemmy" in the name).
+///
+/// Order matters: PieFed feeds are Lemmy-shaped (`/u/`, `/c/`, `/p/`) and
+/// Mobilizon events live under `/events/`, so both are checked before the
+/// generic Lemmy/Pixelfed path shapes. Every kind here has a fetcher in
+/// [`crate::ap::public_feed`]; a kind without one pollutes the registry with
+/// permanently-failing rows.
 pub fn infer_kind(url_or_host: &str) -> String {
     let lower = url_or_host.to_ascii_lowercase();
+    // Mobilizon: event objects under /events/<uuid> and "mobilizon" hosts.
+    if lower.contains("mobilizon") || lower.contains("/events/") {
+        return "mobilizon".to_string();
+    }
+    // PieFed: its own hostnames; object paths mirror Lemmy's.
+    if lower.contains("piefed") {
+        return "piefed".to_string();
+    }
     // Lemmy actor/object paths: /post/, /comment/, /c/, /u/, /m/.
     if lower.contains("/post/")
         || lower.contains("/comment/")
@@ -116,16 +144,42 @@ pub async fn upsert_discovered(pool: &sqlx::PgPool, url_or_host: &str) -> Result
     Ok(())
 }
 
-/// The least-recently-fetched enabled sources, spread across kinds, for the
-/// poller to process this pass. `limit` caps how many hosts one pass touches.
-pub async fn next_due(pool: &sqlx::PgPool, limit: i64) -> Result<Vec<ApSource>, sqlx::Error> {
+/// The sources to poll this pass, in two lanes.
+///
+/// * **Main lane** (`limit`): hosts that have yielded content at least once
+///   (`last_ok_at IS NOT NULL`), least-recently-fetched first. This is the set
+///   whose cycle time matters for feed freshness.
+/// * **Probe lane** (`probe_limit`): hosts that have **never** succeeded
+///   (`last_ok_at IS NULL`) — freshly seeded kinds and discovered hosts. They
+///   are tried on a small per-pass budget instead of competing with healthy
+///   hosts for main-lane slots; a probe that succeeds promotes the host to the
+///   main lane, and one that keeps failing cools down through [`record_fail`]
+///   into the [`reprobe`] cycle.
+///
+/// Discovery grows the registry orders of magnitude faster than a single lane
+/// can sweep it (audit 2026-11: 1,662 healthy vs 1,504 never-successful hosts),
+/// so an untried host in the main lane would starve real content.
+pub async fn next_due(
+    pool: &sqlx::PgPool,
+    limit: i64,
+    probe_limit: i64,
+) -> Result<Vec<ApSource>, sqlx::Error> {
     let rows = sqlx::query(
-        "SELECT host, kind FROM ap_sources \
-         WHERE enabled = TRUE \
-         ORDER BY fetched_at NULLS FIRST, last_items ASC \
-         LIMIT $1",
+        "SELECT host, kind FROM ( \
+           (SELECT host, kind, 0 AS lane, fetched_at FROM ap_sources \
+             WHERE enabled = TRUE AND last_ok_at IS NOT NULL \
+             ORDER BY fetched_at NULLS FIRST, last_items ASC \
+             LIMIT $1) \
+           UNION ALL \
+           (SELECT host, kind, 1 AS lane, fetched_at FROM ap_sources \
+             WHERE enabled = TRUE AND last_ok_at IS NULL \
+             ORDER BY fetched_at NULLS FIRST \
+             LIMIT $2) \
+         ) lanes \
+         ORDER BY lane, fetched_at NULLS FIRST",
     )
     .bind(limit)
+    .bind(probe_limit)
     .fetch_all(pool)
     .await?;
     Ok(rows
