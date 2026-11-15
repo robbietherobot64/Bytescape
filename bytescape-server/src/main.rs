@@ -162,10 +162,19 @@ async fn main() {
     // minted `did:web` AT identities are invisible to the real Atmosphere
     // (the AppView drops their events — bluesky-social/atproto#4379), so
     // m→bsky likes never federate. Gated like the actor supersession below:
-    // REIDENTIFY_DID_WEB=apply executes the run, any other value dry-runs it
-    // (audit log only), absent = never runs.
-    if let Ok(mode) = std::env::var("REIDENTIFY_DID_WEB") {
-        let apply = mode.eq_ignore_ascii_case("apply");
+    // REIDENTIFY_DID_WEB=apply executes the run, dry-run values audit-log only,
+    // absent = never runs. A typo'd value (e.g. `=true`) dry-runs fail-closed
+    // BUT is warned about — it must not look configured while doing nothing
+    // forever (R2-16).
+    if let Some(raw_mode) = std::env::var("REIDENTIFY_DID_WEB").ok() {
+        let mode = parse_reidentify_mode(Some(raw_mode));
+        if let ReidentifyMode::Unknown(value) = &mode {
+            tracing::warn!(
+                "[reidentify] REIDENTIFY_DID_WEB={value:?} is not a recognized mode — dry-running; \
+                 set it to 'apply' to execute the migration"
+            );
+        }
+        let apply = mode == ReidentifyMode::Apply;
         let db = db.clone();
         let plc = config.plc_directory.clone();
         let domain = config.domain.clone();
@@ -189,9 +198,18 @@ async fn main() {
 
     // One-shot minted-actor supersession (tasks.md 3.3), opt-in and
     // audit-logged: RETIRE_MASTODON_MINTED_ACTORS=apply executes the run,
-    // any other value dry-runs it (audit log only), absent = never runs.
-    if let Ok(mode) = std::env::var("RETIRE_MASTODON_MINTED_ACTORS") {
-        let apply = mode.eq_ignore_ascii_case("apply");
+    // dry-run values audit-log only, absent = never runs. Same parser and
+    // typo warning as REIDENTIFY_DID_WEB (R2-16): the shapes are trivially
+    // identical ("apply" / anything else / absent), so one parse covers both.
+    if let Some(raw_mode) = std::env::var("RETIRE_MASTODON_MINTED_ACTORS").ok() {
+        let mode = parse_reidentify_mode(Some(raw_mode));
+        if let ReidentifyMode::Unknown(value) = &mode {
+            tracing::warn!(
+                "[retire] RETIRE_MASTODON_MINTED_ACTORS={value:?} is not a recognized mode — dry-running; \
+                 set it to 'apply' to execute the supersession"
+            );
+        }
+        let apply = mode == ReidentifyMode::Apply;
         let state = state.clone();
         tokio::spawn(async move {
             match crate::ap::retire::supersede_minted_actors(&state, apply, None).await {
@@ -276,4 +294,83 @@ async fn clear_seed_events(pool: &DbPool) {
     )
     .execute(pool)
     .await;
+}
+
+/// Outcome of a one-shot migration flag (`REIDENTIFY_DID_WEB`,
+/// `RETIRE_MASTODON_MINTED_ACTORS`). Gating semantics (unchanged):
+/// `Absent` = the run never starts; `DryRun` = audit log only; `Apply` =
+/// executes. `Unknown` dry-runs like `DryRun`, but keeps the typo visible to
+/// the caller so it can be warned about — a typo'd `=true` "looks configured
+/// and does nothing, forever" if it is silently folded into `DryRun` (R2-16).
+///
+/// Note: second-boot idempotency is NOT this parser's concern — it is
+/// `supersede_did_web`'s `state='done'` filter (`pds/reidentify.rs`), which is
+/// outside this file's scope.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum ReidentifyMode {
+    /// Flag not set — the run never starts.
+    Absent,
+    /// Flag set to an explicit dry-run value — audit log only.
+    DryRun,
+    /// Flag set to `apply` (case-insensitive) — the irreversible run executes.
+    Apply,
+    /// Flag set to an unrecognized value — dry-runs (fail-closed) but the
+    /// caller SHOULD warn naming the value; the variant carries it.
+    Unknown(String),
+}
+
+/// Parse a raw migration-flag value into its [`ReidentifyMode`]. Pure: the
+/// env read stays at the call site so gating behavior (`var().ok()`: unset and
+/// non-UTF8 both mean "never runs") is preserved exactly.
+pub(crate) fn parse_reidentify_mode(value: Option<String>) -> ReidentifyMode {
+    match value {
+        None => ReidentifyMode::Absent,
+        Some(v) if v.eq_ignore_ascii_case("apply") => ReidentifyMode::Apply,
+        Some(v) if v.is_empty() || v.eq_ignore_ascii_case("dry-run") => ReidentifyMode::DryRun,
+        Some(v) => ReidentifyMode::Unknown(v),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{parse_reidentify_mode, ReidentifyMode};
+
+    #[test]
+    fn parse_reidentify_mode_absent_never_runs() {
+        assert_eq!(parse_reidentify_mode(None), ReidentifyMode::Absent);
+    }
+
+    #[test]
+    fn parse_reidentify_mode_apply_is_case_insensitive() {
+        assert_eq!(parse_reidentify_mode(Some("apply".into())), ReidentifyMode::Apply);
+        assert_eq!(parse_reidentify_mode(Some("APPLY".into())), ReidentifyMode::Apply);
+        assert_eq!(parse_reidentify_mode(Some("Apply".into())), ReidentifyMode::Apply);
+    }
+
+    #[test]
+    fn parse_reidentify_mode_explicit_dry_run_values() {
+        assert_eq!(parse_reidentify_mode(Some(String::new())), ReidentifyMode::DryRun);
+        assert_eq!(parse_reidentify_mode(Some("dry-run".into())), ReidentifyMode::DryRun);
+        assert_eq!(parse_reidentify_mode(Some("DRY-RUN".into())), ReidentifyMode::DryRun);
+    }
+
+    /// The typo class must be VISIBLE in the return value — `=true`/`=yes`/`=1`
+    /// "look configured" but must never be mistaken for a real mode (the
+    /// `tracing::warn!` that names the value is code-reviewed at the call
+    /// site; this test pins the data it needs reaching the caller).
+    #[test]
+    fn parse_reidentify_mode_typo_values_are_visible_as_unknown() {
+        for typo in ["true", "yes", "1"] {
+            assert_eq!(
+                parse_reidentify_mode(Some(typo.into())),
+                ReidentifyMode::Unknown(typo.to_string()),
+                "typo {typo:?} must surface as Unknown(value), not fold into DryRun"
+            );
+        }
+        assert_ne!(
+            parse_reidentify_mode(Some("true".into())),
+            ReidentifyMode::DryRun,
+            "a typo'd value must be distinguishable from an intentional dry-run"
+        );
+    }
 }
