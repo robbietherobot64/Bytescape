@@ -365,7 +365,10 @@ async fn ingest_tag_timeline(
 /// dispatches on. Maps the REST fields onto their AP counterparts:
 /// `uri` → `id`/`url`, `account.url` → `attributedTo`, `created_at` →
 /// `published`, `media_attachments[].url` → `attachment`, `tags[].name` →
-/// `tag`. `None` when the status lacks the identity fields the ingest needs.
+/// `tag`, and — so the ingest can label them — `sensitive` → `sensitive`
+/// plus `spoiler_text` → `summary` (Mastodon's content warning; the ingest
+/// maps the pair to the `nsfw` / `!warn` labels). `None` when the status
+/// lacks the identity fields the ingest needs.
 pub(crate) fn create_activity_from_rest_status(status: &Value) -> Option<Value> {
     let uri = status.get("uri").and_then(Value::as_str)?;
     let actor = status.pointer("/account/url").and_then(Value::as_str)?;
@@ -406,6 +409,10 @@ pub(crate) fn create_activity_from_rest_status(status: &Value) -> Option<Value> 
             "attributedTo": actor,
             "content": content,
             "published": published,
+            "sensitive": status.get("sensitive").and_then(Value::as_bool).unwrap_or(false),
+            // Mastodon's CW. Empty means "no warning"; `labels_of` only
+            // treats a non-empty Note summary as a warning.
+            "summary": status.get("spoiler_text").and_then(Value::as_str).unwrap_or(""),
             "attachment": attachment,
             "tag": tag,
         }
@@ -544,6 +551,39 @@ async fn get_json(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// R6: a Mastodon REST status carries its NSFW flag and CW as
+    /// `sensitive` / `spoiler_text`; both must survive the bridge into the AP
+    /// shape the ingest reads (otherwise 77k+ AP rows carry no labels at all).
+    #[test]
+    fn rest_status_bridges_sensitive_and_spoiler_text() {
+        let status = json!({
+            "uri": "https://mastodon.test/users/alice/statuses/1",
+            "account": { "url": "https://mastodon.test/@alice" },
+            "created_at": "2026-11-01T12:00:00Z",
+            "content": "<p>body</p>",
+            "sensitive": true,
+            "spoiler_text": "cw"
+        });
+        let activity = super::create_activity_from_rest_status(&status).expect("bridges");
+        assert_eq!(activity["object"]["sensitive"], true);
+        assert_eq!(activity["object"]["summary"], "cw");
+        let note = crate::ap::ingest::parse_note(&activity).expect("parses");
+        assert_eq!(note.labels, vec!["nsfw".to_string(), "!warn".to_string()]);
+
+        // A clean status stays clean: empty spoiler_text is not a warning.
+        let clean = json!({
+            "uri": "https://mastodon.test/users/alice/statuses/2",
+            "account": { "url": "https://mastodon.test/@alice" },
+            "created_at": "2026-11-01T12:00:00Z",
+            "content": "<p>body</p>",
+            "sensitive": false,
+            "spoiler_text": ""
+        });
+        let activity = super::create_activity_from_rest_status(&clean).expect("bridges");
+        let note = crate::ap::ingest::parse_note(&activity).expect("parses");
+        assert!(note.labels.is_empty());
+    }
 
     #[test]
     fn outbox_walk_prefers_ordered_items_and_drops_non_objects() {
