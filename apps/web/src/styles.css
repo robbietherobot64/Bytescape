@@ -6714,23 +6714,42 @@ button.action-btn {
    retrofuturistic, light, dark. `default` is the `:root` terminal palette
    (identity — no override block needed).
    ═══════════════════════════════════════════════ */
+/* Terminal — full 8-bit: blocky pixel type (Press Start 2P headings/nav,
+   VT323 body), hard edges everywhere (border-radius 0), thick blocky
+   borders (2-3px), phosphor green on near-black, no gradients, no soft
+   shadows. 80s terminal / C64. */
 .app-theme-terminal {
-  --bg-primary: #0a0a0a; --bg: #0a0a0a;
-  --bg-secondary: #111111;
-  --bg-tertiary: #141414;
-  --surface: #0f0f0f;
-  --surface-secondary: #141414;
-  --text-primary: #00ff41; --text: #00ff41;
-  --text-secondary: #00cc33;
-  --text-muted: #00aa2a;
-  --accent: #00ff41;
-  --accent-dim: #00aa22;
-  --border-color: #1a4a1a;
-  --border-dim: #0a3a0a;
-  --font-retro: 'Share Tech Mono', 'Courier New', monospace;
-  --font-mono: 'Share Tech Mono', 'Courier New', monospace;
+  --bg-primary: #050505; --bg: #050505;
+  --bg-secondary: #0d0d0d;
+  --bg-tertiary: #121212;
+  --surface: #0a0a0a;
+  --surface-secondary: #121212;
+  --text-primary: #33ff66; --text: #33ff66;
+  --text-secondary: #22cc44;
+  --text-muted: #119933;
+  --accent: #33ff66;
+  --accent-dim: #22bb44;
+  --border-color: #33ff66;
+  --border-dim: #0f5522;
+  --font-retro: 'Press Start 2P', 'Courier New', monospace;
+  --font-mono: 'VT323', 'Courier New', monospace;
+  background: #050505;
+  color: #33ff66;
+  font-family: 'VT323', 'Courier New', monospace;
+}
+.app-theme-terminal .account-card,
+.app-theme-terminal .widget-card,
+.app-theme-terminal .settings-top-tab,
+.app-theme-terminal .btn,
+.app-theme-terminal .settings-theme-card {
+  border-radius: 0 !important;
+  border: 2px solid #33ff66 !important;
+  box-shadow: none !important;
   background: #0a0a0a;
-  color: #00ff41;
+}
+.app-theme-terminal .settings-top-tab.active {
+  background: #33ff66;
+  color: #050505;
 }
 
 /* 1999 — RE DONE polished Y2K desktop aesthetic (same id, new palette):
@@ -6760,55 +6779,104 @@ button.action-btn {
   border-radius: 0;
 }
 
+/* XP — Windows XP Luna: #245EDC/#3A6EA5 blues, green Luna accents
+   (#3C81F3-family) on selected/primary, card chrome evoking XP windows
+   (title-bar-style section headers, 6-8px rounded corners, subtle bevel),
+   Tahoma/Verdana-leaning sans, Bliss-sky blues for backgrounds. */
 .app-theme-xp {
-  --bg-primary: #f0f0f0; --bg: #f0f0f0;
-  --bg-secondary: #e8f0fc;
+  --bg-primary: #3a6ea5; --bg: #3a6ea5;
+  --bg-secondary: #e4eff9;
   --bg-tertiary: #d6e4f5;
   --surface: #ffffff;
-  --surface-secondary: #e8f0fc;
-  --text-primary: #000000; --text: #000000;
+  --surface-secondary: #e4eff9;
+  --text-primary: #1a1a1a; --text: #1a1a1a;
   --text-secondary: #333333;
-  --text-muted: #555555;
-  --accent: #0078d7;
-  --accent-dim: #005a9e;
-  --border-color: #a0c4e8;
-  --border-dim: #7aa7d4;
-  --font-retro: 'Segoe UI', Tahoma, sans-serif;
+  --text-muted: #5a6b7a;
+  --accent: #245edc;
+  --accent-dim: #3c81f3;
+  --border-color: #7aa7d4;
+  --border-dim: #b6cde4;
+  --font-retro: 'Tahoma', 'Verdana', 'Segoe UI', sans-serif;
   --font-mono: 'Consolas', 'Courier New', monospace;
-  background: #f0f0f0;
-  color: #000000;
+  background: #3a6ea5;
+  color: #1a1a1a;
+}
+.app-theme-xp .account-card,
+.app-theme-xp .widget-card,
+.app-theme-xp .settings-theme-card {
+  background: #ffffff;
+  border: 1px solid #7aa7d4;
+  border-radius: 7px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.app-theme-xp .section-title,
+.app-theme-xp .settings-subhead {
+  background: linear-gradient(180deg, #3c81f3 0%, #245edc 100%);
+  color: #ffffff;
+  padding: 4px 10px;
+  border-radius: 5px;
+}
+.app-theme-xp .settings-top-tab.active {
+  background: #3c81f3;
+  color: #ffffff;
+  border-bottom-color: #245edc;
 }
 
-/* Retrofuturistic — Y2K-futurism: glassy chrome + aqua/cyan accents. */
+/* Retrofuturistic — 60s sci-fi console / Blade Runner vehicle: near-black
+   charcoal base, AMBER phosphor (#FFB000) primary accents, orange/red
+   secondary, monospace throughout, CRT scanline overlay + subtle phosphor
+   glow on text, chunky instrument-panel borders (hard edges, no bubbles). */
 .app-theme-retrofuturistic {
-  --bg-primary: #0b1c2c; --bg: #0b1c2c;
-  --bg-secondary: rgba(30, 60, 90, 0.55);
-  --bg-tertiary: #12293f;
-  --surface: rgba(60, 130, 190, 0.18);
-  --surface-secondary: rgba(40, 90, 140, 0.35);
-  --text-primary: #d6f4ff; --text: #d6f4ff;
-  --text-secondary: #9fdcff;
-  --text-muted: #5aa9d6;
-  --accent: #39d7ff;
-  --accent-dim: #17b6e6;
-  --border-color: rgba(90, 200, 255, 0.5);
-  --border-dim: rgba(60, 150, 210, 0.35);
-  --font-retro: 'Trebuchet MS', 'Segoe UI', sans-serif;
+  --bg-primary: #0d0f12; --bg: #0d0f12;
+  --bg-secondary: #16191d;
+  --bg-tertiary: #1c2026;
+  --surface: #12151a;
+  --surface-secondary: #1a1e24;
+  --text-primary: #ffb000; --text: #ffb000;
+  --text-secondary: #e09020;
+  --text-muted: #a06a10;
+  --accent: #ffb000;
+  --accent-dim: #e07000;
+  --border-color: #ffb000;
+  --border-dim: #4a3200;
+  --font-retro: 'Share Tech Mono', 'Courier New', monospace;
   --font-mono: 'Share Tech Mono', 'Courier New', monospace;
-  background: radial-gradient(1200px 600px at 20% -10%, #16324c 0%, #0b1c2c 60%);
-  color: #d6f4ff;
+  background: #0d0f12;
+  color: #ffb000;
+  font-family: 'Share Tech Mono', 'Courier New', monospace;
 }
 .app-theme-retrofuturistic .account-card,
-.app-theme-retrofuturistic .widget-card {
-  background: linear-gradient(160deg, rgba(120, 210, 255, 0.14), rgba(20, 60, 100, 0.32));
-  border: 1px solid rgba(90, 200, 255, 0.5);
-  border-radius: 10px;
-  backdrop-filter: blur(6px);
+.app-theme-retrofuturistic .widget-card,
+.app-theme-retrofuturistic .settings-theme-card {
+  background: #12151a;
+  border: 2px solid #ffb000;
+  border-radius: 0;
+  box-shadow: none;
+}
+.app-theme-retrofuturistic .app,
+.app-theme-retrofuturistic .tab-content {
+  text-shadow: 0 0 4px rgba(255, 176, 0, 0.35);
+}
+/* CRT scanline overlay */
+.app-theme-retrofuturistic::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.18) 3px
+  );
+  z-index: 9999;
 }
 
-/* Light — clean modern (white/neutral grays, blue accent, sans). */
+/* Light — modern social: rounded 14px+, soft shadows, white/#f5f5f7
+   surfaces, one friendly modern accent, generous spacing, system-ui stack.
+   iOS-era social app. */
 .app-theme-light {
-  --bg-primary: #f7f8fa; --bg: #f7f8fa;
+  --bg-primary: #f5f5f7; --bg: #f5f5f7;
   --bg-secondary: #ffffff;
   --bg-tertiary: #eef0f3;
   --surface: #ffffff;
@@ -6816,110 +6884,107 @@ button.action-btn {
   --text-primary: #1a1d21; --text: #1a1d21;
   --text-secondary: #3c4348;
   --text-muted: #6b7280;
-  --accent: #2563eb;
-  --accent-dim: #1d4ed8;
-  --border-color: #d7dbe0;
-  --border-dim: #e5e8ec;
-  --font-retro: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --accent: #3478f6;
+  --accent-dim: #2b62d9;
+  --border-color: #e3e5e8;
+  --border-dim: #e3e5e8;
+  --font-retro: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'SF Mono', 'Consolas', monospace;
-  background: #f7f8fa;
+  background: #f5f5f7;
   color: #1a1d21;
 }
 .app-theme-light .account-card,
-.app-theme-light .widget-card {
+.app-theme-light .widget-card,
+.app-theme-light .settings-theme-card {
   background: #ffffff;
-  border: 1px solid #e5e8ec;
-  border-radius: 10px;
-  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+  border: none;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06), 0 8px 24px rgba(16, 24, 40, 0.05);
 }
 
-/* Dark — proper ergonomic dark mode (near-black, elevated surfaces,
-   high-contrast text; NOT an inverted terminal). */
+/* Dark — same modern language as Light, dark: elevated gray surfaces
+   (#1c1c1e-family), rounded + soft elevation, bright accent, comfortable
+   contrast (≥ AA). */
 .app-theme-dark {
-  --bg-primary: #101014; --bg: #101014;
-  --bg-secondary: #17171d;
-  --bg-tertiary: #1e1e26;
-  --surface: #1c1c24;
-  --surface-secondary: #24242e;
-  --text-primary: #e9ecf2; --text: #e9ecf2;
-  --text-secondary: #c3c8d4;
-  --text-muted: #8b90a0;
-  --accent: #7aa2f7;
-  --accent-dim: #5d82e0;
-  --border-color: #2c2c38;
-  --border-dim: #22222c;
-  --font-retro: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --bg-primary: #1c1c1e; --bg: #1c1c1e;
+  --bg-secondary: #2c2c2e;
+  --bg-tertiary: #3a3a3c;
+  --surface: #2c2c2e;
+  --surface-secondary: #3a3a3c;
+  --text-primary: #f5f5f7; --text: #f5f5f7;
+  --text-secondary: #d1d1d6;
+  --text-muted: #98989f;
+  --accent: #0a84ff;
+  --accent-dim: #409cff;
+  --border-color: #3a3a3c;
+  --border-dim: #2c2c2e;
+  --font-retro: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'SF Mono', 'Consolas', monospace;
-  background: #101014;
-  color: #e9ecf2;
+  background: #1c1c1e;
+  color: #f5f5f7;
 }
 .app-theme-dark .account-card,
-.app-theme-dark .widget-card {
-  background: #1c1c24;
-  border: 1px solid #2c2c38;
-  border-radius: 10px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+.app-theme-dark .widget-card,
+.app-theme-dark .settings-theme-card {
+  background: #2c2c2e;
+  border: none;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
 }
 
-/* ═══ Settings screen — layout + sections ═══ */
-.settings-layout {
-  flex: 1;
-  overflow-y: auto;
-  padding: 20px;
-  max-width: 1000px;
-  width: 100%;
-  display: flex;
-  gap: 24px;
-  align-items: flex-start;
-}
-.settings-nav {
-  display: flex;
+/* ═══ Settings screen — top tab bar + full-width body ═══
+   Body mirrors the feed column's content width (minmax(0, 600px) + 20px
+   padding) so settings sections sit at the same measure as the feed. */
+.settings-screen {
   flex-direction: column;
-  gap: 4px;
-  width: 220px;
-  flex-shrink: 0;
-  position: sticky;
-  top: 20px;
+  overflow: hidden;
 }
-.settings-nav-item {
+.settings-topbar {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border-dim);
+  background: var(--bg-primary);
+}
+.settings-topbar-inner {
+  display: flex;
+  gap: 4px;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 8px 20px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.settings-topbar-inner::-webkit-scrollbar { display: none; }
+.settings-top-tab {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  text-align: left;
-  border: 1px solid transparent;
-  border-radius: 6px;
+  gap: 6px;
+  padding: 10px 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
   color: var(--text-secondary);
   cursor: pointer;
+  white-space: nowrap;
+  font-family: var(--font-retro);
+  font-size: 15px;
   transition: var(--transition);
 }
-.settings-nav-item:hover { background: var(--bg-secondary); color: var(--text-primary); }
-.settings-nav-item.active {
-  background: var(--bg-secondary);
-  border-color: var(--accent);
+.settings-top-tab:hover { color: var(--text-primary); }
+.settings-top-tab.active {
   color: var(--accent);
+  border-bottom-color: var(--accent);
 }
-.settings-nav-icon { font-size: 16px; }
+.settings-top-tab-icon { font-size: 14px; }
 
-.settings-tabs {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.settings-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 20px;
 }
-.settings-tab {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  border: 1px solid var(--border-dim);
-  border-radius: 6px;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-.settings-tab.active { border-color: var(--accent); color: var(--accent); background: var(--bg-secondary); }
-
-.settings-content { flex: 1; min-width: 0; }
 .settings-section-body { margin-top: 8px; }
 .settings-subhead {
   font-family: var(--font-retro);
@@ -7003,33 +7068,10 @@ button.action-btn {
   border-bottom: 1px solid var(--border-dim);
 }
 
-.settings-accordion-item {
-  border: 1px solid var(--border-dim);
-  border-radius: 8px;
-  margin-bottom: 10px;
-  overflow: hidden;
-}
-.settings-accordion-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 14px 16px;
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  cursor: pointer;
-  font-family: var(--font-retro);
-  font-size: 15px;
-}
-.settings-accordion-header.active { color: var(--accent); }
-
-@media (max-width: 900px) {
-  .settings-layout { flex-direction: column; padding: 14px; }
-  .settings-nav { display: none; }
-}
-
 @media (max-width: 550px) {
-  .settings-layout { padding: 12px; gap: 16px; }
+  .settings-topbar-inner { padding: 6px 12px 0; gap: 2px; }
+  .settings-top-tab { padding: 8px 10px; font-size: 13px; }
+  .settings-body { padding: 12px; }
   .settings-theme-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
   .settings-segment { padding: 8px 14px; }
 }
