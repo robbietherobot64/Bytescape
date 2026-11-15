@@ -714,13 +714,13 @@ mod tests {
         assert!(post.nsfw, "quoted label must flag the outer shell");
 
         let mut hidden = vec![post.clone()];
-        crate::api::feed::filter::apply_nsfw_policy(&mut hidden, false);
-        assert!(hidden.is_empty(), "opted-out viewer must not receive the quote shell");
+        crate::api::feed::filter::apply_nsfw_policy(&mut hidden, crate::db::users::NsfwPref::Exclude);
+        assert!(hidden.is_empty(), "exclude viewer must not receive the quote shell");
 
         let mut kept = vec![post];
-        crate::api::feed::filter::apply_nsfw_policy(&mut kept, true);
+        crate::api::feed::filter::apply_nsfw_policy(&mut kept, crate::db::users::NsfwPref::Blur);
         assert_eq!(kept.len(), 1);
-        assert!(kept[0].nsfw, "opted-in viewer keeps it, marked for blur");
+        assert!(kept[0].nsfw, "blur viewer keeps it, marked for blur");
     }
 
     /// The DB (AppView) path used to discard `appview_posts.labels` entirely.
@@ -745,7 +745,7 @@ mod tests {
 
         assert_eq!(post.labels, vec!["graphic-media".to_string()]);
         let mut posts = vec![post];
-        crate::api::feed::filter::apply_nsfw_policy(&mut posts, false);
+        crate::api::feed::filter::apply_nsfw_policy(&mut posts, crate::db::users::NsfwPref::Exclude);
         assert!(posts.is_empty(), "DB labels must reach the policy");
     }
 

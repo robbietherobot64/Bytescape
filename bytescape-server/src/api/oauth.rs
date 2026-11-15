@@ -311,6 +311,21 @@ async fn bluesky_callback(
             ),
         ))
     } else if let Some(_user) = crate::db::users::UserRow::find_by_id(&state.db, pending.user_id).await? {
+        // One-per-network: an authenticated user linking a Bluesky account whose
+        // DID is new to them must not already hold a different Bluesky link. (A
+        // same-DID re-link lands in the returning-user branch above and is a
+        // refresh, not a second link.)
+        let prior_bluesky = crate::db::accounts::LinkedAccountRow::count_by_user_provider(
+            &state.db,
+            pending.user_id,
+            "bluesky",
+        )
+        .await?;
+        if prior_bluesky > 0 {
+            return Err(AppError::BadRequest(
+                "You already have a Bluesky account linked".into(),
+            ));
+        }
         crate::db::accounts::LinkedAccountRow::create(
             &state.db,
             pending.user_id,

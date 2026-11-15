@@ -182,6 +182,22 @@ impl LinkedAccountRow {
             .await
     }
 
+    /// Count a user's links for one provider — the one-per-network guard
+    /// (at most one Bluesky link and one Mastodon link per Bytescape account).
+    pub async fn count_by_user_provider(
+        pool: &PgPool,
+        user_id: Uuid,
+        provider: &str,
+    ) -> Result<i64, sqlx::Error> {
+        sqlx::query_scalar(
+            "SELECT COUNT(*) FROM linked_accounts WHERE user_id = $1 AND provider = $2",
+        )
+        .bind(user_id)
+        .bind(provider)
+        .fetch_one(pool)
+        .await
+    }
+
     pub async fn delete(pool: &PgPool, id: Uuid, user_id: Uuid) -> Result<u64, sqlx::Error> {
         let result = sqlx::query("DELETE FROM linked_accounts WHERE id = $1 AND user_id = $2")
             .bind(id)

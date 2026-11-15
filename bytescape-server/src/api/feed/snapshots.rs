@@ -25,6 +25,7 @@ use parking_lot::Mutex;
 use serde_json::Value;
 
 use super::CombinedQuery;
+use crate::db::users::NsfwPref;
 
 /// Snapshots older than this get a background rebuild when served.
 pub(crate) const STALE_SECS: i64 = 120;
@@ -36,24 +37,26 @@ pub(crate) const STALE_SECS: i64 = 120;
 /// Key covers user + every query axis that changes seed content. Phase,
 /// cursor and since are excluded — the seed is always the first page.
 ///
-/// `viewer_show_nsfw` is part of the key because the NSFW policy is applied
-/// while building: a snapshot built for an opted-in viewer contains posts an
-/// opted-out viewer must never receive. Without it, flipping the setting left
+/// `viewer_nsfw_pref` is part of the key because the NSFW policy is applied
+/// while building: a snapshot built for a `blur`/`show` viewer contains posts an
+/// `exclude` viewer must never receive. Without it, flipping the setting left
 /// the old snapshot serving NSFW items until the 2-minute staleness rebuild.
+/// The `n=` axis is `exclude` -> 0, `blur`/`show` -> 1 (both keep marked items).
 pub(crate) fn seed_key(
     user_id: Option<&uuid::Uuid>,
     q: &CombinedQuery,
-    viewer_show_nsfw: bool,
+    viewer_nsfw_pref: NsfwPref,
 ) -> String {
     format!(
-        "seed:{}|s={}|i={}|a={}|c={}|t={}|n={}",
+        "seed:{}|s={}|i={}|a={}|c={}|t={}|n={}|x={}",
         user_id.map(|u| u.to_string()).unwrap_or_else(|| "-".to_string()),
         q.sort.as_deref().unwrap_or(""),
         q.ids.as_deref().unwrap_or(""),
         q.author.as_deref().unwrap_or(""),
         q.source_categories.as_deref().unwrap_or(""),
         q.types.as_deref().unwrap_or(""),
-        if viewer_show_nsfw { "1" } else { "0" },
+        viewer_nsfw_pref.snapshot_axis(),
+        q.source_mix.as_deref().unwrap_or(""),
     )
 }
 
@@ -202,19 +205,25 @@ mod tests {
         let mut body: FeedResponse = serde_json::from_value(payload).expect("snapshot payload parses");
 
         let mut hidden = body.items.clone();
-        filter::apply_nsfw_policy(&mut hidden, false);
-        assert_eq!(hidden.len(), 1, "opted-out viewer gets no NSFW item from a snapshot");
+        filter::apply_nsfw_policy(&mut hidden, NsfwPref::Exclude);
+        assert_eq!(hidden.len(), 1, "exclude viewer gets no NSFW item from a snapshot");
         assert_eq!(hidden[0].id, "at://did:plc:x/app.bsky.feed.post/cat");
 
-        // Opted-in viewers still get it, flagged for the blur + reveal layer.
+        // Blur viewers keep it, flagged for the blur + reveal layer.
         let mut kept = body.items.clone();
-        filter::apply_nsfw_policy(&mut kept, true);
+        filter::apply_nsfw_policy(&mut kept, NsfwPref::Blur);
         assert_eq!(kept.len(), 2);
         assert!(kept[0].nsfw);
 
-        // Unlabeled content is untouched by either branch.
+        // Show viewers get it unflagged.
+        let mut shown = body.items.clone();
+        filter::apply_nsfw_policy(&mut shown, NsfwPref::Show);
+        assert_eq!(shown.len(), 2);
+        assert!(!shown.iter().any(|p| p.nsfw), "show unmarks NSFW items");
+
+        // Unlabeled content is untouched by any branch.
         body.items.retain(|p| p.id.ends_with("/cat"));
-        filter::apply_nsfw_policy(&mut body.items, false);
+        filter::apply_nsfw_policy(&mut body.items, NsfwPref::Exclude);
         assert_eq!(body.items.len(), 1);
     }
 
@@ -229,12 +238,34 @@ mod tests {
             sort: Some("new".to_string()),
             author: None,
             source_categories: None,
+            source_mix: None,
             types: None,
         };
-        let off = seed_key(None, &q, false);
-        let on = seed_key(None, &q, true);
+        let off = seed_key(None, &q, NsfwPref::Exclude);
+        let on = seed_key(None, &q, NsfwPref::Blur);
+        let shown = seed_key(None, &q, NsfwPref::Show);
         assert_ne!(off, on);
-        assert!(off.ends_with("|n=0"));
-        assert!(on.ends_with("|n=1"));
+        assert_eq!(on, shown, "blur and show share the snapshot axis (both keep marked items)");
+        assert!(off.contains("|n=0"), "{off}");
+        assert!(on.contains("|n=1"), "{on}");
+        assert!(shown.contains("|n=1"), "{shown}");
+
+        // Source mix participates in the key: a "bluesky" viewer must not reuse
+        // an unfiltered snapshot.
+        let mut q2 = CombinedQuery {
+            ids: None,
+            cursor: None,
+            phase: None,
+            since: None,
+            sort: None,
+            author: None,
+            source_categories: None,
+            source_mix: Some("bluesky".to_string()),
+            types: None,
+        };
+        let mix_key = seed_key(None, &q2, NsfwPref::Exclude);
+        assert_ne!(off, mix_key, "source_mix changes the snapshot key");
+        assert!(mix_key.contains("|x=bluesky"), "{mix_key}");
+        let _ = &mut q2;
     }
 }
