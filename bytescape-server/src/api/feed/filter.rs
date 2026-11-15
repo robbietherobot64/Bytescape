@@ -23,6 +23,24 @@ const NSFW_LABELS: &[&str] = &[
     "!no-unspecified",
 ];
 
+/// SQL predicate: "this row's own `labels` column carries no NSFW value".
+///
+/// Generated from [`NSFW_LABELS`] so the database pre-filter and the in-memory
+/// policy cannot drift — an earlier hand-copied set omitted `nudity`,
+/// `graphic-media`, `adult`, `!hide` and `!no-unspecified`, letting those rows
+/// through every query. `ILIKE` keeps the match case-insensitive because the
+/// firehose stores self-labels verbatim (`NSFW` is as valid as `nsfw`).
+///
+/// `labels_column` is the (optionally qualified) column name, e.g. `labels`
+/// or `p.labels`. Splice the result into a query as `AND {predicate}`.
+pub fn sql_labels_clean(labels_column: &str) -> String {
+    let checks: Vec<String> = NSFW_LABELS
+        .iter()
+        .map(|l| format!("{labels_column}::text ILIKE '%{l}%'"))
+        .collect();
+    format!("({labels_column} IS NULL OR NOT ({}))", checks.join(" OR "))
+}
+
 /// NSFW hashtag patterns (checked against post text).
 pub const NSFW_TAGS: &[&str] = &[
     "#nsfw", "#porn", "#adultcontent", "#sexual", "#nude", "#lewd", "#18plus", "#xxx",
@@ -379,6 +397,21 @@ mod tests {
             "the word snafu contains no tag markers",
             &["cooking".to_string()]
         ));
+    }
+
+    /// The SQL pre-filter must cover the whole NSFW label set — the old
+    /// hand-copied clause list omitted nudity/graphic-media/adult/!hide.
+    #[test]
+    fn sql_label_predicate_covers_every_nsfw_label() {
+        let predicate = sql_labels_clean("p.labels");
+        assert!(predicate.starts_with("(p.labels IS NULL OR NOT ("));
+        for label in NSFW_LABELS {
+            assert!(
+                predicate.contains(&format!("p.labels::text ILIKE '%{label}%'")),
+                "predicate missing {label}: {predicate}"
+            );
+        }
+        assert!(!predicate.to_lowercase().contains("ilike '%cooking%'"));
     }
 
     #[test]

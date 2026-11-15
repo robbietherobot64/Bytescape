@@ -635,6 +635,7 @@ pub struct AppviewRow {
     text: Option<String>,
     created_at: Option<chrono::DateTime<chrono::Utc>>,
     embeds: Option<Value>,
+    labels: Option<Value>,
     like_count: Option<i64>,
     repost_count: Option<i64>,
     reply_count: Option<i64>,
@@ -801,20 +802,19 @@ pub async fn query_feed_rows(
     if page.is_empty() {
         return Ok(Vec::new());
     }
-    let mut rows = sqlx::query_as::<_, AppviewRow>(
-        r#"SELECT p.uri, p.cid, p.author_did, p.author_handle, p.author_avatar, p.author_display_name, p.text, p.created_at, p.embeds,
+    let sql = format!(
+        r#"SELECT p.uri, p.cid, p.author_did, p.author_handle, p.author_avatar, p.author_display_name, p.text, p.created_at, p.embeds, p.labels,
                   p.like_count::bigint, p.repost_count::bigint, p.reply_count::bigint
            FROM appview_posts p
            WHERE p.uri = ANY($1::text[])
              AND p.reply_parent IS NULL AND p.text IS NOT NULL AND p.text != ''
-             AND (p.labels IS NULL OR (p.labels::text NOT LIKE '%porn%'
-                  AND p.labels::text NOT LIKE '%nsfw%'
-                  AND p.labels::text NOT LIKE '%sexual%'
-                  AND p.labels::text NOT LIKE '%!warn%'))"#,
-    )
-    .bind(&page)
-    .fetch_all(db)
-    .await?;
+             AND {}"#,
+        crate::api::feed::filter::sql_labels_clean("p.labels"),
+    );
+    let mut rows = sqlx::query_as::<_, AppviewRow>(&sql)
+        .bind(&page)
+        .fetch_all(db)
+        .await?;
     // Hydration may drop filtered rows; keep the newest-first page order.
     rows.sort_by(|a, b| b.created_at.cmp(&a.created_at));
     Ok(rows)
@@ -834,6 +834,7 @@ pub fn rows_to_feed_posts(rows: Vec<AppviewRow>) -> Vec<crate::api::feed::FeedPo
                 r.text,
                 r.created_at,
                 r.embeds,
+                crate::api::feed::normalize::labels_from_json(&r.labels),
                 r.like_count.unwrap_or(0) as i32,
                 r.repost_count.unwrap_or(0) as i32,
                 r.reply_count.unwrap_or(0) as i32,
