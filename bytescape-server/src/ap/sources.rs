@@ -75,8 +75,14 @@ pub async fn seed_defaults(pool: &sqlx::PgPool) -> Result<usize, sqlx::Error> {
     ];
     let mut n = 0usize;
     for (host, kind) in defaults {
+        // `priority = 1` pins the curated set: the probe lane verifies deliberate
+        // sources before the discovery backlog, which is what makes a freshly
+        // added kind (PieFed, Mobilizon) observable instead of buried behind
+        // 1,500 never-probed hosts. The WHERE clause keeps the count honest —
+        // only rows that actually gained priority are reported.
         let r = sqlx::query(
-            "INSERT INTO ap_sources (host, kind) VALUES ($1, $2) ON CONFLICT (host) DO NOTHING",
+            "INSERT INTO ap_sources (host, kind, priority) VALUES ($1, $2, 1) \
+             ON CONFLICT (host) DO UPDATE SET priority = 1 WHERE ap_sources.priority < 1",
         )
         .bind(host)
         .bind(kind)
@@ -157,9 +163,10 @@ pub async fn upsert_discovered(pool: &sqlx::PgPool, url_or_host: &str) -> Result
 ///   into the [`reprobe`] cycle.
 ///
 /// Both lanes order deterministically (`host` breaks ties) so a queue that a
-/// migration or a seed just refreshed cannot be reordered arbitrarily — a
-/// reclassified host is guaranteed to surface on the next pass instead of
-/// whenever the planner felt like it.
+/// migration or a seed just refreshed cannot be reordered arbitrarily. The
+/// probe lane additionally prefers `priority = 1` — the curated seed set — so
+/// a deliberately added source is verified immediately instead of queueing
+/// behind the discovery backlog (`upsert_discovered` leaves priority 0).
 ///
 /// Discovery grows the registry orders of magnitude faster than a single lane
 /// can sweep it (audit 2026-11: 1,662 healthy vs 1,504 never-successful hosts),
@@ -178,7 +185,7 @@ pub async fn next_due(
            UNION ALL \
            (SELECT host, kind, 1 AS lane, fetched_at FROM ap_sources \
              WHERE enabled = TRUE AND last_ok_at IS NULL \
-             ORDER BY fetched_at NULLS FIRST, host ASC \
+             ORDER BY fetched_at NULLS FIRST, priority DESC, host ASC \
              LIMIT $2) \
          ) lanes \
          ORDER BY lane, fetched_at NULLS FIRST",
