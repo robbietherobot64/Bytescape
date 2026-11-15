@@ -308,12 +308,20 @@ pub fn labels_from_json(labels: &Option<serde_json::Value>) -> Vec<String> {
 /// Posts classify by embed shape; any other record type classifies by NSID
 /// keywords so custom lexicons (events, marketplace, streams, lists) surface
 /// in the feed before we build dedicated modules. `uri` is at://did/collection/rkey.
+///
+/// ActivityPub rows are ingress-qualified by an `https://` object URL, which has
+/// no collection NSID — they classify by the same embed/media shape the AT
+/// branch uses, so a fediverse image/video/link post lands in the bucket the
+/// type filter can select instead of the unselectable `"other"`.
 pub fn classify_content(
     uri: &str,
     content: &str,
     media: &[MediaAttachment],
     embeds: &[EmbedInfo],
 ) -> &'static str {
+    if uri.starts_with("https://") {
+        return classify_embed_shape(content, media, embeds);
+    }
     // Segment 3 of the at:// URI is the collection NSID.
     let collection = uri.split('/').nth(3).unwrap_or("app.bsky.feed.post");
     if collection != "app.bsky.feed.post" {
@@ -345,6 +353,16 @@ pub fn classify_content(
         };
     }
     // app.bsky.feed.post: embed shape wins over text length.
+    classify_embed_shape(content, media, embeds)
+}
+
+/// Embed/media shape → content bucket. Shared by the AT collection branch and
+/// the AP `https://` branch so the two cannot drift.
+fn classify_embed_shape(
+    content: &str,
+    media: &[MediaAttachment],
+    embeds: &[EmbedInfo],
+) -> &'static str {
     if media.iter().any(|m| m.mime_type.as_deref().map_or(false, |mt| mt.starts_with("video/")))
         || embeds.iter().any(|e| e.kind == "video" || e.kind == "youtube") {
         "video"
@@ -633,10 +651,17 @@ pub fn normalize_bluesky_api_post(item: &serde_json::Value) -> Option<FeedPost> 
 /// community `/c/`,`/m/`, user `/u/`; everything else (Mastodon and other
 /// Mastodon-shaped AP software) → "mastodon". Single source-of-truth for
 /// `FeedPost.source`.
+///
+/// PieFed is checked first and labelled "lemmy": its object URLs contain
+/// `/p/` (post permalinks) *and* PieFed is forum-shaped, so the Lemmy card
+/// path (title line + community) is the right renderer and the wrong-network
+/// "pixelfed" label would be silently applied otherwise.
 pub fn source_from_uri(uri: &str) -> &'static str {
     if uri.starts_with("https://") {
         let lower = uri.to_ascii_lowercase();
-        if lower.contains("/stories/") || lower.contains("pixelfed") || lower.contains("/p/") {
+        if lower.contains("piefed") {
+            "lemmy"
+        } else if lower.contains("/stories/") || lower.contains("pixelfed") || lower.contains("/p/") {
             "pixelfed"
         } else if lower.contains("/post/")
             || lower.contains("/comment/")
@@ -775,5 +800,90 @@ mod tests {
         // Pixelfed.
         assert_eq!(source_from_uri("https://pixelfed.social/p/alice/1"), "pixelfed");
         assert_eq!(source_from_uri("https://example.social/stories/alice/1"), "pixelfed");
+        // PieFed object URLs carry `/p/` too; they are forum-shaped, so they
+        // must not be labelled pixelfed.
+        assert_eq!(
+            source_from_uri(
+                "https://piefed.social/c/piefed_meta@piefed.social/p/2603915/piefed-v1-9"
+            ),
+            "lemmy"
+        );
+    }
+
+    fn media(url: &str) -> MediaAttachment {
+        MediaAttachment {
+            url: url.to_string(),
+            thumbnail_url: None,
+            mime_type: Some("image/jpeg".to_string()),
+            width: None,
+            height: None,
+            alt_text: None,
+        }
+    }
+
+    fn link(url: &str) -> EmbedInfo {
+        EmbedInfo {
+            kind: "link".to_string(),
+            url: url.to_string(),
+            title: None,
+            description: None,
+            thumbnail: None,
+        }
+    }
+
+    /// Fediverse (`https://`) rows used to fall through to `"other"`, which no
+    /// type filter can select. They now classify by embed shape like AT posts.
+    #[test]
+    fn classify_content_buckets_fediverse_rows() {
+        // Lemmy image post (Pictrs thumbnail → stored as an image embed).
+        assert_eq!(
+            classify_content(
+                "https://lemmy.world/post/54445374",
+                "Nice Redhead",
+                &[media("https://lemmy.world/pictrs/image/a.png")],
+                &[]
+            ),
+            "image"
+        );
+        // Lemmy link post: a link embed, never an image.
+        assert_eq!(
+            classify_content(
+                "https://awful.systems/post/10243225",
+                "Stubsack: weekly thread",
+                &[],
+                &[link("https://awful.systems/post/10243225/13187737")]
+            ),
+            "link"
+        );
+        // Text-only Mastodon/Pixelfed post.
+        assert_eq!(
+            classify_content(
+                "https://mastodon.social/users/alice/statuses/1",
+                "hello",
+                &[],
+                &[]
+            ),
+            "short"
+        );
+        // Long-form.
+        let long = "x".repeat(501);
+        assert_eq!(
+            classify_content("https://mastodon.social/@a/1", &long, &[], &[]),
+            "long"
+        );
+        // AT behaviour is unchanged.
+        assert_eq!(
+            classify_content(
+                "at://did:plc:a/app.bsky.feed.post/1",
+                "hi",
+                &[media("https://cdn.example/a.jpg")],
+                &[]
+            ),
+            "image"
+        );
+        assert_eq!(
+            classify_content("at://did:plc:a/app.bsky.feed.post/1", "hi", &[], &[]),
+            "short"
+        );
     }
 }

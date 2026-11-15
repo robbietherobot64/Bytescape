@@ -1,9 +1,18 @@
 //! ActivityPub feed-ingestion mappers (Phase B).
 //!
-//! Maps remote AP objects into the derived indexes the feed already reads:
-//! * `Note` → `appview_posts` — uri = the AP object URL, `author_did` = the AP
-//!   actor URL, `author_handle` derived from the actor URL's host+path (the
-//!   feed handle-resolver requires a non-NULL handle).
+//! Maps remote AP objects into the derived indexes the feed and events surfaces
+//! already read:
+//! * `Note` (and the other text-bearing types in [`NOTE_TYPES`]) →
+//!   `appview_posts` — uri = the AP object URL, `author_did` = the AP actor
+//!   URL, `author_handle` derived from the actor URL's host+path (the feed
+//!   handle-resolver requires a non-NULL handle). `inReplyTo` becomes
+//!   `reply_parent`/`reply_root` so comments stay out of the top-level feed;
+//!   `sensitive`/`nsfw`/content-warning `summary` become `labels`;
+//!   `tag` hashtags are written to `appview_post_tags` (the same rows the
+//!   064/068 text trigger writes) so subscribed interests match objects whose
+//!   tags never appear inline (Lemmy communities, Mastodon `tags[]`).
+//! * `Event` (Mobilizon) → `calendar_events` via
+//!   [`crate::calendar::insert_event`] with `source = 'activitypub'`.
 //! * Pixelfed `Story`/`Photo` → `appview_stories` — `media` = JSON array of
 //!   media URLs, 24h lifetime from `published`.
 //!
@@ -35,14 +44,35 @@ pub struct ApNote {
     pub content: String,
     /// `published` timestamp — becomes `created_at`.
     pub published: DateTime<Utc>,
-    /// Attachment URLs.
+    /// Media URLs (images/video/audio attachments) — become `image` embeds.
     pub media_urls: Vec<String>,
+    /// External URLs (attachment entries of type `Link`, or a title-only
+    /// object's own `url`) — become `link` embeds, never images.
+    pub link_urls: Vec<String>,
     /// `tag` entries of type `Hashtag` (leading `#` stripped, deduped).
-    /// Carried for interest/provenance consumers of [`parse_note`]; the
-    /// `appview_posts` write path has no hashtags column, so nothing here
-    /// reads it yet.
-    #[allow(dead_code)]
+    /// Written to `appview_post_tags` by [`ingest_note`] so subscribed
+    /// interests match tags that never appear inline in the text (Lemmy
+    /// communities, Mastodon `tags[]`).
     pub hashtags: Vec<String>,
+    /// `inReplyTo` — the direct parent's object URL, if any.
+    pub reply_parent: Option<String>,
+    /// Thread root, best-effort: the object's `context` when the server sends
+    /// one, else the parent. AP exposes only the direct parent, so this is a
+    /// two-level approximation until a thread walk exists.
+    pub reply_root: Option<String>,
+    /// Moderation labels derived from `sensitive`/`nsfw`/CW `summary`.
+    pub labels: Vec<String>,
+}
+
+/// A parsed ActivityPub `Event` (Mobilizon), ready for `calendar_events`.
+#[derive(Debug, Clone)]
+pub struct ApEvent {
+    /// Canonical object URL — becomes `calendar_events.uri`.
+    pub object_url: String,
+    /// `attributedTo` — the event author's actor URL; becomes `author_did`.
+    pub actor_url: String,
+    /// The event row, already in the calendar's lexicon-neutral shape.
+    pub event: crate::calendar::ParsedEvent,
 }
 
 /// A parsed Pixelfed `Story`/`Photo`, ready for `appview_stories`.
@@ -140,6 +170,79 @@ fn hashtag_names(note: &Value) -> Vec<String> {
 /// `Page`/`Audio`/`Video` (Lemmy link/media posts) carry the same post shape.
 const NOTE_TYPES: [&str; 6] = ["Note", "Question", "Article", "Page", "Audio", "Video"];
 
+/// Split an object's `attachment`/`media_attachments` into
+/// `(media, links)`: entries whose `type` is `Link` are **external URLs** (a
+/// link card), everything else is media. Recording a link as an image made
+/// every Lemmy link post render a broken `<img>` against an HTML page.
+fn attachment_parts(obj: &Value) -> (Vec<String>, Vec<String>) {
+    let mut media: Vec<String> = Vec::new();
+    let mut links: Vec<String> = Vec::new();
+    let push = |out: &mut Vec<String>, s: &str| {
+        if !s.is_empty() && !out.iter().any(|x| x == s) {
+            out.push(s.to_string());
+        }
+    };
+    for key in ["attachment", "media_attachments"] {
+        let Some(Value::Array(items)) = obj.get(key) else {
+            continue;
+        };
+        for item in items {
+            let is_link = item
+                .get("type")
+                .and_then(Value::as_str)
+                .is_some_and(|t| t.eq_ignore_ascii_case("Link"));
+            let urls = match item {
+                Value::String(s) => vec![s.clone()],
+                Value::Object(_) => own_media_urls(item),
+                _ => Vec::new(),
+            };
+            for url in urls {
+                push(if is_link { &mut links } else { &mut media }, &url);
+            }
+        }
+    }
+    (media, links)
+}
+
+/// Moderation labels from the object's own flags.
+///
+/// * `sensitive` (Mastodon/Pixelfed/Lemmy via [`super::public_feed`]) or
+///   `nsfw` → `nsfw`.
+/// * A `Note`'s non-empty `summary` is Mastodon's content warning. The feed's
+///   policy already ranks CW alongside NSFW (`"!warn"` is in
+///   `filter::NSFW_LABELS`), so it is recorded under that token rather than
+///   silently dropped. Gated on `Note` so an `Article`'s summary/description
+///   is never mistaken for a warning.
+fn labels_of(obj: &Value) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let flag = obj
+        .get("sensitive")
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+        || obj.get("nsfw").and_then(Value::as_bool).unwrap_or(false);
+    if flag {
+        out.push("nsfw".to_string());
+    }
+    let is_note = obj
+        .get("type")
+        .and_then(Value::as_str)
+        .is_some_and(|t| t.eq_ignore_ascii_case("Note"));
+    let has_cw = obj
+        .get("summary")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .is_some_and(|s| !s.is_empty());
+    if is_note && has_cw {
+        out.push("!warn".to_string());
+    }
+    out
+}
+
+/// `inReplyTo` as an object URL (string or embedded `{id}` reference).
+fn reply_parent_of(obj: &Value) -> Option<String> {
+    obj.get("inReplyTo").and_then(actor_url_str)
+}
+
 /// Parse a text-bearing AP object — bare or wrapped in a `Create` — into an
 /// [`ApNote`]. Reuses `post_from_note` from the Mastodon archive importer for
 /// the HTML strip, timestamp, and attachment extraction. Title/link-bearing
@@ -203,13 +306,38 @@ pub fn parse_note(v: &Value) -> Option<ApNote> {
         ts_sources.push(w);
     }
     let parsed = post_from_note(&norm, &ts_sources, false).ok()?;
+
+    // Media vs external links (see `attachment_parts`). A title-only `Page`
+    // whose body is its own URL keeps that URL as the link card.
+    let (media_urls, mut link_urls) = attachment_parts(obj);
+    if link_urls.is_empty() {
+        if let Some(own) = obj.get("url").and_then(Value::as_str) {
+            let own = own.trim();
+            if !own.is_empty() && own != object_url && own.starts_with("http") {
+                link_urls.push(own.to_string());
+            }
+        }
+    }
+
+    let reply_parent = reply_parent_of(obj);
+    // AP exposes only the direct parent; `context`, when the server sends one,
+    // is the thread root.
+    let reply_root = obj
+        .get("context")
+        .and_then(actor_url_str)
+        .or_else(|| reply_parent.clone());
+
     Some(ApNote {
         object_url,
         actor_url,
         content: parsed.content_text,
         published: parsed.original_ts,
-        media_urls: parsed.media_urls,
+        media_urls,
+        link_urls,
         hashtags: hashtag_names(obj),
+        reply_parent,
+        reply_root,
+        labels: labels_of(obj),
     })
 }
 
@@ -282,38 +410,199 @@ pub fn parse_story(v: &Value) -> Option<ApStory> {
     })
 }
 
+/// Normalize a Mobilizon `location` (a `Place` with a nested schema.org-style
+/// `address`) into the flat field union `calendar::location_text` searches and
+/// the calendar surface already stores. The raw `address` object is kept
+/// alongside the flattened keys so no payload is lost.
+fn ap_location_payload(loc: &Value) -> Value {
+    let Some(obj) = loc.as_object() else {
+        return loc.clone();
+    };
+    let mut out = serde_json::Map::new();
+    out.insert("type".to_string(), json!("Place"));
+    if let Some(name) = obj.get("name") {
+        out.insert("name".to_string(), name.clone());
+    }
+    if let Some(addr) = obj.get("address").and_then(Value::as_object) {
+        out.insert("address".to_string(), Value::Object(addr.clone()));
+        for (from, to) in [
+            ("streetAddress", "street"),
+            ("addressLocality", "locality"),
+            ("addressRegion", "region"),
+            ("postalCode", "postalCode"),
+        ] {
+            if let Some(v) = addr.get(from) {
+                out.insert(to.to_string(), v.clone());
+            }
+        }
+    }
+    if let Some(desc) = obj.get("description") {
+        out.insert("description".to_string(), desc.clone());
+    }
+    Value::Object(out)
+}
+
+/// Calendar mode tokens (community lexicon).
+const EVENT_MODE_PREFIX: &str = "community.lexicon.calendar.event#";
+
+/// Parse a Mobilizon `Event` — bare or wrapped in a `Create` — into an
+/// [`ApEvent`] ready for `calendar_events`.
+///
+/// Mapping (verified against a live `mobilizon.fr` event document):
+/// `name` → name (required); `content` → description (HTML stripped);
+/// `startTime`/`endTime` (aliases `startDate`/`endDate`, `startsAt`/`endsAt`)
+/// → `starts_at`/`ends_at`; `isOnline` + a `location` → `mode`;
+/// `ical:status`/`status` `CANCELLED` → cancelled; `location` → the `locations`
+/// payload plus derived `location_text`; image attachments → `uris`
+/// (`{uri, name:"image"}`, the shape the calendar surface already reads);
+/// `published` → `record_created_at`; `attributedTo` → author.
+///
+/// `None` = not an `Event`, missing `id`/`attributedTo`, or missing `name`
+/// (`calendar_events.name` is NOT NULL — a nameless event is not an event).
+pub fn parse_ap_event(v: &Value) -> Option<ApEvent> {
+    let (obj, wrapper) = unwrap_create(v)?;
+    let ty = obj.get("type").and_then(|t| t.as_str()).unwrap_or("");
+    if !ty.eq_ignore_ascii_case("Event") {
+        return None;
+    }
+    let object_url = obj
+        .get("id")
+        .and_then(|x| x.as_str())
+        .filter(|s| !s.is_empty())?
+        .to_string();
+    let actor_url = actor_of(obj, wrapper)?;
+    let name = obj
+        .get("name")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())?
+        .to_string();
+
+    let description = obj
+        .get("content")
+        .and_then(Value::as_str)
+        .map(html_to_text)
+        .filter(|s| !s.trim().is_empty());
+    let starts_at = ts_of(obj, &["startTime", "startDate", "startsAt"]);
+    let ends_at = ts_of(obj, &["endTime", "endDate", "endsAt"]);
+    let record_created_at = ts_of(obj, &["published", "created_at"]);
+
+    let locations = match obj.get("location") {
+        Some(Value::Array(items)) => {
+            Value::Array(items.iter().map(ap_location_payload).collect())
+        }
+        Some(loc @ Value::Object(_)) => json!([ap_location_payload(loc)]),
+        _ => json!([]),
+    };
+    let has_place = locations.as_array().is_some_and(|a| !a.is_empty());
+    let is_online = obj
+        .get("isOnline")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let mode = match (is_online, has_place) {
+        (true, true) => Some(format!("{EVENT_MODE_PREFIX}hybrid")),
+        (true, false) => Some(format!("{EVENT_MODE_PREFIX}virtual")),
+        (false, true) => Some(format!("{EVENT_MODE_PREFIX}inperson")),
+        (false, false) => None,
+    };
+
+    let raw_status = obj
+        .get("ical:status")
+        .or_else(|| obj.get("status"))
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let status = if raw_status.eq_ignore_ascii_case("CANCELLED") {
+        crate::calendar::EVENT_STATUS_CANCELLED
+    } else {
+        crate::calendar::EVENT_STATUS_SCHEDULED
+    };
+
+    let (media, _links) = attachment_parts(obj);
+    let uris = Value::Array(
+        media
+            .iter()
+            .map(|u| json!({ "uri": u, "name": "image" }))
+            .collect(),
+    );
+    let location_text = crate::calendar::location_text(&locations);
+
+    Some(ApEvent {
+        object_url,
+        actor_url,
+        event: crate::calendar::ParsedEvent {
+            name,
+            description,
+            starts_at,
+            ends_at,
+            mode,
+            status: status.to_string(),
+            location_text,
+            locations,
+            uris,
+            record_created_at,
+        },
+    })
+}
+
 // ─── Handle derivation ─────────────────────────────────────────────────────
 
+/// Actor path segments that name a *collection*, not a user: `/u/alice`,
+/// `/c/technology`, `/m/name`, `/a/name` (Lemmy/PieFed), `/users/alice` and
+/// `/accounts/alice` (Mastodon/Misskey/GTS). Reading the first segment as the
+/// username collapsed every user on an instance onto one handle — on the
+/// 2026-11 audit `@u@lemmy.world` covered 214 distinct actors over 404 rows.
+const ACTOR_PATH_PREFIXES: &[&str] = &["u", "c", "m", "a", "users", "accounts"];
+
 /// `@user@instance` from an actor URL's host+path. The common `/users/name`
-/// and `/@name` shapes go through the shared `handle_from_url`; other
-/// single-segment actor paths (e.g. `/u/name`) fall back to the first path
-/// segment. Returns `None` when no username can be extracted — callers must
-/// then skip the write (`appview_posts.author_handle` must stay non-NULL).
+/// and `/@name` shapes go through the shared `handle_from_url`; otherwise the
+/// first path segment is skipped when it names a collection
+/// ([`ACTOR_PATH_PREFIXES`]) and the next one is used. Returns `None` when no
+/// username can be extracted — callers must then skip the handle write
+/// (`appview_posts.author_handle` must stay non-NULL, and a wrong handle is
+/// worse than none).
 fn derive_handle(actor_url: &str) -> Option<String> {
     if let Some((user, host)) = handle_from_url(actor_url) {
         return Some(format!("@{user}@{host}"));
     }
     let u = url::Url::parse(actor_url).ok()?;
     let host = u.host_str()?.to_lowercase();
-    let seg = u
+    let mut segments = u
         .path()
         .trim_start_matches('/')
         .split('/')
-        .next()
-        .unwrap_or("")
-        .trim_start_matches('@');
-    if seg.is_empty() {
+        .map(|s| s.trim_start_matches('@'))
+        .filter(|s| !s.is_empty());
+    let first = segments.next()?;
+    let name = if ACTOR_PATH_PREFIXES
+        .iter()
+        .any(|p| first.eq_ignore_ascii_case(p))
+    {
+        segments.next()?
+    } else {
+        first
+    };
+    if name.is_empty() {
         None
     } else {
-        Some(format!("@{}@{}", seg.to_lowercase(), host))
+        Some(format!("@{}@{}", name.to_lowercase(), host))
     }
 }
 
 // ─── Ingestion ─────────────────────────────────────────────────────────────
 
-/// Upsert one [`ApNote`] into `appview_posts`. Idempotent
-/// (`ON CONFLICT (uri) DO UPDATE`); interaction counts are preserved, like
-/// every other upsert into the table.
+/// Upsert one [`ApNote`] into `appview_posts` **and** its hashtags into
+/// `appview_post_tags`, in one statement so a single `PgExecutor` (pool or
+/// transaction) suffices. Idempotent (`ON CONFLICT (uri) DO UPDATE`);
+/// interaction counts are preserved, like every other upsert into the table.
+///
+/// * `embeds` carries media as `{"type":"image","url":…}` and external URLs as
+///   `{"type":"link","url":…}` — the read path maps the latter to a link card
+///   instead of an `<img>` against an HTML page.
+/// * `has_media` stays false for link-only posts (a link is not media).
+/// * `labels` records the object's NSFW/CW flags (NULL when clean).
+/// * `reply_parent`/`reply_root` keep comments out of the top-level feed.
+/// * tag rows use the same `(tag, uri, created_at)` shape and lowercasing as
+///   the 064/068 text trigger, so interest matching sees one vocabulary.
 ///
 /// No-op when `AP_INGEST_ENABLED` is off, or when no handle can be derived
 /// from `actor_url` (a non-NULL `author_handle` is required by the feed's
@@ -333,39 +622,87 @@ pub async fn ingest_note(
         return Ok(());
     };
     // AP objects have no CID: the object URL is the stable id (same value as
-    // uri). `embeds` carries the media URLs in a self-describing array; the
-    // current Bluesky-shaped embed parser ignores `url`-only image entries, so
-    // `has_media` is the authoritative flag until a read-path url fallback
-    // lands. Interaction counts (like_count etc.) are schema defaults.
-    let embeds = (!note.media_urls.is_empty()).then(|| {
-        json!(note
-            .media_urls
+    // uri). Interaction counts (like_count etc.) are schema defaults.
+    let mut embeds: Vec<Value> = Vec::with_capacity(note.media_urls.len() + note.link_urls.len());
+    embeds.extend(
+        note.media_urls
             .iter()
-            .map(|u| json!({ "type": "image", "url": u }))
-            .collect::<Vec<_>>())
-    });
+            .map(|u| json!({ "type": "image", "url": u })),
+    );
+    embeds.extend(
+        note.link_urls
+            .iter()
+            .map(|u| json!({ "type": "link", "url": u })),
+    );
+    let embeds = (!embeds.is_empty()).then(|| json!(embeds));
     let has_media = !note.media_urls.is_empty();
+    let labels = (!note.labels.is_empty()).then(|| json!(note.labels));
+    let tags: Vec<String> = note
+        .hashtags
+        .iter()
+        .map(|t| t.trim_start_matches('#').trim().to_lowercase())
+        .filter(|t| !t.is_empty())
+        .collect();
     sqlx::query(
-        r#"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, created_at, embeds, has_media)
-           VALUES ($1, $2, $3, $4, $5, NULL, NULL, $6, $7, $8)
-           ON CONFLICT (uri) DO UPDATE SET
-             text = EXCLUDED.text,
-             author_handle = COALESCE(EXCLUDED.author_handle, appview_posts.author_handle),
-             embeds = COALESCE(EXCLUDED.embeds, appview_posts.embeds),
-             has_media = appview_posts.has_media OR EXCLUDED.has_media,
-             indexed_at = now()"#,
+        r#"WITH upserted AS (
+             INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, created_at, embeds, has_media, labels)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+             ON CONFLICT (uri) DO UPDATE SET
+               text = EXCLUDED.text,
+               author_handle = COALESCE(EXCLUDED.author_handle, appview_posts.author_handle),
+               embeds = COALESCE(EXCLUDED.embeds, appview_posts.embeds),
+               has_media = appview_posts.has_media OR EXCLUDED.has_media,
+               reply_parent = COALESCE(EXCLUDED.reply_parent, appview_posts.reply_parent),
+               reply_root = COALESCE(EXCLUDED.reply_root, appview_posts.reply_root),
+               labels = COALESCE(EXCLUDED.labels, appview_posts.labels),
+               indexed_at = now()
+             RETURNING uri
+           )
+           INSERT INTO appview_post_tags (tag, uri, created_at)
+           SELECT DISTINCT t, $1, $8
+             FROM unnest($12::text[]) AS t
+           ON CONFLICT DO NOTHING"#,
     )
     .bind(&note.object_url)
     .bind(&note.object_url)
     .bind(&note.actor_url)
     .bind(handle)
     .bind(note.content.replace('\u{0}', ""))
+    .bind(note.reply_parent.as_deref())
+    .bind(note.reply_root.as_deref())
     .bind(note.published)
     .bind(embeds.as_ref())
     .bind(has_media)
+    .bind(labels.as_ref())
+    .bind(&tags)
     .execute(pool)
     .await
     .map(|_| ())
+}
+
+/// Upsert one [`ApEvent`] into `calendar_events` with
+/// `source = 'activitypub'`. The handle is derived from the actor URL (remote
+/// AP actors are not in the AT DID→handle map, so there is nothing to look up).
+///
+/// No-op when `AP_INGEST_ENABLED` is off.
+pub async fn ingest_event(
+    pool: impl sqlx::PgExecutor<'_>,
+    event: &ApEvent,
+) -> Result<(), sqlx::Error> {
+    if !crate::ap::ap_ingest_enabled() {
+        return Ok(());
+    }
+    let handle = derive_handle(&event.actor_url);
+    crate::calendar::insert_event(
+        pool,
+        &event.object_url,
+        &event.object_url,
+        &event.actor_url,
+        handle.as_deref(),
+        event.event.clone(),
+        "activitypub",
+    )
+    .await
 }
 
 /// Upsert one [`ApStory`] into `appview_stories`. Live from `published`,
@@ -408,8 +745,9 @@ pub async fn ingest_story(pool: impl sqlx::PgExecutor<'_>, story: &ApStory) -> R
 /// Ingest one AP activity (or bare object) — the shared entry point for the
 /// inbox receiver and the outbox poller.
 ///
-/// Dispatch: `Create` → its object (`Note` → [`ingest_note`], `Story`/`Photo`
-/// → [`ingest_story`]); a bare `Note`/`Story`/`Photo` → ingested directly.
+/// Dispatch: `Create` → its object (`Note` → [`ingest_note`], `Event` →
+/// [`ingest_event`], `Story`/`Photo` → [`ingest_story`]); a bare
+/// `Note`/`Event`/`Story`/`Photo` → ingested directly.
 ///
 /// Returns the number of rows ingested: `0` when `AP_INGEST_ENABLED` is off,
 /// the activity type is unrecognized, or the object fails to parse; `Err` on a
@@ -437,11 +775,22 @@ pub async fn ingest_activity(
                 ingest_story(pool, &story).await.map_err(|e| e.to_string())?;
                 return Ok(1);
             }
+            if let Some(event) = parse_ap_event(activity) {
+                ingest_event(pool, &event).await.map_err(|e| e.to_string())?;
+                return Ok(1);
+            }
             Ok(0)
         }
         "Story" | "Photo" => {
             if let Some(story) = parse_story(activity) {
                 ingest_story(pool, &story).await.map_err(|e| e.to_string())?;
+                return Ok(1);
+            }
+            Ok(0)
+        }
+        "Event" => {
+            if let Some(event) = parse_ap_event(activity) {
+                ingest_event(pool, &event).await.map_err(|e| e.to_string())?;
                 return Ok(1);
             }
             Ok(0)
@@ -656,5 +1005,360 @@ mod tests {
             .find(|r| r.0 == bare_uri)
             .expect("bare Note row present");
         assert_eq!(text.as_deref(), Some("bare note body"));
+    }
+
+    // ─── Handle derivation (R3) ───────────────────────────────────────────
+
+    #[test]
+    fn derive_handle_skips_actor_collection_segments() {
+        // Lemmy/PieFed actor paths are `/u/{name}`, not `/{name}`.
+        assert_eq!(
+            derive_handle("https://lemmy.world/u/alice").as_deref(),
+            Some("@alice@lemmy.world")
+        );
+        assert_eq!(
+            derive_handle("https://piefed.social/u/Bob").as_deref(),
+            Some("@bob@piefed.social")
+        );
+        // Communities are addressed the same way — never collapse to `@c@host`.
+        assert_eq!(
+            derive_handle("https://lemmy.ml/c/technology").as_deref(),
+            Some("@technology@lemmy.ml")
+        );
+        assert_eq!(
+            derive_handle("https://lemmy.ml/m/news").as_deref(),
+            Some("@news@lemmy.ml")
+        );
+        // Mastodon-shaped actors keep working.
+        assert_eq!(
+            derive_handle("https://mastodon.test/users/bob").as_deref(),
+            Some("@bob@mastodon.test")
+        );
+        assert_eq!(
+            derive_handle("https://pixelfed.test/@alice").as_deref(),
+            Some("@alice@pixelfed.test")
+        );
+        // A bare single-segment path still parses.
+        assert_eq!(
+            derive_handle("https://example.test/alice").as_deref(),
+            Some("@alice@example.test")
+        );
+        // The collapse itself: two users on one instance must not share a handle.
+        assert_ne!(
+            derive_handle("https://lemmy.world/u/alice"),
+            derive_handle("https://lemmy.world/u/bob")
+        );
+        // Nothing derivable.
+        assert_eq!(derive_handle("https://lemmy.world/u/"), None);
+    }
+
+    // ─── Reply / labels / link embeds (R5, R6, R7) ────────────────────────
+
+    #[test]
+    fn parse_note_maps_reply_labels_and_link_attachments() {
+        let activity = serde_json::json!({
+            "type": "Create",
+            "actor": "https://lemmy.world/u/alice",
+            "object": {
+                "id": "https://lemmy.world/comment/42",
+                "type": "Note",
+                "attributedTo": "https://lemmy.world/u/alice",
+                "content": "<p>a reply with a link</p>",
+                "published": "2026-11-01T12:00:00Z",
+                "inReplyTo": "https://lemmy.world/post/41",
+                "context": "https://lemmy.world/post/40",
+                "summary": "spoilers",
+                "attachment": [
+                    {"type": "Link", "url": "https://example.com/article"},
+                    {"type": "Image", "url": "https://lemmy.world/pictrs/image/a.png"}
+                ]
+            }
+        });
+        let note = parse_note(&activity).expect("comment parses");
+        assert_eq!(
+            note.reply_parent.as_deref(),
+            Some("https://lemmy.world/post/41"),
+            "inReplyTo becomes reply_parent"
+        );
+        assert_eq!(
+            note.reply_root.as_deref(),
+            Some("https://lemmy.world/post/40"),
+            "context wins as the thread root"
+        );
+        assert_eq!(
+            note.link_urls,
+            vec!["https://example.com/article".to_string()],
+            "Link attachments are links, not media"
+        );
+        assert_eq!(
+            note.media_urls,
+            vec!["https://lemmy.world/pictrs/image/a.png".to_string()],
+            "Image attachments stay media"
+        );
+        assert_eq!(note.labels, vec!["!warn".to_string()], "Note summary is a CW");
+
+        // `sensitive` adds the nsfw label; the root falls back to the parent.
+        let sensitive = serde_json::json!({
+            "id": "https://lemmy.world/post/9",
+            "type": "Note",
+            "attributedTo": "https://lemmy.world/u/alice",
+            "content": "flagged",
+            "published": "2026-11-01T12:00:00Z",
+            "sensitive": true,
+            "inReplyTo": "https://lemmy.world/post/8"
+        });
+        let flagged = parse_note(&sensitive).expect("sensitive note parses");
+        assert_eq!(flagged.labels, vec!["nsfw".to_string()]);
+        assert_eq!(
+            flagged.reply_root.as_deref(),
+            Some("https://lemmy.world/post/8"),
+            "no context → the parent is the best-effort root"
+        );
+        assert!(flagged.link_urls.is_empty());
+
+        // A clean top-level Note carries no reply and no labels.
+        let plain = parse_note(&create_note_activity("labels-clean")).expect("plain note parses");
+        assert!(plain.reply_parent.is_none());
+        assert!(plain.labels.is_empty());
+    }
+
+    // ─── AP Event mapping (R4) ────────────────────────────────────────────
+
+    /// The live `mobilizon.fr` document shape (see the 2026-11 audit), trimmed
+    /// to the fields the mapper reads.
+    fn mobilizon_event(id: &str) -> Value {
+        serde_json::json!({
+            "@context": "https://www.w3.org/ns/activitystreams",
+            "id": id,
+            "type": "Event",
+            "name": "Flowers in the Park: Discover the Art of Floristry",
+            "startTime": "2027-11-14T08:00:00Z",
+            "endTime": "2027-11-14T20:45:00Z",
+            "attributedTo": "https://mobilizon.fr/@luxy",
+            "actor": "https://mobilizon.fr/@luxy",
+            "published": "2026-10-16T16:47:27Z",
+            "content": "<p># Flowers in the Park</p><p>Join us for a beautiful day.</p>",
+            "isOnline": false,
+            "joinMode": "free",
+            "ical:status": "CONFIRMED",
+            "tag": [],
+            "attachment": [{
+                "type": "Document",
+                "mediaType": "image/jpeg",
+                "name": "Banner",
+                "url": "https://mobilizon.fr/media/banner.jpg"
+            }],
+            "location": {
+                "type": "Place",
+                "name": "Parc Léi",
+                "address": {
+                    "streetAddress": "1 rue de la Forêt",
+                    "addressLocality": "Luxembourg",
+                    "addressCountry": "LU"
+                }
+            },
+            "to": ["https://www.w3.org/ns/activitystreams#Public"]
+        })
+    }
+
+    #[test]
+    fn parse_ap_event_maps_mobilizon_fields() {
+        let parsed = parse_ap_event(&mobilizon_event("https://mobilizon.fr/events/e1"))
+            .expect("Event parses");
+        assert_eq!(parsed.object_url, "https://mobilizon.fr/events/e1");
+        assert_eq!(parsed.actor_url, "https://mobilizon.fr/@luxy");
+        let ev = parsed.event;
+        assert_eq!(ev.name, "Flowers in the Park: Discover the Art of Floristry");
+        assert_eq!(
+            ev.starts_at.map(|t| t.to_rfc3339()),
+            Some("2027-11-14T08:00:00+00:00".to_string())
+        );
+        assert_eq!(
+            ev.ends_at.map(|t| t.to_rfc3339()),
+            Some("2027-11-14T20:45:00+00:00".to_string())
+        );
+        assert_eq!(
+            ev.mode.as_deref(),
+            Some("community.lexicon.calendar.event#inperson")
+        );
+        assert_eq!(ev.status, crate::calendar::EVENT_STATUS_SCHEDULED);
+        assert_eq!(
+            ev.record_created_at.map(|t| t.to_rfc3339()),
+            Some("2026-10-16T16:47:27+00:00".to_string())
+        );
+        let description = ev.description.expect("content becomes description");
+        assert!(description.contains("Join us for a beautiful day"), "{description:?}");
+        assert!(description.contains("Flowers in the Park"));
+        assert_eq!(
+            ev.location_text.as_deref(),
+            Some("Parc Léi, 1 rue de la Forêt, Luxembourg"),
+            "nested schema.org address is flattened for location_text"
+        );
+        let uris = ev.uris.as_array().expect("uris is an array");
+        assert_eq!(uris.len(), 1);
+        assert_eq!(uris[0]["name"], "image");
+        assert_eq!(uris[0]["uri"], "https://mobilizon.fr/media/banner.jpg");
+
+        // Wrapped in a Create (the inbox shape) parses identically.
+        let wrapped = serde_json::json!({
+            "type": "Create",
+            "actor": "https://mobilizon.fr/@luxy",
+            "object": mobilizon_event("https://mobilizon.fr/events/e2")
+        });
+        assert_eq!(
+            parse_ap_event(&wrapped).expect("Create(Event) parses").object_url,
+            "https://mobilizon.fr/events/e2"
+        );
+    }
+
+    #[test]
+    fn parse_ap_event_maps_online_cancelled_and_rejects_non_events() {
+        let online = serde_json::json!({
+            "id": "https://mobilizon.test/events/2",
+            "type": "Event",
+            "attributedTo": "https://mobilizon.test/@a",
+            "name": "Online Jam",
+            "startTime": "2026-12-01T18:00:00Z",
+            "isOnline": true,
+            "ical:status": "CANCELLED"
+        });
+        let parsed = parse_ap_event(&online).expect("online event parses");
+        assert_eq!(
+            parsed.event.mode.as_deref(),
+            Some("community.lexicon.calendar.event#virtual")
+        );
+        assert_eq!(parsed.event.status, crate::calendar::EVENT_STATUS_CANCELLED);
+        assert_eq!(parsed.event.description, None);
+        assert!(parsed.event.starts_at.is_some());
+
+        // Online + a place is a hybrid.
+        let mut hybrid = online.clone();
+        hybrid["isOnline"] = serde_json::json!(true);
+        hybrid["location"] = serde_json::json!({"type": "Place", "name": "Café"});
+        assert_eq!(
+            parse_ap_event(&hybrid).unwrap().event.mode.as_deref(),
+            Some("community.lexicon.calendar.event#hybrid")
+        );
+
+        // A nameless Event is not an event; a Note is not an Event.
+        let mut nameless = online.clone();
+        nameless.as_object_mut().unwrap().remove("name");
+        assert!(parse_ap_event(&nameless).is_none());
+        assert!(parse_ap_event(&create_note_activity("not-an-event")).is_none());
+    }
+
+    // ─── DB: tag index, labels, reply parent (R2, R5, R6) ────────────────
+
+    /// One `Create(Note)` must write the hashtag into `appview_post_tags` (the
+    /// same rows the 064/068 text trigger writes), the flags into `labels`, and
+    /// `inReplyTo` into `reply_parent`. Skips without `DATABASE_URL`.
+    #[tokio::test]
+    async fn ingest_note_writes_tag_labels_and_reply_parent() {
+        let Some(pool) = connect_pool().await else { return };
+        unsafe { std::env::set_var("AP_INGEST_ENABLED", "true") };
+
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let uri = format!("https://lemmy.world/comment/{suffix}");
+        let activity = serde_json::json!({
+            "type": "Create",
+            "actor": "https://lemmy.world/u/alice",
+            "object": {
+                "id": uri,
+                "type": "Note",
+                "attributedTo": "https://lemmy.world/u/alice",
+                "content": "<p>hello #Fediverse</p>",
+                "published": "2026-11-01T12:00:00Z",
+                "inReplyTo": "https://lemmy.world/post/1",
+                "sensitive": true,
+                // Community tag from the puller's mapping — never inline text.
+                "tag": [{"type": "Hashtag", "name": "#programmer_humor"}]
+            }
+        });
+
+        let n = ingest_activity(&pool, &activity, None)
+            .await
+            .expect("ingest Create(Note)");
+
+        let row: (Option<String>, Option<serde_json::Value>, Option<String>) = sqlx::query_as(
+            "SELECT reply_parent, labels, author_handle FROM appview_posts WHERE uri = $1",
+        )
+        .bind(&uri)
+        .fetch_one(&pool)
+        .await
+        .expect("ingested row");
+        // `kw:` rows come from the topic-keyword trigger over the local DB's
+        // vocabulary; this test is about the hashtag rows.
+        let tags: Vec<String> = sqlx::query_scalar(
+            "SELECT tag FROM appview_post_tags \
+              WHERE uri = $1 AND tag NOT LIKE 'kw:%' ORDER BY tag",
+        )
+        .bind(&uri)
+        .fetch_all(&pool)
+        .await
+        .expect("tag rows");
+
+        // Clean up before asserting so a failed assert leaves no fixture rows.
+        let _ = sqlx::query("DELETE FROM appview_post_tags WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await;
+
+        assert_eq!(n, 1);
+        assert_eq!(row.2.as_deref(), Some("@alice@lemmy.world"), "Lemmy actor handle");
+        assert_eq!(
+            row.0.as_deref(),
+            Some("https://lemmy.world/post/1"),
+            "inReplyTo stored as reply_parent (keeps comments out of the feed tier)"
+        );
+        assert_eq!(row.1, Some(serde_json::json!(["nsfw"])));
+        assert_eq!(
+            tags,
+            vec!["fediverse".to_string(), "programmer_humor".to_string()],
+            "both the inline hashtag (trigger) and the tag array (ingest) land"
+        );
+    }
+
+    // ─── DB: Mobilizon Event → calendar_events (R4) ──────────────────────
+
+    /// A bare `Event` must land in `calendar_events` with `source =
+    /// 'activitypub'` and its real start time. Skips without `DATABASE_URL`.
+    #[tokio::test]
+    async fn ingest_ap_event_writes_activitypub_calendar_row() {
+        let Some(pool) = connect_pool().await else { return };
+        unsafe { std::env::set_var("AP_INGEST_ENABLED", "true") };
+
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let uri = format!("https://mobilizon.test/events/{suffix}");
+        let event = mobilizon_event(&uri);
+
+        let n = ingest_activity(&pool, &event, None)
+            .await
+            .expect("ingest Event");
+
+        let row: (String, Option<String>, Option<String>, String, Option<String>) = sqlx::query_as(
+            "SELECT name, author_handle, starts_at::text, source, mode FROM calendar_events WHERE uri = $1",
+        )
+        .bind(&uri)
+        .fetch_one(&pool)
+        .await
+        .expect("calendar row");
+        let _ = sqlx::query("DELETE FROM calendar_events WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await;
+
+        assert_eq!(n, 1, "Event ingests");
+        assert_eq!(row.0, "Flowers in the Park: Discover the Art of Floristry");
+        assert_eq!(row.1.as_deref(), Some("@luxy@mobilizon.fr"));
+        assert_eq!(row.2.as_deref(), Some("2027-11-14 08:00:00+00"));
+        assert_eq!(row.3, "activitypub", "AP events are tagged as such");
+        assert_eq!(
+            row.4.as_deref(),
+            Some("community.lexicon.calendar.event#inperson")
+        );
     }
 }

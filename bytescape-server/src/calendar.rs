@@ -36,7 +36,12 @@ pub const EVENT_PATH_PREFIXES: &[&str] = &[
 /// Path prefix carrying RSVP records.
 pub const RSVP_PATH_PREFIX: &str = "community.lexicon.calendar.rsvp/";
 
-const DEFAULT_EVENT_STATUS: &str = "community.lexicon.calendar.event#scheduled";
+/// Canonical status token for a scheduled event (lexicon default).
+pub const EVENT_STATUS_SCHEDULED: &str = "community.lexicon.calendar.event#scheduled";
+/// Status token for a cancelled event (Mobilizon `ical:status: CANCELLED`).
+pub const EVENT_STATUS_CANCELLED: &str = "community.lexicon.calendar.event#cancelled";
+
+const DEFAULT_EVENT_STATUS: &str = EVENT_STATUS_SCHEDULED;
 const RSVP_GOING: &str = "community.lexicon.calendar.rsvp#going";
 const KNOWN_RSVP_STATUSES: &[&str] = &[
     RSVP_GOING,
@@ -102,7 +107,11 @@ fn opt_time(v: &Value, keys: &[&str]) -> Result<Option<DateTime<Utc>>, ()> {
 
 /// Best-effort searchable text from the locations union: venue/street/city
 /// style strings, never URLs. Payload stays in `locations` untouched.
-fn location_text(locations: &Value) -> Option<String> {
+///
+/// `pub(crate)` because the AP event mapper ([`crate::ap::ingest`]) builds the
+/// same `locations` payload from a Mobilizon `location` and must derive its
+/// `location_text` identically.
+pub(crate) fn location_text(locations: &Value) -> Option<String> {
     let arr = locations.as_array()?;
     let mut parts: Vec<String> = Vec::new();
     for item in arr {
@@ -326,15 +335,20 @@ mod topic_tests {
 
 // ─── Index writes (shared by both firehose arms + write-through) ───────
 
-/// Idempotent event upsert keyed by at-URI (spec: replay never duplicates;
-/// every row corresponds to a currently existing record). The author handle
-/// comes from the local DID→handle map when known — never a remote call.
+/// Idempotent event upsert keyed by the event's canonical URI (spec: replay
+/// never duplicates; every row corresponds to a currently existing record).
+/// The author handle comes from the local DID→handle map when known — never a
+/// remote call. `source` records the protocol the row came from (`atproto` from
+/// the firehose arms, `activitypub` from
+/// [`crate::ap::ingest::parse_ap_event`]); the `uri` column is TEXT precisely
+/// so at-URIs and AP object ids share the table.
 pub async fn upsert_event(
     pool: &PgPool,
     uri: &str,
     cid: &str,
     author_did: &str,
     event: ParsedEvent,
+    source: &str,
 ) -> Result<(), sqlx::Error> {
     let handle: Option<String> = sqlx::query_scalar(
         "SELECT handle FROM appview_did_handle WHERE did = $1 AND handle IS NOT NULL",
@@ -343,6 +357,23 @@ pub async fn upsert_event(
     .fetch_optional(pool)
     .await?;
 
+    insert_event(pool, uri, cid, author_did, handle.as_deref(), event, source).await
+}
+
+/// The row write behind [`upsert_event`], with the author handle supplied by
+/// the caller. Split out so the AP ingest path — which already knows the
+/// handle derived from the actor URL and may run inside the inbox transaction
+/// (any `PgExecutor`) — does not pay for a DID→handle lookup that cannot hit
+/// (remote AP actors are not in the AT handle map).
+pub(crate) async fn insert_event(
+    pool: impl sqlx::PgExecutor<'_>,
+    uri: &str,
+    cid: &str,
+    author_did: &str,
+    author_handle: Option<&str>,
+    event: ParsedEvent,
+    source: &str,
+) -> Result<(), sqlx::Error> {
     let topics = derive_topics(
         &event.name,
         event.description.as_deref(),
@@ -353,7 +384,7 @@ pub async fn upsert_event(
         r#"INSERT INTO calendar_events
              (uri, cid, author_did, author_handle, name, description, starts_at, ends_at,
               mode, status, location_text, locations, uris, record_created_at, topics, source)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'atproto')
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
            ON CONFLICT (uri) DO UPDATE SET
              cid = EXCLUDED.cid, author_did = EXCLUDED.author_did,
              author_handle = COALESCE(EXCLUDED.author_handle, calendar_events.author_handle),
@@ -362,13 +393,13 @@ pub async fn upsert_event(
              mode = EXCLUDED.mode, status = EXCLUDED.status,
              location_text = EXCLUDED.location_text, locations = EXCLUDED.locations,
              uris = EXCLUDED.uris, record_created_at = EXCLUDED.record_created_at,
-             topics = EXCLUDED.topics,
+             topics = EXCLUDED.topics, source = EXCLUDED.source,
              indexed_at = now()"#,
     )
     .bind(uri)
     .bind(cid)
     .bind(author_did)
-    .bind(&handle)
+    .bind(author_handle)
     .bind(&event.name)
     .bind(&event.description)
     .bind(event.starts_at)
@@ -380,6 +411,7 @@ pub async fn upsert_event(
     .bind(&event.uris)
     .bind(event.record_created_at)
     .bind(&topics)
+    .bind(source)
     .execute(pool)
     .await?;
     Ok(())

@@ -1285,7 +1285,7 @@ async fn create_event(
     // Write-through (spec: read-your-writes — no firehose wait).
     let parsed = calendar::parse_event(&record, calendar::EVENT_NSID)
         .ok_or_else(|| AppError::Internal("built record failed its own parse".into()))?;
-    calendar::upsert_event(&state.db, &uri, &record_cid(&record), &author_did, parsed).await
+    calendar::upsert_event(&state.db, &uri, &record_cid(&record), &author_did, parsed, "atproto").await
         .map_err(AppError::from)?;
 
     // Respond with the same hydrated shape the list/detail surfaces serve.
