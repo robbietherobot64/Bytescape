@@ -385,10 +385,27 @@ pub fn normalize_appview_post(
         .unwrap_or_else(|| author_did.clone());
 
     let content = text.unwrap_or_default();
-    let (media, embed_info) = match embeds {
-        Some(ref emb) => parse_bluesky_embeds(emb, &author_did),
+    let (media, embed_info) = match &embeds {
+        Some(emb) => parse_bluesky_embeds(emb, &author_did),
         None => (Vec::new(), Vec::new()),
     };
+
+    // Image/external alt text is an NSFW signal — spam packs explicit
+    // descriptions there while keeping text and labels clean. The API path
+    // folds it at normalize time (see normalize_bluesky_api_post); the DB
+    // path reads the stored embed array, so fold the same strings here.
+    // Without this, the recordWithMedia posts the ingest fix started
+    // storing would render their media past the policy.
+    let mut check_text = content.clone();
+    if let Some(entries) = embeds.as_ref().and_then(|e| e.as_array()) {
+        for entry in entries {
+            if let Some(alt) = entry.get("alt").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+                check_text.push(' ');
+                check_text.push_str(alt);
+            }
+        }
+    }
+    let nsfw = crate::api::feed::filter::is_nsfw_content(&check_text, &labels);
 
     let ct = classify_content(&uri, &content, &media, &embed_info).to_string();
     let source = source_from_uri(&uri);
@@ -438,7 +455,7 @@ pub fn normalize_appview_post(
         cross_posts: vec![],
         matched_sources: vec![],
         labels,
-        nsfw: false,
+        nsfw,
         author_external_id: Some(author_did),
     })
 }

@@ -1420,7 +1420,7 @@ async fn search_posts_network(
 }
 
 /// Upsert one AppView PostView into the local index.
-async fn upsert_network_item(
+pub(crate) async fn upsert_network_item(
     pool: &sqlx::PgPool,
     item: &serde_json::Value,
 ) -> Result<(), sqlx::Error> {
@@ -1474,7 +1474,7 @@ async fn upsert_network_item(
 /// compact array shape stored in appview_posts.embeds (parsed by
 /// feed::normalize::parse_bluesky_embeds). Image/video blob CIDs are
 /// recovered from the CDN URLs the view embed carries.
-fn view_embed_to_db_json(embed: &serde_json::Value) -> Option<serde_json::Value> {
+pub(crate) fn view_embed_to_db_json(embed: &serde_json::Value) -> Option<serde_json::Value> {
     let etype = embed.get("$type").and_then(|v| v.as_str()).unwrap_or("");
     let mut out: Vec<serde_json::Value> = Vec::new();
 
