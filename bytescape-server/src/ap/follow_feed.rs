@@ -23,8 +23,10 @@
 use serde_json::Value;
 
 /// Bound on contacts resolved per populate run, so one huge archive cannot
-/// fan out into an unbounded number of outbox fetches.
-const MAX_CONTACTS: usize = 12;
+/// fan out into an unbounded number of outbox fetches. Matches the live
+/// follow-import cap (`ap::follow_import::MAX_RESOLVES_PER_RUN`): a graph the
+/// importer stored should be ingestible in one pass, not 12 contacts at a time.
+const MAX_CONTACTS: usize = 40;
 /// Activities ingested per followed contact's outbox.
 const PER_CONTACT_LIMIT: usize = 10;
 /// Outbox pages walked per actor (a Mastodon page holds 20 activities, so

@@ -212,6 +212,8 @@ export interface LinkedAccount {
   following: number;
   followers: number;
   posts: number;
+  /** Mastodon only: home-instance follows mirrored locally at link time. */
+  imported_follows: number;
 }
 
 export interface SocialGraphMatch {
