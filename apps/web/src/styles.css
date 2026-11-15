@@ -1866,6 +1866,9 @@ body {
   padding: 20px;
   max-width: 800px;
 }
+@media (max-width: 550px) {
+  .accounts-scroll { padding: 12px; }
+}
 .accounts-list {
   margin-bottom: 24px;
 }
@@ -6961,9 +6964,11 @@ button.action-btn {
 
 .settings-segmented {
   display: inline-flex;
+  flex-wrap: wrap;
   border: 1px solid var(--border-dim);
   border-radius: 6px;
   overflow: hidden;
+  max-width: 100%;
 }
 .settings-segment {
   padding: 8px 18px;
@@ -7021,4 +7026,10 @@ button.action-btn {
 @media (max-width: 900px) {
   .settings-layout { flex-direction: column; padding: 14px; }
   .settings-nav { display: none; }
+}
+
+@media (max-width: 550px) {
+  .settings-layout { padding: 12px; gap: 16px; }
+  .settings-theme-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+  .settings-segment { padding: 8px 14px; }
 }
