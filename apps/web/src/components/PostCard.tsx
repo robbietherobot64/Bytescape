@@ -1332,7 +1332,22 @@ interface QuoteEmbed {
   video?: { ref?: { $link?: string } };
   playlist?: string;
   external?: { uri?: string; title?: string; description?: string };
+  /** recordWithMedia: the media half carries images / video / a link card. */
+  media?: QuoteEmbed;
 }
+
+/**
+ * The embed that actually holds the quoted post's media.
+ *
+ * A quoted post can itself be a quote-with-media (`recordWithMedia` — the
+ * "10 year challenge" post that rendered text-only); its images live under
+ * `embed.media.images`, not `embed.images`. Everything else is direct.
+ */
+function quotedMediaEmbed(embed: QuoteEmbed | undefined): QuoteEmbed | undefined {
+  if (embed?.$type?.includes('recordWithMedia')) return embed.media;
+  return embed;
+}
+
 interface QuotedPostView {
   author?: QuoteAuthor;
   record?: { text?: string; labels?: { values?: Array<{ val?: string }> } };
@@ -1422,9 +1437,11 @@ function QuotePostEmbed({ uri }: { uri: string }) {
 
   // Extract all images from the quoted post. AppView returns view-form
   // embeds (direct fullsize/thumb URLs); record-form only carries blob refs.
+  // A quoted quote-with-media keeps its media one level down (`embed.media`).
+  const mediaEmbed = quotedMediaEmbed(embed);
   let quoteImages: string[] = [];
-  if (embed?.$type?.includes('images') && embed?.images) {
-    quoteImages = embed.images.map((img) => {
+  if (mediaEmbed?.$type?.includes('images') && mediaEmbed.images) {
+    quoteImages = mediaEmbed.images.map((img) => {
       if (img.fullsize) return img.fullsize;
       if (img.thumb) return img.thumb;
       const imgRef = img.image?.ref?.$link;
@@ -1435,16 +1452,16 @@ function QuotePostEmbed({ uri }: { uri: string }) {
   // Video: view-form carries the HLS playlist directly; record-form only the
   // blob ref from which the watch URL is built.
   let quoteVideoUrl: string | null = null;
-  if (embed?.$type?.includes('video')) {
+  if (mediaEmbed?.$type?.includes('video')) {
     quoteVideoUrl =
-      embed.playlist ||
-      (embed.video?.ref?.$link
-        ? `https://video.bsky.app/watch/${author.did}/${embed.video.ref.$link}/playlist.m3u8`
+      mediaEmbed.playlist ||
+      (mediaEmbed.video?.ref?.$link
+        ? `https://video.bsky.app/watch/${author.did}/${mediaEmbed.video.ref.$link}/playlist.m3u8`
         : null);
   }
 
   // External link card embedded in the quoted post
-  const quoteExternal = embed?.$type?.includes('external') ? embed.external : null;
+  const quoteExternal = mediaEmbed?.$type?.includes('external') ? mediaEmbed.external : null;
 
   const bskyProfileUrl = `https://bsky.app/profile/${author.handle || author.did}`;
 

@@ -225,7 +225,7 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
                         .unwrap_or_default();
 
                     if let Some(ref blocks_data) = blocks_bytes {
-                        if let Some(record) = extract_record_from_car(blocks_data) {
+                        if let Some(record) = extract_record_from_car(blocks_data, cid_bytes.as_deref()) {
                             // Postgres UTF8 rejects NUL bytes — some network
                             // posts carry them in text.
                             let text = cbor_text(&record, "text").unwrap_or("").replace('\u{0}', "");
@@ -466,11 +466,25 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
 
 /// Extract a post record from CAR-encoded blocks.
 /// CAR format: [header section][CID+block pairs...]
-fn extract_record_from_car(data: &[u8]) -> Option<CborValue> {
+///
+/// `expected_cid` is the op's cid. A commit CAR can carry more than the
+/// created record — a reply drags its parent/root in — so "the first block
+/// that has a text field" can return a *different* post's body: the row then
+/// loses the real record's reply/embed fields (2026-11-15, post
+/// 3n2e7dq7bac2d: reply_parent NULL and its external embed dropped). Match
+/// the op's cid when we have it; keep the old heuristic only as a fallback.
+fn extract_record_from_car(data: &[u8], expected_cid: Option<&[u8]>) -> Option<CborValue> {
+    // subscribeRepos cid-links carry a 0x00 multibase prefix on some relays.
+    let expected = expected_cid
+        .map(|c| c.strip_prefix(&[0u8]).unwrap_or(c))
+        .filter(|c| !c.is_empty());
+
     let mut pos = 0;
     let (header_len, n) = read_uvarint(&data[pos..])?;
     pos += n + header_len as usize;
     if pos >= data.len() { return None; }
+
+    let mut fallback: Option<CborValue> = None;
 
     while pos < data.len() {
         let (entry_len, n) = match read_uvarint(&data[pos..]) {
@@ -483,18 +497,29 @@ fn extract_record_from_car(data: &[u8]) -> Option<CborValue> {
         pos = entry_end;
 
         // Entry: [CID bytes][DAG-CBOR block data]
+        if let Some(expected) = expected {
+            if entry.len() > expected.len() && entry.starts_with(expected) {
+                if let Ok(val) = serde_cbor::from_slice::<CborValue>(&entry[expected.len()..]) {
+                    return Some(val);
+                }
+            }
+        }
+
         // CID v1 is typically 36 bytes. Try common CID lengths.
         for cid_len in [36, 38, 40, 32, 34, 42, 44, 48, 52].iter() {
             if *cid_len >= entry.len() { continue; }
             if let Ok(val) = serde_cbor::from_slice::<CborValue>(&entry[*cid_len..]) {
                 // Check if this looks like a post record (has "text" field)
                 if cbor_text(&val, "text").is_some() {
-                    return Some(val);
+                    if fallback.is_none() {
+                        fallback = Some(val);
+                    }
+                    break;
                 }
             }
         }
     }
-    None
+    fallback
 }
 
 /// Extract a record from CAR-encoded blocks by looking for a specific field name.
@@ -975,7 +1000,39 @@ fn extract_embeds(record: &CborValue, author_did: &str) -> (Option<serde_json::V
     }
     
     let embed_type = cbor_text(embed, "$type").unwrap_or("");
-    
+
+    // recordWithMedia = a quote plus whatever the `media` half holds
+    // (images, gallery, video or an external card). This must be tested
+    // BEFORE the `record` arm below, because the NSID contains "record":
+    // the generic quote branch used to swallow the whole embed, fail to find
+    // its uri (the RWM wrapper nests it at record.record.uri) and return
+    // (None, false) — every such post landed text-only with no images and no
+    // quote (2026-11-15, post 3n2e3uz4eac2z).
+    if embed_type.contains("recordWithMedia") {
+        let mut entries: Vec<serde_json::Value> = Vec::new();
+        let mut has_media = false;
+        if let Some(uri) = quote_uri(cbor_map_get(embed, "record")) {
+            entries.push(serde_json::json!({ "type": "quote", "uri": uri }));
+        }
+        if let Some(media) = cbor_map_get(embed, "media") {
+            // The `media` half is one of images/gallery/video/external —
+            // re-enter through a record-shaped wrapper so the single-embed
+            // branches below stay the only place that reads a blob.
+            let mut wrapper = std::collections::BTreeMap::new();
+            wrapper.insert(CborValue::Text("embed".to_string()), media.clone());
+            let (m, hm) = extract_embeds(&CborValue::Map(wrapper), author_did);
+            has_media = hm;
+            if let Some(arr) = m.and_then(|v| v.as_array().cloned()) {
+                entries.extend(arr);
+            }
+        }
+        return if entries.is_empty() {
+            (None, false)
+        } else {
+            (Some(serde_json::Value::Array(entries)), has_media)
+        };
+    }
+
     if embed_type.contains("images") || embed_type.contains("gallery") {
         // Image embed: { images|items: [{ alt, image: { ref: { $link }, mimeType, ... }, ... }] }
         let images = match embed {
@@ -1070,11 +1127,7 @@ fn extract_embeds(record: &CborValue, author_did: &str) -> (Option<serde_json::V
             CborValue::Map(map) => map.get(&CborValue::Text("record".to_string())),
             _ => None,
         };
-        let uri = match record {
-            Some(CborValue::Map(rec_map)) => rec_map.get(&CborValue::Text("uri".to_string())).and_then(|v| if let CborValue::Text(s) = v { Some(s.clone()) } else { None }),
-            _ => None,
-        };
-        if let Some(uri) = uri {
+        if let Some(uri) = quote_uri(record) {
             return (Some(serde_json::json!([{"type": "quote", "uri": uri}])), false);
         }
     } else if embed_type.contains("external") {
@@ -1111,6 +1164,21 @@ fn extract_embeds(record: &CborValue, author_did: &str) -> (Option<serde_json::V
     }
     
     (None, false)
+}
+
+/// Quoted-post URI from either nesting an embed can carry:
+///
+/// * flat — a plain `app.bsky.embed.record` posts `record: {uri, cid}`
+/// * wrapped — `recordWithMedia` posts `record: {$type, record: {uri, cid}}`
+///
+/// Reading only the flat form is what made every recordWithMedia post drop
+/// its quote as well as its media.
+fn quote_uri(record: Option<&CborValue>) -> Option<String> {
+    let rec = record?;
+    cbor_text(rec, "uri")
+        .or_else(|| cbor_map_get(rec, "record").and_then(|inner| cbor_text(inner, "uri")))
+        .map(|s| s.to_string())
+        .filter(|s| !s.is_empty())
 }
 
 #[cfg(test)]
@@ -1543,5 +1611,190 @@ mod tests {
         // Cleanup.
         let _ = sqlx::query("DELETE FROM calendar_events WHERE uri = $1").bind(&event_uri).execute(&pool).await;
         let _ = sqlx::query("DELETE FROM calendar_rsvps WHERE uri LIKE $1").bind(format!("at://{}/%", did)).execute(&pool).await;
+    }
+
+    // ── extract_embeds: the compact array stored in appview_posts.embeds ──
+    // The array is the only embed data the DB feed path ever sees, so these
+    // tests pin the shape the firehose ingest produces for every embed kind
+    // `api::feed::normalize::parse_bluesky_embeds` claims to handle.
+
+    fn post_with_embed(embed: serde_json::Value) -> CborValue {
+        serde_cbor::from_slice::<CborValue>(
+            &serde_cbor::to_vec(&json!({
+                "$type": "app.bsky.feed.post",
+                "text": "hi",
+                "createdAt": "2026-11-15T13:15:52.647Z",
+                "embed": embed
+            }))
+            .unwrap(),
+        )
+        .unwrap()
+    }
+
+    fn entries_of(embeds: &serde_json::Value) -> Vec<serde_json::Value> {
+        embeds.as_array().expect("array shape").clone()
+    }
+
+    fn image_blob(cid: &str, mime: &str) -> serde_json::Value {
+        json!({ "$type": "blob", "ref": { "$link": cid }, "mimeType": mime, "size": 1 })
+    }
+
+    #[test]
+    fn extract_embeds_images() {
+        let rec = post_with_embed(json!({
+            "$type": "app.bsky.embed.images",
+            "images": [
+                { "alt": "a cat", "image": image_blob("bafkrei1", "image/jpeg") },
+                { "alt": "", "image": image_blob("bafkrei2", "image/jpeg") }
+            ]
+        }));
+        let (embeds, has_media) = extract_embeds(&rec, "did:plc:a");
+        assert!(has_media);
+        let entries = entries_of(&embeds.expect("images produce embeds"));
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0]["type"], "image");
+        assert_eq!(entries[0]["cid"], "bafkrei1");
+        assert_eq!(entries[0]["mime_type"], "image/jpeg");
+        assert_eq!(entries[0]["alt"], "a cat");
+        assert_eq!(entries[1]["cid"], "bafkrei2");
+    }
+
+    #[test]
+    fn extract_embeds_video() {
+        let rec = post_with_embed(json!({
+            "$type": "app.bsky.embed.video",
+            "video": image_blob("bafyvid", "video/mp4")
+        }));
+        let (embeds, has_media) = extract_embeds(&rec, "did:plc:a");
+        assert!(has_media);
+        let entries = entries_of(&embeds.expect("video produces embeds"));
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["type"], "video");
+        assert_eq!(entries[0]["cid"], "bafyvid");
+    }
+
+    #[test]
+    fn extract_embeds_plain_quote() {
+        // app.bsky.embed.record posts a flat strongRef: record: {uri, cid}.
+        let rec = post_with_embed(json!({
+            "$type": "app.bsky.embed.record",
+            "record": { "uri": "at://did:plc:b/app.bsky.feed.post/q", "cid": "bafyq" }
+        }));
+        let (embeds, has_media) = extract_embeds(&rec, "did:plc:a");
+        assert!(!has_media);
+        let entries = entries_of(&embeds.expect("quote produces embeds"));
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["type"], "quote");
+        assert_eq!(entries[0]["uri"], "at://did:plc:b/app.bsky.feed.post/q");
+    }
+
+    #[test]
+    fn extract_embeds_quote_with_wrapped_nesting() {
+        // The nesting recordWithMedia carries: record: {$type, record: {uri}}.
+        // Reading only record.uri here is what dropped every quote — and,
+        // because the NSID contains "record", the whole embed.
+        let rec = post_with_embed(json!({
+            "$type": "app.bsky.embed.record",
+            "record": {
+                "$type": "app.bsky.embed.record",
+                "record": { "uri": "at://did:plc:b/app.bsky.feed.post/q", "cid": "bafyq" }
+            }
+        }));
+        let (embeds, has_media) = extract_embeds(&rec, "did:plc:a");
+        assert!(!has_media);
+        let entries = entries_of(&embeds.expect("wrapped quote still resolves"));
+        assert_eq!(entries[0]["type"], "quote");
+        assert_eq!(entries[0]["uri"], "at://did:plc:b/app.bsky.feed.post/q");
+    }
+
+    /// The owner's repro post (3n2e3uz4eac2z): two images plus a quote. Both
+    /// halves must survive — this is the shape that used to index as
+    /// embeds=NULL, has_media=false.
+    #[test]
+    fn extract_embeds_record_with_media_images_and_quote() {
+        let rec = post_with_embed(json!({
+            "$type": "app.bsky.embed.recordWithMedia",
+            "media": {
+                "$type": "app.bsky.embed.images",
+                "images": [
+                    { "alt": "", "aspectRatio": { "width": 1280, "height": 719 },
+                      "image": image_blob("bafkreifbvnpj4lx2pkfm3ca4ul7d4wocjdhpvebxhfs3q2srhkkp635zs4", "image/jpeg") },
+                    { "alt": "", "aspectRatio": { "width": 2316, "height": 3088 },
+                      "image": image_blob("bafkreibnxq24ojcr5hpe7bqm2vecvrvsfxdywycfhkoqjf62z6ph75r2c4", "image/jpeg") }
+                ]
+            },
+            "record": {
+                "$type": "app.bsky.embed.record",
+                "record": { "uri": "at://did:plc:roc7kz76kqmgz2wom4azxu7u/app.bsky.feed.post/3n2daoaunss2i",
+                            "cid": "bafyreiftun4bk2syyknozvxxojofdr46hmvusjb6kxjzvlrvchmxg373ge" }
+            }
+        }));
+        let (embeds, has_media) = extract_embeds(&rec, "did:plc:h7nrtbesrqn7whklq3unvxvj");
+        assert!(has_media, "recordWithMedia with images must set has_media");
+        let entries = entries_of(&embeds.expect("recordWithMedia produces embeds"));
+        assert_eq!(entries.iter().filter(|e| e["type"] == "image").count(), 2);
+        assert_eq!(entries.iter().filter(|e| e["type"] == "quote").count(), 1);
+        assert!(entries.iter().any(|e| e["type"] == "quote"
+            && e["uri"] == "at://did:plc:roc7kz76kqmgz2wom4azxu7u/app.bsky.feed.post/3n2daoaunss2i"));
+    }
+
+    #[test]
+    fn extract_embeds_record_with_media_video_and_quote() {
+        let rec = post_with_embed(json!({
+            "$type": "app.bsky.embed.recordWithMedia",
+            "media": { "$type": "app.bsky.embed.video", "video": image_blob("bafyvid", "video/mp4") },
+            "record": { "$type": "app.bsky.embed.record",
+                        "record": { "uri": "at://did:plc:b/app.bsky.feed.post/q", "cid": "bafyq" } }
+        }));
+        let (embeds, has_media) = extract_embeds(&rec, "did:plc:a");
+        assert!(has_media);
+        let entries = entries_of(&embeds.expect("recordWithMedia produces embeds"));
+        assert!(entries.iter().any(|e| e["type"] == "video" && e["cid"] == "bafyvid"));
+        assert!(entries.iter().any(|e| e["type"] == "quote"));
+    }
+
+    #[test]
+    fn extract_embeds_record_with_media_external_media() {
+        let rec = post_with_embed(json!({
+            "$type": "app.bsky.embed.recordWithMedia",
+            "media": { "$type": "app.bsky.embed.external",
+                       "external": { "uri": "https://example.com/x", "title": "T", "description": "D" } },
+            "record": { "$type": "app.bsky.embed.record",
+                        "record": { "uri": "at://did:plc:b/app.bsky.feed.post/q", "cid": "bafyq" } }
+        }));
+        let (embeds, has_media) = extract_embeds(&rec, "did:plc:a");
+        assert!(!has_media, "a link card is not media");
+        let entries = entries_of(&embeds.expect("recordWithMedia produces embeds"));
+        assert!(entries.iter().any(|e| e["type"] == "link" && e["url"] == "https://example.com/x"));
+        assert!(entries.iter().any(|e| e["type"] == "quote"));
+    }
+
+    #[test]
+    fn extract_embeds_external_link() {
+        let rec = post_with_embed(json!({
+            "$type": "app.bsky.embed.external",
+            "external": { "uri": "https://example.com/y", "title": "Title",
+                          "description": "Desc", "thumb": image_blob("bafythumb", "image/jpeg") }
+        }));
+        let (embeds, has_media) = extract_embeds(&rec, "did:plc:a");
+        assert!(!has_media);
+        let entries = entries_of(&embeds.expect("external produces embeds"));
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["type"], "link");
+        assert_eq!(entries[0]["url"], "https://example.com/y");
+        assert_eq!(entries[0]["title"], "Title");
+        assert!(entries[0]["thumbnail"]
+            .as_str()
+            .unwrap()
+            .contains("cdn.bsky.app/img/feed_thumbnail/plain/did:plc:a/bafythumb@jpeg"));
+    }
+
+    #[test]
+    fn extract_embeds_without_embed() {
+        let rec: CborValue = serde_cbor::from_slice::<CborValue>(
+            &serde_cbor::to_vec(&json!({ "$type": "app.bsky.feed.post", "text": "just words" })).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(extract_embeds(&rec, "did:plc:a"), (None, false));
     }
 }

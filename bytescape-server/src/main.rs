@@ -196,6 +196,33 @@ async fn main() {
         });
     }
 
+    // One-shot appview embed repair: posts ingested before the
+    // recordWithMedia fix carry embeds = NULL (text-only, no images, no
+    // quote). EMBED_BACKFILL=apply runs it, dry-run values fetch and count
+    // without writing, absent = never runs. Same parser as the other
+    // one-shots, so a typo'd value fail-closes to dry-run and is warned
+    // about instead of silently doing nothing.
+    if let Some(raw_mode) = std::env::var("EMBED_BACKFILL").ok() {
+        let mode = parse_reidentify_mode(Some(raw_mode));
+        if let ReidentifyMode::Unknown(value) = &mode {
+            tracing::warn!(
+                "[embed-backfill] EMBED_BACKFILL={value:?} is not a recognized mode — dry-running; \
+                 set it to 'apply' to write the repaired embeds"
+            );
+        }
+        let apply = mode == ReidentifyMode::Apply;
+        let db = db.clone();
+        tokio::spawn(async move {
+            match appview::embed_backfill::run(&db, apply).await {
+                Ok(stats) => tracing::info!(
+                    "[embed-backfill] run ({}) done: {stats:?}",
+                    if apply { "apply" } else { "dry-run" }
+                ),
+                Err(e) => tracing::warn!("[embed-backfill] run failed: {e}"),
+            }
+        });
+    }
+
     // One-shot minted-actor supersession (tasks.md 3.3), opt-in and
     // audit-logged: RETIRE_MASTODON_MINTED_ACTORS=apply executes the run,
     // dry-run values audit-log only, absent = never runs. Same parser and
