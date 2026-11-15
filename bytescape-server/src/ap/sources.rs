@@ -156,6 +156,11 @@ pub async fn upsert_discovered(pool: &sqlx::PgPool, url_or_host: &str) -> Result
 ///   main lane, and one that keeps failing cools down through [`record_fail`]
 ///   into the [`reprobe`] cycle.
 ///
+/// Both lanes order deterministically (`host` breaks ties) so a queue that a
+/// migration or a seed just refreshed cannot be reordered arbitrarily — a
+/// reclassified host is guaranteed to surface on the next pass instead of
+/// whenever the planner felt like it.
+///
 /// Discovery grows the registry orders of magnitude faster than a single lane
 /// can sweep it (audit 2026-11: 1,662 healthy vs 1,504 never-successful hosts),
 /// so an untried host in the main lane would starve real content.
@@ -168,12 +173,12 @@ pub async fn next_due(
         "SELECT host, kind FROM ( \
            (SELECT host, kind, 0 AS lane, fetched_at FROM ap_sources \
              WHERE enabled = TRUE AND last_ok_at IS NOT NULL \
-             ORDER BY fetched_at NULLS FIRST, last_items ASC \
+             ORDER BY fetched_at NULLS FIRST, last_items ASC, host ASC \
              LIMIT $1) \
            UNION ALL \
            (SELECT host, kind, 1 AS lane, fetched_at FROM ap_sources \
              WHERE enabled = TRUE AND last_ok_at IS NULL \
-             ORDER BY fetched_at NULLS FIRST \
+             ORDER BY fetched_at NULLS FIRST, host ASC \
              LIMIT $2) \
          ) lanes \
          ORDER BY lane, fetched_at NULLS FIRST",
