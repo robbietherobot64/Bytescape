@@ -3,7 +3,8 @@ export type TabName =
   | 'Forums'
   | 'Exchange'
   | 'Events'
-  | 'Accounts'
+  | 'Account'
+  | 'Settings'
   | 'Profile'
   | 'Chat'
   | 'Vault'
@@ -14,7 +15,8 @@ export const TAB_ICONS: Record<TabName, string> = {
   'Forums': '💬',
   'Exchange': '🏷️',
   'Events': '📅',
-  'Accounts': '🔗',
+  'Account': '🔗',
+  'Settings': '⚙️',
   'Profile': '👤',
   'Chat': '💬',
   'Vault': '🖼️',

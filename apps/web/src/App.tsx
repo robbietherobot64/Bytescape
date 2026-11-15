@@ -1,7 +1,7 @@
 import React, { useEffect, useState, Suspense } from 'react';
 import LoginFlow from './screens/LoginFlow';
 import FeedScreen from './screens/FeedScreen';
-import { api, refreshAccessToken } from './utils/api';
+import { api, refreshAccessToken, settingsApi, applyAppTheme, normalizeAppTheme } from './utils/api';
 import { configureEventsApi, eventsApi } from '@bytescape/events-ui';
 import type { EventsViewer } from '@bytescape/events-ui';
 import SidebarNav from './components/SidebarNav';
@@ -17,7 +17,8 @@ const EventsLayout = React.lazy(() =>
 // Token seam: the web host attaches its localStorage token; the events host
 // rides the family session cookie (design decision 8).
 configureEventsApi({ getToken: () => localStorage.getItem('bytescape_token') });
-const AccountsScreen = React.lazy(() => import('./screens/AccountsScreen'));
+const AccountScreen = React.lazy(() => import('./screens/AccountScreen'));
+const SettingsScreen = React.lazy(() => import('./screens/SettingsScreen'));
 const ProfileScreen = React.lazy(() => import('./screens/ProfileScreen'));
 const VaultScreen = React.lazy(() => import('./screens/VaultScreen'));
 const ForumsScreen = React.lazy(() => import('./screens/ForumsScreen'));
@@ -71,8 +72,26 @@ export default function App() {
   const [toast, setToast] = useState<{ message: string; type: string } | null>(null);
   const [eventCount, setEventCount] = useState(0);
   const [viewedProfile, setViewedProfile] = useState<string | null>(null);
+  const [appTheme, setAppTheme] = useState<string>('default');
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [eventsViewer, setEventsViewer] = useState<EventsViewer | null>(null);
+
+  // App-chrome theme (app-themes spec): the stored theme loads once on boot
+  // and drives the root `app-theme-<id>` class. The Settings screen posts a
+  // `bytescape:appThemeChanged` event after a successful save so the chrome
+  // restyles live without a reload.
+  useEffect(() => {
+    if (phase !== 'app') return;
+    const apply = (raw: unknown) => {
+      const id = normalizeAppTheme(raw);
+      setAppTheme(id);
+      applyAppTheme(id);
+    };
+    settingsApi.get().then((s) => apply(s.theme)).catch(() => apply('default'));
+    const onChanged = (e: Event) => apply((e as CustomEvent).detail?.theme);
+    window.addEventListener('bytescape:appThemeChanged', onChanged as EventListener);
+    return () => window.removeEventListener('bytescape:appThemeChanged', onChanged as EventListener);
+  }, [phase]);
 
   // Events tab identity: session fetch keyed on phase — runs on boot with a
   // live token and again after an in-place login (no remount happens then).
@@ -215,19 +234,19 @@ export default function App() {
       window.history.replaceState({}, '', '/app');
       const pName = provider.charAt(0).toUpperCase() + provider.slice(1);
       setNotification(`${pName} account linked successfully!`);
-      if (!openTabs.includes('Accounts')) {
-        setOpenTabs(prev => [...prev, 'Accounts']);
+      if (!openTabs.includes('Account')) {
+        setOpenTabs(prev => [...prev, 'Account']);
       }
-      setActiveTab('Accounts');
+      setActiveTab('Account');
       setTimeout(() => setNotification(null), 5000);
     } else if (provider && success === 'false' && error) {
       window.history.replaceState({}, '', '/app');
       const pName = provider.charAt(0).toUpperCase() + provider.slice(1);
       setNotification(`${pName} linking failed: ${error}`);
-      if (!openTabs.includes('Accounts')) {
-        setOpenTabs(prev => [...prev, 'Accounts']);
+      if (!openTabs.includes('Account')) {
+        setOpenTabs(prev => [...prev, 'Account']);
       }
-      setActiveTab('Accounts');
+      setActiveTab('Account');
       setTimeout(() => setNotification(null), 8000);
     }
   }, []);
@@ -367,7 +386,7 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className={`app app-theme-${appTheme}`}>
       {notification && (
         <div className="notification" style={{
           position: 'fixed', top: 60, left: '50%', transform: 'translateX(-50%)',
@@ -400,7 +419,8 @@ export default function App() {
               interestsRequest={interestsRequest}
             />
           )}
-          {activeTab === 'Accounts' && <AccountsScreen />}
+          {activeTab === 'Account' && <AccountScreen />}
+          {activeTab === 'Settings' && <SettingsScreen />}
           {activeTab === 'Profile' && (
             viewedProfile
               ? <ProfileScreen username={viewedProfile} onViewProfile={setViewedProfile} />
@@ -454,8 +474,11 @@ export default function App() {
             <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Vault')) openTab('Vault'); selectTab('Vault'); setMobileMoreOpen(false); }}>
               🖼️ Vault
             </button>
-            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Accounts')) openTab('Accounts'); selectTab('Accounts'); setMobileMoreOpen(false); }}>
-              🔗 Accounts
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Account')) openTab('Account'); selectTab('Account'); setMobileMoreOpen(false); }}>
+              🔗 Account
+            </button>
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Settings')) openTab('Settings'); selectTab('Settings'); setMobileMoreOpen(false); }}>
+              ⚙️ Settings
             </button>
             <button className="mobile-more-item" onClick={() => { handleInterests?.(); setMobileMoreOpen(false); }}>
               ⭐ Interests

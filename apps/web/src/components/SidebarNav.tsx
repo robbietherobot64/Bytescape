@@ -24,7 +24,8 @@ const NAV_ITEMS: NavItem[] = [
   { tab: 'Vault', label: 'Vault' },
   { tab: 'Import', label: 'Import' },
   { tab: 'Profile', label: 'Profile' },
-  { tab: 'Accounts', label: 'Accounts' },
+  { tab: 'Account', label: 'Account' },
+  { tab: 'Settings', label: 'Settings' },
 ];
 
 function Badge({ count }: { count?: number }) {
