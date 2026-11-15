@@ -205,18 +205,6 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
   };
 
   // ── Widget grid editing ──
-  const handleShowNsfwChange = async (next: boolean) => {
-    if (!profile) return;
-    const prevValue = profile.show_nsfw;
-    setProfile({ ...profile, show_nsfw: next });
-    try {
-      await profileApi.update({ show_nsfw: next });
-    } catch (e: any) {
-      setProfile({ ...profile, show_nsfw: prevValue });
-      setError(e.message || 'Failed to save NSFW preference');
-    }
-  };
-
   const handleEditProfile = () => {
     if (!profile) return;
     setEditMode(true);
@@ -396,8 +384,6 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
             onAddWidget={handleAddWidget}
             theme={profile.theme}
             onThemeChange={handleThemeChange}
-            showNsfw={profile.show_nsfw}
-            onShowNsfwChange={handleShowNsfwChange}
             onResetLayout={handleResetLayout}
           />
           <ProfileGrid
@@ -465,8 +451,6 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
           onAddWidget={handleAddWidget}
             theme={profile.theme}
             onThemeChange={handleThemeChange}
-            showNsfw={profile.show_nsfw}
-            onShowNsfwChange={handleShowNsfwChange}
           onResetLayout={handleResetLayout}
         />
         <ProfileGrid
@@ -632,8 +616,6 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
         onAddWidget={handleAddWidget}
             theme={profile.theme}
             onThemeChange={handleThemeChange}
-            showNsfw={profile.show_nsfw}
-            onShowNsfwChange={handleShowNsfwChange}
         onResetLayout={handleResetLayout}
       />
       <ProfileGrid
