@@ -7,6 +7,8 @@ pub mod did_doc;
 pub mod firehose_emit;
 pub mod firehose_consumer;
 pub mod plc;
+/// Per-account write quiesce for the re-identify walk→cutover window (R2-3).
+mod quiesce;
 pub mod reidentify;
 pub mod storage;
 #[cfg(test)]
@@ -128,6 +130,9 @@ pub async fn create_record_internal(
     record: &serde_json::Value,
     domain: Option<&str>,
 ) -> Result<(String, String, String), crate::error::AppError> {
+    // R2-3: a write landing in the re-identify walk→cutover window would be
+    // destroyed by the cutover — refuse loudly instead (retry after cutover).
+    quiesce::check_write(did).map_err(crate::error::AppError::Conflict)?;
     let account = PdsAccount::load(db, did)
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("Account load failed: {e}")))?
@@ -720,6 +725,8 @@ pub async fn put_record_internal(
     rkey: &str,
     record: &serde_json::Value,
 ) -> Result<(String, String, String), crate::error::AppError> {
+    // R2-3: refused during the re-identify walk→cutover window (see above).
+    quiesce::check_write(did).map_err(crate::error::AppError::Conflict)?;
     let account = PdsAccount::load(db, did)
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("Account load failed: {e}")))?
@@ -832,6 +839,8 @@ pub async fn delete_record_internal(
     collection: &str,
     rkey: &str,
 ) -> Result<(String, String), crate::error::AppError> {
+    // R2-3: refused during the re-identify walk→cutover window (see above).
+    quiesce::check_write(did).map_err(crate::error::AppError::Conflict)?;
     let account = PdsAccount::load(db, did)
         .await
         .map_err(|e| crate::error::AppError::Internal(format!("Account load failed: {e}")))?
