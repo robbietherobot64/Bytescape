@@ -290,6 +290,39 @@ export interface WidgetData {
   [key: string]: unknown;
 }
 
+// ── Settings (preferences) — settings-account-ia ──
+/** Three-state NSFW preference (clean cutover from the `show_nsfw` boolean). */
+export type NsfwPref = 'exclude' | 'blur' | 'show';
+
+/** App-chrome theme roster (app-wide, independent from profile themes). */
+export type AppThemeId =
+  | 'default'
+  | 'terminal'
+  | '1999'
+  | 'xp'
+  | 'retrofuturistic'
+  | 'light'
+  | 'dark';
+
+/** Feed default-sort + source-mix preference (`users.feed_prefs`). */
+export type FeedSort = 'new' | 'popular';
+export type SourceMix = 'all' | 'bluesky' | 'mastodon';
+
+/** `GET /api/settings` blob. */
+export interface SettingsState {
+  theme: AppThemeId;
+  nsfw_pref: NsfwPref;
+  interests: string[];
+  sort: FeedSort;
+  source_mix: SourceMix;
+}
+
+/** `PATCH /api/settings/{section}` response: the updated settings blob. */
+export interface SettingsUpdateResponse {
+  ok: boolean;
+  settings: Partial<SettingsState>;
+}
+
 export interface ProfileData {
   id: string;
   username: string;
@@ -313,7 +346,8 @@ export interface ProfileData {
   occupation: string | null;
   interests: string[];
   onboarded: boolean;
-  show_nsfw: boolean;
+  /** Server now serves `nsfw_pref` (three-state); the boolean is gone (clean cutover). */
+  nsfw_pref: NsfwPref;
   custom_profile_fields?: Array<{ field_key: string; label?: string; content?: string; visible: boolean }>;
   widget_layout: Widget[];
   widget_themes: WidgetTheme[];
@@ -333,7 +367,7 @@ export interface UpdateProfileRequest {
   birthday?: string | null;
   occupation?: string | null;
   interests?: string[];
-  show_nsfw?: boolean;
+  nsfw_pref?: NsfwPref;
   custom_profile_fields?: { field_key: string; label?: string; content?: string; visible: boolean }[];
   widget_layout?: Widget[];
   widget_themes?: WidgetTheme[];
@@ -369,7 +403,7 @@ export const feedApi = {
   search: (q: string) => api<FeedResponse>(`/api/feed/search?q=${encodeURIComponent(q)}`),
   discover: () => api<FeedResponse>('/api/discover'),
   interests: (ids: string[]) => api<FeedResponse>(`/api/feed/interests?ids=${ids.map(encodeURIComponent).join(',')}`),
-  combined: (interestIds: string[], cursor?: string, phase?: 'seed' | 'full', since?: string, sort?: string, author?: string, sourceCategories?: string, types?: string) => {
+  combined: (interestIds: string[], cursor?: string, phase?: 'seed' | 'full', since?: string, sort?: string, author?: string, sourceCategories?: string, types?: string, sourceMix?: string) => {
     const params = new URLSearchParams();
     if (interestIds.length > 0) params.set('ids', interestIds.join(','));
     if (cursor) params.set('cursor', cursor);
@@ -379,6 +413,9 @@ export const feedApi = {
     if (author) params.set('author', author);
     if (sourceCategories) params.set('source_categories', sourceCategories);
     if (types) params.set('types', types);
+    // Saved source-mix preference (Settings → Feed & sources). Omitted when
+    // 'all' so the request stays unscoped and the backend default applies.
+    if (sourceMix && sourceMix !== 'all') params.set('source_mix', sourceMix);
     // Cache-busting: unique timestamp prevents browser from serving stale response
     params.set('_t', Date.now().toString());
     return api<FeedResponse>(`/api/feed/combined?${params.toString()}`, { cache: 'no-store' });
@@ -560,6 +597,62 @@ export const accountApi = {
     a.remove();
     window.URL.revokeObjectURL(url);
   },
+};
+
+// ── Settings API (section-scoped preference saves) ──
+
+/** App-chrome theme roster in selector order (app-themes spec). */
+export const APP_THEMES: Array<{ id: AppThemeId; label: string; swatch: string[] }> = [
+  { id: 'default', label: 'Default', swatch: ['#0a0a0a', '#00ff41', '#111111'] },
+  { id: 'terminal', label: 'Terminal', swatch: ['#0a0a0a', '#00ff41', '#0f0f0f'] },
+  { id: '1999', label: '1999', swatch: ['#3a6ea5', '#c0c0c0', '#000080'] },
+  { id: 'xp', label: 'XP', swatch: ['#f0f0f0', '#0078d7', '#e8f0fc'] },
+  { id: 'retrofuturistic', label: 'Retrofuturistic', swatch: ['#0b1c2c', '#39d7ff', '#12293f'] },
+  { id: 'light', label: 'Light', swatch: ['#ffffff', '#2563eb', '#f4f5f7'] },
+  { id: 'dark', label: 'Dark', swatch: ['#101014', '#7aa2f7', '#1a1a22'] },
+];
+
+/** Roster membership + legacy mapping; unknown values fall back to Default. */
+export function normalizeAppTheme(value: unknown): AppThemeId {
+  return (APP_THEMES.some((t) => t.id === value) ? value : 'default') as AppThemeId;
+}
+
+/**
+ * Apply an app-chrome theme to the app root via `app-theme-<id>` (the
+ * app-themes spec's root-level class layer). Call with the stored value on
+ * boot and after every Appearance save.
+ */
+export function applyAppTheme(theme: unknown): AppThemeId {
+  const id = normalizeAppTheme(theme);
+  const root = document.querySelector('.app') as HTMLElement | null;
+  const el = root ?? document.body;
+  for (const t of APP_THEMES) el.classList.remove(`app-theme-${t.id}`);
+  el.classList.add(`app-theme-${id}`);
+  return id;
+}
+
+export const settingsApi = {
+  get: () => api<SettingsState>('/api/settings'),
+  updateAppearance: (theme: AppThemeId) =>
+    api<SettingsUpdateResponse>('/api/settings/appearance', {
+      method: 'PATCH',
+      body: JSON.stringify({ theme }),
+    }),
+  updateModeration: (nsfwPref: NsfwPref) =>
+    api<SettingsUpdateResponse>('/api/settings/moderation', {
+      method: 'PATCH',
+      body: JSON.stringify({ nsfw_pref: nsfwPref }),
+    }),
+  updateInterests: (interests: string[]) =>
+    api<SettingsUpdateResponse>('/api/settings/interests', {
+      method: 'PATCH',
+      body: JSON.stringify({ interests }),
+    }),
+  updateFeed: (feed: { sort?: FeedSort; source_mix?: SourceMix }) =>
+    api<SettingsUpdateResponse>('/api/settings/feed', {
+      method: 'PATCH',
+      body: JSON.stringify(feed),
+    }),
 };
 
 // ── Friends API ──
