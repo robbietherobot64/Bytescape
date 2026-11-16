@@ -805,6 +805,10 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     if (mode === 'all' || mode === 'feeds') {
       try { results.push(...await feedApi.searchFeeds(query)); } catch {}
     }
+    // Groups (Lemmy/PieFed communities over AP) — design D7.
+    if (mode === 'all' || mode === 'groups') {
+      try { results.push(...await feedApi.searchGroups(query)); } catch {}
+    }
     // Deduplicate by source_id
     const seen = new Set();
     return results.filter(item => {

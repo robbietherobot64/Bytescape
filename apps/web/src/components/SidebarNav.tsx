@@ -18,9 +18,9 @@ interface NavItem {
 /** Global left-rail order. Disabled entries are not built yet (stub slots). */
 const NAV_ITEMS: NavItem[] = [
   { tab: 'Feed', label: 'Feed' },
+  { tab: 'Groups', label: 'Groups' },
   { tab: 'Events', label: 'Events' },
   { tab: 'Exchange', label: 'Classifieds', disabled: true },
-  { tab: 'Forums', label: 'Groups', disabled: true },
   { tab: 'Vault', label: 'Vault' },
   { tab: 'Import', label: 'Import' },
   { tab: 'Profile', label: 'Profile' },
