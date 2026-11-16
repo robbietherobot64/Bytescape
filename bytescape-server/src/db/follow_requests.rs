@@ -130,3 +130,81 @@ impl FollowRequestRow {
             .map(|_| ())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ap::testutil::{connect_pool, unique};
+
+    /// A pending request can be resolved exactly once (approve), and a repeat
+    /// resolution returns None (already resolved).
+    #[tokio::test]
+    async fn follow_request_resolves_exactly_once() {
+        let Some(pool) = connect_pool().await else { return };
+        let username = format!("fr_{}", unique());
+        let user = crate::db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        let follower = format!("https://remote.test/users/f_{}", unique());
+
+        let req = FollowRequestRow::create(
+            &pool, &follower, user.id, Some(&format!("{follower}/inbox")),
+            Some(&format!("{follower}/activities/follow-1")), "activitypub",
+        )
+        .await
+        .expect("create");
+        assert_eq!(req.decision, None, "starts pending");
+
+        let resolved = FollowRequestRow::resolve(&pool, req.id, user.id, "approved")
+            .await
+            .expect("resolve")
+            .expect("was pending");
+        assert_eq!(resolved.decision.as_deref(), Some("approved"));
+
+        // Second resolve -> None (exactly-once).
+        let again = FollowRequestRow::resolve(&pool, req.id, user.id, "denied")
+            .await
+            .expect("resolve again");
+        assert!(again.is_none(), "already-resolved request cannot be re-resolved");
+
+        let _ = sqlx::query("DELETE FROM follow_requests WHERE user_id = $1")
+            .bind(user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id).execute(&pool).await;
+    }
+
+    /// Creating a request while one is pending is an upsert that keeps it
+    /// pending (no duplicate row per (follower, target)).
+    #[tokio::test]
+    async fn follow_request_upserts_pending_without_duplicates() {
+        let Some(pool) = connect_pool().await else { return };
+        let username = format!("fu_{}", unique());
+        let user = crate::db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        let follower = format!("https://remote.test/users/g_{}", unique());
+
+        for _ in 0..2 {
+            FollowRequestRow::create(
+                &pool, &follower, user.id, Some(&format!("{follower}/inbox")),
+                Some(&format!("{follower}/activities/follow-1")), "activitypub",
+            )
+            .await
+            .expect("create");
+        }
+        let count: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM follow_requests WHERE fan_out = $1 AND user_id = $2",
+        )
+        .bind(&follower).bind(user.id)
+        .fetch_one(&pool).await.expect("count");
+        assert_eq!(count, 1, "one pending request per (follower, target)");
+
+        let pending = FollowRequestRow::find_pending(&pool, user.id).await.expect("pending");
+        assert_eq!(pending.len(), 1, "listed as pending");
+
+        let _ = sqlx::query("DELETE FROM follow_requests WHERE user_id = $1")
+            .bind(user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id).execute(&pool).await;
+    }
+}

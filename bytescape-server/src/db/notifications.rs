@@ -147,3 +147,95 @@ impl NotificationRow {
         Ok(())
     }
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ap::testutil::{connect_pool, unique};
+
+    /// Dedupe by (user_id, dedupe_key): a redelivered federated event creates
+    /// exactly one row. Distinct dedupe keys create distinct rows.
+    #[tokio::test]
+    async fn create_deduped_is_idempotent_per_origin_event() {
+        let Some(pool) = connect_pool().await else { return };
+        let username = format!("nd_{}", unique());
+        let user = crate::db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        let key = format!("ap-activity-{}", unique());
+
+        let first = NotificationRow::create_deduped(
+            &pool, user.id, "like", "New like", Some("a liked"), None, &key,
+            Some("https://remote.test/users/a"), "activitypub",
+        )
+        .await
+        .expect("first insert");
+        assert!(first.is_some(), "first event inserts a row");
+
+        // Replay (same dedupe key) -> no second row.
+        let second = NotificationRow::create_deduped(
+            &pool, user.id, "like", "New like", Some("a liked"), None, &key,
+            Some("https://remote.test/users/a"), "activitypub",
+        )
+        .await
+        .expect("replay insert");
+        assert!(second.is_none(), "replayed event deduped to no new row");
+
+        let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM notifications WHERE user_id = $1")
+            .bind(user.id)
+            .fetch_one(&pool)
+            .await
+            .expect("count");
+        assert_eq!(count, 1, "exactly one notification per origin event");
+
+        // A different event (different key) inserts again.
+        let third = NotificationRow::create_deduped(
+            &pool, user.id, "like", "New like", Some("b liked"), None,
+            &format!("ap-activity-{}", unique()),
+            Some("https://remote.test/users/b"), "activitypub",
+        )
+        .await
+        .expect("third insert");
+        assert!(third.is_some(), "a distinct event inserts a new row");
+
+        let _ = sqlx::query("DELETE FROM notifications WHERE user_id = $1")
+            .bind(user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id).execute(&pool).await;
+    }
+
+    /// Each notification carries actor + network provenance.
+    #[tokio::test]
+    async fn notifications_carry_actor_and_network_provenance() {
+        let Some(pool) = connect_pool().await else { return };
+        let username = format!("np_{}", unique());
+        let user = crate::db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        let key = format!("at-{}", unique());
+
+        let row = NotificationRow::create_deduped(
+            &pool, user.id, "follow", "New follower", Some("bob followed"), None, &key,
+            Some("did:plc:bob"), "atproto",
+        )
+        .await
+        .expect("insert")
+        .expect("row");
+        assert_eq!(row.network, "atproto");
+        assert_eq!(row.actor_id.as_deref(), Some("did:plc:bob"));
+
+        // Type filter returns only matching rows.
+        let likes = NotificationRow::find_filtered(&pool, user.id, Some("like"), None, 20)
+            .await
+            .expect("filter");
+        assert!(likes.is_empty(), "no like rows for this user");
+        let follows = NotificationRow::find_filtered(&pool, user.id, Some("follow"), None, 20)
+            .await
+            .expect("filter");
+        assert_eq!(follows.len(), 1, "the follow row is returned by its type filter");
+
+        let _ = sqlx::query("DELETE FROM notifications WHERE user_id = $1")
+            .bind(user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id).execute(&pool).await;
+    }
+}
