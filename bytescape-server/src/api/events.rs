@@ -83,10 +83,10 @@ pub struct EventView {
 
 #[derive(Debug, Serialize, Clone)]
 pub struct ProvenanceView {
-    /// "following" | "feeds" | "hashtags" | "interest". "hashtags" chips carry
-    /// the `#cats` display form and only appear on literal hashtag matches;
-    /// "interest" is a bare word match (no `#`) — shared chip truth
-    /// (crate::tags::chip_claim), same as the main feed.
+    /// "following" | "feeds" | "hashtags". "hashtags" chips carry the `#cats`
+    /// display form and appear only on a literal hashtag match in the event
+    /// text; topic membership shows as "feeds". There is no bare-word chip on
+    /// this surface (events are long-form prose; a prose noun is not a tag).
     pub kind: String,
     pub label: String,
 }
@@ -484,31 +484,15 @@ async fn hydrate(
                     r.name.to_lowercase(),
                     r.description.as_deref().unwrap_or_default().to_lowercase()
                 );
-                // Chip truth is the shared rule (crate::tags::chip_claim) —
-                // identical to the main feed: a `#cats` chip only when the
-                // literal hashtag is in the text; a bare word match gets a
-                // non-# `interest` chip. Never a phantom `#` chip.
-                let hashtag_chip = ctx.hashtags.iter().find_map(|hashtag| {
-                    crate::tags::chip_claim(&text, &hashtag.tag).map(|claim| {
-                        let kind = match claim {
-                            crate::tags::ChipClaim::Hashtag => "hashtags",
-                            crate::tags::ChipClaim::Word => "interest",
-                        };
-                        // Hashtag chips keep the `#cats` display form; word
-                        // chips render the bare label (no phantom `#`).
-                        let label = match claim {
-                            crate::tags::ChipClaim::Hashtag => hashtag.label.clone(),
-                            crate::tags::ChipClaim::Word => {
-                                hashtag.label.trim_start_matches('#').to_string()
-                            }
-                        };
-                        (kind, label)
-                    })
-                });
-                if let Some((kind, label)) = hashtag_chip {
+                // Chip truth is now the same rule as membership on this
+                // surface: a `#cats` chip only when the literal hashtag is in
+                // the text. Event descriptions are long-form prose, so a bare
+                // word ("a weekly practice space") no longer earns a chip at
+                // all — previously it produced a phantom non-# `interest` chip.
+                if let Some(label) = literal_hashtag_chip(&text, &ctx.hashtags) {
                     provenance_view.push(ProvenanceView {
-                        kind: kind.into(),
-                        label,
+                        kind: "hashtags".into(),
+                        label: label.to_string(),
                     });
                 }
             }
@@ -560,6 +544,32 @@ async fn load_event_meta(
             .await
             .map_err(AppError::from)?;
     row.ok_or_else(|| AppError::NotFound("Event not found".into()))
+}
+
+/// The local user (id, username) who owns an event, when the event author is a
+/// local account. Used to route event-comment notifications.
+async fn event_owner(
+    pool: &sqlx::PgPool,
+    uri: &str,
+) -> Option<(Uuid, String)> {
+    let author_did: Option<String> =
+        sqlx::query_scalar("SELECT author_did FROM calendar_events WHERE uri = $1")
+            .bind(uri)
+            .fetch_optional(pool)
+            .await
+            .ok()
+            .flatten();
+    let author_did = author_did?;
+    sqlx::query_as::<_, (Uuid, String)>(
+        "SELECT u.id, u.username FROM users u \
+         JOIN linked_accounts la ON la.user_id = u.id \
+         WHERE la.provider = 'bluesky' AND la.external_id = $1 LIMIT 1",
+    )
+    .bind(&author_did)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten()
 }
 
 // ─── Read surfaces (spec: events/browse) ───────────────────────────────
@@ -968,6 +978,17 @@ struct ProvenanceFeed {
 struct ProvenanceHashtag {
     label: String,
     tag: String,
+}
+
+/// The events chip truth: a hashtag subscription earns a chip only when the
+/// event text carries the literal `#tag`. Chips and membership therefore share
+/// one rule on this surface — a bare word in prose earns nothing. The main
+/// feed keeps [`crate::tags::chip_claim`] for its own chips, unchanged.
+fn literal_hashtag_chip<'a>(text: &str, hashtags: &'a [ProvenanceHashtag]) -> Option<&'a str> {
+    hashtags
+        .iter()
+        .find(|hashtag| crate::tags::text_has_hashtag(text, &hashtag.tag))
+        .map(|hashtag| hashtag.label.as_str())
 }
 
 async fn build_provenance_context(state: &AppState, user_id: Uuid) -> ProvenanceContext {
@@ -1558,6 +1579,23 @@ async fn post_comment(
         db::event_comments::EventCommentRow::create(&state.db, &body.uri, user_id, &content)
             .await?;
     let author = comment_author(&state.db, user_id).await;
+
+    // Notify the event owner of the comment (spec: comment on owner's content).
+    if let Some((owner_id, owner_name)) = event_owner(&state.db, &body.uri).await {
+        if owner_id != user_id {
+            let _ = crate::ap::notify::notify(
+                &state.db,
+                owner_id,
+                crate::ap::notify::TYPE_COMMENT,
+                "New event comment",
+                Some(&format!("{} commented on your event", author.handle)),
+                Some(serde_json::json!({ "event_uri": body.uri })),
+                &format!("event-comment:{}", row.id),
+                &crate::ap::notify::ActorRef::local(&owner_name),
+            )
+            .await;
+        }
+    }
     Ok(Json(EventCommentView {
         id: row.id.to_string(),
         content: row.content,
@@ -1576,4 +1614,45 @@ async fn delete_comment(
         Uuid::parse_str(&query.id).map_err(|_| AppError::BadRequest("Invalid comment ID".into()))?;
     db::event_comments::EventCommentRow::delete(&state.db, comment_id, user_id).await?;
     Ok(Json(serde_json::json!({ "deleted": true })))
+}
+
+#[cfg(test)]
+mod provenance_tests {
+    use super::{literal_hashtag_chip, ProvenanceHashtag};
+
+    fn subs(labels: &[&str]) -> Vec<ProvenanceHashtag> {
+        labels
+            .iter()
+            .map(|label| ProvenanceHashtag {
+                label: label.to_string(),
+                tag: label.trim_start_matches('#').to_lowercase(),
+            })
+            .collect()
+    }
+
+    /// Chip truth on events is literal: the word "space" in prose earns no
+    /// chip; only the `#space` token does.
+    #[test]
+    fn chips_require_a_literal_hashtag() {
+        let hashtags = subs(&["#space"]);
+        assert_eq!(
+            literal_hashtag_chip(" a weekly practice space for everyone ", &hashtags),
+            None
+        );
+        assert_eq!(
+            literal_hashtag_chip(" join us #space tonight ", &hashtags),
+            Some("#space")
+        );
+    }
+
+    /// No subscription, no chip; and a longer hashtag never claims a shorter
+    /// subscription.
+    #[test]
+    fn chips_are_token_exact() {
+        assert_eq!(literal_hashtag_chip("join us #space tonight", &[]), None);
+        let hashtags = subs(&["#tech"]);
+        assert_eq!(literal_hashtag_chip("dancing to #techno", &hashtags), None);
+        assert_eq!(literal_hashtag_chip("see #tech_x", &hashtags), None);
+        assert_eq!(literal_hashtag_chip("see #tech", &hashtags), Some("#tech"));
+    }
 }
