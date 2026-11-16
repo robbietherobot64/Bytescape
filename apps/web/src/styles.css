@@ -7501,6 +7501,10 @@ html.app-fx-glow {
   flex-wrap: wrap;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  /* Fill the bar minus the mark-all button so the button sits at the right
+     end (spec 3.1) while chips wrap within their area. */
+  flex: 1;
+  min-width: 0;
 }
 
 .notification-filter-chip {
@@ -7914,7 +7918,8 @@ html.app-fx-glow {
   .notification-avatar { width: 32px; height: 32px; min-width: 32px; font-size: 15px; }
   .notification-text { font-size: 13px; }
   .notification-filter-bar { padding: 8px 0; }
-  /* Spec 3.3: filter chips scroll horizontally on narrow screens. */
-  .notification-filter-chips { flex-wrap: nowrap; }
+  /* Spec 3.3: filter chips scroll horizontally on narrow screens;
+     "Mark all read" wraps below the chips. */
+  .notification-filter-chips { flex-wrap: nowrap; flex: 1 1 100%; }
   .notification-subject { display: none; }
 }
