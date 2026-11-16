@@ -1,7 +1,7 @@
 import React, { useEffect, useState, Suspense } from 'react';
 import LoginFlow from './screens/LoginFlow';
 import FeedScreen from './screens/FeedScreen';
-import { api, refreshAccessToken, settingsApi, applyAppTheme, normalizeAppTheme } from './utils/api';
+import { api, refreshAccessToken, settingsApi, applyAppTheme, normalizeAppTheme, applyThemeOverrides, loadThemeOverrides } from './utils/api';
 import { configureEventsApi, eventsApi } from '@bytescape/events-ui';
 import type { EventsViewer } from '@bytescape/events-ui';
 import SidebarNav from './components/SidebarNav';
@@ -82,9 +82,11 @@ export default function App() {
   // App-chrome theme (app-themes spec): the stored theme loads once on boot
   // and drives the root `app-theme-<id>` class. The Settings screen posts a
   // `bytescape:appThemeChanged` event after a successful save so the chrome
-  // restyles live without a reload.
+  // restyles live without a reload. User customization overrides apply on
+  // boot too (they persist across reload, not just while Settings is open).
   useEffect(() => {
     if (phase !== 'app') return;
+    applyThemeOverrides(loadThemeOverrides());
     const apply = (raw: unknown) => {
       const id = normalizeAppTheme(raw);
       setAppTheme(id);
