@@ -566,7 +566,7 @@ mod tests {
             location: None,
             display_name: None,
             action_text: None,
-            group_name: None,
+            group_name: None, group: None, upvotes: None, downvotes: None, my_vote: None,
             reaction_counts: None,
             user_reaction: None,
             cid: None,

@@ -23,6 +23,7 @@ const SettingsScreen = React.lazy(() => import('./screens/SettingsScreen'));
 const ProfileScreen = React.lazy(() => import('./screens/ProfileScreen'));
 const NotificationsScreen = React.lazy(() => import('./screens/NotificationsScreen'));
 const VaultScreen = React.lazy(() => import('./screens/VaultScreen'));
+const GroupsScreen = React.lazy(() => import('./screens/GroupsScreen'));
 const ForumsScreen = React.lazy(() => import('./screens/ForumsScreen'));
 const ExchangeScreen = React.lazy(() => import('./screens/ExchangeScreen'));
 const ImportScreen = React.lazy(() => import('./screens/ImportScreen'));
@@ -433,6 +434,7 @@ export default function App() {
               : <ProfileScreen onViewProfile={setViewedProfile} />
           )}
           {activeTab === 'Forums' && <ForumsScreen />}
+          {activeTab === 'Groups' && <GroupsScreen />}
           {activeTab === 'Exchange' && <ExchangeScreen />}
           {activeTab === 'Events' && (
             <EventsLayout

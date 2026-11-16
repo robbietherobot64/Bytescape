@@ -43,6 +43,7 @@ pub mod export;
 pub mod notifications;
 pub mod mute;
 pub mod settings;
+pub mod groups;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -75,6 +76,7 @@ pub fn routes() -> Router<AppState> {
         .merge(notifications::routes())
         .merge(mute::routes())
         .merge(settings::routes())
+        .merge(groups::routes())
 }
 
 pub async fn health_check(State(state): State<AppState>) -> impl axum::response::IntoResponse {

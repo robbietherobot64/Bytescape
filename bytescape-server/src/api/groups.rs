@@ -15,7 +15,7 @@
 //! state presented as federated (design D2).
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Query, State},
     http::HeaderMap,
     routing::{get, post},
     Json, Router,
@@ -32,9 +32,13 @@ pub fn routes() -> Router<AppState> {
         .route("/api/groups", get(list_groups))
         .route("/api/groups/subscriptions", get(my_group_subscriptions))
         .route("/api/groups/vote", post(vote_post))
-        .route("/api/groups/{*actor_id}", get(get_group))
-        .route("/api/groups/{*actor_id}/posts", get(group_posts))
-        .route("/api/groups/{*actor_id}/follow", post(follow_group).delete(unfollow_group))
+        // The group actor id is a full URL (`https://instance/c/name`), so it
+        // travels as an `actor_id` query param rather than a path wildcard —
+        // a `{*actor_id}` catch-all would swallow the `/posts` and `/follow`
+        // sub-routes (axum route-conflict).
+        .route("/api/groups/detail", get(get_group))
+        .route("/api/groups/posts", get(group_posts))
+        .route("/api/groups/follow", post(follow_group).delete(unfollow_group))
 }
 
 fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> {
@@ -45,6 +49,14 @@ fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> 
         .ok_or_else(|| AppError::Auth("Missing or invalid Authorization header".into()))?;
     let claims = auth::validate_token(auth, secret)?;
     Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth("Invalid user ID in token".into()))
+}
+
+/// The group actor id (a full `https://instance/c/name` URL) travels as a
+/// query param on the detail/posts/follow endpoints — a path wildcard would
+/// collide with the sub-routes (see [`routes`]).
+#[derive(Deserialize)]
+struct ActorIdQuery {
+    actor_id: String,
 }
 
 // ─── Views ─────────────────────────────────────────────────────────────────
@@ -170,9 +182,10 @@ async fn with_following(db: &PgPool, mut rows: Vec<GroupView>, viewer: Option<Uu
 async fn get_group(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Path(actor_id): Path<String>,
+    Query(q): Query<ActorIdQuery>,
 ) -> Result<Json<GroupView>, AppError> {
     let viewer = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let actor_id = q.actor_id;
     let rows = sqlx::query_as::<_, GroupView>(
         r#"SELECT g.actor_id, g.name, g.title, g.description, g.instance, g.kind, g.nsfw,
                   (SELECT COUNT(*) FROM appview_posts p WHERE p.group_actor_id = g.actor_id) AS post_count,
@@ -211,16 +224,17 @@ struct GroupHeader {
 
 #[derive(Deserialize)]
 struct GroupPostsQuery {
+    actor_id: String,
     limit: Option<i64>,
 }
 
 async fn group_posts(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Path(actor_id): Path<String>,
     Query(query): Query<GroupPostsQuery>,
 ) -> Result<Json<Vec<GroupPostView>>, AppError> {
     let viewer = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let actor_id = query.actor_id;
     let limit = query.limit.unwrap_or(30).clamp(1, 100);
     let rows = fetch_group_posts(&state.db, &actor_id, limit).await?;
     let group = group_header(&state.db, &actor_id).await?;
@@ -427,6 +441,8 @@ pub fn ratio(upvotes: i32, downvotes: i32) -> Option<f64> {
 
 #[derive(Deserialize)]
 struct FollowReq {
+    /// The group's canonical AP actor id.
+    actor_id: String,
     /// Group name/title hint for the subscription label (optional; falls back
     /// to the registry name).
     label: Option<String>,
@@ -445,13 +461,13 @@ struct FollowResp {
 async fn follow_group(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Path(actor_id): Path<String>,
-    body: Option<Json<FollowReq>>,
+    Json(body): Json<FollowReq>,
 ) -> Result<Json<FollowResp>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let actor_id = body.actor_id;
     let group = group_header(&state.db, &actor_id).await?;
     let label = body
-        .and_then(|b| b.label.clone())
+        .label
         .or_else(|| group.title.clone())
         .unwrap_or_else(|| group.name.clone());
     // Local subscription row first: the Subscriptions feed works immediately,
@@ -494,9 +510,10 @@ async fn follow_group(
 async fn unfollow_group(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Path(actor_id): Path<String>,
+    Query(q): Query<ActorIdQuery>,
 ) -> Result<Json<FollowResp>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let actor_id = q.actor_id;
     let row = crate::db::subscriptions::SubscriptionRow::find_by_user(&state.db, user_id)
         .await
         .map_err(AppError::Database)?

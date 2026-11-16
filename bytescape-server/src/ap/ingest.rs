@@ -773,13 +773,14 @@ async fn write_group_and_post(
 ) -> Result<(), sqlx::Error> {
     let group = note.group.as_ref();
     // A present `group` always has a non-empty `actor_id` (`post_view_to_activity`
-    // refuses to build one without it), so the `g` CTE either upserts a real
-    // row or is fed the inert `''` conflict key — but the WHERE keeps the
-    // intent explicit and avoids a junk row if that ever changes.
+    // refuses to build one without it). The `g` CTE uses `INSERT … SELECT …
+    // WHERE` (the only valid way to conditionally skip an INSERT) so an empty
+    // actor id can never write a junk registry row — `INSERT … VALUES` has no
+    // WHERE clause.
     sqlx::query(
         r#"WITH g AS (
              INSERT INTO ap_groups (actor_id, name, title, instance, kind, nsfw, updated_at)
-             VALUES ($17, $18, $19, $20, $21, $22, now())
+             SELECT $17, $18, $19, $20, $21, $22, now()
              WHERE $17 <> ''
              ON CONFLICT (actor_id) DO UPDATE SET
                name = EXCLUDED.name,
