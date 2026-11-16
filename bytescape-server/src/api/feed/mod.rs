@@ -3816,6 +3816,22 @@ async fn create_reply(
                 crate::appview::consumer::CountKind::Reply,
             )
             .await;
+            // Notify the story owner of the local reply (spec: local replies).
+            if let Ok(Some((owner_id, owner_name))) = crate::ap::notify::owner_of_at_record(&state.db, &parent).await {
+                if owner_id != user_id {
+                    let _ = crate::ap::notify::notify(
+                        &state.db,
+                        owner_id,
+                        crate::ap::notify::TYPE_REPLY,
+                        "New reply",
+                        Some(&format!("@{} replied to your post", owner_name)),
+                        Some(serde_json::json!({ "subject_uri": parent })),
+                        &format!("local-reply:{}", uri),
+                        &crate::ap::notify::ActorRef::local(&owner_name),
+                    )
+                    .await;
+                }
+            }
             Ok(Json(serde_json::json!({ "ok": true, "source": "story", "uri": uri })))
         }
         "bluesky" => {

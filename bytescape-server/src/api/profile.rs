@@ -326,6 +326,7 @@ pub fn post_row_to_feed_post(row: &db::posts::PostRow, author_info: &AuthorInfo,
         display_name,
         action_text,
         group_name,
+        group: None,
         reaction_counts: None,
         user_reaction: None,
         cid: None,
@@ -1345,6 +1346,21 @@ async fn post_wall(
     let author = db::users::UserRow::find_by_id(&state.db, viewer_id)
         .await?
         .ok_or_else(|| AppError::NotFound("Viewer not found".into()))?;
+
+    // Notify the profile owner of the wall post (spec: profile_comment).
+    if profile_user.id != viewer_id {
+        let _ = crate::ap::notify::notify(
+            &state.db,
+            profile_user.id,
+            crate::ap::notify::TYPE_COMMENT,
+            "New wall post",
+            Some(&format!("@{} posted on your wall", author.username)),
+            Some(serde_json::json!({ "wall_post_id": post.id.to_string() })),
+            &format!("wall-post:{}", post.id),
+            &crate::ap::notify::ActorRef::local(&author.username),
+        )
+        .await;
+    }
 
     Ok(Json(WallPostView {
         id: post.id.to_string(),
