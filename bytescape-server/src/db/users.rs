@@ -96,6 +96,7 @@ pub struct UserRow {
     pub ap_private_key_pem: Option<String>,
     pub ap_public_key_pem: Option<String>,
     pub ap_enabled: bool,
+    pub manually_approves_followers: bool,
 }
 
 impl UserRow {
@@ -106,6 +107,19 @@ impl UserRow {
     ) -> Result<(), sqlx::Error> {
         sqlx::query("UPDATE users SET onboarded = $1 WHERE id = $2")
             .bind(onboarded)
+            .bind(user_id)
+            .execute(db)
+            .await
+            .map(|_| ())
+    }
+
+    pub async fn set_manually_approves_followers(
+        db: &sqlx::PgPool,
+        user_id: uuid::Uuid,
+        locked: bool,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query("UPDATE users SET manually_approves_followers = $1 WHERE id = $2")
+            .bind(locked)
             .bind(user_id)
             .execute(db)
             .await
