@@ -88,12 +88,15 @@ pub fn chip_claim(text: &str, tag: &str) -> Option<ChipClaim> {
     }
 }
 
-/// Postgres `~*` pattern equivalent to [`text_matches_tag`] for one tag.
-/// Used by the events listing filter so SQL and in-memory matching cannot
-/// drift apart.
-pub fn sql_tag_pattern(tag: &str) -> String {
+/// Postgres `~*` pattern for a **literal hashtag token only** — the events
+/// surface's membership rule. It never accepts the bare word: events carry
+/// long-form marketing prose, where "a weekly practice space" must not claim
+/// `#space` (74 event rows did, none of them carrying the hashtag). This also
+/// matches the main feed's indexed rule, which only looks up literal `#tag`
+/// rows in `appview_post_tags`.
+pub fn sql_hashtag_pattern(tag: &str) -> String {
     let tag = tag.trim().trim_start_matches('#').to_lowercase();
-    format!("(^|[^[:alnum:]_])#?{}([^[:alnum:]_]|$)", regex_escape(&tag))
+    format!("(^|[^[:alnum:]_])#{}([^[:alnum:]_]|$)", regex_escape(&tag))
 }
 
 pub(crate) fn regex_escape(s: &str) -> String {
@@ -156,5 +159,20 @@ mod tests {
         assert!(chip_claim("a #climatechange march", "climate").is_none());
         assert!(chip_claim("dancing to #techno", "tech").is_none());
         assert!(chip_claim("Senate approves fiscal package", "activitypub").is_none());
+    }
+
+    /// The events surface's SQL membership rule requires a literal hashtag:
+    /// the pattern must not accept the bare word ("a weekly practice space"),
+    /// and must still match `#space` / `#Space` as a token, never `#spaceship`.
+    #[test]
+    fn event_sql_pattern_requires_literal_hashtag() {
+        let re = regex::Regex::new(&format!("(?i){}", sql_hashtag_pattern("space"))).unwrap();
+        assert!(re.is_match("join us for #space tonight"));
+        assert!(re.is_match("#Space"));
+        assert!(re.is_match("ends with #space"));
+        assert!(!re.is_match("a weekly practice space for everyone"));
+        assert!(!re.is_match("finding space for practice"));
+        assert!(!re.is_match("#spaceship launch"));
+        assert!(!re.is_match("#space_x"));
     }
 }
