@@ -1,5 +1,6 @@
 export type TabName =
   | 'Feed'
+  | 'Groups'
   | 'Forums'
   | 'Exchange'
   | 'Events'
@@ -8,10 +9,12 @@ export type TabName =
   | 'Profile'
   | 'Chat'
   | 'Vault'
-  | 'Import';
+  | 'Import'
+  | 'Notifications';
 
 export const TAB_ICONS: Record<TabName, string> = {
   'Feed': '📰',
+  'Groups': '👥',
   'Forums': '💬',
   'Exchange': '🏷️',
   'Events': '📅',
@@ -21,4 +24,5 @@ export const TAB_ICONS: Record<TabName, string> = {
   'Chat': '💬',
   'Vault': '🖼️',
   'Import': '📦',
+  'Notifications': '🔔',
 };

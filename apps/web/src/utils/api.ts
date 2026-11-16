@@ -108,6 +108,16 @@ export interface AuthorInfo {
   avatar?: string;
 }
 
+/** AP group (community) a post belongs to — the group post card header. */
+export interface GroupRef {
+  actor_id: string;
+  name: string;
+  title?: string;
+  instance: string;
+  kind: string;
+  nsfw: boolean;
+}
+
 export interface MediaAttachment {
   url: string;
   thumbnail_url?: string;
@@ -147,6 +157,7 @@ export interface FeedPost {
   boosted_by?: string;
   quoted_post_uri?: string;
   group_name?: string;
+  group?: GroupRef;
   display_name?: string;
   action_text?: string;
   is_reshare?: boolean;
@@ -317,6 +328,51 @@ export interface SettingsState {
   interests: string[];
   sort: FeedSort;
   source_mix: SourceMix;
+  manually_approves_followers: boolean;
+}
+
+// ── Notifications ──
+
+/** Notification type vocabulary (FR-25 + follow_request). */
+export type NotificationType =
+  | 'like'
+  | 'repost'
+  | 'follow'
+  | 'follow_request'
+  | 'reply'
+  | 'mention'
+  | 'profile_comment';
+
+export type NotificationNetwork = 'activitypub' | 'atproto' | 'local';
+
+/** One notification row (backend `notifications` table). */
+export interface NotificationItem {
+  id: string;
+  notification_type: NotificationType | string;
+  title: string;
+  body?: string | null;
+  data?: Record<string, unknown> | null;
+  read: boolean;
+  created_at: string;
+  dedupe_key?: string | null;
+  actor_id?: string | null;
+  network: NotificationNetwork | string;
+}
+
+export interface NotificationListResponse {
+  notifications: NotificationItem[];
+}
+
+/** A pending follow request (locked accounts). */
+export interface FollowRequest {
+  id: string;
+  fan_out: string;
+  user_id: string;
+  inbox_url?: string | null;
+  follow_activity_id?: string | null;
+  network: NotificationNetwork | string;
+  decision?: string | null;
+  created_at: string;
 }
 
 /** `PATCH /api/settings/{section}` response: the updated settings blob. */
@@ -491,6 +547,99 @@ export const feedApi = {
       method: 'POST',
       body: JSON.stringify({ post_id: postId, source, content, parent_reply_id: parentReplyId }),
     }),
+  searchGroups: (q: string) => {
+    // Local group registry (ap_groups) — Lemmy/PieFed communities ingested
+    // over AP. Returns the SourceSearchResult shape so the shared search
+    // dropdown renders them like any other source.
+    return api<GroupView[]>(`/api/groups?q=${encodeURIComponent(q)}&limit=6`)
+      .then((groups) =>
+        groups.map((g) => ({
+          label: g.title || g.name,
+          source_id: `groups:${g.actor_id}`,
+          description: `${g.name} · ${g.instance} · ${g.post_count} posts`,
+          source_type: 'community',
+          instance: g.instance,
+          uri: g.actor_id,
+        })),
+      )
+      .catch(() => []);
+  },
+};
+
+// ── Groups (Lemmy/PieFed communities over ActivityPub) ──
+export interface GroupView {
+  actor_id: string;
+  name: string;
+  title?: string;
+  description?: string;
+  instance: string;
+  kind: string;
+  nsfw: boolean;
+  post_count: number;
+  following: boolean;
+}
+
+export interface GroupPostCounts {
+  upvotes: number;
+  downvotes: number;
+  comments: number;
+  /** upvotes ÷ total, 2 decimals; null when no votes (renders "—"). */
+  ratio: number | null;
+  /** The caller's own standing federated vote: 'up' | 'down' | null. */
+  my_vote: string | null;
+}
+
+export interface GroupSubscriptionView {
+  actor_id: string;
+  name: string;
+  title?: string;
+  instance: string;
+  kind: string;
+  label: string;
+}
+
+export interface FollowResp {
+  following: boolean;
+  /** True when a federated AP Follow was queued; false = local-only follow. */
+  federated: boolean;
+  actor_id: string;
+}
+
+export interface VoteResp {
+  upvotes: number;
+  downvotes: number;
+  ratio: number | null;
+  my_vote: string | null;
+  federated: boolean;
+}
+
+export const groupsApi = {
+  list: (params: { q?: string; instance?: string; kind?: string; limit?: number } = {}) => {
+    const q = new URLSearchParams();
+    if (params.q) q.set('q', params.q);
+    if (params.instance) q.set('instance', params.instance);
+    if (params.kind) q.set('kind', params.kind);
+    if (params.limit) q.set('limit', String(params.limit));
+    const qs = q.toString();
+    return api<GroupView[]>(`/api/groups${qs ? `?${qs}` : ''}`);
+  },
+  get: (actorId: string) =>
+    api<GroupView>(`/api/groups/${encodeURIComponent(actorId)}`),
+  posts: (actorId: string, limit = 30) =>
+    api<any[]>(`/api/groups/${encodeURIComponent(actorId)}/posts?limit=${limit}`),
+  follow: (actorId: string, label?: string) =>
+    api<FollowResp>(`/api/groups/${encodeURIComponent(actorId)}/follow`, {
+      method: 'POST',
+      body: JSON.stringify({ label }),
+    }),
+  unfollow: (actorId: string) =>
+    api<FollowResp>(`/api/groups/${encodeURIComponent(actorId)}/follow`, { method: 'DELETE' }),
+  subscriptions: () => api<GroupSubscriptionView[]>('/api/groups/subscriptions'),
+  vote: (postUri: string, vote: 'up' | 'down' | 'clear') =>
+    api<VoteResp>('/api/groups/vote', {
+      method: 'POST',
+      body: JSON.stringify({ post_uri: postUri, vote }),
+    }),
 };
 
 // ── OAuth API ──
@@ -655,6 +804,34 @@ export const settingsApi = {
       method: 'PATCH',
       body: JSON.stringify(feed),
     }),
+  updatePrivacy: (manuallyApprovesFollowers: boolean) =>
+    api<SettingsUpdateResponse>('/api/settings/privacy', {
+      method: 'PATCH',
+      body: JSON.stringify({ manually_approves_followers: manuallyApprovesFollowers }),
+    }),
+};
+
+// ── Notifications API ──
+export const notificationsApi = {
+  list: (params: { type?: string; cursor?: string; limit?: number } = {}) => {
+    const q = new URLSearchParams();
+    if (params.type) q.set('type', params.type);
+    if (params.cursor) q.set('cursor', params.cursor);
+    if (params.limit) q.set('limit', String(params.limit));
+    const qs = q.toString();
+    return api<NotificationListResponse>(`/api/notifications${qs ? `?${qs}` : ''}`);
+  },
+  unreadCount: () => api<{ count: number }>('/api/notifications/unread-count'),
+  markRead: (id: string) =>
+    api<{ status: string }>(`/api/notifications/${id}/read`, { method: 'POST' }),
+  markAllRead: () =>
+    api<{ status: string }>('/api/notifications/read-all', { method: 'POST' }),
+  followRequests: () =>
+    api<{ requests: FollowRequest[] }>('/api/notifications/follow-requests'),
+  approveRequest: (id: string) =>
+    api<{ status: string }>(`/api/notifications/follow-requests/${id}/approve`, { method: 'POST' }),
+  denyRequest: (id: string) =>
+    api<{ status: string }>(`/api/notifications/follow-requests/${id}/deny`, { method: 'POST' }),
 };
 
 // ── Friends API ──

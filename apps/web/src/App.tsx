@@ -6,6 +6,7 @@ import { configureEventsApi, eventsApi } from '@bytescape/events-ui';
 import type { EventsViewer } from '@bytescape/events-ui';
 import SidebarNav from './components/SidebarNav';
 import ChatDock from './components/ChatDock';
+import NotificationBell from './components/NotificationBell';
 import type { TabName } from './components/tabs';
 import MobileNav from './components/MobileNav';
 
@@ -20,6 +21,7 @@ configureEventsApi({ getToken: () => localStorage.getItem('bytescape_token') });
 const AccountScreen = React.lazy(() => import('./screens/AccountScreen'));
 const SettingsScreen = React.lazy(() => import('./screens/SettingsScreen'));
 const ProfileScreen = React.lazy(() => import('./screens/ProfileScreen'));
+const NotificationsScreen = React.lazy(() => import('./screens/NotificationsScreen'));
 const VaultScreen = React.lazy(() => import('./screens/VaultScreen'));
 const ForumsScreen = React.lazy(() => import('./screens/ForumsScreen'));
 const ExchangeScreen = React.lazy(() => import('./screens/ExchangeScreen'));
@@ -407,6 +409,9 @@ export default function App() {
         eventCount={eventCount}
         onLogout={handleLogout}
       />
+      <div className="app-topbar-bell">
+        <NotificationBell onOpenAll={() => openTab('Notifications')} />
+      </div>
       <ChatDock />
       <div className="tab-content">
         <Suspense fallback={<LoadingSpinner />}>
@@ -421,6 +426,7 @@ export default function App() {
           )}
           {activeTab === 'Account' && <AccountScreen />}
           {activeTab === 'Settings' && <SettingsScreen />}
+          {activeTab === 'Notifications' && <NotificationsScreen />}
           {activeTab === 'Profile' && (
             viewedProfile
               ? <ProfileScreen username={viewedProfile} onViewProfile={setViewedProfile} />
