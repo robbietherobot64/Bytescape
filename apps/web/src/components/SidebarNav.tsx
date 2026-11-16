@@ -1,5 +1,6 @@
 import React from 'react';
 import { TAB_ICONS, type TabName } from './tabs';
+import { notificationsApi } from '../utils/api';
 
 interface Props {
   activeTab: TabName;
@@ -18,6 +19,7 @@ interface NavItem {
 /** Global left-rail order. Disabled entries are not built yet (stub slots). */
 const NAV_ITEMS: NavItem[] = [
   { tab: 'Feed', label: 'Feed' },
+  { tab: 'Notifications', label: 'Notifications' },
   { tab: 'Groups', label: 'Groups' },
   { tab: 'Events', label: 'Events' },
   { tab: 'Exchange', label: 'Classifieds', disabled: true },
@@ -47,6 +49,27 @@ export default function SidebarNav({ activeTab, onNavigate, eventCount, onLogout
     window.addEventListener('bytescape:chatUnread', onUnread as EventListener);
     return () => window.removeEventListener('bytescape:chatUnread', onUnread as EventListener);
   }, []);
+  // Notifications unread badge — same nav-badge pattern as Events. Count
+  // source is the bell (bytescape:notificationsUnread broadcasts its count on
+  // every refresh); bytescape:notificationsChanged triggers a refetch so the
+  // badge stays correct even if the bell's poll is stale.
+  const [notifUnread, setNotifUnread] = React.useState(0);
+  React.useEffect(() => {
+    const onCount = (e: Event) => setNotifUnread((e as CustomEvent).detail?.count || 0);
+    const refetch = () => {
+      notificationsApi
+        .unreadCount()
+        .then((r) => setNotifUnread(r.count || 0))
+        .catch(() => {});
+    };
+    refetch();
+    window.addEventListener('bytescape:notificationsUnread', onCount as EventListener);
+    window.addEventListener('bytescape:notificationsChanged', refetch);
+    return () => {
+      window.removeEventListener('bytescape:notificationsUnread', onCount as EventListener);
+      window.removeEventListener('bytescape:notificationsChanged', refetch);
+    };
+  }, []);
   return (
     <nav className="sidebar-nav">
       {NAV_ITEMS.map((item) => (
@@ -58,6 +81,7 @@ export default function SidebarNav({ activeTab, onNavigate, eventCount, onLogout
         >
           <span className="sidebar-nav-icon">{TAB_ICONS[item.tab]}</span> {item.label}
           {item.tab === 'Events' && <Badge count={eventCount} />}
+          {item.tab === 'Notifications' && <Badge count={notifUnread} />}
         </button>
       ))}
       <button

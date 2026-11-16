@@ -472,6 +472,9 @@ export default function App() {
               <span>More</span>
               <button onClick={() => setMobileMoreOpen(false)}>✕</button>
             </div>
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Notifications')) openTab('Notifications'); selectTab('Notifications'); setMobileMoreOpen(false); }}>
+              🔔 Notifications
+            </button>
             <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Forums')) openTab('Forums'); selectTab('Forums'); setMobileMoreOpen(false); }}>
               💬 Forums
             </button>
