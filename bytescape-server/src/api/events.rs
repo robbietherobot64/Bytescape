@@ -696,17 +696,20 @@ async fn list_events(
                 if tags.is_empty() {
                     wheres.push("AND false".to_string());
                 } else {
-                    // Exact tag matching only (crate::tags): `#tag` or the bare
-                    // word `tag`, boundary-checked. Never the topic family —
-                    // that bled #astrophotography into #astronomy events and
-                    // #atproto into #activitypub events.
+                    // Literal `#tag` tokens only (crate::tags::sql_hashtag_pattern):
+                    // event descriptions are long-form prose, so accepting the
+                    // bare word made "a weekly practice space" claim `#space`
+                    // (74 rows, none carrying the hashtag). This is the main
+                    // feed's rule — its tag index only holds literal #tags.
+                    // Never the topic family either: that bled #astrophotography
+                    // into #astronomy events and #atproto into #activitypub.
                     wheres.push(
                         "AND (e.name ~* ANY($8::text[]) OR e.description ~* ANY($8::text[]))"
                             .to_string(),
                     );
                     source_terms = tags
                         .iter()
-                        .map(|t| crate::tags::sql_tag_pattern(t))
+                        .map(|t| crate::tags::sql_hashtag_pattern(t))
                         .collect();
                 }
             } else {
@@ -718,8 +721,9 @@ async fn list_events(
             // followed RSVPs, feed topic families, exact hashtags. Each side
             // of the OR is false on an empty array, so zero sources means an
             // empty list; unmatched network events never surface (spec:
-            // source-only listings). Hashtags match the exact tag only
-            // (crate::tags) — never a topic family.
+            // source-only listings). Hashtags match a literal `#tag` token only
+            // (crate::tags::sql_hashtag_pattern) — never a bare word and never a
+            // topic family.
             let (follows, feed_topics, tag_patterns) = match viewer.as_ref() {
                 Some((uid, _)) => {
                     let follows = viewer_follow_dids(&state, *uid).await;
@@ -738,7 +742,7 @@ async fn list_events(
                     let tag_patterns: Vec<String> = hashtag_subs
                         .iter()
                         .filter_map(subscription_tag)
-                        .map(|t| crate::tags::sql_tag_pattern(&t))
+                        .map(|t| crate::tags::sql_hashtag_pattern(&t))
                         .collect();
                     (follows, feed_topics, tag_patterns)
                 }

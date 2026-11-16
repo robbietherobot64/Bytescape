@@ -263,6 +263,11 @@ pub fn cbor_to_json(v: &serde_cbor::Value) -> Value {
 
 // ─── Interest matching ─────────────────────────────────────────────────
 
+/// Upper bound on an event's derived topics. Breadth is bounded so one long
+/// description cannot join half the interest catalog; field priority decides
+/// which claims survive.
+const MAX_DERIVED_TOPICS: usize = 4;
+
 /// Topic rkeys mentioned by an event's searchable text. Derived data — the
 /// column is repaired by [`backfill_topics`], never authored.
 ///
@@ -270,55 +275,75 @@ pub fn cbor_to_json(v: &serde_cbor::Value) -> Value {
 /// (migrations 064/068): vocabulary **tags** match only as `#tag` hashtag
 /// tokens (tag intent), **keywords** as whole words (prose). Matching tags as
 /// bare words bled unrelated prose into feeds — "creative environment" claimed
-/// `climate`, "art therapy" claimed `mental-health`, "Garden Layout" (a place
-/// name) claimed `gardening`. Both surfaces share `crate::tags` so filtering
-/// cannot drift.
-pub fn derive_topics(
-    name: &str,
-    description: Option<&str>,
-    location_text: Option<&str>,
-) -> Vec<String> {
-    let haystack = format!(
-        " {} {} {} ",
-        name,
-        description.unwrap_or_default(),
-        location_text.unwrap_or_default(),
-    );
-    let mut out: Vec<String> = Vec::new();
-    for topic in crate::api::feedgen::TOPICS {
-        if out.iter().any(|t| t == topic.rkey) {
-            continue;
-        }
-        let hit = topic
+/// `climate`, "art therapy" claimed `mental-health`. Both surfaces share
+/// `crate::tags` so filtering cannot drift.
+///
+/// Only the event's name and description are searchable. `location_text` is
+/// deliberately excluded: venue and institution names are geography, not
+/// subject matter, and including them made "St. Joseph's Arts And Science
+/// College" claim `science` for a basketball clinic (70 rows carried a topic
+/// that came from the venue alone). The main feed has no location field — this
+/// is what keeps the two surfaces equivalent.
+///
+/// At most [`MAX_DERIVED_TOPICS`] topics are kept, highest field priority
+/// first (name > description hashtag > description keyword). Long marketing
+/// descriptions otherwise claim a dozen topics from incidental nouns
+/// ("running it in production", "policy execution path").
+pub fn derive_topics(name: &str, description: Option<&str>) -> Vec<String> {
+    let name_hay = format!(" {} ", name);
+    let desc_hay = format!(" {} ", description.unwrap_or_default());
+    // Field priority: a claim from the event's own name outranks a hashtag in
+    // the description, which outranks a plain keyword buried in prose. Ties
+    // keep the catalog's order, so the derived list is deterministic.
+    let mut hits: Vec<(u8, usize, String)> = Vec::new();
+    for (idx, topic) in crate::api::feedgen::TOPICS.iter().enumerate() {
+        let in_name = topic
             .tags
             .iter()
-            .any(|t| crate::tags::text_has_hashtag(&haystack, t))
+            .any(|t| crate::tags::text_has_hashtag(&name_hay, t))
             || topic
                 .keywords
                 .iter()
-                .any(|k| crate::tags::text_has_word(&haystack, k));
-        if hit {
-            out.push(topic.rkey.to_string());
-        }
+                .any(|k| crate::tags::text_has_word(&name_hay, k));
+        let has_tag = topic
+            .tags
+            .iter()
+            .any(|t| crate::tags::text_has_hashtag(&desc_hay, t));
+        let has_keyword = topic
+            .keywords
+            .iter()
+            .any(|k| crate::tags::text_has_word(&desc_hay, k));
+        let rank = if in_name {
+            0
+        } else if has_tag {
+            1
+        } else if has_keyword {
+            2
+        } else {
+            continue;
+        };
+        hits.push((rank, idx, topic.rkey.to_string()));
     }
-    out
+    hits.sort_by_key(|(rank, idx, _)| (*rank, *idx));
+    hits.truncate(MAX_DERIVED_TOPICS);
+    hits.into_iter().map(|(_, _, rkey)| rkey).collect()
 }
 
 #[cfg(test)]
 mod topic_tests {
-    use super::derive_topics;
+    use super::{derive_topics, MAX_DERIVED_TOPICS};
 
     /// Tags match only as `#tag` tokens — prose mentioning the tag word must
     /// not claim the topic (the Climate-feed bleed: "creative environment" is
     /// not a climate event).
     #[test]
     fn tags_match_only_as_hashtags() {
-        assert!(!derive_topics("Resin Koi Pond Workshop", Some("a creative environment"), None)
+        assert!(!derive_topics("Resin Koi Pond Workshop", Some("a creative environment"))
             .contains(&"climate".to_string()));
-        assert!(derive_topics("Resin Koi Pond Workshop", Some("our #environment pledge"), None)
+        assert!(derive_topics("Resin Koi Pond Workshop", Some("our #environment pledge"))
             .contains(&"climate".to_string()));
-        assert!(!derive_topics("Art Therapy Night", None, None).contains(&"mental-health".to_string()));
-        assert!(!derive_topics("Block Party", None, Some("Garden Layout, Bengaluru"))
+        assert!(!derive_topics("Art Therapy Night", None).contains(&"mental-health".to_string()));
+        assert!(!derive_topics("Block Party", Some("Garden Layout, Bengaluru"))
             .contains(&"gardening".to_string()));
     }
 
@@ -326,10 +351,41 @@ mod topic_tests {
     /// derive their topic.
     #[test]
     fn keywords_match_as_words() {
-        assert!(derive_topics("Board Games Night", None, None).contains(&"tabletop".to_string()));
-        assert!(derive_topics("Board Games Night", Some("#boardgames"), None)
+        assert!(derive_topics("Board Games Night", None).contains(&"tabletop".to_string()));
+        assert!(derive_topics("Board Games Night", Some("#boardgames"))
             .contains(&"tabletop".to_string()));
-        assert!(!derive_topics("The skater landed it", None, None).contains(&"ska".to_string()));
+        assert!(!derive_topics("The skater landed it", None).contains(&"ska".to_string()));
+    }
+
+    /// The venue string is not searchable: a basketball clinic at
+    /// "St. Joseph's Arts And Science College" is a basketball event, not a
+    /// science event (the Science-feed bleed).
+    #[test]
+    fn location_text_is_not_searched() {
+        let topics = derive_topics(
+            "Women's Beginner Basketball Coaching",
+            Some("See more details at https://sistersinsweat.com/bengaluru/products/Women-Bangalore-Basketball-Beginner"),
+        );
+        assert_eq!(topics, vec!["basketball".to_string()]);
+    }
+
+    /// At most four topics survive, and field priority decides which ones:
+    /// a name claim outranks hashtags and prose keywords.
+    #[test]
+    fn derivation_caps_topics_by_field_priority() {
+        let topics = derive_topics(
+            "Science Man",
+            Some("our running club meets to discuss architecture, politics and music"),
+        );
+        assert_eq!(topics.len(), MAX_DERIVED_TOPICS);
+        assert!(topics.contains(&"science".to_string()), "name claim must survive: {topics:?}");
+
+        // A description hashtag outranks a description keyword when the cap cuts.
+        let topics = derive_topics(
+            "#tabletop",
+            Some("board games, running and architecture"),
+        );
+        assert!(topics.contains(&"tabletop".to_string()));
     }
 }
 
@@ -374,11 +430,7 @@ pub(crate) async fn insert_event(
     event: ParsedEvent,
     source: &str,
 ) -> Result<(), sqlx::Error> {
-    let topics = derive_topics(
-        &event.name,
-        event.description.as_deref(),
-        event.location_text.as_deref(),
-    );
+    let topics = derive_topics(&event.name, event.description.as_deref());
 
     sqlx::query(
         r#"INSERT INTO calendar_events
@@ -422,15 +474,15 @@ pub(crate) async fn insert_event(
 /// so a tag change (e.g. dropping "board") must invalidate every derived row;
 /// only changed rows are written.
 pub async fn backfill_topics(pool: &PgPool) -> Result<u64, sqlx::Error> {
-    let rows: Vec<(String, String, Option<String>, Option<String>, Vec<String>)> = sqlx::query_as(
-        "SELECT uri, name, description, location_text, topics
+    let rows: Vec<(String, String, Option<String>, Vec<String>)> = sqlx::query_as(
+        "SELECT uri, name, description, topics
            FROM calendar_events",
     )
     .fetch_all(pool)
     .await?;
     let mut repaired = 0u64;
-    for (uri, name, description, location_text, current) in rows {
-        let topics = derive_topics(&name, description.as_deref(), location_text.as_deref());
+    for (uri, name, description, current) in rows {
+        let topics = derive_topics(&name, description.as_deref());
         if topics == current {
             continue;
         }
@@ -888,25 +940,18 @@ mod tests {
     #[test]
     fn topic_derivation_is_word_bounded() {
         // Interests are topics: a Ska subscriber sees ska events, not tasks.
-        assert!(derive_topics("Ska Night at the Roxy", None, None)
-            .contains(&"ska".to_string()));
-        assert!(derive_topics("Live tonight #ska", None, None)
-            .contains(&"ska".to_string()));
+        assert!(derive_topics("Ska Night at the Roxy", None).contains(&"ska".to_string()));
+        assert!(derive_topics("Live tonight #ska", None).contains(&"ska".to_string()));
         // "task" and "skateboard" contain "ska" but are not ska events.
-        assert!(!derive_topics("Community task force", None, None)
-            .contains(&"ska".to_string()));
-        let skate = derive_topics("Skateboard meetup", None, None);
+        assert!(!derive_topics("Community task force", None).contains(&"ska".to_string()));
+        let skate = derive_topics("Skateboard meetup", None);
         assert!(skate.contains(&"skateboarding".to_string()));
         assert!(!skate.contains(&"ska".to_string()));
     }
 
     #[test]
-    fn topic_derivation_reads_description_and_location() {
-        let topics = derive_topics(
-            "Record fair",
-            Some("punk and hardcore crates"),
-            Some("Erfurt"),
-        );
+    fn topic_derivation_reads_description() {
+        let topics = derive_topics("Record fair", Some("punk and hardcore crates"));
         assert!(topics.contains(&"punk".to_string()));
         assert!(topics.contains(&"hardcore".to_string()));
         assert!(!topics.contains(&"ska".to_string()));
