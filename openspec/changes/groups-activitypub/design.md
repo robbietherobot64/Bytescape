@@ -182,3 +182,50 @@ what actually ships:
   standing poller — the `kw:` community tags were lowercased keyword matches
   with no actor id and could collide with real keywords, so backfilling from
   them would fabricate group membership.
+
+## D11 — Owner QA rework (post-"atrocious" verdict)
+
+The owner's model: every section (Groups, Events) is "a specialized version of
+the main feed, with no stories and some extra controls up top." The bespoke
+GroupsScreen was scrapped for a feed-variant composition:
+
+- **Layout = Feed/Events.** GroupsScreen now renders the standard tab row
+  (Home / Following / Feeds / Hashtags / Subscriptions), the shared
+  `FeedColumn` (which renders `GroupPostCard` for group posts, `PostCard`
+  otherwise), and the standard sources rail (SourceSearch + SourcesPanel). The
+  groups directory is a subordinate "extra controls" row (group search +
+  follow) above the tabs — not a rail takeover. No parallel shell.
+
+- **Population is interest-based, not subscription-gated.** One parameterized
+  backend query (`/api/feed/groups?scope=…`) mirrors the events feed's scopes:
+  Home = followed authors' group posts ∪ interest topics ∪ interest hashtags
+  (OR-union over `group_actor_id NOT NULL` posts); Following / Feeds /
+  Hashtags = the corresponding single-scope filter; Subscriptions = subscribed
+  groups. `groups:`/`subscriptions:` sources remain valid as right-rail
+  sources. Verified live: Home/Hashtags return content for a user with zero
+  group subscriptions but live interests.
+
+- **Votes ARE reactions (D2 re-surfaced).** The bespoke ratio widget (which
+  rendered `^100%28/28V` garbage — a label/percentage concatenation bug) is
+  DELETED. Upvote/downvote counts fold into `reaction_counts` as 👍/👎 chips,
+  rendered through the standard PostCard reaction row. Clicking 👍 = the
+  federated AP `Like` (`ui_like`), 👎 = `Dislike` (`ui_dislike`), toggle-off =
+  `Undo` — the same proven signed-POST paths. Local 👍/👎 reacts combine
+  honestly with the federated counts. No percentage, no ratio math.
+
+- **Interactive post.** The community name opens a Bytescape-native
+  `CommunityScreen` (header: name/title/description/instance/kind/nsfw +
+  Follow control + stats + the group's posts via `/api/groups/posts`). The
+  author opens their profile — for remote AP actors that is their real AP
+  profile on their home instance (the minimum honest version; the minted-actor
+  follow path is `ui_follow` for those who need it).
+
+- **Comments attach (D5).** Root cause: `create_activity_from_rest_status`
+  dropped `in_reply_to_uri` → `inReplyTo`, so every reply ingested via the
+  public-feed poller wrote `reply_parent = NULL` (374 live comment rows were
+  unlinked, and no post had its thread). Fixed the mapping. Additionally
+  `/api/feed/comments` now handles `https://` (group/AP) posts: it reads
+  `reply_parent` rows and, when empty, lazily fetches the Lemmy/PieFed comment
+  thread (`fetch_and_ingest_comments`) and ingests it with
+  `reply_parent = post URI`, so a post's comments attach live. Verified on the
+  known-good probe `thelemmy.club/post/58857491` (17 up / 1 down / 2 comments).
