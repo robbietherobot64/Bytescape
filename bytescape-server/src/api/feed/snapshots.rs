@@ -48,7 +48,7 @@ pub(crate) fn seed_key(
     viewer_nsfw_pref: NsfwPref,
 ) -> String {
     format!(
-        "seed:{}|s={}|i={}|a={}|c={}|t={}|n={}|x={}",
+        "seed:{}|s={}|i={}|a={}|c={}|t={}|n={}|x={}|p={}",
         user_id.map(|u| u.to_string()).unwrap_or_else(|| "-".to_string()),
         q.sort.as_deref().unwrap_or(""),
         q.ids.as_deref().unwrap_or(""),
@@ -57,6 +57,7 @@ pub(crate) fn seed_key(
         q.types.as_deref().unwrap_or(""),
         viewer_nsfw_pref.snapshot_axis(),
         q.source_mix.as_deref().unwrap_or(""),
+        q.platform.as_deref().unwrap_or(""),
     )
 }
 
@@ -240,6 +241,7 @@ mod tests {
             source_categories: None,
             source_mix: None,
             types: None,
+            platform: None,
         };
         let off = seed_key(None, &q, NsfwPref::Exclude);
         let on = seed_key(None, &q, NsfwPref::Blur);
@@ -262,6 +264,7 @@ mod tests {
             source_categories: None,
             source_mix: Some("bluesky".to_string()),
             types: None,
+            platform: None,
         };
         let mix_key = seed_key(None, &q2, NsfwPref::Exclude);
         assert_ne!(off, mix_key, "source_mix changes the snapshot key");

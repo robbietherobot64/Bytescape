@@ -21,6 +21,11 @@ interface Props {
   sortMode?: string;
   onSortChange?: (sort: string) => void;
   typeFilter?: string[];
+  /** Selected platform bucket ('all' | bytescape | bluesky | mastodon | lemmy | pixelfed). */
+  platform?: string;
+  /** Bucket key → scope-wide count, delivered with the feed response. */
+  platformCounts?: Record<string, number>;
+  onPlatformChange?: (platform: string) => void;
 }
 
 /** Synchronous read from localStorage cache (for initial render / fallback). */
@@ -95,16 +100,27 @@ export async function saveInterests(ids: string[]) {
   }
 }
 
-export default function FeedColumn({ posts, loading, error, feedMode, viewMode, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, typeFilter }: Props) {
+const PLATFORM_LABELS: Record<string, string> = {
+  all: 'All',
+  bytescape: 'Bytescape',
+  bluesky: 'Bluesky',
+  mastodon: 'Mastodon & friends',
+  lemmy: 'Lemmy/PieFed',
+  pixelfed: 'Pixelfed',
+};
+const PLATFORM_ORDER = Object.keys(PLATFORM_LABELS);
+
+export default function FeedColumn({ posts, loading, error, feedMode, viewMode, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, typeFilter, platform, platformCounts, onPlatformChange }: Props) {
   const [configured] = useState(hasConfiguredInterests);
   const [savedIds, setSavedIds] = useState<string[]>(loadCachedInterests);
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
   const [draftIds, setDraftIds] = useState<string[]>(savedIds);
   const [bootstrapping, setBootstrapping] = useState(false);
 
-  // Mobile toolbar state
+  // Mobile toolbar state. The platform selection itself is server-driven
+  // (FeedLayout owns it and sends `platform=` on the feed query); this
+  // component only renders the dropdown.
   const [openDropdown, setOpenDropdown] = useState<'platforms' | null>(null);
-  const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set(['bytescape', 'bluesky', 'mastodon', 'lemmy']));
   const toolbarRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown on click outside
@@ -119,31 +135,11 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
     return () => document.removeEventListener('mousedown', handler);
   }, [openDropdown]);
 
-  const toggleSet = (setter: React.Dispatch<React.SetStateAction<Set<string>>>, key: string) => {
-    setter(prev => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key); else next.add(key);
-      return next;
-    });
-  };
-
-  // Extract unique import source types from posts for filter chips
-  const importSources = Array.from(new Set(posts.map(p => p.source).filter(s => ['facebook', 'instagram', 'threads', 'google'].includes(s))));
-
-  const filteredPosts = posts.filter(post => {
-    // Platform filter from mobile toolbar Platforms dropdown
-    // (Sources dropdown is UI-only; posts don't carry source-type metadata)
-    const platform =
-       (post.source.startsWith('bluesky') ? 'bluesky' :
-        post.source.startsWith('mastodon') ? 'mastodon' :
-        post.source.startsWith('lemmy') ? 'lemmy' :
-        post.source.startsWith('bytescape') ? 'bytescape' :
-        post.source === 'rss' ? 'rss' : '');
-    // When all 4 platforms checked (default), include everything.
-    // Unknown platforms (facebook, instagram, etc.) always pass through.
-    const includePlatform = selectedPlatforms.size === 4 || selectedPlatforms.has(platform) || platform === '';
-    return includePlatform;
-  });
+  const selectedPlatform = platform || 'all';
+  const platformLabel = PLATFORM_LABELS[selectedPlatform] || 'Platforms';
+  const totalPlatformPosts = platformCounts
+    ? Object.values(platformCounts).reduce((sum, n) => sum + n, 0)
+    : undefined;
 
   // The picker opens only from explicit user actions (gear / nav) — never
   // automatically on load, regardless of cached interests or linked accounts.
@@ -318,41 +314,39 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
 
           {/* ── Mobile toolbar (shown only at ≤550px) ── */}
           <div className="feed-mobile-toolbar">
-            {/* Platforms dropdown */}
+            {/* Platforms dropdown — mix counts + single-select bucket filter */}
             <div className="feed-dropdown-wrapper">
               <button
-                className={`feed-dropdown-btn${openDropdown === 'platforms' ? ' open' : ''}`}
+                className={`feed-dropdown-btn${openDropdown === 'platforms' ? ' open' : ''}${selectedPlatform !== 'all' ? ' filtered' : ''}`}
                 onClick={() => setOpenDropdown(openDropdown === 'platforms' ? null : 'platforms')}
+                aria-haspopup="listbox"
+                aria-expanded={openDropdown === 'platforms'}
               >
-                Platforms{selectedPlatforms.size < 4 ? ` (${selectedPlatforms.size}/4)` : ''} <span className="feed-dropdown-arrow">▼</span>
+                {selectedPlatform === 'all' ? 'Platforms' : platformLabel} <span className="feed-dropdown-arrow">▼</span>
               </button>
               {openDropdown === 'platforms' && (
-                <div className="feed-dropdown-panel">
-                  <label key="all" className="feed-dropdown-item feed-dropdown-all">
-                    <input
-                      type="checkbox"
-                      checked={selectedPlatforms.size === 2}
-                      onChange={() => {
-                        if (selectedPlatforms.size === 2) {
-                          setSelectedPlatforms(new Set());
-                        } else {
-                          setSelectedPlatforms(new Set(['bytescape', 'bluesky']));
-                        }
-                      }}
-                    />
-                    <span>All</span>
-                  </label>
-                  <div className="feed-dropdown-divider" />
-                  {['bytescape', 'bluesky'].map(key => (
-                    <label key={key} className="feed-dropdown-item">
-                      <input
-                        type="checkbox"
-                        checked={selectedPlatforms.has(key)}
-                        onChange={() => toggleSet(setSelectedPlatforms, key)}
-                      />
-                      <span>{key.charAt(0).toUpperCase() + key.slice(1)}</span>
-                    </label>
-                  ))}
+                <div className="feed-dropdown-panel" role="listbox" aria-label="Filter feed by platform">
+                  {PLATFORM_ORDER.map((key) => {
+                    const selected = selectedPlatform === key;
+                    const count = key === 'all' ? totalPlatformPosts : platformCounts?.[key];
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className={`feed-dropdown-item feed-dropdown-option${selected ? ' selected' : ''}${key === 'all' ? ' feed-dropdown-all' : ''}`}
+                        onClick={() => {
+                          onPlatformChange?.(key);
+                          setOpenDropdown(null);
+                        }}
+                      >
+                        <span className="feed-dropdown-check">{selected ? '✓' : ''}</span>
+                        <span className="feed-dropdown-label">{PLATFORM_LABELS[key]}</span>
+                        <span className="feed-dropdown-count">{count ?? 0}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -380,6 +374,16 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
                 }}
               >New</button>
             </div>
+
+            {/* New post — the same action as the desktop action-bar button,
+                pinned right so the mobile header is one row. */}
+            <button
+              className="feed-compose-btn feed-compose-btn-mobile"
+              onClick={() => window.dispatchEvent(new Event('bytescape:openComposer'))}
+              title="New post"
+            >
+              ✎ New post
+            </button>
           </div>
         </div>
         {activeFilters && activeFilters.size > 0 && (
@@ -403,17 +407,17 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
       </div>
       <div className="feed-column-scroll">
         <div className="post-list">
-            {filteredPosts.length === 0 ? (
+            {posts.length === 0 ? (
               <div className="empty-feed">
                 <h2>NO CONTENT MATCHING FILTERS</h2>
                 <p>Adjust your source or platform filters to see posts.</p>
               </div>
-            ) : filteredPosts.map(post => (
+            ) : posts.map(post => (
               <PostCard key={post.id} post={post} currentUserHandle={currentUserHandle() || undefined} />
             ))}
           {loadingMore && <div className="loading-more">Loading more...</div>}
           <div ref={sentinelRef} style={{ height: 1 }} />
-          {hasMore && !loadingMore && filteredPosts.length > 0 && (
+          {hasMore && !loadingMore && posts.length > 0 && (
             <button
               className="btn load-more-btn"
               style={{ display: 'block', margin: '12px auto' }}

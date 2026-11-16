@@ -179,6 +179,8 @@ export interface FeedResponse {
   items: FeedPost[];
   cursor?: string;
   has_more: boolean;
+  /** Platform mix for the request's feed scope (bucket key → count). */
+  platform_counts?: Record<string, number>;
 }
 
 export interface Subscription {
@@ -465,7 +467,7 @@ export const feedApi = {
   search: (q: string) => api<FeedResponse>(`/api/feed/search?q=${encodeURIComponent(q)}`),
   discover: () => api<FeedResponse>('/api/discover'),
   interests: (ids: string[]) => api<FeedResponse>(`/api/feed/interests?ids=${ids.map(encodeURIComponent).join(',')}`),
-  combined: (interestIds: string[], cursor?: string, phase?: 'seed' | 'full', since?: string, sort?: string, author?: string, sourceCategories?: string, types?: string, sourceMix?: string) => {
+  combined: (interestIds: string[], cursor?: string, phase?: 'seed' | 'full', since?: string, sort?: string, author?: string, sourceCategories?: string, types?: string, sourceMix?: string, platform?: string) => {
     const params = new URLSearchParams();
     if (interestIds.length > 0) params.set('ids', interestIds.join(','));
     if (cursor) params.set('cursor', cursor);
@@ -478,6 +480,9 @@ export const feedApi = {
     // Saved source-mix preference (Settings → Feed & sources). Omitted when
     // 'all' so the request stays unscoped and the backend default applies.
     if (sourceMix && sourceMix !== 'all') params.set('source_mix', sourceMix);
+    // Platforms filter bucket. Omitted for 'all' — the backend treats an
+    // absent param as the unfiltered feed.
+    if (platform && platform !== 'all') params.set('platform', platform);
     // Cache-busting: unique timestamp prevents browser from serving stale response
     params.set('_t', Date.now().toString());
     return api<FeedResponse>(`/api/feed/combined?${params.toString()}`, { cache: 'no-store' });

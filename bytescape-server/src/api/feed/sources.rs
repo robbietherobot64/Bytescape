@@ -2,10 +2,12 @@
 //!
 //! Each fetcher returns a Vec<FeedPost> for a single source.
 
+use super::filter;
 use super::normalize;
 use super::paginate::Cursor;
 use super::sort::SortMode;
 use super::FeedPost;
+use crate::db::users::NsfwPref;
 
 /// Fill author display data (handle, display name, avatar) from the AppView
 /// identity map for posts whose author came through without one. The
@@ -434,6 +436,55 @@ mod match_tests {
         assert!(!interest_membership(&p, "a #climatechange march"));
         assert!(!interest_membership(&p, "Senate approves fiscal package"));
     }
+}
+
+/// Per-platform-bucket counts for the current feed scope.
+///
+/// The scope mirrors the feed's own row selection: top-level, non-empty,
+/// non-future rows from the appview index, NSFW-filtered by the viewer's
+/// preference, narrowed to the active interest tags (when any) and to a single
+/// author filter (when present). Counts are totals over the scope, not the
+/// returned page, so the Platforms mix stays stable across pagination.
+///
+/// Every [`filter::PLATFORM_BUCKETS`] key is present, 0 when the scope holds
+/// no post from that network — the UI shows the honest zero.
+pub async fn fetch_platform_counts(
+    db: &sqlx::PgPool,
+    interest_tags: &[String],
+    author: Option<&str>,
+    nsfw_pref: NsfwPref,
+) -> std::collections::BTreeMap<String, i64> {
+    let tags: Vec<String> = interest_tags
+        .iter()
+        .map(|t| t.trim_start_matches('#').to_lowercase())
+        .filter(|t| !t.is_empty())
+        .collect();
+    // A comma-joined author filter is a multi-author view; the counts query
+    // takes one identifier, so leave it unscoped rather than pick one.
+    let author = author
+        .map(|a| a.trim().trim_start_matches('@'))
+        .filter(|a| !a.is_empty() && !a.contains(','));
+
+    let tags_param = (!tags.is_empty()).then_some(1usize);
+    let author_param = author.map(|_| if tags_param.is_some() { 2 } else { 1 });
+    let sql = filter::platform_counts_sql(
+        &filter::sql_labels_filter("labels", nsfw_pref),
+        tags_param,
+        author_param,
+    );
+
+    let mut query = sqlx::query_as::<_, (String, i64)>(&sql);
+    if tags_param.is_some() {
+        query = query.bind(tags.as_slice());
+    }
+    if let Some(a) = author {
+        query = query.bind(a.to_string());
+    }
+    let rows = query.fetch_all(db).await.unwrap_or_else(|e| {
+        tracing::warn!("[FEED] platform counts query failed: {e}");
+        Vec::new()
+    });
+    filter::bucket_counts(rows)
 }
 
 /// Recent ActivityPub rows (`https://…`) across the fediverse, filtered to the
