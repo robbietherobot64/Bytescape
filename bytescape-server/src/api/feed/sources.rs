@@ -454,22 +454,71 @@ pub async fn fetch_appview_ap(
     }
     let order_clause = sort.order_by();
     let time_filter = sort.time_filter();
-    // Overscan: interest matches are a minority of AP posts, so pull a wide
-    // recent window and filter below. Bounded by the index walk (the partial
-    // index covers only AP rows).
-    let candidate_limit = (limit * 20).max(1000);
+    let tags: Vec<String> = interest_tags
+        .iter()
+        .map(|t| t.trim_start_matches('#').to_lowercase())
+        .collect();
+
+    // Tag-indexed candidate lookup (same mechanism as
+    // fetch_appview_hashtags_uncached). The OLD implementation scanned
+    // appview_posts by recency (LIMIT 1000) and text-matched below — a high
+    // volume AP firehose exhausts that 1000-row window in ~an hour, so
+    // interest posts older than the window never matched (the consumer-visible
+    // "fediverse tier is empty on prod" bug). appview_post_tags carries both
+    // '#tag' and 'kw:tag' rows keyed by uri, so a per-tag (tag, created_at)
+    // index walk finds matching posts regardless of feed volume. Candidates ARE
+    // matches, so the caller's limit (with a modest overscan for downstream
+    // dedup) is the bound — not a 20x recency window.
+    let per_tag = (limit + 8).max(12);
+    let candidate_limit = (limit + 16).max(24);
+    let mut candidates: Vec<(String, chrono::DateTime<chrono::Utc>)> = Vec::new();
+    for batch in tags.chunks(32) {
+        let futs = batch.iter().map(|tag| {
+            let db = db;
+            async move {
+                sqlx::query_as::<_, (String, Option<chrono::DateTime<chrono::Utc>>)>(
+                    r#"SELECT uri, created_at FROM appview_post_tags
+                       WHERE tag = $1
+                       ORDER BY created_at DESC NULLS LAST
+                       LIMIT $2"#,
+                )
+                .bind(tag)
+                .bind(per_tag)
+                .fetch_all(db)
+                .await
+                .unwrap_or_default()
+            }
+        });
+        for rows in futures::future::join_all(futs).await {
+            for (uri, created) in rows {
+                candidates.push((uri, created.unwrap_or_default()));
+            }
+        }
+    }
+    candidates.sort_by(|a, b| b.1.cmp(&a.1));
+    candidates.dedup_by(|a, b| a.0 == b.0);
+    let candidate_uris: Vec<String> = candidates
+        .into_iter()
+        .map(|(uri, _)| uri)
+        .take(candidate_limit as usize)
+        .collect();
+    if candidate_uris.is_empty() {
+        return Vec::new();
+    }
+
     let sql = format!(
         r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle,
                   author_avatar, author_display_name,
                   like_count, repost_count, reply_count
            FROM appview_posts
-           WHERE reply_parent IS NULL
+           WHERE uri = ANY($1::text[])
+             AND reply_parent IS NULL
              AND text IS NOT NULL AND text != ''
              AND uri LIKE 'https://%'
              AND created_at <= now()
              {}
            ORDER BY {}
-           LIMIT $1"#,
+           LIMIT $2"#,
         time_filter, order_clause,
     );
     let rows: Vec<(
@@ -487,33 +536,26 @@ pub async fn fetch_appview_ap(
         Option<i32>,
         Option<i32>,
     )> = sqlx::query_as(&sql)
-        .bind(candidate_limit)
+        .bind(&candidate_uris)
+        .bind(limit)
         .fetch_all(db)
         .await
         .unwrap_or_default();
 
-    // Match against interest tags and stamp chips truthfully: a chip is
-    // `#tag` (kind "hashtag") ONLY for a real hashtag occurrence of the entire
-    // tag in the text (boundary-checked). Word/inferred matches earn NO chip
-    // ("not some inferred matching system like feeds") but still match for
-    // feed membership ("they may fit in the feed for that topic, which is
-    // fine"). Membership and chip truth are deliberately decoupled here.
+    // Chip truth is unchanged: a chip is `#tag` (kind "hashtag") ONLY for a real
+    // hashtag occurrence of the entire tag in the text (boundary-checked).
+    // Word/inferred matches earn NO chip but still count for membership (which is
+    // now decided by the tag index — appview_post_tags carries keyword rows too).
     let pairs: Vec<(String, String)> = interest_tags
         .iter()
         .map(|t| (t.clone(), t.trim_start_matches('#').to_lowercase()))
         .collect();
-    let matched_chips = |text: &str| -> Vec<super::SourceMatch> {
-        match_interest_chips(&pairs, text)
-    };
 
     rows.into_iter()
         .filter_map(
             |(uri, cid, did, text, created, embeds, labels, handle, avatar, display_name, likes, reposts, replies)| {
                 let body = text.as_deref().unwrap_or("");
-                if !interest_membership(&pairs, body) {
-                    return None;
-                }
-                let chips = matched_chips(body);
+                let chips = match_interest_chips(&pairs, body);
                 let mut post = normalize::normalize_appview_post(
                     uri,
                     cid,
@@ -679,6 +721,224 @@ async fn fetch_appview_hashtags_uncached(
 
     tracing::info!("[FEED] fetch_appview_hashtags: {} posts from {} tags", posts.len(), interest_tags.len());
     posts
+}
+
+/// Shared normalizer for the group/subscriptions fetchers: attach the
+/// [`GroupRef`] header to every normalized post so the group post card can
+/// render its header without a second lookup.
+fn group_rows_to_posts(
+    rows: Vec<(
+        String,
+        String,
+        String,
+        Option<String>,
+        Option<chrono::DateTime<chrono::Utc>>,
+        Option<serde_json::Value>,
+        Option<serde_json::Value>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<i32>,
+        Option<i32>,
+        Option<i32>,
+    )>,
+    group: super::GroupRef,
+    limit: i64,
+) -> Vec<FeedPost> {
+    rows.into_iter()
+        .filter_map(
+            |(uri, cid, did, text, created, embeds, labels, handle, avatar, display_name, likes, reposts, replies)| {
+                let mut post = normalize::normalize_appview_post(
+                    uri,
+                    cid,
+                    did,
+                    handle,
+                    avatar,
+                    display_name,
+                    text,
+                    created,
+                    embeds,
+                    normalize::labels_from_json(&labels),
+                    likes.unwrap_or(0),
+                    reposts.unwrap_or(0),
+                    replies.unwrap_or(0),
+                )?;
+                post.group = Some(group.clone());
+                post.group_name = Some(group.name.clone());
+                Some(post)
+            },
+        )
+        .take(limit.max(0) as usize)
+        .collect()
+}
+
+/// Fetch the [`GroupRef`] header for one group actor id (for attaching to its
+/// posts). `None` when the registry has no row yet.
+async fn group_ref_for(db: &sqlx::PgPool, actor_id: &str) -> Option<super::GroupRef> {
+    let (name, title, instance, kind, nsfw): (String, Option<String>, String, String, bool) =
+        sqlx::query_as(
+            "SELECT name, title, instance, kind, nsfw FROM ap_groups WHERE actor_id = $1",
+        )
+        .bind(actor_id)
+        .fetch_optional(db)
+        .await
+        .ok()
+        .flatten()?;
+    Some(super::GroupRef {
+        actor_id: actor_id.to_string(),
+        name,
+        title,
+        instance,
+        kind,
+        nsfw,
+    })
+}
+
+/// Posts of one group (community) by its canonical AP actor id — the
+/// `groups:<actor_id>` feed source (design D6). Backed by the
+/// `idx_appview_posts_group` partial index (group_actor_id, recency).
+pub async fn fetch_appview_group(
+    db: &sqlx::PgPool,
+    group_actor_id: &str,
+    limit: i64,
+    sort: super::sort::SortMode,
+) -> Vec<FeedPost> {
+    if group_actor_id.is_empty() {
+        return Vec::new();
+    }
+    let Some(group) = group_ref_for(db, group_actor_id).await else {
+        return Vec::new();
+    };
+    let order_clause = sort.order_by();
+    let time_filter = sort.time_filter();
+    let sql = format!(
+        r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle,
+                  author_avatar, author_display_name, like_count, repost_count, reply_count
+           FROM appview_posts
+           WHERE group_actor_id = $1
+             AND reply_parent IS NULL
+             AND text IS NOT NULL AND text != ''
+             AND created_at <= now()
+             {}
+           ORDER BY {}
+           LIMIT $2"#,
+        time_filter, order_clause,
+    );
+    let rows: Vec<(
+        String,
+        String,
+        String,
+        Option<String>,
+        Option<chrono::DateTime<chrono::Utc>>,
+        Option<serde_json::Value>,
+        Option<serde_json::Value>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<i32>,
+        Option<i32>,
+        Option<i32>,
+    )> = sqlx::query_as(&sql)
+        .bind(group_actor_id)
+        .bind(limit)
+        .fetch_all(db)
+        .await
+        .unwrap_or_default();
+    group_rows_to_posts(rows, group, limit)
+}
+
+/// Posts across every group the user follows — the `subscriptions` feed
+/// source (design D4/D6). Resolves the user's enabled `ap_group` subscription
+/// rows to group actor ids and filters `appview_posts.group_actor_id`. Each
+/// post carries its own group's [`GroupRef`].
+pub async fn fetch_appview_subscriptions(
+    db: &sqlx::PgPool,
+    user_id: uuid::Uuid,
+    limit: i64,
+    sort: super::sort::SortMode,
+) -> Vec<FeedPost> {
+    let actor_ids: Vec<String> = match crate::db::subscriptions::SubscriptionRow::find_by_user_and_category(
+        db,
+        user_id,
+        "groups",
+    )
+    .await
+    {
+        Ok(rows) => rows
+            .into_iter()
+            .filter(|r| r.source == "ap_group" && r.enabled)
+            .map(|r| r.source_id)
+            .collect(),
+        Err(_) => return Vec::new(),
+    };
+    if actor_ids.is_empty() {
+        return Vec::new();
+    }
+    // One group header per subscribed group, resolved up front.
+    let mut group_map: std::collections::HashMap<String, super::GroupRef> =
+        std::collections::HashMap::new();
+    for actor_id in &actor_ids {
+        if let Some(g) = group_ref_for(db, actor_id).await {
+            group_map.insert(actor_id.clone(), g);
+        }
+    }
+    let order_clause = sort.order_by();
+    let time_filter = sort.time_filter();
+    let sql = format!(
+        r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle,
+                  author_avatar, author_display_name, like_count, repost_count, reply_count, group_actor_id
+           FROM appview_posts
+           WHERE group_actor_id = ANY($1::text[])
+             AND reply_parent IS NULL
+             AND text IS NOT NULL AND text != ''
+             AND created_at <= now()
+             {}
+           ORDER BY {}
+           LIMIT $2"#,
+        time_filter, order_clause,
+    );
+    type SubRow = (
+        String,
+        String,
+        String,
+        Option<String>,
+        Option<chrono::DateTime<chrono::Utc>>,
+        Option<serde_json::Value>,
+        Option<serde_json::Value>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<i32>,
+        Option<i32>,
+        Option<i32>,
+        Option<String>,
+    );
+    let rows: Vec<SubRow> = sqlx::query_as(&sql)
+        .bind(&actor_ids)
+        .bind(limit)
+        .fetch_all(db)
+        .await
+        .unwrap_or_default();
+    // Regroup by the post's own group so each gets the right header.
+    let mut by_group: std::collections::HashMap<String, Vec<(String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<serde_json::Value>, Option<String>, Option<String>, Option<String>, Option<i32>, Option<i32>, Option<i32>)>> =
+        std::collections::HashMap::new();
+    for (uri, cid, did, text, created, embeds, labels, handle, avatar, display_name, likes, reposts, replies, g) in rows {
+        let key = g.unwrap_or_default();
+        by_group.entry(key).or_default().push((
+            uri, cid, did, text, created, embeds, labels, handle, avatar, display_name, likes,
+            reposts, replies,
+        ));
+    }
+    let mut out = Vec::new();
+    for (actor_id, rows) in by_group {
+        let Some(group) = group_map.get(&actor_id).cloned() else {
+            continue;
+        };
+        out.extend(group_rows_to_posts(rows, group, limit));
+    }
+    out.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+    out.truncate(limit.max(0) as usize);
+    out
 }
 
 /// Refresh engagement counts from the public AppView (batched getPosts).

@@ -62,6 +62,40 @@ pub struct ApNote {
     pub reply_root: Option<String>,
     /// Moderation labels derived from `sensitive`/`nsfw`/CW `summary`.
     pub labels: Vec<String>,
+    /// Community/group this note was posted to (Lemmy/PieFed `post_view`
+    /// bridging — `community {name, actor_id}`). `None` for direct posts
+    /// (Mastodon/Pixelfed/generic). The canonical AP actor id of the group is
+    /// kept so a later AT layer can coexist (design D1).
+    pub group: Option<ApGroup>,
+    /// Vote/reply counts as reported at fetch time (`post_view.counts` on the
+    /// Lemmy/PieFed pullers; `0`/`None` everywhere else). Stored at ingest so
+    /// the group post card can show a real upvote ratio without a second
+    /// fetch (design D3).
+    pub upvotes: Option<i32>,
+    pub downvotes: Option<i32>,
+    /// Comment count from the fetcher's `counts.comments`. Distinct from
+    /// `reply_count` (which the AP inbox bumps on inbound replies) — this is
+    /// the remote's own count at fetch time.
+    pub fetched_comments: Option<i32>,
+}
+
+/// A community/group reference captured at fetch time (Lemmy/PieFed
+/// `post_view.community`), ready for `ap_groups` upsert + post linkage.
+#[derive(Debug, Clone)]
+pub struct ApGroup {
+    /// Canonical AP actor id of the community, e.g.
+    /// `https://lemmy.world/c/technology`.
+    pub actor_id: String,
+    /// Short name (`community.name`, e.g. `technology`).
+    pub name: String,
+    /// Display title when the fetcher sends one (`community.title`).
+    pub title: Option<String>,
+    /// Host of `actor_id`, e.g. `lemmy.world`.
+    pub instance: String,
+    /// Which fetcher produced it (`lemmy` / `piefed`).
+    pub kind: String,
+    /// Community NSFW flag when present.
+    pub nsfw: bool,
 }
 
 /// A parsed ActivityPub `Event` (Mobilizon), ready for `calendar_events`.
@@ -327,6 +361,18 @@ pub fn parse_note(v: &Value) -> Option<ApNote> {
         .and_then(actor_url_str)
         .or_else(|| reply_parent.clone());
 
+    // Community/group + fetcher vote counts. Carried on the bridged Note as
+    // the private `_bytescape_group` / `_bytescape_counts` keys by
+    // `post_view_to_activity` (Lemmy/PieFed pullers) — absent on Notes that
+    // came in over the wire (Mastodon et al.), where group is None and counts
+    // are unknown. Never serialized back out: these keys only exist between
+    // the fetcher bridge and this parser, both in-process.
+    let group = obj.get("_bytescape_group").and_then(parse_group_ref);
+    let (upvotes, downvotes, fetched_comments) = obj
+        .get("_bytescape_counts")
+        .map(parse_counts)
+        .unwrap_or((None, None, None));
+
     Some(ApNote {
         object_url,
         actor_url,
@@ -338,7 +384,55 @@ pub fn parse_note(v: &Value) -> Option<ApNote> {
         reply_parent,
         reply_root,
         labels: labels_of(obj),
+        group,
+        upvotes,
+        downvotes,
+        fetched_comments,
     })
+}
+
+/// Read the `_bytescape_group` community reference (shape set by
+/// `post_view_to_activity`): `{actor_id, name, title, instance, kind, nsfw}`.
+/// `None` when any required field is missing or empty — a group without a
+/// canonical actor id is not a group we can register.
+pub fn parse_group_ref(v: &Value) -> Option<ApGroup> {
+    let actor_id = v.get("actor_id").and_then(Value::as_str)?.trim();
+    if actor_id.is_empty() {
+        return None;
+    }
+    let name = v.get("name").and_then(Value::as_str)?.trim();
+    if name.is_empty() {
+        return None;
+    }
+    let instance = v.get("instance").and_then(Value::as_str).unwrap_or("").trim();
+    Some(ApGroup {
+        actor_id: actor_id.to_string(),
+        name: name.to_string(),
+        title: v
+            .get("title")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string),
+        instance: instance.to_string(),
+        kind: v
+            .get("kind")
+            .and_then(Value::as_str)
+            .unwrap_or("lemmy")
+            .to_string(),
+        nsfw: v.get("nsfw").and_then(Value::as_bool).unwrap_or(false),
+    })
+}
+
+/// Read `_bytescape_counts` `{upvotes, downvotes, comments}` — clamped at
+/// zero, `None` when a count is absent or not a number.
+fn parse_counts(v: &Value) -> (Option<i32>, Option<i32>, Option<i32>) {
+    let num = |key: &str| -> Option<i32> {
+        v.get(key)
+            .and_then(Value::as_i64)
+            .map(|n| n.clamp(0, i32::MAX as i64) as i32)
+    };
+    (num("upvotes"), num("downvotes"), num("comments"))
 }
 
 /// Media URLs of an object that *is* its own media (Pixelfed `Photo`): its
@@ -643,10 +737,60 @@ pub async fn ingest_note(
         .map(|t| t.trim_start_matches('#').trim().to_lowercase())
         .filter(|t| !t.is_empty())
         .collect();
+    // Group registry upsert + post→group link (design D1): the community
+    // reference comes from the Lemmy/PieFed fetchers; direct posts carry
+    // `group = None` and get a NULL `group_actor_id`. Done in one statement
+    // (`write_group_and_post`) so a single `PgExecutor` (pool or transaction)
+    // suffices — `ingest_note`'s executor must not be used twice.
+    let group_actor_id = note.group.as_ref().map(|g| g.actor_id.clone());
+    write_group_and_post(
+        pool,
+        note,
+        handle,
+        &embeds,
+        has_media,
+        &labels,
+        &tags,
+        group_actor_id.as_deref(),
+    )
+    .await
+    .map(|_| ())
+}
+
+/// Persist one note's group reference (if any) and its `appview_posts` row +
+/// tag rows. Split out of [`ingest_note`] purely so the executor is used once;
+/// the SQL semantics are documented at the call site.
+#[allow(clippy::too_many_arguments)]
+async fn write_group_and_post(
+    pool: impl sqlx::PgExecutor<'_>,
+    note: &ApNote,
+    handle: String,
+    embeds: &Option<Value>,
+    has_media: bool,
+    labels: &Option<Value>,
+    tags: &[String],
+    group_actor_id: Option<&str>,
+) -> Result<(), sqlx::Error> {
+    let group = note.group.as_ref();
+    // A present `group` always has a non-empty `actor_id` (`post_view_to_activity`
+    // refuses to build one without it), so the `g` CTE either upserts a real
+    // row or is fed the inert `''` conflict key — but the WHERE keeps the
+    // intent explicit and avoids a junk row if that ever changes.
     sqlx::query(
-        r#"WITH upserted AS (
-             INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, created_at, embeds, has_media, labels)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        r#"WITH g AS (
+             INSERT INTO ap_groups (actor_id, name, title, instance, kind, nsfw, updated_at)
+             VALUES ($17, $18, $19, $20, $21, $22, now())
+             WHERE $17 <> ''
+             ON CONFLICT (actor_id) DO UPDATE SET
+               name = EXCLUDED.name,
+               title = COALESCE(EXCLUDED.title, ap_groups.title),
+               instance = EXCLUDED.instance,
+               kind = EXCLUDED.kind,
+               nsfw = EXCLUDED.nsfw,
+               updated_at = now()
+           ), upserted AS (
+             INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, created_at, embeds, has_media, labels, group_actor_id, upvote_count, downvote_count, comment_count)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
              ON CONFLICT (uri) DO UPDATE SET
                text = EXCLUDED.text,
                author_handle = COALESCE(EXCLUDED.author_handle, appview_posts.author_handle),
@@ -655,12 +799,19 @@ pub async fn ingest_note(
                reply_parent = COALESCE(EXCLUDED.reply_parent, appview_posts.reply_parent),
                reply_root = COALESCE(EXCLUDED.reply_root, appview_posts.reply_root),
                labels = COALESCE(EXCLUDED.labels, appview_posts.labels),
+               group_actor_id = COALESCE(EXCLUDED.group_actor_id, appview_posts.group_actor_id),
+               -- Vote counts are refreshed on re-ingest only when the fetcher
+               -- actually reported them (`EXCLUDED.* <> 0`): a post re-pulled
+               -- from a source that omits counts must not zero real numbers.
+               upvote_count = CASE WHEN EXCLUDED.upvote_count <> 0 THEN EXCLUDED.upvote_count ELSE appview_posts.upvote_count END,
+               downvote_count = CASE WHEN EXCLUDED.downvote_count <> 0 THEN EXCLUDED.downvote_count ELSE appview_posts.downvote_count END,
+               comment_count = CASE WHEN EXCLUDED.comment_count <> 0 THEN EXCLUDED.comment_count ELSE appview_posts.comment_count END,
                indexed_at = now()
              RETURNING uri
            )
            INSERT INTO appview_post_tags (tag, uri, created_at)
            SELECT DISTINCT t, $1, $8
-             FROM unnest($12::text[]) AS t
+             FROM unnest($16::text[]) AS t
            ON CONFLICT DO NOTHING"#,
     )
     .bind(&note.object_url)
@@ -674,7 +825,17 @@ pub async fn ingest_note(
     .bind(embeds.as_ref())
     .bind(has_media)
     .bind(labels.as_ref())
-    .bind(&tags)
+    .bind(group_actor_id)
+    .bind(note.upvotes.unwrap_or(0))
+    .bind(note.downvotes.unwrap_or(0))
+    .bind(note.fetched_comments.unwrap_or(0))
+    .bind(tags)
+    .bind(group.map(|g| g.actor_id.as_str()).unwrap_or(""))
+    .bind(group.map(|g| g.name.as_str()).unwrap_or(""))
+    .bind(group.and_then(|g| g.title.as_deref()).unwrap_or(""))
+    .bind(group.map(|g| g.instance.as_str()).unwrap_or(""))
+    .bind(group.map(|g| g.kind.as_str()).unwrap_or(""))
+    .bind(group.map(|g| g.nsfw).unwrap_or(false))
     .execute(pool)
     .await
     .map(|_| ())
