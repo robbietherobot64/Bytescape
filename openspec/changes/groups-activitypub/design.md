@@ -141,3 +141,44 @@ module — added there). DB-backed tests follow the existing
 `ap::testutil::connect_pool` pattern (skip when `DATABASE_URL` unset) and
 cover: `ap_groups` upsert at ingest, `group_actor_id` linkage, subscription
 follow/unfollow endpoints, Subscriptions feed filtering.
+
+## D10 — Build-time decisions (discovered during implementation)
+
+These were decided while building and are recorded here so the doc matches
+what actually ships:
+
+- **Group endpoints take `actor_id` as a query param, not a path wildcard.**
+  A `/api/groups/{*actor_id}` catch-all collides with `/api/groups/{*actor_id}/posts`
+  and `/follow` under axum's wildcard matching (route-conflict at startup). Since
+  the actor id is a full `https://instance/c/name` URL, it travels as an
+  `?actor_id=` query param on `/api/groups/detail`, `/posts`, `/follow`
+  (POST body for follow, query for DELETE). Verified live.
+
+- **The `ap_groups` upsert uses `INSERT … SELECT … WHERE`, not `INSERT … VALUES …
+  WHERE`.** `INSERT … VALUES` has no WHERE clause — a bare WHERE there is a SQL
+  `syntax error at or near "WHERE"` that 500s every Note ingest. The
+  conditional form (`SELECT $17 … WHERE $17 <> ''`) skips the registry row when
+  the actor id is empty and is the only valid shape.
+
+- **Group/subscriptions feed queries `ORDER BY created_at DESC`, not the
+  fetcher's `SortMode` order (`indexed_at`).** The `idx_appview_posts_group
+  (group_actor_id, created_at DESC)` partial index cannot satisfy an
+  `indexed_at` sort, so Postgres fell back to a full scan + sort that hung for
+  minutes under load and starved the connection pool (the "subscriptions feed
+  hangs" symptom). A group feed is recency-ordered anyway, so the query is
+  pinned to the index's `created_at` order and the LIMIT becomes a bounded
+  index walk. `vote_counts_for` is bounded to the same recency window.
+
+- **Vote buttons ship federated (design D2 confirmed feasible).** The
+  `ap::delivery` signed-POST pipeline + `ap::bridge::ui_like/ui_dislike` were
+  complete, so upvote = AP `Like`, downvote = AP `Dislike`, clear = `Undo`.
+  Live-verified: a vote returns `federated: true` and the ratio reflects the
+  ingested counts. For an account with no minted AP actor, the *follow* falls
+  back to local-only and reports `federated: false` (honest tooltip), never a
+  fake federated state.
+
+- **No `kw:` backfill (D1/D4 confirmed).** Historical rows keep
+  `group_actor_id = NULL` and only enter group views once re-ingested by the
+  standing poller — the `kw:` community tags were lowercased keyword matches
+  with no actor id and could collide with real keywords, so backfilling from
+  them would fabricate group membership.
