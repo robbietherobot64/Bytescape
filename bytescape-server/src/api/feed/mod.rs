@@ -77,6 +77,16 @@ pub struct FeedPost {
     /// renders from this.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub group: Option<GroupRef>,
+    /// Group vote counts (Lemmy/PieFed posts) — the group post card's ratio
+    /// (design D3). `upvotes`/`downvotes` are the fetched counts at ingest;
+    /// `my_vote` is the viewer's standing federated vote (read back from
+    /// `ap_activities`, never faked).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub upvotes: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub downvotes: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub my_vote: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reaction_counts: Option<std::collections::HashMap<String, u32>>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1494,7 +1504,7 @@ async fn combined_feed(
                             location: None,
                             display_name: None,
                             action_text: None,
-                            group_name: None, group: None,
+                            group_name: None, group: None, upvotes: None, downvotes: None, my_vote: None,
                             reaction_counts: None,
                             user_reaction: None,
                             cid: None,
@@ -2200,7 +2210,7 @@ pub(crate) async fn build_aggregated(state: AppState, user_id: Uuid) -> Vec<Feed
                 location: None,
                 display_name: None,
                 action_text: None,
-                group_name: None, group: None,
+                group_name: None, group: None, upvotes: None, downvotes: None, my_vote: None,
                 reaction_counts: None,
                 user_reaction: None,
                 cid: None,
@@ -2627,7 +2637,7 @@ async fn interest_feed(
                         location: None,
                         display_name: None,
                         action_text: None,
-                        group_name: None, group: None,
+                        group_name: None, group: None, upvotes: None, downvotes: None, my_vote: None,
                         reaction_counts: None,
                         user_reaction: None,
                         cid: Some(cid),
@@ -2799,7 +2809,7 @@ async fn sources_feed(
                     location: None,
                     display_name: None,
                     action_text: None,
-                    group_name: None, group: None,
+                    group_name: None, group: None, upvotes: None, downvotes: None, my_vote: None,
                     reaction_counts: None,
                     user_reaction: None,
                     cid: Some(cid),
@@ -3019,7 +3029,7 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
             location: None,
             display_name: None,
             action_text: None,
-            group_name: None, group: None,
+            group_name: None, group: None, upvotes: None, downvotes: None, my_vote: None,
             reaction_counts: None,
             user_reaction: None,
             cid: Some(cid),
@@ -3503,7 +3513,7 @@ async fn appview_search_uncached(
                     location: None,
                     display_name: None,
                     action_text: None,
-                    group_name: None, group: None,
+                    group_name: None, group: None, upvotes: None, downvotes: None, my_vote: None,
                     reaction_counts: None,
                     user_reaction: None,
                     cid: Some(cid),
@@ -3594,7 +3604,7 @@ async fn appview_author_feed(pool: &sqlx::PgPool, did: &str, limit: i64) -> Vec<
                 location: None,
                 display_name: None,
                 action_text: None,
-                group_name: None, group: None,
+                group_name: None, group: None, upvotes: None, downvotes: None, my_vote: None,
                 reaction_counts: None,
                 user_reaction: None,
                 cid: Some(cid),

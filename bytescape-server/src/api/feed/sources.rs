@@ -724,8 +724,9 @@ async fn fetch_appview_hashtags_uncached(
 }
 
 /// Shared normalizer for the group/subscriptions fetchers: attach the
-/// [`GroupRef`] header to every normalized post so the group post card can
-/// render its header without a second lookup.
+/// [`GroupRef`] header and vote counts to every normalized post so the group
+/// post card can render its header + ratio without a second lookup.
+#[allow(clippy::type_complexity)]
 fn group_rows_to_posts(
     rows: Vec<(
         String,
@@ -741,13 +742,15 @@ fn group_rows_to_posts(
         Option<i32>,
         Option<i32>,
         Option<i32>,
+        Option<i32>,
+        Option<i32>,
     )>,
     group: super::GroupRef,
     limit: i64,
 ) -> Vec<FeedPost> {
     rows.into_iter()
         .filter_map(
-            |(uri, cid, did, text, created, embeds, labels, handle, avatar, display_name, likes, reposts, replies)| {
+            |(uri, cid, did, text, created, embeds, labels, handle, avatar, display_name, likes, reposts, replies, upvotes, downvotes)| {
                 let mut post = normalize::normalize_appview_post(
                     uri,
                     cid,
@@ -765,6 +768,8 @@ fn group_rows_to_posts(
                 )?;
                 post.group = Some(group.clone());
                 post.group_name = Some(group.name.clone());
+                post.upvotes = Some(upvotes.unwrap_or(0));
+                post.downvotes = Some(downvotes.unwrap_or(0));
                 Some(post)
             },
         )
@@ -813,7 +818,8 @@ pub async fn fetch_appview_group(
     let time_filter = sort.time_filter();
     let sql = format!(
         r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle,
-                  author_avatar, author_display_name, like_count, repost_count, reply_count
+                  author_avatar, author_display_name, like_count, repost_count, reply_count,
+                  upvote_count, downvote_count
            FROM appview_posts
            WHERE group_actor_id = $1
              AND reply_parent IS NULL
@@ -835,6 +841,8 @@ pub async fn fetch_appview_group(
         Option<String>,
         Option<String>,
         Option<String>,
+        Option<i32>,
+        Option<i32>,
         Option<i32>,
         Option<i32>,
         Option<i32>,
@@ -886,7 +894,8 @@ pub async fn fetch_appview_subscriptions(
     let time_filter = sort.time_filter();
     let sql = format!(
         r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle,
-                  author_avatar, author_display_name, like_count, repost_count, reply_count, group_actor_id
+                  author_avatar, author_display_name, like_count, repost_count, reply_count, group_actor_id,
+                  upvote_count, downvote_count
            FROM appview_posts
            WHERE group_actor_id = ANY($1::text[])
              AND reply_parent IS NULL
@@ -912,6 +921,8 @@ pub async fn fetch_appview_subscriptions(
         Option<i32>,
         Option<i32>,
         Option<String>,
+        Option<i32>,
+        Option<i32>,
     );
     let rows: Vec<SubRow> = sqlx::query_as(&sql)
         .bind(&actor_ids)
@@ -920,13 +931,14 @@ pub async fn fetch_appview_subscriptions(
         .await
         .unwrap_or_default();
     // Regroup by the post's own group so each gets the right header.
-    let mut by_group: std::collections::HashMap<String, Vec<(String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<serde_json::Value>, Option<String>, Option<String>, Option<String>, Option<i32>, Option<i32>, Option<i32>)>> =
+    type GroupedRow = (String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<serde_json::Value>, Option<String>, Option<String>, Option<String>, Option<i32>, Option<i32>, Option<i32>, Option<i32>, Option<i32>);
+    let mut by_group: std::collections::HashMap<String, Vec<GroupedRow>> =
         std::collections::HashMap::new();
-    for (uri, cid, did, text, created, embeds, labels, handle, avatar, display_name, likes, reposts, replies, g) in rows {
+    for (uri, cid, did, text, created, embeds, labels, handle, avatar, display_name, likes, reposts, replies, g, upvotes, downvotes) in rows {
         let key = g.unwrap_or_default();
         by_group.entry(key).or_default().push((
             uri, cid, did, text, created, embeds, labels, handle, avatar, display_name, likes,
-            reposts, replies,
+            reposts, replies, upvotes, downvotes,
         ));
     }
     let mut out = Vec::new();
