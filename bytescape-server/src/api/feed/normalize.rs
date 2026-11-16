@@ -643,6 +643,26 @@ pub fn normalize_bluesky_api_post(item: &serde_json::Value) -> Option<FeedPost> 
     Some(built)
 }
 
+/// Ordered ActivityPub URI markers → source label. First match wins; the order
+/// is load-bearing: PieFed is checked before Pixelfed's generic `/p/`, and the
+/// short `/c/`/`/u/`/`/m/` shapes come after the longer ones.
+///
+/// This is the single source of truth for URI-derived network labels: both
+/// [`source_from_uri`] and [`source_case_sql`] are generated from it, so the
+/// platform counts SQL cannot drift from the label applied to feed items.
+pub const AP_SOURCE_URI_RULES: &[(&str, &str)] = &[
+    ("piefed", "lemmy"),
+    ("/stories/", "pixelfed"),
+    ("pixelfed", "pixelfed"),
+    ("/p/", "pixelfed"),
+    ("/post/", "lemmy"),
+    ("/comment/", "lemmy"),
+    ("/c/", "lemmy"),
+    ("/u/", "lemmy"),
+    ("/m/", "lemmy"),
+    ("lemmy", "lemmy"),
+];
+
 /// Derive the feed `source` from a post's URI. AT Protocol posts use `at://`
 /// URIs → "bluesky". ActivityPub posts are ingested with their object URL
 /// (`https://…`) as the uri; the network is derived from the object's path shape
@@ -659,24 +679,28 @@ pub fn normalize_bluesky_api_post(item: &serde_json::Value) -> Option<FeedPost> 
 pub fn source_from_uri(uri: &str) -> &'static str {
     if uri.starts_with("https://") {
         let lower = uri.to_ascii_lowercase();
-        if lower.contains("piefed") {
-            "lemmy"
-        } else if lower.contains("/stories/") || lower.contains("pixelfed") || lower.contains("/p/") {
-            "pixelfed"
-        } else if lower.contains("/post/")
-            || lower.contains("/comment/")
-            || lower.contains("/c/")
-            || lower.contains("/u/")
-            || lower.contains("/m/")
-            || lower.contains("lemmy")
-        {
-            "lemmy"
-        } else {
-            "mastodon"
-        }
+        AP_SOURCE_URI_RULES
+            .iter()
+            .find(|(needle, _)| lower.contains(needle))
+            .map(|(_, source)| *source)
+            .unwrap_or("mastodon")
     } else {
         "bluesky"
     }
+}
+
+/// SQL `CASE` expression that derives the same label as [`source_from_uri`]
+/// for a `uri` column. Used as a `GROUP BY` key by the platform counts query so
+/// the aggregate and the per-item label share one rule table.
+pub fn source_case_sql(uri_col: &str) -> String {
+    let mut sql = format!("CASE WHEN lower({uri_col}) LIKE 'https://%' THEN CASE");
+    for (needle, source) in AP_SOURCE_URI_RULES {
+        sql.push_str(&format!(
+            " WHEN lower({uri_col}) LIKE '%{needle}%' THEN '{source}'"
+        ));
+    }
+    sql.push_str(" ELSE 'mastodon' END ELSE 'bluesky' END");
+    sql
 }
 
 /// Display handle: plain `@name` with no PDS suffix. Unresolvable sentinels
@@ -808,6 +832,24 @@ mod tests {
             ),
             "lemmy"
         );
+    }
+
+    /// The counts SQL must encode exactly the same rules, in the same order, as
+    /// `source_from_uri` — otherwise the platform mix would disagree with the
+    /// labels on the posts it counts.
+    #[test]
+    fn source_case_sql_mirrors_uri_rules_in_order() {
+        let sql = source_case_sql("uri");
+        assert!(sql.starts_with("CASE WHEN lower(uri) LIKE 'https://%' THEN CASE"));
+        assert!(sql.ends_with(" ELSE 'mastodon' END ELSE 'bluesky' END"));
+        let mut cursor = 0;
+        for (needle, source) in AP_SOURCE_URI_RULES {
+            let branch = format!("WHEN lower(uri) LIKE '%{needle}%' THEN '{source}'");
+            let at = sql[cursor..]
+                .find(&branch)
+                .unwrap_or_else(|| panic!("missing or out-of-order branch {branch}: {sql}"));
+            cursor += at + branch.len();
+        }
     }
 
     fn media(url: &str) -> MediaAttachment {

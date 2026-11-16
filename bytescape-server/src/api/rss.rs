@@ -356,6 +356,7 @@ async fn rss_feed(
         cursor: None,
         has_more,
         phase: None,
+        platform_counts: None,
     }))
 }
 

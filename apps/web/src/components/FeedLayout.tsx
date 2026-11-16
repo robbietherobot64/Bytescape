@@ -87,6 +87,18 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   // fast path; reconciled to the account-stored value on mount (below).
   const [sourceMix, setSourceMix] = useState<string>('all');
 
+  // Platforms filter (mobile feed toolbar). Client-owned like sort/types: the
+  // selected bucket persists in localStorage and is sent as `platform=` on the
+  // combined feed query. Bucket keys mirror the backend's PLATFORM_BUCKETS.
+  const [platformFilter, setPlatformFilter] = useState<string>(() => {
+    const stored = localStorage.getItem('bytescape_feed_platform') || 'all';
+    return ['bytescape', 'bluesky', 'mastodon', 'lemmy', 'pixelfed'].includes(stored) ? stored : 'all';
+  });
+  // Platform mix for the dropdown, delivered with the feed response. Counts are
+  // scope-wide (independent of the selected bucket) so the mix stays visible
+  // while a filter is active.
+  const [platformCounts, setPlatformCounts] = useState<Record<string, number> | undefined>(undefined);
+
   // Reconcile feed prefs to the account-stored values on mount: localStorage is
   // only the fast path — the server blob is the source of truth across devices.
   useEffect(() => {
@@ -135,8 +147,11 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         'new',
         authorKey ? authorKey.slice('author:'.length) : undefined,
         cats,
+        undefined,
+        platformFilter,
       );
       setViewPosts(result.items || []);
+      if (result.platform_counts) setPlatformCounts(result.platform_counts);
     } catch {
       setViewPosts([]);
     } finally {
@@ -375,7 +390,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         const savedIds = await loadSavedInterests();
         const latestCursor = cursorRef.current;
         console.log('[loadMore] pre-fetching next page with cursor:', latestCursor);
-        feedApi.combined(savedIds, latestCursor, undefined, latestCursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix).then(result => {
+        feedApi.combined(savedIds, latestCursor, undefined, latestCursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter).then(result => {
           setPrefetchedPage(result.items);
           setCursor(result.cursor || undefined);
           setHasMore(result.has_more);
@@ -392,7 +407,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           ).join(',');
           console.log('[loadMore] fetching author-filtered combined with cursor:', cursor, { author });
           const savedIds = await loadSavedInterests();
-          const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix);
+          const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter);
           const seen = new Set(posts.map(p => p.id));
           const newPosts = result.items.filter(p => !seen.has(p.id));
           if (newPosts.length === 0) {
@@ -418,7 +433,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         console.log('[loadMore] fetching normal combined with cursor:', cursor);
         const savedIds = await loadSavedInterests();
         // Pass cursor as both cursor and since to paginate past already-shown posts
-        const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix);
+        const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter);
         // Deduplicate against existing posts to avoid showing duplicates
         const seen = new Set(posts.map(p => p.id));
         const newPosts = result.items.filter(p => !seen.has(p.id));
@@ -438,7 +453,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     } finally {
       setLoadingMore(false);
     }
-  }, [loadingMore, hasMore, cursor, activeFilters, prefetchedPage, posts, sortMode, sourceCategories, contentTypes, sourceMix]);
+  }, [loadingMore, hasMore, cursor, activeFilters, prefetchedPage, posts, sortMode, sourceCategories, contentTypes, sourceMix, platformFilter]);
 
   // Keep the ref pointing at the latest loadMore on every render
   loadMoreRef.current = loadMore;
@@ -511,15 +526,16 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         ).join(',');
         try {
           const savedIds = await loadSavedInterests();
-          const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix);
+          const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter);
           setPosts(seed.items);
+          if (seed.platform_counts) setPlatformCounts(seed.platform_counts);
           setFeedMode('combined');
           setCursor(seed.cursor || undefined);
           setHasMore(seed.has_more);
           setLoading(false);
           // Phase 2 pre-fetch in background
           try {
-            const full = await feedApi.combined(savedIds, undefined, 'full', seed.cursor || undefined, sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix);
+            const full = await feedApi.combined(savedIds, undefined, 'full', seed.cursor || undefined, sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter);
             setPrefetchedPage(full.items);
             setCursor(full.cursor || seed.cursor || undefined);
             setHasMore(full.has_more);
@@ -571,8 +587,9 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     let seedCursor: string | undefined;
     let seedItems: FeedPost[] = [];
     try {
-      const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix);
+      const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter);
       setPosts(seed.items);
+      if (seed.platform_counts) setPlatformCounts(seed.platform_counts);
       seedItems = seed.items;
       seedCursor = seed.cursor || undefined;
       setCursor(seedCursor);
@@ -596,7 +613,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     // screen for half a minute).
     (async () => {
       try {
-        const full = await feedApi.combined(savedIds, undefined, 'full', seedCursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix);
+        const full = await feedApi.combined(savedIds, undefined, 'full', seedCursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter);
         // On New sort: posts newer than the visible top go to the TOP of the
         // feed (immediately when the user is at the top, otherwise when they
         // return to it) — never into the pagination queue below.
@@ -622,7 +639,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         setHasMore(true);
       }
     })();
-  }, [activeFilters, sortMode, sourceCategories, contentTypes, sourceMix]);
+  }, [activeFilters, sortMode, sourceCategories, contentTypes, sourceMix, platformFilter]);
 
   // After a generated feed / combo subscribe: refresh sidebar subs + the feed
   const refreshFeedgen = useCallback(async () => {
@@ -938,6 +955,18 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     setSortMode(newSort);
   };
 
+  // Platforms filter: same reset contract as sort — drop the current page so
+  // the refetch starts clean at the first page for the new bucket.
+  const changePlatform = (next: string) => {
+    localStorage.setItem('bytescape_feed_platform', next);
+    setPlatformCounts(undefined);
+    setPosts([]);
+    setHasMore(false);
+    setPrefetchedPage(null);
+    setCursor(undefined);
+    setPlatformFilter(next);
+  };
+
   // Type filter (dropdown next to sort): one bucket or all content.
   const changeType = (v: string) => {
     const next = v === 'all' ? [] : [v];
@@ -1101,7 +1130,10 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         {/* Action bar — spec 2026-10-14: sort dropdown (New default), compose
             pinned right. Interests gear lives on the "Your sources" header in
             the right column; search lives above the sources panel. */}
-        <div className="feed-actionbar" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '2px 0 8px' }}>
+        <div
+          className={`feed-actionbar${showDiscoverButton ? '' : ' feed-actionbar-compose-only'}`}
+          style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '2px 0 8px' }}
+        >
           {showDiscoverButton && (
             <button
               className="btn"
@@ -1175,6 +1207,9 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           sortMode={sortMode}
           onSortChange={changeSort}
           typeFilter={contentTypes}
+          platform={platformFilter}
+          platformCounts={platformCounts}
+          onPlatformChange={changePlatform}
         />
       )}
       </div>

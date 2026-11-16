@@ -1107,6 +1107,7 @@ async fn public_feed(
         cursor: None,
         has_more,
         phase: None,
+        platform_counts: None,
     }))
 }
 
@@ -1237,6 +1238,7 @@ async fn remote_public_feed(
         cursor: None,
         has_more,
         phase: None,
+        platform_counts: None,
     }))
 }
 

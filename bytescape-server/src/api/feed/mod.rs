@@ -176,6 +176,14 @@ pub struct FeedResponse {
     pub has_more: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub phase: Option<String>,
+    /// Platform mix for the request's feed scope: one count per
+    /// [`filter::PLATFORM_BUCKETS`] key, computed independently of the
+    /// `platform=` filter (so the dropdown shows the full mix even when a
+    /// bucket is selected). First pages only; absent on cursor pages and on
+    /// endpoints that do not build the interest feed. `default` keeps older
+    /// stored snapshots deserializable.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub platform_counts: Option<std::collections::BTreeMap<String, i64>>,
 }
 
 // ---------------------------------------------------------------------------
@@ -516,6 +524,10 @@ pub struct CombinedQuery {
     pub source_mix: Option<String>,
     /// Content-type filter (comma-separated buckets, e.g. "video,market").
     pub types: Option<String>,
+    /// Platform bucket filter: absent/"all" | "bytescape" | "bluesky" |
+    /// "mastodon" | "lemmy" | "pixelfed". Maps `FeedPost.source` through
+    /// [`filter::platform_bucket`]; unknown values mean no filter.
+    pub platform: Option<String>,
 }
 
 // ---------------------------------------------------------------------------
@@ -799,6 +811,7 @@ async fn combined_feed(
                 // them (feed spec OQ-8: hide entirely unless opted in).
                 filter::apply_nsfw_policy(&mut resp_body.items, viewer_nsfw_pref);
                 filter::apply_source_mix(&mut resp_body.items, query.source_mix.as_deref());
+                filter::apply_platform_filter(&mut resp_body.items, query.platform.as_deref());
                 sources::fill_missing_profiles(&state.db, &mut resp_body.items).await;
                 let mut resp_headers = HeaderMap::new();
                 resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
@@ -871,6 +884,24 @@ async fn combined_feed(
         .iter()
         .filter_map(|k| k.strip_prefix("feed:").map(|f| f.to_string()))
         .collect();
+
+    // Platform mix for the Platforms filter: counts over the same interest
+    // scope the feed draws from, independent of the `platform=` selection so
+    // the dropdown still shows the whole mix while a bucket is active. First
+    // pages only — cursor pages would pay for an identical aggregate.
+    let platform_counts = if query.cursor.is_none() {
+        Some(
+            sources::fetch_platform_counts(
+                &state.db,
+                &interest_tags,
+                query.author.as_deref(),
+                viewer_nsfw_pref,
+            )
+            .await,
+        )
+    } else {
+        None
+    };
 
     // Hoisted before the tier closures: `async move` futures would each try
     // to move `query.types` out of the shared query value.
@@ -1247,6 +1278,7 @@ async fn combined_feed(
         // consume floored slots.
         filter::apply_nsfw_policy(&mut posts, viewer_nsfw_pref);
         filter::apply_source_mix(&mut posts, query.source_mix.as_deref());
+        filter::apply_platform_filter(&mut posts, query.platform.as_deref());
         // Follow state from the viewer's real follow graph — before the floor,
         // which guarantees followed posts a place on the page.
         for p in posts.iter_mut() {
@@ -1313,6 +1345,7 @@ async fn combined_feed(
             cursor: seed_cursor,
             has_more: true,
             phase: Some("seed".to_string()),
+            platform_counts,
         };
         // Persist as the serve-first snapshot for this request's key. The
         // phase="rebuild" path stores through here too. First page only —
@@ -1934,6 +1967,7 @@ async fn combined_feed(
     // unless the viewer opted in.
     filter::apply_nsfw_policy(&mut posts, viewer_nsfw_pref);
     filter::apply_source_mix(&mut posts, query.source_mix.as_deref());
+    filter::apply_platform_filter(&mut posts, query.platform.as_deref());
     fill_provenance(&mut posts);
 
     // Build cursor
@@ -1951,6 +1985,7 @@ async fn combined_feed(
             has_more,
             items: posts,
             phase: Some("full".to_string()),
+            platform_counts,
         }),
     ))
 }
@@ -1999,6 +2034,7 @@ async fn aggregated_feed(
                     has_more: false,
                     items: posts.clone(),
                     phase: None,
+                    platform_counts: None,
                 }));
             }
             if at.elapsed() < AGGREGATED_STALE_MAX {
@@ -2013,6 +2049,7 @@ async fn aggregated_feed(
                     has_more: false,
                     items,
                     phase: None,
+                    platform_counts: None,
                 }));
             }
         }
@@ -2024,6 +2061,7 @@ async fn aggregated_feed(
         has_more: false,
         items,
         phase: None,
+        platform_counts: None,
     }))
 }
 
@@ -2385,6 +2423,7 @@ async fn bluesky_feed(
         has_more: false,
         items: posts,
         phase: None,
+        platform_counts: None,
     }))
 }
 
@@ -2422,6 +2461,7 @@ async fn hashtag_feed(
         has_more: false,
         items: all_posts,
         phase: None,
+        platform_counts: None,
     }))
 }
 
@@ -2456,6 +2496,7 @@ async fn search_feed(
         has_more: false,
         items: all_posts,
         phase: None,
+        platform_counts: None,
     }))
 }
 
@@ -2685,6 +2726,7 @@ async fn interest_feed(
         has_more: all_posts.len() >= 100,
         items: all_posts,
         phase: None,
+        platform_counts: None,
     }))
 }
 
@@ -2927,6 +2969,7 @@ async fn sources_feed(
         has_more: all_posts.len() >= 100,
         items: all_posts,
         phase: None,
+        platform_counts: None,
     }))
 }
 
@@ -3059,6 +3102,7 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
         has_more: false,
         items: all_posts,
         phase: None,
+        platform_counts: None,
     }))
 }
 

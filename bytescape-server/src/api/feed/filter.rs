@@ -2,7 +2,7 @@
 //!
 //! Applied uniformly to ALL posts regardless of source or sort mode.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use axum::http::HeaderMap;
 use uuid::Uuid;
@@ -262,6 +262,91 @@ pub fn apply_source_mix(posts: &mut Vec<FeedPost>, mix: Option<&str>) {
     }
 }
 
+/// Stable client-facing platform bucket keys for the Platforms filter.
+pub const PLATFORM_BUCKETS: [&str; 5] = [
+    "bytescape",
+    "bluesky",
+    "mastodon",
+    "lemmy",
+    "pixelfed",
+];
+
+/// Map a `FeedPost.source` value onto a platform bucket.
+///
+/// The known multi-network labels map explicitly; every other value — the
+/// local/native `bytescape`, `rss`, imported archives (`instagram`,
+/// `facebook`, `threads`, `google`), group posts, and any future label — falls
+/// back to "bytescape" (local/native), so no post is ever un-bucketable. This
+/// is the one authority for the mapping: the frontend never re-derives it.
+pub fn platform_bucket(source: &str) -> &'static str {
+    match source.trim().to_ascii_lowercase().as_str() {
+        "bluesky" | "atproto" | "bsky" => "bluesky",
+        "mastodon" | "ap" | "activitypub" | "misskey" | "fediverse" => "mastodon",
+        "lemmy" | "piefed" => "lemmy",
+        "pixelfed" => "pixelfed",
+        _ => "bytescape",
+    }
+}
+
+/// Parse the `platform=` query parameter. Absent, `all`, or an unrecognised
+/// value mean "no filter" — a bad param must never blank the feed.
+pub fn parse_platform(raw: Option<&str>) -> Option<&'static str> {
+    let value = raw?.trim().to_ascii_lowercase();
+    PLATFORM_BUCKETS.iter().copied().find(|b| *b == value)
+}
+
+/// Retain only posts whose `source` buckets to the selected platform.
+pub fn apply_platform_filter(posts: &mut Vec<FeedPost>, platform: Option<&str>) {
+    if let Some(bucket) = parse_platform(platform) {
+        posts.retain(|p| platform_bucket(&p.source) == bucket);
+    }
+}
+
+/// Fold `(source, count)` rows into platform-bucket totals. Every bucket is
+/// present, with 0 when it has no posts — the UI shows the honest zero.
+pub fn bucket_counts<I>(rows: I) -> BTreeMap<String, i64>
+where
+    I: IntoIterator<Item = (String, i64)>,
+{
+    let mut counts: BTreeMap<String, i64> =
+        PLATFORM_BUCKETS.iter().map(|b| (b.to_string(), 0)).collect();
+    for (source, count) in rows {
+        *counts.entry(platform_bucket(&source).to_string()).or_insert(0) += count;
+    }
+    counts
+}
+
+/// SQL for the platform-mix counts over the appview index. `tags_param` binds
+/// the interest-tag `text[]` (`$n`) through the tag index; `author_param`
+/// binds a single author identifier. The source label CASE comes from
+/// [`super::normalize::source_case_sql`], so the aggregate and the per-post
+/// label share one rule table.
+pub fn platform_counts_sql(
+    labels_predicate: &str,
+    tags_param: Option<usize>,
+    author_param: Option<usize>,
+) -> String {
+    let mut sql = format!(
+        "SELECT {} AS src, COUNT(*)::bigint FROM appview_posts \
+         WHERE reply_parent IS NULL AND text IS NOT NULL AND text != '' \
+           AND created_at <= now() AND {}",
+        super::normalize::source_case_sql("uri"),
+        labels_predicate,
+    );
+    if let Some(i) = tags_param {
+        sql.push_str(&format!(
+            " AND uri IN (SELECT uri FROM appview_post_tags WHERE tag = ANY(${i}))"
+        ));
+    }
+    if let Some(i) = author_param {
+        sql.push_str(&format!(
+            " AND (lower(author_handle) = lower(${i}) OR author_did = ${i})"
+        ));
+    }
+    sql.push_str(" GROUP BY 1");
+    sql
+}
+
 /// Combined NSFW check for a fully-built post: moderation/self labels first,
 /// then text signals. Labels cover image-only posts that carry no text markers
 /// (the gap that put explicit media in feeds).
@@ -515,6 +600,141 @@ mod tests {
         apply_source_mix(&mut posts, None);
         assert_eq!(posts.len(), 5);
         let _ = &mut mk;
+    }
+
+    /// Every `source` value the pipeline can emit must land in a bucket —
+    /// including the local/imported labels that have no network of their own.
+    #[test]
+    fn platform_bucket_maps_every_known_source() {
+        let cases: &[(&str, &str)] = &[
+            // AT Protocol.
+            ("bluesky", "bluesky"),
+            ("atproto", "bluesky"),
+            ("bsky", "bluesky"),
+            // ActivityPub microblogs.
+            ("mastodon", "mastodon"),
+            ("ap", "mastodon"),
+            ("activitypub", "mastodon"),
+            ("misskey", "mastodon"),
+            ("fediverse", "mastodon"),
+            // Threadiverse.
+            ("lemmy", "lemmy"),
+            ("piefed", "lemmy"),
+            // Image network.
+            ("pixelfed", "pixelfed"),
+            // Local / native / imported / unknown — all fall back to local.
+            ("bytescape", "bytescape"),
+            ("rss", "bytescape"),
+            ("import", "bytescape"),
+            ("group", "bytescape"),
+            ("instagram", "bytescape"),
+            ("facebook", "bytescape"),
+            ("threads", "bytescape"),
+            ("google", "bytescape"),
+            ("", "bytescape"),
+            ("something-brand-new", "bytescape"),
+        ];
+        for (source, bucket) in cases {
+            assert_eq!(platform_bucket(source), *bucket, "source {source:?}");
+        }
+    }
+
+    #[test]
+    fn platform_filter_keeps_only_the_selected_bucket() {
+        let mk = |source: &str| {
+            let mut p = sample_post("hello");
+            p.source = source.to_string();
+            p
+        };
+        let base = || {
+            vec![
+                mk("bluesky"),
+                mk("mastodon"),
+                mk("lemmy"),
+                mk("pixelfed"),
+                mk("bytescape"),
+                mk("rss"),
+            ]
+        };
+
+        let mut bluesky = base();
+        apply_platform_filter(&mut bluesky, Some("bluesky"));
+        assert_eq!(bluesky.len(), 1);
+        assert!(bluesky.iter().all(|p| p.source == "bluesky"));
+
+        let mut lemmy = base();
+        apply_platform_filter(&mut lemmy, Some("lemmy"));
+        assert_eq!(lemmy.len(), 1);
+        assert_eq!(lemmy[0].source, "lemmy");
+
+        // Local bucket folds native + imported/RSS labels.
+        let mut local = base();
+        apply_platform_filter(&mut local, Some("bytescape"));
+        assert_eq!(local.len(), 2, "{:?}", local.iter().map(|p| &p.source).collect::<Vec<_>>());
+
+        // Absent / all / unknown params leave the feed untouched.
+        for param in [None, Some("all"), Some("ALL"), Some("nonsense")] {
+            let mut posts = base();
+            apply_platform_filter(&mut posts, param);
+            assert_eq!(posts.len(), 6, "param {param:?} must not filter");
+        }
+    }
+
+    #[test]
+    fn parse_platform_accepts_only_known_buckets() {
+        assert_eq!(parse_platform(Some("pixelfed")), Some("pixelfed"));
+        assert_eq!(parse_platform(Some(" Pixelfed ")), Some("pixelfed"));
+        assert_eq!(parse_platform(Some("all")), None);
+        assert_eq!(parse_platform(Some("")), None);
+        assert_eq!(parse_platform(Some("blueskyy")), None);
+        assert_eq!(parse_platform(None), None);
+    }
+
+    #[test]
+    fn bucket_counts_folds_sources_and_zeros_empty_buckets() {
+        let rows = vec![
+            ("bluesky".to_string(), 7),
+            ("mastodon".to_string(), 3),
+            ("piefed".to_string(), 2),
+            ("pixelfed".to_string(), 1),
+            ("bytescape".to_string(), 1),
+            ("rss".to_string(), 2),
+        ];
+        let counts = bucket_counts(rows);
+        assert_eq!(counts.len(), 5, "all buckets reported");
+        assert_eq!(counts["bluesky"], 7);
+        assert_eq!(counts["mastodon"], 3);
+        assert_eq!(counts["lemmy"], 2);
+        assert_eq!(counts["pixelfed"], 1);
+        assert_eq!(counts["bytescape"], 3, "native + rss fold into local");
+
+        // Absent buckets are reported as an honest zero.
+        let empty = bucket_counts(Vec::<(String, i64)>::new());
+        assert_eq!(empty.len(), 5);
+        assert!(empty.values().all(|n| *n == 0));
+    }
+
+    #[test]
+    fn platform_counts_sql_scopes_tags_and_author() {
+        let labels = sql_labels_clean("labels");
+
+        let global = platform_counts_sql(&labels, None, None);
+        assert!(global.contains("GROUP BY 1"), "{global}");
+        assert!(global.contains(&labels), "labels predicate missing: {global}");
+        assert!(!global.contains("appview_post_tags"), "no tag scope: {global}");
+        assert!(!global.contains("author_handle"), "no author scope: {global}");
+
+        let tagged = platform_counts_sql(&labels, Some(1), None);
+        assert!(
+            tagged.contains("uri IN (SELECT uri FROM appview_post_tags WHERE tag = ANY($1))"),
+            "{tagged}"
+        );
+
+        let authored = platform_counts_sql(&labels, Some(1), Some(2));
+        assert!(
+            authored.contains("(lower(author_handle) = lower($2) OR author_did = $2)"),
+            "{authored}"
+        );
     }
 
     /// Chip truth on the main feed: a `#tag` chip only for the literal
