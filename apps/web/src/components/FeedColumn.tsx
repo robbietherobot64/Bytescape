@@ -108,6 +108,15 @@ const PLATFORM_LABELS: Record<string, string> = {
   lemmy: 'Lemmy/PieFed',
   pixelfed: 'Pixelfed',
 };
+/** Compact trigger text — the panel keeps the full label. */
+const PLATFORM_SHORT: Record<string, string> = {
+  all: 'Platforms',
+  bytescape: 'Bytescape',
+  bluesky: 'Bluesky',
+  mastodon: 'Mastodon',
+  lemmy: 'Lemmy',
+  pixelfed: 'Pixelfed',
+};
 const PLATFORM_ORDER = Object.keys(PLATFORM_LABELS);
 
 export default function FeedColumn({ posts, loading, error, feedMode, viewMode, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, typeFilter, platform, platformCounts, onPlatformChange }: Props) {
@@ -136,7 +145,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
   }, [openDropdown]);
 
   const selectedPlatform = platform || 'all';
-  const platformLabel = PLATFORM_LABELS[selectedPlatform] || 'Platforms';
+  const platformLabel = PLATFORM_SHORT[selectedPlatform] || 'Platforms';
   const totalPlatformPosts = platformCounts
     ? Object.values(platformCounts).reduce((sum, n) => sum + n, 0)
     : undefined;
@@ -275,36 +284,20 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
     );
   }
 
-  // Has interests but no posts yet
-  if (posts.length === 0) {
-    // A type filter with no matches is not a sources problem — say so
-    // instead of pointing at accounts/interests.
-    const emptyMsg = typeFilter && typeFilter.length > 0
-      ? 'No content of the selected type in your feed yet \u{2014} try \u{2728} All content.'
-      : feedMode === 'rss'
-      ? 'No RSS items yet. Add RSS feeds from Accounts.'
-      : feedMode === 'combined'
-      ? 'Connect more accounts or add interests to populate your feed.'
-      : 'Content matching your interests will appear here once we connect to sources.';
-    return (
-      <div className="feed-column">
-        <div className="feed-column-header">
-          <div className="feed-header-row">
-            <div>
-              <h1>FEED</h1>
-              <p>Your unified timeline</p>
-            </div>
-          </div>
-        </div>
-        <div className="feed-column-scroll">
-          <div className="empty-feed">
-            <h2>NO CONTENT YET</h2>
-            <p>{emptyMsg}</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  // Empty-feed copy. Kept on the normal render path (not an early return) so
+  // the mobile toolbar survives an empty result — a platform bucket with 0
+  // posts must stay switchable back to All.
+  // A type filter with no matches is not a sources problem — say so instead
+  // of pointing at accounts/interests.
+  const emptyMsg = selectedPlatform !== 'all'
+    ? `No ${PLATFORM_LABELS[selectedPlatform] || selectedPlatform} posts in this feed yet \u{2014} try Platforms: All.`
+    : typeFilter && typeFilter.length > 0
+    ? 'No content of the selected type in your feed yet \u{2014} try \u{2728} All content.'
+    : feedMode === 'rss'
+    ? 'No RSS items yet. Add RSS feeds from Accounts.'
+    : feedMode === 'combined'
+    ? 'Connect more accounts or add interests to populate your feed.'
+    : 'Content matching your interests will appear here once we connect to sources.';
 
   return (
     <div className="feed-column">
@@ -409,8 +402,8 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
         <div className="post-list">
             {posts.length === 0 ? (
               <div className="empty-feed">
-                <h2>NO CONTENT MATCHING FILTERS</h2>
-                <p>Adjust your source or platform filters to see posts.</p>
+                <h2>NO CONTENT YET</h2>
+                <p>{emptyMsg}</p>
               </div>
             ) : posts.map(post => (
               <PostCard key={post.id} post={post} currentUserHandle={currentUserHandle() || undefined} />

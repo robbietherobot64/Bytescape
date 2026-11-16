@@ -5806,6 +5806,9 @@ button.action-btn {
   .feed-mobile-toolbar .feed-dropdown-btn {
     font-size: 14px;
     padding: 5px 8px;
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .feed-mobile-toolbar .feed-dropdown-btn.filtered {
     color: var(--accent);
