@@ -5,6 +5,8 @@ import {
   apiErrorDisplay,
   applyAppTheme,
   APP_THEMES,
+  PRESET_FX,
+  readPresetEffectiveValues,
   normalizeAppTheme,
   loadThemeOverrides,
   saveThemeOverrides,
@@ -44,6 +46,22 @@ export default function SettingsScreen() {
   // Appearance
   const [theme, setTheme] = useState<AppThemeId>('default');
   const [overrides, setOverrides] = useState<ThemeOverrides>(() => loadThemeOverrides());
+  // Effective = override ?? active-preset value. Re-derived whenever the
+  // theme or overrides change so the controls always display the EFFECTIVE
+  // state (the preset's shipped values when the user has not overridden).
+  const [presetVals, setPresetVals] = useState(() => readPresetEffectiveValues());
+  const rederivePreset = useCallback(() => setPresetVals(readPresetEffectiveValues()), []);
+  useEffect(() => { rederivePreset(); }, [theme, overrides, rederivePreset]);
+  const effective = {
+    fontScale: overrides.fontScale ?? 1,
+    textColor: overrides.textColor ?? presetVals.textColor,
+    accent: overrides.accent ?? presetVals.accent,
+    bgColor: overrides.bgColor ?? presetVals.bgColor,
+    lineWidth: overrides.lineWidth ?? presetVals.lineWidth,
+    radius: overrides.radius ?? presetVals.radius,
+    scanlines: overrides.scanlines ?? PRESET_FX[theme].scanlines,
+    glow: overrides.glow ?? PRESET_FX[theme].glow,
+  };
 
   // Moderation
   const [nsfwPref, setNsfwPref] = useState<NsfwPref>('exclude');
@@ -305,10 +323,10 @@ export default function SettingsScreen() {
             min={80}
             max={150}
             step={5}
-            value={Math.round((overrides.fontScale ?? 1) * 100)}
+            value={Math.round(effective.fontScale * 100)}
             onChange={(e) => updateOverride({ fontScale: Number(e.target.value) / 100 })}
           />
-          <span className="settings-custom-val">{Math.round((overrides.fontScale ?? 1) * 100)}%</span>
+          <span className="settings-custom-val">{Math.round(effective.fontScale * 100)}%</span>
           <button className="btn btn-small" onClick={() => resetOverrideGroup(['fontScale'])}>↺</button>
         </div>
 
@@ -317,7 +335,7 @@ export default function SettingsScreen() {
           <label>Text color</label>
           <input
             type="color"
-            value={overrides.textColor ?? '#33ff66'}
+            value={effective.textColor}
             onChange={(e) => updateOverride({ textColor: e.target.value })}
           />
           <button className="btn btn-small" onClick={() => resetOverrideGroup(['textColor'])}>↺</button>
@@ -328,7 +346,7 @@ export default function SettingsScreen() {
           <label>Accent</label>
           <input
             type="color"
-            value={overrides.accent ?? '#33ff66'}
+            value={effective.accent}
             onChange={(e) => updateOverride({ accent: e.target.value })}
           />
           <button className="btn btn-small" onClick={() => resetOverrideGroup(['accent'])}>↺</button>
@@ -339,7 +357,7 @@ export default function SettingsScreen() {
           <label>Background</label>
           <input
             type="color"
-            value={overrides.bgColor ?? '#050505'}
+            value={effective.bgColor}
             onChange={(e) => updateOverride({ bgColor: e.target.value })}
           />
           <button className="btn btn-small" onClick={() => resetOverrideGroup(['bgColor'])}>↺</button>
@@ -353,10 +371,10 @@ export default function SettingsScreen() {
             min={0}
             max={4}
             step={1}
-            value={overrides.lineWidth ?? 1}
+            value={effective.lineWidth}
             onChange={(e) => updateOverride({ lineWidth: Number(e.target.value) })}
           />
-          <span className="settings-custom-val">{overrides.lineWidth ?? 1}px</span>
+          <span className="settings-custom-val">{effective.lineWidth}px</span>
           <button className="btn btn-small" onClick={() => resetOverrideGroup(['lineWidth'])}>↺</button>
         </div>
 
@@ -368,10 +386,10 @@ export default function SettingsScreen() {
             min={0}
             max={24}
             step={1}
-            value={overrides.radius ?? 0}
+            value={effective.radius}
             onChange={(e) => updateOverride({ radius: Number(e.target.value) })}
           />
-          <span className="settings-custom-val">{overrides.radius ?? 0}px</span>
+          <span className="settings-custom-val">{effective.radius}px</span>
           <button className="btn btn-small" onClick={() => resetOverrideGroup(['radius'])}>↺</button>
         </div>
 
@@ -379,20 +397,20 @@ export default function SettingsScreen() {
         <div className="settings-custom-row">
           <label>Scanlines</label>
           <button
-            className={`settings-toggle${overrides.scanlines ? ' on' : ''}`}
-            onClick={() => updateOverride({ scanlines: !overrides.scanlines })}
+            className={`settings-toggle${effective.scanlines ? ' on' : ''}`}
+            onClick={() => updateOverride({ scanlines: !effective.scanlines })}
           >
-            {overrides.scanlines ? 'On' : 'Off'}
+            {effective.scanlines ? 'On' : 'Off'}
           </button>
           <button className="btn btn-small" onClick={() => resetOverrideGroup(['scanlines'])}>↺</button>
         </div>
         <div className="settings-custom-row">
           <label>Text glow</label>
           <button
-            className={`settings-toggle${overrides.glow ? ' on' : ''}`}
-            onClick={() => updateOverride({ glow: !overrides.glow })}
+            className={`settings-toggle${effective.glow ? ' on' : ''}`}
+            onClick={() => updateOverride({ glow: !effective.glow })}
           >
-            {overrides.glow ? 'On' : 'Off'}
+            {effective.glow ? 'On' : 'Off'}
           </button>
           <button className="btn btn-small" onClick={() => resetOverrideGroup(['glow'])}>↺</button>
         </div>
