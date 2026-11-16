@@ -1214,4 +1214,71 @@ mod tests {
             .execute(&pool)
             .await;
     }
+
+    /// Locked account: an inbound Follow queues a pending follow_request and
+    /// sends NO Accept; the actor doc advertises manuallyApprovesFollowers.
+    #[tokio::test]
+    async fn follow_on_locked_account_queues_request_without_accept() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let domain = state.config.domain.clone();
+        let app = ap_router(state);
+
+        let target = make_local_actor(&pool, &domain).await;
+        // Lock the account.
+        crate::db::users::UserRow::set_manually_approves_followers(&pool, target.user.id, true)
+            .await
+            .expect("lock account");
+
+        let s = unique();
+        let signer = make_signer(&format!("https://remote.test/users/lk_{s}"));
+        seed_remote_actor(&pool, &signer, &format!("{}/inbox", signer.actor_id), None).await;
+
+        let follow_id = format!("{}/activities/follow-{s}", signer.actor_id);
+        let follow = json!({
+            "@context": "https://www.w3.org/ns/activitystreams",
+            "id": follow_id,
+            "type": "Follow",
+            "actor": signer.actor_id,
+            "object": target.actor_id,
+        });
+        let path = format!("/@{}/inbox", target.username);
+        let (status, _) = post_signed(&app, &path, &follow, &signer, &domain).await;
+        assert_eq!(status, 202, "Follow accepted (queued)");
+
+        // A pending follow_request exists; no followers row accepted; no Accept sent.
+        let requests: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM follow_requests WHERE fan_out = $1 AND user_id = $2 AND decision IS NULL",
+        )
+        .bind(&signer.actor_id)
+        .bind(target.user.id)
+        .fetch_one(&pool).await.expect("count requests");
+        assert_eq!(requests, 1, "locked account queues a pending follow_request");
+
+        let accepted: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM followers WHERE actor_id = $1 AND user_id = $2 AND accepted = true",
+        )
+        .bind(&signer.actor_id)
+        .bind(target.user.id)
+        .fetch_one(&pool).await.expect("count followers");
+        assert_eq!(accepted, 0, "no accepted follower row while pending");
+
+        let accepts: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM ap_activities WHERE activity_type = 'Accept' AND actor_id = $1",
+        )
+        .bind(&target.actor_id)
+        .fetch_one(&pool).await.expect("count accepts");
+        assert_eq!(accepts, 0, "no Accept is sent while the request is pending");
+
+        // Cleanup.
+        let _ = sqlx::query("DELETE FROM follow_requests WHERE user_id = $1")
+            .bind(target.user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM ap_remote_actors WHERE actor_id = $1")
+            .bind(&signer.actor_id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id IN ($1, $2)")
+            .bind(&signer.actor_id).bind(&target.actor_id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(target.user.id).execute(&pool).await;
+    }
 }
