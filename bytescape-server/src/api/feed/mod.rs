@@ -903,6 +903,25 @@ async fn combined_feed(
         None
     };
 
+    // A platform filter also gets a bucket-targeted appview pool: the regular
+    // tiers fetch a mixed recency window, which can leave a sparse bucket
+    // (Lemmy/Pixelfed) empty even though counts show posts. Merged pre-dedup
+    // and then the post-fetch platform retain keeps only that bucket.
+    let platform_pool = match filter::parse_platform(query.platform.as_deref()) {
+        Some(bucket) if query.cursor.is_none() => Some(
+            sources::fetch_appview_by_platform(
+                &state.db,
+                &interest_tags,
+                bucket,
+                40,
+                sort,
+                viewer_nsfw_pref,
+            )
+            .await,
+        ),
+        _ => None,
+    };
+
     // Hoisted before the tier closures: `async move` futures would each try
     // to move `query.types` out of the shared query value.
     let type_filter = filter::parse_types(query.types.as_deref());
@@ -1151,6 +1170,9 @@ async fn combined_feed(
         posts.retain(|p| filters.should_keep(p));
 
         // Deduplicate
+        if let Some(extra) = &platform_pool {
+            posts.extend(extra.iter().cloned());
+        }
         posts = deduplicate(posts);
 
         // Sort
@@ -1718,6 +1740,9 @@ async fn combined_feed(
     tracing::debug!("[FEED-DBG] pipeline: after_should_keep={}", posts.len());
 
     // Deduplicate
+    if let Some(extra) = &platform_pool {
+        posts.extend(extra.iter().cloned());
+    }
     posts = deduplicate(posts);
     tracing::debug!("[FEED-DBG] pipeline: after_dedupe={}", posts.len());
 
