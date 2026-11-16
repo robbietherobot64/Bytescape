@@ -7062,9 +7062,25 @@ button.action-btn {
   --font-retro: 'Share Tech Mono', 'Courier New', monospace;
   --font-mono: 'Share Tech Mono', 'Courier New', monospace;
   --font-comp: 1;
+  /* Owner spec: posts read amber, menus/nav read green (phosphor console
+     where the chrome is green and content is amber). */
+  --nav-color: #33ff66;
+  --nav-color-selected: #ffb000;
+  --nav-color-hover: #66ff99;
+  --nav-on-accent: #0d0f12;
   background: #0d0f12;
   color: #ffb000;
   font-family: 'Share Tech Mono', 'Courier New', monospace;
+}
+/* Menu/nav surfaces (left nav, settings tabs, sources browser, section
+   headers) render green; post content stays amber. */
+.app-theme-retrofuturistic .sidebar-nav-item,
+.app-theme-retrofuturistic .settings-top-tab,
+.app-theme-retrofuturistic .sources-item-label,
+.app-theme-retrofuturistic .sources-section-title,
+.app-theme-retrofuturistic .settings-subhead,
+.app-theme-retrofuturistic .section-title {
+  color: var(--nav-color);
 }
 .app-theme-retrofuturistic .account-card,
 .app-theme-retrofuturistic .widget-card,
@@ -7240,6 +7256,19 @@ html.app-fx-glow body,
 html.app-fx-glow,
 .app.app-fx-glow {
   text-shadow: 0 0 4px currentColor;
+}
+/* Explicit OFF suppresses a preset's own shipped effect (e.g. Retrofuturistic
+   ships scanlines + glow; a user turning them off must remove them). */
+html.app-no-scanlines::after,
+.app.app-no-scanlines::after {
+  display: none !important;
+}
+html.app-no-glow body,
+html.app-no-glow,
+.app.app-no-glow,
+.app.app-no-glow .app,
+.app.app-no-glow .tab-content {
+  text-shadow: none !important;
 }
 
 /* ═══ Settings screen — top tab bar + full-width body ═══

@@ -871,11 +871,47 @@ export interface ThemeOverrides {
 
 const OVERRIDES_KEY = 'bytescape_theme_overrides';
 
+/** Validate a parsed blob into a clean ThemeOverrides (drop wrong-typed keys). */
+function sanitizeOverrides(raw: unknown): ThemeOverrides {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const out: ThemeOverrides = {};
+  if (typeof o.fontScale === 'number' && Number.isFinite(o.fontScale)) out.fontScale = Math.min(1.5, Math.max(0.8, o.fontScale));
+  if (typeof o.textColor === 'string') out.textColor = o.textColor;
+  if (typeof o.accent === 'string') out.accent = o.accent;
+  if (typeof o.bgColor === 'string') out.bgColor = o.bgColor;
+  if (typeof o.bgImage === 'string') out.bgImage = o.bgImage;
+  if (typeof o.lineWidth === 'number' && Number.isFinite(o.lineWidth)) out.lineWidth = Math.min(4, Math.max(0, o.lineWidth));
+  if (typeof o.radius === 'number' && Number.isFinite(o.radius)) out.radius = Math.min(24, Math.max(0, o.radius));
+  if (typeof o.scanlines === 'boolean') out.scanlines = o.scanlines;
+  if (typeof o.glow === 'boolean') out.glow = o.glow;
+  return out;
+}
+
+/**
+ * Load user overrides, tolerant of legacy/malformed state. A real user's
+ * browser carries keys from earlier builds (malformed JSON, wrong types) —
+ * never let that break the panel or silently swallow a working override.
+ */
 export function loadThemeOverrides(): ThemeOverrides {
+  let raw: string | null = null;
   try {
-    const raw = localStorage.getItem(OVERRIDES_KEY);
-    return raw ? JSON.parse(raw) : {};
+    raw = localStorage.getItem(OVERRIDES_KEY);
+    if (raw == null) {
+      // One-time migration from legacy key names used by earlier builds.
+      for (const legacy of ['bytescape_theme_overrides_v1', 'bytescape_theme_custom']) {
+        const l = localStorage.getItem(legacy);
+        if (l != null) { raw = l; localStorage.setItem(OVERRIDES_KEY, l); localStorage.removeItem(legacy); break; }
+      }
+    }
   } catch {
+    return {};
+  }
+  if (raw == null) return {};
+  try {
+    return sanitizeOverrides(JSON.parse(raw));
+  } catch {
+    // Malformed blob: recover by clearing it so the panel is usable.
+    try { localStorage.removeItem(OVERRIDES_KEY); } catch { /* ignore */ }
     return {};
   }
 }
@@ -899,8 +935,13 @@ export function userOverrideClassNames(o: ThemeOverrides): string {
     ['app-user-accent', o.accent != null],
     ['app-user-radius', o.radius != null],
     ['app-user-line', o.lineWidth != null],
-    ['app-fx-scanlines', o.scanlines],
-    ['app-fx-glow', o.glow],
+    // Toggleable FX layer (added on top of the preset).
+    ['app-fx-scanlines', o.scanlines === true],
+    ['app-fx-glow', o.glow === true],
+    // Explicit OFF suppresses a preset that ships the effect (e.g. Retrofuturistic
+    // ships scanlines+glow; turning them off must remove the preset's own effect).
+    ['app-no-scanlines', o.scanlines === false],
+    ['app-no-glow', o.glow === false],
   ];
   return flags.filter(([, on]) => on).map(([cls]) => cls).join(' ');
 }
@@ -952,13 +993,16 @@ export function applyThemeOverrides(o: ThemeOverrides): void {
   }
   set('--user-accent-value', o.accent ?? null);
 
-  // Class-flagged overrides (toggleable effects / scoped selectors).
+  // Class-flagged overrides (toggleable effects / scoped selectors). Matches
+  // userOverrideClassNames — the React-rendered class list is authoritative.
   const flags: Array<[string, boolean | undefined]> = [
     ['app-user-accent', o.accent != null],
     ['app-user-radius', o.radius != null],
     ['app-user-line', o.lineWidth != null],
-    ['app-fx-scanlines', o.scanlines],
-    ['app-fx-glow', o.glow],
+    ['app-fx-scanlines', o.scanlines === true],
+    ['app-fx-glow', o.glow === true],
+    ['app-no-scanlines', o.scanlines === false],
+    ['app-no-glow', o.glow === false],
   ];
   for (const [cls, on] of flags) {
     for (const t of targets) t.classList.toggle(cls, !!on);
