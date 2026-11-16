@@ -1,7 +1,7 @@
 import React, { useEffect, useState, Suspense } from 'react';
 import LoginFlow from './screens/LoginFlow';
 import FeedScreen from './screens/FeedScreen';
-import { api, refreshAccessToken, settingsApi, applyAppTheme, normalizeAppTheme, applyThemeOverrides, loadThemeOverrides } from './utils/api';
+import { api, refreshAccessToken, settingsApi, applyAppTheme, normalizeAppTheme, applyThemeOverrides, loadThemeOverrides, userOverrideClassNames } from './utils/api';
 import { configureEventsApi, eventsApi } from '@bytescape/events-ui';
 import type { EventsViewer } from '@bytescape/events-ui';
 import SidebarNav from './components/SidebarNav';
@@ -78,6 +78,11 @@ export default function App() {
   const [appTheme, setAppTheme] = useState<string>('default');
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [eventsViewer, setEventsViewer] = useState<EventsViewer | null>(null);
+  // User theme-override classes MUST be React state: the `.app` div's
+  // className is React-controlled, so imperatively-added classes are wiped on
+  // every re-render. Derive the flags from the stored overrides and render
+  // them in the className so they survive.
+  const [overrideClasses, setOverrideClasses] = useState<string>(() => userOverrideClassNames(loadThemeOverrides()));
 
   // App-chrome theme (app-themes spec): the stored theme loads once on boot
   // and drives the root `app-theme-<id>` class. The Settings screen posts a
@@ -87,6 +92,7 @@ export default function App() {
   useEffect(() => {
     if (phase !== 'app') return;
     applyThemeOverrides(loadThemeOverrides());
+    setOverrideClasses(userOverrideClassNames(loadThemeOverrides()));
     const apply = (raw: unknown) => {
       const id = normalizeAppTheme(raw);
       setAppTheme(id);
@@ -94,8 +100,13 @@ export default function App() {
     };
     settingsApi.get().then((s) => apply(s.theme)).catch(() => apply('default'));
     const onChanged = (e: Event) => apply((e as CustomEvent).detail?.theme);
+    const onOverrides = () => setOverrideClasses(userOverrideClassNames(loadThemeOverrides()));
     window.addEventListener('bytescape:appThemeChanged', onChanged as EventListener);
-    return () => window.removeEventListener('bytescape:appThemeChanged', onChanged as EventListener);
+    window.addEventListener('bytescape:themeOverridesChanged', onOverrides as EventListener);
+    return () => {
+      window.removeEventListener('bytescape:appThemeChanged', onChanged as EventListener);
+      window.removeEventListener('bytescape:themeOverridesChanged', onOverrides as EventListener);
+    };
   }, [phase]);
 
   // Events tab identity: session fetch keyed on phase — runs on boot with a
@@ -391,7 +402,7 @@ export default function App() {
   }
 
   return (
-    <div className={`app app-theme-${appTheme}`}>
+    <div className={`app app-theme-${appTheme}${overrideClasses ? ' ' + overrideClasses : ''}`}>
       {notification && (
         <div className="notification" style={{
           position: 'fixed', top: 60, left: '50%', transform: 'translateX(-50%)',

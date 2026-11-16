@@ -6926,8 +6926,8 @@ button.action-btn {
 }
 .app-theme-default .settings-top-tab.active,
 .app-theme-terminal .settings-top-tab.active {
-  background: #33ff66;
-  color: #050505;
+  background: var(--accent);
+  color: var(--nav-on-accent);
 }
 
 /* 1999 — RE DONE polished Y2K desktop aesthetic (same id, new palette):
@@ -7030,9 +7030,9 @@ button.action-btn {
 }
 /* Luna green start-button accent on selected tabs. */
 .app-theme-xp .settings-top-tab.active {
-  background: #1a7a1a;
-  color: #ffffff;
-  border-bottom-color: #1a7a1a;
+  background: var(--nav-color-selected);
+  color: var(--nav-on-accent);
+  border-bottom-color: var(--nav-color-selected);
   text-shadow: none;
 }
 /* Orange-red close accent (XP window-close) on destructive actions. */
@@ -7183,16 +7183,27 @@ body {
   background-size: cover;
   background-position: center;
 }
-/* User accent override: overrides the --accent token everywhere. */
-html.app-user-accent {
+/* User accent override: overrides the --accent token everywhere. The
+   app-user-accent class is applied to both html and .app (the preset anchor).
+   Also remap --nav-color-selected — presets hardcode a per-theme selected
+   color there (e.g. XP green, Dark blue), so a user accent override must
+   override BOTH tokens or selected nav items keep the preset color. */
+html.app-user-accent,
+.app.app-user-accent {
   --accent: var(--user-accent-value);
+  --nav-color-selected: var(--user-accent-value);
 }
 /* User radius override: applies to cards and rounded surfaces. */
 html.app-user-radius .account-card,
 html.app-user-radius .widget-card,
 html.app-user-radius .settings-theme-card,
 html.app-user-radius .settings-muted-row,
-html.app-user-radius .settings-interest-cat {
+html.app-user-radius .settings-interest-cat,
+.app.app-user-radius .account-card,
+.app.app-user-radius .widget-card,
+.app.app-user-radius .settings-theme-card,
+.app.app-user-radius .settings-muted-row,
+.app.app-user-radius .settings-interest-cat {
   border-radius: var(--user-radius-value);
 }
 /* User line-width override: border widths on cards/chips. */
@@ -7200,12 +7211,18 @@ html.app-user-line .account-card,
 html.app-user-line .widget-card,
 html.app-user-line .settings-theme-card,
 html.app-user-line .settings-top-tab,
-html.app-user-line .btn {
+html.app-user-line .btn,
+.app.app-user-line .account-card,
+.app.app-user-line .widget-card,
+.app.app-user-line .settings-theme-card,
+.app.app-user-line .settings-top-tab,
+.app.app-user-line .btn {
   border-width: var(--line-width);
 }
 /* FX: scanline overlay (off by default; retrofuturistic preset uses its
    own always-on overlay — this is the user-toggleable layer). */
-html.app-fx-scanlines::after {
+html.app-fx-scanlines::after,
+.app.app-fx-scanlines::after {
   content: '';
   position: fixed;
   inset: 0;
@@ -7220,7 +7237,8 @@ html.app-fx-scanlines::after {
 }
 /* FX: phosphor glow on text. */
 html.app-fx-glow body,
-html.app-fx-glow {
+html.app-fx-glow,
+.app.app-fx-glow {
   text-shadow: 0 0 4px currentColor;
 }
 
