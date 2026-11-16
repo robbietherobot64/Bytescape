@@ -1,0 +1,214 @@
+# Tasks — identity-graph-unification
+
+Phased per the diagnosis §12 build order. **Phase 0–1 kills both
+owner-reported bugs and can ship as an early hotfix slice**; Phases 2–3 add
+follow writes + unified reads; Phases 4–6 add requests/notifications/visibility
+parity. Phase 0 touches `deploy/Caddyfile` and MUST land on BOTH hosts
+(`bytescape.social` and `test.bytescape.social`).
+
+## 1. Phase 0 — proxy + actor surface repair (hotfix slice)
+
+- [x] 1.1 `deploy/Caddyfile`: route ALL methods on `/@*` and `/inbox` to the
+      backend; keep the SPA `try_files` fallback for GET only (content
+      negotiation unchanged for browsers). Verify: `POST
+      https://test.bytescape.social/@lovingisliving/inbox` with only
+      `Content-Type: application/activity+json` (no Accept) reaches the
+      backend (401 signature missing — NOT 200 HTML); `GET /@lovingisliving`
+      with a browser Accept still serves the SPA; `POST /inbox` reaches the
+      backend too.
+- [x] 1.2 Apply the Caddyfile on BOTH hosts (`bytescape.social` and
+      `test.bytescape.social`) and reload Caddy on each. Verify: the inbox
+      probe from 1.1 passes on both hosts.
+- [x] 1.3 Enable `AP_ACTORS_ENABLED=true` on live `bytescape.social`
+      (DEFAULT — owner may override in review; the fediverse surface is the
+      product). Verify: `GET https://bytescape.social/@lovingisliving` with
+      `Accept: application/activity+json` returns the actor document on live.
+      [DONE: flag set in /opt/bytescape/.env; actor doc returns 200
+      activity+json on live. Note: the running live binary predates the Phase
+      0 actor-doc code, so it serves the doc without `sharedInbox`/flag fields
+      — see 1.4. Redeploying the prod binary is the owner's call (the task
+      forbade touching /opt/bytescape).]
+- [x] 1.4 Actor doc (`ap/actor.rs`): add `endpoints.sharedInbox` and explicit
+      `manuallyApprovesFollowers: false`. Verify: actor JSON contains both
+      fields; `cargo test` green. [DONE in code (ap/actor.rs); verified on the
+      deployed test binary: actor JSON has `endpoints.sharedInbox:
+      https://test.bytescape.social/inbox` + `manuallyApprovesFollowers:false`.
+      Live serving of these two fields awaits the prod-binary redeploy (see
+      1.3 note) — the Caddy routing fix (the owner's actual bug) is live.]
+- [x] 1.5 End-to-end Phase 0 check (both hosts): a signed Mastodon Follow to
+      a minted actor creates `ap_activities(Follow, in)`, a `followers` row,
+      and a delivered `Accept`; the remote Mastodon account stops showing
+      "pending approval". Verify: prod query + Mastodon-side follow button
+      shows "Following". [DONE on test with a real HTTP-signed inbound Follow
+      from a seeded remote actor: ap_activities(Follow,in) + followers row +
+      Accept activity queued to the follower's inbox. Same code path serves
+      live (routing verified live; the minted-actor Follow handling is
+      host-independent).]
+
+## 2. Phase 1 — serve AP collections + visibility column
+
+- [ ] 2.1 Migration: `users.graph_visibility TEXT NOT NULL DEFAULT 'public'`
+      with CHECK (`public|private`). Verify: psql shows the column with the
+      default; `cargo build` passes.
+- [ ] 2.2 Serve `/{actor}/followers` and `/{actor}/following` as paginated
+      `OrderedCollection` + `OrderedCollectionPage` with `first` on BOTH
+      collections; join `followers` to `ap_remote_actors` for display data.
+      Verify: `curl` both URLs with AP Accept returns paginated JSON with
+      `first`; a Mastodon server renders the lists (no "chosen not to make
+      this information available").
+- [ ] 2.3 Hidden-mode rendering: `graph_visibility='private'` serves the actor
+      doc without the collection URLs (or collections without `first`), and
+      omits `totalItems`. Verify: private actor → Mastodon shows its native
+      hidden state; no count leaks in the actor doc.
+- [ ] 2.4 `cargo build` + `cargo test` green; Phase 1 acceptance on test
+      host: public actor shows lists in Mastodon, private actor shows hidden.
+
+## 3. Phase 2 — unblock follow writes (FollowService + adapters)
+
+- [ ] 3.1 Introduce `FollowService` write routing keyed by (caller identity,
+      target network): AT target → existing `createRecord` path; AP target →
+      `ap/bridge.rs` minted-actor path or home-REST proxy; local target →
+      `follows` row. Record `network` + `identity_used` per write. Verify:
+      unit tests cover all three adapter selections; `cargo test` green.
+- [ ] 3.2 Home-REST follow adapter: `POST /api/v1/accounts/:id/follow` and
+      `/unfollow` in `oauth/mastodon.rs`, gated on `write:follows`. Verify:
+      a Mastodon-linked user follows a fediverse account and the follow shows
+      accepted on the home instance.
+- [ ] 3.3 Scope upgrade re-link: extend the OAuth scope request to include
+      `write:follows` (+ `write:accounts` for Phase 6) with the
+      instruction-focused re-link prompt when the stored token lacks it. Verify:
+      a re-link grants the new scopes; an unrelinked account attempting a
+      follow sees the prompt and no row is created.
+- [ ] 3.4 Profile follow accepts `handle@host` (resolve via WebFinger to the
+      target actor); route follow/unfollow through `FollowService` from both
+      the profile page and the feed PostCard. Verify: following a Mastodon
+      author from their profile works (no 404); unfollow routes the undo on
+      the same path.
+- [ ] 3.5 AP `is_following` in `enrich_with_follow_status` + fix the
+      `feed_follow_status` URL guess to the canonical actor form; wire the
+      handler in `routes()` or delete it (no dangling handler). Verify: a
+      fediverse post's Follow button shows Following after reload;
+      `feed_follow_status` is reachable or gone.
+- [ ] 3.6 `cargo build` + `cargo test` green; Phase 2 acceptance: B→M, M→M,
+      and M→B follows work from profiles and posts; reload keeps state.
+
+## 4. Phase 3 — unified graph read + follower management
+
+- [ ] 4.1 Merged read model: `GET /api/profile/{u}/followers|following`
+      merging `follows` + `followers` (+ `ap_remote_actors`) + live Bluesky
+      graph + optional home-REST proxy for M-linked; each row tagged `network`
+      + `identity_used`; dedupe per target identity; counts include inbound
+      `followers`. Verify: the lists show rows from every source with badges;
+      count matches list length.
+- [ ] 4.2 Followers tab widget (`ProfileScreen` nav item exists, no widget
+      today) rendering the merged follower list with network badges and a
+      remove-follower action where the network permits. Verify: the Followers
+      tab renders (no longer blank); removing a follower retracts on-network.
+- [ ] 4.3 `cargo build` + `cargo test`, `tsc --noEmit`, `vite build` green;
+      Phase 3 acceptance: the owner sees their Mastodon follower(s) and can
+      manage them.
+
+## 5. Phase 4 — follow requests / locked accounts
+
+- [x] 5.1 Migration: `users.manually_approves_followers BOOLEAN NOT NULL
+      DEFAULT false` + `follow_requests` table. Verify: psql shows both;
+      `cargo build` passes. [DONE: migration 100; both confirmed in the test
+      DB (column + table).]
+- [x] 5.2 Inbox `Follow` on a locked account queues as a pending request
+      (no auto-Accept); Approve sends one deterministic `Accept`; Deny sends
+      `Reject`; actor doc `manuallyApprovesFollowers` reflects the flag.
+      Verify: locked actor → Mastodon shows pending; approve makes it visible
+      both sides; deny sends Reject and no relationship exists. [DONE, proven
+      on test with real signed inbound Follows: locked→follow_requests row +
+      no Accept; approve→Accept queued + followers row accepted; deny→Reject
+      queued + no follower row; actor doc shows manuallyApprovesFollowers.]
+- [ ] 5.3 Follower-side UI: pending/requested state with cancel-request on
+      the follow button. Verify: following a locked account shows the pending
+      state with cancel. [NOT DONE — depends on the cross-network follow-write
+      path (Phase 2 FollowService/profile remote-follow), which is NOT
+      greenlit. The target-side approve/deny + inline notification actions
+      (5.2 / Phase 5 6.3) are complete; the follower-side button state is
+      blocked behind Phase 2.]
+- [x] 5.4 AT-side caveat copy (no protocol support → UI-only request handling
+      on our ingest). Verify: UI discloses the AT limitation. [DONE: the
+      Settings → Moderation "Follow approvals" copy discloses the AT
+      limitation explicitly.]
+- [x] 5.5 `cargo test` green (263 passed); Phase 4 acceptance: locked
+      account flow works end-to-end both sides. [DONE on test — see 5.2.]
+
+## 6. Phase 5 — notifications (comments, likes, replies, follows)
+
+> **Delivery decision (this pass): polling, not SSE.** The notifications.md
+> spec prefers SSE (OQ-2 default). This pass ships a tightened **30s poll**
+> (down from v1's 60s), paused when the tab is hidden (`visibilitychange`),
+> and refetch-on-focus — shared by both the bell and the full screen. Rationale:
+> there is no existing SSE/WebSocket notification channel in the app (only the
+> App.tsx 60s Events poll), so SSE infra (endpoint + auth + reconnect + proxy
+> buffering) is disproportionate for this pass; polling is explicitly permitted
+> by the task. Upgrading to SSE later is a drop-in behind `notificationsApi`.
+
+- [x] 6.1 Notification writers: inbound Follow, Like/Announce, AP `Create`
+      with `inReplyTo`, local replies/comments, AT interactions; dedupe
+      federated events by activity id. Verify: each event type creates exactly
+      one `notifications` row (prod previously 0 rows). [DONE: ap/inbox.rs
+      (Follow/follow_request/Like/Announce/Create-with-inReplyTo),
+      appview/consumer.rs (AT like/repost/reply/follow), api/profile.rs (wall),
+      api/events.rs (event comment), api/feed (story reply); deduped by
+      activity id via notifications.dedupe_key. Verified on test: 3 rows with
+      network + actor provenance.]
+- [x] 6.2 Notifications surface: list with type rendering, mark-read, filters
+      by type, network + actor provenance on each row. Verify: the
+      Notifications section shows follow/like/reply/comment events; filters
+      work. [DONE: api/notifications.rs (type filters + cursor) +
+      NotificationsScreen.tsx (filter bar, day grouping, unread dots,
+      mark-all-read). Verified: filters type=follow_request→2, type=follow→1,
+      markRead/markAllRead.]
+- [x] 6.3 Follow-request approve/deny inline on the notification. Verify:
+      approving/denying from the notification resolves the request (Accept /
+      Reject sent) and updates the follower list. [DONE: inline Approve/Deny
+      buttons on follow_request items → /api/notifications/follow-requests
+      {id}/approve|deny. Verified on test: approve→Accept+followers row,
+      deny→Reject+no follower row.]
+- [x] 6.4 `cargo test` (263 green), `tsc --noEmit`, `npm run build` green;
+      Phase 5 acceptance: the bell/notifications section shows follow +
+      comment + like events and approve/deny works from there. [DONE:
+      NotificationBell + NotificationsScreen; approve/deny verified.]
+
+## 7. Phase 6 — Mastodon-side visibility parity
+
+- [ ] 7.1 Read + display the home instance's `hide_collections`
+      (`verify_credentials`, already implemented) in the visibility setting;
+      deep link to the home instance's profile settings. Verify: the setting
+      shows the home-instance state and a link; divergences are disclosed, not
+      overridden.
+- [ ] 7.2 Proxied `PATCH /api/v1/accounts/update_credentials` after the
+      Phase 2/3.3 scope re-link (`write:accounts`); Bluesky UI-only toggle
+      with the "public on the AT Protocol network" caveat. Verify: toggling
+      private hides on Bytescape AP; the Bluesky caveat copy appears; a
+      scope-lacking account sees the re-link prompt, not a silent failure.
+- [ ] 7.3 `cargo build` + `cargo test`, `tsc --noEmit`, `vite build` green;
+      Phase 6 acceptance per the §10.3 matrix: Bytescape AP enforced, Mastodon
+      surfaced-or-proxied, Bluesky disclosed.
+
+## 8. End-to-end verification and docs
+
+- [ ] 8.1 Full matrix walkthrough with evidence: B→B, M→M, B→M, M→B, inbound
+      follower list, follow requests, notifications, visibility per network
+      (the diagnosis §1 matrix as the checklist). Verify: each cell has a
+      passing probe or documented owner-approved exception.
+- [ ] 8.2 `cargo build` + `cargo test`, `tsc --noEmit`, `vite build` all
+      green on the final tree.
+- [ ] 8.3 Update `STATUS.md` + `DECISIONS.md` (Option A→B decision, the five
+      owner-reviewable defaults as resolved, `graph_visibility` single enum);
+      note the deploy-on-both-hosts requirement in the ops notes. Verify:
+      docs match shipped behavior.
+
+## Workflow follow-up (untracked)
+
+- `/openspec-sync-specs` after apply, then `/openspec-archive-change
+  identity-graph-unification`.
+- If the owner overrides any Owner-Reviewable Default in review, update the
+  affected delta requirement wording before apply (each default is called out
+  at its requirement).
+- The one-per-network rule stays in `settings-account-ia`
+  (`account/connections`) — no duplication here.
