@@ -542,6 +542,9 @@ pub fn routes() -> Router<AppState> {
         .route("/api/feed/interests", get(interest_feed))
         .route("/api/feed/combined", get(combined_feed))
         .route("/api/feed/sources", get(sources_feed))
+        // Group-variant feed (Groups view tab scopes) — one parameterized
+        // query over group-linked posts, mirroring the events feed's scopes.
+        .route("/api/feed/groups", get(group_scope_feed))
         .route("/api/discover", get(discover_feed))
         .route(
             "/api/feed/comments",
@@ -618,11 +621,23 @@ async fn enrich_with_reactions(
             .unwrap_or_default();
 
     for post in posts.iter_mut() {
+        // Start from the local reaction counts, then fold the group vote
+        // counts in as 👍/👎 chips (owner model: votes ARE reactions — the
+        // federated upvote/downvote counts render through the standard
+        // reaction UI and combine honestly with local 👍/👎 reacts).
+        let mut rc: std::collections::HashMap<String, u32> = std::collections::HashMap::new();
         if let Some(post_counts) = counts.get(&post.id) {
-            let mut rc = std::collections::HashMap::new();
             for (emoji, cnt) in post_counts {
                 rc.insert(emoji.clone(), *cnt as u32);
             }
+        }
+        if let Some(up) = post.upvotes.filter(|u| *u > 0) {
+            *rc.entry("👍".to_string()).or_default() += up.max(0) as u32;
+        }
+        if let Some(down) = post.downvotes.filter(|d| *d > 0) {
+            *rc.entry("👎".to_string()).or_default() += down.max(0) as u32;
+        }
+        if !rc.is_empty() {
             post.reaction_counts = Some(rc);
         }
         if let Some(emoji) = user_reactions.get(&post.id) {
@@ -2998,6 +3013,45 @@ async fn sources_feed(
     }))
 }
 
+/// GET /api/feed/groups?scope=home|following|feeds|hashtags|subscriptions
+///
+/// The Groups view's content — group-linked posts (`group_actor_id NOT NULL`)
+/// filtered by tab scope. Mirrors the main feed's category tabs and the
+/// events feed's `source` scopes (owner model: Groups is a specialized feed
+/// slice, interest-first, not subscription-gated). Each post carries its
+/// `GroupRef` header + vote counts so `GroupPostCard` renders identically
+/// wherever a group post appears.
+#[derive(Deserialize)]
+struct GroupScopeQuery {
+    scope: Option<String>,
+    limit: Option<i64>,
+}
+
+async fn group_scope_feed(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(query): Query<GroupScopeQuery>,
+) -> Result<Json<FeedResponse>, AppError> {
+    let viewer_nsfw_pref = fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let scope = query.scope.as_deref().unwrap_or("home");
+    let limit = query.limit.unwrap_or(50).clamp(1, 100);
+    let ctx = sources::GroupScopeCtx::resolve(&state.db, user_id).await;
+    let mut posts = sources::fetch_appview_group_scope(&state.db, scope, &ctx, limit).await;
+    if let Some(uid) = user_id {
+        enrich_with_reactions(&state.db, &mut posts, uid).await;
+    }
+    filter::apply_nsfw_policy(&mut posts, viewer_nsfw_pref);
+    sources::fill_missing_profiles(&state.db, &mut posts).await;
+    Ok(Json(FeedResponse {
+        cursor: None,
+        has_more: posts.len() as i64 >= limit,
+        items: posts,
+        phase: None,
+        platform_counts: None,
+    }))
+}
+
 /// GET /api/bluesky/post?uri=at://did:plc:.../app.bsky.feed.post/...
 async fn get_bluesky_post(
     Query(params): Query<std::collections::HashMap<String, String>>,
@@ -3718,36 +3772,61 @@ struct CommentItem {
     embeds: Vec<EmbedInfo>,
 }
 
+/// Reply rows whose `reply_parent` is `post_id`, normalized to the comment
+/// shape. Shared by the `at://` and `https://` (group/AP) comment paths.
+async fn local_comment_rows(
+    db: &crate::db::DbPool,
+    post_id: &str,
+) -> Result<Vec<CommentItem>, AppError> {
+    let rows: Vec<(String, String, Option<String>, Option<String>, Option<String>, Option<String>, chrono::DateTime<chrono::Utc>, i64)> =
+        sqlx::query_as(
+            "SELECT uri, author_did, author_handle, author_display_name, author_avatar, text, created_at, like_count::bigint
+             FROM appview_posts WHERE reply_parent = $1 ORDER BY created_at ASC LIMIT 200",
+        )
+        .bind(post_id)
+        .fetch_all(db)
+        .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(uri, did, handle, display, avatar, text, created, likes)| CommentItem {
+            id: uri,
+            author_handle: handle.or(display).unwrap_or(did),
+            author_avatar: avatar,
+            content: text.unwrap_or_default(),
+            created_at: created.to_rfc3339(),
+            parent_id: None,
+            likes_count: likes as u32,
+            media: vec![],
+            embeds: vec![],
+        })
+        .collect())
+}
+
 async fn post_comments(
     State(_state): State<AppState>,
     Query(query): Query<CommentsQuery>,
 ) -> Result<Json<Vec<CommentItem>>, AppError> {
-    // Story/status cards: comments are reply posts whose parent is the
-    // record URI — indexed appview rows cover replies from any app.
-    if query.post_id.starts_with("at://") {
-        let rows: Vec<(String, String, Option<String>, Option<String>, Option<String>, Option<String>, chrono::DateTime<chrono::Utc>, i64)> =
-            sqlx::query_as(
-                "SELECT uri, author_did, author_handle, author_display_name, author_avatar, text, created_at, like_count::bigint
-                 FROM appview_posts WHERE reply_parent = $1 ORDER BY created_at ASC LIMIT 200",
+    // Story/status cards AND group/AP posts: comments are reply rows whose
+    // `reply_parent` is the post URI — indexed appview rows cover replies from
+    // any app (AT or AP). For AP group posts, if no rows are indexed yet we
+    // fetch the thread from the remote Lemmy/PieFed API and ingest it, so the
+    // comment thread attaches live (design D5).
+    if query.post_id.starts_with("at://") || query.post_id.starts_with("https://") {
+        let mut rows = local_comment_rows(&_state.db, &query.post_id).await?;
+        // AP group post with no indexed comments yet → pull the thread once and
+        // ingest (idempotent), then re-read.
+        if rows.is_empty() && query.post_id.starts_with("https://") {
+            if let Err(e) = crate::ap::public_feed::fetch_and_ingest_comments(
+                &_state.db,
+                &query.post_id,
             )
-            .bind(&query.post_id)
-            .fetch_all(&_state.db)
-            .await?;
-        let comments = rows
-            .into_iter()
-            .map(|(uri, did, handle, display, avatar, text, created, likes)| CommentItem {
-                id: uri,
-                author_handle: handle.or(display).unwrap_or(did),
-                author_avatar: avatar,
-                content: text.unwrap_or_default(),
-                created_at: created.to_rfc3339(),
-                parent_id: None,
-                likes_count: likes as u32,
-                media: vec![],
-                embeds: vec![],
-            })
-            .collect();
-        return Ok(Json(comments));
+            .await
+            {
+                tracing::debug!("[comments] remote thread fetch for {} failed: {e}", query.post_id);
+            }
+            rows = local_comment_rows(&_state.db, &query.post_id).await?;
+        }
+        return Ok(Json(rows));
     }
     match query.source.as_str() {
         "bluesky" => {

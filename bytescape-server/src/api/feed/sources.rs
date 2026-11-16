@@ -1117,6 +1117,303 @@ pub async fn fetch_appview_subscriptions(
     out
 }
 
+/// The groups view's tab scopes. Mirrors the main feed's category tabs and
+/// the events feed's `source` scopes (owner model: Groups is a specialized
+/// feed slice — same layout, filtered content).
+pub const GROUP_SCOPES: &[&str] = &["home", "following", "feeds", "hashtags", "subscriptions"];
+
+/// The viewer's context for the group-scope query: followed author DIDs,
+/// interest tags, feed topic terms, and hashtag subscription tokens. Resolved
+/// once per request, exactly like the main feed and events scopes.
+pub struct GroupScopeCtx {
+    pub followed_dids: Vec<String>,
+    pub interest_tags: Vec<String>,
+    pub feed_topics: Vec<String>,
+    pub hashtag_tags: Vec<String>,
+    pub subscribed_groups: Vec<String>,
+}
+
+impl GroupScopeCtx {
+    /// Resolve the viewer's context from their follow graph + subscriptions.
+    /// Anonymous / no-follows leaves the relevant vectors empty (the scope
+    /// query then ANDs `false` for that branch, matching the events feed).
+    pub async fn resolve(db: &sqlx::PgPool, user_id: Option<uuid::Uuid>) -> Self {
+        let mut ctx = GroupScopeCtx {
+            followed_dids: Vec::new(),
+            interest_tags: Vec::new(),
+            feed_topics: Vec::new(),
+            hashtag_tags: Vec::new(),
+            subscribed_groups: Vec::new(),
+        };
+        let Some(user_id) = user_id else { return ctx };
+        // Followed AP/AT authors → their DIDs/actor URLs. The group post's
+        // `author_did` holds the AP actor URL for AP rows.
+        if let Ok(rows) = crate::db::follows::FollowRow::list_by_user(db, user_id).await {
+            for f in rows {
+                if !f.followed_actor.is_empty() {
+                    ctx.followed_dids.push(f.followed_actor);
+                }
+            }
+        }
+        // Subscriptions drive interests + feed topics + hashtags + groups —
+        // the same truth source as `filter::get_interest_tags`.
+        if let Ok(rows) = crate::db::subscriptions::SubscriptionRow::find_by_user(db, user_id).await {
+            for row in rows.iter().filter(|r| r.enabled) {
+                match row.category.as_str() {
+                    "hashtags" => {
+                        let tag = row
+                            .source_id
+                            .trim_start_matches("mastodon:")
+                            .trim_start_matches('#')
+                            .to_lowercase();
+                        if !tag.is_empty() {
+                            ctx.hashtag_tags.push(tag.clone());
+                            ctx.interest_tags.push(tag);
+                        }
+                    }
+                    "feeds" => {
+                        // Topic feeds carry keyword/tag terms in source_id.
+                        let term = row.source_id.trim_start_matches('#').to_lowercase();
+                        if !term.is_empty() {
+                            ctx.feed_topics.push(term);
+                        }
+                    }
+                    "groups" if row.source == "ap_group" => {
+                        ctx.subscribed_groups.push(row.source_id.clone());
+                    }
+                    _ => {}
+                }
+            }
+        }
+        ctx.followed_dids.sort();
+        ctx.followed_dids.dedup();
+        ctx.interest_tags.sort();
+        ctx.interest_tags.dedup();
+        ctx.feed_topics.sort();
+        ctx.feed_topics.dedup();
+        ctx.hashtag_tags.sort();
+        ctx.hashtag_tags.dedup();
+        ctx
+    }
+}
+
+/// One parameterized group-variant query: group-linked posts
+/// (`group_actor_id IS NOT NULL`) filtered by the tab scope, mirroring the
+/// events feed's `wheres`/`source_terms` shape (design D10 / owner model:
+/// "a specialized version of the main feed"). Each returned post carries its
+/// `GroupRef` header + vote counts (via [`group_rows_to_posts`]).
+///
+/// * `home` — followed authors' group posts ∪ interest topic ∪ interest
+///   hashtag matches (OR-union over the group-linked pool).
+/// * `following` — group posts by followed authors.
+/// * `feeds` — group posts matching the user's feed topic terms.
+/// * `hashtags` — group posts matching literal `appview_post_tags` rows.
+/// * `subscriptions` — group posts in subscribed groups only.
+pub async fn fetch_appview_group_scope(
+    db: &sqlx::PgPool,
+    scope: &str,
+    ctx: &GroupScopeCtx,
+    limit: i64,
+) -> Vec<FeedPost> {
+    // Every scope is viewer-scoped; with no viewer context there is nothing
+    // to union → empty (matches the events feed's `AND false` behavior).
+    let (mut wheres, terms): (Vec<String>, Vec<String>) = match scope {
+        "following" => {
+            if ctx.followed_dids.is_empty() {
+                return Vec::new();
+            }
+            (
+                vec!["AND p.author_did = ANY($2::text[])".to_string()],
+                ctx.followed_dids.clone(),
+            )
+        }
+        "feeds" => {
+            if ctx.feed_topics.is_empty() {
+                return Vec::new();
+            }
+            // Topic terms match the group post's literal tag rows or text.
+            (
+                vec![
+                    "AND EXISTS (SELECT 1 FROM appview_post_tags t WHERE t.uri = p.uri AND t.tag = ANY($2::text[]))".to_string(),
+                ],
+                ctx.feed_topics.clone(),
+            )
+        }
+        "hashtags" => {
+            if ctx.hashtag_tags.is_empty() {
+                return Vec::new();
+            }
+            (
+                vec![
+                    "AND EXISTS (SELECT 1 FROM appview_post_tags t WHERE t.uri = p.uri AND t.tag = ANY($2::text[]))".to_string(),
+                ],
+                ctx.hashtag_tags.clone(),
+            )
+        }
+        "subscriptions" => {
+            if ctx.subscribed_groups.is_empty() {
+                return Vec::new();
+            }
+            (
+                vec!["AND p.group_actor_id = ANY($2::text[])".to_string()],
+                ctx.subscribed_groups.clone(),
+            )
+        }
+        // "home" (and unknown) — OR-union: followed authors ∪ interest-tagged
+        // group posts. One branch's terms go in $2, the other's in $3; either
+        // may be empty (its branch then contributes nothing).
+        _ => {
+            let mut w = Vec::new();
+            let mut union_terms: Vec<String> = Vec::new();
+            let mut bind_idx = 2usize;
+            let mut has_branch = false;
+            if !ctx.followed_dids.is_empty() {
+                w.push(format!("(p.author_did = ANY(${bind_idx}::text[]))"));
+                union_terms.extend(ctx.followed_dids.iter().cloned());
+                bind_idx += 1;
+                has_branch = true;
+            }
+            if !ctx.interest_tags.is_empty() {
+                w.push(format!(
+                    "EXISTS (SELECT 1 FROM appview_post_tags t WHERE t.uri = p.uri AND t.tag = ANY(${bind_idx}::text[]))"
+                ));
+                union_terms.extend(ctx.interest_tags.iter().cloned());
+                bind_idx += 1;
+                has_branch = true;
+            }
+            if !has_branch {
+                return Vec::new();
+            }
+            // $2 holds follows, $3 holds interest tags (either may be an
+            // empty array — `= ANY('{}')` matches nothing). Pack them into a
+            // single vec in bind order; the query binds $2 then $3.
+            let mut packed = Vec::new();
+            packed.extend(ctx.followed_dids.iter().cloned());
+            packed.extend(ctx.interest_tags.iter().cloned());
+            return fetch_appview_group_scope_sql(db, &w, &packed, ctx, limit).await;
+        }
+    };
+    if wheres.is_empty() {
+        return Vec::new();
+    }
+    fetch_appview_group_scope_sql(db, &wheres, &terms, ctx, limit).await
+}
+
+/// Shared SQL execution for [`fetch_appview_group_scope`]. `wheres` are the
+/// scope predicates (already `AND …`-prefixed); `terms` are the bind values
+/// for `$2` (and `$3` on the home union, packed as `[follows…, interest_tags…]`).
+async fn fetch_appview_group_scope_sql(
+    db: &sqlx::PgPool,
+    wheres: &[String],
+    terms: &[String],
+    ctx: &GroupScopeCtx,
+    limit: i64,
+) -> Vec<FeedPost> {
+    let _permit = crate::api::feedgen::SCAN_SLOTS
+        .acquire()
+        .await
+        .expect("semaphore closed");
+    // Ordered by `created_at` to match `idx_appview_posts_group (group_actor_id,
+    // created_at DESC)` — the partial index can't satisfy an `indexed_at` sort
+    // (design D10). The LIMIT is a bounded index walk.
+    let where_extra = wheres.join(" ");
+    let sql = format!(
+        r#"SELECT p.uri, p.cid, p.author_did, p.text, p.created_at, p.embeds, p.labels,
+                  p.author_handle, p.author_avatar, p.author_display_name,
+                  p.like_count, p.repost_count, p.reply_count,
+                  p.upvote_count, p.downvote_count, p.group_actor_id
+           FROM appview_posts p
+           WHERE p.group_actor_id IS NOT NULL
+             AND p.reply_parent IS NULL
+             AND p.text IS NOT NULL AND p.text != ''
+             AND p.created_at <= now()
+             {where_extra}
+           ORDER BY p.created_at DESC NULLS LAST
+           LIMIT $1"#,
+    );
+    // Home union packs $2 = follows, $3 = interest tags; other scopes use
+    // only $2. Bind accordingly. The bound vecs live until `fetch_all`, so
+    // they are declared before the query is built.
+    let home_union = wheres.len() == 2;
+    let follows_bind: Vec<String> = if home_union { ctx.followed_dids.clone() } else { Vec::new() };
+    let interests_bind: Vec<String> = if home_union { ctx.interest_tags.clone() } else { Vec::new() };
+    let mut query = sqlx::query_as::<
+        _,
+        (
+            String,
+            String,
+            String,
+            Option<String>,
+            Option<chrono::DateTime<chrono::Utc>>,
+            Option<serde_json::Value>,
+            Option<serde_json::Value>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<i32>,
+            Option<i32>,
+            Option<i32>,
+            Option<i32>,
+            Option<i32>,
+            Option<String>,
+        ),
+    >(&sql)
+    .bind(limit);
+    if home_union {
+        query = query.bind(&follows_bind).bind(&interests_bind);
+    } else {
+        query = query.bind(terms);
+    }
+    let rows = query.fetch_all(db).await.unwrap_or_default();
+
+    // Attach each post's GroupRef header + vote counts (group, up/down from
+    // the row; my_vote resolved below).
+    let mut group_map: std::collections::HashMap<String, super::GroupRef> =
+        std::collections::HashMap::new();
+    type Row = (
+        String,
+        String,
+        String,
+        Option<String>,
+        Option<chrono::DateTime<chrono::Utc>>,
+        Option<serde_json::Value>,
+        Option<serde_json::Value>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<i32>,
+        Option<i32>,
+        Option<i32>,
+        Option<i32>,
+        Option<i32>,
+        Option<String>,
+    );
+    let mut by_group: std::collections::HashMap<String, Vec<(String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<serde_json::Value>, Option<String>, Option<String>, Option<String>, Option<i32>, Option<i32>, Option<i32>, Option<i32>, Option<i32>)>> =
+        std::collections::HashMap::new();
+    for (uri, cid, did, text, created, embeds, labels, handle, avatar, display_name, likes, reposts, replies, upvotes, downvotes, g) in rows {
+        let key = g.unwrap_or_default();
+        if !group_map.contains_key(&key) {
+            if let Some(gr) = group_ref_for(db, &key).await {
+                group_map.insert(key.clone(), gr);
+            }
+        }
+        by_group.entry(key).or_default().push((
+            uri, cid, did, text, created, embeds, labels, handle, avatar, display_name, likes,
+            reposts, replies, upvotes, downvotes,
+        ));
+    }
+    let mut out = Vec::new();
+    for (actor_id, rows) in by_group {
+        let Some(group) = group_map.get(&actor_id).cloned() else {
+            continue;
+        };
+        out.extend(group_rows_to_posts(rows, group, limit));
+    }
+    out.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+    out.truncate(limit.max(0) as usize);
+    out
+}
+
 /// Refresh engagement counts from the public AppView (batched getPosts).
 /// Local-index counters only increment on events seen since indexing, so
 /// posts arrive missing historical likes/reposts/replies — which both

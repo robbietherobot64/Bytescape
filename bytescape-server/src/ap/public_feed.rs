@@ -330,6 +330,135 @@ fn post_view_to_activity(post_view: &Value) -> Option<Value> {
     }))
 }
 
+/// Fetch a Lemmy/PieFed post's comment thread and ingest each comment with
+/// `reply_parent = post_uri` so it attaches to the post's thread. Called
+/// lazily by the comments endpoint when a group post has no indexed comments
+/// yet (design D5). Idempotent (`ingest_activity` upserts); bounded to
+/// [`COMMENTS_FETCH_LIMIT`] comments per request.
+///
+/// The post URL (`https://host/post/{id}` or `https://host/post/{id}/slug`) is
+/// resolved to `(host, post_id)`; the comment list is fetched from the
+/// software's REST API (Lemmy `/api/v3/comment/list`, PieFed
+/// `/api/alpha/comment/list`), and each `comment_view.comment` is bridged to
+/// a `Create { object: Note }` whose `inReplyTo` is the post URL (top-level
+/// comments) or the parent comment URL (nested replies — `comment.path`
+/// carries the thread path).
+pub async fn fetch_and_ingest_comments(
+    pool: &sqlx::PgPool,
+    post_url: &str,
+) -> Result<usize, String> {
+    let Some((host, post_id)) = post_url_to_host_and_id(post_url) else {
+        return Err(format!("not a fetchable post URL: {post_url}"));
+    };
+    // Lemmy serves /api/v3, PieFed serves /api/alpha (the same split as the
+    // post fetchers). Try Lemmy first, fall back to PieFed.
+    let mut v = match get_json(&format!(
+        "https://{host}/api/v3/comment/list?post_id={post_id}&type_=All&sort=New&limit={COMMENTS_FETCH_LIMIT}"
+    ))
+    .await
+    {
+        Ok(v) => Some(v),
+        Err(_) => get_json(&format!(
+            "https://{host}/api/alpha/comment/list?post_id={post_id}&type_=All&sort=New&limit={COMMENTS_FETCH_LIMIT}"
+        ))
+        .await
+        .ok(),
+    };
+    if v.is_none() {
+        // The numeric path id may differ from the API's post_id; try resolving
+        // via the post's ap_id.
+        return Err(format!("comment list unavailable for {post_url}"));
+    }
+    let v = v.take().unwrap();
+    let comments = v
+        .get("comments")
+        .and_then(Value::as_array)
+        .ok_or_else(|| format!("GET {host}: expected a comments list"))?;
+    let mut total = 0usize;
+    for cv in comments.iter().take(COMMENTS_FETCH_LIMIT) {
+        let Some(comment) = cv.get("comment") else { continue };
+        let Some(activity) = comment_view_to_activity(comment, cv, post_url) else {
+            continue;
+        };
+        match super::ingest::ingest_activity(pool, &activity, None).await {
+            Ok(n) => total += n,
+            Err(e) => tracing::debug!("[ap-pull] {host} comment skipped: {e}"),
+        }
+    }
+    Ok(total)
+}
+
+/// Comments fetched per lazy thread pull (politeness + latency bound).
+const COMMENTS_FETCH_LIMIT: usize = 50;
+
+/// `(host, numeric_or_slug post id)` from a Lemmy/PieFed post URL. Handles
+/// `https://host/post/{id}` and `https://host/post/{id}/slug`.
+fn post_url_to_host_and_id(post_url: &str) -> Option<(String, String)> {
+    let rest = post_url.strip_prefix("https://")?;
+    let (host, path) = rest.split_once('/')?;
+    let host = host.to_string();
+    // /post/{id}[/slug] or /post/{id}/{slug} — take the segment after /post/.
+    let mut segs = path.split('/').skip_while(|s| *s != "post").skip(1);
+    let id = segs.next()?.to_string();
+    if id.is_empty() {
+        return None;
+    }
+    Some((host, id))
+}
+
+/// Bridge one Lemmy/PieFed `comment_view.comment` (+ its `creator`) into a
+/// `Create { object: Note }` whose `inReplyTo` is the post URL (or the parent
+/// comment for nested replies). `path` is Lemmy's thread path
+/// (`0.{post_id}.{comment_id}` / `0.{post_id}.{parent_id}.{comment_id}`) —
+/// the second-to-last segment (after the post id) is the parent comment.
+fn comment_view_to_activity(comment: &Value, cv: &Value, post_url: &str) -> Option<Value> {
+    let ap_id = comment.get("ap_id").and_then(Value::as_str)?;
+    let actor = cv
+        .pointer("/creator/actor_id")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    if actor.is_empty() {
+        return None;
+    }
+    let content = comment.get("content").and_then(Value::as_str).unwrap_or("");
+    let published = comment.get("published").and_then(Value::as_str).unwrap_or("");
+    if published.is_empty() {
+        return None;
+    }
+    // Parent: nested replies have a `path` of `0.<post>.<parent…>.<self>`;
+    // top-level comments have `0.<post>.<self>`. Use the parent comment URL
+    // when nested, else the post URL.
+    let in_reply_to = comment
+        .get("path")
+        .and_then(Value::as_str)
+        .and_then(|path| {
+            let segs: Vec<&str> = path.split('.').collect();
+            // path = [0, post_id, ...parents..., self]; the parent is the
+            // segment before the last when there are >3 segments.
+            if segs.len() > 3 {
+                let parent_id = segs[segs.len() - 2];
+                let base = post_url.rsplit_once('/').map(|(b, _)| b).unwrap_or(post_url);
+                Some(format!("{base}/{parent_id}"))
+            } else {
+                None
+            }
+        })
+        .unwrap_or_else(|| post_url.to_string());
+    Some(serde_json::json!({
+        "type": "Create",
+        "actor": actor,
+        "object": {
+            "type": "Note",
+            "id": ap_id,
+            "url": ap_id,
+            "attributedTo": actor,
+            "content": content,
+            "published": published,
+            "inReplyTo": in_reply_to,
+        }
+    }))
+}
+
 /// Events requested from one Mobilizon instance per pass. Each event costs one
 /// AP fetch, so this is the politeness bound that matters (not the timeline
 /// `limit`, which is sized for one batched request).

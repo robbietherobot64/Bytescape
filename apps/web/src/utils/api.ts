@@ -776,6 +776,57 @@ export const APP_THEMES: Array<{ id: AppThemeId; label: string; swatch: string[]
   { id: 'dark', label: 'Dark', swatch: ['#1c1c1e', '#0a84ff', '#2c2c2e'] },
 ];
 
+/** Per-theme shipped effect defaults (what the preset applies when the user
+ *  has NOT overridden it). Retrofuturistic ships scanlines + glow ON (its
+ *  design); the rest ship them OFF. Used by the Customize panel so the
+ *  controls display the EFFECTIVE state, not a hardcoded "Off". */
+export const PRESET_FX: Record<AppThemeId, { scanlines: boolean; glow: boolean }> = {
+  default: { scanlines: false, glow: false },
+  '1999': { scanlines: false, glow: false },
+  xp: { scanlines: false, glow: false },
+  retrofuturistic: { scanlines: true, glow: true },
+  light: { scanlines: false, glow: false },
+  dark: { scanlines: false, glow: false },
+};
+
+/**
+ * The active preset's effective visual values, read from the LIVE computed
+ * CSS custom properties on the `.app` element (which carries the
+ * `app-theme-<id>` class). This is the source of truth — the panel shows
+ * these when the user has not overridden them. Colors are normalized to
+ * #rrggbb for <input type=color>.
+ */
+export function readPresetEffectiveValues(): {
+  textColor: string;
+  accent: string;
+  bgColor: string;
+  lineWidth: number;
+  radius: number;
+} {
+  const app = document.querySelector('.app') as HTMLElement | null;
+  const el = app ?? document.documentElement;
+  const cs = getComputedStyle(el);
+  const val = (name: string) => cs.getPropertyValue(name).trim();
+  const toHex = (c: string) => {
+    if (!c) return '#000000';
+    if (c.startsWith('#')) return c.slice(0, 7);
+    const m = c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+    if (!m) return '#000000';
+    return '#' + [Number(m[1]), Number(m[2]), Number(m[3])].map((n) => n.toString(16).padStart(2, '0')).join('');
+  };
+  const num = (c: string, dflt: number) => {
+    const n = parseFloat(c);
+    return Number.isFinite(n) ? n : dflt;
+  };
+  return {
+    textColor: toHex(val('--text-primary') || val('--text')),
+    accent: toHex(val('--accent')),
+    bgColor: toHex(val('--bg-primary') || val('--bg')),
+    lineWidth: num(val('--line-width'), 1),
+    radius: num(val('--radius'), 0),
+  };
+}
+
 /** Legacy theme id → current roster id (Terminal merged into Default). */
 const LEGACY_THEME_MAP: Record<string, AppThemeId> = { terminal: 'default' };
 

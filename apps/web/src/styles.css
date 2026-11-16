@@ -7941,3 +7941,55 @@ html.app-fx-glow,
   .notification-filter-chips { flex-wrap: nowrap; flex: 1 1 100%; }
   .notification-subject { display: none; }
 }
+
+/* ═══ Groups / community (AP groups) ═══ */
+.groups-controls { padding: 6px 0 2px; }
+.groups-search { position: relative; }
+.groups-search-input { width: 100%; font-size: 13px; padding: 8px 12px; }
+.groups-search-results {
+  position: absolute; top: 100%; left: 0; right: 0; z-index: 30;
+  background: var(--bg-secondary, #1a1a1a); border: 1px solid var(--border-color, #333);
+  border-radius: 8px; margin-top: 4px; overflow: hidden;
+}
+.groups-search-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 12px; gap: 8px;
+}
+.groups-search-item:hover { background: rgba(255, 255, 255, 0.05); }
+.groups-search-name { font-size: 13px; color: var(--text-primary, #eee); }
+.groups-search-instance { color: var(--text-muted, #888); font-size: 11px; margin-left: 6px; }
+.groups-follow-btn { font-size: 11px; padding: 3px 10px; white-space: nowrap; }
+.groups-follow-btn.following { opacity: 0.8; }
+
+.group-post-card {
+  border: 1px solid var(--border-dim, #2a2a2a); border-radius: var(--radius-lg, 10px);
+  margin: 10px 0; overflow: hidden; background: var(--bg-primary, #111);
+}
+.group-post-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 12px; border-bottom: 1px solid var(--border-dim, #2a2a2a);
+  background: rgba(255, 255, 255, 0.02);
+}
+.group-post-header-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.group-post-name {
+  font-weight: 700; font-size: 14px; color: var(--text-primary, #eee);
+  background: none; border: none; cursor: pointer; padding: 0;
+}
+.group-link:hover { text-decoration: underline; }
+.group-post-instance { color: var(--text-muted, #888); font-size: 12px; }
+.group-post-nsfw {
+  font-size: 9px; padding: 1px 5px; border-radius: 3px;
+  background: var(--danger, #c0392b); color: #fff; font-weight: 700;
+}
+.group-follow-btn { font-size: 11px; padding: 3px 10px; white-space: nowrap; }
+.group-follow-btn.following { opacity: 0.8; }
+
+.community-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  padding: 16px; border-bottom: 1px solid var(--border-dim, #2a2a2a); gap: 12px;
+}
+.community-title { margin: 0 0 4px; font-size: 22px; display: flex; align-items: center; gap: 8px; }
+.community-sub { color: var(--text-muted, #888); font-size: 13px; }
+.community-desc { color: var(--text-primary, #ddd); margin: 8px 0; font-size: 14px; }
+.community-stats { display: flex; gap: 14px; margin-top: 8px; }
+.community-stat { color: var(--text-muted, #888); font-size: 13px; }

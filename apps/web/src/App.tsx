@@ -24,6 +24,7 @@ const ProfileScreen = React.lazy(() => import('./screens/ProfileScreen'));
 const NotificationsScreen = React.lazy(() => import('./screens/NotificationsScreen'));
 const VaultScreen = React.lazy(() => import('./screens/VaultScreen'));
 const GroupsScreen = React.lazy(() => import('./screens/GroupsScreen'));
+const CommunityScreen = React.lazy(() => import('./screens/CommunityScreen'));
 const ForumsScreen = React.lazy(() => import('./screens/ForumsScreen'));
 const ExchangeScreen = React.lazy(() => import('./screens/ExchangeScreen'));
 const ImportScreen = React.lazy(() => import('./screens/ImportScreen'));
@@ -75,6 +76,7 @@ export default function App() {
   const [toast, setToast] = useState<{ message: string; type: string } | null>(null);
   const [eventCount, setEventCount] = useState(0);
   const [viewedProfile, setViewedProfile] = useState<string | null>(null);
+  const [viewedCommunity, setViewedCommunity] = useState<string | null>(null);
   const [appTheme, setAppTheme] = useState<string>('default');
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [eventsViewer, setEventsViewer] = useState<EventsViewer | null>(null);
@@ -384,6 +386,21 @@ export default function App() {
     return () => window.removeEventListener('bytescape:viewProfile', handler);
   }, []);
 
+  // Community page: a group post card's community name opens the Bytescape-
+  // native community page (design: interactive post).
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      const actorId = detail?.actorId;
+      if (!actorId) return;
+      setViewedCommunity(actorId);
+      setOpenTabs(prev => (prev.includes('Groups') ? prev : [...prev, 'Groups']));
+      setActiveTab('Groups');
+    };
+    window.addEventListener('bytescape:viewCommunity', handler);
+    return () => window.removeEventListener('bytescape:viewCommunity', handler);
+  }, []);
+
   if (phase === 'login') {
     return (
       <ErrorBoundary>
@@ -447,7 +464,14 @@ export default function App() {
               : <ProfileScreen onViewProfile={setViewedProfile} />
           )}
           {activeTab === 'Forums' && <ForumsScreen />}
-          {activeTab === 'Groups' && <GroupsScreen />}
+          {activeTab === 'Groups' && (
+            viewedCommunity
+              ? <CommunityScreen
+                  actorId={viewedCommunity}
+                  onBack={() => setViewedCommunity(null)}
+                />
+              : <GroupsScreen />
+          )}
           {activeTab === 'Exchange' && <ExchangeScreen />}
           {activeTab === 'Events' && (
             <EventsLayout
