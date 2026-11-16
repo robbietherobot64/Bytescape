@@ -15,25 +15,39 @@ bytescape.social {
 		file_server
 	}
 
-	@backend path /api/* /oauth/* /uploads/* /xrpc/* /.well-known/* /nodeinfo/* /users/* /actors/*
+	# /inbox is the AP shared inbox (endpoints.sharedInbox) — always backend,
+	# every method. Mastodon's DeliveryWorker POSTs with Content-Type only
+	# (no Accept), so Accept-based negotiation must never gate AP delivery.
+	@backend path /api/* /oauth/* /uploads/* /xrpc/* /.well-known/* /nodeinfo/* /users/* /actors/* /inbox
 	handle @backend {
 		reverse_proxy 127.0.0.1:8080
 	}
 
-	# ActivityPub actor doc at /@{user} — only when the client asks for AP
-	# (Accept: activity+json); browsers fall through to the SPA profile page.
-	# Content negotiation keeps the human profile page working while serving the
-	# fediverse actor at the canonical id https://bytescape.social/@{user}.
+	# ActivityPub actor surface at /@{user}. All non-GET requests (inbox
+	# deliveries: Follow/Accept/Undo POSTs) reach the backend unconditionally.
+	# GET keeps content negotiation: AP clients get the actor document, browsers
+	# fall through to the SPA profile page. AP sub-resources (inbox, collections)
+	# always reach the backend regardless of Accept or method.
 	@ap_actor path /@*
 	handle @ap_actor {
-		@ap_negotiate header Accept *activity+json*
-		handle @ap_negotiate {
-			reverse_proxy 127.0.0.1:8080
+		@ap_get method GET
+		handle @ap_get {
+			@ap_sub path */inbox */outbox */followers */following
+			@ap_negotiate header Accept *activity+json*
+			handle @ap_sub {
+				reverse_proxy 127.0.0.1:8080
+			}
+			handle @ap_negotiate {
+				reverse_proxy 127.0.0.1:8080
+			}
+			handle {
+				root * /srv/bytescape/frontend
+				try_files {path} /index.html
+				file_server
+			}
 		}
 		handle {
-			root * /srv/bytescape/frontend
-			try_files {path} /index.html
-			file_server
+			reverse_proxy 127.0.0.1:8080
 		}
 	}
 

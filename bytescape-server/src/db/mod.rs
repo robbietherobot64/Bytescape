@@ -8,6 +8,7 @@ pub mod users;
 pub mod posts;
 pub mod media;
 pub mod follows;
+pub mod follow_requests;
 pub mod imports;
 pub mod accounts;
 pub mod subscriptions;
@@ -126,6 +127,9 @@ const MIGRATIONS_093: &str = include_str!("../../migrations/093_firehose_commit_
 const MIGRATIONS_094: &str = include_str!("../../migrations/094_settings_account_ia.sql");
 const MIGRATIONS_095: &str = include_str!("../../migrations/095_ap_source_kinds.sql");
 const MIGRATIONS_096: &str = include_str!("../../migrations/096_ap_source_priority.sql");
+const MIGRATIONS_097: &str = include_str!("../../migrations/097_ap_groups.sql");
+const MIGRATIONS_100: &str = include_str!("../../migrations/100_follow_requests.sql");
+const MIGRATIONS_101: &str = include_str!("../../migrations/101_notifications_provenance.sql");
 
 // 067_text_trgm.sql (text trigram indexes) is registered as separate
 // statements below: CREATE INDEX CONCURRENTLY cannot run inside a transaction
@@ -618,6 +622,21 @@ pub async fn run_migrations(pool: &DbPool) {
         .execute(pool)
         .await
         .expect("Migration 096 failed");
+
+    sqlx::raw_sql(MIGRATIONS_097)
+        .execute(pool)
+        .await
+        .expect("Migration 097 failed");
+
+    sqlx::raw_sql(MIGRATIONS_100)
+        .execute(pool)
+        .await
+        .expect("Migration 100 failed");
+
+    sqlx::raw_sql(MIGRATIONS_101)
+        .execute(pool)
+        .await
+        .expect("Migration 101 failed");
 
     sqlx::raw_sql("CREATE EXTENSION IF NOT EXISTS pg_trgm;")
         .execute(pool)

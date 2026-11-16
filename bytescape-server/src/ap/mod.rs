@@ -34,6 +34,7 @@ pub mod inbox;
 pub mod ingest;
 pub mod issue;
 pub mod keys;
+pub mod notify;
 pub mod outbox;
 pub mod public_feed;
 pub mod remote;

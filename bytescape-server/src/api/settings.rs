@@ -33,6 +33,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/settings/moderation", patch(patch_moderation))
         .route("/api/settings/interests", patch(patch_interests))
         .route("/api/settings/feed", patch(patch_feed))
+        .route("/api/settings/privacy", patch(patch_privacy))
         .route("/api/settings/posting-identities", get(get_posting_identities))
         .route("/api/settings/posting-identity", post(update_posting_identity))
 }
@@ -216,6 +217,35 @@ async fn get_settings(
         "interests": user.interests,
         "sort": sort,
         "source_mix": source_mix,
+        "manually_approves_followers": user.manually_approves_followers,
+    })))
+}
+
+// ---------------------------------------------------------------------------
+// PATCH /api/settings/privacy — the account-lock toggle.
+//
+// Placement (settings-account-ia): the Settings surface owns preferences; the
+// natural home for a follow-approval lock is the Moderation & content section,
+// which already houses the NSFW preference and the muted-accounts list. The
+// API is section-uniform (`PATCH /api/settings/{section}`), so privacy is its
+// own section slug to keep the save pattern consistent.
+// ---------------------------------------------------------------------------
+
+#[derive(Deserialize)]
+struct PatchPrivacyRequest {
+    manually_approves_followers: bool,
+}
+
+async fn patch_privacy(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<PatchPrivacyRequest>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user = load_user(&state, &headers).await?;
+    crate::db::users::UserRow::set_manually_approves_followers(&state.db, user.id, req.manually_approves_followers).await?;
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "settings": { "manually_approves_followers": req.manually_approves_followers }
     })))
 }
 

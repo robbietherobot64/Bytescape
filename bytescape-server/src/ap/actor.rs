@@ -61,6 +61,23 @@ pub(crate) fn actor_document_json(
     at_did: Option<&str>,
     domain: &str,
 ) -> Value {
+    actor_document_json_with_lock(user, actor_id, at_did, domain, user.manually_approves_followers)
+}
+
+/// The actor document builder with an explicit locked-state parameter — the
+/// follow-request flow re-renders the doc with the flag flipped before the
+/// flag column is visible on the refetched row.
+pub(crate) fn actor_document_json_with_lock(
+    user: &UserRow,
+    actor_id: &str,
+    at_did: Option<&str>,
+    domain: &str,
+    manually_approves_followers: bool,
+) -> Value {
+    let inbox = user
+        .ap_inbox
+        .clone()
+        .unwrap_or_else(|| format!("{}/inbox", actor_id.trim_end_matches('/')));
     json!({
         "@context": [
             "https://www.w3.org/ns/activitystreams",
@@ -72,8 +89,12 @@ pub(crate) fn actor_document_json(
         "name": user.display_name,
         "summary": user.bio,
         "url": actor_id,
-        "inbox": user.ap_inbox.clone().unwrap_or_else(|| format!("{}/inbox", actor_id)),
+        "inbox": inbox,
         "outbox": user.ap_outbox.clone().unwrap_or_else(|| format!("{}/outbox", actor_id)),
+        "endpoints": {
+            "sharedInbox": format!("https://{}/inbox", domain),
+        },
+        "manuallyApprovesFollowers": manually_approves_followers,
         "followers": format!("{}/followers", actor_id),
         "following": format!("{}/following", actor_id),
         "alsoKnownAs": actor_also_known_as(domain, &user.username, at_did),

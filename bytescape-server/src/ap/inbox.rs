@@ -326,6 +326,22 @@ async fn dispatch(
             ingest::ingest_activity(&mut *tx, activity, None)
                 .await
                 .map_err(|e| AppError::Internal(format!("ingest: {e}")))?;
+            // Reply notification: Create with inReplyTo targeting a local post.
+            if let Some(parent) = activity
+                .get("object")
+                .and_then(|o| o.get("inReplyTo"))
+                .and_then(ingest::actor_url_str)
+            {
+                notify_post_interaction(
+                    &mut *tx,
+                    state,
+                    signer,
+                    &parent,
+                    crate::ap::notify::TYPE_REPLY,
+                    activity_id,
+                )
+                .await?;
+            }
         }
         "Follow" => {
             let target = object_id.ok_or_else(|| {
@@ -334,6 +350,33 @@ async fn dispatch(
             let user = local_actor_user(state, target)
                 .await?
                 .ok_or_else(|| AppError::NotFound(format!("no such actor {target}")))?;
+
+            if user.manually_approves_followers {
+                // Locked account: queue a pending request instead of auto-accept.
+                crate::db::follow_requests::FollowRequestRow::create(
+                    &mut *tx,
+                    &signer.actor_id,
+                    user.id,
+                    Some(&signer.inbox_url),
+                    Some(activity_id),
+                    "activitypub",
+                )
+                .await
+                .map_err(|e| AppError::Internal(format!("follow request store: {e}")))?;
+                crate::ap::notify::notify(
+                    &mut *tx,
+                    user.id,
+                    crate::ap::notify::TYPE_FOLLOW_REQUEST,
+                    "Follow request",
+                    Some(&format!("{} wants to follow you", signer.actor_id)),
+                    Some(json!({ "request_actor": signer.actor_id })),
+                    activity_id,
+                    &crate::ap::notify::ActorRef::activitypub(&signer.actor_id),
+                )
+                .await
+                .map_err(|e| AppError::Internal(format!("notification: {e}")))?;
+                return Ok(());
+            }
 
             // Store/update the follower; exactly one Accept per Follow id
             // (deterministic Accept id → dedupe at the activity store).
@@ -357,7 +400,7 @@ async fn dispatch(
             let accept_id = format!(
                 "{}/activities/accept-{}",
                 local_actor_id,
-                sha256_hex(activity_id)
+                activity_hash(activity_id)
             );
             let accept = json!({
                 "@context": "https://www.w3.org/ns/activitystreams",
@@ -391,6 +434,18 @@ async fn dispatch(
                     .await
                     .map_err(|e| AppError::Internal(format!("accept enqueue: {e}")))?;
             }
+            crate::ap::notify::notify(
+                &mut *tx,
+                user.id,
+                crate::ap::notify::TYPE_FOLLOW,
+                "New follower",
+                Some(&format!("{} followed you", signer.actor_id)),
+                Some(json!({ "request_actor": signer.actor_id })),
+                activity_id,
+                &crate::ap::notify::ActorRef::activitypub(&signer.actor_id),
+            )
+            .await
+            .map_err(|e| AppError::Internal(format!("notification: {e}")))?;
         }
         "Accept" => {
             // Accept our outgoing Follow → activate the pending follows row.
@@ -438,11 +493,13 @@ async fn dispatch(
         "Like" => {
             if let Some(obj) = object_id {
                 apply_count(&mut *tx, obj, Count::Like, 1).await?;
+                notify_post_interaction(&mut *tx, state, signer, obj, crate::ap::notify::TYPE_LIKE, activity_id).await?;
             }
         }
         "Announce" => {
             if let Some(obj) = object_id {
                 apply_count(&mut *tx, obj, Count::Repost, 1).await?;
+                notify_post_interaction(&mut *tx, state, signer, obj, crate::ap::notify::TYPE_REPOST, activity_id).await?;
             }
         }
         "Undo" => {
@@ -459,6 +516,67 @@ async fn dispatch(
 enum Count {
     Like,
     Repost,
+}
+
+/// Notify the owner of a local post when a remote actor likes/reposts/replies
+/// to it. Resolves the post's author (appview_posts by uri, then the mapped
+/// at:// row) and routes one notification to their account. No-op when the
+/// object isn't a post of a local user (e.g. a remote object).
+async fn notify_post_interaction(
+    tx: &mut sqlx::PgConnection,
+    state: &AppState,
+    signer: &Signer,
+    object_uri: &str,
+    notification_type: &str,
+    activity_id: &str,
+) -> Result<(), AppError> {
+    // Find the post's author handle/did via appview_posts.
+    let author: Option<(Option<String>,)> = sqlx::query_as(
+        "SELECT author_handle FROM appview_posts WHERE uri = $1 LIMIT 1",
+    )
+    .bind(object_uri)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|e| AppError::Internal(format!("post lookup: {e}")))?;
+    let Some((Some(author_handle),)) = author else {
+        return Ok(());
+    };
+    // Map the author handle to a local user (username match).
+    let owner_id: Option<uuid::Uuid> = sqlx::query_scalar(
+        "SELECT id FROM users WHERE username = $1 LIMIT 1",
+    )
+    .bind(&author_handle)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|e| AppError::Internal(format!("user lookup: {e}")))?;
+    let Some(owner_id) = owner_id else {
+        return Ok(());
+    };
+    let title = match notification_type {
+        crate::ap::notify::TYPE_LIKE => "New like",
+        crate::ap::notify::TYPE_REPOST => "New repost",
+        crate::ap::notify::TYPE_REPLY => "New reply",
+        _ => "New interaction",
+    };
+    let body = match notification_type {
+        crate::ap::notify::TYPE_LIKE => format!("{} liked your post", signer.actor_id),
+        crate::ap::notify::TYPE_REPOST => format!("{} reposted your post", signer.actor_id),
+        crate::ap::notify::TYPE_REPLY => format!("{} replied to your post", signer.actor_id),
+        _ => format!("{} interacted with your post", signer.actor_id),
+    };
+    crate::ap::notify::notify(
+        &mut *tx,
+        owner_id,
+        notification_type,
+        title,
+        Some(&body),
+        Some(json!({ "subject_uri": object_uri })),
+        activity_id,
+        &crate::ap::notify::ActorRef::activitypub(&signer.actor_id),
+    )
+    .await
+    .map_err(|e| AppError::Internal(format!("notification: {e}")))?;
+    Ok(())
 }
 
 /// Atomically move a target's interaction count (`GREATEST` clamps at zero).
@@ -618,7 +736,8 @@ async fn local_actor_user(state: &AppState, actor_id: &str) -> Result<Option<Use
         .map_err(|e| AppError::Internal(format!("db: {e}")))
 }
 
-fn sha256_hex(input: &str) -> String {
+/// Deterministic short hash for derived activity ids (Accept/Reject).
+pub(crate) fn activity_hash(input: &str) -> String {
     let mut h = Sha256::new();
     h.update(input.as_bytes());
     let digest = h.finalize();
