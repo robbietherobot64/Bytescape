@@ -116,7 +116,7 @@ async fn fetch_lemmy(pool: &sqlx::PgPool, host: &str, limit: usize) -> Result<us
         .get("posts")
         .and_then(Value::as_array)
         .ok_or_else(|| format!("GET {url}: expected a posts list"))?;
-    ingest_post_views(pool, &url, posts, limit).await
+    ingest_post_views(pool, &url, posts, limit, "lemmy").await
 }
 
 /// PieFed `/api/alpha/post/list` → activities → ingest. PieFed has no
@@ -130,21 +130,30 @@ async fn fetch_piefed(pool: &sqlx::PgPool, host: &str, limit: usize) -> Result<u
         .get("posts")
         .and_then(Value::as_array)
         .ok_or_else(|| format!("GET {url}: expected a posts list"))?;
-    ingest_post_views(pool, &url, posts, limit).await
+    ingest_post_views(pool, &url, posts, limit, "piefed").await
 }
 
 /// Shared Lemmy/PieFed ingest loop: bridge each `post_view` to an AP
 /// `Create{Note}` (discovering the author's host on the way) and hand it to
-/// the single ingest path.
+/// the single ingest path. `kind` (`"lemmy"`/`"piefed"`) is stamped on each
+/// bridged post_view so the group registry records which software produced
+/// the community.
 async fn ingest_post_views(
     pool: &sqlx::PgPool,
     url: &str,
     posts: &[Value],
     limit: usize,
+    kind: &str,
 ) -> Result<usize, String> {
     let mut total = 0usize;
     for post_view in posts.iter().take(limit) {
-        let Some(activity) = post_view_to_activity(post_view) else {
+        // Stamp the fetcher's software kind before bridging — the bridge
+        // copies it into `_bytescape_group.kind` for the group registry.
+        let mut post_view = post_view.clone();
+        if post_view.is_object() {
+            post_view["_bytescape_kind"] = Value::String(kind.to_string());
+        }
+        let Some(activity) = post_view_to_activity(&post_view) else {
             continue;
         };
         if let Some(actor) = activity
@@ -252,20 +261,72 @@ fn post_view_to_activity(post_view: &Value) -> Option<Value> {
         return None;
     }
 
+    // Community/group + fetcher vote counts, carried as private in-process
+    // keys (`_bytescape_group`, `_bytescape_counts`) that `parse_note` reads
+    // back and `ingest_note` persists. Never serialized to the wire: this
+    // Value goes straight from the fetcher bridge to the ingest parser in the
+    // same process.
+    let community = post_view.get("community");
+    let group = community
+        .and_then(|c| c.get("actor_id").and_then(Value::as_str))
+        .filter(|s| !s.is_empty())
+        .zip(
+            community
+                .and_then(|c| c.get("name").and_then(Value::as_str))
+                .filter(|s| !s.is_empty()),
+        )
+        .map(|(actor_id, name)| {
+            // Instance is the host of the community actor id.
+            let instance = actor_id
+                .split("://")
+                .nth(1)
+                .and_then(|rest| rest.split('/').next())
+                .unwrap_or("")
+                .to_string();
+            serde_json::json!({
+                "actor_id": actor_id,
+                "name": name,
+                "title": community.and_then(|c| c.get("title").and_then(Value::as_str)).unwrap_or(""),
+                "instance": instance,
+                // PieFed is detected by the fetcher URL shape; the generic
+                // Lemmy/PieFed path here cannot tell them apart, so the
+                // caller passes the kind through post_view when it knows it
+                // (`_bytescape_kind` set by the fetcher) and falls back to
+                // "lemmy" (both are Lemmy-compatible forum software).
+                "kind": post_view.get("_bytescape_kind").and_then(Value::as_str).unwrap_or("lemmy"),
+                "nsfw": community.and_then(|c| c.get("nsfw").and_then(Value::as_bool)).unwrap_or(false),
+            })
+        });
+    let counts = post_view.get("counts").map(|c| {
+        serde_json::json!({
+            "upvotes": c.get("upvotes").and_then(Value::as_i64).unwrap_or(0),
+            "downvotes": c.get("downvotes").and_then(Value::as_i64).unwrap_or(0),
+            "comments": c.get("comments").and_then(Value::as_i64).unwrap_or(0),
+        })
+    });
+
+    let mut object = serde_json::json!({
+        "type": "Note",
+        "id": ap_id,
+        "url": ap_id,
+        "attributedTo": actor,
+        "content": content,
+        "published": published,
+        "sensitive": post.get("nsfw").and_then(Value::as_bool).unwrap_or(false),
+        "attachment": attachment,
+        "tag": tags,
+    });
+    if let Some(g) = group {
+        object["_bytescape_group"] = g;
+    }
+    if let Some(c) = counts {
+        object["_bytescape_counts"] = c;
+    }
+
     Some(serde_json::json!({
         "type": "Create",
         "actor": actor,
-        "object": {
-            "type": "Note",
-            "id": ap_id,
-            "url": ap_id,
-            "attributedTo": actor,
-            "content": content,
-            "published": published,
-            "sensitive": post.get("nsfw").and_then(Value::as_bool).unwrap_or(false),
-            "attachment": attachment,
-            "tag": tags,
-        }
+        "object": object,
     }))
 }
 

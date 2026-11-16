@@ -779,6 +779,86 @@ pub async fn ui_unlike(db: &PgPool, user_id: Uuid, object_uri: &str) -> Result<b
     ui_undo_original(db, user_id, object_uri, "Like").await
 }
 
+/// Dislike a remote AP object — the downvote arm of the group vote buttons
+/// (design D2). A real AP `Dislike` activity, stored and delivered through
+/// the exact same path as [`ui_like`]: an audience of the object's real
+/// author (dereferenced), `as:Public`, and the actor's followers collection.
+///
+/// Idempotent like `ui_like`: an outstanding Dislike is returned, never
+/// duplicated. Mixing a Dislike with a standing Like is the caller's concern
+/// (the UI flips one way or the other and calls [`ui_unlike`]/[`ui_undislike`]
+/// first) — this function only ever keeps ONE standing Dislike per
+/// (actor, object).
+///
+/// Returns the Dislike activity id.
+pub async fn ui_dislike(db: &PgPool, user_id: Uuid, object_uri: &str) -> Result<String, String> {
+    let actor = actor_for_user(db, user_id).await?;
+    let author = dereferenced_author(db, &actor.actor_id, object_uri).await;
+    if let Some((id, payload)) = active_original(db, &actor.actor_id, object_uri, "Dislike").await? {
+        // Self-heal path, mirroring ui_like: re-queue the audience (enqueue
+        // is ON CONFLICT DO NOTHING) plus the dereferenced author.
+        let mut audience = audience_of(&payload);
+        if !audience.contains(&author) {
+            audience.push(author.clone());
+        }
+        enqueue_audience(db, &actor.actor_id, &id, &audience).await;
+        return Ok(id);
+    }
+    let id = ui_activity_id(&actor.actor_id, "dislike");
+    let payload = json!({
+        "@context": AS_CONTEXT,
+        "id": id,
+        "type": "Dislike",
+        "actor": actor.actor_id,
+        "object": object_uri,
+        "to": [author.clone()],
+        "cc": [AS_PUBLIC, followers_url(&actor.actor_id)],
+    });
+    let domain = "";
+    store_and_index(db, &actor, domain, &id, "Dislike", Some(object_uri), None, &payload).await?;
+    let audience = vec![
+        author,
+        AS_PUBLIC.to_string(),
+        followers_url(&actor.actor_id),
+    ];
+    enqueue_audience(db, &actor.actor_id, &id, &audience).await;
+    Ok(id)
+}
+
+/// Undo the outstanding Dislike of `object_uri`, if any. Repeatable: no
+/// active Dislike → no-op. Returns whether an Undo was queued.
+pub async fn ui_undislike(db: &PgPool, user_id: Uuid, object_uri: &str) -> Result<bool, String> {
+    ui_undo_original(db, user_id, object_uri, "Dislike").await
+}
+
+/// The user's standing vote on an AP object, read back from `ap_activities`:
+/// the most recent non-undone `Like`/`Dislike` by their actor on this object.
+/// `None` = no standing vote. Used to light the group post card's up/down
+/// buttons honestly (design D2 — never fake a federated vote).
+pub async fn ui_vote_state(
+    db: &PgPool,
+    user_id: Uuid,
+    object_uri: &str,
+) -> Result<Option<&'static str>, String> {
+    let actor = actor_for_user(db, user_id).await?;
+    let row: Option<(String,)> = sqlx::query_as(
+        "SELECT activity_type FROM ap_activities \
+         WHERE actor_id = $1 AND object_id = $2 \
+           AND activity_type IN ('Like', 'Dislike') AND undone_at IS NULL \
+         ORDER BY created_at DESC, id DESC LIMIT 1",
+    )
+    .bind(&actor.actor_id)
+    .bind(object_uri)
+    .fetch_optional(db)
+    .await
+    .map_err(|e| format!("vote state lookup: {e}"))?;
+    Ok(row.and_then(|(t,)| match t.as_str() {
+        "Like" => Some("up"),
+        "Dislike" => Some("down"),
+        _ => None,
+    }))
+}
+
 /// Follow a remote actor by `acct` (`user@host`): resolve via WebFinger/actor
 /// fetch (SSRF+timeout bounded in [`crate::ap::remote`]), store a pending
 /// `follows` row, and queue the Follow. The remote's Accept (inbox) activates

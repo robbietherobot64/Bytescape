@@ -72,6 +72,11 @@ pub struct FeedPost {
     pub action_text: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub group_name: Option<String>,
+    /// AP group (community) this post belongs to — populated for Lemmy/PieFed
+    /// group posts (design D1). `None` elsewhere. The group post card header
+    /// renders from this.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group: Option<GroupRef>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reaction_counts: Option<std::collections::HashMap<String, u32>>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -113,6 +118,19 @@ pub struct AuthorInfo {
     pub handle: String,
     pub display_name: Option<String>,
     pub avatar: Option<String>,
+}
+
+/// The AP group (community) a post belongs to — the group post card header
+/// renders from this (name + instance + canonical actor id). Group identity is
+/// the AP actor id so a later AT layer can coexist (design D1).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GroupRef {
+    pub actor_id: String,
+    pub name: String,
+    pub title: Option<String>,
+    pub instance: String,
+    pub kind: String,
+    pub nsfw: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1476,7 +1494,7 @@ async fn combined_feed(
                             location: None,
                             display_name: None,
                             action_text: None,
-                            group_name: None,
+                            group_name: None, group: None,
                             reaction_counts: None,
                             user_reaction: None,
                             cid: None,
@@ -2182,7 +2200,7 @@ pub(crate) async fn build_aggregated(state: AppState, user_id: Uuid) -> Vec<Feed
                 location: None,
                 display_name: None,
                 action_text: None,
-                group_name: None,
+                group_name: None, group: None,
                 reaction_counts: None,
                 user_reaction: None,
                 cid: None,
@@ -2609,7 +2627,7 @@ async fn interest_feed(
                         location: None,
                         display_name: None,
                         action_text: None,
-                        group_name: None,
+                        group_name: None, group: None,
                         reaction_counts: None,
                         user_reaction: None,
                         cid: Some(cid),
@@ -2781,7 +2799,7 @@ async fn sources_feed(
                     location: None,
                     display_name: None,
                     action_text: None,
-                    group_name: None,
+                    group_name: None, group: None,
                     reaction_counts: None,
                     user_reaction: None,
                     cid: Some(cid),
@@ -2847,6 +2865,28 @@ async fn sources_feed(
                 // Lemmy removed — Sprint 1
                 if !source_id.starts_with("http") {
                     let posts = appview_author_feed(&state.db, source_id, 20).await;
+                    for post in posts {
+                        if seen_ids.insert(post.id.clone()) {
+                            all_posts.push(post);
+                        }
+                    }
+                }
+            }
+            // Group feed source (`groups:<actor_id>`) and the aggregate
+            // "Subscriptions" source (`subscriptions:`) — design D6. Both read
+            // `appview_posts.group_actor_id` (the AP group registry link).
+            "groups" => {
+                let posts = sources::fetch_appview_group(&state.db, source_id, 30, SortMode::New).await;
+                for post in posts {
+                    if seen_ids.insert(post.id.clone()) {
+                        all_posts.push(post);
+                    }
+                }
+            }
+            "subscriptions" => {
+                if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret) {
+                    let posts =
+                        sources::fetch_appview_subscriptions(&state.db, user_id, 50, SortMode::New).await;
                     for post in posts {
                         if seen_ids.insert(post.id.clone()) {
                             all_posts.push(post);
@@ -2979,7 +3019,7 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
             location: None,
             display_name: None,
             action_text: None,
-            group_name: None,
+            group_name: None, group: None,
             reaction_counts: None,
             user_reaction: None,
             cid: Some(cid),
@@ -3463,7 +3503,7 @@ async fn appview_search_uncached(
                     location: None,
                     display_name: None,
                     action_text: None,
-                    group_name: None,
+                    group_name: None, group: None,
                     reaction_counts: None,
                     user_reaction: None,
                     cid: Some(cid),
@@ -3554,7 +3594,7 @@ async fn appview_author_feed(pool: &sqlx::PgPool, did: &str, limit: i64) -> Vec<
                 location: None,
                 display_name: None,
                 action_text: None,
-                group_name: None,
+                group_name: None, group: None,
                 reaction_counts: None,
                 user_reaction: None,
                 cid: Some(cid),
@@ -4301,7 +4341,9 @@ async fn minted_pds_did(state: &AppState, user_id: Uuid) -> Result<String, AppEr
 
 /// Issue the user's AP actor on demand — signup-time issuance is warn-only, so
 /// accounts whose issuance failed reach reactions without one. Idempotent.
-async fn provision_ap_actor(state: &AppState, user_id: Uuid) -> Result<(), AppError> {
+/// `pub(crate)`: the groups surface (`api::groups`) mints an actor before a
+/// federated vote the same way the reaction surface does.
+pub(crate) async fn provision_ap_actor(state: &AppState, user_id: Uuid) -> Result<(), AppError> {
     if !crate::ap::ap_actors_enabled() {
         return Err(AppError::BadRequest("ActivityPub is disabled".into()));
     }
