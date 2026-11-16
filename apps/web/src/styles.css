@@ -7462,9 +7462,15 @@ html.app-fx-glow {
 }
 
 .notifications-screen {
+  width: 100%;
   max-width: 640px;
   margin: 0 auto;
   padding: 16px 12px 48px;
+  /* .screen defaults to flex ROW (multi-column screens); this screen is a
+     single centered column — header, sticky filter bar, list stacked. The
+     column owns the scroll so the filter bar can stick to its top. */
+  flex-direction: column;
+  overflow-y: auto;
 }
 
 .notifications-title {
@@ -7905,5 +7911,7 @@ html.app-fx-glow {
   .notification-avatar { width: 32px; height: 32px; min-width: 32px; font-size: 15px; }
   .notification-text { font-size: 13px; }
   .notification-filter-bar { padding: 8px 0; }
+  /* Spec 3.3: filter chips scroll horizontally on narrow screens. */
+  .notification-filter-chips { flex-wrap: nowrap; }
   .notification-subject { display: none; }
 }

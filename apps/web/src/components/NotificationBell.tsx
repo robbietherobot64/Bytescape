@@ -65,6 +65,14 @@ export default function NotificationBell({ onOpenAll }: Props) {
     };
   }, []);
 
+  // The bell owns the unread count; broadcast it so the sidebar nav badge
+  // (and anything else) follows without a second polling loop.
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('bytescape:notificationsUnread', { detail: { count: unread } }),
+    );
+  }, [unread]);
+
   // Close on outside click.
   useEffect(() => {
     if (!open) return;

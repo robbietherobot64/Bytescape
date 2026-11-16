@@ -155,6 +155,9 @@ export default function NotificationsScreen() {
     setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
     try {
       await notificationsApi.markRead(n.id);
+      // Keep the bell + sidebar nav badges in sync (the bell refreshes on this
+      // event and rebroadcasts its count).
+      window.dispatchEvent(new CustomEvent('bytescape:notificationsChanged'));
     } catch {
       setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: false } : x)));
     }
