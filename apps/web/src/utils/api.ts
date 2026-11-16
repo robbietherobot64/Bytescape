@@ -573,6 +573,10 @@ export const feedApi = {
       )
       .catch(() => []);
   },
+  // Group-variant feed: one parameterized query over group-linked posts,
+  // scoped by the Groups view's tab (home/following/feeds/hashtags/subscriptions).
+  groupScope: (scope: string, limit = 50) =>
+    api<FeedResponse>(`/api/feed/groups?scope=${encodeURIComponent(scope)}&limit=${limit}`),
 };
 
 // ── Groups (Lemmy/PieFed communities over ActivityPub) ──
@@ -834,23 +838,68 @@ export function clearThemeOverrides(): void {
 }
 
 /**
- * Apply user overrides as inline CSS variables on `document.documentElement`
- * so they cascade to body + all descendants. Clearing a field removes its
- * inline var (falls back to the preset).
+ * The React-rendered class list for user overrides. The `.app` div's
+ * className is React-controlled (imperative classList.add is wiped on
+ * re-render), so these flags must be rendered as part of className. Returns
+ * a space-separated string (empty when no overrides).
+ */
+export function userOverrideClassNames(o: ThemeOverrides): string {
+  const flags: Array<[string, boolean | undefined]> = [
+    ['app-user-accent', o.accent != null],
+    ['app-user-radius', o.radius != null],
+    ['app-user-line', o.lineWidth != null],
+    ['app-fx-scanlines', o.scanlines],
+    ['app-fx-glow', o.glow],
+  ];
+  return flags.filter(([, on]) => on).map(([cls]) => cls).join(' ');
+}
+
+/**
+ * Apply user overrides as inline CSS variables.
+ *
+ * Two anchors: `html` for body-level consumption (font-scale, text/bg color)
+ * and `.app` (the preset anchor) for the token overrides (accent, radius,
+ * line). Inline style on `.app` beats the preset class rule on the same
+ * element, so the accent/radius/line tokens win over `.app-theme-*`.
+ *
+ * The toggleable FX/radius/line flags are ALSO rendered as React classes on
+ * `.app` (see userOverrideClassNames) because `.app`'s className is
+ * React-controlled and imperative classList edits get wiped on re-render.
+ * Here we set them imperatively for immediate effect and dispatch
+ * `bytescape:themeOverridesChanged` so App re-renders with the classes.
  */
 export function applyThemeOverrides(o: ThemeOverrides): void {
   const html = document.documentElement;
+  const app = (document.querySelector('.app') as HTMLElement | null) ?? html;
+  const targets = [html, app];
   const set = (k: string, v: string | null) => {
-    if (v === null || v === undefined) html.style.removeProperty(k);
-    else html.style.setProperty(k, v);
+    for (const t of targets) {
+      if (v === null || v === undefined) t.style.removeProperty(k);
+      else t.style.setProperty(k, v);
+    }
   };
   set('--font-scale', o.fontScale != null ? String(o.fontScale) : null);
   set('--user-text-color', o.textColor ?? null);
   set('--user-bg', o.bgColor ?? null);
   set('--user-bg-image', o.bgImage ? `url(${o.bgImage})` : null);
   set('--line-width', o.lineWidth != null ? `${o.lineWidth}px` : null);
-  set('--user-accent-value', o.accent ?? null);
   set('--user-radius-value', o.radius != null ? `${o.radius}px` : null);
+
+  // Accent: set the CONSUMED tokens directly (not just a source var) so it
+  // wins over the preset's hardcoded --accent/--nav-color-selected on `.app`.
+  if (o.accent != null) {
+    for (const t of targets) {
+      t.style.setProperty('--accent', o.accent);
+      t.style.setProperty('--nav-color-selected', o.accent);
+    }
+  } else {
+    for (const t of targets) {
+      t.style.removeProperty('--accent');
+      t.style.removeProperty('--nav-color-selected');
+    }
+    set('--user-accent-value', null);
+  }
+  set('--user-accent-value', o.accent ?? null);
 
   // Class-flagged overrides (toggleable effects / scoped selectors).
   const flags: Array<[string, boolean | undefined]> = [
@@ -860,7 +909,12 @@ export function applyThemeOverrides(o: ThemeOverrides): void {
     ['app-fx-scanlines', o.scanlines],
     ['app-fx-glow', o.glow],
   ];
-  for (const [cls, on] of flags) html.classList.toggle(cls, !!on);
+  for (const [cls, on] of flags) {
+    for (const t of targets) t.classList.toggle(cls, !!on);
+  }
+  // Tell App to re-render `.app` with these classes in its React className
+  // (imperative classList is wiped on the next re-render otherwise).
+  window.dispatchEvent(new CustomEvent('bytescape:themeOverridesChanged'));
 }
 
 export const settingsApi = {
