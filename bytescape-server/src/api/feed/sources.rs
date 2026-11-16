@@ -814,7 +814,11 @@ pub async fn fetch_appview_group(
     let Some(group) = group_ref_for(db, group_actor_id).await else {
         return Vec::new();
     };
-    let order_clause = sort.order_by();
+    // Order by `created_at` to match `idx_appview_posts_group (group_actor_id,
+    // created_at DESC)` — the fetchers' `SortMode` ordering (`indexed_at`)
+    // cannot use that partial index, so it forced a full scan + sort that hung
+    // for minutes under load. A group feed is recency-ordered anyway. The
+    // LIMIT is bounded by the index walk.
     let time_filter = sort.time_filter();
     let sql = format!(
         r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle,
@@ -826,9 +830,9 @@ pub async fn fetch_appview_group(
              AND text IS NOT NULL AND text != ''
              AND created_at <= now()
              {}
-           ORDER BY {}
+           ORDER BY created_at DESC NULLS LAST
            LIMIT $2"#,
-        time_filter, order_clause,
+        time_filter,
     );
     let rows: Vec<(
         String,
@@ -890,7 +894,6 @@ pub async fn fetch_appview_subscriptions(
             group_map.insert(actor_id.clone(), g);
         }
     }
-    let order_clause = sort.order_by();
     let time_filter = sort.time_filter();
     let sql = format!(
         r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle,
@@ -902,9 +905,9 @@ pub async fn fetch_appview_subscriptions(
              AND text IS NOT NULL AND text != ''
              AND created_at <= now()
              {}
-           ORDER BY {}
+           ORDER BY created_at DESC NULLS LAST
            LIMIT $2"#,
-        time_filter, order_clause,
+        time_filter,
     );
     type SubRow = (
         String,

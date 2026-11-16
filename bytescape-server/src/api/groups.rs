@@ -238,7 +238,7 @@ async fn group_posts(
     let limit = query.limit.unwrap_or(30).clamp(1, 100);
     let rows = fetch_group_posts(&state.db, &actor_id, limit).await?;
     let group = group_header(&state.db, &actor_id).await?;
-    let counts = vote_counts_for(&state.db, &actor_id, viewer).await?;
+    let counts = vote_counts_for(&state.db, &actor_id, viewer, limit).await?;
     Ok(Json(build_group_posts(rows, group, counts)))
 }
 
@@ -292,12 +292,18 @@ async fn vote_counts_for(
     db: &PgPool,
     actor_id: &str,
     viewer: Option<Uuid>,
+    limit: i64,
 ) -> Result<std::collections::HashMap<String, GroupPostCounts>, AppError> {
+    // Bounded to the same recency window as `fetch_group_posts` so a huge
+    // community never scans its entire history here (the counts map only needs
+    // to cover the posts actually returned).
     let rows = sqlx::query_as::<_, (String, i32, i32, i32)>(
         "SELECT uri, upvote_count, downvote_count, comment_count \
-         FROM appview_posts WHERE group_actor_id = $1",
+         FROM appview_posts WHERE group_actor_id = $1 AND reply_parent IS NULL \
+         ORDER BY created_at DESC NULLS LAST LIMIT $2",
     )
     .bind(actor_id)
+    .bind(limit)
     .fetch_all(db)
     .await
     .map_err(AppError::Database)?;
