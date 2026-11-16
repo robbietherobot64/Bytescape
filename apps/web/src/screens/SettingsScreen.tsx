@@ -43,6 +43,7 @@ export default function SettingsScreen() {
   const [nsfwPref, setNsfwPref] = useState<NsfwPref>('exclude');
   const [muted, setMuted] = useState<MutedAccount[]>([]);
   const [loadingMuted, setLoadingMuted] = useState(false);
+  const [manuallyApprovesFollowers, setManuallyApprovesFollowers] = useState(false);
 
   // Interests
   const [interests, setInterests] = useState<string[]>([]);
@@ -82,6 +83,7 @@ export default function SettingsScreen() {
         if (!alive) return;
         setTheme(normalizeAppTheme(s.theme));
         setNsfwPref(s.nsfw_pref ?? 'exclude');
+        setManuallyApprovesFollowers(Boolean(s.manually_approves_followers));
         setInterests(Array.isArray(s.interests) ? s.interests : []);
         setSort(s.sort === 'popular' ? 'popular' : 'new');
         setSourceMix(s.source_mix === 'bluesky' || s.source_mix === 'mastodon' ? s.source_mix : 'all');
@@ -129,6 +131,21 @@ export default function SettingsScreen() {
       await settingsApi.updateModeration(next);
     } catch (e) {
       setNsfwPref(prev);
+      setErr('moderation', apiErrorDisplay(e));
+    } finally {
+      setSaving((s) => ({ ...s, moderation: false }));
+    }
+  };
+
+  const savePrivacy = async (locked: boolean) => {
+    const prev = manuallyApprovesFollowers;
+    setManuallyApprovesFollowers(locked);
+    setSaving((s) => ({ ...s, moderation: true }));
+    setErr('moderation', '');
+    try {
+      await settingsApi.updatePrivacy(locked);
+    } catch (e) {
+      setManuallyApprovesFollowers(prev);
       setErr('moderation', apiErrorDisplay(e));
     } finally {
       setSaving((s) => ({ ...s, moderation: false }));
@@ -236,6 +253,34 @@ export default function SettingsScreen() {
         {NSFW_OPTIONS.find((o) => o.value === nsfwPref)?.desc}
       </p>
       {sectionError.moderation && <div className="error-text" style={{ marginTop: 10 }}>{sectionError.moderation}</div>}
+
+      <h3 className="settings-subhead" style={{ marginTop: 28 }}>Follow approvals</h3>
+      <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 12 }}>
+        When locked, new follows are held as requests you approve or deny. On the fediverse this
+        is enforced (your actor advertises <code>manuallyApprovesFollowers</code>); on Bluesky the
+        AT Protocol has no locked accounts, so requests there are UI-only and not enforceable on
+        the network.
+      </p>
+      <div className="settings-segmented" role="radiogroup" aria-label="Follow approval">
+        <button
+          role="radio"
+          aria-checked={!manuallyApprovesFollowers}
+          className={`settings-segment${!manuallyApprovesFollowers ? ' active' : ''}`}
+          onClick={() => savePrivacy(false)}
+          disabled={saving.moderation}
+        >
+          Open (auto-accept)
+        </button>
+        <button
+          role="radio"
+          aria-checked={manuallyApprovesFollowers}
+          className={`settings-segment${manuallyApprovesFollowers ? ' active' : ''}`}
+          onClick={() => savePrivacy(true)}
+          disabled={saving.moderation}
+        >
+          Locked (approve requests)
+        </button>
+      </div>
 
       <h3 className="settings-subhead" style={{ marginTop: 28 }}>Muted & blocked accounts</h3>
       {loadingMuted ? (
