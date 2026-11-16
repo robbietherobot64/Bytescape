@@ -1268,14 +1268,14 @@ pub async fn fetch_appview_group_scope(
             let mut bind_idx = 2usize;
             let mut has_branch = false;
             if !ctx.followed_dids.is_empty() {
-                w.push(format!("(p.author_did = ANY(${bind_idx}::text[]))"));
+                w.push(format!("AND (p.author_did = ANY(${bind_idx}::text[]))"));
                 union_terms.extend(ctx.followed_dids.iter().cloned());
                 bind_idx += 1;
                 has_branch = true;
             }
             if !ctx.interest_tags.is_empty() {
                 w.push(format!(
-                    "EXISTS (SELECT 1 FROM appview_post_tags t WHERE t.uri = p.uri AND t.tag = ANY(${bind_idx}::text[]))"
+                    "AND EXISTS (SELECT 1 FROM appview_post_tags t WHERE t.uri = p.uri AND t.tag = ANY(${bind_idx}::text[]))"
                 ));
                 union_terms.extend(ctx.interest_tags.iter().cloned());
                 bind_idx += 1;
@@ -1284,13 +1284,14 @@ pub async fn fetch_appview_group_scope(
             if !has_branch {
                 return Vec::new();
             }
-            // $2 holds follows, $3 holds interest tags (either may be an
-            // empty array — `= ANY('{}')` matches nothing). Pack them into a
-            // single vec in bind order; the query binds $2 then $3.
+            // The home OR-union: the two predicates must be joined by OR (not
+            // the join(" ") AND-chain used for single-predicate scopes). Build
+            // the combined clause here and pass it as a single where.
+            let combined = format!("AND ({})", w.iter().map(|p| p.trim_start_matches("AND ").to_string()).collect::<Vec<_>>().join(" OR "));
             let mut packed = Vec::new();
             packed.extend(ctx.followed_dids.iter().cloned());
             packed.extend(ctx.interest_tags.iter().cloned());
-            return fetch_appview_group_scope_sql(db, &w, &packed, ctx, limit).await;
+            return fetch_appview_group_scope_sql(db, &[combined], &packed, ctx, limit).await;
         }
     };
     if wheres.is_empty() {
@@ -1331,12 +1332,12 @@ async fn fetch_appview_group_scope_sql(
            ORDER BY p.created_at DESC NULLS LAST
            LIMIT $1"#,
     );
-    // Home union packs $2 = follows, $3 = interest tags; other scopes use
-    // only $2. Bind accordingly. The bound vecs live until `fetch_all`, so
-    // they are declared before the query is built.
-    let home_union = wheres.len() == 2;
-    let follows_bind: Vec<String> = if home_union { ctx.followed_dids.clone() } else { Vec::new() };
-    let interests_bind: Vec<String> = if home_union { ctx.interest_tags.clone() } else { Vec::new() };
+    // Home union binds $2 = follows and $3 = interest tags; other scopes use
+    // only $2. Bind exactly the placeholders the clause references (sqlx
+    // rejects extra binds). The home combined clause carries both `$2` and `$3`.
+    let uses_d3 = where_extra.contains("$3");
+    let follows_bind: Vec<String> = ctx.followed_dids.clone();
+    let interests_bind: Vec<String> = ctx.interest_tags.clone();
     let mut query = sqlx::query_as::<
         _,
         (
@@ -1359,7 +1360,7 @@ async fn fetch_appview_group_scope_sql(
         ),
     >(&sql)
     .bind(limit);
-    if home_union {
+    if uses_d3 {
         query = query.bind(&follows_bind).bind(&interests_bind);
     } else {
         query = query.bind(terms);
