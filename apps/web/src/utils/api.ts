@@ -158,6 +158,9 @@ export interface FeedPost {
   quoted_post_uri?: string;
   group_name?: string;
   group?: GroupRef;
+  upvotes?: number;
+  downvotes?: number;
+  my_vote?: string | null;
   display_name?: string;
   action_text?: string;
   is_reshare?: boolean;
@@ -624,16 +627,16 @@ export const groupsApi = {
     return api<GroupView[]>(`/api/groups${qs ? `?${qs}` : ''}`);
   },
   get: (actorId: string) =>
-    api<GroupView>(`/api/groups/${encodeURIComponent(actorId)}`),
+    api<GroupView>(`/api/groups/detail?actor_id=${encodeURIComponent(actorId)}`),
   posts: (actorId: string, limit = 30) =>
-    api<any[]>(`/api/groups/${encodeURIComponent(actorId)}/posts?limit=${limit}`),
+    api<any[]>(`/api/groups/posts?actor_id=${encodeURIComponent(actorId)}&limit=${limit}`),
   follow: (actorId: string, label?: string) =>
-    api<FollowResp>(`/api/groups/${encodeURIComponent(actorId)}/follow`, {
+    api<FollowResp>('/api/groups/follow', {
       method: 'POST',
-      body: JSON.stringify({ label }),
+      body: JSON.stringify({ actor_id: actorId, label }),
     }),
   unfollow: (actorId: string) =>
-    api<FollowResp>(`/api/groups/${encodeURIComponent(actorId)}/follow`, { method: 'DELETE' }),
+    api<FollowResp>(`/api/groups/follow?actor_id=${encodeURIComponent(actorId)}`, { method: 'DELETE' }),
   subscriptions: () => api<GroupSubscriptionView[]>('/api/groups/subscriptions'),
   vote: (postUri: string, vote: 'up' | 'down' | 'clear') =>
     api<VoteResp>('/api/groups/vote', {

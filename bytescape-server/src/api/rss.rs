@@ -335,7 +335,7 @@ async fn rss_feed(
                 original_post: None,
                 display_name: None,
                 action_text: None,
-                group_name: None,
+                group_name: None, group: None, upvotes: None, downvotes: None, my_vote: None,
                 is_own: None,
                 is_following: None,
                 follow_pending: None,
