@@ -310,10 +310,11 @@ export interface WidgetData {
 /** Three-state NSFW preference (clean cutover from the `show_nsfw` boolean). */
 export type NsfwPref = 'exclude' | 'blur' | 'show';
 
-/** App-chrome theme roster (app-wide, independent from profile themes). */
+/** App-chrome theme roster (app-wide, independent from profile themes).
+ *  Terminal merged into Default 2026-11-16 — the stored 'terminal' value is
+ *  legacy-mapped to 'default' on read. */
 export type AppThemeId =
   | 'default'
-  | 'terminal'
   | '1999'
   | 'xp'
   | 'retrofuturistic'
@@ -755,20 +756,24 @@ export const accountApi = {
 
 // ── Settings API (section-scoped preference saves) ──
 
-/** App-chrome theme roster in selector order (app-themes spec). */
+/** App-chrome theme roster in selector order (app-themes spec).
+ *  Terminal merged into Default 2026-11-16 — 'terminal' is legacy-mapped. */
 export const APP_THEMES: Array<{ id: AppThemeId; label: string; swatch: string[] }> = [
-  { id: 'default', label: 'Default', swatch: ['#0a0a0a', '#00ff41', '#111111'] },
-  { id: 'terminal', label: 'Terminal', swatch: ['#0a0a0a', '#00ff41', '#0f0f0f'] },
+  { id: 'default', label: 'Default', swatch: ['#050505', '#33ff66', '#0d0d0d'] },
   { id: '1999', label: '1999', swatch: ['#3a6ea5', '#c0c0c0', '#000080'] },
-  { id: 'xp', label: 'XP', swatch: ['#f0f0f0', '#0078d7', '#e8f0fc'] },
-  { id: 'retrofuturistic', label: 'Retrofuturistic', swatch: ['#0b1c2c', '#39d7ff', '#12293f'] },
-  { id: 'light', label: 'Light', swatch: ['#ffffff', '#2563eb', '#f4f5f7'] },
-  { id: 'dark', label: 'Dark', swatch: ['#101014', '#7aa2f7', '#1a1a22'] },
+  { id: 'xp', label: 'XP', swatch: ['#f0f0f0', '#245edc', '#e4eff9'] },
+  { id: 'retrofuturistic', label: 'Retrofuturistic', swatch: ['#0d0f12', '#ffb000', '#16191d'] },
+  { id: 'light', label: 'Light', swatch: ['#f5f5f7', '#3478f6', '#ffffff'] },
+  { id: 'dark', label: 'Dark', swatch: ['#1c1c1e', '#0a84ff', '#2c2c2e'] },
 ];
+
+/** Legacy theme id → current roster id (Terminal merged into Default). */
+const LEGACY_THEME_MAP: Record<string, AppThemeId> = { terminal: 'default' };
 
 /** Roster membership + legacy mapping; unknown values fall back to Default. */
 export function normalizeAppTheme(value: unknown): AppThemeId {
-  return (APP_THEMES.some((t) => t.id === value) ? value : 'default') as AppThemeId;
+  const v = typeof value === 'string' ? LEGACY_THEME_MAP[value] ?? value : value;
+  return (APP_THEMES.some((t) => t.id === v) ? v : 'default') as AppThemeId;
 }
 
 /**
@@ -781,8 +786,76 @@ export function applyAppTheme(theme: unknown): AppThemeId {
   const root = document.querySelector('.app') as HTMLElement | null;
   const el = root ?? document.body;
   for (const t of APP_THEMES) el.classList.remove(`app-theme-${t.id}`);
+  // Legacy 'terminal' class kept for any stale markup; harmless.
+  el.classList.remove('app-theme-terminal');
   el.classList.add(`app-theme-${id}`);
   return id;
+}
+
+// ── Theme customization (user overrides layered on a preset) ──
+// Persisted in localStorage (no backend field exists for freeform visual
+// overrides; the settings PATCH API has no JSON blob for this). Tradeoff:
+// overrides do NOT sync across devices — documented in the panel UI.
+
+export interface ThemeOverrides {
+  fontScale?: number; // 0.8–1.5
+  textColor?: string; // CSS color
+  accent?: string; // CSS color
+  bgColor?: string; // CSS color
+  scanlines?: boolean;
+  glow?: boolean;
+  lineWidth?: number; // px, 0–4
+  radius?: number; // px, 0–24
+  bgImage?: string; // data-URL or url(...)
+}
+
+const OVERRIDES_KEY = 'bytescape_theme_overrides';
+
+export function loadThemeOverrides(): ThemeOverrides {
+  try {
+    const raw = localStorage.getItem(OVERRIDES_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveThemeOverrides(o: ThemeOverrides): void {
+  localStorage.setItem(OVERRIDES_KEY, JSON.stringify(o));
+}
+
+export function clearThemeOverrides(): void {
+  localStorage.removeItem(OVERRIDES_KEY);
+}
+
+/**
+ * Apply user overrides as inline CSS variables on `document.documentElement`
+ * so they cascade to body + all descendants. Clearing a field removes its
+ * inline var (falls back to the preset).
+ */
+export function applyThemeOverrides(o: ThemeOverrides): void {
+  const html = document.documentElement;
+  const set = (k: string, v: string | null) => {
+    if (v === null || v === undefined) html.style.removeProperty(k);
+    else html.style.setProperty(k, v);
+  };
+  set('--font-scale', o.fontScale != null ? String(o.fontScale) : null);
+  set('--user-text-color', o.textColor ?? null);
+  set('--user-bg', o.bgColor ?? null);
+  set('--user-bg-image', o.bgImage ? `url(${o.bgImage})` : null);
+  set('--line-width', o.lineWidth != null ? `${o.lineWidth}px` : null);
+  set('--user-accent-value', o.accent ?? null);
+  set('--user-radius-value', o.radius != null ? `${o.radius}px` : null);
+
+  // Class-flagged overrides (toggleable effects / scoped selectors).
+  const flags: Array<[string, boolean | undefined]> = [
+    ['app-user-accent', o.accent != null],
+    ['app-user-radius', o.radius != null],
+    ['app-user-line', o.lineWidth != null],
+    ['app-fx-scanlines', o.scanlines],
+    ['app-fx-glow', o.glow],
+  ];
+  for (const [cls, on] of flags) html.classList.toggle(cls, !!on);
 }
 
 export const settingsApi = {
