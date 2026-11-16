@@ -20,6 +20,33 @@
   --font-retro: 'VT323', 'Courier New', monospace;
   --font-pixel: 'Press Start 2P', monospace;
   --transition: 0.15s;
+  /* ── Unified nav typography (owner: "feed tabs = left nav = right sources
+     = settings tabs"). One token set applied everywhere navigation text
+     renders. Part-3 customization overrides cascade to ALL nav surfaces at
+     once because they all read these vars. ── */
+  --nav-font: var(--font-retro);
+  --nav-size: 14px;
+  --nav-weight: 400;
+  --nav-spacing: 0.3px;
+  --nav-color: var(--text-secondary);
+  --nav-color-selected: var(--accent);
+  --nav-color-hover: var(--text-primary);
+  /* Text color for nav items sitting ON an accent background (active chips). */
+  --nav-on-accent: #000;
+  /* ── User theme-override contract (settings-account-ia customization) ──
+     These are USER-level overrides layered on top of the chosen preset.
+     Preset blocks set the visual defaults; a user override sets these
+     variables on the app root, overriding individual values. `reset to
+     preset` clears them. All are optional — unset means "use preset". */
+  --font-scale: 1;
+  --user-text-color: initial;
+  --user-accent: initial;
+  --user-bg: initial;
+  --line-width: initial;
+  --user-radius: initial;
+  --fx-scanlines: 0;
+  --fx-glow: 0;
+  --user-bg-image: none;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 button, input, select, textarea {
@@ -41,7 +68,11 @@ body {
   background: var(--bg-primary);
   color: var(--text-primary);
   font-family: var(--font-mono);
-  font-size: 14px;
+  /* Font-scale contract: base size × user scale × per-font compensation.
+     `--font-scale` is set only by user overrides (default 1); `--font-comp`
+     is set per theme preset (default 1). Keeps every preset's body text at
+     the default size while letting users scale 80–150%. */
+  font-size: calc(14px * var(--font-scale, 1) * var(--font-comp, 1));
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -6126,14 +6157,16 @@ button.action-btn {
   background: none;
   border: none;
   border-radius: 6px;
-  color: var(--text-secondary);
+  color: var(--nav-color);
   cursor: pointer;
-  font-family: var(--font-retro);
-  font-size: 14px;
+  font-family: var(--nav-font);
+  font-size: var(--nav-size);
+  font-weight: var(--nav-weight);
+  letter-spacing: var(--nav-spacing);
   text-align: left;
 }
-.sidebar-nav-item:hover { background: rgba(0, 255, 65, 0.06); color: var(--text-primary); }
-.sidebar-nav-item.active { background: rgba(0, 255, 65, 0.1); color: var(--accent); }
+.sidebar-nav-item:hover { background: rgba(0, 255, 65, 0.06); color: var(--nav-color-hover); }
+.sidebar-nav-item.active { background: rgba(0, 255, 65, 0.1); color: var(--nav-color-selected); }
 .sidebar-nav-icon { width: 18px; text-align: center; }
 .sidebar-nav-divider { height: 1px; background: var(--border-color); margin: 8px 4px; }
 .sidebar-nav-logout { color: #e05252; }
@@ -6209,19 +6242,30 @@ button.action-btn {
   align-items: center;
   flex-wrap: wrap;
   padding: 8px 0;
+  /* Overflow-safe: a wide font or long label must never push a chip off
+     the edge — wrap first, then scroll horizontally if a single row can't
+     hold them. */
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.feed-tabstrip::-webkit-scrollbar { display: none; }
 .feed-tab {
   background: transparent;
-  color: var(--text-muted);
+  color: var(--nav-color);
   border: 1px solid var(--border-color);
   border-radius: 999px;
   padding: 3px 12px;
-  font-size: 12px;
+  font-family: var(--nav-font);
+  font-size: var(--nav-size);
+  font-weight: var(--nav-weight);
+  letter-spacing: var(--nav-spacing);
   cursor: pointer;
 }
+.feed-tab:hover { color: var(--nav-color-hover); }
 .feed-tab.active {
   background: var(--accent);
-  color: #000;
+  color: var(--nav-on-accent, #000);
 }
 .feed-tab-ephemeral { border-style: dashed; }
 .feed-tab-group { display: inline-flex; align-items: center; gap: 2px; }
@@ -6276,14 +6320,16 @@ button.action-btn {
   align-items: center;
   gap: 6px;
   padding: 10px 14px 4px;
-  font-size: 11px;
-  color: var(--text-muted);
+  font-family: var(--nav-font);
+  font-size: calc(var(--nav-size) * 0.85);
+  font-weight: var(--nav-weight);
+  color: var(--nav-color);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: var(--nav-spacing);
   cursor: pointer;
   user-select: none;
 }
-.sources-section-title:hover { color: var(--text-primary); }
+.sources-section-title:hover { color: var(--nav-color-hover); }
 .sources-chevron {
   display: inline-block;
   font-size: 10px;
@@ -6297,12 +6343,15 @@ button.action-btn {
   padding: 6px 14px;
   cursor: pointer;
   transition: var(--transition);
-  font-size: 13px;
+  font-family: var(--nav-font);
+  font-size: var(--nav-size);
+  font-weight: var(--nav-weight);
+  letter-spacing: var(--nav-spacing);
 }
 .sources-item:hover { background: var(--bg-tertiary); }
 .sources-item-label {
   flex: 1;
-  color: var(--text-secondary);
+  color: var(--nav-color);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -6640,7 +6689,13 @@ button.action-btn {
 /* ── Stories (rail, viewer, composer, explorer, archive) ── */
 .stories-rail { display: flex; align-items: center; gap: 6px; padding: 8px 0; position: relative; width: 100%; }
 .stories-rail-empty { justify-content: flex-start; }
-.stories-empty-hint { color: var(--text-muted); font-size: 12px; }
+.stories-empty-hint {
+  color: var(--nav-color);
+  font-family: var(--nav-font);
+  font-size: calc(var(--nav-size) * 0.9);
+  font-weight: var(--nav-weight);
+  letter-spacing: var(--nav-spacing);
+}
 .stories-share-btn { border-style: dashed; }
 .stories-rail-scroller { display: flex; gap: 12px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; flex: 1; padding: 2px 0; }
 .stories-rail-scroller::-webkit-scrollbar { display: none; }
@@ -6650,7 +6705,17 @@ button.action-btn {
 .story-ring-seen .story-ring-avatar { border-color: var(--border-dim); }
 .story-ring-avatar-fallback { display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 18px; color: var(--accent); }
 .story-ring-add { border-style: dashed; display: flex; align-items: center; justify-content: center; font-size: 22px; color: var(--accent); }
-.story-ring-name { font-size: 11px; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.story-ring-name {
+  font-family: var(--nav-font);
+  font-size: calc(var(--nav-size) * 0.8);
+  font-weight: var(--nav-weight);
+  letter-spacing: var(--nav-spacing);
+  color: var(--nav-color);
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .story-ring-meta { font-size: 10px; color: var(--text-muted); }
 
 /* ═══ Upper bar (tabs, stories rail, action bar) aligns to the post column:
@@ -6663,7 +6728,11 @@ button.action-btn {
   max-width: 600px;
   margin-left: auto;
   margin-right: auto;
+  /* Overflow-safe: a wide font or many controls must never clip. */
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.feed-main .feed-actionbar::-webkit-scrollbar { display: none; }
 
 /* Ghost tiles: placeholder outlines filling the rail's spare width. */
 .story-ring-ghost { pointer-events: none; }
@@ -6795,14 +6864,26 @@ button.action-btn {
    Root-level `app-theme-<id>` class on the app shell drives the same CSS
    custom properties the profile themes use. Independent from the
    `.profile-theme.theme-*` wrapper (which stays scoped to profile pages).
-   The full roster: default, terminal, 1999 (redone Y2K desktop), xp,
-   retrofuturistic, light, dark. `default` is the `:root` terminal palette
-   (identity — no override block needed).
+
+   Roster: default (terminal-styled at default metrics — Terminal merged
+   in 2026-11-16), 1999 (redone Y2K desktop), xp (Luna), retrofuturistic
+   (amber console), light, dark.
+
+   ── Font-scale contract ──
+   `--font-scale` is the USER's size multiplier (1 = default metrics,
+   80–150% via the customization panel). `--font-comp` is the PER-FONT
+   compensation factor so display fonts (VT323, Press Start 2P) render at
+   the same visual size as the base font. Body text size is always
+   `calc(14px * var(--font-scale, 1) * var(--font-comp, 1))`. Preset blocks
+   set `--font-comp` per their font; `--font-scale` is only ever set by
+   user overrides. This keeps every preset's body text at default size
+   while letting users scale globally.
    ═══════════════════════════════════════════════ */
-/* Terminal — full 8-bit: blocky pixel type (Press Start 2P headings/nav,
-   VT323 body), hard edges everywhere (border-radius 0), thick blocky
-   borders (2-3px), phosphor green on near-black, no gradients, no soft
-   shadows. 80s terminal / C64. */
+
+/* Default — terminal-styled at default metrics (Terminal preset merged
+   into default 2026-11-16). Phosphor green on near-black, hard edges,
+   blocky borders — but VT323 is normalized to default base size. */
+.app-theme-default,
 .app-theme-terminal {
   --bg-primary: #050505; --bg: #050505;
   --bg-secondary: #0d0d0d;
@@ -6818,20 +6899,29 @@ button.action-btn {
   --border-dim: #0f5522;
   --font-retro: 'Press Start 2P', 'Courier New', monospace;
   --font-mono: 'VT323', 'Courier New', monospace;
+  /* VT323 renders ~1.45x larger than Share Tech Mono at the same px;
+     compensate so body text matches the default base size. */
+  --font-comp: 0.69;
   background: #050505;
   color: #33ff66;
   font-family: 'VT323', 'Courier New', monospace;
 }
+.app-theme-default .account-card,
+.app-theme-default .widget-card,
+.app-theme-default .settings-top-tab,
+.app-theme-default .btn,
+.app-theme-default .settings-theme-card,
 .app-theme-terminal .account-card,
 .app-theme-terminal .widget-card,
 .app-theme-terminal .settings-top-tab,
 .app-theme-terminal .btn,
 .app-theme-terminal .settings-theme-card {
-  border-radius: 0 !important;
-  border: 2px solid #33ff66 !important;
-  box-shadow: none !important;
+  border-radius: 0;
+  border: 2px solid var(--line-color, #33ff66);
+  box-shadow: none;
   background: #0a0a0a;
 }
+.app-theme-default .settings-top-tab.active,
 .app-theme-terminal .settings-top-tab.active {
   background: #33ff66;
   color: #050505;
@@ -6854,6 +6944,7 @@ button.action-btn {
   --border-dim: #404040;
   --font-retro: 'Tahoma', 'Segoe UI', sans-serif;
   --font-mono: 'Consolas', 'Courier New', monospace;
+  --font-comp: 1;
   background: #3a6ea5;
   color: #000000;
 }
@@ -6864,10 +6955,11 @@ button.action-btn {
   border-radius: 0;
 }
 
-/* XP — Windows XP Luna: #245EDC/#3A6EA5 blues, green Luna accents
-   (#3C81F3-family) on selected/primary, card chrome evoking XP windows
-   (title-bar-style section headers, 6-8px rounded corners, subtle bevel),
-   Tahoma/Verdana-leaning sans, Bliss-sky blues for backgrounds. */
+/* XP — Windows XP Luna. Contrast-first: text greys darkened to ≥4.5:1
+   against the white/#e4eff9 surfaces they sit on (the old #5a6b7a was
+   ~2.9:1 on white — nearly invisible). Luna chrome: title-bar section
+   headers, inset bevels, green start-button accent, orange-red close
+   accents, Tahoma/Verdana UI stack, Bliss-sky blues. */
 .app-theme-xp {
   --bg-primary: #3a6ea5; --bg: #3a6ea5;
   --bg-secondary: #e4eff9;
@@ -6875,37 +6967,76 @@ button.action-btn {
   --surface: #ffffff;
   --surface-secondary: #e4eff9;
   --text-primary: #1a1a1a; --text: #1a1a1a;
-  --text-secondary: #333333;
-  --text-muted: #5a6b7a;
+  --text-secondary: #2b3a4a;
+  /* Darkened from #5a6b7a (2.9:1 on white) → #4a5a6a (≈5.4:1 on white,
+     ≈4.7:1 on #e4eff9). Readable unselected nav/tab text. */
+  --text-muted: #4a5a6a;
   --accent: #245edc;
   --accent-dim: #3c81f3;
+  --danger: #d94a1e;
   --border-color: #7aa7d4;
   --border-dim: #b6cde4;
   --font-retro: 'Tahoma', 'Verdana', 'Segoe UI', sans-serif;
   --font-mono: 'Consolas', 'Courier New', monospace;
+  --font-comp: 1;
+  /* Nav tokens: readable unselected grey + Luna green selected accent. */
+  --nav-color: #2b3a4a;
+  --nav-color-selected: #1a7a1a;
+  --nav-color-hover: #1a1a1a;
+  --nav-on-accent: #ffffff;
   background: #3a6ea5;
   color: #1a1a1a;
   font-family: 'Tahoma', 'Verdana', 'Segoe UI', sans-serif;
 }
+/* Luna chrome: XP-window cards with inset bevel + title-bar headers. */
 .app-theme-xp .account-card,
 .app-theme-xp .widget-card,
-.app-theme-xp .settings-theme-card {
+.app-theme-xp .settings-theme-card,
+.app-theme-xp .settings-muted-row {
   background: #ffffff;
   border: 1px solid #7aa7d4;
   border-radius: 7px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
+/* Title-bar-style section headers (Luna gradient). */
 .app-theme-xp .section-title,
 .app-theme-xp .settings-subhead {
   background: linear-gradient(180deg, #3c81f3 0%, #245edc 100%);
   color: #ffffff;
   padding: 4px 10px;
   border-radius: 5px;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
 }
+/* Unselected nav/tab text: subtle shadow for legibility on light surfaces.
+   Feed tabs and stories sit on the blue page bg in their rails — give both
+   the panel surface (XP toolbar style) so nav text always has a light
+   backdrop. */
+.app-theme-xp .feed-tabstrip,
+.app-theme-xp .stories-rail {
+  background: var(--bg-secondary);
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+.app-theme-xp .feed-tab,
+.app-theme-xp .sidebar-nav-item,
+.app-theme-xp .settings-top-tab,
+.app-theme-xp .sources-item-label,
+.app-theme-xp .stories-empty-hint,
+.app-theme-xp .story-ring-name {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+/* Luna green start-button accent on selected tabs. */
 .app-theme-xp .settings-top-tab.active {
-  background: #3c81f3;
+  background: #1a7a1a;
   color: #ffffff;
-  border-bottom-color: #245edc;
+  border-bottom-color: #1a7a1a;
+  text-shadow: none;
+}
+/* Orange-red close accent (XP window-close) on destructive actions. */
+.app-theme-xp .btn[style*='danger'],
+.app-theme-xp .sidebar-nav-logout {
+  background: #d94a1e;
+  color: #ffffff;
 }
 
 /* Retrofuturistic — 60s sci-fi console / Blade Runner vehicle: near-black
@@ -6927,6 +7058,7 @@ button.action-btn {
   --border-dim: #4a3200;
   --font-retro: 'Share Tech Mono', 'Courier New', monospace;
   --font-mono: 'Share Tech Mono', 'Courier New', monospace;
+  --font-comp: 1;
   background: #0d0f12;
   color: #ffb000;
   font-family: 'Share Tech Mono', 'Courier New', monospace;
@@ -6976,6 +7108,7 @@ button.action-btn {
   --border-dim: #e3e5e8;
   --font-retro: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'SF Mono', 'Consolas', monospace;
+  --font-comp: 1;
   background: #f5f5f7;
   color: #1a1d21;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -6989,35 +7122,103 @@ button.action-btn {
   box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06), 0 8px 24px rgba(16, 24, 40, 0.05);
 }
 
-/* Dark — same modern language as Light, dark: elevated gray surfaces
-   (#1c1c1e-family), rounded + soft elevation, bright accent, comfortable
-   contrast (≥ AA). */
+/* Dark — cohesion pass: unified surface ladder (page bg / panel / elevated),
+   one border-color token family, one shadow model, muted→accent text
+   hierarchy. Cleaner and quieter — retro identity lives in accents/effects,
+   not inconsistent greys. */
 .app-theme-dark {
+  /* Surface ladder: page → panel → elevated. */
   --bg-primary: #1c1c1e; --bg: #1c1c1e;
   --bg-secondary: #2c2c2e;
   --bg-tertiary: #3a3a3c;
   --surface: #2c2c2e;
   --surface-secondary: #3a3a3c;
+  /* Text hierarchy: primary → secondary → muted → accent. */
   --text-primary: #f5f5f7; --text: #f5f5f7;
-  --text-secondary: #d1d1d6;
-  --text-muted: #98989f;
+  --text-secondary: #c7c7cc;
+  --text-muted: #8e8e93;
   --accent: #0a84ff;
   --accent-dim: #409cff;
-  --border-color: #3a3a3c;
+  /* One border family: dim → regular. */
+  --border-color: #38383a;
   --border-dim: #2c2c2e;
   --font-retro: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'SF Mono', 'Consolas', monospace;
+  --font-comp: 1;
+  /* Nav tokens: quiet unselected, accent selected. */
+  --nav-color: #8e8e93;
+  --nav-color-selected: #0a84ff;
+  --nav-color-hover: #f5f5f7;
+  --nav-on-accent: #ffffff;
   background: #1c1c1e;
   color: #f5f5f7;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
+/* One shadow model: single soft elevation for all surfaces. */
 .app-theme-dark .account-card,
 .app-theme-dark .widget-card,
-.app-theme-dark .settings-theme-card {
+.app-theme-dark .settings-theme-card,
+.app-theme-dark .settings-muted-row,
+.app-theme-dark .settings-interest-cat {
   background: #2c2c2e;
-  border: none;
+  border: 1px solid #38383a;
   border-radius: 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+}
+
+/* ═══ User theme overrides (customization panel) ═══
+   Layered on top of the chosen preset. Applied as inline CSS variables on
+   `document.documentElement` (html) so they cascade to `body` and every
+   descendant — body's font-size rule reads --font-scale from here. Preset
+   theme classes stay on `.app`. Reset-to-preset removes these inline vars. */
+body {
+  /* User text color override */
+  color: var(--user-text-color, var(--text-primary));
+  /* User background override + optional background image */
+  background-color: var(--user-bg, var(--bg-primary));
+  background-image: var(--user-bg-image, none);
+  background-size: cover;
+  background-position: center;
+}
+/* User accent override: overrides the --accent token everywhere. */
+html.app-user-accent {
+  --accent: var(--user-accent-value);
+}
+/* User radius override: applies to cards and rounded surfaces. */
+html.app-user-radius .account-card,
+html.app-user-radius .widget-card,
+html.app-user-radius .settings-theme-card,
+html.app-user-radius .settings-muted-row,
+html.app-user-radius .settings-interest-cat {
+  border-radius: var(--user-radius-value);
+}
+/* User line-width override: border widths on cards/chips. */
+html.app-user-line .account-card,
+html.app-user-line .widget-card,
+html.app-user-line .settings-theme-card,
+html.app-user-line .settings-top-tab,
+html.app-user-line .btn {
+  border-width: var(--line-width);
+}
+/* FX: scanline overlay (off by default; retrofuturistic preset uses its
+   own always-on overlay — this is the user-toggleable layer). */
+html.app-fx-scanlines::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.18) 3px
+  );
+  z-index: 9999;
+}
+/* FX: phosphor glow on text. */
+html.app-fx-glow body,
+html.app-fx-glow {
+  text-shadow: 0 0 4px currentColor;
 }
 
 /* ═══ Settings screen — top tab bar + full-width body ═══
@@ -7050,16 +7251,19 @@ button.action-btn {
   border: none;
   border-bottom: 2px solid transparent;
   background: none;
-  color: var(--text-secondary);
+  color: var(--nav-color);
   cursor: pointer;
   white-space: nowrap;
-  font-family: var(--font-retro);
-  font-size: 15px;
+  font-family: var(--nav-font);
+  /* Scale-aware but display-font compensated: chips must never overflow. */
+  font-size: calc(var(--nav-size) * var(--font-scale, 1) * var(--font-comp, 1));
+  font-weight: var(--nav-weight);
+  letter-spacing: var(--nav-spacing);
   transition: var(--transition);
 }
-.settings-top-tab:hover { color: var(--text-primary); }
+.settings-top-tab:hover { color: var(--nav-color-hover); }
 .settings-top-tab.active {
-  color: var(--accent);
+  color: var(--nav-color-selected);
   border-bottom-color: var(--accent);
 }
 .settings-top-tab-icon { font-size: 14px; }
@@ -7072,6 +7276,86 @@ button.action-btn {
   max-width: 600px;
   margin: 0 auto;
   padding: 20px;
+}
+
+/* ── Theme customization panel ── */
+.settings-custom {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-dim);
+}
+.settings-custom-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.settings-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-dim);
+  flex-wrap: wrap;
+}
+.settings-custom-row label {
+  flex: 1;
+  min-width: 110px;
+  font-family: var(--font-retro);
+  font-size: 14px;
+  color: var(--text-primary);
+}
+.settings-custom-row input[type='range'] {
+  flex: 1;
+  min-width: 120px;
+  accent-color: var(--accent);
+}
+.settings-custom-row input[type='color'] {
+  width: 42px;
+  height: 32px;
+  border: 1px solid var(--border-dim);
+  border-radius: 4px;
+  cursor: pointer;
+  background: none;
+  padding: 0;
+}
+.settings-custom-row input[type='file'] {
+  flex: 1;
+  min-width: 140px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.settings-custom-val {
+  min-width: 48px;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.settings-toggle {
+  padding: 6px 16px;
+  border: 1px solid var(--border-dim);
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-family: var(--font-retro);
+  font-size: 14px;
+}
+.settings-toggle.on {
+  background: var(--accent);
+  color: var(--bg-primary);
+  border-color: var(--accent);
+}
+.btn-small {
+  padding: 4px 10px;
+  font-size: 12px;
+  border: 1px solid var(--border-dim);
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  cursor: pointer;
 }
 .settings-section-body { margin-top: 8px; }
 .settings-subhead {

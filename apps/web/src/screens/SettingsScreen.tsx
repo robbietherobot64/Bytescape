@@ -6,6 +6,11 @@ import {
   applyAppTheme,
   APP_THEMES,
   normalizeAppTheme,
+  loadThemeOverrides,
+  saveThemeOverrides,
+  clearThemeOverrides,
+  applyThemeOverrides,
+  type ThemeOverrides,
   type AppThemeId,
   type NsfwPref,
   type FeedSort,
@@ -38,6 +43,7 @@ export default function SettingsScreen() {
 
   // Appearance
   const [theme, setTheme] = useState<AppThemeId>('default');
+  const [overrides, setOverrides] = useState<ThemeOverrides>(() => loadThemeOverrides());
 
   // Moderation
   const [nsfwPref, setNsfwPref] = useState<NsfwPref>('exclude');
@@ -119,6 +125,57 @@ export default function SettingsScreen() {
     } finally {
       setSaving((s) => ({ ...s, appearance: false }));
     }
+  };
+
+  // ── Theme customization (user overrides layered on the preset) ──
+  // Live-applied as the user tweaks; persisted to localStorage (no backend
+  // JSON field for freeform visual overrides — no cross-device sync).
+  const updateOverride = (patch: Partial<ThemeOverrides>) => {
+    setOverrides((prev) => {
+      const next = { ...prev, ...patch };
+      // Drop undefined keys so reset-to-preset removes the inline var.
+      for (const k of Object.keys(next) as Array<keyof ThemeOverrides>) {
+        if (next[k] === undefined) delete next[k];
+      }
+      saveThemeOverrides(next);
+      applyThemeOverrides(next);
+      return next;
+    });
+  };
+
+  const resetOverrideGroup = (keys: Array<keyof ThemeOverrides>) => {
+    setOverrides((prev) => {
+      const next = { ...prev };
+      for (const k of keys) delete next[k];
+      saveThemeOverrides(next);
+      applyThemeOverrides(next);
+      return next;
+    });
+  };
+
+  const resetAllOverrides = () => {
+    clearThemeOverrides();
+    applyThemeOverrides({});
+    setOverrides({});
+  };
+
+  // Apply stored overrides on mount (survives reload).
+  useEffect(() => {
+    applyThemeOverrides(loadThemeOverrides());
+  }, []);
+
+  const handleBgImage = (file: File | null) => {
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setErr('appearance', 'Background image must be under 2MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const url = String(reader.result);
+      updateOverride({ bgImage: url });
+    };
+    reader.readAsDataURL(file);
   };
 
   // ── Moderation ──
@@ -227,6 +284,133 @@ export default function SettingsScreen() {
           </button>
         ))}
       </div>
+
+      {/* ── Theme customization: user overrides layered on the preset ── */}
+      <div className="settings-custom">
+        <div className="settings-custom-head">
+          <h3 className="settings-subhead" style={{ marginBottom: 0 }}>Customize</h3>
+          <button className="btn btn-small" onClick={resetAllOverrides}>
+            Reset to preset
+          </button>
+        </div>
+        <p style={{ color: 'var(--text-muted)', fontSize: 12, marginBottom: 12 }}>
+          Tweak the preset. Changes apply live. Saved on this device only (no cross-device sync).
+        </p>
+
+        {/* Font size */}
+        <div className="settings-custom-row">
+          <label>Font size</label>
+          <input
+            type="range"
+            min={80}
+            max={150}
+            step={5}
+            value={Math.round((overrides.fontScale ?? 1) * 100)}
+            onChange={(e) => updateOverride({ fontScale: Number(e.target.value) / 100 })}
+          />
+          <span className="settings-custom-val">{Math.round((overrides.fontScale ?? 1) * 100)}%</span>
+          <button className="btn btn-small" onClick={() => resetOverrideGroup(['fontScale'])}>↺</button>
+        </div>
+
+        {/* Font color */}
+        <div className="settings-custom-row">
+          <label>Text color</label>
+          <input
+            type="color"
+            value={overrides.textColor ?? '#33ff66'}
+            onChange={(e) => updateOverride({ textColor: e.target.value })}
+          />
+          <button className="btn btn-small" onClick={() => resetOverrideGroup(['textColor'])}>↺</button>
+        </div>
+
+        {/* Accent color */}
+        <div className="settings-custom-row">
+          <label>Accent</label>
+          <input
+            type="color"
+            value={overrides.accent ?? '#33ff66'}
+            onChange={(e) => updateOverride({ accent: e.target.value })}
+          />
+          <button className="btn btn-small" onClick={() => resetOverrideGroup(['accent'])}>↺</button>
+        </div>
+
+        {/* Background color */}
+        <div className="settings-custom-row">
+          <label>Background</label>
+          <input
+            type="color"
+            value={overrides.bgColor ?? '#050505'}
+            onChange={(e) => updateOverride({ bgColor: e.target.value })}
+          />
+          <button className="btn btn-small" onClick={() => resetOverrideGroup(['bgColor'])}>↺</button>
+        </div>
+
+        {/* Line thickness */}
+        <div className="settings-custom-row">
+          <label>Line thickness</label>
+          <input
+            type="range"
+            min={0}
+            max={4}
+            step={1}
+            value={overrides.lineWidth ?? 1}
+            onChange={(e) => updateOverride({ lineWidth: Number(e.target.value) })}
+          />
+          <span className="settings-custom-val">{overrides.lineWidth ?? 1}px</span>
+          <button className="btn btn-small" onClick={() => resetOverrideGroup(['lineWidth'])}>↺</button>
+        </div>
+
+        {/* Corner curve */}
+        <div className="settings-custom-row">
+          <label>Corner curve</label>
+          <input
+            type="range"
+            min={0}
+            max={24}
+            step={1}
+            value={overrides.radius ?? 0}
+            onChange={(e) => updateOverride({ radius: Number(e.target.value) })}
+          />
+          <span className="settings-custom-val">{overrides.radius ?? 0}px</span>
+          <button className="btn btn-small" onClick={() => resetOverrideGroup(['radius'])}>↺</button>
+        </div>
+
+        {/* Effects */}
+        <div className="settings-custom-row">
+          <label>Scanlines</label>
+          <button
+            className={`settings-toggle${overrides.scanlines ? ' on' : ''}`}
+            onClick={() => updateOverride({ scanlines: !overrides.scanlines })}
+          >
+            {overrides.scanlines ? 'On' : 'Off'}
+          </button>
+          <button className="btn btn-small" onClick={() => resetOverrideGroup(['scanlines'])}>↺</button>
+        </div>
+        <div className="settings-custom-row">
+          <label>Text glow</label>
+          <button
+            className={`settings-toggle${overrides.glow ? ' on' : ''}`}
+            onClick={() => updateOverride({ glow: !overrides.glow })}
+          >
+            {overrides.glow ? 'On' : 'Off'}
+          </button>
+          <button className="btn btn-small" onClick={() => resetOverrideGroup(['glow'])}>↺</button>
+        </div>
+
+        {/* Background image */}
+        <div className="settings-custom-row">
+          <label>Background image</label>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(e) => handleBgImage(e.target.files?.[0] ?? null)}
+          />
+          {overrides.bgImage && (
+            <button className="btn btn-small" onClick={() => resetOverrideGroup(['bgImage'])}>Remove</button>
+          )}
+        </div>
+      </div>
+
       {sectionError.appearance && <div className="error-text" style={{ marginTop: 10 }}>{sectionError.appearance}</div>}
     </div>
   );
