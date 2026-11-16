@@ -286,6 +286,17 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
                             // parent record (post, story, or status card).
                             if let Some(parent_uri) = &reply_parent {
                                 bump_interaction_count(pool, parent_uri, CountKind::Reply).await;
+                                if let Err(e) = crate::ap::notify::notify_at_record_interaction(
+                                    pool,
+                                    parent_uri,
+                                    did,
+                                    crate::ap::notify::TYPE_REPLY,
+                                    &format!("at-reply:{}", uri),
+                                )
+                                .await
+                                {
+                                    warn!("[AppView] reply notification failed for {}: {}", parent_uri, e);
+                                }
                             }
                         }
                     }
@@ -436,6 +447,17 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
                     if let Some(record) = extract_record_from_car_by_field(blocks_data, "subject") {
                         if let Some(subject_uri) = cbor_text_nested(&record, "subject", "uri") {
                             bump_interaction_count(pool, &subject_uri, CountKind::Like).await;
+                            if let Err(e) = crate::ap::notify::notify_at_record_interaction(
+                                pool,
+                                &subject_uri,
+                                did,
+                                crate::ap::notify::TYPE_LIKE,
+                                &format!("at-like:{}", path),
+                            )
+                            .await
+                            {
+                                warn!("[AppView] like notification failed for {}: {}", subject_uri, e);
+                            }
                         }
                     }
                 }
@@ -454,6 +476,45 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
                     if let Some(record) = extract_record_from_car_by_field(blocks_data, "subject") {
                         if let Some(subject_uri) = cbor_text_nested(&record, "subject", "uri") {
                             bump_interaction_count(pool, &subject_uri, CountKind::Repost).await;
+                            if let Err(e) = crate::ap::notify::notify_at_record_interaction(
+                                pool,
+                                &subject_uri,
+                                did,
+                                crate::ap::notify::TYPE_REPOST,
+                                &format!("at-repost:{}", path),
+                            )
+                            .await
+                            {
+                                warn!("[AppView] repost notification failed for {}: {}", subject_uri, e);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Handle inbound Bluesky follows: notify the target (or queue a
+            // pending request when the target account is locked — AT has no
+            // locked accounts; this is UI-only gating on our ingest).
+            if path.starts_with("app.bsky.graph.follow/") && (action == "create" || action == "update") {
+                if let Some(blocks_data) = &blocks_bytes {
+                    if let Some(record) = extract_record_from_car_by_field(blocks_data, "subject") {
+                        if let Some(subject_raw) = cbor_text_nested(&record, "subject", "uri") {
+                            let subject_did = subject_raw
+                                .strip_prefix("at://")
+                                .and_then(|d| d.split('/').next())
+                                .map(str::to_string)
+                                .unwrap_or(subject_raw);
+                            let follow_uri = format!("at://{}/{}", did, path);
+                            if let Err(e) = crate::ap::notify::notify_at_follow(
+                                pool,
+                                &subject_did,
+                                did,
+                                &follow_uri,
+                            )
+                            .await
+                            {
+                                warn!("[AppView] follow notification failed for {}: {}", subject_did, e);
+                            }
                         }
                     }
                 }
