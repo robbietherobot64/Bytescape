@@ -487,6 +487,116 @@ pub async fn fetch_platform_counts(
     filter::bucket_counts(rows)
 }
 
+/// Rows from the appview index for one platform bucket, scoped to the active
+/// interest tags. Used when a platform filter is active: the general tiers
+/// fetch a mixed, recency-ordered candidate window, so a sparse network (Lemmy,
+/// Pixelfed) could be absent from that window even though the bucket has posts.
+/// This adds a bucket-targeted pool so every bucket with a non-zero count can
+/// actually be selected and read.
+pub async fn fetch_appview_by_platform(
+    db: &sqlx::PgPool,
+    interest_tags: &[String],
+    platform: &str,
+    limit: i64,
+    sort: SortMode,
+    nsfw_pref: NsfwPref,
+) -> Vec<FeedPost> {
+    // Local/native content lives in the posts/RSS tables, not the appview
+    // index — nothing to add here.
+    if platform == "bytescape" {
+        return Vec::new();
+    }
+    let tags: Vec<String> = interest_tags
+        .iter()
+        .map(|t| t.trim_start_matches('#').to_lowercase())
+        .filter(|t| !t.is_empty())
+        .collect();
+    // `platform` is a validated bucket key (parse_platform), never raw input.
+    let source_predicate = if platform == "bluesky" {
+        "uri NOT LIKE 'https://%'".to_string()
+    } else {
+        format!(
+            "(uri LIKE 'https://%' AND {} = '{platform}')",
+            normalize::source_case_sql("uri")
+        )
+    };
+
+    let tags_param = (!tags.is_empty()).then_some(1usize);
+    let limit_param = if tags_param.is_some() { 2 } else { 1 };
+    let mut sql = format!(
+        "SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle, \
+                author_avatar, author_display_name, like_count, repost_count, reply_count \
+         FROM appview_posts \
+         WHERE reply_parent IS NULL AND text IS NOT NULL AND text != '' \
+           AND created_at <= now() AND {} AND {}",
+        filter::sql_labels_filter("labels", nsfw_pref),
+        source_predicate,
+    );
+    if tags_param.is_some() {
+        sql.push_str(" AND uri IN (SELECT uri FROM appview_post_tags WHERE tag = ANY($1))");
+    }
+    sql.push_str(&format!(" ORDER BY {} LIMIT ${limit_param}", sort.order_by()));
+
+    let mut query = sqlx::query_as::<
+        _,
+        (
+            String,
+            String,
+            String,
+            Option<String>,
+            Option<chrono::DateTime<chrono::Utc>>,
+            Option<serde_json::Value>,
+            Option<serde_json::Value>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<i32>,
+            Option<i32>,
+            Option<i32>,
+        ),
+    >(&sql);
+    if tags_param.is_some() {
+        query = query.bind(tags.as_slice());
+    }
+    query = query.bind(limit);
+    let rows = query.fetch_all(db).await.unwrap_or_else(|e| {
+        tracing::warn!("[FEED] platform-targeted fetch failed: {e}");
+        Vec::new()
+    });
+
+    let pairs: Vec<(String, String)> = interest_tags
+        .iter()
+        .map(|t| (t.clone(), t.trim_start_matches('#').to_lowercase()))
+        .collect();
+    rows.into_iter()
+        .filter_map(
+            |(uri, cid, did, text, created, embeds, labels, handle, avatar, display_name, likes, reposts, replies)| {
+                let body = text.as_deref().unwrap_or("");
+                let chips = match_interest_chips(&pairs, body);
+                let mut post = normalize::normalize_appview_post(
+                    uri,
+                    cid,
+                    did,
+                    handle,
+                    avatar,
+                    display_name,
+                    text,
+                    created,
+                    embeds,
+                    normalize::labels_from_json(&labels),
+                    likes.unwrap_or(0),
+                    reposts.unwrap_or(0),
+                    replies.unwrap_or(0),
+                )?;
+                post.matched_sources.extend(chips);
+                post.matched_sources.sort_by_key(|m| m.rank);
+                Some(post)
+            },
+        )
+        .take(limit.max(0) as usize)
+        .collect()
+}
+
 /// Recent ActivityPub rows (`https://…`) across the fediverse, filtered to the
 /// user's interests (hashtag *or* keyword match in text — no network call).
 /// This keeps AP content responsive to interests like the Bluesky tiers, instead
