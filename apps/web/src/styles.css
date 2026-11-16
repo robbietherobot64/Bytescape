@@ -7465,7 +7465,10 @@ html.app-fx-glow {
   width: 100%;
   max-width: 640px;
   margin: 0 auto;
-  padding: 16px 12px 48px;
+  /* No top padding: sticky is clamped to the content box, so padding would
+     leave a strip above the filter bar where scrolled content bleeds through.
+     Top spacing lives on .notifications-title instead. */
+  padding: 0 12px 48px;
   /* .screen defaults to flex ROW (multi-column screens); this screen is a
      single centered column — header, sticky filter bar, list stacked. The
      column owns the scroll so the filter bar can stick to its top. */
@@ -7474,7 +7477,7 @@ html.app-fx-glow {
 }
 
 .notifications-title {
-  margin: 8px 0 16px;
+  margin: 24px 0 16px;
 }
 
 .notification-filter-bar {
@@ -7906,7 +7909,7 @@ html.app-fx-glow {
 }
 
 @media (max-width: 550px) {
-  .notifications-screen { padding: 12px 8px 40px; }
+  .notifications-screen { padding: 0 8px 40px; }
   .notification-item { min-height: 56px; padding: 10px 8px; }
   .notification-avatar { width: 32px; height: 32px; min-width: 32px; font-size: 15px; }
   .notification-text { font-size: 13px; }
