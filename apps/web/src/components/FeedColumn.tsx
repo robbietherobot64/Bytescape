@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import PostCard from './PostCard';
+import GroupPostCard from './GroupPostCard';
 import TerminalLoader from './TerminalLoader';
 import { INTEREST_CATEGORIES, getTotalInterestCount, MAX_INTERESTS } from '../utils/interests';
 import { currentUserHandle, subscriptionApi, type FeedPost } from '../utils/api';
@@ -406,7 +407,16 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
                 <p>{emptyMsg}</p>
               </div>
             ) : posts.map(post => (
-              <PostCard key={post.id} post={post} currentUserHandle={currentUserHandle() || undefined} />
+              post.group ? (
+                <GroupPostCard
+                  key={post.id}
+                  post={post}
+                  group={post.group}
+                  currentUserHandle={currentUserHandle() || undefined}
+                />
+              ) : (
+                <PostCard key={post.id} post={post} currentUserHandle={currentUserHandle() || undefined} />
+              )
             ))}
           {loadingMore && <div className="loading-more">Loading more...</div>}
           <div ref={sentinelRef} style={{ height: 1 }} />

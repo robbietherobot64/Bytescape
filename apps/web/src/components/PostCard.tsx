@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Hls from 'hls.js';
 import type { EmbedInfo, FeedPost, MediaAttachment } from '../utils/api';
-import { isStoryQuoteUri, api, feedApi, muteApi, interactionFailedToast } from '../utils/api';
+import { isStoryQuoteUri, api, feedApi, groupsApi, muteApi, interactionFailedToast } from '../utils/api';
 import StoryPreviewCard from './stories/StoryPreviewCard';
 import PostChips from './PostChips';
 import AuthorHoverCard from './AuthorHoverCard';
@@ -260,6 +260,24 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
     if (reacting) return;
     setReacting(true);
     try {
+      // Group posts: 👍/👎 are VOTES (owner model — votes ARE reactions). A
+      // click dispatches the federated AP Like/Dislike via the proven
+      // ui_like/ui_dislike path; a repeat click toggles it off (Undo). The
+      // standard reaction chip row renders the counts (fed by
+      // `reaction_counts`, which folds the federated upvote/downvote counts).
+      if (post.group && (emoji === '👍' || emoji === '👎')) {
+        const my = post.my_vote;
+        const want = emoji === '👍' ? 'up' : 'down';
+        const vote = my === want ? 'clear' : want;
+        const resp = await groupsApi.vote(post.id, vote as 'up' | 'down' | 'clear');
+        // Reflect the server's standing vote + counts in the chip row.
+        const next = { ...(post.reaction_counts || {}) };
+        if (resp.upvotes > 0) next['👍'] = resp.upvotes; else delete next['👍'];
+        if (resp.downvotes > 0) next['👎'] = resp.downvotes; else delete next['👎'];
+        setLocalCounts(next);
+        post.my_vote = resp.my_vote;
+        return;
+      }
       const source = isLemmy ? 'lemmy' : post.source;
       // api() auto-refreshes an expired token, so a refreshable 401 recovers
       // instead of surfacing a misleading "re-link" error.

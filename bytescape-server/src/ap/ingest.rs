@@ -1006,6 +1006,29 @@ mod tests {
         })
     }
 
+    /// A Lemmy comment arriving as a BARE Note (no Create wrapper) — the shape
+    /// `ingest_from_actor_outbox`'s `activities_from_outbox` can hand to
+    /// `ingest_activity` when an outbox item is the object itself. `inReplyTo`
+    /// must still become `reply_parent`. Regression: 374 live comment rows had
+    /// `reply_parent = NULL`, keeping comments off every post's thread.
+    #[test]
+    fn parse_note_bare_comment_captures_in_reply_to() {
+        let note = serde_json::json!({
+            "type": "Note",
+            "id": "https://lemmy.world/comment/26860538",
+            "attributedTo": "https://lemmy.world/u/alice",
+            "content": "<p>a reply</p>",
+            "published": "2026-11-16T12:00:00Z",
+            "inReplyTo": "https://thelemmy.club/post/58857491"
+        });
+        let parsed = parse_note(&note).expect("bare comment parses");
+        assert_eq!(
+            parsed.reply_parent.as_deref(),
+            Some("https://thelemmy.club/post/58857491"),
+            "bare Note inReplyTo must become reply_parent"
+        );
+    }
+
     #[test]
     fn parse_note_accepts_lemmy_page_with_title_and_link() {
         // A Lemmy link post is a `Page` with a title + external URL and no body.

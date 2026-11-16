@@ -1,221 +1,240 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import GroupPostCard from '../components/GroupPostCard';
+import { useCallback, useEffect, useState } from 'react';
+import FeedColumn from '../components/FeedColumn';
+import { SourceSearch, SourcesPanel } from '@bytescape/events-ui';
+import type { SourceCategory, SourceSearchResult } from '@bytescape/events-ui';
 import {
   feedApi,
   groupsApi,
+  subscriptionApi,
   type FeedPost,
   type GroupView,
-  type GroupSubscriptionView,
+  type Subscription,
   type GroupRef,
-  type GroupPostCounts,
 } from '../utils/api';
 
 /**
- * Groups screen — Lemmy/PieFed communities over ActivityPub (design D8).
+ * Groups view — a specialized version of the main feed (owner model): same
+ * layout as Feed/Events (standard tab row up top, reading column, standard
+ * sources rail on the right), filtered to group-linked posts. No stories, no
+ * bespoke shell. The only additions are the "extra controls" row up top (a
+ * group search + follow affordance) and the `GroupPostCard` rendering (via
+ * `FeedColumn`) that surfaces group identity + votes wherever a group post
+ * appears.
  *
- * Mirrors the Feed/Events layout conventions: source tabs up top, the
- * interest-filtered content in the reading column (as `GroupPostCard`s), and
- * a right rail with the groups directory (by instance / by kind) plus the
- * user's subscribed groups. Content is fetched through the shared
- * `/api/feed/sources` path so the group cards carry full post bodies.
+ * Population is INTEREST-BASED, not subscription-gated (design D6): the tab
+ * scopes map to one parameterized backend query (`/api/feed/groups?scope=…`).
  */
+const SCOPE_TABS: { id: string; icon: string; label: string }[] = [
+  { id: 'home', icon: '🏠', label: 'Home' },
+  { id: 'following', icon: '👥', label: 'Following' },
+  { id: 'feeds', icon: '📡', label: 'Feeds' },
+  { id: 'hashtags', icon: '#️⃣', label: 'Hashtags' },
+  { id: 'subscriptions', icon: '⭐', label: 'Subscriptions' },
+];
+
 export default function GroupsScreen({ currentUserHandle }: { currentUserHandle?: string }) {
-  const [tab, setTab] = useState<'all' | 'subscriptions'>('all');
-  const [directory, setDirectory] = useState<GroupView[]>([]);
-  const [subs, setSubs] = useState<GroupSubscriptionView[]>([]);
-  const [selected, setSelected] = useState<GroupView | null>(null);
+  const [scope, setScope] = useState('home');
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  // Extra-controls row: group search + quick-follow (subordinate to the tabs).
   const [q, setQ] = useState('');
+  const [results, setResults] = useState<GroupView[]>([]);
+  const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
+  const [subs, setSubs] = useState<Subscription[]>([]);
 
-  // Right-rail directory + the caller's subscriptions.
-  const loadRail = useCallback(() => {
-    groupsApi.list({ limit: 60 }).then(setDirectory).catch(() => setDirectory([]));
-    groupsApi.subscriptions().then(setSubs).catch(() => setSubs([]));
-  }, []);
-  useEffect(loadRail, [loadRail]);
-
-  // Reading-column posts for the active tab / selected group.
-  const loadPosts = useCallback(async () => {
+  const load = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setError('');
     try {
-      // A selected group scopes to it; otherwise the tab decides. Group
-      // browsing is per-group / per-subscription (there is no global group
-      // firehose), so both unselected tabs fall back to the subscriptions
-      // union — "All groups" additionally lets you pick any group below.
-      const source = selected ? `groups:${selected.actor_id}` : 'subscriptions:';
-      const res = await feedApi.sources(source);
-      const items = (res.items || []).filter((p) => p.group);
-      if (selected) {
-        setPosts(items.filter((p) => p.group?.actor_id === selected.actor_id));
-      } else {
-        setPosts(items);
-      }
+      const res = await feedApi.groupScope(scope, 50);
+      setPosts(res.items || []);
     } catch {
       setError('Could not load group posts.');
       setPosts([]);
     } finally {
       setLoading(false);
     }
-  }, [selected, tab]);
+  }, [scope]);
+
   useEffect(() => {
-    loadPosts();
-  }, [loadPosts]);
+    load();
+  }, [load]);
 
-  const filteredDirectory = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    if (!needle) return directory;
-    return directory.filter(
-      (g) =>
-        g.name.toLowerCase().includes(needle) ||
-        (g.title || '').toLowerCase().includes(needle) ||
-        g.instance.toLowerCase().includes(needle),
-    );
-  }, [directory, q]);
+  // Sources rail: the user's subscriptions (for the standard sources panel).
+  const loadSubs = useCallback(() => {
+    subscriptionApi
+      .list()
+      .then(setSubs)
+      .catch(() => setSubs([]));
+    groupsApi
+      .subscriptions()
+      .then((gs) => setFollowingIds(new Set(gs.map((g) => g.actor_id))))
+      .catch(() => {});
+  }, []);
+  useEffect(loadSubs, [loadSubs]);
 
-  // Group by instance for the directory rail (design D8: browse by instance).
-  const byInstance = useMemo(() => {
-    const map = new Map<string, GroupView[]>();
-    for (const g of filteredDirectory) {
-      const arr = map.get(g.instance) || [];
-      arr.push(g);
-      map.set(g.instance, arr);
+  // Extra-controls: debounced group search (name/title against the registry).
+  useEffect(() => {
+    const needle = q.trim();
+    if (needle.length < 2) {
+      setResults([]);
+      return;
     }
-    return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-  }, [filteredDirectory]);
+    const t = setTimeout(() => {
+      groupsApi
+        .list({ q: needle, limit: 6 })
+        .then(setResults)
+        .catch(() => setResults([]));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  const toggleFollow = async (g: GroupView) => {
+    try {
+      if (followingIds.has(g.actor_id)) {
+        await groupsApi.unfollow(g.actor_id);
+        setFollowingIds((prev) => {
+          const next = new Set(prev);
+          next.delete(g.actor_id);
+          return next;
+        });
+      } else {
+        await groupsApi.follow(g.actor_id, g.title || g.name);
+        setFollowingIds((prev) => new Set(prev).add(g.actor_id));
+      }
+      loadSubs();
+      if (scope === 'subscriptions') load();
+    } catch {
+      /* keep UI state; the follow control is best-effort */
+    }
+  };
+
+  // Standard sources rail: the viewer's subscribed groups as a source
+  // category (the same "Your sources" panel the Feed renders). Kept minimal —
+  // the groups view scopes content by tab, so the rail is browse/follow only.
+  const categories: SourceCategory[] = [
+    {
+      id: 'groups',
+      label: 'Groups',
+      icon: '👥',
+      items: subs
+        .filter((s) => s.category === 'groups')
+        .map((s) => ({
+          id: s.id,
+          label: s.label,
+          source_id: s.source_id,
+          source_type: 'community',
+          icon: s.icon,
+        })),
+    },
+  ];
+  const onScope = (_item: unknown, categoryId: string) => {
+    if (categoryId === 'groups') setScope('subscriptions');
+  };
+  const onDelete = async (categoryId: string, itemId: string) => {
+    if (categoryId !== 'groups') return;
+    const sub = subs.find((s) => s.id === itemId);
+    if (sub) {
+      await subscriptionApi.delete(sub.id).catch(() => {});
+      await groupsApi.unfollow(sub.source_id).catch(() => {});
+      loadSubs();
+    }
+  };
 
   return (
     <div className="feed-layout">
-      <div className="feed-main" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-        {/* Source tabs up top — mirrors Feed/Events. */}
-        <div className="feed-tabstrip">
-          <button
-            className={`btn feed-tab${!selected && tab === 'all' ? ' active' : ''}`}
-            onClick={() => { setSelected(null); setTab('all'); }}
-          >
-            👥 All groups
-          </button>
-          <button
-            className={`btn feed-tab${!selected && tab === 'subscriptions' ? ' active' : ''}`}
-            onClick={() => { setSelected(null); setTab('subscriptions'); }}
-          >
-            ⭐ Subscriptions
-          </button>
-          {selected && (
-            <span className="feed-tab-group">
-              <button className="btn feed-tab active" title={selected.actor_id}>
-                🏘️ {selected.title || selected.name}
-              </button>
-              <button className="feed-tab-close" title="Close group" onClick={() => setSelected(null)}>×</button>
-            </span>
-          )}
-        </div>
-
-        {selected && (
-          <div className="group-screen-header">
-            <div>
-              <h2 className="group-screen-title">{selected.title || selected.name}</h2>
-              <div className="group-screen-sub">c/{selected.name}@{selected.instance} · {selected.post_count} posts</div>
-            </div>
-          </div>
-        )}
-
-        <div className="feed-column" style={{ flex: 1, overflowY: 'auto', padding: '8px 0' }}>
-          {loading && <div className="feed-loading">Loading group posts…</div>}
-          {error && <div className="error-text">{error}</div>}
-          {!loading && !error && posts.length === 0 && (
-            <div className="empty-state" style={{ padding: 24, color: 'var(--text-muted)' }}>
-              {tab === 'subscriptions' && !selected
-                ? 'Follow groups to see their posts here.'
-                : 'No group posts yet — the fediverse puller fills this as it indexes Lemmy/PieFed communities.'}
-            </div>
-          )}
-          {posts.map((p) => (
-            <GroupPostCard
-              key={p.id}
-              post={p}
-              group={p.group as GroupRef}
-              counts={countsOf(p)}
-              currentUserHandle={currentUserHandle}
-              onFollowChange={() => loadRail()}
+      <div
+        className="feed-main"
+        style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}
+      >
+        {/* Extra controls up top (subordinate): group search + follow. */}
+        <div className="groups-controls">
+          <div className="groups-search">
+            <input
+              className="input-field groups-search-input"
+              placeholder="Search groups to follow…"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
             />
-          ))}
-        </div>
-      </div>
-
-      {/* Right rail: groups directory (by instance) + subscribed groups. */}
-      <div className="sources-column">
-        <div className="sources-search">
-          <input
-            className="input-field sidebar-search-input"
-            placeholder="Search groups…"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-        </div>
-        <div className="sources-panel">
-          <div className="sources-panel-header"><span>Groups directory</span></div>
-          <div className="sources-panel-content">
-            {byInstance.length === 0 && (
-              <div className="category-empty sources-empty">No groups indexed yet.</div>
-            )}
-            {byInstance.map(([instance, groups]) => (
-              <div key={instance} className="sources-section">
-                <div className="sources-section-title">
-                  <span className="sources-chevron open">v</span> 🌐 {instance} ({groups.length})
-                </div>
-                {groups.map((g) => (
-                  <div
-                    key={g.actor_id}
-                    className={`sources-item${selected?.actor_id === g.actor_id ? ' active' : ''}`}
-                    onClick={() => { setSelected(g); setTab('all'); }}
-                  >
-                    <span className="sources-dot" />
-                    <span className="sources-item-label">{g.title || g.name}</span>
-                    {g.following && <span title="Following">✓</span>}
+            {results.length > 0 && (
+              <div className="groups-search-results">
+                {results.map((g) => (
+                  <div key={g.actor_id} className="groups-search-item">
+                    <span className="groups-search-name">
+                      {g.title || g.name}
+                      <span className="groups-search-instance">@{g.instance}</span>
+                    </span>
+                    <button
+                      className={`btn groups-follow-btn${followingIds.has(g.actor_id) ? ' following' : ''}`}
+                      onClick={() => toggleFollow(g)}
+                    >
+                      {followingIds.has(g.actor_id) ? '✓ Following' : '+ Follow'}
+                    </button>
                   </div>
                 ))}
               </div>
-            ))}
+            )}
           </div>
         </div>
-        <div className="sources-panel">
-          <div className="sources-panel-header"><span>Your groups</span></div>
-          <div className="sources-panel-content">
-            {subs.length === 0 && <div className="category-empty sources-empty">Not following any groups yet.</div>}
-            {subs.map((s) => (
-              <div
-                key={s.actor_id}
-                className="sources-item"
-                onClick={() => {
-                  const g = directory.find((d) => d.actor_id === s.actor_id);
-                  if (g) { setSelected(g); setTab('all'); }
-                }}
-              >
-                <span className="sources-dot" />
-                <span className="sources-item-label">{s.title || s.name}</span>
-                <span className="text-muted" style={{ fontSize: 10 }}>@{s.instance}</span>
-              </div>
-            ))}
-          </div>
+
+        {/* Standard tab row — identical shape to Feed/Events. */}
+        <div className="feed-tabstrip">
+          {SCOPE_TABS.map((t) => (
+            <button
+              key={t.id}
+              className={`btn feed-tab${scope === t.id ? ' active' : ''}`}
+              onClick={() => setScope(t.id)}
+            >
+              {t.icon} {t.label}
+            </button>
+          ))}
         </div>
+
+        {/* Reading column — the standard FeedColumn (renders GroupPostCard for
+            group posts, PostCard otherwise). */}
+        <FeedColumn
+          posts={posts}
+          loading={loading}
+          error={error}
+          feedMode="combined"
+          viewMode="feed"
+          loadingMore={false}
+          hasMore={false}
+          onRetry={load}
+          sortMode="new"
+          onSortChange={() => {}}
+        />
+      </div>
+
+      {/* Standard sources rail — same SourceSearch + SourcesPanel as Feed. */}
+      <div className="sources-column">
+        <div className="sources-search">
+          <SourceSearch
+            categories={categories}
+            onScope={onScope}
+            onGlobalSearch={async (query: string): Promise<SourceSearchResult[]> => {
+              const groups = await feedApi.searchGroups(query);
+              return groups as unknown as SourceSearchResult[];
+            }}
+            onGlobalAdd={async (source: SourceSearchResult) => {
+              const actorId = (source.source_id || source.uri || '').replace(/^groups:/, '');
+              if (actorId) {
+                await groupsApi.follow(actorId, source.label);
+                loadSubs();
+              }
+            }}
+            onDelete={onDelete}
+          />
+        </div>
+        <SourcesPanel
+          categories={categories}
+          onScope={onScope}
+          onDelete={onDelete}
+        />
       </div>
     </div>
   );
 }
 
-function countsOf(p: FeedPost): GroupPostCounts | undefined {
-  if (p.upvotes === undefined && p.downvotes === undefined) return undefined;
-  const up = p.upvotes ?? 0;
-  const down = p.downvotes ?? 0;
-  const total = up + down;
-  return {
-    upvotes: up,
-    downvotes: down,
-    comments: p.replies_count || 0,
-    ratio: total === 0 ? null : Math.round((up / total) * 100) / 100,
-    my_vote: p.my_vote ?? null,
-  };
-}
+export type { GroupRef };

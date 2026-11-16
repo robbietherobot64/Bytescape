@@ -415,6 +415,13 @@ pub(crate) fn create_activity_from_rest_status(status: &Value) -> Option<Value> 
             "summary": status.get("spoiler_text").and_then(Value::as_str).unwrap_or(""),
             "attachment": attachment,
             "tag": tag,
+            // Reply linkage: `in_reply_to_uri` is the parent's object URL (a
+            // post or another comment) and `in_reply_to_id` is the thread root
+            // hint. Without these the ingest writes `reply_parent = NULL`, so
+            // replies surface as top-level posts and never attach to their
+            // thread (the "comments don't show under a post" bug).
+            "inReplyTo": status.get("in_reply_to_uri").and_then(Value::as_str),
+            "context": status.get("in_reply_to_uri").and_then(Value::as_str),
         }
     }))
 }
