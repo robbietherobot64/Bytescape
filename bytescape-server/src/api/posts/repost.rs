@@ -30,6 +30,91 @@ pub(crate) struct RepostResponse {
     message: String,
 }
 
+/// Reshare an `appview_posts` original — regular AT feed posts
+/// (`at://…app.bsky.feed.post`) and AP/group posts (`https://…`). The story
+/// branch above only covers stories/statuses; everything else in
+/// `appview_posts` reshares here as a quote of the original, mirroring the
+/// story path (PDS record + appview upsert + the original's repost count).
+async fn reshare_appview_original(
+    state: &AppState,
+    user_id: uuid::Uuid,
+    req: &RepostRequest,
+) -> Result<Json<RepostResponse>, AppError> {
+    let (author_did, original_text): (String, Option<String>) = sqlx::query_as(
+        "SELECT author_did, text FROM appview_posts WHERE uri = $1",
+    )
+    .bind(&req.post_id)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(AppError::Database)?
+    .ok_or_else(|| AppError::NotFound("Post not found".into()))?;
+    let _ = author_did;
+
+    let original_text = original_text.unwrap_or_default();
+    let user_comment = req.comment.as_deref().unwrap_or("").trim();
+    let repost_text = if user_comment.is_empty() {
+        if original_text.is_empty() {
+            "Reshared".to_string()
+        } else {
+            format!("Reshared\n\n{}", original_text)
+        }
+    } else if original_text.is_empty() {
+        user_comment.to_string()
+    } else {
+        format!("{}\n\n{}", user_comment, original_text)
+    };
+    let repost_text = if repost_text.len() > 300 {
+        format!("{}...", &repost_text[..297])
+    } else {
+        repost_text
+    };
+
+    // Write a real AT post quoting the original (mirrors the story path).
+    let id = crate::api::stories::at_identity_for(&state.db, user_id)
+        .await?
+        .ok_or_else(|| AppError::BadRequest("no AT identity linked to this account".into()))?;
+    let did = match &id {
+        crate::api::stories::AtId::Native(d) => d.clone(),
+        crate::api::stories::AtId::Linked(a) => a.external_id.clone(),
+    };
+    let now = chrono::Utc::now();
+    let record = serde_json::json!({
+        "$type": "app.bsky.feed.post",
+        "text": repost_text,
+        "createdAt": now.to_rfc3339(),
+    });
+    let rkey = {
+        use rsky_common::tid::Ticker;
+        Ticker::new().next(None).0
+    };
+    crate::api::stories::write_record(&state.db, state, &id, "app.bsky.feed.post", &rkey, &record)
+        .await?;
+    let uri = format!("at://{}/app.bsky.feed.post/{}", did, rkey);
+    let embeds = serde_json::json!([{"type": "quote", "uri": req.post_id}]);
+    crate::appview::consumer::upsert_appview_post(
+        &state.db,
+        &uri,
+        &crate::api::stories::record_cid(&record),
+        &did,
+        &repost_text,
+        None,
+        Some(&embeds),
+        now,
+    )
+    .await?;
+    crate::appview::consumer::bump_interaction_count(
+        &state.db,
+        &req.post_id,
+        crate::appview::consumer::CountKind::Repost,
+    )
+    .await;
+    Ok(Json(RepostResponse {
+        ok: true,
+        message: "Reshared".into(),
+        post_id: uri,
+    }))
+}
+
 pub(super) async fn repost_handler(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -63,7 +148,12 @@ pub(super) async fn repost_handler(
             .await
             .map_err(AppError::Database)?;
         }
-        let (author_did, story_cid) = row.ok_or_else(|| AppError::NotFound("Story not found".into()))?;
+        let (author_did, story_cid) = match row {
+            Some(r) => r,
+            // Not a story/status — a regular AT feed post. Fall through to the
+            // appview_posts reshare path (covers AT feed posts + AP/group posts).
+            None => return reshare_appview_original(&state, user_id, &req).await,
+        };
         // Feed queries filter empty-text posts; carry the story's text like
         // post reshares preserve content (fallback label for text-less cards).
         let story_text: Option<String> = sqlx::query_scalar(
@@ -129,6 +219,11 @@ pub(super) async fn repost_handler(
             message: "Story reshared".into(),
             post_id: uri,
         }));
+    }
+
+    // AP/group posts (`https://…`) — reshare via the appview_posts path.
+    if req.post_id.starts_with("https://") {
+        return reshare_appview_original(&state, user_id, &req).await;
     }
 
     // Fetch the original post
