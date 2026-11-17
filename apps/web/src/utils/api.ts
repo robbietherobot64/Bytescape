@@ -777,16 +777,17 @@ export const APP_THEMES: Array<{ id: AppThemeId; label: string; swatch: string[]
 ];
 
 /** Per-theme shipped effect defaults (what the preset applies when the user
- *  has NOT overridden it). Retrofuturistic ships scanlines + glow ON (its
- *  design); the rest ship them OFF. Used by the Customize panel so the
- *  controls display the EFFECTIVE state, not a hardcoded "Off". */
-export const PRESET_FX: Record<AppThemeId, { scanlines: boolean; glow: boolean }> = {
-  default: { scanlines: true, glow: true },
-  '1999': { scanlines: false, glow: false },
-  xp: { scanlines: false, glow: false },
-  retrofuturistic: { scanlines: true, glow: true },
-  light: { scanlines: false, glow: false },
-  dark: { scanlines: false, glow: false },
+ *  has NOT overridden it). Retrofuturistic + Default ship scanlines + glow ON
+ *  (their designs); XP/Light/Dark ship card elevation ON; the rest OFF.
+ *  Used by the Customize panel so the controls display the EFFECTIVE state,
+ *  not a hardcoded "Off". */
+export const PRESET_FX: Record<AppThemeId, { scanlines: boolean; glow: boolean; shadow: boolean }> = {
+  default: { scanlines: true, glow: true, shadow: false },
+  '1999': { scanlines: false, glow: false, shadow: false },
+  xp: { scanlines: false, glow: false, shadow: true },
+  retrofuturistic: { scanlines: true, glow: true, shadow: false },
+  light: { scanlines: false, glow: false, shadow: true },
+  dark: { scanlines: false, glow: false, shadow: true },
 };
 
 /** Per-theme metric defaults: card border width (px) and corner radius (px)
@@ -838,6 +839,8 @@ export interface PresetEffectiveValues {
   textSecondary: string;
   textMuted: string;
   menuColor: string;
+  menuHoverColor: string;
+  onAccentColor: string;
   accent: string;
   accentDim: string;
   dangerColor: string;
@@ -867,6 +870,8 @@ export function readPresetEffectiveValues(): PresetEffectiveValues {
     textSecondary: toHex(val('--text-secondary')),
     textMuted: toHex(val('--text-muted')),
     menuColor: toHex(val('--nav-color')),
+    menuHoverColor: toHex(val('--nav-color-hover')),
+    onAccentColor: toHex(val('--nav-on-accent')),
     accent: toHex(val('--accent')),
     accentDim: toHex(val('--accent-dim')),
     dangerColor: toHex(val('--danger')),
@@ -917,6 +922,8 @@ export interface ThemeOverrides {
   textSecondary?: string;
   textMuted?: string;
   menuColor?: string; // sidebar/menu/nav text (the "4th color")
+  menuHoverColor?: string; // nav hover text
+  onAccentColor?: string; // text sitting on accent backgrounds
   accent?: string;
   accentDim?: string;
   dangerColor?: string;
@@ -928,6 +935,7 @@ export interface ThemeOverrides {
   borderDim?: string;
   scanlines?: boolean;
   glow?: boolean;
+  shadow?: boolean; // card elevation
   lineWidth?: number; // px, 0–4
   radius?: number; // px, 0–24
   bgImage?: string; // data-URL or url(...)
@@ -973,6 +981,8 @@ export const THEME_TOKEN_REGISTRY: ThemeTokenSpec[] = [
   { key: 'textSecondary', label: 'Secondary text', kind: 'color', group: 'colors', vars: ['--text-secondary'] },
   { key: 'textMuted', label: 'Muted text', kind: 'color', group: 'colors', vars: ['--text-muted'] },
   { key: 'menuColor', label: 'Menu / sidebar text', kind: 'color', group: 'colors', vars: ['--nav-color'] },
+  { key: 'menuHoverColor', label: 'Menu hover text', kind: 'color', group: 'colors', vars: ['--nav-color-hover'] },
+  { key: 'onAccentColor', label: 'Text on accent', kind: 'color', group: 'colors', vars: ['--nav-on-accent'] },
   { key: 'accent', label: 'Accent', kind: 'color', group: 'colors', vars: ['--accent', '--nav-color-selected'] },
   { key: 'accentDim', label: 'Accent (dim)', kind: 'color', group: 'colors', vars: ['--accent-dim'] },
   { key: 'dangerColor', label: 'Danger color', kind: 'color', group: 'colors', vars: ['--danger'] },
@@ -991,6 +1001,7 @@ export const THEME_TOKEN_REGISTRY: ThemeTokenSpec[] = [
   // ── Effects ──
   { key: 'scanlines', label: 'Scanlines', kind: 'toggle', group: 'effects', onClass: 'app-fx-scanlines', offClass: 'app-no-scanlines' },
   { key: 'glow', label: 'Text glow', kind: 'toggle', group: 'effects', onClass: 'app-fx-glow', offClass: 'app-no-glow' },
+  { key: 'shadow', label: 'Card elevation', kind: 'toggle', group: 'effects', onClass: 'app-fx-shadow', offClass: 'app-no-shadow' },
   // ── Background image ──
   { key: 'bgImage', label: 'Background image', kind: 'file', group: 'image', vars: ['--user-bg-image'] },
 ];
@@ -1115,14 +1126,13 @@ export function applyThemeOverrides(o: ThemeOverrides): void {
       set('--font-comp', opt ? String(opt.comp) : null);
       continue;
     }
-    // color / slider
+    // color / slider. Slider vars: fontScale is a UNITLESS multiplier (consumed
+    // by calc() — the '%' unit is display-only); other sliders carry their unit.
     const formatted =
       spec.kind === 'slider' && typeof v === 'number'
-        ? spec.unit
-          ? `${v}${spec.unit}`
-          : spec.scale
-            ? String(v / spec.scale)
-            : String(v)
+        ? spec.scale
+          ? String(v)
+          : `${v}${spec.unit ?? ''}`
         : typeof v === 'string'
           ? v
           : null;
