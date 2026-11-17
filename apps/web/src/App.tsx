@@ -510,6 +510,9 @@ export default function App() {
             <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Notifications')) openTab('Notifications'); selectTab('Notifications'); setMobileMoreOpen(false); }}>
               🔔 Notifications
             </button>
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Groups')) openTab('Groups'); selectTab('Groups'); setMobileMoreOpen(false); }}>
+              👥 Groups
+            </button>
             <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Forums')) openTab('Forums'); selectTab('Forums'); setMobileMoreOpen(false); }}>
               💬 Forums
             </button>

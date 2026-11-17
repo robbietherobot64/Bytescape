@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import FeedColumn from '../components/FeedColumn';
-import { SourceSearch, SourcesPanel } from '@bytescape/events-ui';
-import type { SourceCategory, SourceSearchResult } from '@bytescape/events-ui';
+import { SourcesPanel } from '@bytescape/events-ui';
+import type { SourceCategory } from '@bytescape/events-ui';
 import {
   feedApi,
   groupsApi,
@@ -78,7 +78,7 @@ export default function GroupsScreen({ currentUserHandle }: { currentUserHandle?
         })),
     },
   ];
-  const onScope = (_item: SourceSearchResult | unknown) => {
+  const onScope = (_item: SourceCategory['items'][number], _categoryId: string) => {
     setScope('subscriptions');
   };
   const onDelete = async (_categoryId: string, itemId: string) => {
@@ -125,29 +125,9 @@ export default function GroupsScreen({ currentUserHandle }: { currentUserHandle?
         />
       </div>
 
-      {/* Standard sources rail — groups as toggleable sources (D4). */}
+      {/* Standard sources rail — groups as toggleable sources (D4). NO search
+          box here: the ONLY search is the top-right global bar (owner round 4). */}
       <div className="sources-column">
-        <div className="sources-search">
-          <SourceSearch
-            categories={categories}
-            onScope={onScope}
-            onGlobalSearch={async (query: string): Promise<SourceSearchResult[]> => {
-              const groups = await feedApi.searchGroups(query);
-              return groups as unknown as SourceSearchResult[];
-            }}
-            onGlobalAdd={async (source: SourceSearchResult) => {
-              // A group search result deep-links to the CommunityScreen (which
-              // offers follow) — the ONLY search surface is the global bar.
-              const actorId = (source.source_id || source.uri || '').replace(/^groups:/, '');
-              if (actorId) {
-                window.dispatchEvent(
-                  new CustomEvent('bytescape:viewCommunity', { detail: { actorId } }),
-                );
-              }
-            }}
-            onDelete={onDelete}
-          />
-        </div>
         <SourcesPanel
           categories={categories}
           onScope={onScope}
