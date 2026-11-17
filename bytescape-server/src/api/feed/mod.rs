@@ -534,6 +534,14 @@ pub struct CombinedQuery {
     /// "mastodon" | "lemmy" | "pixelfed". Maps `FeedPost.source` through
     /// [`filter::platform_bucket`]; unknown values mean no filter.
     pub platform: Option<String>,
+    /// Time-period filter: absent/"all" | "12h" | "24h" | "48h" | "1w" |
+    /// "1mo" | "custom". Filters posts before sorting; `custom` uses
+    /// `from`/`to` (YYYY-MM-DD). See [`filter::parse_window`].
+    pub window: Option<String>,
+    /// Custom-range start date (YYYY-MM-DD, inclusive from 00:00 UTC).
+    pub from: Option<String>,
+    /// Custom-range end date (YYYY-MM-DD, inclusive through 23:59 UTC).
+    pub to: Option<String>,
 }
 
 // ---------------------------------------------------------------------------
@@ -833,6 +841,16 @@ async fn combined_feed(
                 filter::apply_nsfw_policy(&mut resp_body.items, viewer_nsfw_pref);
                 filter::apply_source_mix(&mut resp_body.items, query.source_mix.as_deref());
                 filter::apply_platform_filter(&mut resp_body.items, query.platform.as_deref());
+                filter::apply_time_window(
+                    &mut resp_body.items,
+                    filter::parse_window(
+                        query.window.as_deref(),
+                        query.from.as_deref(),
+                        query.to.as_deref(),
+                        chrono::Utc::now(),
+                    )
+                    .as_ref(),
+                );
                 sources::fill_missing_profiles(&state.db, &mut resp_body.items).await;
                 let mut resp_headers = HeaderMap::new();
                 resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
@@ -923,6 +941,16 @@ async fn combined_feed(
     } else {
         None
     };
+
+    // Time-period filter: parsed once per request and applied before the
+    // sort/truncation stage in both phases (same ordering contract as the
+    // platform filter). Applies to both sort modes.
+    let time_window = filter::parse_window(
+        query.window.as_deref(),
+        query.from.as_deref(),
+        query.to.as_deref(),
+        chrono::Utc::now(),
+    );
 
     // A platform filter also gets a bucket-targeted appview pool: the regular
     // tiers fetch a mixed recency window, which can leave a sparse bucket
@@ -1322,6 +1350,7 @@ async fn combined_feed(
         filter::apply_nsfw_policy(&mut posts, viewer_nsfw_pref);
         filter::apply_source_mix(&mut posts, query.source_mix.as_deref());
         filter::apply_platform_filter(&mut posts, query.platform.as_deref());
+        filter::apply_time_window(&mut posts, time_window.as_ref());
         // Follow state from the viewer's real follow graph — before the floor,
         // which guarantees followed posts a place on the page.
         for p in posts.iter_mut() {
@@ -1772,6 +1801,9 @@ async fn combined_feed(
     // high-volume networks and the page comes back empty despite non-zero
     // counts. Same placement as the seed phase.
     filter::apply_platform_filter(&mut posts, query.platform.as_deref());
+    // Same contract for the period filter: filter first, then sort, then
+    // truncate — an old custom range must still survive the page cap.
+    filter::apply_time_window(&mut posts, time_window.as_ref());
 
     // Sort
     filter::filter_by_types(&mut posts, &type_filter);
@@ -3806,7 +3838,7 @@ async fn local_comment_rows(
         .bind(post_id)
         .fetch_all(db)
         .await?;
-    Ok(rows
+    let mut items: Vec<CommentItem> = rows
         .into_iter()
         .map(|(uri, did, handle, display, avatar, text, created, likes)| CommentItem {
             id: uri,
@@ -3819,7 +3851,111 @@ async fn local_comment_rows(
             media: vec![],
             embeds: vec![],
         })
-        .collect())
+        .collect();
+    hydrate_comment_authors(db, &mut items).await;
+    Ok(items)
+}
+
+/// Resolve comment author identity the same way posts do (owner: comment
+/// authors rendered as raw DIDs). `author_handle` holds the raw DID / AP actor
+/// URL when the ingest couldn't derive a handle — resolve those from
+/// `appview_did_handle` (AT DIDs) and `ap_remote_actors` (AP actor URLs).
+/// Idempotent; anything already a human handle is left alone.
+async fn hydrate_comment_authors(db: &crate::db::DbPool, items: &mut [CommentItem]) {
+    // Handles needing resolution: empty, a raw `did:`, or a bare actor URL.
+    let needs: Vec<usize> = items
+        .iter()
+        .enumerate()
+        .filter(|(_, it)| {
+            let h = it.author_handle.as_str();
+            h.is_empty() || h.starts_with("did:") || h.starts_with("http")
+        })
+        .map(|(i, _)| i)
+        .collect();
+    if needs.is_empty() {
+        return;
+    }
+    // AT DIDs → appview_did_handle (did, handle, display_name, avatar).
+    let dids: Vec<String> = needs
+        .iter()
+        .map(|&i| items[i].author_handle.clone())
+        .filter(|h| h.starts_with("did:"))
+        .collect();
+    let mut did_map: std::collections::HashMap<String, (String, Option<String>, Option<String>)> =
+        std::collections::HashMap::new();
+    if !dids.is_empty() {
+        if let Ok(rows) = sqlx::query_as::<_, (String, String, Option<String>, Option<String>)>(
+            "SELECT did, handle, COALESCE(display_name, handle), avatar FROM appview_did_handle WHERE did = ANY($1)",
+        )
+        .bind(&dids)
+        .fetch_all(db)
+        .await
+        {
+            for (did, handle, display, avatar) in rows {
+                did_map.insert(did, (handle, display, avatar));
+            }
+        }
+    }
+    // AP actor URLs → ap_remote_actors (actor_id, preferred_username,
+    // display_name, avatar_url); handle = @user@host derived from the URL.
+    let urls: Vec<String> = needs
+        .iter()
+        .map(|&i| items[i].author_handle.clone())
+        .filter(|h| h.starts_with("http"))
+        .collect();
+    let mut ap_map: std::collections::HashMap<String, (String, Option<String>, Option<String>)> =
+        std::collections::HashMap::new();
+    if !urls.is_empty() {
+        if let Ok(rows) = sqlx::query_as::<_, (String, Option<String>, Option<String>, Option<String>)>(
+            "SELECT actor_id, preferred_username, display_name, avatar_url FROM ap_remote_actors WHERE actor_id = ANY($1)",
+        )
+        .bind(&urls)
+        .fetch_all(db)
+        .await
+        {
+            for (actor_id, username, display, avatar) in rows {
+                let handle = ap_handle_from_url(&actor_id, username.as_deref());
+                ap_map.insert(actor_id, (handle, display, avatar));
+            }
+        }
+    }
+    for i in needs {
+        let raw = items[i].author_handle.clone();
+        let resolved = if raw.starts_with("did:") {
+            did_map.get(&raw)
+        } else if raw.starts_with("http") {
+            ap_map.get(&raw)
+        } else {
+            None
+        };
+        if let Some((handle, display, avatar)) = resolved {
+            items[i].author_handle = if handle.is_empty() {
+                display.clone().unwrap_or_else(|| raw.clone())
+            } else {
+                handle.clone()
+            };
+            if items[i].author_avatar.is_none() {
+                items[i].author_avatar = avatar.clone();
+            }
+        }
+    }
+}
+
+/// `@user@host` from an AP actor URL (`https://host/c/name`, `/u/name`,
+/// `/users/name`, `/@name`), preferring the cached preferred_username.
+fn ap_handle_from_url(actor_id: &str, username: Option<&str>) -> String {
+    let host = actor_id
+        .split("://")
+        .nth(1)
+        .and_then(|r| r.split('/').next())
+        .unwrap_or("");
+    let name = username
+        .map(str::to_string)
+        .unwrap_or_else(|| actor_id.rsplit('/').next().unwrap_or("").to_string());
+    if host.is_empty() || name.is_empty() {
+        return actor_id.to_string();
+    }
+    format!("@{}@{}", name, host)
 }
 
 async fn post_comments(
