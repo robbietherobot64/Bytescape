@@ -397,7 +397,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
               onClick={() => window.dispatchEvent(new Event('bytescape:openComposer'))}
               title="New post"
             >
-              ✎ New post
+              ✎ Post
             </button>
 
             {/* Owner QA 2026-11-17: the bell joins the mobile top cluster at
