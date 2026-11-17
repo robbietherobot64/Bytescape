@@ -39,7 +39,7 @@ export default function CommunityScreen({
       ]);
       setGroup(g);
       setFollowing(g.following);
-      setPosts(p as unknown as FeedPost[]);
+      setPosts(p.items);
     } catch {
       setGroup(null);
       setPosts([]);

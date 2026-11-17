@@ -639,7 +639,7 @@ export const groupsApi = {
   get: (actorId: string) =>
     api<GroupView>(`/api/groups/detail?actor_id=${encodeURIComponent(actorId)}`),
   posts: (actorId: string, limit = 30) =>
-    api<any[]>(`/api/groups/posts?actor_id=${encodeURIComponent(actorId)}&limit=${limit}`),
+    api<FeedResponse>(`/api/groups/posts?actor_id=${encodeURIComponent(actorId)}&limit=${limit}`),
   follow: (actorId: string, label?: string) =>
     api<FollowResp>('/api/groups/follow', {
       method: 'POST',
@@ -789,20 +789,68 @@ export const PRESET_FX: Record<AppThemeId, { scanlines: boolean; glow: boolean }
   dark: { scanlines: false, glow: false },
 };
 
+/** Per-theme metric defaults: card border width (px) and corner radius (px)
+ *  as shipped. The panel's sliders show these until the user overrides. */
+export const PRESET_METRICS: Record<AppThemeId, { lineWidth: number; radius: number }> = {
+  default: { lineWidth: 2, radius: 0 },
+  '1999': { lineWidth: 2, radius: 0 },
+  xp: { lineWidth: 1, radius: 7 },
+  retrofuturistic: { lineWidth: 2, radius: 0 },
+  light: { lineWidth: 1, radius: 16 },
+  dark: { lineWidth: 1, radius: 16 },
+};
+
+/** Font families offered by the font control. `comp` is the per-font size
+ *  normalization factor so rendered body text matches default metrics. */
+export interface FontOption {
+  value: string;
+  label: string;
+  stack: string;
+  comp: number;
+}
+
+export const FONT_OPTIONS: FontOption[] = [
+  { value: 'system', label: 'System UI', stack: "system-ui, -apple-system, 'Segoe UI', sans-serif", comp: 1 },
+  { value: 'vt323', label: 'VT323 (terminal)', stack: "'VT323', 'Courier New', monospace", comp: 0.69 },
+  { value: 'press-start', label: 'Press Start 2P (pixel)', stack: "'Press Start 2P', monospace", comp: 0.6 },
+  { value: 'share-tech', label: 'Share Tech Mono', stack: "'Share Tech Mono', 'Courier New', monospace", comp: 1 },
+  { value: 'tahoma', label: 'Tahoma', stack: "'Tahoma', 'Segoe UI', sans-serif", comp: 1 },
+  { value: 'verdana', label: 'Verdana', stack: "'Verdana', 'Segoe UI', sans-serif", comp: 1 },
+  { value: 'inter', label: 'Inter', stack: "Inter, 'Segoe UI', sans-serif", comp: 1 },
+  { value: 'consolas', label: 'Consolas', stack: "'Consolas', 'Courier New', monospace", comp: 1 },
+];
+
+/** Match a CSS font-family stack to a FONT_OPTIONS key by first family name. */
+function matchFontOptionKey(stack: string): string {
+  const first = (stack.split(',')[0] || '').replace(/["']/g, '').trim().toLowerCase();
+  const hit = FONT_OPTIONS.find((f) => f.stack.split(',')[0].replace(/["']/g, '').trim().toLowerCase() === first);
+  return hit ? hit.value : 'system';
+}
+
 /**
  * The active preset's effective visual values, read from the LIVE computed
  * CSS custom properties on the `.app` element (which carries the
- * `app-theme-<id>` class). This is the source of truth — the panel shows
- * these when the user has not overridden them. Colors are normalized to
- * #rrggbb for <input type=color>.
+ * `app-theme-<id>` class). Colors are normalized to #rrggbb for
+ * <input type=color>; fontFamily is a FONT_OPTIONS key.
  */
-export function readPresetEffectiveValues(): {
+export interface PresetEffectiveValues {
   textColor: string;
+  textSecondary: string;
+  textMuted: string;
+  menuColor: string;
   accent: string;
+  accentDim: string;
+  dangerColor: string;
   bgColor: string;
-  lineWidth: number;
-  radius: number;
-} {
+  panelBg: string;
+  elevatedBg: string;
+  surfaceBg: string;
+  borderColor: string;
+  borderDim: string;
+  fontFamily: string;
+}
+
+export function readPresetEffectiveValues(): PresetEffectiveValues {
   const app = document.querySelector('.app') as HTMLElement | null;
   const el = app ?? document.documentElement;
   const cs = getComputedStyle(el);
@@ -814,16 +862,21 @@ export function readPresetEffectiveValues(): {
     if (!m) return '#000000';
     return '#' + [Number(m[1]), Number(m[2]), Number(m[3])].map((n) => n.toString(16).padStart(2, '0')).join('');
   };
-  const num = (c: string, dflt: number) => {
-    const n = parseFloat(c);
-    return Number.isFinite(n) ? n : dflt;
-  };
   return {
     textColor: toHex(val('--text-primary') || val('--text')),
+    textSecondary: toHex(val('--text-secondary')),
+    textMuted: toHex(val('--text-muted')),
+    menuColor: toHex(val('--nav-color')),
     accent: toHex(val('--accent')),
+    accentDim: toHex(val('--accent-dim')),
+    dangerColor: toHex(val('--danger')),
     bgColor: toHex(val('--bg-primary') || val('--bg')),
-    lineWidth: num(val('--line-width'), 1),
-    radius: num(val('--radius'), 0),
+    panelBg: toHex(val('--bg-secondary')),
+    elevatedBg: toHex(val('--bg-tertiary') || val('--surface-secondary')),
+    surfaceBg: toHex(val('--surface') || val('--card-surface')),
+    borderColor: toHex(val('--border-color')),
+    borderDim: toHex(val('--border-dim')),
+    fontFamily: matchFontOptionKey(val('--font-ui') || val('--font-mono') || cs.fontFamily),
   };
 }
 
@@ -859,9 +912,20 @@ export function applyAppTheme(theme: unknown): AppThemeId {
 
 export interface ThemeOverrides {
   fontScale?: number; // 0.8–1.5
-  textColor?: string; // CSS color
-  accent?: string; // CSS color
-  bgColor?: string; // CSS color
+  fontFamily?: string; // FONT_OPTIONS key
+  textColor?: string; // CSS color (body text)
+  textSecondary?: string;
+  textMuted?: string;
+  menuColor?: string; // sidebar/menu/nav text (the "4th color")
+  accent?: string;
+  accentDim?: string;
+  dangerColor?: string;
+  bgColor?: string; // page background
+  panelBg?: string;
+  elevatedBg?: string;
+  surfaceBg?: string; // card surface
+  borderColor?: string;
+  borderDim?: string;
   scanlines?: boolean;
   glow?: boolean;
   lineWidth?: number; // px, 0–4
@@ -869,21 +933,91 @@ export interface ThemeOverrides {
   bgImage?: string; // data-URL or url(...)
 }
 
+// ── Theme token registry ──
+// EVERY property a theme preset touches is a registry entry, and the
+// Customize panel is GENERATED from this list — no theme-controlled property
+// exists without a control. Each entry maps a ThemeOverrides key to:
+//   vars     — CSS custom properties written INLINE on html + .app (the
+//              mechanism that made accent work: inline beats the preset class)
+//   cssProps — direct CSS properties written INLINE (for what presets set as
+//              element properties, e.g. color/background-color/font-family)
+//   gateClass / onClass / offClass — class flags rendered in the React
+//              className (for radius/line gates and the FX toggles)
+
+export type ThemeTokenKind = 'color' | 'font' | 'slider' | 'toggle' | 'file';
+export type ThemeTokenGroup = 'colors' | 'type' | 'metrics' | 'effects' | 'image';
+
+export interface ThemeTokenSpec {
+  key: keyof ThemeOverrides;
+  label: string;
+  kind: ThemeTokenKind;
+  group: ThemeTokenGroup;
+  vars?: string[];
+  cssProps?: string[];
+  gateClass?: string;
+  onClass?: string;
+  offClass?: string;
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
+  scale?: number; // slider display multiplier (fontScale 1 → 100)
+}
+
+// Preset defaults are resolved PER ACTIVE THEME (every preset ships its own
+// palette) via readPresetEffectiveValues (colors/font), PRESET_METRICS
+// (sliders) and PRESET_FX (toggles) — not stored here.
+export const THEME_TOKEN_REGISTRY: ThemeTokenSpec[] = [
+  // ── Colors: every palette token a preset sets ──
+  { key: 'textColor', label: 'Text color', kind: 'color', group: 'colors', vars: ['--text-primary', '--text'], cssProps: ['color'] },
+  { key: 'textSecondary', label: 'Secondary text', kind: 'color', group: 'colors', vars: ['--text-secondary'] },
+  { key: 'textMuted', label: 'Muted text', kind: 'color', group: 'colors', vars: ['--text-muted'] },
+  { key: 'menuColor', label: 'Menu / sidebar text', kind: 'color', group: 'colors', vars: ['--nav-color'] },
+  { key: 'accent', label: 'Accent', kind: 'color', group: 'colors', vars: ['--accent', '--nav-color-selected'] },
+  { key: 'accentDim', label: 'Accent (dim)', kind: 'color', group: 'colors', vars: ['--accent-dim'] },
+  { key: 'dangerColor', label: 'Danger color', kind: 'color', group: 'colors', vars: ['--danger'] },
+  { key: 'bgColor', label: 'Page background', kind: 'color', group: 'colors', vars: ['--bg-primary', '--bg'], cssProps: ['background-color'] },
+  { key: 'panelBg', label: 'Panel background', kind: 'color', group: 'colors', vars: ['--bg-secondary'] },
+  { key: 'elevatedBg', label: 'Elevated background', kind: 'color', group: 'colors', vars: ['--bg-tertiary', '--surface-secondary'] },
+  { key: 'surfaceBg', label: 'Card surface', kind: 'color', group: 'colors', vars: ['--surface', '--card-surface'] },
+  { key: 'borderColor', label: 'Border color', kind: 'color', group: 'colors', vars: ['--border-color', '--card-border-color'] },
+  { key: 'borderDim', label: 'Border (dim)', kind: 'color', group: 'colors', vars: ['--border-dim'] },
+  // ── Type ──
+  { key: 'fontFamily', label: 'Font family', kind: 'font', group: 'type', vars: ['--font-ui', '--font-mono', '--font-retro'], cssProps: ['font-family'] },
+  // ── Metrics ──
+  { key: 'fontScale', label: 'Font size', kind: 'slider', group: 'metrics', vars: ['--font-scale'], min: 80, max: 150, step: 5, unit: '%', scale: 100 },
+  { key: 'lineWidth', label: 'Line thickness', kind: 'slider', group: 'metrics', vars: ['--line-width'], gateClass: 'app-user-line', min: 0, max: 4, step: 1, unit: 'px' },
+  { key: 'radius', label: 'Corner curve', kind: 'slider', group: 'metrics', vars: ['--user-radius-value'], gateClass: 'app-user-radius', min: 0, max: 24, step: 1, unit: 'px' },
+  // ── Effects ──
+  { key: 'scanlines', label: 'Scanlines', kind: 'toggle', group: 'effects', onClass: 'app-fx-scanlines', offClass: 'app-no-scanlines' },
+  { key: 'glow', label: 'Text glow', kind: 'toggle', group: 'effects', onClass: 'app-fx-glow', offClass: 'app-no-glow' },
+  // ── Background image ──
+  { key: 'bgImage', label: 'Background image', kind: 'file', group: 'image', vars: ['--user-bg-image'] },
+];
+
 const OVERRIDES_KEY = 'bytescape_theme_overrides';
 
-/** Validate a parsed blob into a clean ThemeOverrides (drop wrong-typed keys). */
+/** Validate a parsed blob into a clean ThemeOverrides (drop wrong-typed keys,
+ *  clamp sliders, reject unknown font keys). Registry-driven: every known
+ *  token is validated by its kind. */
 function sanitizeOverrides(raw: unknown): ThemeOverrides {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const out: ThemeOverrides = {};
-  if (typeof o.fontScale === 'number' && Number.isFinite(o.fontScale)) out.fontScale = Math.min(1.5, Math.max(0.8, o.fontScale));
-  if (typeof o.textColor === 'string') out.textColor = o.textColor;
-  if (typeof o.accent === 'string') out.accent = o.accent;
-  if (typeof o.bgColor === 'string') out.bgColor = o.bgColor;
-  if (typeof o.bgImage === 'string') out.bgImage = o.bgImage;
-  if (typeof o.lineWidth === 'number' && Number.isFinite(o.lineWidth)) out.lineWidth = Math.min(4, Math.max(0, o.lineWidth));
-  if (typeof o.radius === 'number' && Number.isFinite(o.radius)) out.radius = Math.min(24, Math.max(0, o.radius));
-  if (typeof o.scanlines === 'boolean') out.scanlines = o.scanlines;
-  if (typeof o.glow === 'boolean') out.glow = o.glow;
+  for (const spec of THEME_TOKEN_REGISTRY) {
+    const v = o[spec.key as string];
+    if (v === undefined || v === null) continue;
+    if (spec.kind === 'color' && typeof v === 'string') {
+      (out as Record<string, unknown>)[spec.key as string] = v;
+    } else if (spec.kind === 'file' && typeof v === 'string') {
+      out.bgImage = v;
+    } else if (spec.kind === 'font' && typeof v === 'string' && FONT_OPTIONS.some((f) => f.value === v)) {
+      out.fontFamily = v;
+    } else if (spec.kind === 'slider' && typeof v === 'number' && Number.isFinite(v)) {
+      (out as Record<string, unknown>)[spec.key as string] = Math.min(spec.max ?? v, Math.max(spec.min ?? v, v));
+    } else if (spec.kind === 'toggle' && typeof v === 'boolean') {
+      (out as Record<string, unknown>)[spec.key as string] = v;
+    }
+  }
   return out;
 }
 
@@ -928,36 +1062,32 @@ export function clearThemeOverrides(): void {
  * The React-rendered class list for user overrides. The `.app` div's
  * className is React-controlled (imperative classList.add is wiped on
  * re-render), so these flags must be rendered as part of className. Returns
- * a space-separated string (empty when no overrides).
+ * a space-separated string (empty when no overrides). Registry-driven: gate
+ * classes for sliders, on/off classes for FX toggles.
  */
 export function userOverrideClassNames(o: ThemeOverrides): string {
-  const flags: Array<[string, boolean | undefined]> = [
-    ['app-user-accent', o.accent != null],
-    ['app-user-radius', o.radius != null],
-    ['app-user-line', o.lineWidth != null],
-    // Toggleable FX layer (added on top of the preset).
-    ['app-fx-scanlines', o.scanlines === true],
-    ['app-fx-glow', o.glow === true],
-    // Explicit OFF suppresses a preset that ships the effect (e.g. Retrofuturistic
-    // ships scanlines+glow; turning them off must remove the preset's own effect).
-    ['app-no-scanlines', o.scanlines === false],
-    ['app-no-glow', o.glow === false],
-  ];
-  return flags.filter(([, on]) => on).map(([cls]) => cls).join(' ');
+  const classes: string[] = [];
+  for (const spec of THEME_TOKEN_REGISTRY) {
+    const v = (o as Record<string, unknown>)[spec.key as string];
+    if (spec.gateClass && v !== undefined && v !== null) classes.push(spec.gateClass);
+    if (spec.kind === 'toggle') {
+      if (v === true && spec.onClass) classes.push(spec.onClass);
+      if (v === false && spec.offClass) classes.push(spec.offClass);
+    }
+  }
+  return classes.join(' ');
 }
 
 /**
- * Apply user overrides as inline CSS variables.
+ * Apply user overrides as inline CSS variables / properties — the SAME
+ * mechanism that made accent work: the consumed tokens are written INLINE on
+ * `html` + `.app`, and inline declarations beat the preset class rules on the
+ * same element (`.app-theme-*`), so every override wins over the preset.
  *
- * Two anchors: `html` for body-level consumption (font-scale, text/bg color)
- * and `.app` (the preset anchor) for the token overrides (accent, radius,
- * line). Inline style on `.app` beats the preset class rule on the same
- * element, so the accent/radius/line tokens win over `.app-theme-*`.
- *
- * The toggleable FX/radius/line flags are ALSO rendered as React classes on
- * `.app` (see userOverrideClassNames) because `.app`'s className is
- * React-controlled and imperative classList edits get wiped on re-render.
- * Here we set them imperatively for immediate effect and dispatch
+ * The gate/FX classes are ALSO rendered as React classes on `.app` (see
+ * userOverrideClassNames) because `.app`'s className is React-controlled and
+ * imperative classList edits get wiped on re-render. Here we set them
+ * imperatively for immediate effect and dispatch
  * `bytescape:themeOverridesChanged` so App re-renders with the classes.
  */
 export function applyThemeOverrides(o: ThemeOverrides): void {
@@ -970,42 +1100,49 @@ export function applyThemeOverrides(o: ThemeOverrides): void {
       else t.style.setProperty(k, v);
     }
   };
-  set('--font-scale', o.fontScale != null ? String(o.fontScale) : null);
-  set('--user-text-color', o.textColor ?? null);
-  set('--user-bg', o.bgColor ?? null);
-  set('--user-bg-image', o.bgImage ? `url(${o.bgImage})` : null);
-  set('--line-width', o.lineWidth != null ? `${o.lineWidth}px` : null);
-  set('--user-radius-value', o.radius != null ? `${o.radius}px` : null);
 
-  // Accent: set the CONSUMED tokens directly (not just a source var) so it
-  // wins over the preset's hardcoded --accent/--nav-color-selected on `.app`.
-  if (o.accent != null) {
-    for (const t of targets) {
-      t.style.setProperty('--accent', o.accent);
-      t.style.setProperty('--nav-color-selected', o.accent);
+  for (const spec of THEME_TOKEN_REGISTRY) {
+    const v = (o as Record<string, unknown>)[spec.key as string];
+    if (spec.kind === 'toggle') continue; // class-only, handled below
+    if (spec.kind === 'file') {
+      for (const vr of spec.vars ?? []) set(vr, typeof v === 'string' && v ? `url(${v})` : null);
+      continue;
     }
-  } else {
-    for (const t of targets) {
-      t.style.removeProperty('--accent');
-      t.style.removeProperty('--nav-color-selected');
+    if (spec.kind === 'font') {
+      const opt = FONT_OPTIONS.find((f) => f.value === v);
+      for (const vr of spec.vars ?? []) set(vr, opt ? opt.stack : null);
+      for (const cp of spec.cssProps ?? []) set(cp, opt ? opt.stack : null);
+      set('--font-comp', opt ? String(opt.comp) : null);
+      continue;
     }
-    set('--user-accent-value', null);
+    // color / slider
+    const formatted =
+      spec.kind === 'slider' && typeof v === 'number'
+        ? spec.unit
+          ? `${v}${spec.unit}`
+          : spec.scale
+            ? String(v / spec.scale)
+            : String(v)
+        : typeof v === 'string'
+          ? v
+          : null;
+    for (const vr of spec.vars ?? []) set(vr, formatted);
+    for (const cp of spec.cssProps ?? []) set(cp, formatted);
   }
-  set('--user-accent-value', o.accent ?? null);
 
-  // Class-flagged overrides (toggleable effects / scoped selectors). Matches
-  // userOverrideClassNames — the React-rendered class list is authoritative.
-  const flags: Array<[string, boolean | undefined]> = [
-    ['app-user-accent', o.accent != null],
-    ['app-user-radius', o.radius != null],
-    ['app-user-line', o.lineWidth != null],
-    ['app-fx-scanlines', o.scanlines === true],
-    ['app-fx-glow', o.glow === true],
-    ['app-no-scanlines', o.scanlines === false],
-    ['app-no-glow', o.glow === false],
-  ];
-  for (const [cls, on] of flags) {
-    for (const t of targets) t.classList.toggle(cls, !!on);
+  // Class-flagged overrides (gates + FX toggles) — matches
+  // userOverrideClassNames, the React-rendered class list being authoritative.
+  const classFlags: Array<[string, boolean]> = [];
+  for (const spec of THEME_TOKEN_REGISTRY) {
+    const v = (o as Record<string, unknown>)[spec.key as string];
+    if (spec.gateClass) classFlags.push([spec.gateClass, v !== undefined && v !== null]);
+    if (spec.kind === 'toggle') {
+      if (spec.onClass) classFlags.push([spec.onClass, v === true]);
+      if (spec.offClass) classFlags.push([spec.offClass, v === false]);
+    }
+  }
+  for (const [cls, on] of classFlags) {
+    for (const t of targets) t.classList.toggle(cls, on);
   }
   // Tell App to re-render `.app` with these classes in its React className
   // (imperative classList is wiped on the next re-render otherwise).
