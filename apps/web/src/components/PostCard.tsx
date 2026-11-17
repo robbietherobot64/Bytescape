@@ -5,11 +5,12 @@ import { isStoryQuoteUri, api, feedApi, groupsApi, muteApi, interactionFailedToa
 import StoryPreviewCard from './stories/StoryPreviewCard';
 import PostChips from './PostChips';
 import SafeMarkdown from './SafeMarkdown';
+import MediaLightbox from './MediaLightbox';
 import AuthorHoverCard from './AuthorHoverCard';
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
 
-interface CommentItem {
+export interface CommentItem {
   id: string;
   author_handle: string;
   author_avatar: string | null;
@@ -660,9 +661,18 @@ export default function PostCard({ post, currentUserHandle, hideHeader }: { post
 
         return (
           <>
-          {/* 1. Videos from media[] */}
+          {/* 1. Videos from media[] — click opens the shared MediaLightbox */}
           {videoItems.map((m, i) => (
-            <div key={`vid-${i}`} className="post-media" style={{ padding: '0 14px 10px' }}>
+            <div
+              key={`vid-${i}`}
+              className="post-media"
+              style={{ padding: '0 14px 10px', cursor: 'pointer' }}
+              onClick={(e) => {
+                e.stopPropagation();
+                const fullIdx = post.media.findIndex((x) => x.url === m.url);
+                setLightboxIndex(fullIdx >= 0 ? fullIdx : 0);
+              }}
+            >
               <HlsVideo src={m.url} poster={m.thumbnail_url} />
             </div>
           ))}
@@ -671,7 +681,10 @@ export default function PostCard({ post, currentUserHandle, hideHeader }: { post
           {imageItems.length > 0 && (
             <ImageCarousel
               images={imageItems}
-              onExpand={(idx) => setLightboxIndex(idx)}
+              onExpand={(idx) => {
+                const fullIdx = post.media.findIndex((x) => x.url === imageItems[idx]?.url);
+                setLightboxIndex(fullIdx >= 0 ? fullIdx : 0);
+              }}
             />
           )}
 
@@ -788,11 +801,13 @@ export default function PostCard({ post, currentUserHandle, hideHeader }: { post
         )}
       </div>
 
-      {lightboxIndex !== null && post.media.filter(m => !m.mime_type?.startsWith('video'))[lightboxIndex] && (
-        <CarouselLightbox
+      {lightboxIndex !== null && post.media[lightboxIndex] && (
+        <MediaLightbox
           post={post}
+          group={post.group ?? null}
           startIndex={lightboxIndex}
           onClose={() => setLightboxIndex(null)}
+          currentUserHandle={currentUserHandle}
         />
       )}
 
@@ -1002,64 +1017,7 @@ export default function PostCard({ post, currentUserHandle, hideHeader }: { post
 }
 
 // ── Carousel Lightbox ────────────────────────────────────────────────────
-function CarouselLightbox({ post, startIndex, onClose }: { post: FeedPost; startIndex: number; onClose: () => void }) {
-  const [index, setIndex] = useState(startIndex);
-  const touchStartX = useRef<number | null>(null);
-
-  const goNext = useCallback(() => {
-    setIndex(i => Math.min(post.media.length - 1, i + 1));
-  }, [post.media.length]);
-
-  const goPrev = useCallback(() => {
-    setIndex(i => Math.max(0, i - 1));
-  }, []);
-
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { onClose(); }
-      else if (e.key === 'ArrowRight') { goNext(); }
-      else if (e.key === 'ArrowLeft') { goPrev(); }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [onClose, goNext, goPrev]);
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartX.current === null) return;
-    const diff = e.changedTouches[0].clientX - touchStartX.current;
-    if (Math.abs(diff) > 50) {
-      if (diff > 0) goPrev();
-      else goNext();
-    }
-    touchStartX.current = null;
-  };
-
-  const m = post.media[index];
-  if (!m) return null;
-
-  return (
-    <div className="lightbox" onClick={onClose}
-         onTouchStart={handleTouchStart}
-         onTouchEnd={handleTouchEnd}>
-      <button className="lightbox-close" onClick={onClose}>×</button>
-      <img src={m.url} alt={m.alt_text || ''} className="lightbox-img" draggable={false} />
-      {post.media.length > 1 && (
-        <div className="lightbox-nav" onClick={e => e.stopPropagation()}>
-          <button onClick={goPrev} disabled={index === 0}>‹</button>
-          <span>{index + 1} / {post.media.length}</span>
-          <button onClick={goNext} disabled={index === post.media.length - 1}>›</button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ── Helper components and utilities ──
-function YouTubeEmbed({ url }: { url: string }) {
+export function YouTubeEmbed({ url }: { url: string }) {
   const id = extractYouTubeId(url);
   if (!id) return <a href={url} target="_blank" rel="noopener noreferrer">{url}</a>;
   return (
@@ -1119,7 +1077,7 @@ function extractHandleFromUri(uri: string): string {
   }
 }
 
-function formatTime(iso: string): string {
+export function formatTime(iso: string): string {
   if (!iso) return '';
   try {
     const d = new Date(iso);
@@ -1143,7 +1101,7 @@ function formatTime(iso: string): string {
   } catch { return ''; }
 }
 
-function LinkPreview({ url, title, description, thumbnail }: { url: string; title?: string; description?: string; thumbnail?: string }) {
+export function LinkPreview({ url, title, description, thumbnail }: { url: string; title?: string; description?: string; thumbnail?: string }) {
   const [ogData, setOgData] = useState<{ title?: string; description?: string; image?: string; site_name?: string } | null>(null);
   const [loading, setLoading] = useState(!title && !thumbnail);
   const [failed, setFailed] = useState(false);
@@ -1201,7 +1159,7 @@ function LinkPreview({ url, title, description, thumbnail }: { url: string; titl
 }
 
 // ── HLS Video Player (for Bluesky videos) ──
-function HlsVideo({ src, poster }: { src: string; poster?: string | null }) {
+export function HlsVideo({ src, poster }: { src: string; poster?: string | null }) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -1397,7 +1355,7 @@ function isQuotedPostView(v: unknown): v is QuotedPostView {
   return typeof v === 'object' && v !== null;
 }
 
-function QuotePostEmbed({ uri }: { uri: string }) {
+export function QuotePostEmbed({ uri }: { uri: string }) {
   const [quotedPost, setQuotedPost] = useState<QuotedPostView | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
