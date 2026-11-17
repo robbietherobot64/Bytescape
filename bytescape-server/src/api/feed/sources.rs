@@ -1423,6 +1423,20 @@ async fn fetch_appview_group_scope_sql(
 /// server-side per scope and rendered as `matched_sources` chips.
 fn stamp_group_provenance(posts: &mut [super::FeedPost], scope: &str, ctx: &GroupScopeCtx) {
     use super::SourceMatch;
+    // A group post matches an interest tag via its content OR its community
+    // name/title (the ingest writes the community name as a `#community` tag,
+    // so interest matches often come through the group identity, not the text).
+    let matches_tag = |p: &super::FeedPost, tag: &str| -> bool {
+        if super::post_contains_tag_pub(p, tag) {
+            return true;
+        }
+        if let Some(g) = &p.group {
+            let t = tag.trim_start_matches('#').to_lowercase();
+            return g.name.to_lowercase() == t
+                || g.title.as_deref().map(|x| x.to_lowercase()) == Some(t.clone());
+        }
+        false
+    };
     for p in posts.iter_mut() {
         match scope {
             "subscriptions" => p.matched_sources.push(SourceMatch {
@@ -1439,7 +1453,7 @@ fn stamp_group_provenance(posts: &mut [super::FeedPost], scope: &str, ctx: &Grou
                 let topic = ctx
                     .feed_topics
                     .iter()
-                    .find(|t| super::post_contains_tag_pub(p, t))
+                    .find(|t| matches_tag(p, t))
                     .cloned()
                     .unwrap_or_else(|| "Feeds".into());
                 p.matched_sources.push(SourceMatch {
@@ -1452,7 +1466,7 @@ fn stamp_group_provenance(posts: &mut [super::FeedPost], scope: &str, ctx: &Grou
                 let tag = ctx
                     .hashtag_tags
                     .iter()
-                    .find(|t| super::post_contains_tag_pub(p, t))
+                    .find(|t| matches_tag(p, t))
                     .cloned()
                     .unwrap_or_else(|| "Hashtags".into());
                 p.matched_sources.push(SourceMatch {
@@ -1472,7 +1486,7 @@ fn stamp_group_provenance(posts: &mut [super::FeedPost], scope: &str, ctx: &Grou
                         rank: 2,
                     });
                 } else if let Some(topic) =
-                    ctx.feed_topics.iter().find(|t| super::post_contains_tag_pub(p, t))
+                    ctx.feed_topics.iter().find(|t| matches_tag(p, t))
                 {
                     p.matched_sources.push(SourceMatch {
                         label: topic.clone(),
@@ -1480,7 +1494,7 @@ fn stamp_group_provenance(posts: &mut [super::FeedPost], scope: &str, ctx: &Grou
                         rank: 0,
                     });
                 } else if let Some(tag) =
-                    ctx.hashtag_tags.iter().find(|t| super::post_contains_tag_pub(p, t))
+                    ctx.hashtag_tags.iter().find(|t| matches_tag(p, t))
                 {
                     p.matched_sources.push(SourceMatch {
                         label: tag.clone(),
@@ -1488,6 +1502,9 @@ fn stamp_group_provenance(posts: &mut [super::FeedPost], scope: &str, ctx: &Grou
                         rank: 1,
                     });
                 } else {
+                    // Matched the home query (a group-community interest tag we
+                    // can't pin to a specific subscription) — the closest honest
+                    // bucket is Subscriptions/interests, never a fake "following".
                     p.matched_sources.push(SourceMatch {
                         label: "Subscriptions".into(),
                         kind: "subscriptions".into(),
