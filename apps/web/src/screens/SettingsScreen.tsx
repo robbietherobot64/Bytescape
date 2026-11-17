@@ -6,6 +6,9 @@ import {
   applyAppTheme,
   APP_THEMES,
   PRESET_FX,
+  PRESET_METRICS,
+  FONT_OPTIONS,
+  THEME_TOKEN_REGISTRY,
   readPresetEffectiveValues,
   normalizeAppTheme,
   loadThemeOverrides,
@@ -24,6 +27,15 @@ import { INTEREST_CATEGORIES, MAX_INTERESTS } from '../utils/interests';
 import { cacheInterests } from '../components/FeedColumn';
 
 type SectionId = 'appearance' | 'moderation' | 'interests' | 'feed';
+
+/** Display labels for the Customize panel's token groups (registry order). */
+const TOKEN_GROUP_LABELS: Record<string, string> = {
+  colors: 'Colors',
+  type: 'Font',
+  metrics: 'Metrics',
+  effects: 'Effects',
+  image: 'Background image',
+};
 
 const SECTIONS: Array<{ id: SectionId; label: string; icon: string }> = [
   { id: 'appearance', label: 'Appearance', icon: '🎨' },
@@ -52,16 +64,27 @@ export default function SettingsScreen() {
   const [presetVals, setPresetVals] = useState(() => readPresetEffectiveValues());
   const rederivePreset = useCallback(() => setPresetVals(readPresetEffectiveValues()), []);
   useEffect(() => { rederivePreset(); }, [theme, overrides, rederivePreset]);
-  const effective = {
-    fontScale: overrides.fontScale ?? 1,
-    textColor: overrides.textColor ?? presetVals.textColor,
-    accent: overrides.accent ?? presetVals.accent,
-    bgColor: overrides.bgColor ?? presetVals.bgColor,
-    lineWidth: overrides.lineWidth ?? presetVals.lineWidth,
-    radius: overrides.radius ?? presetVals.radius,
-    scanlines: overrides.scanlines ?? PRESET_FX[theme].scanlines,
-    glow: overrides.glow ?? PRESET_FX[theme].glow,
-  };
+  // Effective = override ?? active-preset value, for EVERY registry token.
+  // Preset defaults resolve per theme: colors/font from the live computed
+  // tokens (presetVals), sliders from PRESET_METRICS, toggles from PRESET_FX.
+  const effective: Record<string, string | number | boolean> = (() => {
+    const out: Record<string, string | number | boolean> = {};
+    const ov = overrides as Record<string, unknown>;
+    const pv = presetVals as unknown as Record<string, string>;
+    const metrics = PRESET_METRICS[theme] as unknown as Record<string, number>;
+    const fx = PRESET_FX[theme] as unknown as Record<string, boolean>;
+    for (const spec of THEME_TOKEN_REGISTRY) {
+      const k = spec.key as string;
+      const v = ov[k];
+      if (v !== undefined && v !== null) { out[k] = v as string | number | boolean; continue; }
+      if (spec.kind === 'color') out[k] = pv[k] ?? '#000000';
+      else if (spec.kind === 'font') out[k] = presetVals.fontFamily;
+      else if (spec.kind === 'toggle') out[k] = fx[k] ?? false;
+      else if (k === 'fontScale') out[k] = 1;
+      else if (spec.kind === 'slider') out[k] = metrics[k] ?? 0;
+    }
+    return out;
+  })();
 
   // Moderation
   const [nsfwPref, setNsfwPref] = useState<NsfwPref>('exclude');
@@ -315,118 +338,78 @@ export default function SettingsScreen() {
           Tweak the preset. Changes apply live. Saved on this device only (no cross-device sync).
         </p>
 
-        {/* Font size */}
-        <div className="settings-custom-row">
-          <label>Font size</label>
-          <input
-            type="range"
-            min={80}
-            max={150}
-            step={5}
-            value={Math.round(effective.fontScale * 100)}
-            onChange={(e) => updateOverride({ fontScale: Number(e.target.value) / 100 })}
-          />
-          <span className="settings-custom-val">{Math.round(effective.fontScale * 100)}%</span>
-          <button className="btn btn-small" onClick={() => resetOverrideGroup(['fontScale'])}>↺</button>
-        </div>
-
-        {/* Font color */}
-        <div className="settings-custom-row">
-          <label>Text color</label>
-          <input
-            type="color"
-            value={effective.textColor}
-            onChange={(e) => updateOverride({ textColor: e.target.value })}
-          />
-          <button className="btn btn-small" onClick={() => resetOverrideGroup(['textColor'])}>↺</button>
-        </div>
-
-        {/* Accent color */}
-        <div className="settings-custom-row">
-          <label>Accent</label>
-          <input
-            type="color"
-            value={effective.accent}
-            onChange={(e) => updateOverride({ accent: e.target.value })}
-          />
-          <button className="btn btn-small" onClick={() => resetOverrideGroup(['accent'])}>↺</button>
-        </div>
-
-        {/* Background color */}
-        <div className="settings-custom-row">
-          <label>Background</label>
-          <input
-            type="color"
-            value={effective.bgColor}
-            onChange={(e) => updateOverride({ bgColor: e.target.value })}
-          />
-          <button className="btn btn-small" onClick={() => resetOverrideGroup(['bgColor'])}>↺</button>
-        </div>
-
-        {/* Line thickness */}
-        <div className="settings-custom-row">
-          <label>Line thickness</label>
-          <input
-            type="range"
-            min={0}
-            max={4}
-            step={1}
-            value={effective.lineWidth}
-            onChange={(e) => updateOverride({ lineWidth: Number(e.target.value) })}
-          />
-          <span className="settings-custom-val">{effective.lineWidth}px</span>
-          <button className="btn btn-small" onClick={() => resetOverrideGroup(['lineWidth'])}>↺</button>
-        </div>
-
-        {/* Corner curve */}
-        <div className="settings-custom-row">
-          <label>Corner curve</label>
-          <input
-            type="range"
-            min={0}
-            max={24}
-            step={1}
-            value={effective.radius}
-            onChange={(e) => updateOverride({ radius: Number(e.target.value) })}
-          />
-          <span className="settings-custom-val">{effective.radius}px</span>
-          <button className="btn btn-small" onClick={() => resetOverrideGroup(['radius'])}>↺</button>
-        </div>
-
-        {/* Effects */}
-        <div className="settings-custom-row">
-          <label>Scanlines</label>
-          <button
-            className={`settings-toggle${effective.scanlines ? ' on' : ''}`}
-            onClick={() => updateOverride({ scanlines: !effective.scanlines })}
-          >
-            {effective.scanlines ? 'On' : 'Off'}
-          </button>
-          <button className="btn btn-small" onClick={() => resetOverrideGroup(['scanlines'])}>↺</button>
-        </div>
-        <div className="settings-custom-row">
-          <label>Text glow</label>
-          <button
-            className={`settings-toggle${effective.glow ? ' on' : ''}`}
-            onClick={() => updateOverride({ glow: !effective.glow })}
-          >
-            {effective.glow ? 'On' : 'Off'}
-          </button>
-          <button className="btn btn-small" onClick={() => resetOverrideGroup(['glow'])}>↺</button>
-        </div>
-
-        {/* Background image */}
-        <div className="settings-custom-row">
-          <label>Background image</label>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => handleBgImage(e.target.files?.[0] ?? null)}
-          />
-          {overrides.bgImage && (
-            <button className="btn btn-small" onClick={() => resetOverrideGroup(['bgImage'])}>Remove</button>
-          )}
-        </div>
+        {/* Registry-generated controls — EVERY theme token has a control.
+            Effective = override ?? active preset; ↺ resets to preset. */}
+        {(['colors', 'type', 'metrics', 'effects', 'image'] as const).map((group) => (
+          <div key={group}>
+            <h4 className="settings-subhead" style={{ marginTop: 16 }}>{TOKEN_GROUP_LABELS[group]}</h4>
+            {THEME_TOKEN_REGISTRY.filter((spec) => spec.group === group).map((spec) => {
+              const k = spec.key as string;
+              const value = effective[k];
+              const isSet = (overrides as Record<string, unknown>)[k] !== undefined;
+              return (
+                <div className="settings-custom-row" key={k}>
+                  <label>{spec.label}</label>
+                  {spec.kind === 'color' && (
+                    <input
+                      type="color"
+                      value={String(value)}
+                      onChange={(e) => updateOverride({ [k]: e.target.value } as Partial<ThemeOverrides>)}
+                    />
+                  )}
+                  {spec.kind === 'font' && (
+                    <select
+                      value={String(value)}
+                      onChange={(e) => updateOverride({ [k]: e.target.value } as Partial<ThemeOverrides>)}
+                    >
+                      {FONT_OPTIONS.map((f) => (
+                        <option key={f.value} value={f.value}>{f.label}</option>
+                      ))}
+                    </select>
+                  )}
+                  {spec.kind === 'slider' && (
+                    <>
+                      <input
+                        type="range"
+                        min={spec.min}
+                        max={spec.max}
+                        step={spec.step}
+                        value={Math.round(Number(value) * (spec.scale ?? 1))}
+                        onChange={(e) => updateOverride({ [k]: Number(e.target.value) / (spec.scale ?? 1) } as Partial<ThemeOverrides>)}
+                      />
+                      <span className="settings-custom-val">
+                        {Math.round(Number(value) * (spec.scale ?? 1))}{spec.unit ?? ''}
+                      </span>
+                    </>
+                  )}
+                  {spec.kind === 'toggle' && (
+                    <button
+                      className={`settings-toggle${value ? ' on' : ''}`}
+                      onClick={() => updateOverride({ [k]: !value } as Partial<ThemeOverrides>)}
+                    >
+                      {value ? 'On' : 'Off'}
+                    </button>
+                  )}
+                  {spec.kind === 'file' && (
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleBgImage(e.target.files?.[0] ?? null)}
+                    />
+                  )}
+                  <button
+                    className="btn btn-small"
+                    disabled={!isSet}
+                    title={isSet ? 'Reset to preset' : 'Using preset value'}
+                    onClick={() => resetOverrideGroup([spec.key])}
+                  >
+                    ↺
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </div>
 
       {sectionError.appearance && <div className="error-text" style={{ marginTop: 10 }}>{sectionError.appearance}</div>}
