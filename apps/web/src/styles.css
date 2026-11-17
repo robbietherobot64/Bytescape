@@ -6298,7 +6298,13 @@ button.action-btn {
   padding: 10px;
   border-bottom: 1px solid var(--border-dim);
   flex-shrink: 0;
+  /* Search input + the notification bell share the top-right row (owner QA
+     2026-11-17: bell immediately right of the global search input). */
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
+.sources-search .feed-search-dropdown { flex: 1; min-width: 0; }
 .sources-search .feed-search-bar { width: 100%; }
 .sources-search .feed-search-panel { width: 100%; left: 0; right: auto; }
 .sources-panel {
@@ -7304,6 +7310,33 @@ html.app-fx-glow,
 .app.app-fx-glow {
   text-shadow: 0 0 4px currentColor;
 }
+/* Card elevation toggle: ON adds a soft elevation (themes shipping none gain
+   one; themes shipping their own keep it unless suppressed below); OFF
+   suppresses whatever the preset ships. */
+html.app-fx-shadow .account-card,
+html.app-fx-shadow .widget-card,
+html.app-fx-shadow .settings-theme-card,
+html.app-fx-shadow .settings-muted-row,
+html.app-fx-shadow .settings-interest-cat,
+.app.app-fx-shadow .account-card,
+.app.app-fx-shadow .widget-card,
+.app.app-fx-shadow .settings-theme-card,
+.app.app-fx-shadow .settings-muted-row,
+.app.app-fx-shadow .settings-interest-cat {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+}
+html.app-no-shadow .account-card,
+html.app-no-shadow .widget-card,
+html.app-no-shadow .settings-theme-card,
+html.app-no-shadow .settings-muted-row,
+html.app-no-shadow .settings-interest-cat,
+.app.app-no-shadow .account-card,
+.app.app-no-shadow .widget-card,
+.app.app-no-shadow .settings-theme-card,
+.app.app-no-shadow .settings-muted-row,
+.app.app-no-shadow .settings-interest-cat {
+  box-shadow: none !important;
+}
 /* Explicit OFF suppresses a preset's own shipped effect (e.g. Retrofuturistic
    ships scanlines + glow; a user turning them off must remove them). */
 html.app-no-scanlines::after,
@@ -7560,11 +7593,14 @@ html.app-no-glow,
    Notifications screen + bell (spec: wiki/design/screens/notifications.md)
    ═══════════════════════════════════════════════════════════════════════ */
 
-.app-topbar-bell {
-  position: fixed;
-  top: 12px;
-  right: 16px;
-  z-index: 400;
+/* Tablet band (551–900px): the sources column is hidden here and the mobile
+   top cluster is out — keep the bell reachable as a slim right-aligned row
+   in the mobile chrome. */
+@media (min-width: 551px) and (max-width: 900px) {
+  .feed-chrome-mobile { display: block; }
+  .feed-chrome-mobile > *:not(.feed-toolbar) { display: none; }
+  .feed-mobile-toolbar { display: flex; justify-content: flex-end; }
+  .feed-mobile-toolbar > *:not(.notification-bell) { display: none; }
 }
 
 .notifications-screen {
