@@ -6,7 +6,6 @@ import { configureEventsApi, eventsApi } from '@bytescape/events-ui';
 import type { EventsViewer } from '@bytescape/events-ui';
 import SidebarNav from './components/SidebarNav';
 import ChatDock from './components/ChatDock';
-import NotificationBell from './components/NotificationBell';
 import type { TabName } from './components/tabs';
 import MobileNav from './components/MobileNav';
 
@@ -440,9 +439,6 @@ export default function App() {
         eventCount={eventCount}
         onLogout={handleLogout}
       />
-      <div className="app-topbar-bell">
-        <NotificationBell onOpenAll={() => openTab('Notifications')} />
-      </div>
       <ChatDock />
       <div className="tab-content">
         <Suspense fallback={<LoadingSpinner />}>

@@ -441,8 +441,9 @@ export default function SettingsScreen() {
 
       <h3 className="settings-subhead" style={{ marginTop: 28 }}>Follow approvals</h3>
       <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 12 }}>
-        When locked, new follows are held as requests you approve or deny. On the fediverse this
-        is enforced (your actor advertises <code>manuallyApprovesFollowers</code>); on Bluesky the
+        New follows require your approval by default — every account starts locked, and your
+        choice here is saved per account from the moment you change it. On the fediverse this is
+        enforced (your actor advertises <code>manuallyApprovesFollowers</code>); on Bluesky the
         AT Protocol has no locked accounts, so requests there are UI-only and not enforceable on
         the network.
       </p>
@@ -454,7 +455,7 @@ export default function SettingsScreen() {
           onClick={() => savePrivacy(false)}
           disabled={saving.moderation}
         >
-          Open (auto-accept)
+          Approve followers automatically
         </button>
         <button
           role="radio"
@@ -463,7 +464,7 @@ export default function SettingsScreen() {
           onClick={() => savePrivacy(true)}
           disabled={saving.moderation}
         >
-          Locked (approve requests)
+          Review follow requests
         </button>
       </div>
 
