@@ -26,6 +26,21 @@ if [[ "${answer}" != "${ROOT}" ]]; then
   exit 1
 fi
 
-npm run build:web
-rsync -az --delete apps/web/dist/ "${HOST}:${ROOT}/"
-echo "deployed to ${HOST}:${ROOT}"
+# Build from a CLEAN checkout of HEAD, never the shared working tree: other
+# agents constantly carry uncommitted FE work, and shipping it to prod by
+# accident is exactly the class of incident this script exists to prevent.
+REPO="$(git rev-parse --show-toplevel)"
+SHA="$(git -C "$REPO" rev-parse HEAD)"
+WT="$(mktemp -d /tmp/bytescape-deploy.XXXXXX)"
+cleanup() { git -C "$REPO" worktree remove --force "$WT" >/dev/null 2>&1 || rm -rf "$WT"; }
+trap cleanup EXIT
+
+echo "  commit   : ${SHA} (clean worktree build)"
+git -C "$REPO" worktree add --detach "$WT" "$SHA" >/dev/null
+ln -sfn "${REPO}/node_modules" "${WT}/node_modules"
+ln -sfn "${REPO}/apps/web/node_modules" "${WT}/apps/web/node_modules"
+
+(cd "${WT}/apps/web" && npx tsc --noEmit && npm run build)
+echo "  bundle   : $(grep -o 'index-[A-Za-z0-9_-]*\.js' "${WT}/apps/web/dist/index.html")"
+rsync -az --delete "${WT}/apps/web/dist/" "${HOST}:${ROOT}/"
+echo "deployed ${SHA} to ${HOST}:${ROOT}"
