@@ -111,7 +111,7 @@ const PLATFORM_LABELS: Record<string, string> = {
 };
 /** Compact trigger text — the panel keeps the full label. */
 const PLATFORM_SHORT: Record<string, string> = {
-  all: 'Platforms',
+  all: 'Platform',
   bytescape: 'Bytescape',
   bluesky: 'Bluesky',
   mastodon: 'Mastodon',
@@ -316,7 +316,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
                 aria-haspopup="listbox"
                 aria-expanded={openDropdown === 'platforms'}
               >
-                {selectedPlatform === 'all' ? 'Platforms' : platformLabel} <span className="feed-dropdown-arrow">▼</span>
+                {selectedPlatform === 'all' ? 'Platform' : platformLabel} <span className="feed-dropdown-arrow">▼</span>
               </button>
               {openDropdown === 'platforms' && (
                 <div className="feed-dropdown-panel" role="listbox" aria-label="Filter feed by platform">

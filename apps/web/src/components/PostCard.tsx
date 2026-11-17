@@ -4,6 +4,7 @@ import type { EmbedInfo, FeedPost, MediaAttachment } from '../utils/api';
 import { isStoryQuoteUri, api, feedApi, groupsApi, muteApi, interactionFailedToast } from '../utils/api';
 import StoryPreviewCard from './stories/StoryPreviewCard';
 import PostChips from './PostChips';
+import SafeMarkdown from './SafeMarkdown';
 import AuthorHoverCard from './AuthorHoverCard';
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
@@ -617,7 +618,7 @@ export default function PostCard({ post, currentUserHandle, hideHeader }: { post
       ))}
 
       <div className={`post-body ${isLong ? 'post-body-long' : ''}`}>
-        <LinkifiedText text={bodyContent} />
+        <SafeMarkdown text={bodyContent} />
         {post.is_reshare && post.original_post && (
           <div className="repost-embed">
             <div className="repost-embed-header">
@@ -1076,35 +1077,6 @@ function isBandcampUrl(url: string): boolean {
 function extractUrls(text: string): string[] {
   const urlRe = /https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_\+.~#?&//=]*)/g;
   return [...text.matchAll(urlRe)].map(m => m[0]);
-}
-
-// ── LinkifiedText — renders text with clickable URLs and preserved newlines ──
-function LinkifiedText({ text }: { text: string }) {
-  const urlRe = /(https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_\+.~#?&//=]*))/g;
-  const parts: React.ReactNode[] = [];
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-  let key = 0;
-
-  while ((match = urlRe.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push(text.slice(lastIndex, match.index));
-    }
-    const url = match[0];
-    parts.push(
-      <a key={`link-${key++}`} href={url} target="_blank" rel="noopener noreferrer"
-         onClick={(e) => e.stopPropagation()}
-         style={{ color: 'var(--accent)', textDecoration: 'none' }}>
-        {url}
-      </a>
-    );
-    lastIndex = match.index + url.length;
-  }
-  if (lastIndex < text.length) {
-    parts.push(text.slice(lastIndex));
-  }
-
-  return <>{parts}</>;
 }
 
 function extractHandleFromUri(uri: string): string {

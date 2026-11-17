@@ -22,7 +22,7 @@ const GROUP_KIND: Record<string, string[]> = {
 const SECTIONS: { id: string; icon: string; label: string }[] = [
   { id: "following", icon: "👥", label: "Following" },
   { id: "feeds", icon: "📡", label: "Feeds" },
-  { id: "hashtags", icon: "#️⃣", label: "Hashtags" },
+  { id: "hashtags", icon: "#", label: "Hashtags" },
   { id: "groups", icon: "🏘️", label: "Groups" },
 ];
 
