@@ -5798,7 +5798,7 @@ button.action-btn {
   }
   .feed-mobile-toolbar {
     width: 100%;
-    gap: 6px;
+    gap: 4px;
   }
   .feed-mobile-toolbar .feed-dropdown-btn {
     font-size: 14px;
@@ -5813,9 +5813,10 @@ button.action-btn {
     color: var(--accent);
     border-color: var(--accent);
   }
+  /* Four controls + bell must fit one row at 390px: tightened type/padding. */
   .feed-mobile-toolbar .feed-sort-btn {
-    font-size: 14px;
-    padding: 5px 9px;
+    font-size: 12px;
+    padding: 4px 6px;
   }
   .feed-compose-btn-mobile {
     display: inline-flex !important;
@@ -5826,11 +5827,11 @@ button.action-btn {
     color: #000;
     font-weight: 700;
     font-family: var(--font-retro);
-    font-size: 13px;
+    font-size: 12px;
     line-height: 1;
     border: none;
     border-radius: 999px;
-    padding: 7px 11px;
+    padding: 6px 8px;
     cursor: pointer;
     white-space: nowrap;
   }
@@ -5914,8 +5915,9 @@ button.action-btn {
   .feed-window-select-mobile {
     display: inline-block;
     flex: 0 0 auto;
-    max-width: 84px;
-    padding: 4px 4px;
+    min-width: 0;
+    max-width: 68px;
+    padding: 4px 2px;
     background: var(--bg-tertiary);
     border: 1px solid var(--border-dim);
     border-radius: 4px;
@@ -8175,6 +8177,20 @@ html.app-no-glow,
   position: absolute; bottom: 0; left: 0; right: 0; height: 42px;
   background: linear-gradient(transparent, var(--bg-primary, #111));
   pointer-events: none;
+  z-index: 1;
+}
+/* Item 8: links are ALWAYS fully visible + clickable — never ellipsized, and
+   stacked above the collapsed-body fade overlay (which is pointer-events:none
+   so it can't intercept clicks). */
+.post-body a,
+.post-body-inner a {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+  text-overflow: clip;
+  overflow: visible;
+  position: relative;
+  z-index: 2;
 }
 .post-body-toggle {
   background: none; border: none; cursor: pointer;
