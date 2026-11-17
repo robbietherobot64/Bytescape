@@ -63,6 +63,15 @@ pub fn routes() -> Router<AppState> {
     // remote input must never buffer unbounded bytes.
     let inbox_routes = Router::new()
         .route("/@{username}/inbox", post(inbox::inbox_handler))
+        // Alias actor forms (webfinger `aliases` + actor `alsoKnownAs`):
+        // remotes that cached a /users/ or /actors/ actor id deliver Follows
+        // to the alias-form inbox URL. That POST must land exactly like the
+        // canonical one — the dispatch resolves the target from the activity
+        // object, which already reconciles alias forms. Owner QA 2026-11-17:
+        // a Mastodon follow addressed to /users/{u}/inbox was silently 404'd
+        // here and vanished without a row or a notification.
+        .route("/users/{username}/inbox", post(inbox::inbox_handler))
+        .route("/actors/{username}/inbox", post(inbox::inbox_handler))
         .route("/inbox", post(inbox::shared_inbox_handler))
         .layer(DefaultBodyLimit::max(inbox::MAX_BODY_BYTES));
 

@@ -1567,4 +1567,71 @@ mod tests {
         let _ = sqlx::query("DELETE FROM users WHERE id = $1")
             .bind(target.user.id).execute(&pool).await;
     }
+
+    /// Owner QA 2026-11-17: follows delivered to an alias-FORM inbox URL
+    /// (`/users/{u}/inbox`, `/actors/{u}/inbox` — remotes cache our published
+    /// alias actor ids and derive the inbox from them) must land exactly like
+    /// the canonical one. Before the route existed these POSTs 404'd and the
+    /// follow vanished: no activity row, no request, no notification.
+    #[tokio::test]
+    async fn follow_to_alias_form_inbox_is_accepted_and_notifies() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let domain = state.config.domain.clone();
+        let app = ap_router(state);
+
+        let target = make_local_actor(&pool, &domain).await;
+        let paths = [
+            format!("/users/{}/inbox", target.username),
+            format!("/actors/{}/inbox", target.username),
+        ];
+        for (i, path) in paths.iter().enumerate() {
+            let s = unique();
+            let signer = make_signer(&format!("https://remote.test/users/aliasinbox_{s}"));
+            seed_remote_actor(&pool, &signer, &format!("{}/inbox", signer.actor_id), None).await;
+            let follow = json!({
+                "@context": "https://www.w3.org/ns/activitystreams",
+                "id": format!("{}/activities/follow-{s}", signer.actor_id),
+                "type": "Follow",
+                "actor": signer.actor_id,
+                "object": target.actor_id,
+            });
+            let (status, body) = post_signed(&app, path, &follow, &signer, &domain).await;
+            assert_eq!(status, 202, "alias inbox {path} accepted the Follow, got {body}");
+
+            // Locked by default (migration 102): every delivered follow
+            // queues a pending request and writes its notification.
+            let requests: i64 = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM follow_requests WHERE fan_out = $1 AND user_id = $2 AND decision IS NULL",
+            )
+            .bind(&signer.actor_id)
+            .bind(target.user.id)
+            .fetch_one(&pool)
+            .await
+            .expect("count requests");
+            assert_eq!(requests, 1, "alias inbox {path} queued the follow request");
+
+            let notifs: i64 = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND type = 'follow_request'",
+            )
+            .bind(target.user.id)
+            .fetch_one(&pool)
+            .await
+            .expect("count notifications");
+            assert_eq!(notifs, (i + 1) as i64, "alias inbox {path} wrote its notification");
+
+            let _ = sqlx::query("DELETE FROM ap_remote_actors WHERE actor_id = $1")
+                .bind(&signer.actor_id).execute(&pool).await;
+        }
+
+        let _ = sqlx::query("DELETE FROM notifications WHERE user_id = $1")
+            .bind(target.user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM follow_requests WHERE user_id = $1")
+            .bind(target.user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id = $1")
+            .bind(&target.actor_id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(target.user.id).execute(&pool).await;
+    }
 }
