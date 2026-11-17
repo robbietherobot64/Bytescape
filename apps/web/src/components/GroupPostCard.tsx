@@ -79,7 +79,16 @@ export default function GroupPostCard({
       {/* Header inside the post: title on top; community handle + follow
           right-aligned directly under it. */}
       <div className="group-post-header">
-        <div className="group-post-title">{title}</div>
+        <a
+          className="group-post-title group-link"
+          href={post.url || '#'}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          title="Open the post on its home instance"
+        >
+          {title}
+        </a>
         {/* Provenance chips — where this group post came from (following /
             feeds / hashtags / subscriptions), computed server-side per scope. */}
         <PostChips

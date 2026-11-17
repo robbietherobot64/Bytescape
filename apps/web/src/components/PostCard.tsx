@@ -186,6 +186,19 @@ export default function PostCard({ post, currentUserHandle, hideHeader }: { post
   const hasLinkEmbeds = post.embeds.some(e => !['youtube', 'soundcloud', 'bandcamp', 'quote'].includes(e.kind));
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(false);
+  // Expandable body (item 6): clamp long bodies to a few lines with a fade +
+  // "More" control; expanded shows clean full text (no fade). Overflow is
+  // measured so short posts never show the control.
+  const [bodyExpanded, setBodyExpanded] = useState(false);
+  const [bodyClamped, setBodyClamped] = useState(false);
+  const bodyInnerRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = bodyInnerRef.current;
+    if (!el) return;
+    // Compare full scroll height against the collapsed clamp height (5 lines).
+    const clampPx = 5 * 21; // line-height 1.5 * 14px ≈ 21px per line
+    setBodyClamped(el.scrollHeight > clampPx + 4);
+  }, [post.content]);
   const [comments, setComments] = useState<CommentItem[] | null>(null);
   const [loadingComments, setLoadingComments] = useState(false);
   const [reacting, setReacting] = useState(false);
@@ -617,8 +630,24 @@ export default function PostCard({ post, currentUserHandle, hideHeader }: { post
         </div>
       ))}
 
-      <div className={`post-body ${isLong ? 'post-body-long' : ''}`}>
-        <SafeMarkdown text={bodyContent} />
+      <div className="post-body">
+        <div
+          ref={bodyInnerRef}
+          className={`post-body-inner${bodyClamped && !bodyExpanded ? ' post-body-clamped' : ''}`}
+        >
+          <SafeMarkdown text={bodyContent} />
+        </div>
+        {/* Fade overlay exists ONLY in the collapsed state (owner: no dim
+            residue when expanded). */}
+        {bodyClamped && !bodyExpanded && <div className="post-body-fade" />}
+        {bodyClamped && (
+          <button
+            className="post-body-toggle"
+            onClick={(e) => { e.stopPropagation(); setBodyExpanded((v) => !v); }}
+          >
+            {bodyExpanded ? 'Less' : 'More'}
+          </button>
+        )}
         {post.is_reshare && post.original_post && (
           <div className="repost-embed">
             <div className="repost-embed-header">
@@ -649,6 +678,7 @@ export default function PostCard({ post, currentUserHandle, hideHeader }: { post
         )}
       </div>
 
+      <div className="post-media-block">
       {/* ═══ MEDIA + EMBEDS — single unified rendering pipeline ═══ */}
       {(() => {
         const videoItems = post.media.filter(m => m.mime_type?.startsWith('video'));
@@ -756,6 +786,7 @@ export default function PostCard({ post, currentUserHandle, hideHeader }: { post
           </>
         );
       })()}
+      </div>
 
       {lightboxIndex !== null && post.media.filter(m => !m.mime_type?.startsWith('video'))[lightboxIndex] && (
         <CarouselLightbox

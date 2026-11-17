@@ -232,14 +232,72 @@ async fn group_posts(
     State(state): State<AppState>,
     headers: HeaderMap,
     Query(query): Query<GroupPostsQuery>,
-) -> Result<Json<Vec<GroupPostView>>, AppError> {
+) -> Result<Json<crate::api::feed::FeedResponse>, AppError> {
     let viewer = extract_user_id(&headers, &state.config.jwt_secret).ok();
     let actor_id = query.actor_id;
     let limit = query.limit.unwrap_or(30).clamp(1, 100);
-    let rows = fetch_group_posts(&state.db, &actor_id, limit).await?;
-    let group = group_header(&state.db, &actor_id).await?;
-    let counts = vote_counts_for(&state.db, &actor_id, viewer, limit).await?;
-    Ok(Json(build_group_posts(rows, group, counts)))
+    // Full FeedPost rows (body, media, embeds, group header, vote counts) via
+    // the same normalization path as the groups feed source — the community
+    // page renders real GroupPostCards, not a minimal stub projection.
+    let mut posts = crate::api::feed::sources::fetch_appview_group(
+        &state.db,
+        &actor_id,
+        limit,
+        crate::api::feed::sort::SortMode::New,
+    )
+    .await;
+    if let Some(uid) = viewer {
+        stamp_my_votes(&state.db, uid, &mut posts).await;
+    }
+    Ok(Json(crate::api::feed::FeedResponse {
+        cursor: None,
+        has_more: posts.len() as i64 >= limit,
+        items: posts,
+        phase: None,
+        platform_counts: None,
+    }))
+}
+
+/// Stamp the viewer's standing federated vote (Like → "up", Dislike → "down")
+/// on each post, so the group card lights the right vote button (D2).
+async fn stamp_my_votes(
+    db: &PgPool,
+    user_id: Uuid,
+    posts: &mut [crate::api::feed::FeedPost],
+) {
+    let actor_id: String = match sqlx::query_as::<_, (Option<String>,)>(
+        "SELECT ap_actor_id FROM users WHERE id = $1",
+    )
+    .bind(user_id)
+    .fetch_optional(db)
+    .await
+    {
+        Ok(Some((Some(a),))) => a,
+        _ => return,
+    };
+    let uris: Vec<String> = posts.iter().map(|p| p.id.clone()).collect();
+    if uris.is_empty() {
+        return;
+    }
+    let Ok(votes) = sqlx::query_as::<_, (String, String)>(
+        "SELECT DISTINCT ON (object_id) object_id, activity_type FROM ap_activities \
+         WHERE actor_id = $1 AND activity_type IN ('Like','Dislike') AND undone_at IS NULL \
+           AND object_id = ANY($2::text[]) \
+         ORDER BY object_id, created_at DESC, id DESC",
+    )
+    .bind(&actor_id)
+    .bind(&uris)
+    .fetch_all(db)
+    .await
+    else {
+        return;
+    };
+    let map: std::collections::HashMap<String, String> = votes.into_iter().collect();
+    for p in posts.iter_mut() {
+        if let Some(t) = map.get(&p.id) {
+            p.my_vote = Some(if t == "Like" { "up" } else { "down" }.to_string());
+        }
+    }
 }
 
 /// Raw `(uri, upvotes, downvotes, comment_count)` rows for one group, newest
