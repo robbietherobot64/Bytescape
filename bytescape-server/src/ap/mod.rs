@@ -82,6 +82,11 @@ pub fn routes() -> Router<AppState> {
         .route("/actors/{username}", get(actor::alias_redirect))
         // Interaction surface (Phase C).
         .route("/@{username}/outbox", get(outbox::outbox_handler))
+        // Alias outbox forms: cached alias actor ids derive collection URLs
+        // the same way they derive inbox URLs — serve them identically
+        // (owner QA follow-up, same defect class as the alias inboxes).
+        .route("/users/{username}/outbox", get(outbox::outbox_handler))
+        .route("/actors/{username}/outbox", get(outbox::outbox_handler))
         // Dereferenceable activity ids (Undo originals resolve through here).
         .route(
             "/@{username}/activities/{*rest}",

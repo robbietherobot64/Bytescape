@@ -751,4 +751,70 @@ mod tests {
             .execute(&pool)
             .await;
     }
+
+    /// Owner QA follow-up: the alias outbox forms (`/users/{u}/outbox`,
+    /// `/actors/{u}/outbox`) serve JSON identical to the canonical one —
+    /// cached alias actor ids derive collection URLs exactly as they derive
+    /// inbox URLs (same defect class as the alias inboxes, which used to 404).
+    #[tokio::test]
+    async fn alias_outbox_forms_match_canonical() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let domain = state.config.domain.clone();
+        let app = ap_router(state);
+
+        let target = make_local_actor(&pool, &domain).await;
+        // Seeded stream: one bridged post + one local post = 2 items.
+        let bridge_id = format!("{}/activities/alias-a-{}", target.actor_id, unique());
+        seed_activity(&pool, &target.actor_id, &bridge_id, 30).await;
+        sqlx::query(
+            "INSERT INTO posts (id, user_id, source, content, content_type, visibility, original_ts, original_platform) \
+             VALUES (gen_random_uuid(), $1, 'local', '{\"text\":\"alias outbox post\"}'::jsonb, 'text/plain', 'public', now() - interval '20 minutes', 'bytescape')",
+        )
+        .bind(target.user.id)
+        .execute(&pool)
+        .await
+        .expect("insert local post");
+
+        // Collection doc and page output identical across all three forms.
+        for page in ["", "?page=first"] {
+            let (s0, canonical) =
+                get_outbox(&app, &format!("/@{}/outbox{page}", target.username), &domain).await;
+            let (s1, users) =
+                get_outbox(&app, &format!("/users/{}/outbox{page}", target.username), &domain).await;
+            let (s2, actors) =
+                get_outbox(&app, &format!("/actors/{}/outbox{page}", target.username), &domain).await;
+            assert_eq!((s0, s1, s2), (200, 200, 200), "all three forms serve '{page}'");
+            assert_eq!(users, canonical, "/users/ form identical for '{page}'");
+            assert_eq!(actors, canonical, "/actors/ form identical for '{page}'");
+        }
+
+        // And the shared stream is the seeded one: bridged + synthesized.
+        let (_, collection) =
+            get_outbox(&app, &format!("/@{}/outbox", target.username), &domain).await;
+        assert_eq!(collection["totalItems"], json!(2), "bridged + synthesized local post");
+        let (_, first) =
+            get_outbox(&app, &format!("/@{}/outbox?page=first", target.username), &domain).await;
+        let items = first["orderedItems"].as_array().expect("orderedItems");
+        assert_eq!(items.len(), 2);
+        assert!(
+            items.iter().any(|it| it["object"]["content"] == json!("alias outbox post")),
+            "synthesized local post served"
+        );
+
+        // Cleanup.
+        let _ = sqlx::query("DELETE FROM posts WHERE user_id = $1")
+            .bind(target.user.id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id = $1")
+            .bind(&target.actor_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(target.user.id)
+            .execute(&pool)
+            .await;
+    }
 }
