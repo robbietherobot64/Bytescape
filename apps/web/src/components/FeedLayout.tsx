@@ -874,8 +874,17 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     }
   };
 
-  // Global add — determines category from source type, then delegates to handleAddSource
+  // Global add — determines category from source type, then delegates to handleAddSource.
+  // A group result deep-links to the CommunityScreen (which offers follow) —
+  // the global bar is the ONLY search surface (owner round 3).
   const handleGlobalAdd = async (source: any) => {
+    const groupActorId = (source.source_id || source.uri || '').replace(/^groups:/, '');
+    if (source.source_type === 'community' || source.instance || groupActorId.startsWith('http')) {
+      if (groupActorId.startsWith('http')) {
+        window.dispatchEvent(new CustomEvent('bytescape:viewCommunity', { detail: { actorId: groupActorId } }));
+        return;
+      }
+    }
     let categoryId = 'follows';
     const label = source.label || '';
     if (label.startsWith('#') || source.source_type === 'hashtag' || source.tag) categoryId = 'hashtags';
@@ -942,6 +951,20 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         enabled: true,
         source_type: 'hashtag',
         source_id: buildSourceId(s),
+      })),
+    },
+    {
+      id: 'groups',
+      label: 'Groups',
+      icon: '👥',
+      searchPlaceholder: 'search groups (global bar)',
+      expanded: !!expandedCats['groups'],
+      items: subscriptions.filter(s => s.category === 'groups').map(s => ({
+        id: s.id,
+        label: s.label,
+        enabled: true,
+        source_type: 'community',
+        source_id: `groups:${s.source_id}`,
       })),
     },
   ];

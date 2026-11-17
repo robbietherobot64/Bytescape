@@ -162,7 +162,7 @@ function FollowButton({ post }: { post: FeedPost }) {
   );
 }
 
-export default function PostCard({ post, currentUserHandle }: { post: FeedPost; currentUserHandle?: string }) {
+export default function PostCard({ post, currentUserHandle, hideHeader }: { post: FeedPost; currentUserHandle?: string; hideHeader?: boolean }) {
   const [nsfwRevealed, setNsfwRevealed] = useState(false);
   const time = formatTime(post.created_at);
   const isLong = post.content_type === 'long';
@@ -486,7 +486,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
 
       {/* Delete button for own posts */}
 
-      {isLemmy ? (
+      {!hideHeader && (isLemmy ? (
         <div className="post-header-lemmy">
           <div className="lemmy-title">{lemmyTitle}</div>
           <div className="lemmy-meta">
@@ -614,7 +614,7 @@ export default function PostCard({ post, currentUserHandle }: { post: FeedPost; 
             <span className="post-time">{time}</span>
           </div>
         </div>
-      )}
+      ))}
 
       <div className={`post-body ${isLong ? 'post-body-long' : ''}`}>
         <LinkifiedText text={bodyContent} />

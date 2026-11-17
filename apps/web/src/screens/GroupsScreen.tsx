@@ -7,22 +7,20 @@ import {
   groupsApi,
   subscriptionApi,
   type FeedPost,
-  type GroupView,
   type Subscription,
-  type GroupRef,
 } from '../utils/api';
 
 /**
  * Groups view — a specialized version of the main feed (owner model): same
  * layout as Feed/Events (standard tab row up top, reading column, standard
- * sources rail on the right), filtered to group-linked posts. No stories, no
- * bespoke shell. The only additions are the "extra controls" row up top (a
- * group search + follow affordance) and the `GroupPostCard` rendering (via
- * `FeedColumn`) that surfaces group identity + votes wherever a group post
- * appears.
+ * sources rail on the right), filtered to group-linked posts. No stories.
  *
- * Population is INTEREST-BASED, not subscription-gated (design D6): the tab
- * scopes map to one parameterized backend query (`/api/feed/groups?scope=…`).
+ * Search is ONLY the global search bar (upper right) — it already searches
+ * groups and deep-links a result to the CommunityScreen. No other search UI in
+ * the groups section (owner round 3).
+ *
+ * Population is INTEREST-BASED (design D6): the tab scopes map to one
+ * parameterized backend query (`/api/feed/groups?scope=…`).
  */
 const SCOPE_TABS: { id: string; icon: string; label: string }[] = [
   { id: 'home', icon: '🏠', label: 'Home' },
@@ -37,10 +35,6 @@ export default function GroupsScreen({ currentUserHandle }: { currentUserHandle?
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  // Extra-controls row: group search + quick-follow (subordinate to the tabs).
-  const [q, setQ] = useState('');
-  const [results, setResults] = useState<GroupView[]>([]);
-  const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
   const [subs, setSubs] = useState<Subscription[]>([]);
 
   const load = useCallback(async () => {
@@ -61,58 +55,13 @@ export default function GroupsScreen({ currentUserHandle }: { currentUserHandle?
     load();
   }, [load]);
 
-  // Sources rail: the user's subscriptions (for the standard sources panel).
+  // Sources rail: the user's subscribed groups (source='ap_group') rendered as
+  // a standard source section — toggleable/removed like any other source (D4).
   const loadSubs = useCallback(() => {
-    subscriptionApi
-      .list()
-      .then(setSubs)
-      .catch(() => setSubs([]));
-    groupsApi
-      .subscriptions()
-      .then((gs) => setFollowingIds(new Set(gs.map((g) => g.actor_id))))
-      .catch(() => {});
+    subscriptionApi.list().then(setSubs).catch(() => setSubs([]));
   }, []);
   useEffect(loadSubs, [loadSubs]);
 
-  // Extra-controls: debounced group search (name/title against the registry).
-  useEffect(() => {
-    const needle = q.trim();
-    if (needle.length < 2) {
-      setResults([]);
-      return;
-    }
-    const t = setTimeout(() => {
-      groupsApi
-        .list({ q: needle, limit: 6 })
-        .then(setResults)
-        .catch(() => setResults([]));
-    }, 300);
-    return () => clearTimeout(t);
-  }, [q]);
-
-  const toggleFollow = async (g: GroupView) => {
-    try {
-      if (followingIds.has(g.actor_id)) {
-        await groupsApi.unfollow(g.actor_id);
-        setFollowingIds((prev) => {
-          const next = new Set(prev);
-          next.delete(g.actor_id);
-          return next;
-        });
-      } else {
-        await groupsApi.follow(g.actor_id, g.title || g.name);
-        setFollowingIds((prev) => new Set(prev).add(g.actor_id));
-      }
-      loadSubs();
-      if (scope === 'subscriptions') load();
-    } catch {
-      /* keep UI state; the follow control is best-effort */
-    }
-  };
-
-  // Standard sources rail: the viewer's subscribed groups as a source
-  // category (the same "Your sources" panel the Feed renders). Kept minimal —
-  // the groups view scopes content by tab, so the rail is browse/follow only.
   const categories: SourceCategory[] = [
     {
       id: 'groups',
@@ -129,11 +78,10 @@ export default function GroupsScreen({ currentUserHandle }: { currentUserHandle?
         })),
     },
   ];
-  const onScope = (_item: unknown, categoryId: string) => {
-    if (categoryId === 'groups') setScope('subscriptions');
+  const onScope = (_item: SourceSearchResult | unknown) => {
+    setScope('subscriptions');
   };
-  const onDelete = async (categoryId: string, itemId: string) => {
-    if (categoryId !== 'groups') return;
+  const onDelete = async (_categoryId: string, itemId: string) => {
     const sub = subs.find((s) => s.id === itemId);
     if (sub) {
       await subscriptionApi.delete(sub.id).catch(() => {});
@@ -148,36 +96,6 @@ export default function GroupsScreen({ currentUserHandle }: { currentUserHandle?
         className="feed-main"
         style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}
       >
-        {/* Extra controls up top (subordinate): group search + follow. */}
-        <div className="groups-controls">
-          <div className="groups-search">
-            <input
-              className="input-field groups-search-input"
-              placeholder="Search groups to follow…"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-            {results.length > 0 && (
-              <div className="groups-search-results">
-                {results.map((g) => (
-                  <div key={g.actor_id} className="groups-search-item">
-                    <span className="groups-search-name">
-                      {g.title || g.name}
-                      <span className="groups-search-instance">@{g.instance}</span>
-                    </span>
-                    <button
-                      className={`btn groups-follow-btn${followingIds.has(g.actor_id) ? ' following' : ''}`}
-                      onClick={() => toggleFollow(g)}
-                    >
-                      {followingIds.has(g.actor_id) ? '✓ Following' : '+ Follow'}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
         {/* Standard tab row — identical shape to Feed/Events. */}
         <div className="feed-tabstrip">
           {SCOPE_TABS.map((t) => (
@@ -207,7 +125,7 @@ export default function GroupsScreen({ currentUserHandle }: { currentUserHandle?
         />
       </div>
 
-      {/* Standard sources rail — same SourceSearch + SourcesPanel as Feed. */}
+      {/* Standard sources rail — groups as toggleable sources (D4). */}
       <div className="sources-column">
         <div className="sources-search">
           <SourceSearch
@@ -218,10 +136,13 @@ export default function GroupsScreen({ currentUserHandle }: { currentUserHandle?
               return groups as unknown as SourceSearchResult[];
             }}
             onGlobalAdd={async (source: SourceSearchResult) => {
+              // A group search result deep-links to the CommunityScreen (which
+              // offers follow) — the ONLY search surface is the global bar.
               const actorId = (source.source_id || source.uri || '').replace(/^groups:/, '');
               if (actorId) {
-                await groupsApi.follow(actorId, source.label);
-                loadSubs();
+                window.dispatchEvent(
+                  new CustomEvent('bytescape:viewCommunity', { detail: { actorId } }),
+                );
               }
             }}
             onDelete={onDelete}
@@ -236,5 +157,3 @@ export default function GroupsScreen({ currentUserHandle }: { currentUserHandle?
     </div>
   );
 }
-
-export type { GroupRef };

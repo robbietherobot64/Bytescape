@@ -1291,13 +1291,13 @@ pub async fn fetch_appview_group_scope(
             let mut packed = Vec::new();
             packed.extend(ctx.followed_dids.iter().cloned());
             packed.extend(ctx.interest_tags.iter().cloned());
-            return fetch_appview_group_scope_sql(db, &[combined], &packed, ctx, limit).await;
+            return fetch_appview_group_scope_sql(db, scope, &[combined], &packed, ctx, limit).await;
         }
     };
     if wheres.is_empty() {
         return Vec::new();
     }
-    fetch_appview_group_scope_sql(db, &wheres, &terms, ctx, limit).await
+    fetch_appview_group_scope_sql(db, scope, &wheres, &terms, ctx, limit).await
 }
 
 /// Shared SQL execution for [`fetch_appview_group_scope`]. `wheres` are the
@@ -1305,6 +1305,7 @@ pub async fn fetch_appview_group_scope(
 /// for `$2` (and `$3` on the home union, packed as `[follows…, interest_tags…]`).
 async fn fetch_appview_group_scope_sql(
     db: &sqlx::PgPool,
+    scope: &str,
     wheres: &[String],
     terms: &[String],
     ctx: &GroupScopeCtx,
@@ -1412,7 +1413,91 @@ async fn fetch_appview_group_scope_sql(
     }
     out.sort_by(|a, b| b.created_at.cmp(&a.created_at));
     out.truncate(limit.max(0) as usize);
+    stamp_group_provenance(&mut out, scope, ctx);
     out
+}
+
+/// Provenance chips (owner round 3): each group post answers "where did this
+/// come from" — the branch (follow / topic feed / hashtag / subscription) that
+/// matched it, mirroring the events surface's ProvenanceView. Computed
+/// server-side per scope and rendered as `matched_sources` chips.
+fn stamp_group_provenance(posts: &mut [super::FeedPost], scope: &str, ctx: &GroupScopeCtx) {
+    use super::SourceMatch;
+    for p in posts.iter_mut() {
+        match scope {
+            "subscriptions" => p.matched_sources.push(SourceMatch {
+                label: "Subscriptions".into(),
+                kind: "subscriptions".into(),
+                rank: 2,
+            }),
+            "following" => p.matched_sources.push(SourceMatch {
+                label: "Following".into(),
+                kind: "following".into(),
+                rank: 2,
+            }),
+            "feeds" => {
+                let topic = ctx
+                    .feed_topics
+                    .iter()
+                    .find(|t| super::post_contains_tag_pub(p, t))
+                    .cloned()
+                    .unwrap_or_else(|| "Feeds".into());
+                p.matched_sources.push(SourceMatch {
+                    label: topic,
+                    kind: "feeds".into(),
+                    rank: 0,
+                });
+            }
+            "hashtags" => {
+                let tag = ctx
+                    .hashtag_tags
+                    .iter()
+                    .find(|t| super::post_contains_tag_pub(p, t))
+                    .cloned()
+                    .unwrap_or_else(|| "Hashtags".into());
+                p.matched_sources.push(SourceMatch {
+                    label: tag,
+                    kind: "hashtag".into(),
+                    rank: 1,
+                });
+            }
+            // "home" — attribute to the OR-union branch that matched: a
+            // followed author first, then a topic feed, then a hashtag.
+            _ => {
+                let author = p.author_external_id.as_deref().unwrap_or("");
+                if !author.is_empty() && ctx.followed_dids.iter().any(|d| d == author) {
+                    p.matched_sources.push(SourceMatch {
+                        label: "Following".into(),
+                        kind: "following".into(),
+                        rank: 2,
+                    });
+                } else if let Some(topic) =
+                    ctx.feed_topics.iter().find(|t| super::post_contains_tag_pub(p, t))
+                {
+                    p.matched_sources.push(SourceMatch {
+                        label: topic.clone(),
+                        kind: "feeds".into(),
+                        rank: 0,
+                    });
+                } else if let Some(tag) =
+                    ctx.hashtag_tags.iter().find(|t| super::post_contains_tag_pub(p, t))
+                {
+                    p.matched_sources.push(SourceMatch {
+                        label: tag.clone(),
+                        kind: "hashtag".into(),
+                        rank: 1,
+                    });
+                } else {
+                    p.matched_sources.push(SourceMatch {
+                        label: "Subscriptions".into(),
+                        kind: "subscriptions".into(),
+                        rank: 2,
+                    });
+                }
+            }
+        }
+        p.matched_sources.sort_by_key(|m| m.rank);
+    }
 }
 
 /// Refresh engagement counts from the public AppView (batched getPosts).

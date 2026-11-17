@@ -1,20 +1,37 @@
 import { useState } from 'react';
 import PostCard from './PostCard';
+import PostChips from './PostChips';
 import { groupsApi, type FeedPost, type GroupRef } from '../utils/api';
 
 /**
  * Group post card (Lemmy/PieFed community post over ActivityPub) — the group
  * chrome around the shared `<PostCard>`.
  *
- * Owner model: "largely like a normal post, just with a header and different
- * interaction system." The header carries the community identity (name +
- * instance) with a Follow control; the community name navigates to the
- * Bytescape-native community page. Votes are NOT a bespoke widget — they
- * render as 👍/👎 reaction chips through the standard PostCard reaction row
- * (fed by `post.reaction_counts`, which the backend folds from the federated
- * upvote/downvote counts). Body/media/reactions/comments all come from
- * `<PostCard>` (no second convention).
+ * Header (INSIDE the post, owner spec): the post title on top; directly under
+ * it, right-aligned, the community handle rendered canonically as
+ * `c/{name}@{instance}` (parsed from the actor id) — clickable to the
+ * Bytescape-native community page — immediately next to a Follow/Subscribed
+ * button (live state). Nothing community-related renders outside the card or
+ * glued to other strings. Votes render as 👍/👎 reaction chips through the
+ * standard PostCard reaction row; body/media/reactions/comments come from
+ * `<PostCard>`.
  */
+
+/** Canonical `c/{name}@{instance}` from a community actor id
+ *  (`https://instance/c/name`). Falls back to the raw actor id path when the
+ *  expected shape isn't present. */
+function canonicalHandle(actorId: string): string {
+  try {
+    const u = new URL(actorId);
+    const instance = u.host;
+    const m = u.pathname.match(/\/[cm]\/([^/]+)/);
+    const name = m ? m[1] : u.pathname.split('/').filter(Boolean).pop() || '';
+    return `c/${name}@${instance}`;
+  } catch {
+    return actorId;
+  }
+}
+
 export default function GroupPostCard({
   post,
   group,
@@ -28,6 +45,10 @@ export default function GroupPostCard({
 }) {
   const [following, setFollowing] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
+
+  // Post title = first content line (Lemmy/PieFed title+body join). Falls back
+  // to the community title/name when the post has no title line.
+  const title = post.content.split('\n')[0].trim() || group.title || group.name;
 
   const toggleFollow = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -46,7 +67,6 @@ export default function GroupPostCard({
     }
   };
 
-  // Community name → Bytescape-native community page.
   const openCommunity = (e: React.MouseEvent) => {
     e.stopPropagation();
     window.dispatchEvent(
@@ -56,28 +76,36 @@ export default function GroupPostCard({
 
   return (
     <div className="group-post-card">
-      {/* Group header — community identity + Follow control. */}
+      {/* Header inside the post: title on top; community handle + follow
+          right-aligned directly under it. */}
       <div className="group-post-header">
-        <div className="group-post-header-main">
-          <button className="group-post-name group-link" onClick={openCommunity} title="Open community">
-            {group.title || group.name}
+        <div className="group-post-title">{title}</div>
+        {/* Provenance chips — where this group post came from (following /
+            feeds / hashtags / subscriptions), computed server-side per scope. */}
+        <PostChips
+          sources={post.matched_sources || []}
+          onOpenSource={(m) => {
+            window.dispatchEvent(new CustomEvent('bytescape:openSourceView', { detail: m }));
+          }}
+        />
+        <div className="group-post-community-row">
+          <button className="group-community-handle group-link" onClick={openCommunity} title="Open community">
+            {canonicalHandle(group.actor_id)}
           </button>
-          <span className="group-post-instance">c/{group.name}@{group.instance}</span>
-          {group.nsfw && <span className="group-post-nsfw" title="NSFW community">NSFW</span>}
+          <button
+            className={`group-follow-btn${following ? ' following' : ''}`}
+            onClick={toggleFollow}
+            disabled={followBusy}
+            title={following ? 'Unfollow this group' : 'Follow this group'}
+          >
+            {following ? '✓ Subscribed' : '+ Follow'}
+          </button>
         </div>
-        <button
-          className={`btn group-follow-btn${following ? ' following' : ''}`}
-          onClick={toggleFollow}
-          disabled={followBusy}
-          title={following ? 'Unfollow this group' : 'Follow this group'}
-        >
-          {following ? '✓ Following' : '+ Follow'}
-        </button>
       </div>
 
       {/* Body + reactions (incl. 👍/👎 vote chips) + comments — the shared
-          PostCard, so a group post is "largely like a normal post." */}
-      <PostCard post={post} currentUserHandle={currentUserHandle} />
+          PostCard (its own header suppressed; the group header above replaces it). */}
+      <PostCard post={post} hideHeader currentUserHandle={currentUserHandle} />
     </div>
   );
 }
