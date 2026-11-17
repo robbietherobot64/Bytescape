@@ -467,7 +467,7 @@ export const feedApi = {
   search: (q: string) => api<FeedResponse>(`/api/feed/search?q=${encodeURIComponent(q)}`),
   discover: () => api<FeedResponse>('/api/discover'),
   interests: (ids: string[]) => api<FeedResponse>(`/api/feed/interests?ids=${ids.map(encodeURIComponent).join(',')}`),
-  combined: (interestIds: string[], cursor?: string, phase?: 'seed' | 'full', since?: string, sort?: string, author?: string, sourceCategories?: string, types?: string, sourceMix?: string, platform?: string) => {
+  combined: (interestIds: string[], cursor?: string, phase?: 'seed' | 'full', since?: string, sort?: string, author?: string, sourceCategories?: string, types?: string, sourceMix?: string, platform?: string, windowPreset?: string, windowFrom?: string, windowTo?: string) => {
     const params = new URLSearchParams();
     if (interestIds.length > 0) params.set('ids', interestIds.join(','));
     if (cursor) params.set('cursor', cursor);
@@ -483,6 +483,15 @@ export const feedApi = {
     // Platforms filter bucket. Omitted for 'all' — the backend treats an
     // absent param as the unfiltered feed.
     if (platform && platform !== 'all') params.set('platform', platform);
+    // Time-period filter. Omitted for the neutral 'all'; a custom range sends
+    // its endpoints (either may be empty = open-ended).
+    if (windowPreset && windowPreset !== 'all') {
+      params.set('window', windowPreset);
+      if (windowPreset === 'custom') {
+        if (windowFrom) params.set('from', windowFrom);
+        if (windowTo) params.set('to', windowTo);
+      }
+    }
     // Cache-busting: unique timestamp prevents browser from serving stale response
     params.set('_t', Date.now().toString());
     return api<FeedResponse>(`/api/feed/combined?${params.toString()}`, { cache: 'no-store' });

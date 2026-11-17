@@ -5,6 +5,7 @@ import TerminalLoader from './TerminalLoader';
 import NotificationBell from './NotificationBell';
 import { INTEREST_CATEGORIES, getTotalInterestCount, MAX_INTERESTS } from '../utils/interests';
 import { currentUserHandle, subscriptionApi, type FeedPost } from '../utils/api';
+import { WINDOW_OPTIONS, type WindowPref } from '../utils/feedWindow';
 
 interface Props {
   posts: FeedPost[];
@@ -28,6 +29,9 @@ interface Props {
   /** Bucket key → scope-wide count, delivered with the feed response. */
   platformCounts?: Record<string, number>;
   onPlatformChange?: (platform: string) => void;
+  /** Time-period filter (presets + custom range), persisted by FeedLayout. */
+  windowPref?: WindowPref;
+  onWindowChange?: (pref: WindowPref) => void;
   /** Open the Notifications section (mobile top-cluster bell). */
   onNotifications?: () => void;
 }
@@ -123,7 +127,7 @@ const PLATFORM_SHORT: Record<string, string> = {
 };
 const PLATFORM_ORDER = Object.keys(PLATFORM_LABELS);
 
-export default function FeedColumn({ posts, loading, error, feedMode, viewMode, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, typeFilter, platform, platformCounts, onPlatformChange, onNotifications }: Props) {
+export default function FeedColumn({ posts, loading, error, feedMode, viewMode, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, typeFilter, platform, platformCounts, onPlatformChange, windowPref, onWindowChange, onNotifications }: Props) {
   const [configured] = useState(hasConfiguredInterests);
   const [savedIds, setSavedIds] = useState<string[]>(loadCachedInterests);
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
@@ -372,6 +376,20 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
               >New</button>
             </div>
 
+            {/* Time period — filters first, then the sort above orders inside
+                the window. Neutral default keeps today's unfiltered feed. */}
+            <select
+              className="feed-window-select feed-window-select-mobile"
+              value={windowPref?.preset || 'all'}
+              onChange={(e) => onWindowChange?.({ ...(windowPref || { preset: 'all', from: '', to: '' }), preset: e.target.value as WindowPref['preset'] })}
+              title="Time period"
+              aria-label="Time period"
+            >
+              {WINDOW_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+
             {/* New post — the same action as the desktop action-bar button,
                 pinned right so the mobile header is one row. */}
             <button
@@ -387,6 +405,23 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
             <NotificationBell onOpenAll={() => onNotifications?.()} />
           </div>
         </div>
+        {windowPref?.preset === 'custom' && (
+          <div className="feed-window-custom feed-window-custom-mobile">
+            <input
+              type="date"
+              aria-label="From date"
+              value={windowPref.from}
+              onChange={(e) => onWindowChange?.({ ...windowPref, from: e.target.value })}
+            />
+            <span className="feed-window-custom-sep">–</span>
+            <input
+              type="date"
+              aria-label="To date"
+              value={windowPref.to}
+              onChange={(e) => onWindowChange?.({ ...windowPref, to: e.target.value })}
+            />
+          </div>
+        )}
         {activeFilters && activeFilters.size > 0 && (
           <div className="active-filters-bar">
             {Array.from(activeFilters).map(filter => {
