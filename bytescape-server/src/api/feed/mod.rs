@@ -211,6 +211,12 @@ fn post_contains_tag(p: &FeedPost, tag: &str) -> bool {
     })
 }
 
+/// Crate-visible for the group-scope provenance stamping (`sources.rs`), which
+/// attributes each group post to the branch (follow/topic/tag) that matched.
+pub(crate) fn post_contains_tag_pub(p: &FeedPost, tag: &str) -> bool {
+    post_contains_tag(p, tag)
+}
+
 pub fn tag_sources(posts: &mut [FeedPost], kind: &str, label: &str) {
     let rank: u8 = match kind {
         "feed" => 0,
