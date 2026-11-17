@@ -1237,6 +1237,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           platform={platformFilter}
           platformCounts={platformCounts}
           onPlatformChange={changePlatform}
+          onNotifications={() => onNavigate?.('Notifications')}
         />
       )}
       </div>

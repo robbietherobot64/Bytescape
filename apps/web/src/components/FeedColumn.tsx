@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import PostCard from './PostCard';
 import GroupPostCard from './GroupPostCard';
 import TerminalLoader from './TerminalLoader';
+import NotificationBell from './NotificationBell';
 import { INTEREST_CATEGORIES, getTotalInterestCount, MAX_INTERESTS } from '../utils/interests';
 import { currentUserHandle, subscriptionApi, type FeedPost } from '../utils/api';
 
@@ -27,6 +28,8 @@ interface Props {
   /** Bucket key → scope-wide count, delivered with the feed response. */
   platformCounts?: Record<string, number>;
   onPlatformChange?: (platform: string) => void;
+  /** Open the Notifications section (mobile top-cluster bell). */
+  onNotifications?: () => void;
 }
 
 /** Synchronous read from localStorage cache (for initial render / fallback). */
@@ -120,7 +123,7 @@ const PLATFORM_SHORT: Record<string, string> = {
 };
 const PLATFORM_ORDER = Object.keys(PLATFORM_LABELS);
 
-export default function FeedColumn({ posts, loading, error, feedMode, viewMode, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, typeFilter, platform, platformCounts, onPlatformChange }: Props) {
+export default function FeedColumn({ posts, loading, error, feedMode, viewMode, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, typeFilter, platform, platformCounts, onPlatformChange, onNotifications }: Props) {
   const [configured] = useState(hasConfiguredInterests);
   const [savedIds, setSavedIds] = useState<string[]>(loadCachedInterests);
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
@@ -378,6 +381,10 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
             >
               ✎ New post
             </button>
+
+            {/* Owner QA 2026-11-17: the bell joins the mobile top cluster at
+                its right end (the desktop placement is the search row). */}
+            <NotificationBell onOpenAll={() => onNotifications?.()} />
           </div>
         </div>
         {activeFilters && activeFilters.size > 0 && (

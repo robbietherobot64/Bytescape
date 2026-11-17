@@ -49,10 +49,11 @@ export default function SidebarNav({ activeTab, onNavigate, eventCount, onLogout
     window.addEventListener('bytescape:chatUnread', onUnread as EventListener);
     return () => window.removeEventListener('bytescape:chatUnread', onUnread as EventListener);
   }, []);
-  // Notifications unread badge — same nav-badge pattern as Events. Count
-  // source is the bell (bytescape:notificationsUnread broadcasts its count on
-  // every refresh); bytescape:notificationsChanged triggers a refetch so the
-  // badge stays correct even if the bell's poll is stale.
+  // Notifications unread badge — same nav-badge pattern as Events. The bell
+  // broadcasts its count (bytescape:notificationsUnread) whenever it refreshes
+  // and bytescape:notificationsChanged triggers a refetch; since the bell now
+  // lives on the Feed screen only, this side keeps a 30s hidden-aware poll of
+  // its own so the badge stays live on every screen.
   const [notifUnread, setNotifUnread] = React.useState(0);
   React.useEffect(() => {
     const onCount = (e: Event) => setNotifUnread((e as CustomEvent).detail?.count || 0);
@@ -62,10 +63,19 @@ export default function SidebarNav({ activeTab, onNavigate, eventCount, onLogout
         .then((r) => setNotifUnread(r.count || 0))
         .catch(() => {});
     };
+    const onVisibility = () => {
+      if (!document.hidden) refetch();
+    };
     refetch();
+    const interval = setInterval(() => {
+      if (!document.hidden) refetch();
+    }, 30000);
+    document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('bytescape:notificationsUnread', onCount as EventListener);
     window.addEventListener('bytescape:notificationsChanged', refetch);
     return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('bytescape:notificationsUnread', onCount as EventListener);
       window.removeEventListener('bytescape:notificationsChanged', refetch);
     };
