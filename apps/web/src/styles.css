@@ -6892,22 +6892,51 @@ button.action-btn {
   --bg-tertiary: #121212;
   --surface: #0a0a0a;
   --surface-secondary: #121212;
-  --text-primary: #33ff66; --text: #33ff66;
+  /* Slight phosphor transparency (owner 2026-11-17: "blade runner" feel):
+     body text carries 0.9 alpha over #050505 → composited ≈ rgb(46,230,92),
+     contrast ≈ 12:1 — far above AA. The alpha reads as phosphor glow
+     without hurting legibility. */
+  --text-primary: rgba(51, 255, 102, 0.9); --text: rgba(51, 255, 102, 0.9);
   --text-secondary: #22cc44;
   --text-muted: #119933;
   --accent: #33ff66;
   --accent-dim: #22bb44;
   --border-color: #33ff66;
   --border-dim: #0f5522;
-  --font-retro: 'Press Start 2P', 'Courier New', monospace;
-  --font-mono: 'VT323', 'Courier New', monospace;
-  --font-ui: 'VT323', 'Courier New', monospace;
-  /* VT323 renders ~1.45x larger than Share Tech Mono at the same px;
-     compensate so body text matches the default base size. */
-  --font-comp: 0.69;
+  /* Sleek cyberpunk-1980 typography (owner 2026-11-17): Share Tech Mono
+     replaces VT323/Press Start 2P — granular CRT character without the
+     chunky blocky type. Share Tech Mono is the size reference → --font-comp 1
+     keeps body text at the same visual size as every other preset (ratio
+     1.00 rule). Font family is a user-controllable registry token; this is
+     only the preset's shipped value. */
+  --font-retro: 'Share Tech Mono', 'Courier New', monospace;
+  --font-mono: 'Share Tech Mono', 'Courier New', monospace;
+  --font-ui: 'Share Tech Mono', 'Courier New', monospace;
+  --font-comp: 1;
   background-color: var(--bg-primary);
   color: var(--text-primary);
   font-family: var(--font-ui);
+}
+/* Blade Runner CRT character lives in the effects + transparency, not the
+   chunk: subtle scanline layer + faint phosphor glow, both user-toggleable
+   (app-no-scanlines / app-no-glow suppress them). */
+.app-theme-default::after,
+.app-theme-terminal::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.1) 3px
+  );
+  z-index: 9999;
+}
+.app-theme-default .tab-content,
+.app-theme-terminal .tab-content {
+  text-shadow: 0 0 2px currentColor;
 }
 .app-theme-default .account-card,
 .app-theme-default .widget-card,
@@ -7387,6 +7416,18 @@ html.app-no-glow,
   cursor: pointer;
   background: none;
   padding: 0;
+}
+.settings-custom-row select {
+  flex: 1;
+  min-width: 140px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-dim);
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  cursor: pointer;
 }
 .settings-custom-row input[type='file'] {
   flex: 1;
@@ -8027,12 +8068,8 @@ html.app-no-glow,
 
 /* ═══ Media-first post anatomy (owner round 6) ═══
    Header (title/community/follow) → media/link preview → minimal clamped body
-   → reactions. Reorders the shared PostCard path for ALL posts. */
-.post-card { display: flex !important; flex-direction: column !important; }
-.post-media-block { order: 1 !important; }
-.post-body { order: 2 !important; }
-.post-actions { order: 3 !important; }
-.post-comments { order: 4 !important; }
+   → reactions. Achieved by JSX block order in PostCard (media block before
+   body block), not flexbox. */
 /* Expandable body: clamp + fade + More/Less. Fade exists ONLY when collapsed. */
 .post-body-inner { position: relative; }
 .post-body-clamped { max-height: 105px; overflow: hidden; }
