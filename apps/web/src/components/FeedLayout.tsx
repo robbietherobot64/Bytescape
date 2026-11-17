@@ -3,6 +3,7 @@ import FeedColumn, { loadSavedInterests, loadCachedInterests, saveInterests, isO
 import FeedCatalog from './FeedCatalog';
 import { SourceSearch, SourcesPanel } from '@bytescape/events-ui';
 import OAuthCallback from './OAuthCallback';
+import NotificationBell from './NotificationBell';
 import { feedApi, storiesApi, subscriptionApi, rssApi, profileApi, feedgenApi, settingsApi, api as authedFetch, type FeedPost, type StoryGroup, type Subscription, type RssSubscription } from '../utils/api';
 import StoriesRail from './stories/StoriesRail';
 import StoryViewer from './stories/StoryViewer';
@@ -30,13 +31,15 @@ interface NativeFollow {
   avatar?: string;
 }
 
-const CATEGORY_TABS: { id: 'following' | 'feeds' | 'hashtags'; icon: string; label: string }[] = [
+const CATEGORY_TABS: { id: 'following' | 'groups' | 'feeds' | 'hashtags'; icon: string; label: string }[] = [
   { id: 'following', icon: '👥', label: 'Following' },
+  { id: 'groups', icon: '🏘️', label: 'Groups' },
   { id: 'feeds', icon: '📡', label: 'Feeds' },
   { id: 'hashtags', icon: '#️⃣', label: 'Hashtags' },
 ];
 const CATEGORY_KINDS: Record<string, string[]> = {
   following: ['following', 'follows'],
+  groups: ['group', 'groups'],
   feeds: ['feed', 'feeds'],
   hashtags: ['hashtag', 'hashtags'],
 };
@@ -118,7 +121,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
 
   // ── Feed-refocus views: Home / saved lenses / ephemeral source tabs ──
   const [activeView, setActiveView] = useState<SourceView>({ kind: 'home' });
-  const [categoryTab, setCategoryTab] = useState<'home' | 'following' | 'feeds' | 'hashtags'>('home');
+  const [categoryTab, setCategoryTab] = useState<'home' | 'following' | 'groups' | 'feeds' | 'hashtags'>('home');
   const [ephemeralTabs, setEphemeralTabs] = useState<Array<{ key: string; label: string }>>([]);
   const [viewPosts, setViewPosts] = useState<FeedPost[]>([]);
   const [viewLoading, setViewLoading] = useState(false);
@@ -1006,7 +1009,8 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         (CATEGORY_KINDS[categoryTab] || []).some(
           (k) =>
             p.matched_sources?.some((m) => m.kind === k) ||
-            (categoryTab === 'following' && p.is_following)
+            (categoryTab === 'following' && p.is_following) ||
+            (categoryTab === 'groups' && !!p.group)
         )
       );
   const tabLoading = activeView.kind === 'home' ? loading : viewLoading;
@@ -1261,6 +1265,9 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
               });
             }}
           />
+          {/* Owner QA 2026-11-17: the bell lives at the right end of the
+              search row (top-right cluster over "Your sources"). */}
+          <NotificationBell onOpenAll={() => onNavigate?.('Notifications')} />
         </div>
         <SourcesPanel
           categories={categories}

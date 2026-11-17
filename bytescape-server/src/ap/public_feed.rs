@@ -350,39 +350,41 @@ pub async fn fetch_and_ingest_comments(
     let Some((host, post_id)) = post_url_to_host_and_id(post_url) else {
         return Err(format!("not a fetchable post URL: {post_url}"));
     };
-    // Lemmy serves /api/v3, PieFed serves /api/alpha (the same split as the
-    // post fetchers). Try Lemmy first, fall back to PieFed.
-    let mut v = match get_json(&format!(
-        "https://{host}/api/v3/comment/list?post_id={post_id}&type_=All&sort=New&limit={COMMENTS_FETCH_LIMIT}"
-    ))
-    .await
-    {
-        Ok(v) => Some(v),
-        Err(_) => get_json(&format!(
-            "https://{host}/api/alpha/comment/list?post_id={post_id}&type_=All&sort=New&limit={COMMENTS_FETCH_LIMIT}"
+    let mut total = 0usize;
+    // Fetch ALL comment pages (bounded) — a single page misses deep threads.
+    for page in 1..=COMMENTS_MAX_PAGES {
+        // Lemmy serves /api/v3, PieFed serves /api/alpha. Try Lemmy first.
+        let v = match get_json(&format!(
+            "https://{host}/api/v3/comment/list?post_id={post_id}&type_=All&sort=New&limit={COMMENTS_FETCH_LIMIT}&page={page}"
         ))
         .await
-        .ok(),
-    };
-    if v.is_none() {
-        // The numeric path id may differ from the API's post_id; try resolving
-        // via the post's ap_id.
-        return Err(format!("comment list unavailable for {post_url}"));
-    }
-    let v = v.take().unwrap();
-    let comments = v
-        .get("comments")
-        .and_then(Value::as_array)
-        .ok_or_else(|| format!("GET {host}: expected a comments list"))?;
-    let mut total = 0usize;
-    for cv in comments.iter().take(COMMENTS_FETCH_LIMIT) {
-        let Some(comment) = cv.get("comment") else { continue };
-        let Some(activity) = comment_view_to_activity(comment, cv, post_url) else {
-            continue;
+        {
+            Ok(v) => Some(v),
+            Err(_) => get_json(&format!(
+                "https://{host}/api/alpha/comment/list?post_id={post_id}&type_=All&sort=New&limit={COMMENTS_FETCH_LIMIT}&page={page}"
+            ))
+            .await
+            .ok(),
         };
-        match super::ingest::ingest_activity(pool, &activity, None).await {
-            Ok(n) => total += n,
-            Err(e) => tracing::debug!("[ap-pull] {host} comment skipped: {e}"),
+        let Some(v) = v else { break };
+        let Some(comments) = v.get("comments").and_then(Value::as_array) else {
+            break;
+        };
+        if comments.is_empty() {
+            break;
+        }
+        for cv in comments.iter().take(COMMENTS_FETCH_LIMIT) {
+            let Some(comment) = cv.get("comment") else { continue };
+            let Some(activity) = comment_view_to_activity(comment, cv, post_url) else {
+                continue;
+            };
+            match super::ingest::ingest_activity(pool, &activity, None).await {
+                Ok(n) => total += n,
+                Err(e) => tracing::debug!("[ap-pull] {host} comment skipped: {e}"),
+            }
+        }
+        if comments.len() < COMMENTS_FETCH_LIMIT {
+            break; // last page
         }
     }
     Ok(total)
@@ -390,6 +392,8 @@ pub async fn fetch_and_ingest_comments(
 
 /// Comments fetched per lazy thread pull (politeness + latency bound).
 const COMMENTS_FETCH_LIMIT: usize = 50;
+/// Max comment pages followed per thread pull (bounded).
+const COMMENTS_MAX_PAGES: usize = 5;
 
 /// `(host, numeric_or_slug post id)` from a Lemmy/PieFed post URL. Handles
 /// `https://host/post/{id}` and `https://host/post/{id}/slug`.
@@ -437,7 +441,10 @@ fn comment_view_to_activity(comment: &Value, cv: &Value, post_url: &str) -> Opti
             // segment before the last when there are >3 segments.
             if segs.len() > 3 {
                 let parent_id = segs[segs.len() - 2];
-                let base = post_url.rsplit_once('/').map(|(b, _)| b).unwrap_or(post_url);
+                // The parent is a comment (same /comment/ collection as self),
+                // so derive the base from the comment's own ap_id — NOT the
+                // post URL (which would build /post/<comment_id>).
+                let base = ap_id.rsplit_once('/').map(|(b, _)| b).unwrap_or(post_url);
                 Some(format!("{base}/{parent_id}"))
             } else {
                 None
@@ -741,4 +748,48 @@ mod tests {
             );
         }
     }
+}
+
+/// Refresh vote/comment counts for a batch of group post URIs from their home
+/// instances (item: stale counts). Bounded to 25 per call. Fetches each post's
+/// `post_view.counts` (Lemmy `/api/v3/post`, PieFed `/api/alpha/post`) and
+/// upserts `upvote_count`/`downvote_count`/`comment_count`, so the NEXT serve
+/// shows the source's real number. Called fire-and-forget (async spawn) so the
+/// first render is never blocked (owner: async refresh + re-serve acceptable).
+pub async fn refresh_counts_for_posts(pool: &sqlx::PgPool, uris: &[String]) -> usize {
+    let mut updated = 0usize;
+    for uri in uris.iter().take(25) {
+        let Some((host, post_id)) = post_url_to_host_and_id(uri) else {
+            continue;
+        };
+        // Try Lemmy v3 then PieFed alpha for the post's counts.
+        let v = match get_json(&format!("https://{host}/api/v3/post?post_id={post_id}")).await {
+            Ok(v) => Some(v),
+            Err(_) => get_json(&format!("https://{host}/api/alpha/post?post_id={post_id}")).await.ok(),
+        };
+        let Some(v) = v else { continue };
+        let counts = v.pointer("/post_view/counts").or_else(|| v.get("counts"));
+        let Some(c) = counts else { continue };
+        let up = c.get("upvotes").and_then(Value::as_i64).unwrap_or(0) as i32;
+        let down = c.get("downvotes").and_then(Value::as_i64).unwrap_or(0) as i32;
+        let com = c
+            .get("comments")
+            .or_else(|| c.get("comment_count"))
+            .and_then(Value::as_i64)
+            .unwrap_or(0) as i32;
+        if sqlx::query(
+            "UPDATE appview_posts SET upvote_count = $1, downvote_count = $2, comment_count = $3 WHERE uri = $4",
+        )
+        .bind(up)
+        .bind(down)
+        .bind(com)
+        .bind(uri)
+        .execute(pool)
+        .await
+        .is_ok()
+        {
+            updated += 1;
+        }
+    }
+    updated
 }

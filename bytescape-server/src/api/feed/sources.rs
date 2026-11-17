@@ -983,7 +983,7 @@ pub async fn fetch_appview_group(
     let time_filter = sort.time_filter();
     let sql = format!(
         r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle,
-                  author_avatar, author_display_name, like_count, repost_count, reply_count,
+                  author_avatar, author_display_name, like_count, repost_count, comment_count,
                   upvote_count, downvote_count
            FROM appview_posts
            WHERE group_actor_id = $1
@@ -1058,7 +1058,7 @@ pub async fn fetch_appview_subscriptions(
     let time_filter = sort.time_filter();
     let sql = format!(
         r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle,
-                  author_avatar, author_display_name, like_count, repost_count, reply_count, group_actor_id,
+                  author_avatar, author_display_name, like_count, repost_count, comment_count, group_actor_id,
                   upvote_count, downvote_count
            FROM appview_posts
            WHERE group_actor_id = ANY($1::text[])
