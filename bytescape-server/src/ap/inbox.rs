@@ -79,6 +79,32 @@ async fn process_inbox(
     headers: HeaderMap,
     body: Bytes,
 ) -> Result<Response, AppError> {
+    // Every rejection must be diagnosable from journald alone (owner QA
+    // follow-up): path + reason + a brief payload digest — never the payload.
+    // Behavior is unchanged: the error is returned exactly as before.
+    let path = uri.path().to_string();
+    let summary = format!(
+        "{} bytes, sha256:{}",
+        body.len(),
+        hex::encode(&Sha256::digest(body.as_ref())[..8])
+    );
+    match process_inbox_inner(state, target_username, method, uri, headers, body).await {
+        Ok(resp) => Ok(resp),
+        Err(e) => {
+            tracing::warn!("[AP inbox] rejected POST {path}: {e} ({summary})");
+            Err(e)
+        }
+    }
+}
+
+async fn process_inbox_inner(
+    state: AppState,
+    target_username: Option<&str>,
+    method: Method,
+    uri: Uri,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Result<Response, AppError> {
     if !crate::ap::ap_actors_enabled() {
         return Ok(StatusCode::NOT_FOUND.into_response());
     }
