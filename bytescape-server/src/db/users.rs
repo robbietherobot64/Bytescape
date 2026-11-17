@@ -494,3 +494,41 @@ impl UserRow {
             .await
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Migration 102: accounts created without an explicit choice are
+    /// approve-only out of the box — the column default is true and the
+    /// create paths never write the column. An explicit user choice
+    /// (Settings → follow approvals) sticks afterwards.
+    #[tokio::test]
+    async fn new_users_default_to_approve_only() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        let username = format!("aptest_{}", crate::ap::testutil::unique());
+        let user = UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        assert!(
+            user.manually_approves_followers,
+            "migration 102: new accounts hold follows for approval by default"
+        );
+
+        UserRow::set_manually_approves_followers(&pool, user.id, false)
+            .await
+            .expect("explicit choice");
+        let stored: bool =
+            sqlx::query_scalar("SELECT manually_approves_followers FROM users WHERE id = $1")
+                .bind(user.id)
+                .fetch_one(&pool)
+                .await
+                .expect("read stored choice");
+        assert!(!stored, "an explicit choice to auto-approve wins over the default");
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
+    }
+}

@@ -731,7 +731,55 @@ async fn undo_effect(
 /// The local user behind an AP actor id (issued actors only — a disabled or
 /// unissued account is not an actor).
 async fn local_actor_user(state: &AppState, actor_id: &str) -> Result<Option<UserRow>, AppError> {
-    UserRow::find_by_ap_actor_id(&state.db, actor_id)
+    if let Some(user) = UserRow::find_by_ap_actor_id(&state.db, actor_id)
+        .await
+        .map_err(|e| AppError::Internal(format!("db: {e}")))?
+    {
+        return Ok(Some(user));
+    }
+    // Remotes cache alias actor URLs — we publish /users/{name} and
+    // /actors/{name} alongside the canonical /@{name} — and echo them back as
+    // the Follow object. Reconcile our own alias forms (including trailing
+    // slashes) to the canonical identity instead of aborting the activity
+    // before the follower row, Accept, and notification writer run.
+    local_actor_alias_user(state, actor_id).await
+}
+
+/// Resolve one of our published alias actor URL forms to its local user. The
+/// input must be exactly one of [`crate::ap::actor::canonical_actor_url`] /
+/// [`crate::ap::actor::alias_actor_urls`] for the parsed username (modulo a
+/// trailing slash); anything else is not this server's actor and resolves to
+/// None.
+async fn local_actor_alias_user(
+    state: &AppState,
+    actor_id: &str,
+) -> Result<Option<UserRow>, AppError> {
+    let base = format!("https://{}/", state.config.domain);
+    let Some(path) = actor_id.strip_prefix(&base) else {
+        return Ok(None);
+    };
+    let path = path.trim_end_matches('/');
+    let (form, username) = if let Some(u) = path.strip_prefix('@') {
+        ("@", u)
+    } else if let Some(u) = path.strip_prefix("users/") {
+        ("users/", u)
+    } else if let Some(u) = path.strip_prefix("actors/") {
+        ("actors/", u)
+    } else {
+        return Ok(None);
+    };
+    if username.is_empty() || username.contains('/') {
+        return Ok(None);
+    }
+    let candidate = format!("{base}{form}{username}");
+    let published = crate::ap::actor::canonical_actor_url(&state.config.domain, username);
+    let published = std::iter::once(&published)
+        .chain(crate::ap::actor::alias_actor_urls(&state.config.domain, username).iter())
+        .any(|p| p == &candidate);
+    if !published {
+        return Ok(None);
+    }
+    UserRow::find_ap_enabled_by_username(&state.db, username)
         .await
         .map_err(|e| AppError::Internal(format!("db: {e}")))
 }
@@ -943,6 +991,11 @@ mod tests {
         let app = ap_router(state);
 
         let target = make_local_actor(&pool, &domain).await;
+        // Migration 102 made approve-only the default; this test exercises the
+        // auto-accept path.
+        crate::db::users::UserRow::set_manually_approves_followers(&pool, target.user.id, false)
+            .await
+            .expect("unlock account");
         let s = unique();
         let signer = make_signer(&format!("https://remote.test/users/carol_{s}"));
         let shared = format!("https://remote.test/inbox");
@@ -1272,6 +1325,239 @@ mod tests {
         assert_eq!(accepts, 0, "no Accept is sent while the request is pending");
 
         // Cleanup.
+        let _ = sqlx::query("DELETE FROM follow_requests WHERE user_id = $1")
+            .bind(target.user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM ap_remote_actors WHERE actor_id = $1")
+            .bind(&signer.actor_id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id IN ($1, $2)")
+            .bind(&signer.actor_id).bind(&target.actor_id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(target.user.id).execute(&pool).await;
+    }
+
+    /// (follow_notifications, follow_request_notifications) written for a user.
+    async fn notif_counts(pool: &sqlx::PgPool, user_id: uuid::Uuid) -> (i64, i64) {
+        let follow: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND type = 'follow'",
+        )
+        .bind(user_id)
+        .fetch_one(pool)
+        .await
+        .expect("count follow notifications");
+        let request: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND type = 'follow_request'",
+        )
+        .bind(user_id)
+        .fetch_one(pool)
+        .await
+        .expect("count follow_request notifications");
+        (follow, request)
+    }
+
+    /// Every inbound follow on an unlocked account announces itself: exactly
+    /// one TYPE_FOLLOW notification with the signer's provenance — including
+    /// replays (dedupe is per activity id).
+    #[tokio::test]
+    async fn follow_writes_follow_notification() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let domain = state.config.domain.clone();
+        let app = ap_router(state);
+
+        let target = make_local_actor(&pool, &domain).await;
+        crate::db::users::UserRow::set_manually_approves_followers(&pool, target.user.id, false)
+            .await
+            .expect("unlock account");
+        let s = unique();
+        let signer = make_signer(&format!("https://remote.test/users/notify_{s}"));
+        seed_remote_actor(&pool, &signer, &format!("{}/inbox", signer.actor_id), None).await;
+
+        let follow_id = format!("{}/activities/follow-{s}", signer.actor_id);
+        let follow = json!({
+            "@context": "https://www.w3.org/ns/activitystreams",
+            "id": follow_id,
+            "type": "Follow",
+            "actor": signer.actor_id,
+            "object": target.actor_id,
+        });
+        let path = format!("/@{}/inbox", target.username);
+        let (status, _) = post_signed(&app, &path, &follow, &signer, &domain).await;
+        assert_eq!(status, 202, "Follow accepted");
+
+        let (follows, requests) = notif_counts(&pool, target.user.id).await;
+        assert_eq!(follows, 1, "accepted inbound follow writes one follow notification");
+        assert_eq!(requests, 0, "no request notification for an unlocked account");
+
+        // Provenance: the acting remote actor and its network.
+        let (actor_id, network, request_actor): (String, String, String) = sqlx::query_as(
+            "SELECT actor_id, network, data->>'request_actor' FROM notifications \
+             WHERE user_id = $1 AND type = 'follow'",
+        )
+        .bind(target.user.id)
+        .fetch_one(&pool)
+        .await
+        .expect("notification provenance");
+        assert_eq!(actor_id, signer.actor_id, "notification carries the remote signer");
+        assert_eq!(network, "activitypub", "notification carries the AP network");
+        assert_eq!(request_actor, signer.actor_id, "data.request_actor is the signer");
+
+        // Replay: still exactly one notification.
+        let (status2, _) = post_signed(&app, &path, &follow, &signer, &domain).await;
+        assert_eq!(status2, 202, "replay acknowledged");
+        let (follows, _) = notif_counts(&pool, target.user.id).await;
+        assert_eq!(follows, 1, "replay writes no second notification");
+
+        // Cleanup (notifications + follower cascade from the user row).
+        let _ = sqlx::query("DELETE FROM notifications WHERE user_id = $1")
+            .bind(target.user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM followers WHERE actor_id = $1")
+            .bind(&signer.actor_id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id IN ($1, $2)")
+            .bind(&signer.actor_id).bind(&target.actor_id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM ap_remote_actors WHERE actor_id = $1")
+            .bind(&signer.actor_id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(target.user.id).execute(&pool).await;
+    }
+
+    /// The owner-QA gap: remotes cache alias actor URLs (we publish
+    /// `/users/{name}` and `/actors/{name}` alongside the canonical `/@{name}`)
+    /// and send the Follow's `object` in that cached form. The follow must
+    /// resolve to the same local user and announce itself exactly the same —
+    /// not 404 out before the writer runs.
+    #[tokio::test]
+    async fn follow_to_alias_object_url_writes_notification() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let domain = state.config.domain.clone();
+        let app = ap_router(state);
+
+        let target = make_local_actor(&pool, &domain).await;
+        crate::db::users::UserRow::set_manually_approves_followers(&pool, target.user.id, false)
+            .await
+            .expect("unlock account");
+
+        // Two alias deliveries from two remote actors: the /users/ form (the
+        // classic cached Mastodon id) and the /actors/ form with a trailing
+        // slash (normalization noise seen in the wild).
+        let path = format!("/@{}/inbox", target.username);
+        for form in [
+            format!("https://{}/users/{}", domain, target.username),
+            format!("https://{}/actors/{}/", domain, target.username),
+        ] {
+            let sub = unique();
+            let remote = make_signer(&format!("https://remote.test/users/alias_{sub}"));
+            seed_remote_actor(&pool, &remote, &format!("{}/inbox", remote.actor_id), None).await;
+            let follow = json!({
+                "@context": "https://www.w3.org/ns/activitystreams",
+                "id": format!("{}/activities/follow-{sub}", remote.actor_id),
+                "type": "Follow",
+                "actor": remote.actor_id,
+                "object": form,
+            });
+            let (status, body) = post_signed(&app, &path, &follow, &remote, &domain).await;
+            assert_eq!(status, 202, "alias-object Follow accepted for {form}, got {body}");
+
+            let accepted: i64 = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM followers WHERE actor_id = $1 AND user_id = $2 AND accepted = true",
+            )
+            .bind(&remote.actor_id)
+            .bind(target.user.id)
+            .fetch_one(&pool)
+            .await
+            .expect("count followers");
+            assert_eq!(accepted, 1, "alias-object follow resolves to the local user ({form})");
+
+            let (follows, _) = notif_counts(&pool, target.user.id).await;
+            assert_eq!(follows, 1, "alias-object follow writes its follow notification ({form})");
+
+            let _ = sqlx::query("DELETE FROM ap_remote_actors WHERE actor_id = $1")
+                .bind(&remote.actor_id).execute(&pool).await;
+            let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id IN ($1, $2)")
+                .bind(&remote.actor_id).bind(&target.actor_id).execute(&pool).await;
+            let _ = sqlx::query("DELETE FROM followers WHERE actor_id = $1")
+                .bind(&remote.actor_id).execute(&pool).await;
+            let _ = sqlx::query("DELETE FROM notifications WHERE user_id = $1")
+                .bind(target.user.id).execute(&pool).await;
+        }
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(target.user.id).execute(&pool).await;
+    }
+
+    /// Locked account: each new follow activity announces a follow_request;
+    /// a re-follow after a deny re-opens the request and re-notifies.
+    #[tokio::test]
+    async fn follow_on_locked_account_notifies_and_refollow_renotifies() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let domain = state.config.domain.clone();
+        let app = ap_router(state);
+
+        let target = make_local_actor(&pool, &domain).await;
+        crate::db::users::UserRow::set_manually_approves_followers(&pool, target.user.id, true)
+            .await
+            .expect("lock account");
+        let s = unique();
+        let signer = make_signer(&format!("https://remote.test/users/lknotify_{s}"));
+        seed_remote_actor(&pool, &signer, &format!("{}/inbox", signer.actor_id), None).await;
+
+        let path = format!("/@{}/inbox", target.username);
+        let follow1 = json!({
+            "@context": "https://www.w3.org/ns/activitystreams",
+            "id": format!("{}/activities/follow-{s}-1", signer.actor_id),
+            "type": "Follow",
+            "actor": signer.actor_id,
+            "object": target.actor_id,
+        });
+        let (status, _) = post_signed(&app, &path, &follow1, &signer, &domain).await;
+        assert_eq!(status, 202, "locked Follow queued");
+        let (follows, requests) = notif_counts(&pool, target.user.id).await;
+        assert_eq!((follows, requests), (0, 1), "locked follow writes a follow_request notification");
+
+        // Deny the request the way the API does, then re-follow with a fresh
+        // activity id: the request must re-open and re-notify.
+        let _ = sqlx::query(
+            "UPDATE follow_requests SET decision = 'denied', resolved_at = now() \
+             WHERE fan_out = $1 AND user_id = $2",
+        )
+        .bind(&signer.actor_id)
+        .bind(target.user.id)
+        .execute(&pool)
+        .await;
+        let follow2 = json!({
+            "@context": "https://www.w3.org/ns/activitystreams",
+            "id": format!("{}/activities/follow-{s}-2", signer.actor_id),
+            "type": "Follow",
+            "actor": signer.actor_id,
+            "object": target.actor_id,
+        });
+        let (status, _) = post_signed(&app, &path, &follow2, &signer, &domain).await;
+        assert_eq!(status, 202, "re-follow queued");
+        let pending: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM follow_requests WHERE fan_out = $1 AND user_id = $2 AND decision IS NULL",
+        )
+        .bind(&signer.actor_id)
+        .bind(target.user.id)
+        .fetch_one(&pool)
+        .await
+        .expect("count pending");
+        assert_eq!(pending, 1, "re-follow re-opens the request as pending");
+        let (_, requests) = notif_counts(&pool, target.user.id).await;
+        assert_eq!(requests, 2, "re-follow writes a fresh follow_request notification");
+
+        // Replay of the second activity adds nothing.
+        let (status, _) = post_signed(&app, &path, &follow2, &signer, &domain).await;
+        assert_eq!(status, 202, "replay acknowledged");
+        let (_, requests) = notif_counts(&pool, target.user.id).await;
+        assert_eq!(requests, 2, "replay writes no third notification");
+
+        // Cleanup.
+        let _ = sqlx::query("DELETE FROM notifications WHERE user_id = $1")
+            .bind(target.user.id).execute(&pool).await;
         let _ = sqlx::query("DELETE FROM follow_requests WHERE user_id = $1")
             .bind(target.user.id).execute(&pool).await;
         let _ = sqlx::query("DELETE FROM ap_remote_actors WHERE actor_id = $1")
