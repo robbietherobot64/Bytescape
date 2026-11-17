@@ -1767,6 +1767,12 @@ async fn combined_feed(
     posts = deduplicate(posts);
     tracing::debug!("[FEED-DBG] pipeline: after_dedupe={}", posts.len());
 
+    // Platform bucket filter BEFORE the 200-post truncation. Applied after the
+    // floor, a sparse bucket (Lemmy/Pixelfed) is already crowded out by the
+    // high-volume networks and the page comes back empty despite non-zero
+    // counts. Same placement as the seed phase.
+    filter::apply_platform_filter(&mut posts, query.platform.as_deref());
+
     // Sort
     filter::filter_by_types(&mut posts, &type_filter);
     // Counts matter pre-sort only for Popular's ranking; recency sorts skip
