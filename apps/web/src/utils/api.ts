@@ -781,7 +781,7 @@ export const APP_THEMES: Array<{ id: AppThemeId; label: string; swatch: string[]
  *  design); the rest ship them OFF. Used by the Customize panel so the
  *  controls display the EFFECTIVE state, not a hardcoded "Off". */
 export const PRESET_FX: Record<AppThemeId, { scanlines: boolean; glow: boolean }> = {
-  default: { scanlines: false, glow: false },
+  default: { scanlines: true, glow: true },
   '1999': { scanlines: false, glow: false },
   xp: { scanlines: false, glow: false },
   retrofuturistic: { scanlines: true, glow: true },
