@@ -347,6 +347,102 @@ pub fn platform_counts_sql(
     sql
 }
 
+/// Time-window presets for the feed's period filter, in hours.
+pub const WINDOW_PRESETS: [(&str, i64); 5] = [
+    ("12h", 12),
+    ("24h", 24),
+    ("48h", 48),
+    ("1w", 24 * 7),
+    ("1mo", 24 * 30),
+];
+
+/// Inclusive time window applied to feed posts before sorting/truncation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TimeWindow {
+    pub start: Option<chrono::DateTime<chrono::Utc>>,
+    pub end: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+impl TimeWindow {
+    pub fn contains(&self, created_at: chrono::DateTime<chrono::Utc>) -> bool {
+        self.start.is_none_or(|s| created_at >= s) && self.end.is_none_or(|e| created_at <= e)
+    }
+}
+
+/// Parse the `window=`/`from=`/`to=` query parameters.
+///
+/// - preset (`12h`, `24h`, `48h`, `1w`, `1mo`): posts newer than `now - preset`.
+/// - `custom`: `from`/`to` are `YYYY-MM-DD` dates; `from` starts that day (UTC)
+///   and `to` covers through the end of that day. Either side may be empty for
+///   an open-ended range.
+/// - absent / `all` / unknown preset: no filter (`None`).
+/// - `custom` with neither date, or malformed dates, also means no filter: a
+///   partial form is not a reason to blank the feed.
+pub fn parse_window(
+    preset: Option<&str>,
+    from: Option<&str>,
+    to: Option<&str>,
+    now: chrono::DateTime<chrono::Utc>,
+) -> Option<TimeWindow> {
+    let preset = preset?.trim().to_ascii_lowercase();
+    if preset.is_empty() || preset == "all" {
+        return None;
+    }
+    if preset == "custom" {
+        let start = from
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .and_then(parse_date_start);
+        let end = to
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .and_then(parse_date_end);
+        if start.is_none() && end.is_none() {
+            return None;
+        }
+        return Some(TimeWindow { start, end });
+    }
+    let hours = WINDOW_PRESETS
+        .iter()
+        .find(|(key, _)| *key == preset)
+        .map(|(_, hours)| *hours)?;
+    Some(TimeWindow {
+        start: Some(now - chrono::Duration::hours(hours)),
+        end: None,
+    })
+}
+
+fn parse_date_start(raw: &str) -> Option<chrono::DateTime<chrono::Utc>> {
+    chrono::NaiveDate::parse_from_str(raw, "%Y-%m-%d")
+        .ok()?
+        .and_hms_opt(0, 0, 0)
+        .map(|t| t.and_utc())
+}
+
+fn parse_date_end(raw: &str) -> Option<chrono::DateTime<chrono::Utc>> {
+    chrono::NaiveDate::parse_from_str(raw, "%Y-%m-%d")
+        .ok()?
+        .and_hms_opt(23, 59, 59)
+        .map(|t| t.and_utc())
+}
+
+/// Keep only posts inside the window. Applied BEFORE the sort/truncation stage
+/// so the sort sees the filtered pool (a late filter would let high-volume
+/// recent posts crowd an old custom range out of the truncated page).
+///
+/// With a window active, a post whose `created_at` cannot be parsed is dropped:
+/// it cannot be proven to be inside the range.
+pub fn apply_time_window(posts: &mut Vec<FeedPost>, window: Option<&TimeWindow>) {
+    let Some(window) = window else {
+        return;
+    };
+    posts.retain(|p| {
+        chrono::DateTime::parse_from_rfc3339(&p.created_at)
+            .map(|t| window.contains(t.with_timezone(&chrono::Utc)))
+            .unwrap_or(false)
+    });
+}
+
 /// Combined NSFW check for a fully-built post: moderation/self labels first,
 /// then text signals. Labels cover image-only posts that carry no text markers
 /// (the gap that put explicit media in feeds).
@@ -735,6 +831,121 @@ mod tests {
             authored.contains("(lower(author_handle) = lower($2) OR author_did = $2)"),
             "{authored}"
         );
+    }
+
+    fn mk_at(created: chrono::DateTime<chrono::Utc>) -> FeedPost {
+        let mut p = sample_post("hello");
+        p.created_at = created.to_rfc3339();
+        p
+    }
+
+    #[test]
+    fn parse_window_presets_and_neutral_values() {
+        let now = chrono::DateTime::parse_from_rfc3339("2026-11-17T00:00:00Z")
+            .unwrap()
+            .with_timezone(&chrono::Utc);
+        for (preset, hours) in WINDOW_PRESETS {
+            let w = parse_window(Some(preset), None, None, now).expect(preset);
+            assert_eq!(w.start, Some(now - chrono::Duration::hours(hours)), "{preset}");
+            assert_eq!(w.end, None, "{preset}");
+        }
+        for neutral in [None, Some(""), Some("all"), Some("ALL"), Some("nonsense")] {
+            assert_eq!(parse_window(neutral, None, None, now), None, "{neutral:?}");
+        }
+    }
+
+    #[test]
+    fn parse_window_custom_is_inclusive_and_open_ended() {
+        let now = chrono::Utc::now();
+        let range = parse_window(Some("custom"), Some("2026-11-10"), Some("2026-11-12"), now)
+            .expect("custom range");
+        assert_eq!(
+            range.start,
+            Some(
+                chrono::NaiveDate::from_ymd_opt(2026, 11, 10)
+                    .unwrap()
+                    .and_hms_opt(0, 0, 0)
+                    .unwrap()
+                    .and_utc()
+            )
+        );
+        assert_eq!(
+            range.end,
+            Some(
+                chrono::NaiveDate::from_ymd_opt(2026, 11, 12)
+                    .unwrap()
+                    .and_hms_opt(23, 59, 59)
+                    .unwrap()
+                    .and_utc()
+            )
+        );
+
+        // Open-ended: from only / to only; empty sides ignored.
+        let from_only = parse_window(Some("custom"), Some("2026-11-10"), Some(""), now).unwrap();
+        assert!(from_only.start.is_some() && from_only.end.is_none());
+        let to_only = parse_window(Some("custom"), None, Some("2026-11-12"), now).unwrap();
+        assert!(to_only.start.is_none() && to_only.end.is_some());
+
+        // No usable dates or malformed dates → no filter (never blank).
+        assert_eq!(parse_window(Some("custom"), None, None, now), None);
+        assert_eq!(parse_window(Some("custom"), Some("nope"), None, now), None);
+    }
+
+    #[test]
+    fn time_window_filters_before_sort_at_preset_boundaries() {
+        let now = chrono::Utc::now();
+        let mut posts = vec![
+            mk_at(now - chrono::Duration::hours(11)),  // inside 12h
+            mk_at(now - chrono::Duration::hours(13)),  // outside 12h
+            mk_at(now - chrono::Duration::hours(100)), // inside 1w, outside 48h
+            mk_at(now - chrono::Duration::days(8)),    // outside 1w
+        ];
+
+        let mut twelve = posts.clone();
+        apply_time_window(
+            &mut twelve,
+            parse_window(Some("12h"), None, None, now).as_ref(),
+        );
+        assert_eq!(twelve.len(), 1);
+
+        let mut week = posts.clone();
+        apply_time_window(&mut week, parse_window(Some("1w"), None, None, now).as_ref());
+        assert_eq!(week.len(), 3, "1w keeps the 11h, 13h and 100h posts");
+
+        let mut day = posts.clone();
+        apply_time_window(&mut day, parse_window(Some("24h"), None, None, now).as_ref());
+        assert_eq!(day.len(), 2, "24h keeps the 11h and 13h posts");
+
+        // No window → untouched, including unparseable timestamps.
+        let mut broken = vec![mk_at(now)];
+        broken[0].created_at = "not-a-date".to_string();
+        apply_time_window(&mut broken, None);
+        assert_eq!(broken.len(), 1, "no window never drops anything");
+        apply_time_window(&mut broken, parse_window(Some("24h"), None, None, now).as_ref());
+        assert!(broken.is_empty(), "active window drops unverifiable timestamps");
+
+        let _ = &mut posts;
+    }
+
+    #[test]
+    fn time_window_composes_with_platform_filter() {
+        let now = chrono::Utc::now();
+        let mut old_bsky = mk_at(now - chrono::Duration::days(40));
+        old_bsky.source = "bluesky".to_string();
+        let mut new_bsky = mk_at(now - chrono::Duration::hours(2));
+        new_bsky.source = "bluesky".to_string();
+        let mut new_masto = mk_at(now - chrono::Duration::hours(3));
+        new_masto.source = "mastodon".to_string();
+        let mut posts = vec![old_bsky, new_bsky, new_masto];
+
+        apply_platform_filter(&mut posts, Some("bluesky"));
+        apply_time_window(
+            &mut posts,
+            parse_window(Some("24h"), None, None, now).as_ref(),
+        );
+        assert_eq!(posts.len(), 1);
+        assert_eq!(posts[0].source, "bluesky");
+        assert!(posts[0].created_at.as_str() > (now - chrono::Duration::days(1)).to_rfc3339().as_str());
     }
 
     /// Chip truth on the main feed: a `#tag` chip only for the literal

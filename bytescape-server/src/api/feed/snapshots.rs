@@ -48,7 +48,7 @@ pub(crate) fn seed_key(
     viewer_nsfw_pref: NsfwPref,
 ) -> String {
     format!(
-        "seed:{}|s={}|i={}|a={}|c={}|t={}|n={}|x={}|p={}",
+        "seed:{}|s={}|i={}|a={}|c={}|t={}|n={}|x={}|p={}|w={}|f={}|e={}",
         user_id.map(|u| u.to_string()).unwrap_or_else(|| "-".to_string()),
         q.sort.as_deref().unwrap_or(""),
         q.ids.as_deref().unwrap_or(""),
@@ -58,6 +58,9 @@ pub(crate) fn seed_key(
         viewer_nsfw_pref.snapshot_axis(),
         q.source_mix.as_deref().unwrap_or(""),
         q.platform.as_deref().unwrap_or(""),
+        q.window.as_deref().unwrap_or(""),
+        q.from.as_deref().unwrap_or(""),
+        q.to.as_deref().unwrap_or(""),
     )
 }
 
@@ -242,6 +245,9 @@ mod tests {
             source_mix: None,
             types: None,
             platform: None,
+            window: None,
+            from: None,
+            to: None,
         };
         let off = seed_key(None, &q, NsfwPref::Exclude);
         let on = seed_key(None, &q, NsfwPref::Blur);
@@ -265,10 +271,31 @@ mod tests {
             source_mix: Some("bluesky".to_string()),
             types: None,
             platform: None,
+            window: None,
+            from: None,
+            to: None,
         };
         let mix_key = seed_key(None, &q2, NsfwPref::Exclude);
         assert_ne!(off, mix_key, "source_mix changes the snapshot key");
         assert!(mix_key.contains("|x=bluesky"), "{mix_key}");
+
+        // The time-period filter is part of the key too: an unfiltered seed
+        // must never be served to a windowed request (or vice versa), and the
+        // custom range separates by both endpoints.
+        let mut windowed = q.clone();
+        windowed.window = Some("24h".to_string());
+        let window_key = seed_key(None, &windowed, NsfwPref::Exclude);
+        assert_ne!(off, window_key, "window changes the snapshot key");
+        assert!(window_key.contains("|w=24h"), "{window_key}");
+
+        let mut custom = q.clone();
+        custom.window = Some("custom".to_string());
+        custom.from = Some("2026-11-10".to_string());
+        custom.to = Some("2026-11-12".to_string());
+        let custom_key = seed_key(None, &custom, NsfwPref::Exclude);
+        assert_ne!(off, custom_key);
+        assert_ne!(window_key, custom_key);
+        assert!(custom_key.contains("|w=custom|f=2026-11-10|e=2026-11-12"), "{custom_key}");
         let _ = &mut q2;
     }
 }

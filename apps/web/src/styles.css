@@ -5876,6 +5876,68 @@ button.action-btn {
 .feed-compose-btn-mobile {
   display: none;
 }
+
+/* ═══ Time-period filter (owner spec 2026-11-17) ═══ */
+.feed-window-select {
+  min-width: 96px;
+}
+.feed-window-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.feed-window-custom input[type="date"] {
+  padding: 5px 6px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-dim);
+  border-radius: 4px;
+  color: var(--text-primary);
+  font-family: var(--font-retro);
+  font-size: 12px;
+  outline: none;
+}
+.feed-window-custom input[type="date"]:hover {
+  border-color: var(--accent);
+}
+.feed-window-custom-sep {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+/* Mobile-only time controls: the desktop action bar owns the desktop copies. */
+.feed-window-select-mobile,
+.feed-window-custom-mobile {
+  display: none;
+}
+
+@media (max-width: 550px) {
+  .feed-window-select-mobile {
+    display: inline-block;
+    flex: 0 0 auto;
+    max-width: 84px;
+    padding: 4px 4px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-dim);
+    border-radius: 4px;
+    color: var(--text-primary);
+    font-family: var(--font-retro);
+    font-size: 12px;
+    outline: none;
+  }
+  .feed-window-select-mobile:focus {
+    border-color: var(--accent);
+  }
+  .feed-window-custom-mobile {
+    display: flex;
+    gap: 4px;
+    padding: 6px 0 0;
+  }
+  .feed-window-custom-mobile input[type="date"] {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+  }
+}
 .feed-post-input {
   flex: 1;
   padding: 8px 14px;
