@@ -3055,6 +3055,14 @@ async fn group_scope_feed(
     }
     filter::apply_nsfw_policy(&mut posts, viewer_nsfw_pref);
     sources::fill_missing_profiles(&state.db, &mut posts).await;
+    // Fire-and-forget count refresh (item: stale votes): re-fetch the source's
+    // real upvote/downvote/comment counts for the displayed posts so the next
+    // load shows them. Never blocks this render.
+    let uris: Vec<String> = posts.iter().map(|p| p.id.clone()).collect();
+    let db = state.db.clone();
+    tokio::spawn(async move {
+        crate::ap::public_feed::refresh_counts_for_posts(&db, &uris).await;
+    });
     Ok(Json(FeedResponse {
         cursor: None,
         has_more: posts.len() as i64 >= limit,

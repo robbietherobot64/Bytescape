@@ -249,6 +249,12 @@ async fn group_posts(
     if let Some(uid) = viewer {
         stamp_my_votes(&state.db, uid, &mut posts).await;
     }
+    // Fire-and-forget count refresh for the community page (item: stale votes).
+    let uris: Vec<String> = posts.iter().map(|p| p.id.clone()).collect();
+    let db = state.db.clone();
+    tokio::spawn(async move {
+        crate::ap::public_feed::refresh_counts_for_posts(&db, &uris).await;
+    });
     Ok(Json(crate::api::feed::FeedResponse {
         cursor: None,
         has_more: posts.len() as i64 >= limit,

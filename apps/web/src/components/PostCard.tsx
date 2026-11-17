@@ -630,54 +630,6 @@ export default function PostCard({ post, currentUserHandle, hideHeader }: { post
         </div>
       ))}
 
-      <div className="post-body">
-        <div
-          ref={bodyInnerRef}
-          className={`post-body-inner${bodyClamped && !bodyExpanded ? ' post-body-clamped' : ''}`}
-        >
-          <SafeMarkdown text={bodyContent} />
-        </div>
-        {/* Fade overlay exists ONLY in the collapsed state (owner: no dim
-            residue when expanded). */}
-        {bodyClamped && !bodyExpanded && <div className="post-body-fade" />}
-        {bodyClamped && (
-          <button
-            className="post-body-toggle"
-            onClick={(e) => { e.stopPropagation(); setBodyExpanded((v) => !v); }}
-          >
-            {bodyExpanded ? 'Less' : 'More'}
-          </button>
-        )}
-        {post.is_reshare && post.original_post && (
-          <div className="repost-embed">
-            <div className="repost-embed-header">
-              <span className="repost-icon">🔁</span>
-              <AuthorHoverCard
-                handle={post.original_post.author?.handle || 'unknown'}
-                source={post.source}
-                displayName={post.original_post.author?.display_name}
-                avatarUrl={post.original_post.author?.avatar}
-                isFollowing={post.original_post.is_following}
-              >
-                <span className="repost-author">{(() => { const h = post.original_post.author?.handle || 'unknown'; return h.startsWith('@') ? h : `@${h}`; })()}</span>
-              </AuthorHoverCard>
-            </div>
-            <div className="repost-embed-content">{post.original_post.content}</div>
-            {post.original_post.media && post.original_post.media.length > 0 && (
-              <div className="repost-embed-media">
-                {post.original_post.media.slice(0, 4).map((m, i) => (
-                  m.mime_type?.startsWith('video') ? (
-                    <video key={i} src={m.url} style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 6 }} muted />
-                  ) : (
-                    <img key={i} src={m.url} style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 6 }} loading="lazy" />
-                  )
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
       <div className="post-media-block">
       {/* ═══ MEDIA + EMBEDS — single unified rendering pipeline ═══ */}
       {(() => {
@@ -786,6 +738,54 @@ export default function PostCard({ post, currentUserHandle, hideHeader }: { post
           </>
         );
       })()}
+      </div>
+
+      <div className="post-body">
+        <div
+          ref={bodyInnerRef}
+          className={`post-body-inner${bodyClamped && !bodyExpanded ? ' post-body-clamped' : ''}`}
+        >
+          <SafeMarkdown text={bodyContent} />
+        </div>
+        {/* Fade overlay exists ONLY in the collapsed state (owner: no dim
+            residue when expanded). */}
+        {bodyClamped && !bodyExpanded && <div className="post-body-fade" />}
+        {bodyClamped && (
+          <button
+            className="post-body-toggle"
+            onClick={(e) => { e.stopPropagation(); setBodyExpanded((v) => !v); }}
+          >
+            {bodyExpanded ? 'Less' : 'More'}
+          </button>
+        )}
+        {post.is_reshare && post.original_post && (
+          <div className="repost-embed">
+            <div className="repost-embed-header">
+              <span className="repost-icon">🔁</span>
+              <AuthorHoverCard
+                handle={post.original_post.author?.handle || 'unknown'}
+                source={post.source}
+                displayName={post.original_post.author?.display_name}
+                avatarUrl={post.original_post.author?.avatar}
+                isFollowing={post.original_post.is_following}
+              >
+                <span className="repost-author">{(() => { const h = post.original_post.author?.handle || 'unknown'; return h.startsWith('@') ? h : `@${h}`; })()}</span>
+              </AuthorHoverCard>
+            </div>
+            <div className="repost-embed-content">{post.original_post.content}</div>
+            {post.original_post.media && post.original_post.media.length > 0 && (
+              <div className="repost-embed-media">
+                {post.original_post.media.slice(0, 4).map((m, i) => (
+                  m.mime_type?.startsWith('video') ? (
+                    <video key={i} src={m.url} style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 6 }} muted />
+                  ) : (
+                    <img key={i} src={m.url} style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 6 }} loading="lazy" />
+                  )
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {lightboxIndex !== null && post.media.filter(m => !m.mime_type?.startsWith('video'))[lightboxIndex] && (
