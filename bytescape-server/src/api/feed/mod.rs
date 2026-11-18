@@ -2838,7 +2838,7 @@ async fn interest_feed(
 }
 
 /// GET /api/feed/sources?sources=hashtag:dogs,feed:at://...,follows:did:plc:...
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 struct SourcesQuery {
     sources: String,
 }
@@ -2847,6 +2847,69 @@ async fn sources_feed(
     State(state): State<AppState>,
     headers: HeaderMap,
     Query(query): Query<SourcesQuery>,
+) -> Result<Json<FeedResponse>, AppError> {
+    // Serve-first snapshots for the source views — the same staleness
+    // ladder as the combined seed (feed/snapshots.rs). The hashtag/
+    // subscription/feed views used to recompute their whole query set on
+    // every cold hit (8-26s on the test DB); a stored response is returned
+    // immediately and a stale one spawns a single background rebuild.
+    // Key: viewer + normalized source set + NSFW axis (the policy and the
+    // viewer's reactions are applied while building).
+    let viewer_nsfw_pref = fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let mut norm_sources: Vec<String> = query
+        .sources
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    norm_sources.sort();
+    let snap_key = format!(
+        "src:{}|s={}|n={}",
+        user_id.map(|u| u.to_string()).unwrap_or_else(|| "-".to_string()),
+        norm_sources.join(","),
+        viewer_nsfw_pref.snapshot_axis(),
+    );
+    if let Some(snap) = snapshots::load(&state.db, &snap_key).await {
+        if let Ok(resp) = serde_json::from_value::<FeedResponse>(snap.payload) {
+            if snap.age_secs > snapshots::STALE_SECS {
+                snapshots::spawn_rebuild_with(snap_key.clone(), {
+                    let state = state.clone();
+                    let headers = headers.clone();
+                    let query = query.clone();
+                    let key = snap_key.clone();
+                    move || async move {
+                        match sources_feed_build(&state, &headers, &query).await {
+                            Ok(Json(resp)) => {
+                                if let Ok(value) = serde_json::to_value(&resp) {
+                                    snapshots::store(&state.db, &key, &value).await;
+                                }
+                                tracing::info!("source snapshot rebuilt for {}", key);
+                            }
+                            Err(e) => {
+                                tracing::warn!("source snapshot rebuild failed for {}: {}", key, e)
+                            }
+                        }
+                    }
+                });
+            }
+            return Ok(Json(resp));
+        }
+    }
+    let Json(resp) = sources_feed_build(&state, &headers, &query).await?;
+    if let Ok(value) = serde_json::to_value(&resp) {
+        snapshots::store(&state.db, &snap_key, &value).await;
+    }
+    Ok(Json(resp))
+}
+
+/// The sources view's real computation — wrapped by [`sources_feed`]'s
+/// serve-first snapshot layer (the rebuild path calls this directly and
+/// stores the result itself).
+async fn sources_feed_build(
+    state: &AppState,
+    headers: &HeaderMap,
+    query: &SourcesQuery,
 ) -> Result<Json<FeedResponse>, AppError> {
     let viewer_nsfw_pref = fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
     let mut all_posts: Vec<FeedPost> = Vec::new();
@@ -3114,7 +3177,7 @@ async fn sources_feed(
 /// model: Groups is a specialized feed slice, interest-first, not
 /// subscription-gated). Each post carries its `GroupRef` header + vote counts
 /// so `GroupPostCard` renders identically wherever a group post appears.
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 struct GroupScopeQuery {
     scope: Option<String>,
     limit: Option<i64>,
@@ -3124,6 +3187,63 @@ async fn group_scope_feed(
     State(state): State<AppState>,
     headers: HeaderMap,
     Query(query): Query<GroupScopeQuery>,
+) -> Result<Json<FeedResponse>, AppError> {
+    // Serve-first snapshots for the Groups view — the same staleness ladder
+    // as the combined seed (feed/snapshots.rs), so a cold hit no longer
+    // recomputes the scope query. Key: viewer + scope + limit + NSFW axis
+    // (the viewer's reactions and follow/subscription context are baked
+    // into the built payload).
+    let viewer_nsfw_pref = fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let scope = query.scope.as_deref().unwrap_or("home");
+    let limit = query.limit.unwrap_or(50).clamp(1, 100);
+    let snap_key = format!(
+        "grp:{}|s={}|l={}|n={}",
+        user_id.map(|u| u.to_string()).unwrap_or_else(|| "-".to_string()),
+        scope,
+        limit,
+        viewer_nsfw_pref.snapshot_axis(),
+    );
+    if let Some(snap) = snapshots::load(&state.db, &snap_key).await {
+        if let Ok(resp) = serde_json::from_value::<FeedResponse>(snap.payload) {
+            if snap.age_secs > snapshots::STALE_SECS {
+                snapshots::spawn_rebuild_with(snap_key.clone(), {
+                    let state = state.clone();
+                    let headers = headers.clone();
+                    let query = query.clone();
+                    let key = snap_key.clone();
+                    move || async move {
+                        match group_scope_feed_build(&state, &headers, &query).await {
+                            Ok(Json(resp)) => {
+                                if let Ok(value) = serde_json::to_value(&resp) {
+                                    snapshots::store(&state.db, &key, &value).await;
+                                }
+                                tracing::info!("group snapshot rebuilt for {}", key);
+                            }
+                            Err(e) => {
+                                tracing::warn!("group snapshot rebuild failed for {}: {}", key, e)
+                            }
+                        }
+                    }
+                });
+            }
+            return Ok(Json(resp));
+        }
+    }
+    let Json(resp) = group_scope_feed_build(&state, &headers, &query).await?;
+    if let Ok(value) = serde_json::to_value(&resp) {
+        snapshots::store(&state.db, &snap_key, &value).await;
+    }
+    Ok(Json(resp))
+}
+
+/// The Groups view's real computation — wrapped by [`group_scope_feed`]'s
+/// serve-first snapshot layer (the rebuild path calls this directly and
+/// stores the result itself).
+async fn group_scope_feed_build(
+    state: &AppState,
+    headers: &HeaderMap,
+    query: &GroupScopeQuery,
 ) -> Result<Json<FeedResponse>, AppError> {
     let viewer_nsfw_pref = fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
     let user_id = extract_user_id(&headers, &state.config.jwt_secret).ok();

@@ -150,6 +150,27 @@ pub(crate) fn spawn_rebuild(
     });
 }
 
+/// Rebuild spawn for the non-combined feed endpoints (the sources and
+/// groups views): the same one-build-per-key guard as [`spawn_rebuild`],
+/// with the caller supplying the build-and-store future. The build future
+/// MUST call the endpoint's raw builder (not the serve-first wrapper) and
+/// store its own result.
+pub(crate) fn spawn_rebuild_with<F, Fut>(key: String, build: F)
+where
+    F: FnOnce() -> Fut + Send + 'static,
+    Fut: Future<Output = ()> + Send + 'static,
+{
+    {
+        if !BUILDING.lock().insert(key.clone()) {
+            return;
+        }
+    }
+    tokio::spawn(async move {
+        build().await;
+        BUILDING.lock().remove(&key);
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
