@@ -12,6 +12,9 @@ pub struct FollowRow {
     pub label: Option<String>,
     pub status: String,
     pub created_at: chrono::DateTime<chrono::Utc>,
+    /// Which identity made this write (AT DID, minted actor URL, home acct) —
+    /// the provenance column written by [`FollowRow::set_identity`].
+    pub source_platform: Option<String>,
 }
 
 impl FollowRow {
