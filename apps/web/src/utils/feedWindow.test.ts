@@ -18,16 +18,22 @@ function fakeStorage(init: Record<string, string> = {}) {
 }
 
 describe('time-period prefs', () => {
-  it('defaults to the neutral all-time window', () => {
-    expect(loadWindowPref(fakeStorage())).toEqual(DEFAULT_WINDOW);
-    expect(windowQuery(DEFAULT_WINDOW)).toEqual({});
+  it('defaults a fresh load to the last 24 hours', () => {
+    expect(loadWindowPref(fakeStorage())).toEqual({ preset: '24h', from: '', to: '' });
+    expect(windowQuery(DEFAULT_WINDOW)).toEqual({ window: '24h' });
+  });
+
+  it('keeps an explicitly stored all-time selection', () => {
+    const storage = fakeStorage({ bytescape_feed_window: 'all' });
+    expect(loadWindowPref(storage)).toEqual({ preset: 'all', from: '', to: '' });
+    expect(windowQuery(loadWindowPref(storage))).toEqual({});
   });
 
   it('validates presets instead of trusting storage', () => {
     expect(normalizeWindowPreset('24h')).toBe('24h');
-    expect(normalizeWindowPreset('CUSTOM')).toBe('all');
-    expect(normalizeWindowPreset('year')).toBe('all');
-    expect(normalizeWindowPreset(null)).toBe('all');
+    expect(normalizeWindowPreset('CUSTOM')).toBe('24h');
+    expect(normalizeWindowPreset('year')).toBe('24h');
+    expect(normalizeWindowPreset(null)).toBe('24h');
   });
 
   it('round-trips preset plus custom dates through storage', () => {
