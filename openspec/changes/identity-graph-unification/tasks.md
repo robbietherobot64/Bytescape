@@ -47,21 +47,42 @@ parity. Phase 0 touches `deploy/Caddyfile` and MUST land on BOTH hosts
 
 ## 2. Phase 1 — serve AP collections + visibility column
 
-- [ ] 2.1 Migration: `users.graph_visibility TEXT NOT NULL DEFAULT 'public'`
+- [x] 2.1 Migration: `users.graph_visibility TEXT NOT NULL DEFAULT 'public'`
       with CHECK (`public|private`). Verify: psql shows the column with the
-      default; `cargo build` passes.
-- [ ] 2.2 Serve `/{actor}/followers` and `/{actor}/following` as paginated
+      default; `cargo build` passes. [DONE: migration 106 (105 was taken by
+      notif-rework's ap_inbox_rejections; numbering re-listed before write).
+      Verified on test: column_default `'public'::text`, CHECK
+      `graph_visibility = ANY ('public','private')`; db::users test covers
+      default/flip/reject.]
+- [x] 2.2 Serve `/{actor}/followers` and `/{actor}/following` as paginated
       `OrderedCollection` + `OrderedCollectionPage` with `first` on BOTH
       collections; join `followers` to `ap_remote_actors` for display data.
       Verify: `curl` both URLs with AP Accept returns paginated JSON with
       `first`; a Mastodon server renders the lists (no "chosen not to make
-      this information available").
-- [ ] 2.3 Hidden-mode rendering: `graph_visibility='private'` serves the actor
+      this information available"). [DONE: ap/collections.rs + routes in
+      ap/mod.rs (canonical + /users/ /actors/ alias forms); items are
+      embedded actor summaries (id + Person + name/preferredUsername/icon)
+      from the ap_remote_actors join; accepted inbound `followers` rows +
+      AP-representable accepted `follows` rows (Bluesky mirrors + pending
+      excluded). Verified on test: both collections carry first/last +
+      totalItems, ?page=1 serves partOf + orderedItems.]
+- [x] 2.3 Hidden-mode rendering: `graph_visibility='private'` serves the actor
       doc without the collection URLs (or collections without `first`), and
       omits `totalItems`. Verify: private actor → Mastodon shows its native
-      hidden state; no count leaks in the actor doc.
-- [ ] 2.4 `cargo build` + `cargo test` green; Phase 1 acceptance on test
+      hidden state; no count leaks in the actor doc. [DONE: chosen variant =
+      collections without `first` (task allows either). Private answers EVERY
+      request shape (collection, ?page=N) with the bare {id,type} doc — no
+      first/last/items/totalItems. Verified on test with probe user
+      phase1visprobe (left in the DB as evidence, currently 'private').]
+- [x] 2.4 `cargo build` + `cargo test` green; Phase 1 acceptance on test
       host: public actor shows lists in Mastodon, private actor shows hidden.
+      [DONE: 308 tests green in the worktree; 301 green on the deployed
+      source (12678d2, clean worktree) with all 8 new tests re-run against
+      the real DB; deployed to test via docs/deploy.md with marker
+      verification (md5 8f019b64 local == remote; backup
+      bytescape-server.bak.20261118-032424; pre-deploy marker a9491e87 =
+      notif-rework's 3679b31). Public + private states verified by curl
+      (B3/B4 evidence); SPA GET /@handle regression zero (B5).]
 
 ## 3. Phase 2 — unblock follow writes (FollowService + adapters)
 
