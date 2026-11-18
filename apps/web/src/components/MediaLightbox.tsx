@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import PostCard from './PostCard';
+import PostCard, { HlsVideo } from './PostCard';
 import type { FeedPost, GroupRef } from '../utils/api';
 
 /**

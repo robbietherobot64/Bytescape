@@ -1271,7 +1271,19 @@ export function LinkPreview({ url, title, description, thumbnail }: { url: strin
 }
 
 // ── HLS Video Player (for Bluesky videos) ──
-export function HlsVideo({ src, poster }: { src: string; poster?: string | null }) {
+export function HlsVideo({
+  src,
+  poster,
+  className,
+  style,
+}: {
+  src: string;
+  poster?: string | null;
+  /** Overrides the default `post-media-video` class (e.g. the lightbox's `mlb-video`). */
+  className?: string;
+  /** Overrides the default sizing inline style; omit to use the class's CSS. */
+  style?: React.CSSProperties;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -1295,14 +1307,14 @@ export function HlsVideo({ src, poster }: { src: string; poster?: string | null 
   return (
     <video
       ref={videoRef}
-      className="post-media-video"
+      className={className ?? 'post-media-video'}
       autoPlay
       muted
       controls
       playsInline
       loop
       poster={poster || undefined}
-      style={{ width: '100%', maxHeight: '600px', objectFit: 'contain', borderRadius: '8px' }}
+      style={style ?? { width: '100%', maxHeight: '600px', objectFit: 'contain', borderRadius: '8px' }}
     />
   );
 }
