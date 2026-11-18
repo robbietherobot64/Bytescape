@@ -9,6 +9,26 @@ use super::{AuthorInfo, EmbedInfo, FeedPost, MediaAttachment};
 ///
 /// Handles image, video, link, and quote embed types.
 /// Returns `(media_attachments, embed_infos)`.
+/// Classify a direct media URL by file extension. The AP ingest tags every
+/// attachment `type: "image"` (even `*.mp4`), so without the sniff a Loops /
+/// Pixelfed / Mastodon video arrived as `image/jpeg` and rendered as a broken
+/// `<img>` instead of the video path (owner: stories rail needs real video
+/// media). HLS playlists are typed video like the Bluesky playlist arm.
+fn ap_media_mime(url: &str) -> &'static str {
+    let path = url.split(['?', '#']).next().unwrap_or(url).to_ascii_lowercase();
+    if path.ends_with(".mp4") || path.ends_with(".m4v") {
+        "video/mp4"
+    } else if path.ends_with(".webm") {
+        "video/webm"
+    } else if path.ends_with(".mov") {
+        "video/quicktime"
+    } else if path.ends_with(".m3u8") {
+        "video/mp4"
+    } else {
+        "image/jpeg"
+    }
+}
+
 pub fn parse_bluesky_embeds(
     embeds: &serde_json::Value,
     author_did: &str,
@@ -46,12 +66,22 @@ pub fn parse_bluesky_embeds(
                         },
                     });
                 } else if let Some(raw_url) = e.get("url").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
-                    // ActivityPub / non-Bluesky image: the embed carries a direct
-                    // media URL (no cid). Use it as-is so AP post media renders.
+                    // ActivityPub / non-Bluesky media: the embed carries a direct
+                    // media URL (no cid). Use it as-is so AP post media renders —
+                    // classified by extension, since the ingest tags every AP
+                    // attachment "image" even for mp4 (video → video path).
+                    let mime = ap_media_mime(raw_url);
+                    let thumb = e
+                        .get("thumbnail")
+                        .or_else(|| e.get("icon"))
+                        .and_then(|v| v.as_str())
+                        .filter(|s| !s.is_empty())
+                        .map(|s| s.to_string())
+                        .or_else(|| (!mime.starts_with("video")).then(|| raw_url.to_string()));
                     media.push(MediaAttachment {
                         url: raw_url.to_string(),
-                        thumbnail_url: Some(raw_url.to_string()),
-                        mime_type: Some("image/jpeg".to_string()),
+                        thumbnail_url: thumb,
+                        mime_type: Some(mime.to_string()),
                         width: None,
                         height: None,
                         alt_text: if alt.is_empty() {
@@ -87,6 +117,25 @@ pub fn parse_bluesky_embeds(
                         width: None,
                         height: None,
                         alt_text: None,
+                    });
+                } else if let Some(raw_url) = e.get("url").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+                    // AP Video object with a direct media URL (Loops
+                    // `/ap/users/{id}/video/{id}` and friends) — no cid to
+                    // derive a CDN URL from.
+                    let alt = e.get("alt").and_then(|v| v.as_str()).unwrap_or("");
+                    let thumb = e
+                        .get("thumbnail")
+                        .or_else(|| e.get("icon"))
+                        .and_then(|v| v.as_str())
+                        .filter(|s| !s.is_empty())
+                        .map(|s| s.to_string());
+                    media.push(MediaAttachment {
+                        url: raw_url.to_string(),
+                        thumbnail_url: thumb,
+                        mime_type: Some(ap_media_mime(raw_url).to_string()),
+                        width: None,
+                        height: None,
+                        alt_text: if alt.is_empty() { None } else { Some(alt.to_string()) },
                     });
                 }
             }
