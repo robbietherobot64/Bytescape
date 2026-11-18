@@ -98,6 +98,10 @@ struct ProfileResponse {
     visitor_count: i64,
     is_own_profile: bool,
     is_following: bool,
+    /// The viewer's follow toward this profile is a pending (requested)
+    /// follow — the locked-account state (identity-graph P4/P5: follower-side
+    /// UI shows Requested + cancel).
+    follow_pending: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -438,19 +442,19 @@ async fn build_profile_response(
 
     let is_own_profile = viewer_id.map(|v| v == user.id).unwrap_or(false);
 
-    let is_following = if let Some(vid) = viewer_id {
+    let (is_following, follow_pending) = if let Some(vid) = viewer_id {
         let actor = format!("https://{}/@{}", domain, user.username);
-        sqlx::query_scalar::<_, i64>(
-            "SELECT count(*) FROM follows WHERE follower_id = $1 AND followed_actor = $2"
+        let status: Option<String> = sqlx::query_scalar(
+            "SELECT status FROM follows WHERE follower_id = $1 AND followed_actor = $2",
         )
         .bind(vid)
         .bind(&actor)
-        .fetch_one(pool)
+        .fetch_optional(pool)
         .await
-        .map(|n| n > 0)
-        .unwrap_or(false)
+        .unwrap_or(None);
+        (status.is_some(), status.as_deref() == Some("pending"))
     } else {
-        false
+        (false, false)
     };
 
     let widget_layout: Vec<WidgetConfig> = serde_json::from_value(user.widget_layout.clone())
@@ -498,6 +502,7 @@ async fn build_profile_response(
         visitor_count: user.visitor_count,
         is_own_profile,
         is_following,
+        follow_pending,
     })
 }
 
@@ -1249,6 +1254,7 @@ async fn remote_public_profile(
         visitor_count: 0,
         is_own_profile: false,
         is_following,
+        follow_pending: false,
     }))
 }
 

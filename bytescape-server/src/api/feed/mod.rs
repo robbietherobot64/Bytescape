@@ -4489,17 +4489,26 @@ async fn create_reply(
             )
             .await;
             // Notify the story owner of the local reply (spec: local replies).
-            if let Ok(Some((owner_id, owner_name))) = crate::ap::notify::owner_of_at_record(&state.db, &parent).await {
+            if let Ok(Some((owner_id, _owner_name))) = crate::ap::notify::owner_of_at_record(&state.db, &parent).await {
                 if owner_id != user_id {
+                    // Provenance: the ACTOR of a reply notification is the
+                    // replier, never the recipient (identity-graph P5 audit).
+                    let replier: String = sqlx::query_scalar(
+                        "SELECT username FROM users WHERE id = $1",
+                    )
+                    .bind(user_id)
+                    .fetch_one(&state.db)
+                    .await
+                    .unwrap_or_else(|_| "someone".to_string());
                     let _ = crate::ap::notify::notify(
                         &state.db,
                         owner_id,
                         crate::ap::notify::TYPE_REPLY,
                         "New reply",
-                        Some(&format!("@{} replied to your post", owner_name)),
+                        Some(&format!("@{} replied to your post", replier)),
                         Some(serde_json::json!({ "subject_uri": parent })),
                         &format!("local-reply:{}", uri),
-                        &crate::ap::notify::ActorRef::local(&owner_name),
+                        &crate::ap::notify::ActorRef::local(&replier),
                     )
                     .await;
                 }

@@ -402,6 +402,8 @@ export interface ProfileData {
   following_count: number;
   is_own_profile: boolean;
   is_following: boolean;
+  /** The viewer's follow toward this profile is a pending (requested) follow. */
+  follow_pending: boolean;
   location: string | null;
   website: string | null;
   pronouns: string | null;
@@ -1427,7 +1429,7 @@ export const profileApi = {
     return api<FeedResponse>(url);
   },
   follow: (username: string) =>
-    api<{ status: string }>(`/api/profile/${encodeURIComponent(username)}/follow`, { method: 'POST' }),
+    api<{ status: string; pending?: boolean }>(`/api/profile/${encodeURIComponent(username)}/follow`, { method: 'POST' }),
   unfollow: (username: string) =>
     api<{ status: string }>(`/api/profile/${encodeURIComponent(username)}/unfollow`, { method: 'POST' }),
   relationships: (usernames: string[]) =>

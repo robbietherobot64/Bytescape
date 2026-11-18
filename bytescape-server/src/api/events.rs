@@ -1583,6 +1583,8 @@ async fn post_comment(
     // Notify the event owner of the comment (spec: comment on owner's content).
     if let Some((owner_id, owner_name)) = event_owner(&state.db, &body.uri).await {
         if owner_id != user_id {
+            // Provenance: the ACTOR of a comment notification is the
+            // commenter, never the recipient (identity-graph P5 audit).
             let _ = crate::ap::notify::notify(
                 &state.db,
                 owner_id,
@@ -1591,7 +1593,7 @@ async fn post_comment(
                 Some(&format!("{} commented on your event", author.handle)),
                 Some(serde_json::json!({ "event_uri": body.uri })),
                 &format!("event-comment:{}", row.id),
-                &crate::ap::notify::ActorRef::local(&owner_name),
+                &crate::ap::notify::ActorRef::local(&author.handle),
             )
             .await;
         }
