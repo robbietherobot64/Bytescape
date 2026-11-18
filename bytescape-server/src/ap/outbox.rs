@@ -381,7 +381,7 @@ fn decode_cursor(token: &str) -> Result<(chrono::DateTime<chrono::Utc>, String),
     Ok((ts, id.to_string()))
 }
 
-fn jsonld(doc: Value) -> Response {
+pub(crate) fn jsonld(doc: Value) -> Response {
     (
         [(header::CONTENT_TYPE, "application/activity+json")],
         Json(doc),

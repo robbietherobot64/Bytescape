@@ -97,6 +97,10 @@ pub struct UserRow {
     pub ap_public_key_pem: Option<String>,
     pub ap_enabled: bool,
     pub manually_approves_followers: bool,
+    /// Follow-graph visibility for the AP collections (migration 106):
+    /// `public` (default) serves paginated followers/following; `private`
+    /// serves them as Mastodon's hidden state (no `first`, no counts).
+    pub graph_visibility: String,
 }
 
 impl UserRow {
@@ -120,6 +124,26 @@ impl UserRow {
     ) -> Result<(), sqlx::Error> {
         sqlx::query("UPDATE users SET manually_approves_followers = $1 WHERE id = $2")
             .bind(locked)
+            .bind(user_id)
+            .execute(db)
+            .await
+            .map(|_| ())
+    }
+
+    /// Set the follow-graph visibility (`public` | `private`). Invalid values
+    /// are rejected here and again by the migration-106 CHECK.
+    pub async fn set_graph_visibility(
+        db: &sqlx::PgPool,
+        user_id: uuid::Uuid,
+        visibility: &str,
+    ) -> Result<(), sqlx::Error> {
+        if visibility != "public" && visibility != "private" {
+            return Err(sqlx::Error::Protocol(
+                format!("invalid graph_visibility: {visibility}").into(),
+            ));
+        }
+        sqlx::query("UPDATE users SET graph_visibility = $1 WHERE id = $2")
+            .bind(visibility)
             .bind(user_id)
             .execute(db)
             .await
@@ -525,6 +549,42 @@ mod tests {
                 .await
                 .expect("read stored choice");
         assert!(!stored, "an explicit choice to auto-approve wins over the default");
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    /// Migration 106: the follow graph is public by default (Bluesky norms),
+    /// an explicit `private` choice sticks, and invalid values are rejected.
+    #[tokio::test]
+    async fn graph_visibility_defaults_to_public_and_flips() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        let username = format!("aptest_{}", crate::ap::testutil::unique());
+        let user = UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        assert_eq!(
+            user.graph_visibility, "public",
+            "migration 106: the follow graph is public by default"
+        );
+
+        UserRow::set_graph_visibility(&pool, user.id, "private")
+            .await
+            .expect("explicit private");
+        let stored: String =
+            sqlx::query_scalar("SELECT graph_visibility FROM users WHERE id = $1")
+                .bind(user.id)
+                .fetch_one(&pool)
+                .await
+                .expect("read stored visibility");
+        assert_eq!(stored, "private", "an explicit private choice sticks");
+
+        assert!(
+            UserRow::set_graph_visibility(&pool, user.id, "sometimes").await.is_err(),
+            "values outside public|private are rejected"
+        );
 
         let _ = sqlx::query("DELETE FROM users WHERE id = $1")
             .bind(user.id)
