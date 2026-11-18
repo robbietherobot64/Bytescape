@@ -107,7 +107,9 @@ export default function MediaLightbox({
         <div className="mlb-media">
           {m ? (
             m.mime_type?.startsWith('video') ? (
-              <video src={m.url} poster={m.thumbnail_url ?? undefined} controls className="mlb-video" />
+              // Shared HLS-capable player (hls.js for playlists, native for
+              // direct mp4) — the plain <video> can't play bsky playlists.
+              <HlsVideo src={m.url} poster={m.thumbnail_url ?? undefined} className="mlb-video" />
             ) : (
               <img src={m.url} alt={m.alt_text || ''} className="mlb-img" draggable={false} />
             )
