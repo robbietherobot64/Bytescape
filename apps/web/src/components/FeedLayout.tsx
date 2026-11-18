@@ -475,7 +475,8 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           const next = mergeBatch(result.items, { mode: 'page', deferAppend: true });
           setPrefetchedPage(next.append.length > 0 ? next.append : null);
           setCursor(result.cursor || undefined);
-          setHasMore(result.has_more);
+          const cursorAdvanced = Boolean(result.cursor) && result.cursor !== latestCursor;
+          setHasMore(result.has_more && (next.append.length > 0 || cursorAdvanced));
           console.log('[loadMore] pre-fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length, parked: next.append.length });
         }).catch(e => {
           console.warn('[loadMore] pre-fetch failed:', e);
@@ -491,24 +492,24 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           const savedIds = await loadSavedInterests();
           const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
           const plan = mergeBatch(result.items, { mode: 'page' });
-          if (plan.append.length === 0 && plan.atTop.length === 0 && plan.held.length === 0) {
-            setHasMore(false);
-          } else {
-            setHasMore(result.has_more);
-          }
           setCursor(result.cursor || undefined);
+          // Progress = new content OR a deeper server cursor. An all-dupe page
+          // must not end pagination: popular's score-sorted pages overlap the
+          // seed heavily, so dupes with a deeper cursor are still progress.
+          const cursorAdvanced = Boolean(result.cursor) && result.cursor !== cursor;
+          setHasMore(result.has_more && (plan.append.length > 0 || plan.atTop.length > 0 || plan.held.length > 0 || cursorAdvanced));
           console.log('[loadMore] author-filtered fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length });
         } else {
           console.log('[loadMore] fetching filtered sources with cursor:', cursor);
           const sourcesStr = Array.from(activeFilters).join(',');
           const result = await feedApi.sources(sourcesStr, cursor);
           const plan = mergeBatch(result.items, { mode: 'page' });
-          if (plan.append.length === 0 && plan.atTop.length === 0 && plan.held.length === 0) {
-            setHasMore(false);
-          } else {
-            setHasMore(result.has_more);
-          }
           setCursor(result.cursor || undefined);
+          // Progress = new content OR a deeper server cursor. An all-dupe page
+          // must not end pagination: popular's score-sorted pages overlap the
+          // seed heavily, so dupes with a deeper cursor are still progress.
+          const cursorAdvanced = Boolean(result.cursor) && result.cursor !== cursor;
+          setHasMore(result.has_more && (plan.append.length > 0 || plan.atTop.length > 0 || plan.held.length > 0 || cursorAdvanced));
           console.log('[loadMore] filtered fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length });
         }
       } else {
@@ -519,12 +520,12 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         // Sort-aware merge: dedup + placement per the active sort (never raw-append)
         const plan = mergeBatch(result.items, { mode: 'page' });
         console.log('[loadMore] combined fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length, appended: plan.append.length });
-        if (plan.append.length === 0 && plan.atTop.length === 0 && plan.held.length === 0) {
-          setHasMore(false);
-        } else {
-          setHasMore(result.has_more);
-        }
         setCursor(result.cursor || undefined);
+        // Progress = new content OR a deeper server cursor. An all-dupe page
+        // must not end pagination: popular's score-sorted pages overlap the
+        // seed heavily, so dupes with a deeper cursor are still progress.
+        const cursorAdvanced = Boolean(result.cursor) && result.cursor !== cursor;
+        setHasMore(result.has_more && (plan.append.length > 0 || plan.atTop.length > 0 || plan.held.length > 0 || cursorAdvanced));
       }
     } catch (e) {
       console.warn('[loadMore] Failed to load more:', e);
