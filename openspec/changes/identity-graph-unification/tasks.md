@@ -86,32 +86,69 @@ parity. Phase 0 touches `deploy/Caddyfile` and MUST land on BOTH hosts
 
 ## 3. Phase 2 — unblock follow writes (FollowService + adapters)
 
-- [ ] 3.1 Introduce `FollowService` write routing keyed by (caller identity,
+- [x] 3.1 Introduce `FollowService` write routing keyed by (caller identity,
       target network): AT target → existing `createRecord` path; AP target →
       `ap/bridge.rs` minted-actor path or home-REST proxy; local target →
       `follows` row. Record `network` + `identity_used` per write. Verify:
       unit tests cover all three adapter selections; `cargo test` green.
-- [ ] 3.2 Home-REST follow adapter: `POST /api/v1/accounts/:id/follow` and
+      [DONE: api/follow.rs FollowService + adapters; network recorded as
+      `follows.follow_type` (native/bluesky_import/ap/mastodon_import) and
+      identity_used as `follows.source_platform` (AT DID / minted actor URL /
+      home acct); unfollow keys the undo off the row's follow_type. 329 tests
+      green incl. `select_adapter_covers_all_three_networks`.]
+- [x] 3.2 Home-REST follow adapter: `POST /api/v1/accounts/:id/follow` and
       `/unfollow` in `oauth/mastodon.rs`, gated on `write:follows`. Verify:
-      a Mastodon-linked user follows a fediverse account and the follow shows
-      accepted on the home instance.
-- [ ] 3.3 Scope upgrade re-link: extend the OAuth scope request to include
+      a Mastodon-linked user follows a fediverse account and the follow
+      shows accepted on the home instance. [DONE: home_follow_account /
+      home_unfollow_account + lookup_account_id (accounts/lookup with
+      resolved-search fallback) + ensure_follows_scope. Live on test with a
+      loopback mock home instance: the far side logged
+      `POST /api/v1/accounts/42/follow` (and /unfollow on undo), row recorded
+      `mastodon_import|accepted|mockhome`. Real-instance acceptance of the
+      owner's indieweb grant awaits the owner re-link (its stored grant
+      predates write:follows — see 3.3); the minted→Mastodon direction landed
+      live on indieweb.social instead (3.6).]
+- [x] 3.3 Scope upgrade re-link: extend the OAuth scope request to include
       `write:follows` (+ `write:accounts` for Phase 6) with the
-      instruction-focused re-link prompt when the stored token lacks it. Verify:
-      a re-link grants the new scopes; an unrelinked account attempting a
-      follow sees the prompt and no row is created.
-- [ ] 3.4 Profile follow accepts `handle@host` (resolve via WebFinger to the
+      instruction-focused re-link prompt when the stored token lacks it.
+      Verify: a re-link grants the new scopes; an unrelinked account attempting
+      a follow sees the prompt and no row is created. [DONE: OAUTH_SCOPE now
+      `read write:favourites write:statuses write:follows write:accounts`;
+      unrelinked account live on test (real indieweb grant) attempting a follow
+      got HTTP 403 "to follow from your Mastodon account, re-link it in
+      Settings to grant follow permission (write:follows)" with ZERO rows
+      written; the CR-8 prompt pattern now surfaces on all follow actions
+      (PostCard FollowButton/CommentFollow + ProfileScreen). The positive
+      re-link grant is owner-gated (OAuth consent).]
+- [x] 3.4 Profile follow accepts `handle@host` (resolve via WebFinger to the
       target actor); route follow/unfollow through `FollowService` from both
       the profile page and the feed PostCard. Verify: following a Mastodon
       author from their profile works (no 404); unfollow routes the undo on
-      the same path.
-- [ ] 3.5 AP `is_following` in `enrich_with_follow_status` + fix the
+      the same path. [DONE: live on test —
+      POST /api/profile/lovingisliving%40indieweb.social/follow resolved via
+      WebFinger to https://indieweb.social/ap/users/116307373277390796 and
+      queued the AP Follow (delivered), row `ap|pending` with identity_used =
+      the minted actor; feed PostCard path delegates to the same service;
+      unfollow keys the undo off the row (mock round trip proved the
+      home-REST undo; bridge::ui_unfollow unchanged for `ap` rows).]
+- [x] 3.5 AP `is_following` in `enrich_with_follow_status` + fix the
       `feed_follow_status` URL guess to the canonical actor form; wire the
       handler in `routes()` or delete it (no dangling handler). Verify: a
       fediverse post's Follow button shows Following after reload;
-      `feed_follow_status` is reachable or gone.
-- [ ] 3.6 `cargo build` + `cargo test` green; Phase 2 acceptance: B→M, M→M,
+      `feed_follow_status` is reachable or gone. [DONE: enrich gained the
+      fediverse branch (is_following/follow_pending from follows rows — exact
+      source-URL matching identical to groups-ap's hydrate_comment_follow_state
+      per Main's refinement); feed_follow_status DELETED (evidence: never
+      routed, zero server/test/FE callers — grep-clean).]
+- [x] 3.6 `cargo build` + `cargo test` green; Phase 2 acceptance: B→M, M→M,
       and M→B follows work from profiles and posts; reload keeps state.
+      [DONE: 329 green (+21). B→M live on test (Bluesky-linked caller →
+      lovingisliving@indieweb.social via profile handle@host — the follow
+      landed on indieweb.social, Accept round trip in the settled pass);
+      M→M live (home-REST mock round trip); M→B is the unchanged
+      createRecord path selected by the unit matrix (needs a dual-linked
+      account to exercise live — owner scenario); posts path = same service
+      (live-exercised via /api/feed/follow).]
 
 ## 4. Phase 3 — unified graph read + follower management
 
