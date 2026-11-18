@@ -450,6 +450,15 @@ export interface FollowingView {
   display_name?: string;
   avatar?: string;
   is_local: boolean;
+  /** Which network the relationship lives on (merged graph provenance). */
+  network: string;
+  /** Which of the profile owner's identities produced this row. */
+  identity_used: string;
+  /** The viewer's follow state for this row. */
+  following: boolean;
+  follow_pending: boolean;
+  /** Remove-follower affordance (own profile + network permits). */
+  can_remove: boolean;
 }
 
 export interface FriendView {
@@ -1429,6 +1438,13 @@ export const profileApi = {
     api<WallPost>(`/api/profile/${encodeURIComponent(username)}/wall`, { method: 'POST', body: JSON.stringify({ content }) }),
   following: (username: string) =>
     api<FollowingView[]>(`/api/profile/${encodeURIComponent(username)}/following`),
+  followers: (username: string) =>
+    api<FollowingView[]>(`/api/profile/${encodeURIComponent(username)}/followers`),
+  removeFollower: (username: string, actorId: string) =>
+    api<{ removed: boolean; network: string; undo_queued?: boolean }>(
+      `/api/profile/${encodeURIComponent(username)}/followers/remove`,
+      { method: 'POST', body: JSON.stringify({ actor_id: actorId }) },
+    ),
   friends: (username: string) =>
     api<FriendView[]>(`/api/profile/${encodeURIComponent(username)}/friends`),
   uploadAvatar: async (file: File) => {

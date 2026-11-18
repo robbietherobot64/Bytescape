@@ -28,6 +28,11 @@ pub fn routes() -> Router<AppState> {
         .route("/api/profile/{username}/unfollow", post(unfollow_user))
         .route("/api/profile/{username}/wall", get(list_wall).post(post_wall))
         .route("/api/profile/{username}/following", get(list_following))
+        .route("/api/profile/{username}/followers", get(list_followers))
+        .route(
+            "/api/profile/{username}/followers/remove",
+            post(remove_follower),
+        )
         .route("/api/profile/{username}/friends", get(list_friends))
         .route("/api/profile/relationships", get(relationships))
 }
@@ -156,6 +161,18 @@ struct FollowingView {
     display_name: Option<String>,
     avatar: Option<String>,
     is_local: bool,
+    /// Which network the relationship lives on: `local` | `activitypub` |
+    /// `atproto` (identity-graph Phase 3 provenance).
+    network: String,
+    /// Which of the profile owner's identities produced this row (local
+    /// username, minted actor URL, AT DID, or home acct).
+    identity_used: String,
+    /// The VIEWER's follow state for this row (shared matcher — the same
+    /// exact source-URL map the feed's follow badges use).
+    following: bool,
+    follow_pending: bool,
+    /// Remove-follower affordance (own profile + the network permits it).
+    can_remove: bool,
 }
 
 fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> {
@@ -389,6 +406,23 @@ async fn build_profile_response(
         }
     };
 
+    // Inbound AP followers (the `followers` table) — the count used to ignore
+    // them entirely (identity-graph Phase 3: counts include inbound
+    // followers).
+    let inbound_ap_followers: i32 = match sqlx::query_scalar::<_, i64>(
+        "SELECT count(*) FROM followers WHERE user_id = $1 AND accepted"
+    )
+    .bind(user.id)
+    .fetch_one(pool)
+    .await
+    {
+        Ok(n) => n as i32,
+        Err(e) => {
+            tracing::error!("[PROFILE] user={} id={} inbound followers query error: {}", user.username, user.id, e);
+            0
+        }
+    };
+
     // Federated stats: a Bluesky-linked account's real followers/following/
     // posts live on the network, not in local tables. When the local counts
     // are empty the profile showed 0/1/0 — aggregate the linked account's
@@ -399,7 +433,7 @@ async fn build_profile_response(
     // followers/following add only the NATIVE graph on top of the federated
     // number — imported rows are already inside it.
     let posts_count = local_posts_count + linked.posts as i64;
-    let followers_count = native_followers + linked.followers;
+    let followers_count = native_followers + linked.followers + inbound_ap_followers;
     let following_count = native_following + linked.following;
 
     let is_own_profile = viewer_id.map(|v| v == user.id).unwrap_or(false);
@@ -1379,71 +1413,290 @@ async fn post_wall(
     }))
 }
 
-async fn list_following(
-    State(state): State<AppState>,
-    Path(username): Path<String>,
-) -> Result<Json<Vec<FollowingView>>, AppError> {
-    let user = db::users::UserRow::find_by_username(&state.db, &username)
-        .await?
-        .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
+// ─────────────────────────────────────────────────────────────────────────────
+// Merged graph read (identity-graph Phase 3) — one row shape over every
+// source of a person's follow graph:
+//   (a) local `follows` rows (the Bytescape-side graph, all networks),
+//   (b) inbound AP `followers` (+ `ap_remote_actors` display join),
+//   (c) the live Bluesky graph of the linked account,
+//   (d) the home-instance graph of a Mastodon-linked account (home-REST
+//       proxy — FAIL-OPEN: proxy failure degrades to the stored rows, it
+//       never errors the endpoint).
+// Rows carry `network` + `identity_used` provenance; duplicates (mirror rows
+// vs live graphs) collapse on one normalized identity key. The same person
+// on two UNLINKED networks stays two rows with network badges (we cannot
+// know they are one human — design.md Risks).
+// ─────────────────────────────────────────────────────────────────────────────
 
-    let mut seen = HashSet::new();
-    let mut result = Vec::new();
-
-    // 1. Local AP follows
-    let follows = db::follows::FollowRow::list_by_user(&state.db, user.id).await?;
-    for follow in &follows {
-        let is_local = follow.followed_actor.contains(&format!("https://{}/", state.config.domain));
-        let (target_username, display_name, avatar) = if is_local {
-            if let Some(tu) = parse_local_username_from_actor_url(&state.config.domain, &follow.followed_actor) {
-                if let Some(target_user) = db::users::UserRow::find_by_username(&state.db, &tu).await? {
-                    (Some(tu), Some(target_user.display_name), target_user.avatar_url)
-                } else {
-                    (Some(tu), None, None)
-                }
-            } else {
-                (None, None, None)
+/// Normalize one identity string to its dedupe key: local usernames, bsky
+/// handles, and AP actor URLs (any alias form) collapse to `user@host` /
+/// bare-handle shape so a canonical actor row and a home-instance acct row
+/// for the same actor merge.
+fn graph_identity_key(identity: &str) -> String {
+    let s = identity.trim().trim_start_matches('@').to_lowercase();
+    if let Some(rest) = s.strip_prefix("https://bsky.app/profile/") {
+        return rest.trim_end_matches('/').to_string();
+    }
+    if s.starts_with("http") {
+        if let Ok(u) = url::Url::parse(&s) {
+            let host = u.host_str().unwrap_or("").to_string();
+            let name = u
+                .path()
+                .rsplit('/')
+                .next()
+                .unwrap_or("")
+                .trim_start_matches('@')
+                .to_string();
+            if !host.is_empty() && !name.is_empty() {
+                return format!("{name}@{host}");
             }
-        } else {
-            (None, None, None)
-        };
+        }
+        return s;
+    }
+    s
+}
 
-        let uname = target_username.clone().unwrap_or_else(|| follow.followed_actor.clone());
-        if seen.insert(uname.clone()) {
+fn follow_type_network(follow_type: &str) -> &'static str {
+    match follow_type {
+        "native" => "local",
+        "bluesky_import" => "atproto",
+        _ => "activitypub", // ap | mastodon_import | home_rest
+    }
+}
+
+/// Merge every graph source for `user`'s followers or following. `is_own`
+/// enables the remove-follower affordance.
+async fn merged_graph_rows(
+    state: &AppState,
+    user: &db::users::UserRow,
+    viewer_id: Option<Uuid>,
+    is_own: bool,
+    following_side: bool,
+) -> Result<Vec<FollowingView>, AppError> {
+    let domain = state.config.domain.clone();
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut result: Vec<FollowingView> = Vec::new();
+    // Follow-state badges come from the SHARED matcher (the same exact
+    // source-URL map the feed badges use) — never a fork.
+    let follow_state = match viewer_id {
+        Some(v) => crate::api::follow::viewer_follow_state_map(&state.db, v).await,
+        None => Default::default(),
+    };
+
+    // (a) local `follows` rows.
+    if following_side {
+        let follows = db::follows::FollowRow::list_by_user(&state.db, user.id).await?;
+        for follow in &follows {
+            let is_local =
+                follow.followed_actor.contains(&format!("https://{}/", domain));
+            let target_username = if is_local {
+                parse_local_username_from_actor_url(&domain, &follow.followed_actor)
+            } else {
+                None
+            };
+            let (display_name, avatar) = match &target_username {
+                Some(tu) => match db::users::UserRow::find_by_username(&state.db, tu).await? {
+                    Some(t) => (Some(t.display_name), t.avatar_url),
+                    None => (None, None),
+                },
+                None => (None, None),
+            };
+            let uname = target_username
+                .clone()
+                .unwrap_or_else(|| graph_identity_key(&follow.followed_actor));
+            if !seen.insert(graph_identity_key(&follow.followed_actor)) {
+                continue;
+            }
+            let pending = follow.status == "pending";
             result.push(FollowingView {
                 username: uname,
                 handle: follow.followed_actor.clone(),
                 display_name,
                 avatar,
                 is_local,
+                network: follow_type_network(&follow.follow_type).to_string(),
+                identity_used: follow
+                    .source_platform
+                    .clone()
+                    .unwrap_or_else(|| user.username.clone()),
+                following: follow_state.contains_key(&follow.followed_actor),
+                follow_pending: follow_state
+                    .get(&follow.followed_actor)
+                    .copied()
+                    .unwrap_or(pending),
+                can_remove: false,
+            });
+        }
+    } else {
+        // Local followers: rows other local accounts aimed at this user's
+        // actor forms (same shape the profile count uses).
+        let actor_forms: Vec<String> = [
+            format!("https://{}/@{}", domain, user.username),
+            user.ap_actor_id.clone().unwrap_or_default(),
+        ]
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect();
+        let rows: Vec<(Uuid, String, String, Option<String>, String, Option<String>)> =
+            sqlx::query_as(
+                "SELECT f.follower_id, u.username, u.display_name, u.avatar_url, \
+                        f.follow_type, f.source_platform \
+                 FROM follows f JOIN users u ON u.id = f.follower_id \
+                 WHERE f.followed_actor = ANY($1) \
+                 ORDER BY f.created_at DESC",
+            )
+            .bind(&actor_forms)
+            .fetch_all(&state.db)
+            .await
+            .map_err(|e| AppError::Internal(format!("db: {e}")))?;
+        for (_fid, username, display_name, avatar, follow_type, source_platform) in rows {
+            if !seen.insert(username.to_lowercase()) {
+                continue;
+            }
+            let handle = format!("https://{}/@{}", domain, username);
+            result.push(FollowingView {
+                username: username.clone(),
+                handle: handle.clone(),
+                display_name: Some(display_name),
+                avatar,
+                is_local: true,
+                network: follow_type_network(&follow_type).to_string(),
+                identity_used: source_platform.unwrap_or_else(|| username.clone()),
+                following: follow_state.contains_key(&handle),
+                follow_pending: follow_state.get(&handle).copied().unwrap_or(false),
+                can_remove: is_own,
+            });
+        }
+
+        // (b) inbound AP followers, display data from the actor cache.
+        let rows: Vec<(String, Option<String>, Option<String>, Option<String>)> = sqlx::query_as(
+            "SELECT f.actor_id, r.preferred_username, r.display_name, r.avatar_url \
+             FROM followers f LEFT JOIN ap_remote_actors r ON r.actor_id = f.actor_id \
+             WHERE f.user_id = $1 AND f.accepted \
+             ORDER BY f.created_at DESC",
+        )
+        .bind(user.id)
+        .fetch_all(&state.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("db: {e}")))?;
+        for (actor_id, preferred_username, display_name, avatar) in rows {
+            let key = graph_identity_key(&actor_id);
+            if !seen.insert(key.clone()) {
+                continue;
+            }
+            let username = match preferred_username {
+                Some(p) if !p.is_empty() => {
+                    let host = actor_id
+                        .split("://")
+                        .nth(1)
+                        .and_then(|r| r.split('/').next())
+                        .unwrap_or("");
+                    format!("{p}@{host}")
+                }
+                _ => key.clone(),
+            };
+            result.push(FollowingView {
+                username,
+                handle: actor_id.clone(),
+                display_name,
+                avatar,
+                is_local: false,
+                network: "activitypub".to_string(),
+                identity_used: actor_id.clone(),
+                following: follow_state.contains_key(&actor_id),
+                follow_pending: follow_state.get(&actor_id).copied().unwrap_or(false),
+                can_remove: is_own,
             });
         }
     }
 
-    // 2. Linked external accounts (Bluesky)
+    // (c) live Bluesky graph + (d) home-instance graph — both FAIL-OPEN:
+    // a dead credential or proxy never errors the endpoint.
     let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user.id)
         .await
         .map_err(AppError::Database)?;
-
     let http = reqwest::Client::new();
-
     for acct in &accounts {
         match acct.provider.as_str() {
             "bluesky" => {
                 let pds = crate::oauth::bluesky::get_pds_url(&acct.metadata);
-                if let Ok(bsky_follows) = crate::oauth::bluesky::get_follows(
-                    &http, &acct.external_id, &acct.access_token, &pds,
-                ).await {
-                    for (did, handle, display) in &bsky_follows {
-                        if seen.insert(handle.clone()) {
-                            result.push(FollowingView {
-                                username: handle.clone(),
-                                handle: did.clone(),
-                                display_name: Some(display.clone()).filter(|d| !d.is_empty()),
-                                avatar: None,
-                                is_local: false,
-                            });
+                let rows = if following_side {
+                    crate::oauth::bluesky::get_follows(
+                        &http,
+                        &acct.external_id,
+                        &acct.access_token,
+                        &pds,
+                    )
+                    .await
+                    .map(|v| {
+                        v.into_iter()
+                            .map(|(did, handle, display)| (did, handle, display, None))
+                            .collect::<Vec<_>>()
+                    })
+                } else {
+                    crate::oauth::bluesky::get_followers(
+                        &http,
+                        &acct.external_id,
+                        &acct.access_token,
+                        &pds,
+                    )
+                    .await
+                };
+                if let Ok(rows) = rows {
+                    for (did, handle, display, avatar) in rows {
+                        if !seen.insert(graph_identity_key(&handle)) {
+                            continue;
                         }
+                        let bsky_url = format!("https://bsky.app/profile/{handle}");
+                        result.push(FollowingView {
+                            username: handle.clone(),
+                            handle: did.clone(),
+                            display_name: Some(display).filter(|d| !d.is_empty()),
+                            avatar,
+                            is_local: false,
+                            network: "atproto".to_string(),
+                            identity_used: acct.external_id.clone(),
+                            following: follow_state.contains_key(&bsky_url),
+                            follow_pending: follow_state.get(&bsky_url).copied().unwrap_or(false),
+                            can_remove: false,
+                        });
+                    }
+                }
+            }
+            "mastodon" => {
+                let instance = match crate::api::feed::home_instance_of(acct) {
+                    Ok(i) => i,
+                    Err(_) => continue,
+                };
+                let token =
+                    match crate::oauth::mastodon::refresh_mastodon_token(&state.db, &http, acct)
+                        .await
+                    {
+                        Ok(t) => t,
+                        Err(_) => continue, // fail-open: stored rows stand alone
+                    };
+                let rows = if following_side {
+                    crate::oauth::mastodon::following_accounts(&http, &instance, &token).await
+                } else {
+                    crate::oauth::mastodon::follower_accounts(&http, &instance, &token).await
+                };
+                if let Ok(rows) = rows {
+                    for m in rows {
+                        if !seen.insert(graph_identity_key(&m.acct)) {
+                            continue;
+                        }
+                        result.push(FollowingView {
+                            username: m.acct.clone(),
+                            handle: m.url.clone().unwrap_or_else(|| m.acct.clone()),
+                            display_name: Some(m.display_name).filter(|d| !d.is_empty()),
+                            avatar: None,
+                            is_local: false,
+                            network: "activitypub".to_string(),
+                            identity_used: acct.external_username.clone(),
+                            following: false,
+                            follow_pending: false,
+                            can_remove: false,
+                        });
                     }
                 }
             }
@@ -1451,7 +1704,176 @@ async fn list_following(
         }
     }
 
-    Ok(Json(result))
+    Ok(result)
+}
+
+/// GET /api/profile/{username}/followers — the merged follower list.
+async fn list_followers(
+    State(state): State<AppState>,
+    Path(username): Path<String>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<FollowingView>>, AppError> {
+    let user = db::users::UserRow::find_by_username(&state.db, &username)
+        .await?
+        .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
+    let viewer_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let is_own = viewer_id == Some(user.id);
+    merged_graph_rows(&state, &user, viewer_id, is_own, false).await.map(Json)
+}
+
+/// GET /api/profile/{username}/following — the merged following list.
+async fn list_following(
+    State(state): State<AppState>,
+    Path(username): Path<String>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<FollowingView>>, AppError> {
+    let user = db::users::UserRow::find_by_username(&state.db, &username)
+        .await?
+        .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
+    let viewer_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    merged_graph_rows(&state, &user, viewer_id, false, true).await.map(Json)
+}
+
+#[derive(Debug, serde::Deserialize)]
+struct RemoveFollowerRequest {
+    actor_id: String,
+}
+
+/// POST /api/profile/{username}/followers/remove — follower management on
+/// one's own profile. The AP case retracts ON-NETWORK: an `Undo` of the
+/// follower's stored `Follow` is queued to their inbox before the row goes;
+/// local rows just delete; Bluesky/home graphs have no remove affordance
+/// (the caller only offers `can_remove` rows).
+async fn remove_follower(
+    State(state): State<AppState>,
+    Path(username): Path<String>,
+    headers: HeaderMap,
+    Json(req): Json<RemoveFollowerRequest>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let viewer_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let user = db::users::UserRow::find_by_username(&state.db, &username)
+        .await?
+        .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
+    if viewer_id != user.id {
+        return Err(AppError::Forbidden("only the profile owner manages followers".into()));
+    }
+
+    let actor_forms: Vec<String> = [
+        format!("https://{}/@{}", state.config.domain, user.username),
+        user.ap_actor_id.clone().unwrap_or_default(),
+    ]
+    .into_iter()
+    .filter(|s| !s.is_empty())
+    .collect();
+
+    // Local follower row first (the actor_id is their actor URL).
+    let deleted = sqlx::query(
+        "DELETE FROM follows WHERE followed_actor = ANY($1) AND follower_id = \
+         (SELECT id FROM users WHERE ap_actor_id = $2 OR username = $3)",
+    )
+    .bind(&actor_forms)
+    .bind(&req.actor_id)
+    .bind(
+        req.actor_id
+            .rsplit('/')
+            .next()
+            .unwrap_or("")
+            .trim_start_matches('@'),
+    )
+    .execute(&state.db)
+    .await
+    .map_err(|e| AppError::Internal(format!("db: {e}")))?
+    .rows_affected();
+    if deleted > 0 {
+        return Ok(Json(serde_json::json!({ "removed": true, "network": "local" })));
+    }
+
+    // Inbound AP follower: retract on-network (Undo of their Follow), then
+    // drop the row.
+    let row: Option<(String, String)> = sqlx::query_as(
+        "SELECT actor_id, inbox_url FROM followers WHERE user_id = $1 AND actor_id = $2",
+    )
+    .bind(user.id)
+    .bind(&req.actor_id)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(|e| AppError::Internal(format!("db: {e}")))?;
+    let Some((actor_id, follower_inbox)) = row else {
+        return Err(AppError::NotFound("no such follower".into()));
+    };
+
+    let original: Option<(String,)> = sqlx::query_as(
+        "SELECT id FROM ap_activities \
+         WHERE actor_id = $1 AND activity_type = 'Follow' AND direction = 'in' \
+           AND (object_id = ANY($2) OR object_id LIKE '%' || $3 || '%') \
+         ORDER BY created_at DESC LIMIT 1",
+    )
+    .bind(&actor_id)
+    .bind(&actor_forms)
+    .bind(&user.username)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(|e| AppError::Internal(format!("db: {e}")))?;
+
+    let our_actor = actor_forms[0].clone();
+    let undo_id = format!(
+        "{}/activities/remove-follower-{}",
+        our_actor,
+        uuid::Uuid::new_v4().simple()
+    );
+    let object_ref = original
+        .map(|(id,)| id)
+        .unwrap_or_else(|| format!("{actor_id}#follow"));
+    let payload = serde_json::json!({
+        "@context": "https://www.w3.org/ns/activitystreams",
+        "id": undo_id,
+        "type": "Undo",
+        "actor": our_actor,
+        "object": object_ref,
+        "to": [actor_id],
+    });
+    let mut tx = state
+        .db
+        .begin()
+        .await
+        .map_err(|e| AppError::Internal(format!("db: {e}")))?;
+    crate::ap::store::insert_activity(
+        &mut tx,
+        &undo_id,
+        &our_actor,
+        "Undo",
+        Some(&object_ref),
+        None,
+        "out",
+        &payload,
+    )
+    .await
+    .map_err(|e| AppError::Internal(format!("db: {e}")))?;
+    let mut inboxes =
+        crate::ap::store::audience_inboxes(&state.db, &our_actor, &[actor_id.clone()]).await;
+    if inboxes.is_empty() {
+        // The actor cache is the normal resolver; the followers row's own
+        // inbox is the floor so a retraction is never silently dropped.
+        inboxes.push(follower_inbox.clone());
+    }
+    crate::ap::store::enqueue_for_inboxes(&mut *tx, &undo_id, &inboxes)
+        .await
+        .map_err(|e| AppError::Internal(format!("db: {e}")))?;
+    sqlx::query("DELETE FROM followers WHERE user_id = $1 AND actor_id = $2")
+        .bind(user.id)
+        .bind(&actor_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| AppError::Internal(format!("db: {e}")))?;
+    tx.commit()
+        .await
+        .map_err(|e| AppError::Internal(format!("db: {e}")))?;
+
+    Ok(Json(serde_json::json!({
+        "removed": true,
+        "network": "activitypub",
+        "undo_queued": !inboxes.is_empty(),
+    })))
 }
 
 async fn list_friends(
@@ -1501,6 +1923,14 @@ async fn list_friends(
                 display_name: Some(target_user.display_name),
                 avatar: target_user.avatar_url,
                 is_local: true,
+                network: "local".to_string(),
+                identity_used: follow
+                    .source_platform
+                    .clone()
+                    .unwrap_or_else(|| user.username.clone()),
+                following: true,
+                follow_pending: false,
+                can_remove: false,
             });
         }
     }
@@ -1539,6 +1969,11 @@ async fn list_friends(
                         display_name: Some(display.clone()).filter(|d| !d.is_empty()),
                         avatar: avatar.clone(),
                         is_local: false,
+                        network: "atproto".to_string(),
+                        identity_used: acct.external_id.clone(),
+                        following: true,
+                        follow_pending: false,
+                        can_remove: false,
                     });
                 }
         }
@@ -1546,6 +1981,10 @@ async fn list_friends(
 
     Ok(Json(result))
 }
+
+#[cfg(test)]
+#[path = "profile.tests.rs"]
+mod merged_graph_tests;
 
 async fn follow_user(
     State(state): State<AppState>,

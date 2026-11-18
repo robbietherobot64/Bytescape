@@ -9,6 +9,7 @@ import {
   type WidgetTheme,
 } from '../utils/api';
 import { type NavItem } from '../components/profile/ProfileNav';
+import WidgetFollowers from '../components/profile/widgets/WidgetFollowers';
 import ProfileGrid from '../components/profile/ProfileGrid';
 import ProfileToolbar from '../components/profile/ProfileToolbar';
 import WidgetThemeEditor from '../components/profile/WidgetThemeEditor';
@@ -377,6 +378,17 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
 
   // Main content area — edit mode vs view mode
   const renderCenter = () => {
+    // The Followers tab renders the merged follower widget instead of the
+    // grid (the nav item used to render nothing).
+    if (activeNav === 'followers' && !editMode) {
+      return (
+        <WidgetFollowers
+          username={profile.username}
+          isOwn={isOwn}
+          onViewProfile={onViewProfile}
+        />
+      );
+    }
     if (editMode) {
       return (
         <>
@@ -626,24 +638,28 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
             onThemeChange={handleThemeChange}
         onResetLayout={handleResetLayout}
       />
-      <ProfileGrid
-        widgets={layout}
-        themes={themes}
-        profile={profile}
-        editing={editMode ? !previewMode : false}
-        onViewProfile={onViewProfile}
-        onDeleteWidget={handleDeleteWidget}
-        onOpenThemeEditor={(widgetId) => setThemeEditorWidgetId(widgetId)}
-        onWidgetDataChange={handleWidgetDataChange}
-        editForm={editForm}
-        onEditFormChange={setEditForm}
-        onLayoutChange={handleLayoutChange}
-        navItems={navItems}
-        activeNav={activeNav}
-        onNavSelect={setActiveNav}
-        onAddPage={handleAddPage}
-        onRemovePage={handleRemovePage}
-      />
+      {activeNav === 'followers' && !editMode ? (
+        <WidgetFollowers username={profile.username} isOwn={isOwn} onViewProfile={onViewProfile} />
+      ) : (
+        <ProfileGrid
+          widgets={layout}
+          themes={themes}
+          profile={profile}
+          editing={editMode ? !previewMode : false}
+          onViewProfile={onViewProfile}
+          onDeleteWidget={handleDeleteWidget}
+          onOpenThemeEditor={(widgetId) => setThemeEditorWidgetId(widgetId)}
+          onWidgetDataChange={handleWidgetDataChange}
+          editForm={editForm}
+          onEditFormChange={setEditForm}
+          onLayoutChange={handleLayoutChange}
+          navItems={navItems}
+          activeNav={activeNav}
+          onNavSelect={setActiveNav}
+          onAddPage={handleAddPage}
+          onRemovePage={handleRemovePage}
+        />
+      )}
       {themeEditorWidgetId && (() => {
         const widget = layout.find(w => w.id === themeEditorWidgetId);
         if (!widget) return null;

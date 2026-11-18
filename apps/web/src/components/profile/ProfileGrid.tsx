@@ -6,6 +6,7 @@ import WidgetProfileHeader from './widgets/WidgetProfileHeader';
 import WidgetNavigation from './widgets/WidgetNavigation';
 import WidgetFriends from './widgets/WidgetFriends';
 import WidgetFollowing from './widgets/WidgetFollowing';
+import WidgetFollowers from './widgets/WidgetFollowers';
 import WidgetMusicPlayer from './widgets/WidgetMusicPlayer';
 import WidgetPhotoGallery from './widgets/WidgetPhotoGallery';
 import WidgetCustomLinks from './widgets/WidgetCustomLinks';
@@ -197,6 +198,14 @@ export function renderWidget(
       return <WidgetFriends username={profile.username} onViewProfile={opts.onViewProfile} />;
     case 'following':
       return <WidgetFollowing username={profile.username} onViewProfile={opts.onViewProfile} />;
+    case 'followers':
+      return (
+        <WidgetFollowers
+          username={profile.username}
+          isOwn={profile.is_own_profile}
+          onViewProfile={opts.onViewProfile}
+        />
+      );
     case 'music_player':
       return <WidgetMusicPlayer widget={widget} editing={editing} onDataChange={(data) => opts.onWidgetDataChange?.(widget.id, data)} />;
     case 'photo_gallery':

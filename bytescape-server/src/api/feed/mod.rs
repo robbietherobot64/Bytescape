@@ -771,18 +771,15 @@ async fn enrich_with_follow_status(
     // --- Fediverse (AP): one batch over `follows`, exact source-URL match —
     // identical resolution to `hydrate_comment_follow_state`, so a post
     // author and a comment author by the same actor resolve the same way.
+    // The shared viewer_follow_state_map is also the merged graph rows'
+    // follow-state source — one matcher, never a fork.
     if !ap_posts.is_empty() {
-        if let Ok(follows) = crate::db::follows::FollowRow::list_by_user(db, user_id).await {
-            let followed: std::collections::HashMap<String, String> = follows
-                .into_iter()
-                .map(|f| (f.followed_actor, f.status))
-                .collect();
-            for idx in ap_posts {
-                if let Some(url) = posts[idx].author_external_id.as_deref() {
-                    if let Some(status) = followed.get(url) {
-                        posts[idx].is_following = Some(true);
-                        posts[idx].follow_pending = Some(status == "pending");
-                    }
+        let followed = crate::api::follow::viewer_follow_state_map(db, user_id).await;
+        for idx in ap_posts {
+            if let Some(url) = posts[idx].author_external_id.as_deref() {
+                if let Some(pending) = followed.get(url) {
+                    posts[idx].is_following = Some(true);
+                    posts[idx].follow_pending = Some(*pending);
                 }
             }
         }

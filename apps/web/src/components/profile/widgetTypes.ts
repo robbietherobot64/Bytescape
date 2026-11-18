@@ -3,6 +3,7 @@ export type WidgetType =
   | 'navigation'
   | 'friends'
   | 'following'
+  | 'followers'
   | 'music_player'
   | 'photo_gallery'
   | 'custom_links'

@@ -111,6 +111,24 @@ pub(crate) fn select_adapter(
     }
 }
 
+/// Viewer's follow state per target identity — ONE batch over `follows`,
+/// keyed by exact source URL (value: row still pending). Shared by
+/// `enrich_with_follow_status` (post follow badges) and the merged
+/// followers/following rows so a post author, a comment author, and a graph
+/// row by the same actor resolve identically.
+pub(crate) async fn viewer_follow_state_map(
+    db: &crate::db::DbPool,
+    user_id: Uuid,
+) -> std::collections::HashMap<String, bool> {
+    let Ok(follows) = db::follows::FollowRow::list_by_user(db, user_id).await else {
+        return Default::default();
+    };
+    follows
+        .into_iter()
+        .map(|f| (f.followed_actor, f.status == "pending"))
+        .collect()
+}
+
 /// What a follow/unfollow write did — mapped to each endpoint's historic
 /// response shape at the edge.
 #[derive(Debug, Serialize)]

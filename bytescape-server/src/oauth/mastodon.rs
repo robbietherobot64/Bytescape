@@ -443,11 +443,8 @@ pub async fn following_accounts(
 }
 
 /// Accounts that follow the token's owner
-/// (`GET /api/v1/accounts/{id}/followers`). Built now, consumed by the merged
-/// follower read model (identity-graph-unification Phase 1/3): inbound
-/// followers are not importable into `followers` while a Mastodon-signed-up
-/// account has no minted AP actor to expand an audience for.
-#[allow(dead_code)]
+/// (`GET /api/v1/accounts/{id}/followers`). Consumed by the merged follower
+/// read model (identity-graph-unification Phase 3).
 pub async fn follower_accounts(
     http: &reqwest::Client,
     instance: &str,
