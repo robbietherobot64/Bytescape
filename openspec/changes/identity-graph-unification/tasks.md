@@ -205,13 +205,17 @@ parity. Phase 0 touches `deploy/Caddyfile` and MUST land on BOTH hosts
       on test with real signed inbound Follows: locked→follow_requests row +
       no Accept; approve→Accept queued + followers row accepted; deny→Reject
       queued + no follower row; actor doc shows manuallyApprovesFollowers.]
-- [ ] 5.3 Follower-side UI: pending/requested state with cancel-request on
+- [x] 5.3 Follower-side UI: pending/requested state with cancel-request on
       the follow button. Verify: following a locked account shows the pending
-      state with cancel. [NOT DONE — depends on the cross-network follow-write
-      path (Phase 2 FollowService/profile remote-follow), which is NOT
-      greenlit. The target-side approve/deny + inline notification actions
-      (5.2 / Phase 5 6.3) are complete; the follower-side button state is
-      blocked behind Phase 2.]
+      state with cancel. [DONE after Phase 2 unblocked it: PostCard's
+      FollowButton already shipped "Pending… / Cancel Request"; the profile
+      button now shows "Requested — tap to cancel" (ProfileResponse +
+      ProfileData gain follow_pending) and tapping a pending/following button
+      unfollows — the undo withdraws the Follow on-network; WidgetFollowers
+      toggles the same way. Verified live: a pending follows row renders
+      is_following=true + follow_pending=true and cancel clears both. Note:
+      local-to-local follows bypass the AP lock by design (the lock gates
+      inbound AP follows at the inbox).]
 - [x] 5.4 AT-side caveat copy (no protocol support → UI-only request handling
       on our ingest). Verify: UI discloses the AT limitation. [DONE: the
       Settings → Moderation "Follow approvals" copy discloses the AT
@@ -238,7 +242,16 @@ parity. Phase 0 touches `deploy/Caddyfile` and MUST land on BOTH hosts
       appview/consumer.rs (AT like/repost/reply/follow), api/profile.rs (wall),
       api/events.rs (event comment), api/feed (story reply); deduped by
       activity id via notifications.dedupe_key. Verified on test: 3 rows with
-      network + actor provenance.]
+      network + actor provenance. P5 provenance audit (identity-build): the
+      interaction owner routing required an exact `username = author_handle`
+      match while the bridge stores `@user@domain` — EVERY like/reply/repost
+      notification on local posts silently never fired; routing now accepts
+      the bare-username + canonical-actor forms. Story-reply and event-comment
+      writers named the RECIPIENT as the actor — fixed to the acting user.
+      All bodies now carry resolved handles (never raw URIs/DIDs). Live on
+      test: a real inbound Like + Create-with-inReplyTo to a local post each
+      produced a bell row with data.actor_handle=resolved handle
+      (type=like/type=reply filters serve them).]
 - [x] 6.2 Notifications surface: list with type rendering, mark-read, filters
       by type, network + actor provenance on each row. Verify: the
       Notifications section shows follow/like/reply/comment events; filters
