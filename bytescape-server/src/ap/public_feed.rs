@@ -773,15 +773,23 @@ pub async fn refresh_counts_for_posts(pool: &sqlx::PgPool, uris: &[String]) -> u
 /// Refresh one post's counts. `like_count` = the ❤️ count; the 👍/👎 vote
 /// columns carry upvotes/downvotes. Returns whether a row was updated.
 async fn refresh_one_counts(pool: &sqlx::PgPool, uri: &str) -> bool {
-    // Lemmy / PieFed: REST post counts.
+    // Lemmy / PieFed: REST post counts. BOTH take `id=` on the single-post
+    // endpoint — `post_id=` is silently ignored (`couldnt_find_post` from
+    // Lemmy, a validation error from PieFed), which made every group count
+    // refresh a no-op (owner: "vote counts and comment threads are not
+    // tracked for group content"). `id` first; the legacy names stay as a
+    // fallback for forks.
     if let Some((host, post_id)) = post_url_to_host_and_id(uri) {
-        let v = match get_json(&format!("https://{host}/api/v3/post?post_id={post_id}")).await {
+        let v = match get_json(&format!("https://{host}/api/v3/post?id={post_id}")).await {
             Ok(v) => Some(v),
-            Err(_) => {
-                get_json(&format!("https://{host}/api/alpha/post?post_id={post_id}"))
-                    .await
-                    .ok()
-            }
+            Err(_) => match get_json(&format!("https://{host}/api/alpha/post?id={post_id}")).await {
+                Ok(v) => Some(v),
+                Err(_) => {
+                    get_json(&format!("https://{host}/api/v3/post?post_id={post_id}"))
+                        .await
+                        .ok()
+                }
+            },
         };
         if let Some(c) = v
             .as_ref()
@@ -850,11 +858,12 @@ fn comment_view_to_item(cv: &Value) -> Option<crate::api::feed::CommentItem> {
         .and_then(|c| c.get("actor_id"))
         .and_then(Value::as_str)
         .unwrap_or("");
-    let name = creator.and_then(|c| c.get("name")).and_then(Value::as_str);
     let avatar = creator.and_then(|c| c.get("avatar")).and_then(Value::as_str);
-    let handle = name
-        .map(str::to_string)
-        .unwrap_or_else(|| ap_handle_local(actor_id));
+    // Identical handle shape to the indexed-rows path (`@user@host` from the
+    // actor URL) — a thread must not change author labels between the
+    // render-before-ingest fetch and the durable-ingest re-read (owner:
+    // "comments load and thread identically").
+    let handle = ap_handle_local(actor_id);
     Some(crate::api::feed::CommentItem {
         id,
         author_handle: handle,

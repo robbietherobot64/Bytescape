@@ -1639,7 +1639,7 @@ async fn fetch_appview_group_scope_sql(
     let sql = format!(
         r#"SELECT p.uri, p.cid, p.author_did, p.text, p.created_at, p.embeds, p.labels,
                   p.author_handle, p.author_avatar, p.author_display_name,
-                  p.like_count, p.repost_count, p.reply_count,
+                  p.like_count, p.repost_count, GREATEST(p.reply_count, p.comment_count),
                   p.upvote_count, p.downvote_count, p.group_actor_id
            FROM appview_posts p
            WHERE p.group_actor_id IS NOT NULL

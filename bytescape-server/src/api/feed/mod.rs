@@ -4214,8 +4214,9 @@ async fn fallback_identity(
             }
         }
         // External did:plc / unresolvable locally — resolve the REAL handle in
-        // the background (AppView getProfile → cache into appview_did_handle)
-        // and return a short placeholder now. Never blocks the comment render.
+        // the background (multi-source: DID document → PDS describeRepo →
+        // AppView getProfile, cached into appview_did_handle) and return a
+        // short placeholder now. Never blocks the comment render.
         spawn_resolve_did_handle(db.clone(), raw.to_string());
         let short = raw.rsplit(':').next().unwrap_or("user");
         let short: String = short.chars().take(12).collect();
@@ -4224,38 +4225,136 @@ async fn fallback_identity(
     (raw.to_string(), None, None, true)
 }
 
-/// Spawn an async resolve of a `did:` author's real handle. Fetches the
-/// AppView profile (`app.bsky.actor.getProfile`) and caches it in
-/// `appview_did_handle` so subsequent comment loads are free.
+/// Spawn an async resolve of a `did:` author's real handle. Multi-source
+/// (owner: "REAL handles" — the `@<suffix>` placeholder is only for genuinely
+/// unresolvable DIDs) and cached into `appview_did_handle` so subsequent
+/// comment loads are free. Also caches display name + avatar when the source
+/// provides them.
 fn spawn_resolve_did_handle(db: crate::db::DbPool, did: String) {
     tokio::spawn(async move {
-        if let Some(handle) = resolve_did_handle_remote(&did).await {
+        if let Some((handle, display, avatar)) = resolve_did_handle_remote(&did).await {
             let _ = sqlx::query(
-                "INSERT INTO appview_did_handle (did, handle) VALUES ($1, $2) \
-                 ON CONFLICT (did) DO UPDATE SET handle = EXCLUDED.handle",
+                "INSERT INTO appview_did_handle (did, handle, display_name, avatar) \
+                 VALUES ($1, $2, $3, $4) \
+                 ON CONFLICT (did) DO UPDATE SET \
+                   handle = EXCLUDED.handle, \
+                   display_name = COALESCE(EXCLUDED.display_name, appview_did_handle.display_name), \
+                   avatar = COALESCE(EXCLUDED.avatar, appview_did_handle.avatar), \
+                   resolved_at = now()",
             )
             .bind(&did)
             .bind(&handle)
+            .bind(&display)
+            .bind(&avatar)
             .execute(&db)
             .await;
         }
     });
 }
 
-/// Fetch a `did:`'s real handle from the Bluesky AppView. `did:web`/`did:plc`
-/// both resolve via `app.bsky.actor.getProfile`. Returns None when the AppView
-/// has no profile for the DID (genuinely unresolvable).
-async fn resolve_did_handle_remote(did: &str) -> Option<String> {
-    let url = format!("https://api.bsky.app/xrpc/app.bsky.actor.getProfile?actor={}", did);
+/// Resolve a `did:`'s REAL handle, first hit wins:
+/// 1. the DID document — `https://plc.directory/{did}` for `did:plc`,
+///    `/.well-known/did.json` for `did:web` — `alsoKnownAs` carries
+///    `at://<handle>`, and the `PersonalDataServer` service endpoint locates
+///    the PDS;
+/// 2. `com.atproto.repo.describeRepo` on that PDS — the repo's own handle,
+///    straight from the source;
+/// 3. the Bluesky AppView `getProfile` (works for any live account; also the
+///    only source for display name + avatar).
+/// `None` = genuinely unresolvable (dead/withdrawn DID) — the caller keeps the
+/// short `@<suffix>` placeholder for those.
+async fn resolve_did_handle_remote(did: &str) -> Option<(String, Option<String>, Option<String>)> {
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(8))
         .build()
         .ok()?;
+    // 1. DID document → alsoKnownAs handle + PDS endpoint.
+    let doc_url = if let Some(rest) = did.strip_prefix("did:web:") {
+        let mut parts = rest.split(':');
+        let domain = parts.next()?;
+        let path: Vec<&str> = parts.collect();
+        if path.is_empty() {
+            format!("https://{domain}/.well-known/did.json")
+        } else {
+            format!("https://{domain}/{}/.well-known/did.json", path.join("/"))
+        }
+    } else if did.starts_with("did:plc:") {
+        format!("https://plc.directory/{did}")
+    } else {
+        String::new()
+    };
+    let mut aka_handle: Option<String> = None;
+    let mut pds: Option<String> = None;
+    if !doc_url.is_empty() {
+        if let Ok(resp) = client.get(&doc_url).send().await {
+            if let Ok(doc) = resp.json::<serde_json::Value>().await {
+                aka_handle = doc
+                    .get("alsoKnownAs")
+                    .and_then(serde_json::Value::as_array)
+                    .and_then(|arr| {
+                        arr.iter()
+                            .filter_map(|v| v.as_str())
+                            .find_map(|s| s.strip_prefix("at://").map(str::to_string))
+                    })
+                    .filter(|h| !h.is_empty());
+                pds = doc
+                    .get("service")
+                    .and_then(serde_json::Value::as_array)
+                    .and_then(|arr| {
+                        arr.iter()
+                            .find(|s| {
+                                s.get("type").and_then(|t| t.as_str()) == Some("PersonalDataServer")
+                            })
+                            .and_then(|s| s.get("serviceEndpoint"))
+                            .and_then(|e| e.as_str())
+                            .map(str::to_string)
+                    });
+            }
+        }
+    }
+    if let Some(handle) = aka_handle {
+        return Some((handle, None, None));
+    }
+    // 2. PDS describeRepo: did → handle at the source of truth.
+    if let Some(pds) = pds.as_deref() {
+        let url = format!(
+            "{}/xrpc/com.atproto.repo.describeRepo?did={}",
+            pds.trim_end_matches('/'),
+            urlencoding::encode(did)
+        );
+        if let Ok(resp) = client.get(&url).send().await {
+            if let Ok(v) = resp.json::<serde_json::Value>().await {
+                if let Some(h) = v
+                    .get("handle")
+                    .and_then(|h| h.as_str())
+                    .filter(|h| !h.is_empty())
+                {
+                    return Some((h.to_string(), None, None));
+                }
+            }
+        }
+    }
+    // 3. AppView getProfile — last resort, and the display/avatar source.
+    let url = format!(
+        "https://api.bsky.app/xrpc/app.bsky.actor.getProfile?actor={}",
+        did
+    );
     let v: serde_json::Value = client.get(&url).send().await.ok()?.json().await.ok()?;
-    v.get("handle")
+    let handle = v
+        .get("handle")
         .and_then(|h| h.as_str())
-        .filter(|h| !h.is_empty())
-        .map(|h| h.to_string())
+        .filter(|h| !h.is_empty())?
+        .to_string();
+    let display = v
+        .get("displayName")
+        .and_then(|d| d.as_str())
+        .filter(|d| !d.is_empty())
+        .map(str::to_string);
+    let avatar = v
+        .get("avatar")
+        .and_then(|a| a.as_str())
+        .map(str::to_string);
+    Some((handle, display, avatar))
 }
 
 /// Source profile URL for a comment author: an AP actor URL links directly; a
@@ -4270,21 +4369,19 @@ fn author_url_from(did: &str) -> Option<String> {
     }
 }
 
-/// Fill `author_following` (the viewer follows this comment's author) — one
-/// batch lookup over `follows`, matching the author's source URL.
+/// Fill `author_following` (the viewer follows this comment's author) through
+/// the SHARED matcher (`api/follow.rs::viewer_follow_state_map`) — a comment
+/// author and a post author by the same actor must resolve identically; one
+/// matcher, never a fork.
 async fn hydrate_comment_follow_state(
     db: &crate::db::DbPool,
     user_id: uuid::Uuid,
     items: &mut [CommentItem],
 ) {
-    let Ok(follows) = crate::db::follows::FollowRow::list_by_user(db, user_id).await else {
-        return;
-    };
-    let followed: std::collections::HashSet<String> =
-        follows.into_iter().map(|f| f.followed_actor).collect();
+    let followed = crate::api::follow::viewer_follow_state_map(db, user_id).await;
     for it in items.iter_mut() {
         if let Some(u) = it.author_url.as_deref() {
-            if followed.contains(u) {
+            if followed.contains_key(u) {
                 it.author_following = true;
             }
         }
@@ -4306,6 +4403,102 @@ fn ap_handle_from_url(actor_id: &str, username: Option<&str>) -> String {
         return actor_id.to_string();
     }
     format!("@{}@{}", name, host)
+}
+
+/// One reply of a live AppView thread, in the shape a background durable
+/// ingest needs (the renderable form is [`CommentItem`]).
+struct ThreadReplyIngest {
+    uri: String,
+    cid: String,
+    did: String,
+    text: String,
+    created_at: chrono::DateTime<chrono::Utc>,
+}
+
+/// Live thread fetch from the public AppView (`app.bsky.feed.getPostThread`).
+/// Returns the renderable top-level replies plus the raw rows for a durable
+/// background ingest. Shared by the `source=bluesky` path and the at://
+/// render-before-ingest fallback — one fetcher, one thread shape.
+async fn fetch_bluesky_thread_items(
+    post_id: &str,
+) -> Result<(Vec<CommentItem>, Vec<ThreadReplyIngest>), AppError> {
+    let at_uri = post_id.trim_start_matches("bluesky:");
+    let encoded: String = url::form_urlencoded::byte_serialize(at_uri.as_bytes()).collect();
+    let url = format!(
+        "https://api.bsky.app/xrpc/app.bsky.feed.getPostThread?uri={}",
+        encoded
+    );
+
+    let http = feed_http();
+    let resp = http
+        .get(&url)
+        .send()
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to fetch Bluesky comments: {}", e)))?;
+    let status = resp.status();
+    let text = resp
+        .text()
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to read response: {}", e)))?;
+    if !status.is_success() {
+        return Err(AppError::Internal(format!(
+            "Bluesky API error ({}): {}",
+            status.as_u16(),
+            &text[..text.len().min(300)]
+        )));
+    }
+    let result: serde_json::Value = serde_json::from_str(&text)
+        .map_err(|e| AppError::Internal(format!("JSON parse failed: {}", e)))?;
+
+    let mut comments = Vec::new();
+    let mut ingest = Vec::new();
+    if let Some(replies) = result["thread"]["replies"].as_array() {
+        for reply in replies {
+            let post = &reply["post"];
+            let uri = post["uri"].as_str().unwrap_or("").to_string();
+            if uri.is_empty() {
+                continue;
+            }
+            // AppView "view"-shaped embeds (images, link cards,
+            // videos, quotes) — previously discarded entirely.
+            let (media, embeds) = normalize::parse_bluesky_view_embed(&post["embed"]);
+            let text = post["record"]["text"].as_str().unwrap_or("").to_string();
+            let created_raw = post["record"]["createdAt"].as_str().unwrap_or("");
+            let did = post["author"]["did"].as_str().unwrap_or("").to_string();
+            if !did.is_empty() {
+                let created_at = chrono::DateTime::parse_from_rfc3339(created_raw)
+                    .map(|t| t.with_timezone(&chrono::Utc))
+                    .unwrap_or_else(|_| chrono::Utc::now());
+                ingest.push(ThreadReplyIngest {
+                    uri: uri.clone(),
+                    cid: post["cid"].as_str().unwrap_or("").to_string(),
+                    did,
+                    text: text.clone(),
+                    created_at,
+                });
+            }
+            comments.push(CommentItem {
+                id: uri,
+                author_handle: post["author"]["handle"]
+                    .as_str()
+                    .unwrap_or("unknown")
+                    .to_string(),
+                author_avatar: post["author"]["avatar"].as_str().map(|s| s.to_string()),
+                content: text,
+                created_at: created_raw.to_string(),
+                parent_id: None,
+                likes_count: post["likeCount"].as_u64().unwrap_or(0) as u32,
+                media,
+                embeds,
+                author_url: post["author"]["did"]
+                    .as_str()
+                    .map(|d| format!("https://bsky.app/profile/{}", d)),
+                author_following: false,
+                author_resolved: true,
+            });
+        }
+    }
+    Ok((comments, ingest))
 }
 
 async fn post_comments(
@@ -4332,6 +4525,44 @@ async fn post_comments(
                 }
             }
         }
+        // AT thread with no indexed replies yet — the same render-before-ingest
+        // contract the AP branch has (owner bug: "comments never load" — the
+        // thread UI rendered empty for every Bluesky post whose replies the
+        // firehose hadn't indexed, while the card "loaded them fine" once any
+        // surface had warmed the rows). Fetch the live AppView thread and
+        // return it immediately; the durable ingest runs in the background.
+        if rows.is_empty() && query.post_id.starts_with("at://") {
+            match fetch_bluesky_thread_items(&query.post_id).await {
+                Ok((items, ingest)) => {
+                    rows = items;
+                    if !ingest.is_empty() {
+                        let db = state.db.clone();
+                        let parent = query.post_id.clone();
+                        tokio::spawn(async move {
+                            for r in ingest {
+                                if let Err(e) = crate::appview::consumer::upsert_appview_post(
+                                    &db,
+                                    &r.uri,
+                                    &r.cid,
+                                    &r.did,
+                                    &r.text,
+                                    Some(&parent),
+                                    None,
+                                    r.created_at,
+                                )
+                                .await
+                                {
+                                    tracing::debug!("[comments] thread ingest {} failed: {e}", r.uri);
+                                }
+                            }
+                        });
+                    }
+                }
+                Err(e) => {
+                    tracing::debug!("[comments] AppView thread fetch for {} failed: {e}", query.post_id)
+                }
+            }
+        }
         if let Some(uid) = viewer {
             hydrate_comment_follow_state(&state.db, uid, &mut rows).await;
         }
@@ -4339,74 +4570,7 @@ async fn post_comments(
     }
     match query.source.as_str() {
         "bluesky" => {
-            let at_uri = query.post_id.trim_start_matches("bluesky:");
-            let encoded: String =
-                url::form_urlencoded::byte_serialize(at_uri.as_bytes()).collect();
-            let url = format!(
-                "https://api.bsky.app/xrpc/app.bsky.feed.getPostThread?uri={}",
-                encoded
-            );
-
-            let http = feed_http();
-            let resp = http
-                .get(&url)
-                .send()
-                .await
-                .map_err(|e| AppError::Internal(format!("Failed to fetch Bluesky comments: {}", e)))?;
-            let status = resp.status();
-            let text = resp.text().await.map_err(|e| {
-                AppError::Internal(format!("Failed to read response: {}", e))
-            })?;
-            if !status.is_success() {
-                return Err(AppError::Internal(format!(
-                    "Bluesky API error ({}): {}",
-                    status.as_u16(),
-                    &text[..text.len().min(300)]
-                )));
-            }
-            let result: serde_json::Value = serde_json::from_str(&text)
-                .map_err(|e| AppError::Internal(format!("JSON parse failed: {}", e)))?;
-
-            let mut comments = Vec::new();
-            if let Some(replies) = result["thread"]["replies"].as_array() {
-                for reply in replies {
-                    let post = &reply["post"];
-                    let uri = post["uri"].as_str().unwrap_or("").to_string();
-                    if uri.is_empty() {
-                        continue;
-                    }
-                    // AppView "view"-shaped embeds (images, link cards,
-                    // videos, quotes) — previously discarded entirely.
-                    let (media, embeds) = normalize::parse_bluesky_view_embed(&post["embed"]);
-                    comments.push(CommentItem {
-                        id: uri,
-                        author_handle: post["author"]["handle"]
-                            .as_str()
-                            .unwrap_or("unknown")
-                            .to_string(),
-                        author_avatar: post["author"]["avatar"]
-                            .as_str()
-                            .map(|s| s.to_string()),
-                        content: post["record"]["text"]
-                            .as_str()
-                            .unwrap_or("")
-                            .to_string(),
-                        created_at: post["record"]["createdAt"]
-                            .as_str()
-                            .unwrap_or("")
-                            .to_string(),
-                        parent_id: None,
-                        likes_count: post["likeCount"].as_u64().unwrap_or(0) as u32,
-                        media,
-                        embeds,
-                        author_url: post["author"]["did"]
-                            .as_str()
-                            .map(|d| format!("https://bsky.app/profile/{}", d)),
-                        author_following: false,
-                        author_resolved: true,
-                    });
-                }
-            }
+            let (comments, _) = fetch_bluesky_thread_items(&query.post_id).await?;
             Ok(Json(comments))
         }
         // Lemmy removed — Sprint 1
@@ -4575,6 +4739,43 @@ async fn create_reply(
                 Err(e) => Err(AppError::Internal(format!("Bluesky reply failed: {}", e))),
             }
         }
+        s if req.post_id.starts_with("https://") => {
+            // Lemmy/PieFed (any AP group post): a federated Create(Note) reply
+            // through the AP bridge — the same proven delivery path as
+            // ui_like. Nested replies address the parent comment; top-level
+            // replies address the post.
+            let parent = req
+                .parent_reply_id
+                .clone()
+                .filter(|p| p.starts_with("https://"))
+                .unwrap_or_else(|| req.post_id.clone());
+            provision_ap_actor(&state, user_id).await?;
+            let id = crate::ap::bridge::ui_comment(
+                &state.db,
+                user_id,
+                &req.post_id,
+                if parent != req.post_id {
+                    Some(parent.as_str())
+                } else {
+                    None
+                },
+                &req.content,
+            )
+            .await
+            .map_err(|e| AppError::Internal(format!("AP comment failed: {e}")))?;
+            // Counts reconcile from the source on view (refresh-on-view) —
+            // fire-and-forget so the reply response is never blocked.
+            let db = state.db.clone();
+            let uri = req.post_id.clone();
+            tokio::spawn(async move {
+                crate::ap::public_feed::refresh_counts_for_posts(
+                    &db,
+                    std::slice::from_ref(&uri),
+                )
+                .await;
+            });
+            Ok(Json(serde_json::json!({ "ok": true, "source": "ap", "uri": id })))
+        }
         _ => Err(AppError::BadRequest(format!(
             "Unsupported source: {}",
             req.source
@@ -4616,7 +4817,7 @@ const REPEAT_CLICK_WINDOW_SQL: &str = "now() - interval '30 seconds'";
 /// cohort — the home-REST cohort writes zero ap_activities rows and at://
 /// reactions have no ap_activities shadow at all, so without the shadow rows
 /// the window was blind to exactly the users it exists to protect.
-async fn recently_retracted(db: &sqlx::PgPool, user_id: Uuid, post_id: &str) -> Result<bool, AppError> {
+pub(crate) async fn recently_retracted(db: &sqlx::PgPool, user_id: Uuid, post_id: &str) -> Result<bool, AppError> {
     let hit: Option<(String,)> = sqlx::query_as(&format!(
         "SELECT id FROM ap_activities \
          WHERE user_id = $1 AND object_id = $2 AND activity_type = 'Like' \
