@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { cacheInterests } from '../components/FeedColumn';
+import { reactionErrorToastMessage, relinkToast } from '../components/PostCard';
 import {
   profileApi,
   type ProfileData,
@@ -197,8 +198,15 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
         await profileApi.follow(profile.username);
         setProfile(prev => prev ? { ...prev, is_following: true, followers_count: prev.followers_count + 1 } : null);
       }
-    } catch (e: any) {
-      setError(e.message || 'Action failed');
+    } catch (e) {
+      // Stale Mastodon grants fail with the instruction-focused re-link
+      // message — surface it as the prompt, not a generic error banner.
+      const relink = reactionErrorToastMessage(e);
+      if (relink) {
+        relinkToast(relink);
+      } else {
+        setError(e instanceof Error ? e.message : 'Action failed');
+      }
     } finally {
       setFollowLoading(false);
     }

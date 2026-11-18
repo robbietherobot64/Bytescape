@@ -43,6 +43,31 @@ export function reactionErrorToastMessage(e: unknown): string | null {
   return /re-link/i.test(msg) ? msg : null;
 }
 
+/**
+ * The instruction-focused re-link prompt (CR-8; identity-graph Phase 2 for
+ * follows): the server names the fix ("re-link your Mastodon account…"), we
+ * show it verbatim as a styled toast. Shared by reactions and follow actions.
+ */
+export function relinkToast(message: string) {
+  const toast = document.createElement('div');
+  toast.textContent = message;
+  toast.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#c0392b;color:#fff;padding:10px 20px;border-radius:8px;z-index:9999;font-size:14px;';
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 6000);
+}
+
+/** Server error envelope `{ error, message }` → the message to act on. */
+async function serverErrorMessage(res: Response, fallback: string): Promise<string> {
+  try {
+    const j: unknown = await res.json();
+    if (j && typeof j === 'object') {
+      if ('message' in j && typeof j.message === 'string') return j.message;
+      if ('error' in j && typeof j.error === 'string') return j.error;
+    }
+  } catch {}
+  return fallback;
+}
+
 function CommentFollow({ handle, source, following }: { handle: string; source: string; following: boolean }) {
   const [isFollowing, setIsFollowing] = useState(following);
   const [busy, setBusy] = useState(false);
@@ -62,9 +87,13 @@ function CommentFollow({ handle, source, following }: { handle: string; source: 
         },
         body: JSON.stringify({ handle, source: normalizeSource(source) }),
       });
-      if (!res.ok) throw new Error('follow failed');
-    } catch {
+      if (!res.ok) {
+        throw new Error(await serverErrorMessage(res, 'follow failed'));
+      }
+    } catch (e) {
       setIsFollowing(prev);
+      const relink = reactionErrorToastMessage(e);
+      if (relink) relinkToast(relink);
     } finally {
       setBusy(false);
     }
@@ -103,11 +132,15 @@ function FollowButton({ post }: { post: FeedPost }) {
           source: normalizeSource(post.source),
         }),
       });
-      if (!res.ok) throw new Error('follow failed');
+      if (!res.ok) {
+        throw new Error(await serverErrorMessage(res, 'follow failed'));
+      }
       const data = await res.json();
-      setStatus(data.status || 'pending');
-    } catch {
+      setStatus(data.status === 'already_following' ? 'following' : data.status || 'pending');
+    } catch (e) {
       setStatus(prev);
+      const relink = reactionErrorToastMessage(e);
+      if (relink) relinkToast(relink);
     } finally {
       setLoading(false);
     }
@@ -130,11 +163,15 @@ function FollowButton({ post }: { post: FeedPost }) {
           source: normalizeSource(post.source),
         }),
       });
-      if (!res.ok) throw new Error('unfollow failed');
+      if (!res.ok) {
+        throw new Error(await serverErrorMessage(res, 'unfollow failed'));
+      }
       const data = await res.json();
       setStatus(data.status || 'none');
-    } catch {
+    } catch (e) {
       setStatus(prev);
+      const relink = reactionErrorToastMessage(e);
+      if (relink) relinkToast(relink);
     } finally {
       setLoading(false);
     }
@@ -362,11 +399,7 @@ export default function PostCard({ post, currentUserHandle, hideHeader, hideMedi
     } catch (e) {
       const relink = reactionErrorToastMessage(e);
       if (relink) {
-        const toast = document.createElement('div');
-        toast.textContent = relink;
-        toast.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#c0392b;color:#fff;padding:10px 20px;border-radius:8px;z-index:9999;font-size:14px;';
-        document.body.appendChild(toast);
-        setTimeout(() => toast.remove(), 6000);
+        relinkToast(relink);
       } else {
         interactionFailedToast();
       }

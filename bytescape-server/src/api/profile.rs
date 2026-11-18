@@ -1553,19 +1553,23 @@ async fn follow_user(
     headers: HeaderMap,
 ) -> Result<Json<Value>, AppError> {
     let viewer_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let target_user = db::users::UserRow::find_by_username(&state.db, &username)
-        .await?
-        .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
-    let target_actor_url = build_actor_url(&state.config.domain, &username);
-    let existing = db::follows::FollowRow::find_by_follower_and_actor(
-        &state.db, viewer_id, &target_actor_url,
-    ).await?;
-    if existing.is_some() {
-        return Ok(Json(serde_json::json!({ "status": "already_following" })));
-    }
-    db::follows::FollowRow::create(&state.db, viewer_id, &target_actor_url, "native", None).await?;
-    db::follows::FollowRow::set_accepted(&state.db, viewer_id, &target_actor_url).await?;
-    Ok(Json(serde_json::json!({ "status": "accepted" })))
+    // Local username OR `handle@host` — the FollowService routes to the
+    // right network adapter (local row, minted AP Follow, or — for
+    // Mastodon-linked callers — a home-instance follow). The historic
+    // response shape is preserved; the outcome fields are additive.
+    let outcome = crate::api::follow::follow(&state, viewer_id, &username, "").await?;
+    let status = match outcome.status {
+        "already_following" => "already_following",
+        _ => "accepted",
+    };
+    Ok(Json(serde_json::json!({
+        "status": status,
+        "network": outcome.network,
+        "identity_used": outcome.identity_used,
+        "actor": outcome.actor,
+        "federated": outcome.federated,
+        "pending": outcome.status == "pending",
+    })))
 }
 
 async fn unfollow_user(
@@ -1574,17 +1578,15 @@ async fn unfollow_user(
     headers: HeaderMap,
 ) -> Result<Json<Value>, AppError> {
     let viewer_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let target_user = db::users::UserRow::find_by_username(&state.db, &username)
-        .await?
-        .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
-    let target_actor_url = build_actor_url(&state.config.domain, &username);
-    let follow = db::follows::FollowRow::find_by_follower_and_actor(
-        &state.db, viewer_id, &target_actor_url,
-    ).await?;
-    if let Some(f) = &follow {
-        db::follows::FollowRow::delete(&state.db, f.id, viewer_id).await?;
-    }
-    Ok(Json(serde_json::json!({ "status": "unfollowed" })))
+    // Unfollow routes back through the adapter that made the follow (the
+    // follows row's follow_type is the undo key).
+    let outcome = crate::api::follow::unfollow(&state, viewer_id, &username, "").await?;
+    Ok(Json(serde_json::json!({
+        "status": "unfollowed",
+        "network": outcome.network,
+        "actor": outcome.actor,
+        "federated": outcome.federated,
+    })))
 }
 
 async fn relationships(

@@ -48,6 +48,27 @@ impl FollowRow {
         Ok(())
     }
 
+    /// Record which identity made this write (`follows.source_platform`) so
+    /// undo routes back through the same adapter and the merged read model can
+    /// attribute the row (identity-graph Phase 2): the AT DID, the minted AP
+    /// actor URL, or the home-instance acct — `NULL` for local-only follows.
+    pub async fn set_identity(
+        pool: &PgPool,
+        follower_id: Uuid,
+        followed_actor: &str,
+        identity_used: &str,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query(
+            "UPDATE follows SET source_platform = $3 WHERE follower_id = $1 AND followed_actor = $2",
+        )
+        .bind(follower_id)
+        .bind(followed_actor)
+        .bind(identity_used)
+        .execute(pool)
+        .await?;
+        Ok(())
+    }
+
     pub async fn list_by_user(pool: &PgPool, user_id: Uuid) -> Result<Vec<Self>, sqlx::Error> {
         sqlx::query_as("SELECT * FROM follows WHERE follower_id = $1 ORDER BY created_at DESC")
             .bind(user_id)
