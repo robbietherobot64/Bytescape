@@ -770,13 +770,30 @@ pub async fn ui_like(db: &PgPool, user_id: Uuid, object_uri: &str) -> Result<Str
         followers_url(&actor.actor_id),
     ];
     enqueue_audience(db, &actor.actor_id, &id, &audience).await;
+    // Record the like locally too (owner bug: the outbound like was only
+    // federated, so the local count stayed 0 until a source re-fetch). The
+    // refresh-from-source then reconciles to the authoritative total.
+    let _ = sqlx::query("UPDATE appview_posts SET like_count = like_count + 1 WHERE uri = $1")
+        .bind(object_uri)
+        .execute(db)
+        .await;
     Ok(id)
 }
 
 /// Undo the outstanding Like of `object_uri`, if any. Repeatable: no active
 /// Like → no-op. Returns whether an Undo was queued.
 pub async fn ui_unlike(db: &PgPool, user_id: Uuid, object_uri: &str) -> Result<bool, String> {
-    ui_undo_original(db, user_id, object_uri, "Like").await
+    let undone = ui_undo_original(db, user_id, object_uri, "Like").await?;
+    if undone {
+        // Mirror the local bump from ui_like (clamp at zero).
+        let _ = sqlx::query(
+            "UPDATE appview_posts SET like_count = GREATEST(like_count - 1, 0) WHERE uri = $1",
+        )
+        .bind(object_uri)
+        .execute(db)
+        .await;
+    }
+    Ok(undone)
 }
 
 /// Dislike a remote AP object — the downvote arm of the group vote buttons
