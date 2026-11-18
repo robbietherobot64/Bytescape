@@ -5,6 +5,11 @@ import { useEffect, useState } from 'react';
  * computed. Instead of leaking unpersonalized posts, we animate a monospaced
  * log of what is being loaded — the user's interests/sources mixed with light
  * system jargon — so there is never a silent "random posts" window.
+ *
+ * End state (owner QA 2026-11-17): if the reveal animation outlasts the data,
+ * the log HOLDS on a "loading…" line with a blinking block cursor. It must
+ * never finish on a readiness claim the data hasn't earned, and never go
+ * blank/dead-air while the fetch is still in flight.
  */
 export default function TerminalLoader({ sources }: { sources: string[] }) {
   const lines = buildLines(sources);
@@ -18,26 +23,31 @@ export default function TerminalLoader({ sources }: { sources: string[] }) {
     return () => clearInterval(id);
   }, [lines.length]);
 
+  // Reveal finished but data hasn't unmounted us yet → hold the tail line.
+  const finished = visible >= lines.length;
+
   return (
     <div className="terminal-loader" aria-busy="true" aria-live="polite">
       <div className="terminal-loader-inner">
         {lines.slice(0, visible).map((l, i) => (
-          <div key={i} className={l.kind === 'ok' ? 'tl-ok' : l.kind === 'sys' ? 'tl-sys' : 'tl-item'}>
-            <span className="tl-glyph">
-              {l.kind === 'ok' ? '✓' : l.kind === 'sys' ? '›' : '+'}
-            </span>{' '}
+          <div key={i} className={l.kind === 'sys' ? 'tl-sys' : 'tl-item'}>
+            <span className="tl-glyph">{l.kind === 'sys' ? '›' : '+'}</span>{' '}
             {l.text}
           </div>
         ))}
         <div className="tl-cursor">
-          <span className="tl-glyph">›</span> <span className="tl-blink">█</span>
+          {finished ? (
+            <>loading… <span className="tl-blink">█</span></>
+          ) : (
+            <><span className="tl-glyph">›</span> <span className="tl-blink">█</span></>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-type Line = { text: string; kind: 'sys' | 'item' | 'ok' };
+type Line = { text: string; kind: 'sys' | 'item' };
 
 function buildLines(sources: string[]): Line[] {
   const jargon = [
@@ -53,6 +63,5 @@ function buildLines(sources: string[]): Line[] {
   const lines: Line[] = [{ text: 'bytescape feed :: assembling personalized stream', kind: 'sys' }];
   src.forEach(s => lines.push({ text: `loading ${s}`, kind: 'item' }));
   jargon.forEach(j => lines.push({ text: j, kind: 'sys' }));
-  lines.push({ text: 'personalized feed ready', kind: 'ok' });
   return lines;
 }

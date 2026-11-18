@@ -20,6 +20,7 @@ import {
   loadWindowPref, saveWindowPref, windowQuery, WINDOW_OPTIONS,
   type WindowPref,
 } from '../utils/feedWindow';
+import { maxCreatedAtMs, planFeedMerge } from '../utils/feedMerge';
 
 type FeedPhase = 'loading' | 'callback' | 'feed';
 type ViewMode = 'feed' | 'interests';
@@ -348,6 +349,12 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   const cursorRef = useRef<string | undefined>(undefined);
   useEffect(() => { cursorRef.current = cursor; }, [cursor]);
 
+  // Live mirror of the visible list for async batch classification: a batch
+  // arriving after another merge must dedupe against the LATEST list, not the
+  // one captured when its fetch started.
+  const postsRef = useRef<FeedPost[]>(posts);
+  useEffect(() => { postsRef.current = posts; }, [posts]);
+
   // Auto-load: reaching the bottom of the list loads the next page on its
   // own (the manual LOAD MORE button stays as a fallback).
   useEffect(() => {
@@ -365,17 +372,69 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   // Posts newer than the visible feed top, waiting for the user to return
   // to the top before being prepended (never shift content under a reader).
   const [pendingNew, setPendingNew] = useState<FeedPost[]>([]);
+  // Popular sort: live arrivals are held out of the ranked list entirely and
+  // surfaced through the "N new posts" affordance (click = refresh/re-sort).
+  const [heldNew, setHeldNew] = useState<FeedPost[]>([]);
   useEffect(() => {
     if (pendingNew.length === 0) return;
     const onScroll = () => {
       if (window.scrollY < 50) {
-        setPosts(prev => [...pendingNew, ...prev]);
+        setPosts(prev => {
+          const have = new Set(prev.map((p) => p.id));
+          return [...pendingNew.filter((p) => !have.has(p.id)), ...prev];
+        });
         setPendingNew([]);
       }
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [pendingNew]);
+
+  // Route one fetched batch into the list or the buffers per the active sort:
+  // live arrivals (newer than every loaded post) insert at the top under New
+  // and go to the held counter under Popular — the ranked list is never
+  // reshuffled in place. Everything at-or-before the newest loaded post is
+  // pagination continuation and appends below. Id-dedup happens inside every
+  // state updater so racing batches can never render a post twice. With
+  // `deferAppend`, the continuation is NOT applied — the caller parks the
+  // returned plan.append as the pre-fetched next page instead.
+  const mergeBatch = useCallback((items: FeedPost[], opts?: { deferAppend?: boolean }) => {
+    const plan = planFeedMerge(
+      items,
+      new Set(postsRef.current.map((p) => p.id)),
+      maxCreatedAtMs(postsRef.current),
+      sortMode,
+    );
+    if (plan.atTop.length > 0) {
+      const arriving = plan.atTop;
+      if (window.scrollY < 50) {
+        setPosts((prev) => {
+          const have = new Set(prev.map((p) => p.id));
+          return [...arriving.filter((p) => !have.has(p.id)), ...prev];
+        });
+      } else {
+        setPendingNew((prev) => {
+          const have = new Set(prev.map((p) => p.id));
+          return [...arriving.filter((p) => !have.has(p.id)), ...prev];
+        });
+      }
+    }
+    if (plan.append.length > 0 && !opts?.deferAppend) {
+      const below = plan.append;
+      setPosts((prev) => {
+        const have = new Set(prev.map((p) => p.id));
+        return [...prev, ...below.filter((p) => !have.has(p.id))];
+      });
+    }
+    if (plan.held.length > 0) {
+      const held = plan.held;
+      setHeldNew((prev) => {
+        const have = new Set(prev.map((p) => p.id));
+        return [...prev, ...held.filter((p) => !have.has(p.id))];
+      });
+    }
+    return plan;
+  }, [sortMode]);
 
   const loadMore = useCallback(async () => {
     console.log('[loadMore] called —', { loadingMore, hasMore, cursor, prefetchedLength: prefetchedPage?.length ?? 0, activeFiltersSize: activeFilters.size });
@@ -388,15 +447,14 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
       // If we have a pre-fetched page from Phase 2, use it instantly
       if (prefetchedPage && prefetchedPage.length > 0) {
         console.log('[loadMore] using pre-fetched page (' + prefetchedPage.length + ' items)');
-        const seen = new Set(posts.map(p => p.id));
-        const newPosts = prefetchedPage.filter(p => !seen.has(p.id));
-        console.log('[loadMore] after dedup:', newPosts.length, 'new posts out of', prefetchedPage.length);
-        if (newPosts.length === 0) {
+        // Sort-aware merge (parked pages are continuation by construction, so
+        // this is a dedup + append — but classify anyway, never assume).
+        const plan = mergeBatch(prefetchedPage);
+        console.log('[loadMore] after merge:', plan.append.length, 'appended out of', prefetchedPage.length);
+        if (plan.append.length === 0) {
           // All pre-fetched posts are duplicates — stop pagination
           console.log('[loadMore] no new posts in pre-fetched page, setting hasMore=false');
           setHasMore(false);
-        } else {
-          setPosts(prev => [...prev, ...newPosts]);
         }
         setPrefetchedPage(null);  // consumed
         // Pre-fetch the next page in the background using the latest cursor.
@@ -406,10 +464,13 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         const latestCursor = cursorRef.current;
         console.log('[loadMore] pre-fetching next page with cursor:', latestCursor);
         feedApi.combined(savedIds, latestCursor, undefined, latestCursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to).then(result => {
-          setPrefetchedPage(result.items);
+          // Live arrivals surface now (top / held counter); only true
+          // continuation is parked as the next page.
+          const next = mergeBatch(result.items, { deferAppend: true });
+          setPrefetchedPage(next.append.length > 0 ? next.append : null);
           setCursor(result.cursor || undefined);
           setHasMore(result.has_more);
-          console.log('[loadMore] pre-fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length });
+          console.log('[loadMore] pre-fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length, parked: next.append.length });
         }).catch(e => {
           console.warn('[loadMore] pre-fetch failed:', e);
         });
@@ -423,25 +484,25 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           console.log('[loadMore] fetching author-filtered combined with cursor:', cursor, { author });
           const savedIds = await loadSavedInterests();
           const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
-          const seen = new Set(posts.map(p => p.id));
-          const newPosts = result.items.filter(p => !seen.has(p.id));
-          if (newPosts.length === 0) {
+          const plan = mergeBatch(result.items);
+          if (plan.append.length === 0 && plan.atTop.length === 0 && plan.held.length === 0) {
             setHasMore(false);
           } else {
-            setPosts(prev => [...prev, ...newPosts]);
-          }
-          setCursor(result.cursor || undefined);
-          if (newPosts.length > 0) {
             setHasMore(result.has_more);
           }
+          setCursor(result.cursor || undefined);
           console.log('[loadMore] author-filtered fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length });
         } else {
           console.log('[loadMore] fetching filtered sources with cursor:', cursor);
           const sourcesStr = Array.from(activeFilters).join(',');
           const result = await feedApi.sources(sourcesStr, cursor);
-          setPosts(prev => [...prev, ...result.items]);
+          const plan = mergeBatch(result.items);
+          if (plan.append.length === 0 && plan.atTop.length === 0 && plan.held.length === 0) {
+            setHasMore(false);
+          } else {
+            setHasMore(result.has_more);
+          }
           setCursor(result.cursor || undefined);
-          setHasMore(result.has_more);
           console.log('[loadMore] filtered fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length });
         }
       } else {
@@ -449,26 +510,22 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         const savedIds = await loadSavedInterests();
         // Pass cursor as both cursor and since to paginate past already-shown posts
         const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
-        // Deduplicate against existing posts to avoid showing duplicates
-        const seen = new Set(posts.map(p => p.id));
-        const newPosts = result.items.filter(p => !seen.has(p.id));
-        console.log('[loadMore] combined fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length, newAfterDedup: newPosts.length });
-        if (newPosts.length === 0) {
+        // Sort-aware merge: dedup + placement per the active sort (never raw-append)
+        const plan = mergeBatch(result.items);
+        console.log('[loadMore] combined fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length, appended: plan.append.length });
+        if (plan.append.length === 0 && plan.atTop.length === 0 && plan.held.length === 0) {
           setHasMore(false);
         } else {
-          setPosts(prev => [...prev, ...newPosts]);
-        }
-        setCursor(result.cursor || undefined);
-        if (newPosts.length > 0) {
           setHasMore(result.has_more);
         }
+        setCursor(result.cursor || undefined);
       }
     } catch (e) {
       console.warn('[loadMore] Failed to load more:', e);
     } finally {
       setLoadingMore(false);
     }
-  }, [loadingMore, hasMore, cursor, activeFilters, prefetchedPage, posts, sortMode, sourceCategories, contentTypes, sourceMix, platformFilter, windowPref]);
+  }, [loadingMore, hasMore, cursor, activeFilters, prefetchedPage, sortMode, sourceCategories, contentTypes, sourceMix, platformFilter, windowPref, mergeBatch]);
 
   // Keep the ref pointing at the latest loadMore on every render
   loadMoreRef.current = loadMore;
@@ -503,8 +560,15 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   const [nativeFollows, setNativeFollows] = useState<NativeFollow[]>([])
 
   const loadSubscriptions = useCallback(async () => {
-    try {
-      const subs = await subscriptionApi.list();
+    // Speed pass (2026-11-17): the three fetches are independent — run them
+    // concurrently instead of serially so the sidebar fills in one round-trip
+    // window. Per-call error swallow preserved.
+    const [subs, rssSubs, follows] = await Promise.all([
+      subscriptionApi.list().catch(() => null),
+      rssApi.list().catch(() => null),
+      authedFetch<{ follows: NativeFollow[] }>('/api/feed/follows').catch(() => null),
+    ]);
+    if (subs) {
       // Dead-platform purge: Mastodon/Lemmy-era subscriptions carry no content
       // on this AT Protocol platform (AD-00) — hide them everywhere. EXEMPT
       // bootstrap_hashtag rows: they reuse the 'mastodon:{tag}' source_id format
@@ -513,16 +577,9 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         if (s.source === 'bootstrap_hashtag') return true;
         return !s.source_id.startsWith('mastodon:') && !s.source_id.startsWith('lemmy:');
       }));
-    } catch {}
-    try {
-      const rssSubs = await rssApi.list();
-      setRssSubscriptions(rssSubs);
-    } catch {}
-    // Load native follows
-    try {
-      const data = await authedFetch<{ follows: NativeFollow[] }>('/api/feed/follows');
-      setNativeFollows(data.follows || []);
-    } catch {}
+    }
+    if (rssSubs) setRssSubscriptions(rssSubs);
+    if (follows) setNativeFollows(follows.follows || []);
   }, []);
 
   const loadFeed = useCallback(async () => {
@@ -530,6 +587,10 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     setError('');
     setCursor(undefined);
     setPosts([]);
+    // Stale batch buffers must never bleed into a fresh load.
+    setPrefetchedPage(null);
+    setPendingNew([]);
+    setHeldNew([]);
 
     // If we have active filters, check for author/follows filters first
     if (activeFilters.size > 0) {
@@ -551,7 +612,10 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           // Phase 2 pre-fetch in background
           try {
             const full = await feedApi.combined(savedIds, undefined, 'full', seed.cursor || undefined, sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
-            setPrefetchedPage(full.items);
+            // Sort-aware merge: arrivals surface now (top / held counter),
+            // only true continuation is parked as the pre-fetched next page.
+            const plan = mergeBatch(full.items, { deferAppend: true });
+            setPrefetchedPage(plan.append.length > 0 ? plan.append : null);
             setCursor(full.cursor || seed.cursor || undefined);
             setHasMore(full.has_more);
           } catch (e) {
@@ -600,12 +664,10 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
 
     // PHASE 1 — seed (block UI, must be <500ms)
     let seedCursor: string | undefined;
-    let seedItems: FeedPost[] = [];
     try {
       const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
       setPosts(seed.items);
       if (seed.platform_counts) setPlatformCounts(seed.platform_counts);
-      seedItems = seed.items;
       seedCursor = seed.cursor || undefined;
       setCursor(seedCursor);
       setHasMore(seed.has_more);
@@ -629,24 +691,13 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     (async () => {
       try {
         const full = await feedApi.combined(savedIds, undefined, 'full', seedCursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
-        // On New sort: posts newer than the visible top go to the TOP of the
-        // feed (immediately when the user is at the top, otherwise when they
-        // return to it) — never into the pagination queue below.
-        const topCreated = sortMode === 'new' ? seedItems[0]?.created_at : undefined;
-        const seen = new Set(seedItems.map(p => p.id));
-        const newer = topCreated ? full.items.filter(p => p.created_at > topCreated && !seen.has(p.id)) : [];
-        const rest = topCreated ? full.items.filter(p => !(p.created_at > topCreated)) : full.items;
-        // Store the rest as pre-fetched next page — don't merge into visible posts
-        setPrefetchedPage(rest.length > 0 ? rest : null);
+        // Sort-aware merge: live arrivals go to the top under New and into the
+        // held "N new posts" counter under Popular — never appended behind the
+        // loaded list. Only true continuation is parked as the next page.
+        const plan = mergeBatch(full.items, { deferAppend: true });
+        setPrefetchedPage(plan.append.length > 0 ? plan.append : null);
         setCursor(full.cursor || seedCursor);
         setHasMore(full.has_more);
-        if (newer.length > 0) {
-          if (window.scrollY < 50) {
-            setPosts(prev => [...newer, ...prev]);
-          } else {
-            setPendingNew(prev => [...newer, ...prev]);
-          }
-        }
       } catch (e) {
         console.warn('Phase 2 pre-fetch failed, continuing with seed only:', e);
         // Keep seed cursor for scroll-based pagination
@@ -654,7 +705,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         setHasMore(true);
       }
     })();
-  }, [activeFilters, sortMode, sourceCategories, contentTypes, sourceMix, platformFilter, windowPref]);
+  }, [activeFilters, sortMode, sourceCategories, contentTypes, sourceMix, platformFilter, windowPref, mergeBatch]);
 
   // After a generated feed / combo subscribe: refresh sidebar subs + the feed
   const refreshFeedgen = useCallback(async () => {
@@ -688,16 +739,22 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   }, [loadSubscriptions, loadFeed]);
 
   useEffect(() => {
-    // loadSubscriptions fetches + filters subscriptions (dead-platform purge).
-    // Do NOT also call subscriptionApi.list() unfiltered here — that raced the
-    // filtered load and intermittently re-showed purged Mastodon-era rows.
-    loadSubscriptions().finally(async () => {
-      // Onboarding gate: a not-onboarded account (server `users.onboarded`
-      // false) sees the interests picker, not the global feed. This is checked
-      // against the server, not localStorage, so a re-created account always
-      // onboards. No interest auto-migration here — a fresh account must pick
-      // its own interests rather than inherit a stale browser cache.
-      const onboarded = await isOnboarded();
+    // Speed pass (2026-11-17): every startup fetch is independent — fire them
+    // concurrently and run the gate + feed load the moment the profile answers
+    // (isOnboarded/loadSavedInterests share one single-flight /api/profile/me).
+    // The old chain waited for subscriptions → rss → follows → onboarded →
+    // interests (5 serial round trips) before the seed fetch even started; the
+    // sidebar now fills independently while the feed loads. loadSubscriptions
+    // fetches + filters subscriptions (dead-platform purge) and also fills the
+    // RSS state — do NOT add an unfiltered subscriptionApi.list() here: that
+    // raced the filtered load and re-showed purged Mastodon-era rows.
+    loadSubscriptions();
+    // Onboarding gate: a not-onboarded account (server `users.onboarded`
+    // false) sees the interests picker, not the global feed. This is checked
+    // against the server, not localStorage, so a re-created account always
+    // onboards. No interest auto-migration here — a fresh account must pick
+    // its own interests rather than inherit a stale browser cache.
+    isOnboarded().then((onboarded) => {
       if (!onboarded) {
         setViewMode('interests');
         setLoading(false);
@@ -705,7 +762,6 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
       }
       loadFeed();
     });
-    rssApi.list().then(rssSubs => setRssSubscriptions(rssSubs)).catch(() => {});
   }, [loadFeed]);
 
   const handleOAuthDone = useCallback(() => {
@@ -986,9 +1042,12 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
 
   const changeSort = (newSort: string) => {
     localStorage.setItem('bytescape_feed_sort', newSort);
+    setLoading(true);
     setPosts([]);
     setHasMore(false);
     setPrefetchedPage(null);
+    setPendingNew([]);
+    setHeldNew([]);
     setCursor(undefined);
     setSortMode(newSort);
   };
@@ -997,10 +1056,13 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   // the refetch starts clean at the first page for the new bucket.
   const changePlatform = (next: string) => {
     localStorage.setItem('bytescape_feed_platform', next);
+    setLoading(true);
     setPlatformCounts(undefined);
     setPosts([]);
     setHasMore(false);
     setPrefetchedPage(null);
+    setPendingNew([]);
+    setHeldNew([]);
     setCursor(undefined);
     setPlatformFilter(next);
   };
@@ -1009,11 +1071,32 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   // sort/platform so the refetch starts from the first page of the window.
   const changeWindow = (next: WindowPref) => {
     saveWindowPref(next);
+    setLoading(true);
     setPosts([]);
     setHasMore(false);
     setPrefetchedPage(null);
+    setPendingNew([]);
+    setHeldNew([]);
     setCursor(undefined);
     setWindowPref(next);
+  };
+
+  // "N new posts" affordance. New sort: insert the deferred arrivals at the
+  // top now. Popular sort: the ranked list is never reshuffled in place —
+  // reload so every post re-sorts into its true rank.
+  const showNewPosts = () => {
+    if (sortMode === 'new') {
+      const arriving = pendingNew;
+      setPendingNew([]);
+      setPosts((prev) => {
+        const have = new Set(prev.map((p) => p.id));
+        return [...arriving.filter((p) => !have.has(p.id)), ...prev];
+      });
+    } else {
+      setHeldNew([]);
+      setPendingNew([]);
+      loadFeed();
+    }
   };
 
   // Type filter (dropdown next to sort): one bucket or all content.
@@ -1265,6 +1348,16 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
             ✎ New post
           </button>
         </div>
+
+      {(heldNew.length > 0 || pendingNew.length > 0) && (
+        <button
+          className="feed-new-posts-pill"
+          onClick={showNewPosts}
+          title={sortMode === 'new' ? 'Insert the new posts at the top' : 'Refresh and re-rank the feed'}
+        >
+          ⬆ {heldNew.length + pendingNew.length} new post{heldNew.length + pendingNew.length === 1 ? '' : 's'}
+        </button>
+      )}
 
       {showFeedCatalog && inFeedsView && !error && tabPosts.length === 0 ? (
         <FeedCatalog onSubscribed={refreshFeedgen} />
