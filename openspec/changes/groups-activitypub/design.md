@@ -229,3 +229,44 @@ GroupsScreen was scrapped for a feed-variant composition:
   thread (`fetch_and_ingest_comments`) and ingests it with
   `reply_parent = post URI`, so a post's comments attach live. Verified on the
   known-good probe `thelemmy.club/post/58857491` (17 up / 1 down / 2 comments).
+
+## Round 9 — interaction model (repost / share / Mastodon post / delete)
+
+Three owner-QA failures root-caused and fixed, plus delete-semantics
+confirmation. Real API evidence on test.bytescape.social.
+
+**D9-1 — Reshare truncation is UTF-8-safe (repost & quote-share "did nothing").**
+`POST /api/posts/repost` panicked on multibyte posts — the reshare capped text
+with a raw byte slice `&text[..297]`, which is not a char boundary on Japanese
+group posts (`m.okaprog.com/notes/atoita5a6f`, 763 bytes / 327 chars):
+`byte index 297 is not a char boundary; it is inside 'ん'` → HTTP 502. Both
+plain repost and share-with-comment hit this on AP/group posts. Extracted
+`cap_reshare_text()`: truncate on a CHAR boundary (`chars().take(297)` +
+`"..."`), never splitting a UTF-8 character. Regression tests cover multibyte +
+ASCII. **Before:** HTTP 502 (panic). **After:** HTTP 200 `"Reshared"`.
+
+**D9-2 — M-linked users post through their home instance (Mastodon).**
+Posting previously only cross-posted to Bluesky; a Mastodon-targeted post
+silently never left the box. Per design Decision 1, M-linked users act AS their
+real home-instance actor. Added `oauth::mastodon::post_status`
+(`POST /api/v1/statuses`) and a `mastodon` cross-post branch in
+`create_post_handler` that writes the status to the account's home instance and
+records the `cross_posts` row. The composer now offers a **Mastodon** toggle and
+default-selects every *linked* platform, so a plain post reaches all of them.
+`OAUTH_SCOPE` gains `write:statuses`. **Before:** no Mastodon branch (silent
+no-op). **After:** the home-instance POST runs and, on the owner's current
+`read write:favourites` grant, returns a clear
+`"please re-link your Mastodon account"` (ReauthRequired) — never a silent
+failure. Full outbound posting requires a re-link to grant `write:statuses`
+(OAuth scopes are fixed at grant time); one re-link and posting works.
+
+**D9-3 — Delete cascades to every federated copy.**
+Deleting a parent Bytescape post now removes all federated copies: the existing
+Bluesky `delete_record` (cross-post + cached paths), the minted-actor AP path
+(native-PDS delete → bridge emits the AP Delete/Undo), and — new — the
+home-instance status delete `oauth::mastodon::delete_status`
+(`DELETE /api/v1/statuses/{id}`) for M-linked cross-posts (was a `_ => {}`
+no-op). Deleting a post *on Bluesky* leaves the Bytescape copy intact — that is
+the intended model (remote deletion is remote; Bytescape does not sync inbound
+deletes), owner-confirmed. The Mastodon cascade exercises end-to-end once a
+home-instance post succeeds (needs the D9-2 re-link).
