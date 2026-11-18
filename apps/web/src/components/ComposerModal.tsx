@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import type { NewPostData } from '../utils/api';
+import { useState, useEffect } from 'react';
+import type { NewPostData, LinkedAccount } from '../utils/api';
+import { accountApi } from '../utils/api';
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
 
@@ -17,6 +18,27 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const maxChars = 300;
+
+  // Platform toggles reflect the user's LINKED accounts. A plain post should
+  // reach every linked network (owner bug: Mastodon was missing entirely — only
+  // a Bluesky toggle shipped — so posts never reached the home instance). The
+  // toggles show + default-select each linked provider, so "regular posting"
+  // reaches both Bluesky and the Mastodon home instance for an M-linked user.
+  const [linkedProviders, setLinkedProviders] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    accountApi.list()
+      .then((accts: LinkedAccount[]) => {
+        if (!alive) return;
+        const provs: string[] = Array.from(new Set(
+          (accts || []).map((a: LinkedAccount) => a.provider).filter((p: string) => p === 'bluesky' || p === 'mastodon'),
+        ));
+        setLinkedProviders(provs);
+        setSelectedPlatforms(provs.length ? provs : ['bluesky']);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   const handleSubmit = async () => {
     if (!content.trim() && mediaFiles.length === 0) return;
@@ -127,7 +149,9 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
           <div className="platform-toggles">
             {[
               { id: 'bluesky', emoji: '\u{1F98B}', name: 'Bluesky' },
-            ].map(({ id, emoji, name }) => (
+              { id: 'mastodon', emoji: '\u{1F42C}', name: 'Mastodon' },
+            ].filter(p => linkedProviders.length === 0 || linkedProviders.includes(p.id))
+              .map(({ id, emoji, name }) => (
               <button
                 key={id}
                 type="button"
