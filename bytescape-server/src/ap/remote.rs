@@ -421,15 +421,28 @@ fn same_origin(a: &str, b: &str) -> bool {
     }
 }
 
+/// Why actor resolution failed. A transient (infrastructure) failure MUST
+/// surface as retryable (5xx): misclassifying it as unresolvable (401) makes
+/// remote senders stop retrying and drops the activity permanently — a pool
+/// blip read as "cannot resolve signer key: dns …" cost real follows
+/// (identity-spec's prod window, 2026-11-18 02:21–02:55 UTC).
+#[derive(Debug)]
+pub enum ResolveError {
+    /// Infrastructure failure (DB/cache lookup) — retry later.
+    Transient(String),
+    /// The actor itself could not be resolved (fetch/DNS/parse).
+    Unresolvable(String),
+}
+
 /// Resolve an actor by id: fresh cache first (24h, must carry a key), else
 /// fetch. Never writes — persist with [`upsert_actor`] after verification.
 pub async fn load_or_fetch_actor(
     pool: &sqlx::PgPool,
     actor_id: &str,
     signer: Option<(&str, &str)>,
-) -> Result<RemoteActor, String> {
+) -> Result<RemoteActor, ResolveError> {
     let cached: Option<(RemoteActor, chrono::DateTime<chrono::Utc>)> = {
-        let row = sqlx::query_as::<
+        let row = match sqlx::query_as::<
             _,
             (
                 String,
@@ -449,8 +462,19 @@ pub async fn load_or_fetch_actor(
         .bind(actor_id)
         .fetch_optional(pool)
         .await
-        .ok()
-        .flatten();
+        {
+            Ok(row) => row,
+            Err(e) => {
+                // A DB error is NOT a cache miss: fail retryably instead of
+                // falling through to a fetch that would misreport the signer.
+                tracing::warn!(
+                    "[AP remote] transient cache lookup failure for {actor_id}: {e}"
+                );
+                return Err(ResolveError::Transient(format!(
+                    "remote actor cache lookup failed: {e}"
+                )));
+            }
+        };
         row.map(|r| {
             (
                 RemoteActor {
@@ -471,7 +495,9 @@ pub async fn load_or_fetch_actor(
             return Ok(a);
         }
     }
-    fetch_actor(actor_id, signer).await
+    fetch_actor(actor_id, signer)
+        .await
+        .map_err(ResolveError::Unresolvable)
 }
 
 /// Resolve `user@host` to its actor via WebFinger (`rel=self` activity+json
@@ -656,5 +682,28 @@ mod tests {
         )
         .await;
         assert_eq!(got, hint, "signed caller degrades the same way");
+    }
+
+    /// Owner QA 2026-11-18 (identity-spec's prod window): a DB error during
+    /// the cache lookup is NOT a cache miss. It must classify as Transient
+    /// (the inbox maps that to a retryable 5xx) — never fall through to a
+    /// fetch that misreports the signer as unresolvable DNS via 401, which
+    /// makes the remote sender stop retrying and drops the follow silently.
+    #[tokio::test]
+    async fn cache_db_error_is_transient_not_a_silent_miss() {
+        // A pool that can never serve a query = the saturation blip, offline
+        // and deterministic (acquire times out → sqlx error).
+        let dead = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(1)
+            .acquire_timeout(std::time::Duration::from_millis(300))
+            .connect_lazy("postgres://127.0.0.1:1/dead")
+            .expect("lazy pool");
+        let err = load_or_fetch_actor(&dead, "https://probe.ap.test/users/x", None)
+            .await
+            .expect_err("dead pool must not resolve an actor");
+        assert!(
+            matches!(err, ResolveError::Transient(_)),
+            "DB failure must classify Transient, got: {err:?}"
+        );
     }
 }

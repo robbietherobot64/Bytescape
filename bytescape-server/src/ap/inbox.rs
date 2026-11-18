@@ -83,15 +83,34 @@ async fn process_inbox(
     // follow-up): path + reason + a brief payload digest — never the payload.
     // Behavior is unchanged: the error is returned exactly as before.
     let path = uri.path().to_string();
-    let summary = format!(
-        "{} bytes, sha256:{}",
-        body.len(),
-        hex::encode(&Sha256::digest(body.as_ref())[..8])
-    );
+    let body_len = body.len();
+    let digest = hex::encode(&Sha256::digest(body.as_ref())[..8]);
+    let db = state.db.clone();
     match process_inbox_inner(state, target_username, method, uri, headers, body).await {
         Ok(resp) => Ok(resp),
         Err(e) => {
-            tracing::warn!("[AP inbox] rejected POST {path}: {e} ({summary})");
+            tracing::warn!("[AP inbox] rejected POST {path}: {e} ({body_len} bytes, sha256:{digest})");
+            // Journal-independent record: journald rate-limits under AppView
+            // log storms and dropped ~15 rejection lines in the 2026-11-18
+            // window exactly when diagnosis mattered. Best-effort — never
+            // replaces the error return. Prune on write keeps the table
+            // bounded without a scheduler (the runner has no journal/cron).
+            let reason = e.to_string();
+            let _ = sqlx::query(
+                "INSERT INTO ap_inbox_rejections (path, reason, body_bytes, body_digest) \
+                 VALUES ($1, $2, $3, $4)",
+            )
+            .bind(&path)
+            .bind(&reason)
+            .bind(body_len as i32)
+            .bind(&digest)
+            .execute(&db)
+            .await;
+            let _ = sqlx::query(
+                "DELETE FROM ap_inbox_rejections WHERE created_at < now() - interval '7 days'",
+            )
+            .execute(&db)
+            .await;
             Err(e)
         }
     }
@@ -196,7 +215,16 @@ async fn process_inbox_inner(
                         remote_signer = Some(actor);
                         pem
                     }
-                    Err(e) => {
+                    // Transient (cache/DB) failures MUST go back as 5xx so
+                    // the sender retries — a 401 here told Mastodon the
+                    // signer was permanently unresolvable and the follow
+                    // was silently dropped (owner QA 2026-11-18).
+                    Err(remote::ResolveError::Transient(e)) => {
+                        return Err(AppError::Internal(format!(
+                            "signer key lookup failed (retry later): {e}"
+                        )));
+                    }
+                    Err(remote::ResolveError::Unresolvable(e)) => {
                         return Err(err_status(401, format!("cannot resolve signer key: {e}")));
                     }
                 }
@@ -1928,5 +1956,59 @@ mod tests {
         }
         let _ = sqlx::query("DELETE FROM users WHERE id = ANY($1)")
             .bind(vec![unlocked.user.id, target.user.id]).execute(&pool).await;
+    }
+
+    /// Owner QA follow-up: rejections leave a journal-INDEPENDENT record —
+    /// journald rate-limits under AppView log storms and dropped rejection
+    /// lines in the 2026-11-18 window. The row carries path + reason + a
+    /// payload digest, never the payload.
+    #[tokio::test]
+    async fn rejected_delivery_is_recorded_in_ap_inbox_rejections() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let domain = state.config.domain.clone();
+        let app = ap_router(state);
+
+        let target = make_local_actor(&pool, &domain).await;
+        let path = format!("/@{}/inbox", target.username);
+
+        // Unsigned POST → the reject path.
+        let req = axum::http::Request::builder()
+            .method("POST")
+            .uri(&path)
+            .header("host", &domain)
+            .header("content-type", "application/activity+json")
+            .body(axum::body::Body::from("{\"type\":\"Follow\"}"))
+            .expect("request");
+        let resp = app.clone().oneshot(req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 401, "unsigned delivery rejected");
+
+        // The record: path + signature reason + digest, journal-independent.
+        let (count, reason): (i64, String) = sqlx::query_as(
+            "SELECT count(*), min(reason) FROM ap_inbox_rejections WHERE path = $1",
+        )
+        .bind(&path)
+        .fetch_one(&pool)
+        .await
+        .expect("rejection record");
+        assert!(count >= 1, "rejection recorded in ap_inbox_rejections");
+        assert!(
+            reason.contains("signature"),
+            "record carries the rejection reason, got: {reason}"
+        );
+        let digest: String = sqlx::query_scalar(
+            "SELECT body_digest FROM ap_inbox_rejections WHERE path = $1 LIMIT 1",
+        )
+        .bind(&path)
+        .fetch_one(&pool)
+        .await
+        .expect("digest");
+        assert_eq!(digest.len(), 16, "8-byte sha256 hex prefix recorded");
+
+        let _ = sqlx::query("DELETE FROM ap_inbox_rejections WHERE path = $1")
+            .bind(&path).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(target.user.id).execute(&pool).await;
     }
 }
