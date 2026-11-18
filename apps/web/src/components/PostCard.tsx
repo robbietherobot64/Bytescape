@@ -411,23 +411,19 @@ export default function PostCard({ post, currentUserHandle, hideHeader, hideMedi
     if (loadingComments) return;
     setLoadingComments(true);
     try {
-      const token = localStorage.getItem('bytescape_token');
       const source = post.source.startsWith('lemmy') ? 'lemmy' : post.source.startsWith('bluesky') ? 'bluesky' : post.source.startsWith('mastodon') ? 'mastodon' : post.source;
       const postId = post.source.startsWith('lemmy') ? post.id.replace('lemmy:', '') : post.id;
-      const res = await fetch(`${API}/api/feed/comments?post_id=${encodeURIComponent(postId)}&source=${source}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        const items: CommentItem[] = await res.json();
-        setComments(items);
-        // "Render fast with placeholder, then hydrate": if any author handle
-        // is a did-derived placeholder (backend spawned an async real-handle
-        // resolve), re-pull the thread shortly so the real handle replaces it.
-        if (items.some(c => c.author_resolved === false)) {
-          window.setTimeout(() => { fetchComments(); }, 2500);
-        }
-      } else {
-        setComments([]);
+      // api() auto-refreshes an expired token (the raw-fetch version silently
+      // rendered "No comments yet." whenever the 15-minute access token had
+      // expired — a thread that loaded fine on a fresh session "never loaded"
+      // on a stale one).
+      const items = await api<CommentItem[]>(`/api/feed/comments?post_id=${encodeURIComponent(postId)}&source=${source}`);
+      setComments(items);
+      // "Render fast with placeholder, then hydrate": if any author handle
+      // is a did-derived placeholder (backend spawned an async real-handle
+      // resolve), re-pull the thread shortly so the real handle replaces it.
+      if (items.some(c => c.author_resolved === false)) {
+        window.setTimeout(() => { fetchComments(); }, 2500);
       }
     } catch {
       setComments([]);
@@ -437,6 +433,12 @@ export default function PostCard({ post, currentUserHandle, hideHeader, hideMedi
   };
 
   const handleExpand = async () => {
+    // The lightbox renders this card permanently expanded (owner bug: one
+    // stray click on the body — text select, scroll drag, anything bubbling
+    // to the article — collapsed the thread and the comments "vanished" with
+    // no visible way back). forceExpanded = never toggle: the thread loads on
+    // mount and stays.
+    if (forceExpanded) return;
     if (expanded) { setExpanded(false); return; }
     setExpanded(true);
     if (comments !== null) return;

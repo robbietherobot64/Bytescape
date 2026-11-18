@@ -876,6 +876,98 @@ pub async fn ui_vote_state(
     }))
 }
 
+/// Comment on a remote AP object — the reply arm of the group comment
+/// composer. `object_uri` is the post's id (a Lemmy/PieFed post URL);
+/// `parent_comment` names the comment being replied to in nested threads.
+///
+/// Mints a `Create(Note)` with `inReplyTo` and delivers it to the post's real
+/// author (dereferenced) AND its community — remote thread implementations
+/// (Lemmy/PieFed) only attach a reply to the thread when the community is in
+/// the audience. `store_and_index` self-indexes the note (its `inReplyTo`
+/// becomes `reply_parent`), so the thread shows the reply immediately.
+///
+/// Returns the Create activity id.
+pub async fn ui_comment(
+    db: &PgPool,
+    user_id: Uuid,
+    object_uri: &str,
+    parent_comment: Option<&str>,
+    content: &str,
+) -> Result<String, String> {
+    let actor = actor_for_user(db, user_id).await?;
+    // The audience must name the object's real author actor, not the hint's
+    // profile URL (same contract as ui_like).
+    let author = dereferenced_author(db, &actor.actor_id, object_uri).await;
+    // The community (group) the post belongs to — without it in `to`, Lemmy
+    // and PieFed never thread the reply.
+    let community: Option<String> = sqlx::query_scalar(
+        "SELECT group_actor_id FROM appview_posts WHERE uri = $1 AND group_actor_id IS NOT NULL",
+    )
+    .bind(object_uri)
+    .fetch_optional(db)
+    .await
+    .ok()
+    .flatten();
+    let rkey = Uuid::new_v4().simple().to_string();
+    let note_id = object_id(&actor.actor_id, "comments", &rkey);
+    let activity_id = ui_activity_id(&actor.actor_id, "comment");
+    let in_reply_to = parent_comment.unwrap_or(object_uri);
+    let mut to = vec![author.clone()];
+    if let Some(c) = community.as_deref() {
+        to.push(c.to_string());
+    }
+    let cc = vec![AS_PUBLIC.to_string(), followers_url(&actor.actor_id)];
+    let payload = json!({
+        "@context": AS_CONTEXT,
+        "id": activity_id,
+        "type": "Create",
+        "actor": actor.actor_id,
+        "to": to,
+        "cc": cc,
+        "object": {
+            "id": note_id,
+            "type": "Note",
+            "attributedTo": actor.actor_id,
+            "content": content,
+            "inReplyTo": in_reply_to,
+            "published": chrono::Utc::now().to_rfc3339(),
+            "to": to,
+            "cc": cc,
+        },
+    });
+    let domain = "";
+    store_and_index(
+        db,
+        &actor,
+        domain,
+        &activity_id,
+        "Create",
+        Some(&note_id),
+        None,
+        &payload,
+    )
+    .await?;
+    let mut audience = vec![
+        author,
+        AS_PUBLIC.to_string(),
+        followers_url(&actor.actor_id),
+    ];
+    if let Some(c) = community {
+        audience.push(c);
+    }
+    enqueue_audience(db, &actor.actor_id, &activity_id, &audience).await;
+    // Mirror the local bump from ui_like: the reply is real the moment it is
+    // queued — the refresh-from-source then reconciles to the authoritative
+    // total.
+    let _ = sqlx::query(
+        "UPDATE appview_posts SET comment_count = comment_count + 1 WHERE uri = $1",
+    )
+    .bind(object_uri)
+    .execute(db)
+    .await;
+    Ok(activity_id)
+}
+
 /// Follow a remote actor by `acct` (`user@host`): resolve via WebFinger/actor
 /// fetch (SSRF+timeout bounded in [`crate::ap::remote`]), store a pending
 /// `follows` row, and queue the Follow. The remote's Accept (inbox) activates

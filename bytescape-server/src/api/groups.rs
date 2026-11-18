@@ -692,6 +692,33 @@ async fn vote_post(
     // Real federated votes (design D2). An account with no AP actor yet gets
     // one minted on demand (same policy as the existing reaction surface).
     crate::api::feed::provision_ap_actor(&state, user_id).await?;
+    // Retraction window (migration 092): a vote landing within 30s of a
+    // retraction of the same object can only be the trailing half of a
+    // double-click race — never a fresh vote. Skip re-federation and report
+    // the standing state honestly (same contract as the emoji reaction path).
+    if req.vote != "clear"
+        && crate::api::feed::recently_retracted(&state.db, user_id, &req.post_uri).await?
+    {
+        let my_vote = crate::ap::bridge::ui_vote_state(&state.db, user_id, &req.post_uri)
+            .await
+            .map_err(|e| AppError::Internal(format!("AP vote state: {e}")))?
+            .map(|v| v.to_string());
+        let (up, down) = sqlx::query_as::<_, (i32, i32)>(
+            "SELECT upvote_count, downvote_count FROM appview_posts WHERE uri = $1",
+        )
+        .bind(&req.post_uri)
+        .fetch_optional(&state.db)
+        .await
+        .map_err(AppError::Database)?
+        .unwrap_or((0, 0));
+        return Ok(Json(VoteResp {
+            upvotes: up,
+            downvotes: down,
+            ratio: ratio(up, down),
+            my_vote,
+            federated: false,
+        }));
+    }
     let (federated, my_vote) = match req.vote.as_str() {
         "up" => {
             crate::ap::bridge::ui_unlike(&state.db, user_id, &req.post_uri)
