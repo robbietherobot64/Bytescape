@@ -42,5 +42,31 @@ ln -sfn "${REPO}/apps/web/node_modules" "${WT}/apps/web/node_modules"
 
 (cd "${WT}/apps/web" && npx tsc --noEmit && npm run build)
 echo "  bundle   : $(grep -o 'index-[A-Za-z0-9_-]*\.js' "${WT}/apps/web/dist/index.html")"
-rsync -az --delete "${WT}/apps/web/dist/" "${HOST}:${ROOT}/"
-echo "deployed ${SHA} to ${HOST}:${ROOT}"
+
+# ORDER MATTERS — assets/ BEFORE index.html (same rule as
+# scripts/deploy-web-test.sh): /assets/* is served immutable, so a single
+# non-atomic copy of dist/ lets the served entry document reference asset
+# hashes that have not landed — a browser fetching one caches the SPA
+# fallback (text/html) as immutable for a year (a permanently black app).
+# Assets copy ADDITIVELY (no --delete before the flip) so old-index clients
+# keep resolving their old hashes; orphaned assets are a documented
+# follow-up (versioned dir + symlink flip supersedes both).
+rsync -az "${WT}/apps/web/dist/assets/" "${HOST}:${ROOT}/assets/"
+rsync -az "${WT}/apps/web/dist/index.html" "${HOST}:${ROOT}/"
+
+# Verify what is actually SERVED (content type, not just a 200 — a missing
+# asset answers with the SPA's text/html and would false-pass existence).
+PROD_URL="https://bytescape.social"
+SERVED_HTML=$(curl -fsS "${PROD_URL}/")
+SERVED_INDEX=$(printf '%s' "$SERVED_HTML" | grep -o 'index-[A-Za-z0-9_-]*\.js' | head -1)
+LOCAL_INDEX=$(grep -o 'index-[A-Za-z0-9_-]*\.js' "${WT}/apps/web/dist/index.html" | head -1)
+if [ "$SERVED_INDEX" != "$LOCAL_INDEX" ]; then
+  echo "FAIL: served index.html references ${SERVED_INDEX:-none} but the build is ${LOCAL_INDEX:-none}" >&2
+  exit 1
+fi
+CT=$(curl -fsS -o /dev/null -w '%{content_type}' "${PROD_URL}/assets/${SERVED_INDEX}")
+case "$CT" in
+  *javascript*) : ;;
+  *) echo "FAIL: /assets/${SERVED_INDEX} served as '${CT}' (SPA fallback — asset missing)" >&2; exit 1 ;;
+esac
+echo "deployed ${SHA} to ${HOST}:${ROOT} (served ${SERVED_INDEX} verified)"

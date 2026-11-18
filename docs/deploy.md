@@ -71,8 +71,41 @@ because a task said "deploy".
 - Test backend: `curl -s localhost:8081/api/health` **on the box** (the public
   host goes through Caddy; `localhost:8080` is prod, not test).
 - Test frontend: the served `index.html` asset hash must match the locally built
-  `apps/web/dist/index.html`.
-- Prod frontend: `curl -s https://bytescape.social/ | grep -o 'index-[^"]*'`.
+  `apps/web/dist/index.html` **and** the referenced asset must answer with a
+  real JavaScript content type (an SPA-fallback `text/html` means the asset is
+  missing — the copy raced). `scripts/deploy-web-test.sh` runs exactly this
+  check automatically after every deploy and fails the deploy on mismatch.
+- Prod frontend: `curl -s https://bytescape.social/ | grep -o 'index-[^"]*'`
+  (the same served-asset check runs in `scripts/deploy-web-prod.sh`).
+
+## Asset deploy ordering — do not "simplify" it away
+
+`deploy:test:web` and `deploy:prod:web` copy **`assets/` before `index.html`**,
+and the assets copy is deliberately additive (no `--delete` before the entry
+flip). Why: Caddy serves hashed `/assets/*` with
+`Cache-Control: max-age=31536000, immutable` (see `@spa_assets` in the
+Caddyfile). A single non-atomic `rsync dist/` has a window where the served
+`index.html` already references NEW asset hashes whose files have not landed;
+a browser that fetches one in that window receives the SPA fallback
+(`index.html` as `text/html`) and caches it **as immutable for a year** — a
+permanently black app for that user until a cache-bypassing hard reload. (This
+happened on 2026-11-18 during the identity-graph deploys.)
+
+Assets-first ordering removes the window in both directions: new hashes exist
+before anything can reference them, and old hashes keep serving to clients
+holding the old entry document. The cost is that orphaned asset files
+accumulate until pruned.
+
+**Follow-ups (not implemented — owner decision):**
+1. Versioned deploy dirs + a symlink flip (`/srv/…/frontend-<build>` +
+   `ln -sfn`) — removes the race structurally and makes rollback a link flip;
+   prune old versions on a schedule.
+2. Drop `immutable` for SPA-fallback responses in Caddy (keep it only when
+   `file_server` actually matched a file) — turns any residual race from
+   "year-long blackout" into "one reload".
+
+**Prod deploys share this exact race** — the ordering above must be (and is)
+present in `scripts/deploy-web-prod.sh` before any prod sync.
 
 ## History
 
@@ -80,3 +113,7 @@ because a task said "deploy".
   mistake. Prod static assets were replaced; the pre-change tree (`edbf13e`) was
   rebuilt and restored. Prod's exact prior artifact had no backup. This doc and
   `deploy:prod:web` exist to make that impossible.
+- 2026-11-18: the immutable-cache × non-atomic-rsync race (documented above)
+  blacked out a verification browser for a year-long cache TTL. Both web deploy
+  scripts now copy `assets/` before `index.html` and self-verify the served
+  asset content type.
