@@ -397,7 +397,7 @@ async fn dispatch(
                     Some(&format!("{} wants to follow you", signer.actor_id)),
                     Some(json!({ "request_actor": signer.actor_id })),
                     activity_id,
-                    &crate::ap::notify::ActorRef::activitypub(&signer.actor_id),
+                    &crate::ap::notify::remote_actor_ref(&state.db, &signer.actor_id).await,
                 )
                 .await
                 .map_err(|e| AppError::Internal(format!("notification: {e}")))?;
@@ -468,7 +468,7 @@ async fn dispatch(
                 Some(&format!("{} followed you", signer.actor_id)),
                 Some(json!({ "request_actor": signer.actor_id })),
                 activity_id,
-                &crate::ap::notify::ActorRef::activitypub(&signer.actor_id),
+                &crate::ap::notify::remote_actor_ref(&state.db, &signer.actor_id).await,
             )
             .await
             .map_err(|e| AppError::Internal(format!("notification: {e}")))?;
@@ -598,7 +598,7 @@ async fn notify_post_interaction(
         Some(&body),
         Some(json!({ "subject_uri": object_uri })),
         activity_id,
-        &crate::ap::notify::ActorRef::activitypub(&signer.actor_id),
+        &crate::ap::notify::remote_actor_ref(&state.db, &signer.actor_id).await,
     )
     .await
     .map_err(|e| AppError::Internal(format!("notification: {e}")))?;
@@ -1380,6 +1380,67 @@ mod tests {
         (follow, request)
     }
 
+    /// A signed Follow activity from `actor` to `target`, unique per `suffix`.
+    fn follow_json(actor: &str, target: &str, suffix: &str) -> Value {
+        json!({
+            "@context": "https://www.w3.org/ns/activitystreams",
+            "id": format!("{actor}/activities/follow-{suffix}"),
+            "type": "Follow",
+            "actor": actor,
+            "object": target,
+        })
+    }
+
+    /// Accepted follower rows for (remote actor, local user).
+    async fn follower_count(pool: &sqlx::PgPool, actor: &str, user_id: uuid::Uuid) -> i64 {
+        sqlx::query_scalar(
+            "SELECT COUNT(*) FROM followers WHERE actor_id = $1 AND user_id = $2 AND accepted = true",
+        )
+        .bind(actor)
+        .bind(user_id)
+        .fetch_one(pool)
+        .await
+        .expect("count followers")
+    }
+
+    /// The follow_requests row id for (remote actor, local user).
+    async fn request_id(pool: &sqlx::PgPool, actor: &str, user_id: uuid::Uuid) -> uuid::Uuid {
+        sqlx::query_scalar(
+            "SELECT id FROM follow_requests WHERE fan_out = $1 AND user_id = $2",
+        )
+        .bind(actor)
+        .bind(user_id)
+        .fetch_one(pool)
+        .await
+        .expect("request id")
+    }
+
+    /// The decision on a follow request (None = pending).
+    async fn request_decision(pool: &sqlx::PgPool, id: uuid::Uuid) -> Option<String> {
+        sqlx::query_scalar("SELECT decision FROM follow_requests WHERE id = $1")
+            .bind(id)
+            .fetch_one(pool)
+            .await
+            .expect("request decision")
+    }
+
+    /// POST to the real /api/notifications handlers with a user JWT.
+    async fn api_post(app: &axum::Router, path: &str, token: &str) -> (u16, Value) {
+        let req = axum::http::Request::builder()
+            .method("POST")
+            .uri(path)
+            .header("authorization", format!("Bearer {token}"))
+            .header("host", "bytescape.test")
+            .body(axum::body::Body::from("{}"))
+            .expect("api request");
+        let resp = app.clone().oneshot(req).await.expect("oneshot");
+        let status = resp.status().as_u16();
+        let bytes = axum::body::to_bytes(resp.into_body(), 64 * 1024)
+            .await
+            .unwrap_or_default();
+        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+
     /// Every inbound follow on an unlocked account announces itself: exactly
     /// one TYPE_FOLLOW notification with the signer's provenance — including
     /// replays (dedupe is per activity id).
@@ -1659,5 +1720,213 @@ mod tests {
             .bind(&target.actor_id).execute(&pool).await;
         let _ = sqlx::query("DELETE FROM users WHERE id = $1")
             .bind(target.user.id).execute(&pool).await;
+    }
+
+    /// THE production repro (owner verdict 2026-11-18 "still not getting any
+    /// notifications for follow requests"): a Follow signed over the standard
+    /// Mastodon wire format with the actor's SPKI public key (`BEGIN PUBLIC
+    /// KEY` — what Mastodon and virtually every AP implementation publish in
+    /// actor documents) must verify. The public-key parse accepted PKCS#1
+    /// (`BEGIN RSA PUBLIC KEY`) only, and its failure surfaced as the generic
+    /// "signature verification failed" seen in the live rejection logs:
+    /// every real remote delivery died while self-keyed tests passed.
+    #[tokio::test]
+    async fn mastodon_spki_signed_follow_is_accepted_and_notifies() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let domain = state.config.domain.clone();
+        let app = ap_router(state);
+
+        let target = make_local_actor(&pool, &domain).await;
+        let s = unique();
+        let signer = make_signer(&format!("https://mastodon.social/users/owner_{s}"));
+        // The remote publishes its key as SPKI — the real-world format.
+        let spki = spki_pem(&signer.public_pem);
+        assert!(spki.contains("BEGIN PUBLIC KEY"), "SPKI form seeded");
+        seed_remote_actor_pem(
+            &pool,
+            &signer,
+            &format!("{}/inbox", signer.actor_id),
+            None,
+            &spki,
+        )
+        .await;
+
+        let follow = json!({
+            "@context": "https://www.w3.org/ns/activitystreams",
+            "id": format!("{}/activities/follow-{s}", signer.actor_id),
+            "type": "Follow",
+            "actor": signer.actor_id,
+            "object": target.actor_id,
+        });
+        let path = format!("/@{}/inbox", target.username);
+        let (status, body) = post_signed(&app, &path, &follow, &signer, &domain).await;
+        assert_eq!(
+            status, 202,
+            "SPKI-keyed Mastodon-format Follow must be accepted, got {body}"
+        );
+
+        // Locked by default: a pending request + its notification.
+        let requests: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM follow_requests WHERE fan_out = $1 AND user_id = $2 AND decision IS NULL",
+        )
+        .bind(&signer.actor_id)
+        .bind(target.user.id)
+        .fetch_one(&pool)
+        .await
+        .expect("count requests");
+        assert_eq!(requests, 1, "SPKI-keyed follow queues the request");
+        let (follows, reqs) = notif_counts(&pool, target.user.id).await;
+        assert_eq!((follows, reqs), (0, 1), "SPKI-keyed follow writes the notification");
+
+        // Actor resolution: the notification carries the remote's display
+        // handle (preferred_username from the actor cache), not the raw URL.
+        let handle: String = sqlx::query_scalar(
+            "SELECT data->>'actor_handle' FROM notifications WHERE user_id = $1 AND type = 'follow_request'",
+        )
+        .bind(target.user.id)
+        .fetch_one(&pool)
+        .await
+        .expect("notification handle");
+        assert_eq!(
+            handle,
+            format!("owner_{s}"),
+            "notification resolves the remote display handle"
+        );
+
+        let _ = sqlx::query("DELETE FROM notifications WHERE user_id = $1")
+            .bind(target.user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM follow_requests WHERE user_id = $1")
+            .bind(target.user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id = $1")
+            .bind(&target.actor_id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM ap_remote_actors WHERE actor_id = $1")
+            .bind(&signer.actor_id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(target.user.id).execute(&pool).await;
+    }
+
+    /// The whole follow matrix through the real delivery + approval paths:
+    /// unlocked auto-accept, locked → approve (real API), locked → deny
+    /// (real API), re-follow after deny. This is the owner flow end to end:
+    /// signed Follow → request + notification → the UI's approve/deny.
+    #[tokio::test]
+    async fn follow_matrix_locked_unlocked_approve_deny_refollow() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let domain = state.config.domain.clone();
+        let inbox_app = ap_router(state.clone());
+        let api_app = axum::Router::new()
+            .merge(crate::api::notifications::routes())
+            .with_state(state.clone());
+
+        // ── Unlocked: auto-accept → follower row + follow notification.
+        let unlocked = make_local_actor(&pool, &domain).await;
+        crate::db::users::UserRow::set_manually_approves_followers(&pool, unlocked.user.id, false)
+            .await
+            .expect("unlock");
+        let s1 = unique();
+        let r1 = make_signer(&format!("https://remote.test/users/mx_open_{s1}"));
+        seed_remote_actor(&pool, &r1, &format!("{}/inbox", r1.actor_id), None).await;
+        let f1 = follow_json(&r1.actor_id, &unlocked.actor_id, &s1);
+        let (st, body) = post_signed(
+            &inbox_app,
+            &format!("/@{}/inbox", unlocked.username),
+            &f1,
+            &r1,
+            &domain,
+        )
+        .await;
+        assert_eq!(st, 202, "unlocked follow accepted: {body}");
+        assert_eq!(follower_count(&pool, &r1.actor_id, unlocked.user.id).await, 1, "unlocked: follower row");
+        assert_eq!(notif_counts(&pool, unlocked.user.id).await, (1, 0), "unlocked: follow notification");
+
+        // ── Locked (the migration-102 default) + approve via the real API.
+        let target = make_local_actor(&pool, &domain).await;
+        let s2 = unique();
+        let r2 = make_signer(&format!("https://remote.test/users/mx_appr_{s2}"));
+        seed_remote_actor(&pool, &r2, &format!("{}/inbox", r2.actor_id), None).await;
+        let f2 = follow_json(&r2.actor_id, &target.actor_id, &s2);
+        let (st, body) = post_signed(
+            &inbox_app,
+            &format!("/@{}/inbox", target.username),
+            &f2,
+            &r2,
+            &domain,
+        )
+        .await;
+        assert_eq!(st, 202, "locked follow queued: {body}");
+        assert_eq!(follower_count(&pool, &r2.actor_id, target.user.id).await, 0, "locked: no follower yet");
+        assert_eq!(notif_counts(&pool, target.user.id).await, (0, 1), "locked: follow_request notification");
+        let req2 = request_id(&pool, &r2.actor_id, target.user.id).await;
+        let token = crate::auth::create_token(target.user.id, &target.username, &state.config.jwt_secret)
+            .expect("jwt");
+        let (st, body) = api_post(
+            &api_app,
+            &format!("/api/notifications/follow-requests/{req2}/approve"),
+            &token,
+        )
+        .await;
+        assert_eq!(st, 200, "approve endpoint: {body}");
+        assert_eq!(follower_count(&pool, &r2.actor_id, target.user.id).await, 1, "approve: follower row");
+        assert_eq!(request_decision(&pool, req2).await.as_deref(), Some("approved"), "approve: decision");
+
+        // ── Locked + deny via the real API.
+        let s3 = unique();
+        let r3 = make_signer(&format!("https://remote.test/users/mx_deny_{s3}"));
+        seed_remote_actor(&pool, &r3, &format!("{}/inbox", r3.actor_id), None).await;
+        let f3 = follow_json(&r3.actor_id, &target.actor_id, &s3);
+        let (st, body) = post_signed(
+            &inbox_app,
+            &format!("/@{}/inbox", target.username),
+            &f3,
+            &r3,
+            &domain,
+        )
+        .await;
+        assert_eq!(st, 202, "second locked follow queued: {body}");
+        let req3 = request_id(&pool, &r3.actor_id, target.user.id).await;
+        let (st, body) = api_post(
+            &api_app,
+            &format!("/api/notifications/follow-requests/{req3}/deny"),
+            &token,
+        )
+        .await;
+        assert_eq!(st, 200, "deny endpoint: {body}");
+        assert_eq!(follower_count(&pool, &r3.actor_id, target.user.id).await, 0, "deny: still no follower");
+        assert_eq!(request_decision(&pool, req3).await.as_deref(), Some("denied"), "deny: decision");
+
+        // ── Re-follow after deny: request re-opens + a fresh notification.
+        let f4 = follow_json(&r3.actor_id, &target.actor_id, &format!("{s3}b"));
+        let (st, body) = post_signed(
+            &inbox_app,
+            &format!("/@{}/inbox", target.username),
+            &f4,
+            &r3,
+            &domain,
+        )
+        .await;
+        assert_eq!(st, 202, "re-follow after deny queued: {body}");
+        assert_eq!(request_decision(&pool, req3).await, None, "re-follow: request pending again");
+        assert_eq!(notif_counts(&pool, target.user.id).await, (0, 3), "one request notification per delivery");
+
+        // Cleanup.
+        let actors = vec![r1.actor_id.clone(), r2.actor_id.clone(), r3.actor_id.clone()];
+        let _ = sqlx::query("DELETE FROM ap_remote_actors WHERE actor_id = ANY($1)")
+            .bind(&actors).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id = ANY($1)")
+            .bind(&actors).execute(&pool).await;
+        for owner in [unlocked.user.id, target.user.id] {
+            let _ = sqlx::query("DELETE FROM notifications WHERE user_id = $1")
+                .bind(owner).execute(&pool).await;
+            let _ = sqlx::query("DELETE FROM follow_requests WHERE user_id = $1")
+                .bind(owner).execute(&pool).await;
+            let _ = sqlx::query("DELETE FROM followers WHERE user_id = $1")
+                .bind(owner).execute(&pool).await;
+        }
+        let _ = sqlx::query("DELETE FROM users WHERE id = ANY($1)")
+            .bind(vec![unlocked.user.id, target.user.id]).execute(&pool).await;
     }
 }

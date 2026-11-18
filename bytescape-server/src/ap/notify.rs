@@ -32,6 +32,32 @@ impl ActorRef {
     }
 }
 
+/// The acting remote AP actor with its display handle resolved from the
+/// remote actor cache (`preferred_username`), falling back to the last path
+/// segment of the actor uri, then the uri itself. Notifications must show
+/// `@name`, never the raw actor URL (owner QA: the row key and dedupe stay
+/// the stable actor uri — only the display handle is resolved).
+pub async fn remote_actor_ref(pool: &PgPool, actor_uri: &str) -> ActorRef {
+    let cached: Option<String> = sqlx::query_scalar(
+        "SELECT preferred_username FROM ap_remote_actors WHERE actor_id = $1",
+    )
+    .bind(actor_uri)
+    .fetch_optional(pool)
+    .await
+    .ok()
+    .flatten();
+    let handle = cached
+        .or_else(|| {
+            actor_uri
+                .rsplit('/')
+                .next()
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+        })
+        .unwrap_or_else(|| actor_uri.to_string());
+    ActorRef { id: actor_uri.to_string(), handle, network: "activitypub" }
+}
+
 /// Notification type vocabulary (spec: like, repost, follow, reply, mention,
 /// profile_comment + follow_request for the locked-account request flow).
 pub const TYPE_LIKE: &str = "like";

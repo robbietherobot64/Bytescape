@@ -14,7 +14,7 @@ use base64::Engine;
 use chacha20poly1305::aead::{Aead, KeyInit, OsRng};
 use chacha20poly1305::{AeadCore, ChaCha20Poly1305, Key, Nonce};
 use rsa::pkcs1::{DecodeRsaPrivateKey, DecodeRsaPublicKey, EncodeRsaPrivateKey, EncodeRsaPublicKey};
-use rsa::pkcs8::LineEnding;
+use rsa::pkcs8::{DecodePublicKey, LineEnding};
 use rsa::{RsaPrivateKey, RsaPublicKey};
 use sha2::{Digest, Sha256};
 
@@ -101,9 +101,20 @@ pub fn parse_private_key(pem: &str) -> Result<RsaPrivateKey, String> {
     RsaPrivateKey::from_pkcs1_pem(pem).map_err(|e| format!("parse privkey: {e}"))
 }
 
-/// Parse an RSA public key from PEM (PKCS#1).
+/// Parse an RSA public key from PEM — PKCS#1 (`BEGIN RSA PUBLIC KEY`) or
+/// SPKI (`BEGIN PUBLIC KEY`), both common on the fediverse.
 pub fn parse_public_key(pem: &str) -> Result<RsaPublicKey, String> {
-    RsaPublicKey::from_pkcs1_pem(pem).map_err(|e| format!("parse pubkey: {e}"))
+    // Remote actors publish SPKI PEM (`BEGIN PUBLIC KEY` — Mastodon and
+    // virtually every AP implementation); our own minted keys are PKCS#1
+    // (`BEGIN RSA PUBLIC KEY`). Accept BOTH: a single-format parse made
+    // every real remote delivery fail as the generic "signature
+    // verification failed" (parse failure is surfaced as BadSignature)
+    // while self-keyed tests passed. Owner verdict 2026-11-18.
+    match rsa::RsaPublicKey::from_pkcs1_pem(pem) {
+        Ok(k) => Ok(k),
+        Err(_) => rsa::RsaPublicKey::from_public_key_pem(pem)
+            .map_err(|e| format!("parse pubkey: {e}")),
+    }
 }
 
 /// Load the fetch-signing identity for `user_id`: `(key_id, privkey_pem)`.

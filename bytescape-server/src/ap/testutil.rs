@@ -106,6 +106,31 @@ pub async fn seed_remote_actor(
     inbox_url: &str,
     shared_inbox_url: Option<&str>,
 ) {
+    seed_remote_actor_pem(pool, signer, inbox_url, shared_inbox_url, &signer.public_pem).await;
+}
+
+/// Re-encode a generated PKCS#1 public key PEM as SPKI (`BEGIN PUBLIC KEY`)
+/// — the form Mastodon and virtually every AP implementation publish in
+/// actor documents. Seeding a signer with this reproduces real remote
+/// delivery key material deterministically.
+pub fn spki_pem(pkcs1_public_pem: &str) -> String {
+    use rsa::pkcs1::DecodeRsaPublicKey;
+    use rsa::pkcs8::EncodePublicKey;
+    let key = rsa::RsaPublicKey::from_pkcs1_pem(pkcs1_public_pem).expect("pkcs1 public");
+    key.to_public_key_pem(rsa::pkcs8::LineEnding::LF)
+        .expect("spki encode")
+        .to_string()
+}
+
+/// [`seed_remote_actor`] with an explicit public key PEM (e.g. the SPKI
+/// form — see [`spki_pem`]).
+pub async fn seed_remote_actor_pem(
+    pool: &PgPool,
+    signer: &TestSigner,
+    inbox_url: &str,
+    shared_inbox_url: Option<&str>,
+    public_pem: &str,
+) {
     sqlx::query(
         "INSERT INTO ap_remote_actors \
            (actor_id, inbox_url, shared_inbox_url, public_key_pem, preferred_username, fetched_at, updated_at) \
@@ -116,7 +141,7 @@ pub async fn seed_remote_actor(
     .bind(&signer.actor_id)
     .bind(inbox_url)
     .bind(shared_inbox_url)
-    .bind(&signer.public_pem)
+    .bind(public_pem)
     .bind(signer.actor_id.rsplit('/').next().unwrap_or("remote"))
     .execute(pool)
     .await
