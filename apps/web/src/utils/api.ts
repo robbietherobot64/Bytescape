@@ -2,26 +2,81 @@ const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' :
 
 let refreshPromise: Promise<string | null> | null = null;
 
+// ── Session-expired state (expired-token refetch-loop fix) ─────────────────
+// A failed refresh is TERMINAL for this tab: exactly one refresh attempt per
+// expiry, then every api()/apiRaw() call short-circuits with the expired
+// error and ZERO network requests fire. The old failure path cleared the
+// token and assigned window.location.href — a silent reload that re-ran the
+// whole startup chain (the ~2.7s refetch loop, the forever "assembling
+// stream" loader, and no error anywhere).
+export const SESSION_EXPIRED_MSG = 'Session expired — sign in again';
+let sessionExpired = false;
+let refreshAttempted = false;
+type ExpiredListener = () => void;
+const expiredListeners = new Set<ExpiredListener>();
+
+export function isSessionExpired(): boolean {
+  return sessionExpired;
+}
+
+export function subscribeSessionExpired(fn: ExpiredListener): () => void {
+  expiredListeners.add(fn);
+  return () => {
+    expiredListeners.delete(fn);
+  };
+}
+
+function markSessionExpired() {
+  if (sessionExpired) return;
+  sessionExpired = true;
+  clearToken();
+  for (const fn of [...expiredListeners]) {
+    try {
+      fn();
+    } catch {
+      // Listener errors never block the state change.
+    }
+  }
+}
+
 export async function refreshAccessToken(): Promise<string | null> {
+  // Exactly ONE refresh attempt per expiry: after any failed attempt the
+  // latch stays set until a real login (setTokens) resets it.
+  if (refreshAttempted) return null;
   if (refreshPromise) return refreshPromise;
   refreshPromise = (async () => {
     try {
       const refresh = localStorage.getItem('bytescape_refresh_token');
-      if (!refresh) return null;
+      const hadSession = Boolean(localStorage.getItem('bytescape_token') || refresh);
+      if (!refresh) {
+        // No way to recover a session that existed → the honest terminal
+        // state; a first-time visitor (no tokens at all) is not "expired".
+        if (hadSession) {
+          refreshAttempted = true;
+          markSessionExpired();
+        }
+        return null;
+      }
       const res = await fetch(`${API}/api/auth/refresh`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh_token: refresh }),
       });
       if (!res.ok) {
-        clearToken();
-        window.location.href = '/app';
+        refreshAttempted = true;
+        markSessionExpired();
         return null;
       }
       const data = await res.json();
       setTokens(data.access_token, data.refresh_token);
       return data.access_token;
     } catch {
+      // The attempt failed — terminal for this tab (no silent loop), the
+      // user gets the interstitial instead of a spinner.
+      refreshAttempted = true;
+      if (localStorage.getItem('bytescape_token') || localStorage.getItem('bytescape_refresh_token')) {
+        markSessionExpired();
+      }
       return null;
     } finally {
       refreshPromise = null;
@@ -31,6 +86,8 @@ export async function refreshAccessToken(): Promise<string | null> {
 }
 
 export async function api<T>(path: string, opts?: RequestInit): Promise<T> {
+  // Terminal session state: zero network requests, one honest error.
+  if (sessionExpired) throw new Error(SESSION_EXPIRED_MSG);
   const h: Record<string, string> = { 'Content-Type': 'application/json' };
   const t = localStorage.getItem('bytescape_token');
   if (t) h['Authorization'] = `Bearer ${t}`;
@@ -57,6 +114,7 @@ export async function api<T>(path: string, opts?: RequestInit): Promise<T> {
 }
 
 export async function apiRaw(path: string, opts?: RequestInit): Promise<Response> {
+  if (sessionExpired) throw new Error(SESSION_EXPIRED_MSG);
   const h: Record<string, string> = {};
   const t = localStorage.getItem('bytescape_token');
   if (t) h['Authorization'] = `Bearer ${t}`;
@@ -74,6 +132,10 @@ export async function apiRaw(path: string, opts?: RequestInit): Promise<Response
 }
 
 export function setTokens(access: string, refresh: string) {
+  // A real login/refresh success restores the session: clear the terminal
+  // state and its latch so future expiry behaves normally again.
+  sessionExpired = false;
+  refreshAttempted = false;
   localStorage.setItem('bytescape_token', access);
   localStorage.setItem('bytescape_refresh_token', refresh);
 }

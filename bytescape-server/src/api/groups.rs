@@ -24,6 +24,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use crate::api::feed::optional_viewer;
 use crate::error::AppError;
 use crate::{auth, AppState};
 
@@ -106,7 +107,7 @@ async fn list_groups(
     headers: HeaderMap,
     Query(query): Query<ListGroupsQuery>,
 ) -> Result<Json<Vec<GroupView>>, AppError> {
-    let viewer = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let viewer = optional_viewer(&headers, &state.config.jwt_secret)?;
     let limit = query.limit.unwrap_or(30).clamp(1, 100);
     let rows = search_groups(
         &state.db,
@@ -184,7 +185,7 @@ async fn get_group(
     headers: HeaderMap,
     Query(q): Query<ActorIdQuery>,
 ) -> Result<Json<GroupView>, AppError> {
-    let viewer = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let viewer = optional_viewer(&headers, &state.config.jwt_secret)?;
     let actor_id = q.actor_id;
     let rows = sqlx::query_as::<_, GroupView>(
         r#"SELECT g.actor_id, g.name, g.title, g.description, g.instance, g.kind, g.nsfw,
@@ -233,7 +234,7 @@ async fn group_posts(
     headers: HeaderMap,
     Query(query): Query<GroupPostsQuery>,
 ) -> Result<Json<crate::api::feed::FeedResponse>, AppError> {
-    let viewer = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let viewer = optional_viewer(&headers, &state.config.jwt_secret)?;
     let actor_id = query.actor_id;
     let limit = query.limit.unwrap_or(30).clamp(1, 100);
     // Full FeedPost rows (body, media, embeds, group header, vote counts) via

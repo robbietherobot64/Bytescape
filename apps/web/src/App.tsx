@@ -1,7 +1,7 @@
 import React, { useEffect, useState, Suspense } from 'react';
 import LoginFlow from './screens/LoginFlow';
 import FeedScreen from './screens/FeedScreen';
-import { api, refreshAccessToken, settingsApi, applyAppTheme, normalizeAppTheme, applyThemeOverrides, loadThemeOverrides, userOverrideClassNames } from './utils/api';
+import { api, refreshAccessToken, settingsApi, applyAppTheme, normalizeAppTheme, applyThemeOverrides, loadThemeOverrides, userOverrideClassNames, subscribeSessionExpired, clearToken } from './utils/api';
 import { configureEventsApi, eventsApi } from '@bytescape/events-ui';
 import type { EventsViewer } from '@bytescape/events-ui';
 import SidebarNav from './components/SidebarNav';
@@ -69,6 +69,11 @@ function getInitialPhase(): AppPhase {
 
 export default function App() {
   const [phase, setPhase] = React.useState<AppPhase>(getInitialPhase);
+  // Terminal auth state (expired-token fix): the api layer announces an
+  // unrecoverable session once — the app shows an honest interstitial and
+  // every automatic fetch stays off (no silent refetch loop).
+  const [sessionExpired, setSessionExpired] = useState(false);
+  useEffect(() => subscribeSessionExpired(() => setSessionExpired(true)), []);
   const [openTabs, setOpenTabs] = React.useState<TabName[]>(['Feed']);
   const [activeTab, setActiveTab] = React.useState<TabName>('Feed');
   const [notification, setNotification] = useState<string | null>(null);
@@ -405,6 +410,30 @@ export default function App() {
       <ErrorBoundary>
         <LoginFlow onComplete={() => setPhase('app')} />
       </ErrorBoundary>
+    );
+  }
+
+  if (sessionExpired) {
+    // Honest interstitial (loading-state pattern): the session is gone and
+    // nothing retries behind the user's back.
+    return (
+      <div className="fullscreen" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
+        <div className="terminal-title" style={{ marginBottom: 16 }}>SESSION EXPIRED</div>
+        <div style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 20, maxWidth: 420, textAlign: 'center' }}>
+          Your session has expired — please sign in again.
+        </div>
+        <button
+          className="btn"
+          onClick={() => {
+            clearToken();
+            setSessionExpired(false);
+            setPhase('login');
+          }}
+          style={{ padding: '10px 28px', fontWeight: 600 }}
+        >
+          Sign in
+        </button>
+      </div>
     );
   }
 
