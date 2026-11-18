@@ -78,6 +78,10 @@ pub struct StoryGroup {
 #[derive(Debug, Serialize)]
 pub struct RailResponse {
     pub groups: Vec<StoryGroup>,
+    /// Federated video moments in the viewer's interest/hashtag scope — the
+    /// Loops-style rail's population source while stories grow (owner: the
+    /// rail must POPULATE; video posts are what actually exist today).
+    pub videos: Vec<crate::api::feed::FeedPost>,
 }
 
 #[derive(Debug, Serialize)]
@@ -502,9 +506,29 @@ async fn rail_handler(
     headers: HeaderMap,
 ) -> Result<Json<RailResponse>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    // Federated video moments (Loops / Pixelfed / Mastodon video posts) from
+    // the viewer's interest/hashtag scope — the rail populates from these even
+    // when nobody in the circle posts stories yet.
+    let ctx = crate::api::feed::sources::GroupScopeCtx::resolve(&state.db, Some(user_id)).await;
+    let mut videos = crate::api::feed::sources::fetch_interest_video_posts(&state.db, &ctx, 12).await;
+    // The rail is a casual surface: hidden-flagged content stays out unless
+    // the viewer explicitly opted in.
+    let show_nsfw: Option<String> =
+        sqlx::query_scalar("SELECT nsfw_pref FROM users WHERE id = $1")
+            .bind(user_id)
+            .fetch_optional(&state.db)
+            .await
+            .ok()
+            .flatten();
+    if show_nsfw.as_deref() != Some("include") {
+        videos.retain(|p| !p.nsfw);
+    }
     let dids = circle_dids(&state.db, user_id, &state.config.domain).await;
     if dids.is_empty() {
-        return Ok(Json(RailResponse { groups: vec![] }));
+        return Ok(Json(RailResponse {
+            groups: vec![],
+            videos,
+        }));
     }
     // Bounded catch-up for circle authors missing from the index (consumer
     // downtime, new user); short-TTL dedup keeps it cheap. Detached: the
@@ -540,6 +564,7 @@ async fn rail_handler(
 
     Ok(Json(RailResponse {
         groups: assemble_groups(items, &authors, &seen_uris),
+        videos,
     }))
 }
 

@@ -1449,6 +1449,95 @@ async fn fetch_group_default_population(
     out
 }
 
+/// Video-bearing posts in the viewer's follow/interest/hashtag scope — the
+/// stories rail's population source (owner: "Loops should do it, and hashtag
+/// content too"). Loops videos federate as AP `/ap/users/{id}/video/{id}`
+/// objects; Pixelfed/Mastodon video posts fill the same pool. Newest first;
+/// NOT group-restricted (video moments live outside communities). Empty when
+/// the viewer follows nothing video-ish — the rail then shows its honest
+/// empty state.
+pub async fn fetch_interest_video_posts(
+    db: &sqlx::PgPool,
+    ctx: &GroupScopeCtx,
+    limit: i64,
+) -> Vec<FeedPost> {
+    let Some((combined, terms)) = home_union_clause(&ctx.followed_dids, &ctx.interest_tags_union())
+    else {
+        return Vec::new();
+    };
+    let sql = format!(
+        r#"SELECT p.uri, p.cid, p.author_did, p.text, p.created_at, p.embeds, p.labels,
+                  p.author_handle, p.author_avatar, p.author_display_name,
+                  p.like_count, p.repost_count, GREATEST(p.reply_count, p.comment_count),
+                  p.upvote_count, p.downvote_count
+           FROM appview_posts p
+           WHERE p.reply_parent IS NULL
+             AND p.created_at <= now()
+             AND EXISTS (
+               SELECT 1 FROM jsonb_array_elements(COALESCE(p.embeds, '[]'::jsonb)) e
+               WHERE e->>'type' = 'video'
+                  OR e->>'url' ~* '\.(mp4|webm|mov|m4v|m3u8)([?#].*)?$'
+             )
+             {combined}
+           ORDER BY p.created_at DESC NULLS LAST
+           LIMIT $1"#,
+    );
+    let mut query = sqlx::query_as::<
+        _,
+        (
+            String,
+            String,
+            String,
+            Option<String>,
+            Option<chrono::DateTime<chrono::Utc>>,
+            Option<serde_json::Value>,
+            Option<serde_json::Value>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<i32>,
+            Option<i32>,
+            Option<i32>,
+            Option<i32>,
+            Option<i32>,
+        ),
+    >(&sql)
+    .bind(limit);
+    // Binds mirror home_union_clause: $2 = follows (when present) and $3 =
+    // tags; with a single branch everything lands in $2.
+    let interest_tags_union = ctx.interest_tags_union();
+    if combined.contains("$3") {
+        query = query.bind(&ctx.followed_dids).bind(&interest_tags_union);
+    } else {
+        query = query.bind(&terms);
+    }
+    let rows = query.fetch_all(db).await.unwrap_or_default();
+    rows.into_iter()
+        .filter_map(
+            |(uri, cid, did, text, created, embeds, labels, handle, avatar, display_name, likes, reposts, replies, upvotes, downvotes)| {
+                let mut post = normalize::normalize_appview_post(
+                    uri,
+                    cid,
+                    did,
+                    handle,
+                    avatar,
+                    display_name,
+                    text,
+                    created,
+                    embeds,
+                    normalize::labels_from_json(&labels),
+                    likes.unwrap_or(0),
+                    reposts.unwrap_or(0),
+                    replies.unwrap_or(0),
+                )?;
+                post.upvotes = Some(upvotes.unwrap_or(0));
+                post.downvotes = Some(downvotes.unwrap_or(0));
+                Some(post)
+            },
+        )
+        .collect()
+}
+
 /// The home OR-union over the group pool: followed authors' group posts ∪
 /// posts tagged with the viewer's interest topics/hashtags (design D11).
 /// Empty when the viewer has no follow or interest context.

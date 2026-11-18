@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import MediaLightbox from '../MediaLightbox';
 import { profileApi, storiesApi } from '../../utils/api';
-import type { StoryGroup } from '../../utils/api';
+import type { FeedPost, StoryGroup } from '../../utils/api';
 
 export default function StoriesRail({
   onOpenGroup,
@@ -12,6 +13,8 @@ export default function StoriesRail({
   onExplore: () => void;
 }) {
   const [groups, setGroups] = useState<StoryGroup[] | null>(null);
+  const [videos, setVideos] = useState<FeedPost[]>([]);
+  const [videoIdx, setVideoIdx] = useState<number | null>(null);
   const [ownGroup, setOwnGroup] = useState<StoryGroup | null>(null);
   const [failed, setFailed] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -19,7 +22,19 @@ export default function StoriesRail({
   const load = useCallback(() => {
     storiesApi
       .rail()
-      .then((r) => setGroups(r.groups))
+      .then((r) => {
+        setGroups(r.groups);
+        // Federated video moments (Loops/Pixelfed/Mastodon video posts in the
+        // viewer's interest/hashtag scope) — the ring's population source.
+        // Narrowed at the wire boundary (utils/api.ts's typed boundary is
+        // another lane's file this pass).
+        const raw: unknown = r;
+        const vids: FeedPost[] =
+          raw && typeof raw === 'object' && 'videos' in raw && Array.isArray(raw.videos)
+            ? raw.videos
+            : [];
+        setVideos(vids);
+      })
       .catch(() => setFailed(true));
     Promise.all([storiesApi.mine(), profileApi.me().catch(() => null)])
       .then(([r, prof]) => {
@@ -57,7 +72,7 @@ export default function StoriesRail({
   const scrollBy = (dx: number) => scrollerRef.current?.scrollBy({ left: dx, behavior: 'smooth' });
 
   const all: StoryGroup[] = ownGroup ? [ownGroup, ...(groups || [])] : groups || [];
-  const empty = !failed && all.length === 0;
+  const empty = !failed && all.length === 0 && videos.length === 0;
 
   // Scrolling activates only once real content overflows the available space.
   const [scrollable, setScrollable] = useState(false);
@@ -71,7 +86,7 @@ export default function StoriesRail({
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [all.length, ownGroup, empty]);
+  }, [all.length, videos.length, ownGroup, empty]);
 
   return (
     <div className={`stories-rail${empty ? ' stories-rail-empty' : ''}`}>
@@ -81,7 +96,8 @@ export default function StoriesRail({
             + Share a moment
           </button>
           <span className="stories-empty-hint">
-            Be the first of your circle to post a story — or invite friends from your imports.
+            No stories or video moments in your interests yet — follow hashtags or people who
+            post video, and this rail fills up.
           </span>
         </>
       )}
@@ -143,6 +159,49 @@ export default function StoriesRail({
                 </button>
               );
             })}
+            {videos.map((p, vi) => {
+              // Loops-style ring: circular video preview (muted loop), tap to
+              // fullscreen through the shared MediaLightbox video path.
+              const name = p.author.display_name || p.author.handle;
+              const vm = p.media.find((m) => (m.mime_type || '').startsWith('video'));
+              const direct = !!vm && /\.(mp4|webm|mov|m4v)(\?|$)/i.test(vm.url);
+              return (
+                <button
+                  key={p.id}
+                  className="story-ring story-ring-video"
+                  onClick={() => setVideoIdx(vi)}
+                  title={name}
+                >
+                  {vm && direct ? (
+                    <video
+                      className="story-ring-avatar"
+                      src={vm.url}
+                      poster={vm.thumbnail_url || undefined}
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                      preload="metadata"
+                      style={{ objectFit: 'cover' }}
+                    />
+                  ) : vm?.thumbnail_url ? (
+                    <img
+                      src={vm.thumbnail_url}
+                      alt=""
+                      className="story-ring-avatar"
+                      style={{ objectFit: 'cover' }}
+                    />
+                  ) : p.author.avatar ? (
+                    <img src={p.author.avatar} alt="" className="story-ring-avatar" />
+                  ) : (
+                    <span className="story-ring-avatar story-ring-avatar-fallback">
+                      {name[1]?.toUpperCase() || '?'}
+                    </span>
+                  )}
+                  <span className="story-ring-name">{name}</span>
+                </button>
+              );
+            })}
           </div>
           {scrollable && (
             <button className="stories-arrow stories-arrow-right" onClick={() => scrollBy(320)} aria-label="Scroll stories right">
@@ -150,6 +209,13 @@ export default function StoriesRail({
             </button>
           )}
         </>
+      )}
+      {videoIdx !== null && videos[videoIdx] && (
+        <MediaLightbox
+          post={videos[videoIdx]}
+          startIndex={0}
+          onClose={() => setVideoIdx(null)}
+        />
       )}
     </div>
   );
