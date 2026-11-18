@@ -15,13 +15,23 @@ pub fn start_handle_resolver(db: PgPool) {
             // a handle. Events indexed from the firehose rarely have posts,
             // so without the calendar_events arm their authors never resolve
             // and the UI falls back to raw DIDs.
+            //
+            // Each arm is LIMIT-bounded before the UNION: the outer
+            // DISTINCT-over-the-union forced Postgres to aggregate every
+            // unresolved row first (2.8M rows, a 28s scan on the test DB —
+            // repeated every 30s, starving feed reads). Per-arm LIMIT 5 lets
+            // each arm stop at its partial index (idx_appview_posts_unresolved
+            // / a short calendar_events scan); the outer DISTINCT only ever
+            // sorts the ≤10 candidates. "Any 5 missing DIDs" is preserved.
             let dids: Vec<String> = sqlx::query_scalar(
                 "SELECT DISTINCT author_did FROM ( \
-                     SELECT author_did FROM appview_posts \
-                     WHERE author_handle IS NULL AND author_did IS NOT NULL \
+                     (SELECT author_did FROM appview_posts \
+                      WHERE author_handle IS NULL AND author_did IS NOT NULL \
+                      LIMIT 5) \
                      UNION ALL \
-                     SELECT author_did FROM calendar_events \
-                     WHERE author_handle IS NULL AND author_did IS NOT NULL \
+                     (SELECT author_did FROM calendar_events \
+                      WHERE author_handle IS NULL AND author_did IS NOT NULL \
+                      LIMIT 5) \
                  ) missing \
                  LIMIT 5",
             )

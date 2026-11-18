@@ -523,19 +523,55 @@ pub async fn fetch_appview_by_platform(
 
     let tags_param = (!tags.is_empty()).then_some(1usize);
     let limit_param = if tags_param.is_some() { 2 } else { 1 };
-    let mut sql = format!(
-        "SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle, \
-                author_avatar, author_display_name, like_count, repost_count, reply_count \
-         FROM appview_posts \
+
+    // Phase 1 — thin candidate walk. Selecting the fat row during the ORDER
+    // BY forced a corpus scan + top-N sort whenever the bucket predicate
+    // could not early-stop (24-39s on the 3.1M-row test DB). Selecting only
+    // `uri` lets Popular walk `idx_appview_posts_popular_rank` in score order
+    // (index-only: the bucket/labels/created filters are all on indexed
+    // columns) and stop at the first `limit` matches — and the fat row is
+    // fetched once per finalist below, never per candidate.
+    let mut cand_sql = format!(
+        "SELECT uri FROM appview_posts \
          WHERE reply_parent IS NULL AND text IS NOT NULL AND text != '' \
            AND created_at <= now() AND {} AND {}",
         filter::sql_labels_filter("labels", nsfw_pref),
         source_predicate,
     );
     if tags_param.is_some() {
-        sql.push_str(" AND uri IN (SELECT uri FROM appview_post_tags WHERE tag = ANY($1))");
+        cand_sql.push_str(" AND uri IN (SELECT uri FROM appview_post_tags WHERE tag = ANY($1))");
     }
-    sql.push_str(&format!(" ORDER BY {} LIMIT ${limit_param}", sort.order_by()));
+    cand_sql.push_str(&format!(" ORDER BY {} LIMIT ${limit_param}", sort.order_by()));
+
+    let mut cand_query = sqlx::query_as::<_, (String,)>(&cand_sql);
+    if tags_param.is_some() {
+        cand_query = cand_query.bind(tags.as_slice());
+    }
+    cand_query = cand_query.bind(limit);
+    let candidate_uris: Vec<String> = cand_query
+        .fetch_all(db)
+        .await
+        .unwrap_or_else(|e| {
+            tracing::warn!("[FEED] platform-targeted candidates failed: {e}");
+            Vec::new()
+        })
+        .into_iter()
+        .map(|(uri,)| uri)
+        .collect();
+    if candidate_uris.is_empty() {
+        return Vec::new();
+    }
+
+    // Phase 2 — hydrate the finalists by primary key, keeping the same
+    // ordering contract as the candidate walk (≤`limit` rows, trivial sort).
+    let sql = format!(
+        "SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle, \
+                author_avatar, author_display_name, like_count, repost_count, reply_count \
+         FROM appview_posts \
+         WHERE uri = ANY($1::text[]) \
+         ORDER BY {} LIMIT $2",
+        sort.order_by(),
+    );
 
     let mut query = sqlx::query_as::<
         _,
@@ -555,9 +591,7 @@ pub async fn fetch_appview_by_platform(
             Option<i32>,
         ),
     >(&sql);
-    if tags_param.is_some() {
-        query = query.bind(tags.as_slice());
-    }
+    query = query.bind(&candidate_uris);
     query = query.bind(limit);
     let rows = query.fetch_all(db).await.unwrap_or_else(|e| {
         tracing::warn!("[FEED] platform-targeted fetch failed: {e}");
