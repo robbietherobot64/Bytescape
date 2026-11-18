@@ -1195,29 +1195,70 @@ impl GroupScopeCtx {
         ctx.hashtag_tags.dedup();
         ctx
     }
+
+    /// The viewer's interest signals as one tag list (interest hashtags ∪
+    /// feed topic terms) for `appview_post_tags` matching — the index carries
+    /// both hashtag and keyword rows.
+    pub fn interest_tags_union(&self) -> Vec<String> {
+        let mut tags = self.interest_tags.clone();
+        tags.extend(self.feed_topics.iter().cloned());
+        tags.sort();
+        tags.dedup();
+        tags
+    }
 }
 
-/// One parameterized group-variant query: group-linked posts
-/// (`group_actor_id IS NOT NULL`) filtered by the tab scope, mirroring the
-/// events feed's `wheres`/`source_terms` shape (design D10 / owner model:
-/// "a specialized version of the main feed"). Each returned post carries its
-/// `GroupRef` header + vote counts (via [`group_rows_to_posts`]).
+/// One parameterized group-variant query: the Groups view's content
+/// (owner model: "a specialized version of the main feed", interest-first,
+/// never blank). Each returned group post carries its `GroupRef` header +
+/// vote counts (via [`group_rows_to_posts`]).
 ///
-/// * `home` — followed authors' group posts ∪ interest topic ∪ interest
-///   hashtag matches (OR-union over the group-linked pool).
+/// The explicit filter scopes keep their meaning — a non-empty scope result
+/// is the answer:
+///
 /// * `following` — group posts by followed authors.
 /// * `feeds` — group posts matching the user's feed topic terms.
 /// * `hashtags` — group posts matching literal `appview_post_tags` rows.
 /// * `subscriptions` — group posts in subscribed groups only.
+///
+/// Everything else (`home`/unknown, and any empty scope) is served the
+/// DEFAULT population ([`fetch_group_default_population`]): group-community
+/// matches for followed authors ∪ interest topics ∪ interest hashtags, then
+/// the viewer's own hashtag/interest stream, then popular community content
+/// — the section is NEVER blank by default (owner fix: "group content
+/// appears without joining anything (interests + followed users)").
 pub async fn fetch_appview_group_scope(
     db: &sqlx::PgPool,
     scope: &str,
     ctx: &GroupScopeCtx,
     limit: i64,
 ) -> Vec<FeedPost> {
-    // Every scope is viewer-scoped; with no viewer context there is nothing
-    // to union → empty (matches the events feed's `AND false` behavior).
-    let (mut wheres, terms): (Vec<String>, Vec<String>) = match scope {
+    // Explicit filter scopes run first; an empty result falls through to the
+    // default population (owner fix: the Groups tab populates by default —
+    // the subscriptions tab is NOT a join gate).
+    match scope {
+        "following" | "feeds" | "hashtags" | "subscriptions" => {
+            let primary = fetch_appview_group_scope_filtered(db, scope, ctx, limit).await;
+            if !primary.is_empty() {
+                return primary;
+            }
+        }
+        _ => {}
+    }
+    fetch_group_default_population(db, ctx, limit).await
+}
+
+/// The scope-filtered group query (`following`/`feeds`/`hashtags`/
+/// `subscriptions`): `group_actor_id IS NOT NULL` posts matching the scope's
+/// single predicate — the `wheres`/`source_terms` shape of the events feed
+/// (design D10). Empty when the viewer has no context for the scope.
+async fn fetch_appview_group_scope_filtered(
+    db: &sqlx::PgPool,
+    scope: &str,
+    ctx: &GroupScopeCtx,
+    limit: i64,
+) -> Vec<FeedPost> {
+    let (wheres, terms): (Vec<String>, Vec<String>) = match scope {
         "following" => {
             if ctx.followed_dids.is_empty() {
                 return Vec::new();
@@ -1250,7 +1291,8 @@ pub async fn fetch_appview_group_scope(
                 ctx.hashtag_tags.clone(),
             )
         }
-        "subscriptions" => {
+        // "subscriptions" — group posts in subscribed groups only.
+        _ => {
             if ctx.subscribed_groups.is_empty() {
                 return Vec::new();
             }
@@ -1259,45 +1301,204 @@ pub async fn fetch_appview_group_scope(
                 ctx.subscribed_groups.clone(),
             )
         }
-        // "home" (and unknown) — OR-union: followed authors ∪ interest-tagged
-        // group posts. One branch's terms go in $2, the other's in $3; either
-        // may be empty (its branch then contributes nothing).
-        _ => {
-            let mut w = Vec::new();
-            let mut union_terms: Vec<String> = Vec::new();
-            let mut bind_idx = 2usize;
-            let mut has_branch = false;
-            if !ctx.followed_dids.is_empty() {
-                w.push(format!("AND (p.author_did = ANY(${bind_idx}::text[]))"));
-                union_terms.extend(ctx.followed_dids.iter().cloned());
-                bind_idx += 1;
-                has_branch = true;
-            }
-            if !ctx.interest_tags.is_empty() {
-                w.push(format!(
-                    "AND EXISTS (SELECT 1 FROM appview_post_tags t WHERE t.uri = p.uri AND t.tag = ANY(${bind_idx}::text[]))"
-                ));
-                union_terms.extend(ctx.interest_tags.iter().cloned());
-                bind_idx += 1;
-                has_branch = true;
-            }
-            if !has_branch {
-                return Vec::new();
-            }
-            // The home OR-union: the two predicates must be joined by OR (not
-            // the join(" ") AND-chain used for single-predicate scopes). Build
-            // the combined clause here and pass it as a single where.
-            let combined = format!("AND ({})", w.iter().map(|p| p.trim_start_matches("AND ").to_string()).collect::<Vec<_>>().join(" OR "));
-            let mut packed = Vec::new();
-            packed.extend(ctx.followed_dids.iter().cloned());
-            packed.extend(ctx.interest_tags.iter().cloned());
-            return fetch_appview_group_scope_sql(db, scope, &[combined], &packed, ctx, limit).await;
-        }
     };
-    if wheres.is_empty() {
-        return Vec::new();
-    }
     fetch_appview_group_scope_sql(db, scope, &wheres, &terms, ctx, limit).await
+}
+
+/// The default Groups population (owner fix: never blank by default):
+///
+/// 1. [`fetch_home_union`] — group-community content matched by followed
+///    authors ∪ interest topics ∪ interest hashtags (design D11);
+/// 2. the viewer's own hashtag/interest stream ([`fetch_appview_hashtags`])
+///    fills the rest of the page — "at minimum show content for the owner's
+///    followed hashtags + interests";
+/// 3. nothing matched at all (no interests, no follows) → popular content
+///    from known community sources ([`fetch_popular_group_content`]).
+async fn fetch_group_default_population(
+    db: &sqlx::PgPool,
+    ctx: &GroupScopeCtx,
+    limit: i64,
+) -> Vec<FeedPost> {
+    let mut out = fetch_home_union(db, ctx, limit).await;
+    if out.len() < limit.max(0) as usize {
+        let tags = ctx.interest_tags_union();
+        if !tags.is_empty() {
+            let fill = fetch_appview_hashtags(db, &tags, limit, super::sort::SortMode::New).await;
+            extend_deduped(&mut out, fill, limit.max(0) as usize);
+        }
+    }
+    if out.is_empty() {
+        out = fetch_popular_group_content(db, ctx, limit).await;
+    }
+    out
+}
+
+/// The home OR-union over the group pool: followed authors' group posts ∪
+/// posts tagged with the viewer's interest topics/hashtags (design D11).
+/// Empty when the viewer has no follow or interest context.
+async fn fetch_home_union(
+    db: &sqlx::PgPool,
+    ctx: &GroupScopeCtx,
+    limit: i64,
+) -> Vec<FeedPost> {
+    let Some((combined, terms)) = home_union_clause(&ctx.followed_dids, &ctx.interest_tags_union())
+    else {
+        return Vec::new();
+    };
+    fetch_appview_group_scope_sql(db, "home", &[combined], &terms, ctx, limit).await
+}
+
+/// The home OR-union predicate shaping — pure, unit-tested below. The two
+/// branches are OR-joined inside one parenthesized AND-clause; each branch
+/// addresses its own bind (`$2`, and `$3` when both are present) with values
+/// packed `[follows…, tags…]`. `None` when the viewer has no context.
+/// (Regression: d242043 — the predicates need the AND prefix and the OR
+/// join, or the union silently returns nothing.)
+fn home_union_clause(
+    followed_dids: &[String],
+    tags: &[String],
+) -> Option<(String, Vec<String>)> {
+    let mut branches: Vec<String> = Vec::new();
+    let mut terms: Vec<String> = Vec::new();
+    let mut bind_idx = 2usize;
+    if !followed_dids.is_empty() {
+        branches.push(format!("(p.author_did = ANY(${bind_idx}::text[]))"));
+        terms.extend(followed_dids.iter().cloned());
+        bind_idx += 1;
+    }
+    if !tags.is_empty() {
+        branches.push(format!(
+            "(EXISTS (SELECT 1 FROM appview_post_tags t WHERE t.uri = p.uri AND t.tag = ANY(${bind_idx}::text[])))"
+        ));
+        terms.extend(tags.iter().cloned());
+    }
+    if branches.is_empty() {
+        return None;
+    }
+    Some((format!("AND ({})", branches.join(" OR ")), terms))
+}
+
+/// Layer 3 of the default population: popular content from known community
+/// sources — the most engaging recent posts across the `ap_groups` registry
+/// (Lemmy/PieFed/Mbin communities). Ranks a bounded recency window (the
+/// `idx_appview_posts_group` index walk) in memory — never a scan (design
+/// D10's pool-starvation lesson).
+async fn fetch_popular_group_content(
+    db: &sqlx::PgPool,
+    ctx: &GroupScopeCtx,
+    limit: i64,
+) -> Vec<FeedPost> {
+    const POPULAR_WINDOW: i64 = 200;
+    let mut out =
+        fetch_appview_group_scope_sql(db, "popular", &[], &[], ctx, POPULAR_WINDOW).await;
+    out.sort_by(|a, b| engagement_score(b).cmp(&engagement_score(a)));
+    out.truncate(limit.max(0) as usize);
+    out
+}
+
+/// Engagement score for the popular fallback ranking — the feed's Popular
+/// weighting (`likes*3 + shares*2 + replies`) plus group upvotes.
+fn engagement_score(p: &FeedPost) -> u64 {
+    u64::from(p.likes_count) * 3
+        + u64::from(p.shares_count) * 2
+        + u64::from(p.replies_count)
+        + p.upvotes.unwrap_or(0).max(0) as u64
+}
+
+/// Merge the default-population layers: append `items` onto `out`, skipping
+/// ids already present, stopping at `limit` — pure, unit-tested below.
+fn extend_deduped(out: &mut Vec<FeedPost>, items: Vec<FeedPost>, limit: usize) {
+    let mut seen: std::collections::HashSet<String> = out.iter().map(|p| p.id.clone()).collect();
+    for p in items {
+        if out.len() >= limit {
+            break;
+        }
+        if seen.insert(p.id.clone()) {
+            out.push(p);
+        }
+    }
+}
+
+#[cfg(test)]
+mod group_scope_tests {
+    use super::{engagement_score, extend_deduped, home_union_clause, GroupScopeCtx};
+
+    fn post(id: &str, likes: i32) -> super::FeedPost {
+        super::normalize::normalize_appview_post(
+            id.to_string(),
+            "cid".to_string(),
+            "did:plc:test".to_string(),
+            Some("tester".to_string()),
+            None,
+            None,
+            Some("hello".to_string()),
+            None,
+            None,
+            Vec::new(),
+            likes,
+            0,
+            0,
+        )
+        .expect("normalize builds a post")
+    }
+
+    #[test]
+    fn home_union_joins_branches_with_or() {
+        let (clause, terms) =
+            home_union_clause(&["did:a".to_string()], &["cats".to_string()]).expect("two branches");
+        assert!(clause.starts_with("AND ("));
+        assert!(clause.contains(" OR "));
+        assert!(clause.contains("$2") && clause.contains("$3"));
+        assert_eq!(terms, vec!["did:a".to_string(), "cats".to_string()]);
+    }
+
+    #[test]
+    fn home_union_single_branch_binds_only_d2() {
+        let (clause, terms) =
+            home_union_clause(&[], &["cats".to_string()]).expect("tags branch");
+        assert!(!clause.contains("$3"));
+        assert!(clause.contains("$2"));
+        assert_eq!(terms, vec!["cats".to_string()]);
+        let (clause, terms) =
+            home_union_clause(&["did:a".to_string()], &[]).expect("follows branch");
+        assert!(!clause.contains("$3"));
+        assert_eq!(terms, vec!["did:a".to_string()]);
+    }
+
+    #[test]
+    fn home_union_needs_some_context() {
+        assert!(home_union_clause(&[], &[]).is_none());
+    }
+
+    #[test]
+    fn interest_tags_union_merges_topics_and_hashtags() {
+        let ctx = GroupScopeCtx {
+            followed_dids: Vec::new(),
+            interest_tags: vec!["cats".to_string(), "dogs".to_string()],
+            feed_topics: vec!["dogs".to_string(), "space".to_string()],
+            hashtag_tags: vec!["cats".to_string(), "dogs".to_string()],
+            subscribed_groups: Vec::new(),
+        };
+        assert_eq!(ctx.interest_tags_union(), vec!["cats", "dogs", "space"]);
+    }
+
+    #[test]
+    fn extend_deduped_fills_without_duplicates() {
+        let mut out = vec![post("a", 0)];
+        let fill = vec![post("a", 0), post("b", 0), post("c", 0)];
+        extend_deduped(&mut out, fill, 2);
+        let ids: Vec<&str> = out.iter().map(|p| p.id.as_str()).collect();
+        assert_eq!(ids, vec!["a", "b"]);
+    }
+
+    #[test]
+    fn engagement_score_weights_likes_shares_replies() {
+        let mut p = post("a", 1);
+        p.shares_count = 2;
+        p.replies_count = 3;
+        p.upvotes = Some(4);
+        assert_eq!(engagement_score(&p), 1 * 3 + 2 * 2 + 3 + 4);
+    }
 }
 
 /// Shared SQL execution for [`fetch_appview_group_scope`]. `wheres` are the
@@ -1333,12 +1534,13 @@ async fn fetch_appview_group_scope_sql(
            ORDER BY p.created_at DESC NULLS LAST
            LIMIT $1"#,
     );
-    // Home union binds $2 = follows and $3 = interest tags; other scopes use
-    // only $2. Bind exactly the placeholders the clause references (sqlx
-    // rejects extra binds). The home combined clause carries both `$2` and `$3`.
+    // Home union binds $2 = follows and $3 = the interest/topic tag union;
+    // other scopes use only $2. Bind exactly the placeholders the clause
+    // references (sqlx rejects extra binds — a stray bind silently empties
+    // the query through the `unwrap_or_default` below).
     let uses_d3 = where_extra.contains("$3");
     let follows_bind: Vec<String> = ctx.followed_dids.clone();
-    let interests_bind: Vec<String> = ctx.interest_tags.clone();
+    let interests_bind: Vec<String> = ctx.interest_tags_union();
     let mut query = sqlx::query_as::<
         _,
         (
@@ -1363,7 +1565,7 @@ async fn fetch_appview_group_scope_sql(
     .bind(limit);
     if uses_d3 {
         query = query.bind(&follows_bind).bind(&interests_bind);
-    } else {
+    } else if where_extra.contains("$2") {
         query = query.bind(terms);
     }
     let rows = query.fetch_all(db).await.unwrap_or_default();
@@ -1439,6 +1641,10 @@ fn stamp_group_provenance(posts: &mut [super::FeedPost], scope: &str, ctx: &Grou
     };
     for p in posts.iter_mut() {
         match scope {
+            // The popular default-population fallback matched no viewer
+            // source — it earns NO provenance chip (chips are "truthful by
+            // construction"; an unattributed row is the honest answer).
+            "popular" => {}
             "subscriptions" => p.matched_sources.push(SourceMatch {
                 label: "Subscriptions".into(),
                 kind: "subscriptions".into(),
