@@ -1866,7 +1866,8 @@ async fn list_following(
         .await?
         .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
     let viewer_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
-    merged_graph_rows(&state, &user, viewer_id, false, true).await.map(Json)
+    let is_own = viewer_id == Some(user.id);
+    merged_graph_rows(&state, &user, viewer_id, is_own, true).await.map(Json)
 }
 
 #[derive(Debug, serde::Deserialize)]
