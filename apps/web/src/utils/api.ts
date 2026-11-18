@@ -463,6 +463,31 @@ export interface FollowingView {
   can_remove: boolean;
 }
 
+/** The merged graph response (identity-graph Phase 6 visibility disclosures). */
+export interface MergedGraphResponse {
+  rows: FollowingView[];
+  /** The profile's follow lists are hidden (private graph, not the owner). */
+  hidden: boolean;
+  /** The home instance hides its collections (hide_collections). */
+  home_graph_hidden: boolean;
+  /** The managing home instance for a Mastodon-linked account. */
+  home_instance: string | null;
+}
+
+/** Visibility settings: one surface over the three networks (Phase 6). */
+export interface VisibilitySettings {
+  graph_visibility: string;
+  home: {
+    linked: boolean;
+    instance: string | null;
+    hide_collections: boolean | null;
+    settings_url: string | null;
+    can_proxy: boolean;
+  };
+  bluesky: { linked: boolean; caveat: string };
+  caveat: string;
+}
+
 export interface FriendView {
   username: string;
   handle: string;
@@ -1181,6 +1206,15 @@ export function applyThemeOverrides(o: ThemeOverrides): void {
 
 export const settingsApi = {
   get: () => api<SettingsState>('/api/settings'),
+  /** Visibility (Phase 6): graph_visibility + home hide_collections + caveats. */
+  visibility: {
+    get: () => api<VisibilitySettings>('/api/settings/visibility'),
+    patch: (body: { graph_visibility?: string; hide_collections?: boolean }) =>
+      api<{ ok: boolean; graph_visibility: string; home_hide_collections: boolean | null }>(
+        '/api/settings/visibility',
+        { method: 'PATCH', body: JSON.stringify(body) },
+      ),
+  },
   updateAppearance: (theme: AppThemeId) =>
     api<SettingsUpdateResponse>('/api/settings/appearance', {
       method: 'PATCH',
@@ -1439,9 +1473,9 @@ export const profileApi = {
   postWall: (username: string, content: string) =>
     api<WallPost>(`/api/profile/${encodeURIComponent(username)}/wall`, { method: 'POST', body: JSON.stringify({ content }) }),
   following: (username: string) =>
-    api<FollowingView[]>(`/api/profile/${encodeURIComponent(username)}/following`),
+    api<MergedGraphResponse>(`/api/profile/${encodeURIComponent(username)}/following`),
   followers: (username: string) =>
-    api<FollowingView[]>(`/api/profile/${encodeURIComponent(username)}/followers`),
+    api<MergedGraphResponse>(`/api/profile/${encodeURIComponent(username)}/followers`),
   removeFollower: (username: string, actorId: string) =>
     api<{ removed: boolean; network: string; undo_queued?: boolean }>(
       `/api/profile/${encodeURIComponent(username)}/followers/remove`,

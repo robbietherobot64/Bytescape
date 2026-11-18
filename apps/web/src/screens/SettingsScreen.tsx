@@ -22,6 +22,7 @@ import {
   type SourceMix,
   type SettingsState,
   type MutedAccount,
+  type VisibilitySettings,
 } from '../utils/api';
 import { INTEREST_CATEGORIES, MAX_INTERESTS } from '../utils/interests';
 import { cacheInterests } from '../components/FeedColumn';
@@ -91,6 +92,10 @@ export default function SettingsScreen() {
   const [muted, setMuted] = useState<MutedAccount[]>([]);
   const [loadingMuted, setLoadingMuted] = useState(false);
   const [manuallyApprovesFollowers, setManuallyApprovesFollowers] = useState(false);
+  // Visibility (identity-graph Phase 6).
+  const [graphVisibility, setGraphVisibility] = useState<'public' | 'private'>('public');
+  const [homeState, setHomeState] = useState<VisibilitySettings['home'] | null>(null);
+  const [visibilityCaveat, setVisibilityCaveat] = useState('');
 
   // Interests
   const [interests, setInterests] = useState<string[]>([]);
@@ -141,6 +146,12 @@ export default function SettingsScreen() {
       }
     })();
     loadMuted();
+    settingsApi.visibility.get().then((v) => {
+      if (!alive) return;
+      setGraphVisibility(v.graph_visibility === 'private' ? 'private' : 'public');
+      setHomeState(v.home);
+      setVisibilityCaveat(v.caveat);
+    }).catch(() => {});
     return () => { alive = false; };
   }, [loadMuted]);
 
@@ -416,6 +427,36 @@ export default function SettingsScreen() {
     </div>
   );
 
+  const saveGraphVisibility = async (next: 'public' | 'private') => {
+    const prev = graphVisibility;
+    setGraphVisibility(next);
+    setSaving((s) => ({ ...s, moderation: true }));
+    setErr('moderation', '');
+    try {
+      await settingsApi.visibility.patch({ graph_visibility: next });
+    } catch (e) {
+      setGraphVisibility(prev);
+      setErr('moderation', apiErrorDisplay(e));
+    } finally {
+      setSaving((s) => ({ ...s, moderation: false }));
+    }
+  };
+
+  const saveHomeHide = async (hide: boolean) => {
+    setSaving((s) => ({ ...s, moderation: true }));
+    setErr('moderation', '');
+    try {
+      const res = await settingsApi.visibility.patch({ hide_collections: hide });
+      setHomeState((h) => (h ? { ...h, hide_collections: res.home_hide_collections } : h));
+    } catch (e) {
+      // Stale grants fail with the instruction-focused re-link message —
+      // surface it (the home instance's answer is authoritative).
+      setErr('moderation', apiErrorDisplay(e));
+    } finally {
+      setSaving((s) => ({ ...s, moderation: false }));
+    }
+  };
+
   const renderModeration = () => (
     <div className="settings-section-body">
       <h3 className="settings-subhead">NSFW content</h3>
@@ -467,6 +508,76 @@ export default function SettingsScreen() {
           Review follow requests
         </button>
       </div>
+
+      <h3 className="settings-subhead" style={{ marginTop: 28 }}>Follow list visibility</h3>
+      <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 12 }}>
+        Who can see who you follow and who follows you. On Bytescape (the fediverse) this is
+        enforced on your actor's collections. {visibilityCaveat}
+        {homeState?.linked && (
+          <>
+            {' '}Your follow lists on <b>{homeState.instance}</b> are managed there (
+            {homeState.hide_collections ? 'currently hidden' : homeState.hide_collections === false ? 'currently visible' : 'state unknown'}
+            {homeState.settings_url && (
+              <>
+                {' — '}
+                <a href={homeState.settings_url} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>
+                  manage on {homeState.instance}
+                </a>
+              </>
+            )}
+            ). Changes made here are sent to {homeState.instance} and its answer is authoritative.
+          </>
+        )}
+      </p>
+      <div className="settings-segmented" role="radiogroup" aria-label="Follow list visibility">
+        <button
+          role="radio"
+          aria-checked={graphVisibility === 'public'}
+          className={`settings-segment${graphVisibility === 'public' ? ' active' : ''}`}
+          onClick={() => saveGraphVisibility('public')}
+          disabled={saving.moderation}
+        >
+          Public follow lists
+        </button>
+        <button
+          role="radio"
+          aria-checked={graphVisibility === 'private'}
+          className={`settings-segment${graphVisibility === 'private' ? ' active' : ''}`}
+          onClick={() => saveGraphVisibility('private')}
+          disabled={saving.moderation}
+        >
+          Hide my follow lists
+        </button>
+      </div>
+      {homeState?.linked && (
+        <div className="settings-segmented" role="radiogroup" aria-label="Home instance visibility" style={{ marginTop: 10 }}>
+          <button
+            role="radio"
+            aria-checked={homeState.hide_collections === false}
+            className={`settings-segment${homeState.hide_collections === false ? ' active' : ''}`}
+            onClick={() => saveHomeHide(false)}
+            disabled={saving.moderation || !homeState.can_proxy}
+          >
+            Visible on {homeState.instance}
+          </button>
+          <button
+            role="radio"
+            aria-checked={homeState.hide_collections === true}
+            className={`settings-segment${homeState.hide_collections === true ? ' active' : ''}`}
+            onClick={() => saveHomeHide(true)}
+            disabled={saving.moderation || !homeState.can_proxy}
+          >
+            Hidden on {homeState.instance}
+          </button>
+        </div>
+      )}
+      {homeState?.linked && !homeState.can_proxy && (
+        <p style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 8 }}>
+          Managing the {homeState.instance} setting from here needs a re-link with profile
+          settings permission — follow the prompt when you change it, or manage it on{' '}
+          {homeState.instance} directly.
+        </p>
+      )}
 
       <h3 className="settings-subhead" style={{ marginTop: 28 }}>Muted & blocked accounts</h3>
       {loadingMuted ? (

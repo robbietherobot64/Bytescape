@@ -34,6 +34,10 @@ pub fn routes() -> Router<AppState> {
         .route("/api/settings/interests", patch(patch_interests))
         .route("/api/settings/feed", patch(patch_feed))
         .route("/api/settings/privacy", patch(patch_privacy))
+        .route(
+            "/api/settings/visibility",
+            get(get_visibility).patch(patch_visibility),
+        )
         .route("/api/settings/posting-identities", get(get_posting_identities))
         .route("/api/settings/posting-identity", post(update_posting_identity))
 }
@@ -246,6 +250,124 @@ async fn patch_privacy(
     Ok(Json(serde_json::json!({
         "ok": true,
         "settings": { "manually_approves_followers": req.manually_approves_followers }
+    })))
+}
+
+// ---------------------------------------------------------------------------
+// Visibility (identity-graph Phase 6): one surface over the three networks.
+//   * Bytescape AP — `users.graph_visibility` (enforced on the AP collections).
+//   * Mastodon home — `hide_collections`, authoritative ON THE HOME INSTANCE;
+//     we read it (verify_credentials), surface it with a deep link, and proxy
+//     writes (`PATCH /api/v1/accounts/update_credentials`) gated on
+//     write:accounts — the re-link prompt on stale grants, never a silent
+//     fallback. Divergences are disclosed, never overridden.
+//   * Bluesky — UI-only with the mandated caveat (no protocol support).
+// ---------------------------------------------------------------------------
+
+const BSKY_VISIBILITY_CAVEAT: &str = "Your follow list is still public on the \
+AT Protocol network (Bluesky) — there is no protocol support to hide it there.";
+
+async fn get_visibility(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user = load_user(&state, &headers).await?;
+    let home = match crate::api::follow::home_hide_state(&state, user.id).await {
+        Some((instance, hide)) => {
+            let acct = crate::api::feed::linked_mastodon_account(&state.db, user.id)
+                .await?
+                .unwrap();
+            serde_json::json!({
+                "linked": true,
+                "instance": instance,
+                "hide_collections": hide,
+                "settings_url": format!("https://{}/settings/profile", {
+                    let i = crate::api::feed::home_instance_of(&acct)?;
+                    i.trim_start_matches("http://").trim_start_matches("https://").to_string()
+                }),
+                "can_proxy": crate::oauth::mastodon::ensure_accounts_scope(acct.scope.as_deref()).is_ok(),
+            })
+        }
+        None => {
+            let linked = crate::db::accounts::LinkedAccountRow::find_by_provider(
+                &state.db, user.id, "mastodon",
+            )
+            .await
+            .map_err(AppError::Database)?
+            .len()
+                > 0;
+            serde_json::json!({ "linked": linked, "instance": null, "hide_collections": null, "settings_url": null, "can_proxy": false })
+        }
+    };
+    let bsky_linked = crate::db::accounts::LinkedAccountRow::find_by_provider(
+        &state.db, user.id, "bluesky",
+    )
+    .await
+    .map_err(AppError::Database)?
+    .len()
+        > 0;
+    Ok(Json(serde_json::json!({
+        "graph_visibility": user.graph_visibility,
+        "home": home,
+        "bluesky": { "linked": bsky_linked, "caveat": BSKY_VISIBILITY_CAVEAT },
+        "caveat": BSKY_VISIBILITY_CAVEAT,
+    })))
+}
+
+#[derive(serde::Deserialize)]
+struct PatchVisibilityRequest {
+    graph_visibility: Option<String>,
+    hide_collections: Option<bool>,
+}
+
+async fn patch_visibility(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<PatchVisibilityRequest>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let user = load_user(&state, &headers).await?;
+
+    if let Some(v) = req.graph_visibility.as_deref() {
+        crate::db::users::UserRow::set_graph_visibility(&state.db, user.id, v).await?;
+    }
+
+    // The home value is authoritative: proxy the write, then READ IT BACK and
+    // return what the home instance says — never silently diverge.
+    let mut home_hide: Option<bool> = None;
+    if let Some(hide) = req.hide_collections {
+        let acct = crate::api::feed::linked_mastodon_account(&state.db, user.id)
+            .await?
+            .ok_or_else(|| AppError::BadRequest("no Mastodon account linked".into()))?;
+        crate::oauth::mastodon::ensure_accounts_scope(acct.scope.as_deref())
+            .map_err(crate::api::feed::mastodon_error)?;
+        let instance = crate::api::feed::home_instance_of(&acct)?;
+        let http = crate::api::feed::feed_http();
+        let token = crate::oauth::mastodon::refresh_mastodon_token(&state.db, &http, &acct)
+            .await
+            .map_err(crate::api::feed::mastodon_error)?;
+        crate::oauth::mastodon::update_credentials_hide(&http, &instance, &token, hide)
+            .await
+            .map_err(crate::api::feed::mastodon_error)?;
+        let me = crate::oauth::mastodon::verify_credentials(&http, &instance, &token)
+            .await
+            .map_err(|e| AppError::OAuth(format!("read-back failed: {e}")))?;
+        home_hide = Some(me.hide_collections);
+        let _ = sqlx::query(
+            "UPDATE linked_accounts SET metadata = metadata || $2::jsonb WHERE id = $1",
+        )
+        .bind(acct.id)
+        .bind(serde_json::json!({
+            "hide_collections": me.hide_collections,
+            "hide_checked_at": chrono::Utc::now().to_rfc3339(),
+        }))
+        .execute(&state.db)
+        .await;
+    }
+
+    Ok(Json(serde_json::json!({
+        "ok": true,
+        "graph_visibility": user.graph_visibility,
+        "home_hide_collections": home_hide,
     })))
 }
 

@@ -12,7 +12,10 @@ export default function WidgetFollowing({ username, onViewProfile }: Props) {
   const [following, setFollowing] = useState<FollowingView[]>([]);
 
   useEffect(() => {
-    profileApi.following(username).then(setFollowing).catch(() => setFollowing([]));
+    profileApi
+      .following(username)
+      .then((r) => setFollowing(r.rows))
+      .catch(() => setFollowing([]));
   }, [username]);
 
   return (

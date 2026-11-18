@@ -129,6 +129,56 @@ pub(crate) async fn viewer_follow_state_map(
         .collect()
 }
 
+/// The home instance's collections-visibility for a Mastodon-linked account
+/// (identity-graph Phase 6). The HOME value is authoritative: read via
+/// `verify_credentials`, cached in `linked_accounts.metadata`
+/// (`hide_collections` + `hide_checked_at`, 1h TTL). Returns
+/// `(instance, Option<bool>)` where `None` = unknown (read failed or no
+/// cached value); callers decide the conservative direction per surface.
+pub(crate) async fn home_hide_state(
+    state: &AppState,
+    user_id: Uuid,
+) -> Option<(String, Option<bool>)> {
+    let acct = crate::api::feed::linked_mastodon_account(&state.db, user_id)
+        .await
+        .ok()??;
+    let instance = crate::api::feed::home_instance_of(&acct).ok()?;
+    let cached = acct.metadata.get("hide_collections").and_then(|v| v.as_bool());
+    let checked = acct
+        .metadata
+        .get("hide_checked_at")
+        .and_then(|v| v.as_str())
+        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+        .map(|t| t.with_timezone(&chrono::Utc));
+    let stale = checked
+        .map(|t| t < chrono::Utc::now() - chrono::Duration::hours(1))
+        .unwrap_or(true);
+    let hide = if stale {
+        let http = crate::api::feed::feed_http();
+        let token =
+            crate::oauth::mastodon::refresh_mastodon_token(&state.db, &http, &acct).await.ok()?;
+        match crate::oauth::mastodon::verify_credentials(&http, &instance, &token).await {
+            Ok(me) => {
+                let _ = sqlx::query(
+                    "UPDATE linked_accounts SET metadata = metadata || $2::jsonb WHERE id = $1",
+                )
+                .bind(acct.id)
+                .bind(serde_json::json!({
+                    "hide_collections": me.hide_collections,
+                    "hide_checked_at": chrono::Utc::now().to_rfc3339(),
+                }))
+                .execute(&state.db)
+                .await;
+                Some(me.hide_collections)
+            }
+            Err(_) => cached,
+        }
+    } else {
+        cached
+    };
+    Some((instance, hide))
+}
+
 /// What a follow/unfollow write did — mapped to each endpoint's historic
 /// response shape at the edge.
 #[derive(Debug, Serialize)]

@@ -259,6 +259,10 @@ pub struct MastodonAccount {
     pub header: Option<String>,
     pub note: String,
     pub url: String,
+    /// The home instance's own collections-visibility state
+    /// (`hide_collections` on the account entity) — the authoritative value
+    /// we surface and proxy (identity-graph Phase 6).
+    pub hide_collections: bool,
 }
 
 /// Fetch the signed-in user's identity (`GET /api/v1/accounts/verify_credentials`).
@@ -299,6 +303,7 @@ pub async fn verify_credentials(
         header: me["header"].as_str().map(|s| s.to_string()),
         note: me["note"].as_str().unwrap_or("").to_string(),
         url: me["url"].as_str().unwrap_or("").to_string(),
+        hide_collections: me["hide_collections"].as_bool().unwrap_or(false),
     })
 }
 
@@ -968,6 +973,50 @@ pub async fn home_unfollow_account(
         .await
         .map_err(|e| MastodonApiError::Remote(format!("unfollow request: {e}")))?;
     rest_json(resp, "unfollow").await
+}
+
+/// Consent gate for account-setting writes (Phase 6 visibility parity): a
+/// grant that cannot write the account demands the visible re-link.
+pub fn ensure_accounts_scope(scope: Option<&str>) -> Result<(), MastodonApiError> {
+    let covers = scope
+        .map(|s| {
+            s.split(|c: char| c == ' ' || c == ',')
+                .map(str::trim)
+                .any(|x| x == "write" || x == "write:accounts")
+        })
+        .unwrap_or(false);
+    if covers {
+        Ok(())
+    } else {
+        Err(MastodonApiError::ReauthRequired(
+            "to manage your Mastodon visibility from here, re-link your Mastodon account to grant profile settings permission (write:accounts)"
+                .to_string(),
+        ))
+    }
+}
+
+/// Proxy the home instance's collections-visibility setting
+/// (`PATCH /api/v1/accounts/update_credentials`, form field
+/// `hide_collections`). The home value is authoritative — callers read it
+/// back via [`verify_credentials`] and never silently diverge.
+pub async fn update_credentials_hide(
+    http: &reqwest::Client,
+    instance: &str,
+    token: &str,
+    hide: bool,
+) -> Result<Value, MastodonApiError> {
+    let url = format!(
+        "{}/api/v1/accounts/update_credentials",
+        rest_base(instance)
+    );
+    let resp = http
+        .patch(&url)
+        .bearer_auth(token)
+        .form(&[("hide_collections", if hide { "true" } else { "false" })])
+        .send()
+        .await
+        .map_err(|e| MastodonApiError::Remote(format!("update_credentials request: {e}")))?;
+    rest_json(resp, "update_credentials").await
 }
 
 #[cfg(test)]
