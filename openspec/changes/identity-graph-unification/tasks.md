@@ -272,19 +272,45 @@ parity. Phase 0 touches `deploy/Caddyfile` and MUST land on BOTH hosts
 
 ## 7. Phase 6 — Mastodon-side visibility parity
 
-- [ ] 7.1 Read + display the home instance's `hide_collections`
+- [x] 7.1 Read + display the home instance's `hide_collections`
       (`verify_credentials`, already implemented) in the visibility setting;
       deep link to the home instance's profile settings. Verify: the setting
       shows the home-instance state and a link; divergences are disclosed, not
-      overridden.
-- [ ] 7.2 Proxied `PATCH /api/v1/accounts/update_credentials` after the
+      overridden. [DONE: MastodonAccount parses hide_collections (the
+      authoritative home value); cached 1h in linked_accounts.metadata
+      (home_hide_state). GET /api/settings/visibility shows the state + deep
+      link (live: the real indieweb account reports hide_collections=false +
+      https://indieweb.social/settings/profile). A hidden home degrades the
+      merged graph read to STORED rows and discloses the state
+      (home_graph_hidden + home_instance in the response, UI banners); the
+      served AP collections stop overstating it (home-derived rows excluded).
+      Divergences disclosed, never overridden — the PATCH read-back returns
+      the HOME's answer.]
+- [x] 7.2 Proxied `PATCH /api/v1/accounts/update_credentials` after the
       Phase 2/3.3 scope re-link (`write:accounts`); Bluesky UI-only toggle
       with the "public on the AT Protocol network" caveat. Verify: toggling
       private hides on Bytescape AP; the Bluesky caveat copy appears; a
       scope-lacking account sees the re-link prompt, not a silent failure.
-- [ ] 7.3 `cargo build` + `cargo test`, `tsc --noEmit`, `vite build` green;
+      [DONE: PATCH /api/settings/visibility {hide_collections} proxies the
+      form field (live mock log: PATCH update_credentials body=
+      hide_collections=false + verify_credentials read-back; we asked false,
+      the home answered true, we returned true — authoritative). Stale grant
+      (real indieweb, no write:accounts) → 403 "re-link … (write:accounts)".
+      Settings → Moderation "Follow list visibility" toggle PATCHes
+      graph_visibility; toggling private serves the bare hidden AP collection
+      live. Bluesky caveat carried on the settings API + rendered in the
+      shipped SettingsScreen chunk.]
+- [x] 7.3 `cargo build` + `cargo test`, `tsc --noEmit`, `vite build` green;
       Phase 6 acceptance per the §10.3 matrix: Bytescape AP enforced, Mastodon
-      surfaced-or-proxied, Bluesky disclosed.
+      surfaced-or-proxied, Bluesky disclosed. [DONE: 337 tests green (+4
+      Phase 6: hidden-home degrade with the walk proven untouched, private
+      gate viewer/owner split, settings round trip + scope gate + proxied
+      PATCH + read-back, AP collections home-row exclusion) + the is_own
+      fix (bcf2576); tsc + vite green; deployed a164453a → c0342d40 (BE) +
+      clean-worktree FE (index-B6x_bEdJ + SettingsScreen-DhctXiLP chunk),
+      markers verified each swap. Matrix: Bytescape AP enforced (live), home
+      surfaced + proxied (live mock + real state), Bluesky disclosed (live
+      copy).]
 
 ## 8. End-to-end verification and docs
 
