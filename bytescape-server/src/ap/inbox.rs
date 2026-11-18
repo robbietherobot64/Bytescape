@@ -585,24 +585,52 @@ async fn notify_post_interaction(
     activity_id: &str,
 ) -> Result<(), AppError> {
     // Find the post's author handle/did via appview_posts.
-    let author: Option<(Option<String>,)> = sqlx::query_as(
-        "SELECT author_handle FROM appview_posts WHERE uri = $1 LIMIT 1",
+    let author: Option<(Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT author_handle, author_did FROM appview_posts WHERE uri = $1 LIMIT 1",
     )
     .bind(object_uri)
     .fetch_optional(&mut *tx)
     .await
     .map_err(|e| AppError::Internal(format!("post lookup: {e}")))?;
-    let Some((Some(author_handle),)) = author else {
+    let Some((author_handle, author_did)) = author else {
         return Ok(());
     };
-    // Map the author handle to a local user (username match).
-    let owner_id: Option<uuid::Uuid> = sqlx::query_scalar(
-        "SELECT id FROM users WHERE username = $1 LIMIT 1",
-    )
-    .bind(&author_handle)
-    .fetch_optional(&mut *tx)
-    .await
-    .map_err(|e| AppError::Internal(format!("user lookup: {e}")))?;
+    // Map the post author to the local owner. The bridge stores author_handle
+    // in the `@user@domain` form (and author_did as the actor URL), so an
+    // exact `username = author_handle` match silently dropped EVERY
+    // interaction notification on bridged local posts — accept the bare
+    // username (handle stripped) and fall back to the canonical actor match
+    // (identity-graph P5 audit).
+    let bare = author_handle
+        .as_deref()
+        .map(|h| {
+            h.trim()
+                .trim_start_matches('@')
+                .split('@')
+                .next()
+                .unwrap_or("")
+                .to_string()
+        })
+        .unwrap_or_default();
+    let mut owner_id: Option<uuid::Uuid> = None;
+    if !bare.is_empty() {
+        owner_id = sqlx::query_scalar("SELECT id FROM users WHERE username = $1 LIMIT 1")
+            .bind(&bare)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(|e| AppError::Internal(format!("user lookup: {e}")))?;
+    }
+    if owner_id.is_none() {
+        if let Some(did) = author_did.as_deref().filter(|s| s.starts_with("http")) {
+            owner_id = sqlx::query_scalar(
+                "SELECT id FROM users WHERE ap_actor_id = $1 OR $1 LIKE '%' || username || '%' LIMIT 1",
+            )
+            .bind(did)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(|e| AppError::Internal(format!("user lookup: {e}")))?;
+        }
+    }
     let Some(owner_id) = owner_id else {
         return Ok(());
     };
