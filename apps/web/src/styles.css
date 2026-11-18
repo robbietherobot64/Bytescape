@@ -8359,3 +8359,12 @@ html.app-no-glow,
   z-index: 40;
 }
 .feed-new-posts-pill:hover { background: var(--accent); color: #000; }
+.mlb-scroll { flex: 1 1 auto; overflow-y: auto; }
+.mlb-video { max-width: 100%; max-height: 100%; }
+.comment-author-link { color: inherit; text-decoration: none; }
+.comment-author-link:hover strong { text-decoration: underline; }
+.comment-follow {
+  background: none; border: 1px solid var(--border-color, #333); border-radius: 999;
+  color: var(--accent, #0f0); font-size: 10px; padding: 1px 8px; cursor: pointer;
+}
+.comment-follow.following { color: var(--text-muted); }
