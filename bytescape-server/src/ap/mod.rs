@@ -26,6 +26,7 @@
 pub mod actor;
 pub mod backfill;
 pub mod bridge;
+pub mod collections;
 pub mod delivery;
 pub mod follow_feed;
 pub mod follow_import;
@@ -87,6 +88,30 @@ pub fn routes() -> Router<AppState> {
         // (owner QA follow-up, same defect class as the alias inboxes).
         .route("/users/{username}/outbox", get(outbox::outbox_handler))
         .route("/actors/{username}/outbox", get(outbox::outbox_handler))
+        // Follow-graph collections (identity-graph-unification Phase 1):
+        // paginated OrderedCollections when the graph is public; the bare
+        // hidden doc (no first/items/totalItems) when it is private.
+        .route("/@{username}/followers", get(collections::followers_handler))
+        .route("/@{username}/following", get(collections::following_handler))
+        // Alias forms: cached alias actor ids derive collection URLs from
+        // the id they cached — serve them identically (same defect class as
+        // the alias outboxes/inboxes above).
+        .route(
+            "/users/{username}/followers",
+            get(collections::followers_handler),
+        )
+        .route(
+            "/users/{username}/following",
+            get(collections::following_handler),
+        )
+        .route(
+            "/actors/{username}/followers",
+            get(collections::followers_handler),
+        )
+        .route(
+            "/actors/{username}/following",
+            get(collections::following_handler),
+        )
         // Dereferenceable activity ids (Undo originals resolve through here).
         .route(
             "/@{username}/activities/{*rest}",

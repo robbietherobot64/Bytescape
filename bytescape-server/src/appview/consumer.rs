@@ -9,6 +9,14 @@ use tracing::{info, warn, error};
 
 const RELAY_URL: &str = "wss://bsky.network/xrpc/com.atproto.sync.subscribeRepos";
 
+/// Slowest pace for the periodic `frames=` progress line. At firehose frame
+/// rates — and especially during post-deploy backlog replay bursts — the
+/// every-100-frames line ran at ~80 journald lines/s and ate journald's rate
+/// budget, hiding the AP-inbox rejection WARNs exactly when diagnosis
+/// mattered (2026-11-18 window). One line a minute keeps the progress
+/// signal without starving other loggers.
+const PROGRESS_LOG_EVERY: std::time::Duration = std::time::Duration::from_secs(60);
+
 /// Start the relay firehose consumer as a background task.
 pub fn start_consumer(pool: PgPool) {
     tokio::spawn(async move {
@@ -75,6 +83,7 @@ async fn connect_consumer(pool: &PgPool) -> Result<(), String> {
     let mut count = 0u64;
     let mut processed = 0u64;
     let mut parse_fails = 0u64;
+    let mut last_progress_log = std::time::Instant::now();
 
     while let Some(msg) = read.next().await {
         match msg {
@@ -92,8 +101,13 @@ async fn connect_consumer(pool: &PgPool) -> Result<(), String> {
                 }
                 if count % 100 == 0 {
                     // Periodic progress: frames seen vs frames fully processed
-                    // tells us where the ingest goes missing.
-                    info!("[AppView] frames={} processed={} parse_fails={}", count, processed, parse_fails);
+                    // tells us where the ingest goes missing. Time-throttled
+                    // to PROGRESS_LOG_EVERY — the raw every-100-frames pace
+                    // bursts to ~80 journald lines/s during backlog replay.
+                    if last_progress_log.elapsed() >= PROGRESS_LOG_EVERY {
+                        info!("[AppView] frames={} processed={} parse_fails={}", count, processed, parse_fails);
+                        last_progress_log = std::time::Instant::now();
+                    }
                     if let Err(e) = sqlx::query("UPDATE appview_cursor SET cursor = $1, updated_at = now() WHERE id = 1")
                         .bind(last_cursor)
                         .execute(pool)
