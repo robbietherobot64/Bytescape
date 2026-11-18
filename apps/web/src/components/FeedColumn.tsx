@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import PostCard from './PostCard';
 import GroupPostCard from './GroupPostCard';
 import TerminalLoader from './TerminalLoader';
+import FeedSkeleton from './FeedSkeleton';
 import NotificationBell from './NotificationBell';
 import { INTEREST_CATEGORIES, getTotalInterestCount, MAX_INTERESTS } from '../utils/interests';
 import { currentUserHandle, subscriptionApi, type FeedPost } from '../utils/api';
@@ -44,27 +45,65 @@ export function loadCachedInterests(): string[] {
   } catch { return []; }
 }
 
+// ── /api/profile/me single-flight ──────────────────────────────────────────
+// isOnboarded() and loadSavedInterests() are two questions about ONE endpoint
+// and the startup chain asks both before the seed fetch can start. Without
+// sharing, every answer cost its own serial round trip before first paint.
+// Single-flight + a short TTL: concurrent/recent callers share one fetch;
+// cacheInterests() (the universal post-write mirror) keeps the shared cache
+// coherent with interest writes so no reader resolves with pre-write data.
+const PROFILE_ME_TTL_MS = 10_000;
+interface ProfileMe { interests: string[]; onboarded: boolean }
+let profileMeCache: ProfileMe | null = null;
+let profileMeCachedAt = 0;
+let profileMeInflight: Promise<ProfileMe | null> | null = null;
+
+function fetchProfileMe(): Promise<ProfileMe | null> {
+  if (profileMeCache && Date.now() - profileMeCachedAt < PROFILE_ME_TTL_MS) {
+    return Promise.resolve(profileMeCache);
+  }
+  if (profileMeInflight) return profileMeInflight;
+  const p = (async (): Promise<ProfileMe | null> => {
+    try {
+      const token = localStorage.getItem('bytescape_token') || '';
+      const res = await fetch('/api/profile/me', {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const profile = await res.json();
+      const me: ProfileMe = {
+        interests: profile.interests || [],
+        onboarded: profile.onboarded === true,
+      };
+      profileMeCache = me;
+      profileMeCachedAt = Date.now();
+      return me;
+    } catch {
+      return null;
+    } finally {
+      profileMeInflight = null;
+    }
+  })();
+  profileMeInflight = p;
+  return p;
+}
+
 /** Mirror the authoritative interest selection into the localStorage cache. */
 export function cacheInterests(ids: string[]) {
   localStorage.setItem('bytescape_interests', JSON.stringify(ids));
   localStorage.setItem('bytescape_interests_configured', 'true');
+  if (profileMeCache) {
+    profileMeCache = { ...profileMeCache, interests: ids };
+    profileMeCachedAt = Date.now();
+  }
 }
 
 /** Authoritative fetch from backend DB. Caches in localStorage. Falls back to cache on error. */
 export async function loadSavedInterests(): Promise<string[]> {
-  try {
-    const token = localStorage.getItem('bytescape_token') || '';
-    const res = await fetch('/api/profile/me', {
-      headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const profile = await res.json();
-    const interests: string[] = profile.interests || [];
-    cacheInterests(interests);
-    return interests;
-  } catch {
-    return loadCachedInterests();
-  }
+  const me = await fetchProfileMe();
+  if (!me) return loadCachedInterests();
+  cacheInterests(me.interests);
+  return me.interests;
 }
 
 /**
@@ -76,17 +115,9 @@ export async function loadSavedInterests(): Promise<string[]> {
  * with a deleted account's interests and skipped onboarding.
  */
 export async function isOnboarded(): Promise<boolean> {
-  try {
-    const token = localStorage.getItem('bytescape_token') || '';
-    const res = await fetch('/api/profile/me', {
-      headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const profile = await res.json();
-    return profile.onboarded === true;
-  } catch {
-    return localStorage.getItem('bytescape_interests_configured') === 'true';
-  }
+  const me = await fetchProfileMe();
+  if (!me) return localStorage.getItem('bytescape_interests_configured') === 'true';
+  return me.onboarded;
 }
 
 export function hasConfiguredInterests(): boolean {
@@ -162,32 +193,14 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
   // automatically on load, regardless of cached interests or linked accounts.
   const showInterestsPicker = viewMode === 'interests';
 
-  if (bootstrapping) {
-    return (
-      <div className="feed-column">
-        <div className="feed-column-header"><h1>FEED</h1><p>Setting up your feed...</p></div>
-        <div className="feed-column-scroll">
-          <div className="empty-feed">
-            <h2>SETTING UP YOUR FEED</h2>
-            <p>Subscribing to hashtags and feeds for your selected interests...</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (loading) {
-    return (
-      <div className="feed-column">
-        <div className="feed-column-header"><h1>FEED</h1><p>Assembling your stream…</p></div>
-        <div className="feed-column-scroll">
-          <TerminalLoader sources={savedIds} />
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
+  // Loading states (initial load, filter refetch, post-interests bootstrap)
+  // no longer early-return into a bare interstitial: they fall through to the
+  // normal render so the feed chrome (mobile toolbar, filter bar) paints
+  // immediately and the scroll area fills with the terminal log + skeleton
+  // cards instead of nothing (owner QA 2026-11-17 — no stall/null states).
+  // Precedence below preserves the old ordering: bootstrapping > loading >
+  // error > picker; the scroll content switch mirrors it.
+  if (error && !bootstrapping) {
     return (
       <div className="feed-column">
         <div className="feed-column-header"><h1>FEED</h1><p>Connection error</p></div>
@@ -202,7 +215,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
   }
 
   // Interest picker (initial onboarding or explicit edit mode)
-  if (showInterestsPicker) {
+  if (showInterestsPicker && !bootstrapping) {
     const editing = configured;
     return (
       <div className="feed-column">
@@ -443,7 +456,17 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
       </div>
       <div className="feed-column-scroll">
         <div className="post-list">
-            {posts.length === 0 ? (
+            {bootstrapping ? (
+              <div className="empty-feed">
+                <h2>SETTING UP YOUR FEED</h2>
+                <p>Subscribing to hashtags and feeds for your selected interests...</p>
+              </div>
+            ) : loading ? (
+              <>
+                <TerminalLoader sources={savedIds} />
+                <FeedSkeleton />
+              </>
+            ) : posts.length === 0 ? (
               <div className="empty-feed">
                 <h2>NO CONTENT YET</h2>
                 <p>{emptyMsg}</p>

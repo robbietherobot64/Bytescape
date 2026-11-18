@@ -7981,6 +7981,73 @@ html.app-no-glow,
   }
 }
 
+/* Feed content skeletons — same phosphor shimmer as the notification ones.
+   Fills the post column while the seed page is in flight so a load never
+   shows a blank/stall state; the silhouette mirrors PostCard (avatar +
+   handle + text lines + one media block) for a near-invisible swap. */
+.feed-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.feed-skeleton-card {
+  border: 1px solid var(--border-dim);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.feed-skeleton-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.feed-skeleton-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--bg-tertiary);
+  animation: notif-shimmer 1.5s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+.feed-skeleton-meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.feed-skeleton-line {
+  height: 12px;
+  border-radius: 3px;
+  background: var(--bg-tertiary);
+  animation: notif-shimmer 1.5s ease-in-out infinite;
+}
+
+.feed-skeleton-line.short {
+  width: 30%;
+}
+
+.feed-skeleton-media {
+  height: 160px;
+  border-radius: 8px;
+  background: var(--bg-tertiary);
+  animation: notif-shimmer 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feed-skeleton-avatar,
+  .feed-skeleton-line,
+  .feed-skeleton-media {
+    animation: none;
+  }
+}
+
 /* ── Notification bell (dropdown preview) ── */
 .notification-bell {
   position: relative;
@@ -8273,3 +8340,22 @@ html.app-no-glow,
   .mlb-body, .mlb-comments { overflow: visible; }
   .mlb-comments-scroll { overflow: visible; }
 }
+
+/* feed-refresh: "N new posts" affordance — live arrivals held out of the
+   ranked list (Popular) or pending top-insert (New). Sits in the feed column
+   flow above the list so it stays visible while the list scrolls. */
+.feed-new-posts-pill {
+  align-self: center;
+  display: block;
+  margin: 8px auto 0;
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--bg-secondary);
+  color: var(--accent);
+  font-family: var(--font-retro);
+  font-size: 12px;
+  cursor: pointer;
+  z-index: 40;
+}
+.feed-new-posts-pill:hover { background: var(--accent); color: #000; }
