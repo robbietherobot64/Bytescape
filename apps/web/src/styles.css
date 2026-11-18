@@ -8368,3 +8368,168 @@ html.app-no-glow,
   color: var(--accent, #0f0); font-size: 10px; padding: 1px 8px; cursor: pointer;
 }
 .comment-follow.following { color: var(--text-muted); }
+/* ═══ Public Landing (logged-out `/`) ═══
+   One honest screen. Reads ONLY theme tokens (var(--…)) so it inherits any
+   `app-theme-*` preset; the shipped default is the terminal look
+   (app-theme-default). Layout rules live here because the page needs real
+   responsive breakpoints (390px floor). Selectors are bumped above the
+   theme preset blocks (`.landing .…`) since this section sits after them. */
+.landing {
+  justify-content: flex-start;
+  /* The shell (`html, body, #root`) is overflow:hidden — every surface in this
+     app scrolls its own container. The landing does too: height:100% + a
+     scroll port here, never a document-level scroll. */
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0;
+  background: var(--bg-primary);
+}
+.landing-inner {
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 24px 24px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+.landing .landing-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.landing .landing-wordmark {
+  font-family: var(--font-retro);
+  color: var(--accent);
+  font-size: 22px;
+  letter-spacing: 3px;
+}
+.landing .btn.landing-signin {
+  width: auto;
+  padding: 8px 20px;
+  font-family: var(--font-retro);
+  letter-spacing: 1px;
+}
+.landing .landing-hero { display: flex; flex-direction: column; gap: 18px; }
+.landing .landing-headline {
+  font-family: var(--font-retro);
+  color: var(--accent);
+  font-size: clamp(30px, 6vw, 54px);
+  line-height: 1.12;
+  letter-spacing: 1px;
+  margin: 0;
+}
+.landing .landing-subline {
+  color: var(--text-secondary);
+  font-size: calc(16px * var(--font-scale, 1) * var(--font-comp, 1));
+  line-height: 1.6;
+  max-width: 640px;
+  margin: 0;
+}
+.landing a { color: var(--accent); text-decoration: underline; }
+.landing .landing-pitch {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.landing .landing-pitch-block {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-dim);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.landing .landing-pitch-block h2 {
+  font-family: var(--font-retro);
+  color: var(--accent);
+  font-size: 17px;
+  letter-spacing: 1px;
+  margin: 0;
+}
+.landing .landing-pitch-block p {
+  color: var(--text-secondary);
+  font-size: calc(14px * var(--font-scale, 1) * var(--font-comp, 1));
+  line-height: 1.6;
+  margin: 0;
+}
+.landing .landing-section-title {
+  font-family: var(--font-retro);
+  color: var(--text-muted);
+  font-size: 15px;
+  letter-spacing: 2px;
+  margin: 0 0 14px;
+}
+.landing .landing-demo { display: flex; flex-direction: column; }
+.landing .landing-demo-shots {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.landing .landing-shot {
+  border: 1px solid var(--border-dim);
+  background: var(--bg-secondary);
+  display: block;
+}
+.landing .landing-shot-desktop { flex: 1 1 auto; min-width: 0; max-width: 720px; }
+.landing .landing-shot-mobile { width: 240px; flex: 0 0 auto; }
+.landing .landing-demo-caption {
+  color: var(--text-muted);
+  font-size: calc(13px * var(--font-scale, 1) * var(--font-comp, 1));
+  margin: 12px 0 0;
+}
+.landing .landing-doors {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.landing .landing-door {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-dim);
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  transition: border-color var(--transition);
+}
+.landing .landing-door:hover { border-color: var(--accent); }
+.landing .landing-door-label {
+  font-family: var(--font-retro);
+  color: var(--accent);
+  font-size: 19px;
+  letter-spacing: 2px;
+}
+.landing .landing-door-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.landing .landing-door-primary .landing-door-label { color: var(--nav-on-accent, #000); }
+.landing .landing-door-primary .landing-door-blurb { color: var(--nav-on-accent, #000); }
+.landing .landing-door-blurb {
+  color: var(--text-secondary);
+  font-size: calc(13.5px * var(--font-scale, 1) * var(--font-comp, 1));
+  line-height: 1.55;
+}
+.landing .landing-foot {
+  color: var(--text-muted);
+  font-size: calc(13px * var(--font-scale, 1) * var(--font-comp, 1));
+  line-height: 1.7;
+  border-top: 1px solid var(--border-dim);
+  padding-top: 18px;
+}
+@media (max-width: 720px) {
+  .landing-inner { padding: 18px 16px 32px; gap: 36px; }
+  .landing .landing-pitch,
+  .landing .landing-doors { grid-template-columns: 1fr; }
+  .landing .landing-demo-shots { flex-direction: column; }
+  .landing .landing-shot-desktop { max-width: 100%; }
+  .landing .landing-shot-mobile { width: 220px; }
+}
