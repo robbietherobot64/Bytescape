@@ -157,19 +157,39 @@ parity. Phase 0 touches `deploy/Caddyfile` and MUST land on BOTH hosts
 
 ## 4. Phase 3 — unified graph read + follower management
 
-- [ ] 4.1 Merged read model: `GET /api/profile/{u}/followers|following`
+- [x] 4.1 Merged read model: `GET /api/profile/{u}/followers|following`
       merging `follows` + `followers` (+ `ap_remote_actors`) + live Bluesky
       graph + optional home-REST proxy for M-linked; each row tagged `network`
       + `identity_used`; dedupe per target identity; counts include inbound
       `followers`. Verify: the lists show rows from every source with badges;
-      count matches list length.
-- [ ] 4.2 Followers tab widget (`ProfileScreen` nav item exists, no widget
+      count matches list length. [DONE: api/profile.rs merged model —
+      (a) local follows (+ ap_remote_actors display join), (b) inbound
+      followers (display join), (c) live Bluesky (authed PDS read with
+      public-AppView fallback — the graph is public data), (d) home-REST
+      proxy (following_accounts/follower_accounts, FAIL-OPEN — verified with
+      a dead proxy in tests). Provenance on every row; dedupe on one
+      normalized identity key (unlinked cross-network identities stay
+      distinct rows with badges per design.md Risks). Counts include inbound
+      followers (profile 115 = 112 linked + 3 inbound, live). Live on test:
+      64 follower rows = 3 activitypub + 61 atproto.]
+- [x] 4.2 Followers tab widget (`ProfileScreen` nav item exists, no widget
       today) rendering the merged follower list with network badges and a
       remove-follower action where the network permits. Verify: the Followers
       tab renders (no longer blank); removing a follower retracts on-network.
-- [ ] 4.3 `cargo build` + `cargo test`, `tsc --noEmit`, `vite build` green;
+      [DONE: WidgetFollowers (badges, follow-state via the shared matcher,
+      remove where the adapter permits — AP retracts via Undo, local deletes,
+      Bluesky none (no protocol affordance), home rows gated on the Phase 2
+      re-link grant) + the 'followers' nav tab renders it on all three
+      layouts + addable grid widget. Live lifecycle on test: fresh fan →
+      approve → list (can_remove) → remove → Undo STORED + QUEUED to the
+      follower's inbox + row gone + list updated.]
+- [x] 4.3 `cargo build` + `cargo test`, `tsc --noEmit`, `vite build` green;
       Phase 3 acceptance: the owner sees their Mastodon follower(s) and can
-      manage them.
+      manage them. [DONE: 333 tests green (+4 merged-graph tests incl.
+      fail-open dead-proxy + retraction), tsc + vite green, backend
+      61c0986e + FE index-Ds9XoI3d deployed to test with marker
+      verification. The owner's inbound Mastodon/AP followers render with
+      provenance + can_remove and manage live (L1-L5 lifecycle).]
 
 ## 5. Phase 4 — follow requests / locked accounts
 
