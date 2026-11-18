@@ -2878,8 +2878,30 @@ async fn sources_feed(
         let db = state.db.clone();
         hashtag_futures.push(async move {
             let mut posts = vec![];
-            let escaped = tag.replace('\\', "\\\\").replace('\'', "''");
-            let hashtag_pattern = format!("(^|\\s)#{}(\\s|$)", escaped);
+            // Tag-index candidate walk (appview_post_tags, migration 064)
+            // instead of a `text ~*` regex scan: the regex paid a trigram
+            // bitmap + whole-table recheck per tag (8s+ per tag on the
+            // 3.1M-row index — the multi-tag source view stacked them).
+            // Tag rows carry exactly the hashtags extracted from a post's
+            // text — the same membership rule the combined feed's hashtag
+            // tier uses.
+            let tag_key = tag.to_lowercase();
+            let candidates: Vec<String> = sqlx::query_as::<_, (String,)>(
+                r#"SELECT uri FROM appview_post_tags
+                   WHERE tag = $1
+                   ORDER BY created_at DESC NULLS LAST
+                   LIMIT 60"#,
+            )
+            .bind(&tag_key)
+            .fetch_all(&db)
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .map(|(uri,)| uri)
+            .collect();
+            if candidates.is_empty() {
+                return posts;
+            }
             let rows = sqlx::query_as::<
                 _,
                 (
@@ -2898,7 +2920,7 @@ async fn sources_feed(
                 &format!(
                     r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name, labels
                    FROM appview_posts
-                   WHERE text ~* $1 AND reply_parent IS NULL
+                   WHERE uri = ANY($1::text[]) AND reply_parent IS NULL
                                           AND created_at <= now()
                      AND {}
                    ORDER BY created_at DESC NULLS LAST
@@ -2906,7 +2928,7 @@ async fn sources_feed(
                     filter::sql_labels_filter("labels", viewer_nsfw_pref),
                 ),
             )
-            .bind(&hashtag_pattern)
+            .bind(&candidates)
             .fetch_all(&db)
             .await
             .unwrap_or_default();
@@ -3582,8 +3604,29 @@ async fn appview_search_uncached(
         .acquire()
         .await
         .expect("semaphore closed");
-    let escaped = query.replace('\\', "\\\\").replace('\'', "''").replace('%', "\\%").replace('_', "\\_");
-    let hashtag_pattern = format!("(^|\\s)#{}(\\s|$)", escaped);
+    // Tag-index candidate walk (appview_post_tags, migration 064) instead
+    // of a `text ~*` regex scan: the term is always matched as a hashtag
+    // (the old regex wrapped it in `#…` boundaries), so the extracted-tag
+    // index gives the same membership rule the combined feed's hashtag
+    // tiers use — without the per-term whole-table regex scan.
+    let tag_key = query.trim().trim_start_matches('#').to_lowercase();
+    let candidates: Vec<String> = sqlx::query_as::<_, (String,)>(
+        r#"SELECT uri FROM appview_post_tags
+           WHERE tag = $1
+           ORDER BY created_at DESC NULLS LAST
+           LIMIT $2"#,
+    )
+    .bind(&tag_key)
+    .bind((limit + 16).max(24))
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
+    .into_iter()
+    .map(|(uri,)| uri)
+    .collect();
+    if candidates.is_empty() {
+        return Vec::new();
+    }
 
     let rows = if let Some((ca, uri)) = cursor {
         sqlx::query_as::<
@@ -3604,7 +3647,7 @@ async fn appview_search_uncached(
             &format!(
                 r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle, author_avatar, author_display_name
                FROM appview_posts
-               WHERE text ~* $1 AND text IS NOT NULL AND text != ''
+               WHERE uri = ANY($1::text[]) AND text IS NOT NULL AND text != ''
                  AND reply_parent IS NULL
                                   AND created_at <= now()
                  AND {}
@@ -3614,7 +3657,7 @@ async fn appview_search_uncached(
                 filter::sql_labels_filter("labels", pref),
             ),
         )
-        .bind(&hashtag_pattern)
+        .bind(&candidates)
         .bind(limit)
         .bind(ca)
         .bind(uri)
@@ -3640,7 +3683,7 @@ async fn appview_search_uncached(
             &format!(
                 r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle, author_avatar, author_display_name
                FROM appview_posts
-               WHERE text ~* $1 AND text IS NOT NULL AND text != ''
+               WHERE uri = ANY($1::text[]) AND text IS NOT NULL AND text != ''
                  AND reply_parent IS NULL
                                   AND created_at <= now()
                  AND {}
@@ -3649,7 +3692,7 @@ async fn appview_search_uncached(
                 filter::sql_labels_filter("labels", pref),
             ),
         )
-        .bind(&hashtag_pattern)
+        .bind(&candidates)
         .bind(limit)
         .fetch_all(pool)
         .await
