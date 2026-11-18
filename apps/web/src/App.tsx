@@ -1,5 +1,6 @@
 import React, { useEffect, useState, Suspense } from 'react';
 import LoginFlow from './screens/LoginFlow';
+import LandingPage from './screens/LandingPage';
 import FeedScreen from './screens/FeedScreen';
 import { api, refreshAccessToken, settingsApi, applyAppTheme, normalizeAppTheme, applyThemeOverrides, loadThemeOverrides, userOverrideClassNames, subscribeSessionExpired, clearToken } from './utils/api';
 import { configureEventsApi, eventsApi } from '@bytescape/events-ui';
@@ -67,8 +68,37 @@ function getInitialPhase(): AppPhase {
   return 'login';
 }
 
+// Unauthenticated landing gate (public landing spec): a BARE `/` visit shows
+// the landing page instead of the bare login screen. Anything else — a
+// different path, any query (`?join`, OAuth/SSO returns like `?oauth_complete`
+// or `?next`), or a token-carrying fragment — goes to the auth flow exactly as
+// before. The decision is frozen at mount (not read per render) so the `?next`
+// stash below, which strips its query via replaceState, can never flip the
+// screen mid-session; popstate re-evaluates for back/forward navigation.
+// Gate predicate (identical at both evaluation sites):
+//   pathname === '/' && no query && no hash
+
 export default function App() {
   const [phase, setPhase] = React.useState<AppPhase>(getInitialPhase);
+  // Landing gate (see shouldShowLanding): anonymous `/` shows the landing;
+  // the Join/Sign-in doors push `?join=1` and force the auth flow on. The
+  // query is what keeps a mid-flow reload on the auth flow (non-empty search
+  // → gate off) while a bare `/` reload lands back on the landing.
+  const [landingForLogin, setLandingForLogin] = React.useState(
+    () => window.location.pathname === '/' && !window.location.search && !window.location.hash,
+  );
+  useEffect(() => {
+    const onPop = () =>
+      setLandingForLogin(window.location.pathname === '/' && !window.location.search && !window.location.hash);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  const enterLoginFlow = React.useCallback(() => {
+    if (!new URLSearchParams(window.location.search).has('join')) {
+      window.history.pushState({}, '', '/?join=1');
+    }
+    setLandingForLogin(false);
+  }, []);
   // Terminal auth state (expired-token fix): the api layer announces an
   // unrecoverable session once — the app shows an honest interstitial and
   // every automatic fetch stays off (no silent refetch loop).
@@ -406,6 +436,13 @@ export default function App() {
   }, []);
 
   if (phase === 'login') {
+    if (landingForLogin) {
+      return (
+        <ErrorBoundary>
+          <LandingPage onJoin={enterLoginFlow} />
+        </ErrorBoundary>
+      );
+    }
     return (
       <ErrorBoundary>
         <LoginFlow onComplete={() => setPhase('app')} />
@@ -427,6 +464,9 @@ export default function App() {
           onClick={() => {
             clearToken();
             setSessionExpired(false);
+            // The interstitial's "Sign in" must reach the auth flow itself —
+            // not the public landing (which is for fresh visitors).
+            enterLoginFlow();
             setPhase('login');
           }}
           style={{ padding: '10px 28px', fontWeight: 600 }}
