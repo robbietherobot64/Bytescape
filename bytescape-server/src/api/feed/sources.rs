@@ -438,6 +438,26 @@ mod match_tests {
     }
 }
 
+/// Normalize the counts scope: tags lowercased/deduped/sorted (`tag = ANY`
+/// is set-ordered, so the cache key must be stable under reordering), and a
+/// single-valued author (a comma-joined author filter is a multi-author view;
+/// the counts query takes one identifier, so leave it unscoped rather than
+/// pick one).
+fn counts_scope(interest_tags: &[String], author: Option<&str>) -> (Vec<String>, Option<String>) {
+    let mut tags: Vec<String> = interest_tags
+        .iter()
+        .map(|t| t.trim_start_matches('#').to_lowercase())
+        .filter(|t| !t.is_empty())
+        .collect();
+    tags.sort();
+    tags.dedup();
+    let author = author
+        .map(|a| a.trim().trim_start_matches('@'))
+        .filter(|a| !a.is_empty() && !a.contains(','))
+        .map(|a| a.to_string());
+    (tags, author)
+}
+
 /// Per-platform-bucket counts for the current feed scope.
 ///
 /// The scope mirrors the feed's own row selection: top-level, non-empty,
@@ -454,19 +474,78 @@ pub async fn fetch_platform_counts(
     author: Option<&str>,
     nsfw_pref: NsfwPref,
 ) -> std::collections::BTreeMap<String, i64> {
-    let tags: Vec<String> = interest_tags
-        .iter()
-        .map(|t| t.trim_start_matches('#').to_lowercase())
-        .filter(|t| !t.is_empty())
-        .collect();
-    // A comma-joined author filter is a multi-author view; the counts query
-    // takes one identifier, so leave it unscoped rather than pick one.
-    let author = author
-        .map(|a| a.trim().trim_start_matches('@'))
-        .filter(|a| !a.is_empty() && !a.contains(','));
+    let (tags, author) = counts_scope(interest_tags, author);
+    let key = format!(
+        "counts:{}|a={}|n={}",
+        tags.join(","),
+        author.as_deref().unwrap_or(""),
+        nsfw_pref.snapshot_axis(),
+    );
+    // Serve-first under the snapshots staleness ladder (feed/snapshots.rs).
+    // The totals aggregate visits every eligible row — 17-30s on the 3.1M-row
+    // test DB, un-indexable (an exact all-time total cannot skip rows) — so
+    // it runs at most once per key per staleness window, off the request
+    // path after the first build. Totals change only as posts land; the
+    // platform already serves feed responses up to STALE_SECS old, and the
+    // counts inside those snapshots are no fresher than this ladder.
+    if let Some(snap) = super::snapshots::load(db, &key).await {
+        if let Ok(counts) =
+            serde_json::from_value::<std::collections::BTreeMap<String, i64>>(snap.payload)
+        {
+            if snap.age_secs > super::snapshots::STALE_SECS {
+                super::snapshots::spawn_rebuild_with(key.clone(), {
+                    let db = db.clone();
+                    let tags = tags.clone();
+                    let author = author.clone();
+                    let key = key.clone();
+                    move || async move {
+                        if let Some(counts) = fetch_platform_counts_uncached(
+                            &db,
+                            &tags,
+                            author.as_deref(),
+                            nsfw_pref,
+                        )
+                        .await
+                        {
+                            if let Ok(value) = serde_json::to_value(&counts) {
+                                super::snapshots::store(&db, &key, &value).await;
+                            }
+                        }
+                    }
+                });
+            }
+            return counts;
+        }
+    }
+    match fetch_platform_counts_uncached(db, &tags, author.as_deref(), nsfw_pref).await {
+        Some(counts) => {
+            if let Ok(value) = serde_json::to_value(&counts) {
+                super::snapshots::store(db, &key, &value).await;
+            }
+            counts
+        }
+        // Query failure: the honest all-zero fallback, never cached — a
+        // transient error must not poison the key for the staleness window.
+        None => filter::bucket_counts(Vec::new()),
+    }
+}
+
+async fn fetch_platform_counts_uncached(
+    db: &sqlx::PgPool,
+    tags: &[String],
+    author: Option<&str>,
+    nsfw_pref: NsfwPref,
+) -> Option<std::collections::BTreeMap<String, i64>> {
+    // Same scan gate as the other whole-table readers: the totals aggregate
+    // is the largest remaining scan and must not run alongside them.
+    let _permit = crate::api::feedgen::SCAN_SLOTS
+        .acquire()
+        .await
+        .expect("semaphore closed");
+    let author = author.map(|a| a.to_string());
 
     let tags_param = (!tags.is_empty()).then_some(1usize);
-    let author_param = author.map(|_| if tags_param.is_some() { 2 } else { 1 });
+    let author_param = author.as_ref().map(|_| if tags_param.is_some() { 2 } else { 1 });
     let sql = filter::platform_counts_sql(
         &filter::sql_labels_filter("labels", nsfw_pref),
         tags_param,
@@ -475,16 +554,19 @@ pub async fn fetch_platform_counts(
 
     let mut query = sqlx::query_as::<_, (String, i64)>(&sql);
     if tags_param.is_some() {
-        query = query.bind(tags.as_slice());
+        query = query.bind(tags);
     }
     if let Some(a) = author {
-        query = query.bind(a.to_string());
+        query = query.bind(a);
     }
-    let rows = query.fetch_all(db).await.unwrap_or_else(|e| {
-        tracing::warn!("[FEED] platform counts query failed: {e}");
-        Vec::new()
-    });
-    filter::bucket_counts(rows)
+    let rows = match query.fetch_all(db).await {
+        Ok(rows) => rows,
+        Err(e) => {
+            tracing::warn!("[FEED] platform counts query failed: {e}");
+            return None;
+        }
+    };
+    Some(filter::bucket_counts(rows))
 }
 
 /// Rows from the appview index for one platform bucket, scoped to the active
@@ -2360,6 +2442,15 @@ pub fn spawn_cache_warmer(pool: sqlx::PgPool) {
             }
             if first_pass {
                 first_pass = false;
+                // Prime the default platform-counts keys (no tags/author,
+                // both NSFW axes) so request-path cold hits never pay the
+                // whole-corpus totals aggregate; the snapshots staleness
+                // ladder keeps them fresh from then on.
+                let _ =
+                    fetch_platform_counts(&pool, &[], None, crate::db::users::NsfwPref::Exclude)
+                        .await;
+                let _ = fetch_platform_counts(&pool, &[], None, crate::db::users::NsfwPref::Blur)
+                    .await;
                 match backfill_sources_from_network(&pool).await {
                     Ok(n) => tracing::info!("[backfill] imported {} source posts from network", n),
                     Err(e) => tracing::warn!("[backfill] failed: {}", e),
