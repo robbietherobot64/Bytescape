@@ -422,7 +422,10 @@ async fn dispatch(
                     user.id,
                     crate::ap::notify::TYPE_FOLLOW_REQUEST,
                     "Follow request",
-                    Some(&format!("{} wants to follow you", signer.actor_id)),
+                    Some(&format!(
+                        "{} wants to follow you",
+                        crate::ap::notify::remote_actor_ref(&state.db, &signer.actor_id).await.handle
+                    )),
                     Some(json!({ "request_actor": signer.actor_id })),
                     activity_id,
                     &crate::ap::notify::remote_actor_ref(&state.db, &signer.actor_id).await,
@@ -493,7 +496,10 @@ async fn dispatch(
                 user.id,
                 crate::ap::notify::TYPE_FOLLOW,
                 "New follower",
-                Some(&format!("{} followed you", signer.actor_id)),
+                Some(&format!(
+                    "{} followed you",
+                    crate::ap::notify::remote_actor_ref(&state.db, &signer.actor_id).await.handle
+                )),
                 Some(json!({ "request_actor": signer.actor_id })),
                 activity_id,
                 &crate::ap::notify::remote_actor_ref(&state.db, &signer.actor_id).await,
