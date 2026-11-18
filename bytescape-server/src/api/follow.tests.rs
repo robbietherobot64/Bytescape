@@ -164,6 +164,23 @@
             "identity_used recorded the minted actor, got {stored:?}"
         );
 
+        // Regression (2026-11-18): the minted follow MUST enqueue a delivery
+        // row. ui_follow used to pass the remote's inbox URL where
+        // store::audience_inboxes resolves ACTOR ids — the enqueue silently
+        // produced nothing and every minted-actor UI follow was a black hole.
+        let _delivery_guard = crate::ap::testutil::due_rows_lock().lock().await;
+        let queued: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM ap_delivery_queue q \
+             JOIN ap_activities a ON a.id = q.activity_id \
+             WHERE a.actor_id = $1 AND a.object_id = $2 AND a.activity_type = 'Follow'",
+        )
+        .bind(&out.identity_used)
+        .bind(&signer.actor_id)
+        .fetch_one(&pool)
+        .await
+        .expect("queue count");
+        assert!(queued >= 1, "the Follow is enqueued for delivery to the remote inbox");
+
         let _ = sqlx::query("DELETE FROM ap_remote_actors WHERE actor_id = $1")
             .bind(&signer.actor_id)
             .execute(&pool)
