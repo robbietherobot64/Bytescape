@@ -3082,12 +3082,16 @@ async fn sources_feed(
 
 /// GET /api/feed/groups?scope=home|following|feeds|hashtags|subscriptions
 ///
-/// The Groups view's content — group-linked posts (`group_actor_id NOT NULL`)
-/// filtered by tab scope. Mirrors the main feed's category tabs and the
-/// events feed's `source` scopes (owner model: Groups is a specialized feed
-/// slice, interest-first, not subscription-gated). Each post carries its
-/// `GroupRef` header + vote counts so `GroupPostCard` renders identically
-/// wherever a group post appears.
+/// The Groups view's content — the never-blank groups population (owner fix:
+/// "group content appears without joining anything"): group-linked posts
+/// (`group_actor_id NOT NULL`) scoped by tab, with the default population
+/// backing the default view and any empty scope (followed authors' group
+/// posts ∪ interest topics ∪ interest hashtags, then the viewer's
+/// hashtag/interest stream, then popular community content). Mirrors the
+/// main feed's category tabs and the events feed's `source` scopes (owner
+/// model: Groups is a specialized feed slice, interest-first, not
+/// subscription-gated). Each post carries its `GroupRef` header + vote counts
+/// so `GroupPostCard` renders identically wherever a group post appears.
 #[derive(Deserialize)]
 struct GroupScopeQuery {
     scope: Option<String>,
@@ -3845,6 +3849,12 @@ struct CommentItem {
     likes_count: u32,
     media: Vec<MediaAttachment>,
     embeds: Vec<EmbedInfo>,
+    /// Source profile URL (AP actor URL or bsky DID profile) — the author
+    /// name links here (owner: comment author must be clickable).
+    author_url: Option<String>,
+    /// Whether the viewer currently follows this comment's author (drives the
+    /// Follow / ✓ Following button state).
+    author_following: bool,
 }
 
 /// Reply rows whose `reply_parent` is `post_id`, normalized to the comment
@@ -3865,7 +3875,7 @@ async fn local_comment_rows(
         .into_iter()
         .map(|(uri, did, handle, display, avatar, text, created, likes)| CommentItem {
             id: uri,
-            author_handle: handle.or(display).unwrap_or(did),
+            author_handle: handle.or(display).unwrap_or_else(|| did.clone()),
             author_avatar: avatar,
             content: text.unwrap_or_default(),
             created_at: created.to_rfc3339(),
@@ -3873,6 +3883,8 @@ async fn local_comment_rows(
             likes_count: likes as u32,
             media: vec![],
             embeds: vec![],
+            author_url: author_url_from(&did),
+            author_following: false,
         })
         .collect();
     hydrate_comment_authors(db, &mut items).await;
@@ -3944,21 +3956,96 @@ async fn hydrate_comment_authors(db: &crate::db::DbPool, items: &mut [CommentIte
     }
     for i in needs {
         let raw = items[i].author_handle.clone();
-        let resolved = if raw.starts_with("did:") {
-            did_map.get(&raw)
-        } else if raw.starts_with("http") {
-            ap_map.get(&raw)
-        } else {
-            None
-        };
-        if let Some((handle, display, avatar)) = resolved {
-            items[i].author_handle = if handle.is_empty() {
-                display.clone().unwrap_or_else(|| raw.clone())
+        let resolved: Option<&(String, Option<String>, Option<String>)> =
+            if raw.starts_with("did:") {
+                did_map.get(&raw)
+            } else if raw.starts_with("http") {
+                ap_map.get(&raw)
             } else {
-                handle.clone()
+                None
             };
-            if items[i].author_avatar.is_none() {
-                items[i].author_avatar = avatar.clone();
+        let (handle, display, avatar) = match resolved {
+            Some((h, d, a)) => (h.clone(), d.clone(), a.clone()),
+            // Fallback (owner bug: raw DIDs / AP URLs surfaced when the lookup
+            // missed). Never leave a bare DID/URL — derive a handle-like label.
+            None => fallback_identity(db, &raw).await,
+        };
+        items[i].author_handle = if handle.is_empty() {
+            display.clone().unwrap_or_else(|| raw.clone())
+        } else {
+            handle
+        };
+        if items[i].author_avatar.is_none() {
+            items[i].author_avatar = avatar;
+        }
+    }
+}
+
+/// Last-resort author identity when the maps miss: derive a human handle, never
+/// a bare DID/URL. `did:` → `pds_accounts`/`users` (Bytescape did:web) then a
+/// short `@name`; `http` → `@user@host` from the actor URL.
+async fn fallback_identity(
+    db: &crate::db::DbPool,
+    raw: &str,
+) -> (String, Option<String>, Option<String>) {
+    if raw.starts_with("http") {
+        return (ap_handle_from_url(raw, None), None, None);
+    }
+    if raw.starts_with("did:") {
+        // Bytescape minted/linked actors (did:web) live in pds_accounts.
+        if let Ok(row) = sqlx::query_as::<_, (String, Option<String>,)>(
+            "SELECT u.username, u.display_name FROM pds_accounts p \
+             JOIN users u ON u.id = p.user_id WHERE p.did = $1",
+        )
+        .bind(raw)
+        .fetch_optional(db)
+        .await
+        {
+            if let Some((username, display)) = row {
+                let handle = if username.is_empty() {
+                    format!("@{}", raw.rsplit(':').next().unwrap_or("user"))
+                } else {
+                    format!("@{}", username.trim_start_matches('@'))
+                };
+                return (handle, display, None);
+            }
+        }
+        // Unknown DID (e.g. external did:plc) — a short non-DID handle.
+        let short = raw.rsplit(':').next().unwrap_or("user");
+        let short: String = short.chars().take(12).collect();
+        return (format!("@{}", short), None, None);
+    }
+    (raw.to_string(), None, None)
+}
+
+/// Source profile URL for a comment author: an AP actor URL links directly; a
+/// DID links to its bsky profile (owner: comment author must be clickable).
+fn author_url_from(did: &str) -> Option<String> {
+    if did.starts_with("http") {
+        Some(did.to_string())
+    } else if did.starts_with("did:") {
+        Some(format!("https://bsky.app/profile/{}", did))
+    } else {
+        None
+    }
+}
+
+/// Fill `author_following` (the viewer follows this comment's author) — one
+/// batch lookup over `follows`, matching the author's source URL.
+async fn hydrate_comment_follow_state(
+    db: &crate::db::DbPool,
+    user_id: uuid::Uuid,
+    items: &mut [CommentItem],
+) {
+    let Ok(follows) = crate::db::follows::FollowRow::list_by_user(db, user_id).await else {
+        return;
+    };
+    let followed: std::collections::HashSet<String> =
+        follows.into_iter().map(|f| f.followed_actor).collect();
+    for it in items.iter_mut() {
+        if let Some(u) = it.author_url.as_deref() {
+            if followed.contains(u) {
+                it.author_following = true;
             }
         }
     }
@@ -3982,28 +4069,33 @@ fn ap_handle_from_url(actor_id: &str, username: Option<&str>) -> String {
 }
 
 async fn post_comments(
-    State(_state): State<AppState>,
+    State(state): State<AppState>,
+    headers: HeaderMap,
     Query(query): Query<CommentsQuery>,
 ) -> Result<Json<Vec<CommentItem>>, AppError> {
+    let viewer = extract_user_id(&headers, &state.config.jwt_secret).ok();
     // Story/status cards AND group/AP posts: comments are reply rows whose
     // `reply_parent` is the post URI — indexed appview rows cover replies from
     // any app (AT or AP). For AP group posts, if no rows are indexed yet we
     // fetch the thread from the remote Lemmy/PieFed API and ingest it, so the
     // comment thread attaches live (design D5).
     if query.post_id.starts_with("at://") || query.post_id.starts_with("https://") {
-        let mut rows = local_comment_rows(&_state.db, &query.post_id).await?;
+        let mut rows = local_comment_rows(&state.db, &query.post_id).await?;
         // AP group post with no indexed comments yet → pull the thread once and
         // ingest (idempotent), then re-read.
         if rows.is_empty() && query.post_id.starts_with("https://") {
             if let Err(e) = crate::ap::public_feed::fetch_and_ingest_comments(
-                &_state.db,
+                &state.db,
                 &query.post_id,
             )
             .await
             {
                 tracing::debug!("[comments] remote thread fetch for {} failed: {e}", query.post_id);
             }
-            rows = local_comment_rows(&_state.db, &query.post_id).await?;
+            rows = local_comment_rows(&state.db, &query.post_id).await?;
+        }
+        if let Some(uid) = viewer {
+            hydrate_comment_follow_state(&state.db, uid, &mut rows).await;
         }
         return Ok(Json(rows));
     }
@@ -4069,6 +4161,10 @@ async fn post_comments(
                         likes_count: post["likeCount"].as_u64().unwrap_or(0) as u32,
                         media,
                         embeds,
+                        author_url: post["author"]["did"]
+                            .as_str()
+                            .map(|d| format!("https://bsky.app/profile/{}", d)),
+                        author_following: false,
                     });
                 }
             }

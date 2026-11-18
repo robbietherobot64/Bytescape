@@ -20,6 +20,8 @@ export interface CommentItem {
   media?: MediaAttachment[];
   embeds?: EmbedInfo[];
   likes_count: number;
+  author_url?: string | null;
+  author_following?: boolean;
 }
 
 function normalizeSource(source: string): string {
@@ -38,6 +40,43 @@ export function reactionErrorToastMessage(e: unknown): string | null {
     msg = String(e.message ?? '');
   }
   return /re-link/i.test(msg) ? msg : null;
+}
+
+function CommentFollow({ handle, source, following }: { handle: string; source: string; following: boolean }) {
+  const [isFollowing, setIsFollowing] = useState(following);
+  const [busy, setBusy] = useState(false);
+  const toggle = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (busy) return;
+    setBusy(true);
+    const prev = isFollowing;
+    setIsFollowing(!prev);
+    try {
+      const token = localStorage.getItem('bytescape_token');
+      const res = await fetch(`${API}/api/feed/${prev ? 'unfollow' : 'follow'}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ handle, source: normalizeSource(source) }),
+      });
+      if (!res.ok) throw new Error('follow failed');
+    } catch {
+      setIsFollowing(prev);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button
+      className={`comment-follow${isFollowing ? ' following' : ''}`}
+      onClick={toggle}
+      disabled={busy}
+    >
+      {isFollowing ? '✓ Following' : '+ Follow'}
+    </button>
+  );
 }
 
 function FollowButton({ post }: { post: FeedPost }) {
@@ -164,7 +203,7 @@ function FollowButton({ post }: { post: FeedPost }) {
   );
 }
 
-export default function PostCard({ post, currentUserHandle, hideHeader }: { post: FeedPost; currentUserHandle?: string; hideHeader?: boolean }) {
+export default function PostCard({ post, currentUserHandle, hideHeader, hideMedia, forceExpanded }: { post: FeedPost; currentUserHandle?: string; hideHeader?: boolean; hideMedia?: boolean; forceExpanded?: boolean }) {
   const [nsfwRevealed, setNsfwRevealed] = useState(false);
   const time = formatTime(post.created_at);
   const isLong = post.content_type === 'long';
@@ -190,7 +229,7 @@ export default function PostCard({ post, currentUserHandle, hideHeader }: { post
   // Expandable body (item 6): clamp long bodies to a few lines with a fade +
   // "More" control; expanded shows clean full text (no fade). Overflow is
   // measured so short posts never show the control.
-  const [bodyExpanded, setBodyExpanded] = useState(false);
+  const [bodyExpanded, setBodyExpanded] = useState(forceExpanded ?? false);
   const [bodyClamped, setBodyClamped] = useState(false);
   const bodyInnerRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -631,6 +670,7 @@ export default function PostCard({ post, currentUserHandle, hideHeader }: { post
         </div>
       ))}
 
+      {!hideMedia && (
       <div className="post-media-block">
       {/* ═══ MEDIA + EMBEDS — single unified rendering pipeline ═══ */}
       {(() => {
@@ -752,18 +792,19 @@ export default function PostCard({ post, currentUserHandle, hideHeader }: { post
         );
       })()}
       </div>
+      )}
 
       <div className="post-body">
         <div
           ref={bodyInnerRef}
-          className={`post-body-inner${bodyClamped && !bodyExpanded ? ' post-body-clamped' : ''}`}
+          className={`post-body-inner${bodyClamped && !bodyExpanded && !forceExpanded ? ' post-body-clamped' : ''}`}
         >
           <SafeMarkdown text={bodyContent} />
         </div>
         {/* Fade overlay exists ONLY in the collapsed state (owner: no dim
             residue when expanded). */}
-        {bodyClamped && !bodyExpanded && <div className="post-body-fade" />}
-        {bodyClamped && (
+        {bodyClamped && !bodyExpanded && !forceExpanded && <div className="post-body-fade" />}
+        {bodyClamped && !forceExpanded && (
           <button
             className="post-body-toggle"
             onClick={(e) => { e.stopPropagation(); setBodyExpanded((v) => !v); }}
@@ -938,7 +979,24 @@ export default function PostCard({ post, currentUserHandle, hideHeader }: { post
             comments.map(c => (
               <div key={c.id} className="comment-item">
                 <div className="comment-header">
-                  <strong>{c.author_handle}</strong>
+                  {c.author_url ? (
+                    <a
+                      className="comment-author-link"
+                      href={c.author_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <strong>{c.author_handle}</strong>
+                    </a>
+                  ) : (
+                    <strong>{c.author_handle}</strong>
+                  )}
+                  <CommentFollow
+                    handle={c.author_handle}
+                    source={post.source}
+                    following={!!c.author_following}
+                  />
                   <span className="comment-time">{formatTime(c.created_at)}</span>
                   <span className="comment-likes">♡ {c.likes_count}</span>
                 </div>
