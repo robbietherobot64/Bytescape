@@ -22,6 +22,7 @@ export interface CommentItem {
   likes_count: number;
   author_url?: string | null;
   author_following?: boolean;
+  author_resolved?: boolean;
 }
 
 function normalizeSource(source: string): string {
@@ -225,7 +226,7 @@ export default function PostCard({ post, currentUserHandle, hideHeader, hideMedi
     || isBandcampUrl(post.content);
   const hasLinkEmbeds = post.embeds.some(e => !['youtube', 'soundcloud', 'bandcamp', 'quote'].includes(e.kind));
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(forceExpanded ?? false);
   // Expandable body (item 6): clamp long bodies to a few lines with a fade +
   // "More" control; expanded shows clean full text (no fade). Overflow is
   // measured so short posts never show the control.
@@ -384,7 +385,14 @@ export default function PostCard({ post, currentUserHandle, hideHeader, hideMedi
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
-        setComments(await res.json());
+        const items: CommentItem[] = await res.json();
+        setComments(items);
+        // "Render fast with placeholder, then hydrate": if any author handle
+        // is a did-derived placeholder (backend spawned an async real-handle
+        // resolve), re-pull the thread shortly so the real handle replaces it.
+        if (items.some(c => c.author_resolved === false)) {
+          window.setTimeout(() => { fetchComments(); }, 2500);
+        }
       } else {
         setComments([]);
       }
@@ -401,6 +409,17 @@ export default function PostCard({ post, currentUserHandle, hideHeader, hideMedi
     if (comments !== null) return;
     await fetchComments();
   };
+
+  // The media lightbox renders this card expanded (full body + thread). The
+  // card's click-to-expand is intercepted in that context, so auto-load the
+  // comment thread on mount (owner: "comments load and thread exactly like the
+  // card").
+  useEffect(() => {
+    if (forceExpanded && comments === null) {
+      fetchComments();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [forceExpanded]);
 
   const handleShare = async () => {
     if (resharing) return;
