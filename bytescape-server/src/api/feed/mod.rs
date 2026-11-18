@@ -600,6 +600,25 @@ pub(crate) fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid,
     Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth("Invalid user ID in token".into()))
 }
 
+/// Optional viewer: NO Authorization header → anonymous (`Ok(None)`); a
+/// PRESENT but invalid/expired token → `Err(401)`. Never silently
+/// reclassify a broken session as anonymous — the old
+/// `extract_user_id(...).ok()` produced a 200/401 flip-flop (the same
+/// expired token got an anonymous 200 here and a 401 there) which kept the
+/// expired-token UI "loading" and fed silent refetch loops.
+pub(crate) fn optional_viewer(
+    headers: &HeaderMap,
+    secret: &str,
+) -> Result<Option<Uuid>, AppError> {
+    if headers
+        .get(axum::http::header::AUTHORIZATION)
+        .is_none()
+    {
+        return Ok(None);
+    }
+    extract_user_id(headers, secret).map(Some)
+}
+
 // ---------------------------------------------------------------------------
 // Muted accounts helper
 // ---------------------------------------------------------------------------
@@ -838,7 +857,7 @@ async fn combined_feed(
         .unwrap_or_else(|_| reqwest::Client::new());
 
     // Load user context (interests, muted accounts, followed DIDs)
-    let user_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let user_id = optional_viewer(&headers, &state.config.jwt_secret)?;
     let viewer_nsfw_pref = fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
 
     // Source mix: the request param wins; when omitted, fall back to the saved
@@ -2882,7 +2901,7 @@ async fn sources_feed(
     // Key: viewer + normalized source set + NSFW axis (the policy and the
     // viewer's reactions are applied while building).
     let viewer_nsfw_pref = fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
-    let user_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let user_id = optional_viewer(&headers, &state.config.jwt_secret)?;
     let mut norm_sources: Vec<String> = query
         .sources
         .split(',')
@@ -3220,7 +3239,7 @@ async fn group_scope_feed(
     // (the viewer's reactions and follow/subscription context are baked
     // into the built payload).
     let viewer_nsfw_pref = fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
-    let user_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let user_id = optional_viewer(&headers, &state.config.jwt_secret)?;
     let scope = query.scope.as_deref().unwrap_or("home");
     let limit = query.limit.unwrap_or(50).clamp(1, 100);
     let snap_key = format!(
@@ -3272,7 +3291,7 @@ async fn group_scope_feed_build(
     query: &GroupScopeQuery,
 ) -> Result<Json<FeedResponse>, AppError> {
     let viewer_nsfw_pref = fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
-    let user_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let user_id = optional_viewer(&headers, &state.config.jwt_secret)?;
     let scope = query.scope.as_deref().unwrap_or("home");
     let limit = query.limit.unwrap_or(50).clamp(1, 100);
     let ctx = sources::GroupScopeCtx::resolve(&state.db, user_id).await;
@@ -4506,7 +4525,7 @@ async fn post_comments(
     headers: HeaderMap,
     Query(query): Query<CommentsQuery>,
 ) -> Result<Json<Vec<CommentItem>>, AppError> {
-    let viewer = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let viewer = optional_viewer(&headers, &state.config.jwt_secret)?;
     // Story/status cards AND group/AP posts: comments are reply rows whose
     // `reply_parent` is the post URI — indexed appview rows cover replies from
     // any app (AT or AP). For AP group posts, if no rows are indexed yet we

@@ -3,6 +3,9 @@
         connect_pool, enable_ap_flags, make_local_actor, make_signer, seed_remote_actor, test_state,
         unique,
     };
+    use axum::body::Body;
+    use axum::http::Request;
+    use tower::ServiceExt;
 
     // ── routing (pure) ────────────────────────────────────────────────────
 
@@ -264,6 +267,74 @@
             .bind(caller.user.id)
             .execute(&pool)
             .await;
+    }
+
+    // ── expired-token flip-flop (auth-loop fix) ─────────────────────────
+
+    #[test]
+    fn optional_viewer_distinguishes_absent_from_invalid_tokens() {
+        use axum::http::HeaderMap;
+        // Absent header → anonymous.
+        let headers = HeaderMap::new();
+        assert!(crate::api::feed::optional_viewer(&headers, "secret")
+            .expect("absent header is anonymous")
+            .is_none());
+        // Present but invalid/expired → 401, never a silent anonymous 200.
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            axum::http::header::AUTHORIZATION,
+            "Bearer garbage".parse().unwrap(),
+        );
+        assert!(
+            crate::api::feed::optional_viewer(&headers, "secret").is_err(),
+            "a broken session must not be reclassified as anonymous"
+        );
+        // A real token still resolves.
+        let token =
+            crate::auth::create_token(uuid::Uuid::new_v4(), "u", "secret").expect("token");
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            axum::http::header::AUTHORIZATION,
+            format!("Bearer {token}").parse().unwrap(),
+        );
+        assert!(crate::api::feed::optional_viewer(&headers, "secret")
+            .expect("valid token")
+            .is_some());
+    }
+
+    /// The 200/401 flip-flop fed the silent refetch loop: the same expired
+    /// JWT got an anonymous 200 from optionally-authed endpoints and a 401
+    /// from the rest. One semantics everywhere now.
+    #[tokio::test]
+    async fn expired_token_is_401_everywhere_never_anonymous_200() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let app = crate::api::feed::routes().with_state(state.clone());
+
+        let req = Request::builder()
+            .method("GET")
+            .uri("/api/feed/combined")
+            .header("host", "test")
+            .header("Authorization", "Bearer expired-garbage")
+            .body(Body::empty())
+            .expect("request");
+        let resp = app.clone().oneshot(req).await.expect("oneshot");
+        assert_eq!(
+            resp.status().as_u16(),
+            401,
+            "an invalid-present token is 401, never an anonymous 200"
+        );
+
+        // No header at all stays a legitimate anonymous request.
+        let req = Request::builder()
+            .method("GET")
+            .uri("/api/feed/combined")
+            .header("host", "test")
+            .body(Body::empty())
+            .expect("request");
+        let resp = app.clone().oneshot(req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 200, "anonymous access is unchanged");
     }
 
     /// 3.3 acceptance: an unrelinked account attempting a follow sees the

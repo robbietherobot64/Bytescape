@@ -190,15 +190,6 @@ fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> 
     Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth("Invalid user ID in token".into()))
 }
 
-fn extract_optional_user_id(headers: &HeaderMap, secret: &str) -> Option<Uuid> {
-    let auth = headers
-        .get("Authorization")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.strip_prefix("Bearer "))?;
-    let claims = crate::auth::validate_token(auth, secret).ok()?;
-    Uuid::parse_str(&claims.sub).ok()
-}
-
 fn extract_content_text(content: &Value) -> String {
     if let Some(s) = content.as_str() {
         return s.to_string();
@@ -896,7 +887,7 @@ async fn public_profile(
         .await?
         .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
 
-    let viewer_id = extract_optional_user_id(&headers, &state.config.jwt_secret);
+    let viewer_id = crate::api::feed::optional_viewer(&headers, &state.config.jwt_secret)?;
     let resp = build_profile_response(&state.db, &user, viewer_id, &state.config.domain).await?;
     Ok(Json(resp))
 }
@@ -986,7 +977,7 @@ async fn public_feed(
         None => return remote_public_feed(&state, &username, &query).await,
     };
 
-    let viewer_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let viewer_id = crate::api::feed::optional_viewer(&headers, &state.config.jwt_secret)?;
     let limit = query.limit.unwrap_or(20).min(100);
     let offset = query.offset.unwrap_or(0);
 
@@ -1218,7 +1209,7 @@ async fn remote_public_profile(
     // Follow state follows the same actor-URL convention as the follows
     // table (https://bsky.app/profile/<handle>).
     let mut is_following = false;
-    if let Some(vid) = extract_optional_user_id(&headers, &state.config.jwt_secret) {
+    if let Some(vid) = crate::api::feed::optional_viewer(&headers, &state.config.jwt_secret)? {
         let actor = format!("https://bsky.app/profile/{}", handle);
         is_following =
             crate::db::follows::FollowRow::find_by_follower_and_actor(&state.db, vid, &actor)
@@ -1851,7 +1842,7 @@ async fn list_followers(
     let user = db::users::UserRow::find_by_username(&state.db, &username)
         .await?
         .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
-    let viewer_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let viewer_id = crate::api::feed::optional_viewer(&headers, &state.config.jwt_secret)?;
     let is_own = viewer_id == Some(user.id);
     merged_graph_rows(&state, &user, viewer_id, is_own, false).await.map(Json)
 }
@@ -1865,7 +1856,7 @@ async fn list_following(
     let user = db::users::UserRow::find_by_username(&state.db, &username)
         .await?
         .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
-    let viewer_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let viewer_id = crate::api::feed::optional_viewer(&headers, &state.config.jwt_secret)?;
     let is_own = viewer_id == Some(user.id);
     merged_graph_rows(&state, &user, viewer_id, is_own, true).await.map(Json)
 }
