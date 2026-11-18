@@ -35,24 +35,30 @@ export default function WidgetFollowers({ username, isOwn, onViewProfile }: Prop
   const toggleFollow = useCallback(
     async (row: FollowingView) => {
       setBusy(row.handle);
-      const prev = row.following;
+      const wasFollowing = row.following;
       try {
         setRows(rs =>
           rs.map(r =>
             r.handle === row.handle
-              ? { ...r, following: !prev, follow_pending: !prev }
+              ? { ...r, following: !wasFollowing, follow_pending: !wasFollowing }
               : r,
           ),
         );
         const source =
           row.network === 'atproto' ? 'bluesky' : row.network === 'activitypub' ? 'mastodon' : 'local';
-        await api('/api/feed/follow', {
+        // Unfollowing a pending request is the cancel — the undo withdraws
+        // the Follow on-network.
+        await api(wasFollowing ? '/api/feed/unfollow' : '/api/feed/follow', {
           method: 'POST',
           body: JSON.stringify({ handle: row.username, source }),
         });
       } catch {
         setRows(rs =>
-          rs.map(r => (r.handle === row.handle ? { ...r, following: prev, follow_pending: false } : r)),
+          rs.map(r =>
+            r.handle === row.handle
+              ? { ...r, following: wasFollowing, follow_pending: row.follow_pending }
+              : r,
+          ),
         );
       } finally {
         setBusy(null);

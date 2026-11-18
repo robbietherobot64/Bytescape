@@ -612,11 +612,14 @@ async fn notify_post_interaction(
         crate::ap::notify::TYPE_REPLY => "New reply",
         _ => "New interaction",
     };
+    // Provenance-correct actor resolution: the row's handle comes from the
+    // actor cache (never a raw URI or DID in the visible fields).
+    let actor_ref = crate::ap::notify::remote_actor_ref(&state.db, &signer.actor_id).await;
     let body = match notification_type {
-        crate::ap::notify::TYPE_LIKE => format!("{} liked your post", signer.actor_id),
-        crate::ap::notify::TYPE_REPOST => format!("{} reposted your post", signer.actor_id),
-        crate::ap::notify::TYPE_REPLY => format!("{} replied to your post", signer.actor_id),
-        _ => format!("{} interacted with your post", signer.actor_id),
+        crate::ap::notify::TYPE_LIKE => format!("{} liked your post", actor_ref.handle),
+        crate::ap::notify::TYPE_REPOST => format!("{} reposted your post", actor_ref.handle),
+        crate::ap::notify::TYPE_REPLY => format!("{} replied to your post", actor_ref.handle),
+        _ => format!("{} interacted with your post", actor_ref.handle),
     };
     crate::ap::notify::notify(
         &mut *tx,
@@ -626,7 +629,7 @@ async fn notify_post_interaction(
         Some(&body),
         Some(json!({ "subject_uri": object_uri })),
         activity_id,
-        &crate::ap::notify::remote_actor_ref(&state.db, &signer.actor_id).await,
+        &actor_ref,
     )
     .await
     .map_err(|e| AppError::Internal(format!("notification: {e}")))?;

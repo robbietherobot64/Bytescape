@@ -79,15 +79,21 @@ function FollowButton({ profile, followLoading, handleFollow, isOwn, editMode }:
       style={{
         width: '100%',
         marginBottom: 12,
-        background: profile.is_following ? 'transparent' : 'var(--accent)',
-        color: profile.is_following ? 'var(--text-muted)' : '#000',
-        border: profile.is_following ? '1px solid var(--border-color)' : 'none',
+        background: profile.is_following || profile.follow_pending ? 'transparent' : 'var(--accent)',
+        color: profile.is_following || profile.follow_pending ? 'var(--text-muted)' : '#000',
+        border: profile.is_following || profile.follow_pending ? '1px solid var(--border-color)' : 'none',
         fontWeight: 600,
         fontSize: 13,
         padding: '10px',
       }}
     >
-      {followLoading ? '...' : profile.is_following ? 'Following' : 'Follow'}
+      {followLoading
+        ? '...'
+        : profile.follow_pending
+          ? 'Requested — tap to cancel'
+          : profile.is_following
+            ? 'Following'
+            : 'Follow'}
     </button>
   );
 }
@@ -192,12 +198,25 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
     if (!profile) return;
     setFollowLoading(true);
     try {
-      if (profile.is_following) {
+      if (profile.is_following || profile.follow_pending) {
+        // Unfollow — for a pending request this is the cancel (the undo
+        // withdraws the Follow on-network).
         await profileApi.unfollow(profile.username);
-        setProfile(prev => prev ? { ...prev, is_following: false, followers_count: prev.followers_count - 1 } : null);
+        setProfile(prev => prev ? {
+          ...prev,
+          is_following: false,
+          follow_pending: false,
+          followers_count: prev.followers_count - (prev.is_following ? 1 : 0),
+        } : null);
       } else {
-        await profileApi.follow(profile.username);
-        setProfile(prev => prev ? { ...prev, is_following: true, followers_count: prev.followers_count + 1 } : null);
+        const res = await profileApi.follow(profile.username);
+        const pending = res.pending === true;
+        setProfile(prev => prev ? {
+          ...prev,
+          is_following: true,
+          follow_pending: pending,
+          followers_count: prev.followers_count + (pending ? 0 : 1),
+        } : null);
       }
     } catch (e) {
       // Stale Mastodon grants fail with the instruction-focused re-link
