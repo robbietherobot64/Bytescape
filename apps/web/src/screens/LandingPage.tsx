@@ -21,13 +21,9 @@ const WIKI_HOME = 'https://bytescape.social/wiki/';
 // Self-host door: the wiki's project guide ("where everything lives", local
 // setup) — the working docs page today.
 const WIKI_SELF_HOST = 'https://bytescape.social/wiki/#/docs/README';
-// Contribute door: the wiki's Contributing page (the wiki SPA routes deep
-// links as #/path — a path-style URL always lands on the front page). The
-// public repo (https://github.com/robbietherobot64/Bytescape) exists but has
-// no content pushed yet.
-// SWAP POINT: once README/CONTRIBUTING land in the repo, change this href to
-// https://github.com/robbietherobot64/Bytescape
-const WIKI_DEVELOPERS = 'https://bytescape.social/wiki/#/developers/contributing';
+// Contribute door: the public repo (README + CONTRIBUTING published
+// 2026-11-18).
+const REPO_URL = 'https://github.com/robbietherobot64/Bytescape';
 
 const PITCH = [
   {
@@ -57,8 +53,8 @@ const DOORS = [
   },
   {
     label: 'CONTRIBUTE',
-    blurb: 'See how the project is built and where the code lives.',
-    href: WIKI_DEVELOPERS,
+    blurb: 'The code is public — read it, open an issue, send a PR.',
+    href: REPO_URL,
   },
 ];
 
