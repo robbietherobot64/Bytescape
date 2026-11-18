@@ -750,46 +750,92 @@ mod tests {
     }
 }
 
-/// Refresh vote/comment counts for a batch of group post URIs from their home
-/// instances (item: stale counts). Bounded to 25 per call. Fetches each post's
-/// `post_view.counts` (Lemmy `/api/v3/post`, PieFed `/api/alpha/post`) and
-/// upserts `upvote_count`/`downvote_count`/`comment_count`, so the NEXT serve
-/// shows the source's real number. Called fire-and-forget (async spawn) so the
-/// first render is never blocked (owner: async refresh + re-serve acceptable).
+/// Refresh like/vote/comment counts for a batch of post URIs from their home
+/// instances (owner bug: Mastodon likes showed 0 while the source had N).
+/// Bounded to 25 per call. Handles BOTH shapes:
+/// * Lemmy/PieFed `/post/{id}` → REST `post_view/counts` (upvotes/downvotes/
+///   comments); `like_count` (the ❤️) tracks the upvotes.
+/// * Mastodon/AP `/statuses/…` (and any `https://` object) → the AP object's
+///   `likes.totalItems` (❤️) / `replies.totalItems`.
+/// Updates `like_count` AND `upvote_count`/`downvote_count`/`comment_count`, so
+/// the heart + votes never render a stale 0. Called fire-and-forget (async
+/// spawn) so the first render is never blocked (refresh-on-view).
 pub async fn refresh_counts_for_posts(pool: &sqlx::PgPool, uris: &[String]) -> usize {
     let mut updated = 0usize;
     for uri in uris.iter().take(25) {
-        let Some((host, post_id)) = post_url_to_host_and_id(uri) else {
-            continue;
-        };
-        // Try Lemmy v3 then PieFed alpha for the post's counts.
-        let v = match get_json(&format!("https://{host}/api/v3/post?post_id={post_id}")).await {
-            Ok(v) => Some(v),
-            Err(_) => get_json(&format!("https://{host}/api/alpha/post?post_id={post_id}")).await.ok(),
-        };
-        let Some(v) = v else { continue };
-        let counts = v.pointer("/post_view/counts").or_else(|| v.get("counts"));
-        let Some(c) = counts else { continue };
-        let up = c.get("upvotes").and_then(Value::as_i64).unwrap_or(0) as i32;
-        let down = c.get("downvotes").and_then(Value::as_i64).unwrap_or(0) as i32;
-        let com = c
-            .get("comments")
-            .or_else(|| c.get("comment_count"))
-            .and_then(Value::as_i64)
-            .unwrap_or(0) as i32;
-        if sqlx::query(
-            "UPDATE appview_posts SET upvote_count = $1, downvote_count = $2, comment_count = $3 WHERE uri = $4",
-        )
-        .bind(up)
-        .bind(down)
-        .bind(com)
-        .bind(uri)
-        .execute(pool)
-        .await
-        .is_ok()
-        {
+        if refresh_one_counts(pool, uri).await {
             updated += 1;
         }
     }
     updated
+}
+
+/// Refresh one post's counts. `like_count` = the ❤️ count; the 👍/👎 vote
+/// columns carry upvotes/downvotes. Returns whether a row was updated.
+async fn refresh_one_counts(pool: &sqlx::PgPool, uri: &str) -> bool {
+    // Lemmy / PieFed: REST post counts.
+    if let Some((host, post_id)) = post_url_to_host_and_id(uri) {
+        let v = match get_json(&format!("https://{host}/api/v3/post?post_id={post_id}")).await {
+            Ok(v) => Some(v),
+            Err(_) => {
+                get_json(&format!("https://{host}/api/alpha/post?post_id={post_id}"))
+                    .await
+                    .ok()
+            }
+        };
+        if let Some(c) = v
+            .as_ref()
+            .and_then(|v| v.pointer("/post_view/counts").or_else(|| v.get("counts")))
+        {
+            let up = c.get("upvotes").and_then(Value::as_i64).unwrap_or(0) as i32;
+            let down = c.get("downvotes").and_then(Value::as_i64).unwrap_or(0) as i32;
+            let com = c
+                .get("comments")
+                .or_else(|| c.get("comment_count"))
+                .and_then(Value::as_i64)
+                .unwrap_or(0) as i32;
+            // ❤️ (like) tracks the upvote total on forum posts.
+            return update_counts(pool, uri, up, up, down, com).await;
+        }
+    }
+    // Mastodon / AP object: `likes.totalItems` is the ❤️ count.
+    if uri.starts_with("https://") {
+        if let Ok(obj) = get_json_as(uri, "application/activity+json").await {
+            let likes = obj
+                .pointer("/likes/totalItems")
+                .or_else(|| obj.get("likeCount"))
+                .and_then(Value::as_i64)
+                .unwrap_or(0) as i32;
+            let replies = obj
+                .pointer("/replies/totalItems")
+                .or_else(|| obj.get("replyCount"))
+                .and_then(Value::as_i64)
+                .unwrap_or(0) as i32;
+            return update_counts(pool, uri, likes, likes, 0, replies).await;
+        }
+    }
+    false
+}
+
+/// Persist refreshed counts (`like_count`, `upvote_count`, `downvote_count`,
+/// `comment_count`) for `uri`.
+async fn update_counts(
+    pool: &sqlx::PgPool,
+    uri: &str,
+    like: i32,
+    up: i32,
+    down: i32,
+    comment: i32,
+) -> bool {
+    sqlx::query(
+        "UPDATE appview_posts SET like_count = $1, upvote_count = $2, downvote_count = $3, comment_count = $4 WHERE uri = $5",
+    )
+    .bind(like)
+    .bind(up)
+    .bind(down)
+    .bind(comment)
+    .bind(uri)
+    .execute(pool)
+    .await
+    .is_ok()
 }

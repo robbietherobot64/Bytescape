@@ -764,6 +764,26 @@ async fn enrich_with_follow_status(
 // Combined Feed Handler (clean rewrite)
 // ---------------------------------------------------------------------------
 
+/// Fire-and-forget count refresh for served AP posts (owner bug: Mastodon likes
+/// showed 0 while the source had N). Refreshes `like_count` + vote counts from
+/// the home instance so a reload shows the real number ("refresh on view,
+/// never a stale 0"). Bounded; the response is already built, so it never
+/// blocks the render.
+fn spawn_count_refresh(db: crate::db::DbPool, items: &[FeedPost]) {
+    let uris: Vec<String> = items
+        .iter()
+        .filter(|p| p.id.starts_with("https://"))
+        .map(|p| p.id.clone())
+        .take(25)
+        .collect();
+    if uris.is_empty() {
+        return;
+    }
+    tokio::spawn(async move {
+        crate::ap::public_feed::refresh_counts_for_posts(&db, &uris).await;
+    });
+}
+
 /// GET /api/feed/combined — The main combined feed endpoint.
 ///
 /// Clean data flow:
@@ -854,6 +874,7 @@ async fn combined_feed(
                 sources::fill_missing_profiles(&state.db, &mut resp_body.items).await;
                 let mut resp_headers = HeaderMap::new();
                 resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
+                spawn_count_refresh(state.db.clone(), &resp_body.items);
                 return Ok((resp_headers, Json(resp_body)));
             }
             // Corrupt row: fall through — the inline computation re-stores.
@@ -1427,6 +1448,7 @@ async fn combined_feed(
                 snapshots::store(&state.db, &snap_key, &value).await;
             }
         }
+        spawn_count_refresh(state.db.clone(), &resp_body.items);
         return Ok((resp_headers, Json(resp_body)));
     }
 
@@ -2060,6 +2082,7 @@ async fn combined_feed(
 
     tracing::info!("[FEED] full phase returning {} posts", posts.len());
     sources::fill_missing_profiles(&state.db, &mut posts).await;
+    spawn_count_refresh(state.db.clone(), &posts);
     let mut resp_headers = HeaderMap::new();
     resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
     Ok((
