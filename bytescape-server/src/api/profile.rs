@@ -570,6 +570,44 @@ fn stats_from_metadata(metadata: &serde_json::Value) -> LinkedStats {
     }
 }
 
+/// Public AppView graph read (no auth): the Bluesky graph of any account is
+/// public protocol data, so this is the fallback when the stored credential
+/// cannot read the PDS (stale DPoP token, scope drift) — source (c) must
+/// never silently disappear from a merged list.
+async fn bsky_graph_public(
+    did: &str,
+    followers: bool,
+) -> Result<Vec<(String, String, String, Option<String>)>, String> {
+    let endpoint = if followers { "getFollowers" } else { "getFollows" };
+    let url = format!(
+        "https://public.api.bsky.app/xrpc/app.bsky.graph.{endpoint}?actor={}&limit=100",
+        urlencoding::encode(did)
+    );
+    let resp = reqwest::Client::new()
+        .get(&url)
+        .send()
+        .await
+        .map_err(|e| format!("{endpoint}: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("{endpoint}: HTTP {}", resp.status()));
+    }
+    let doc: serde_json::Value = resp.json().await.map_err(|e| format!("{endpoint}: {e}"))?;
+    let key = if followers { "followers" } else { "follows" };
+    let items = doc[key]
+        .as_array()
+        .ok_or_else(|| format!("{endpoint}: no {key} list"))?;
+    Ok(items
+        .iter()
+        .filter_map(|it| {
+            let did = it["did"].as_str()?.to_string();
+            let handle = it["handle"].as_str()?.to_string();
+            let display = it["displayName"].as_str().unwrap_or("").to_string();
+            let avatar = it["avatar"].as_str().map(|s| s.to_string());
+            Some((did, handle, display, avatar))
+        })
+        .collect())
+}
+
 /// Fetch (followers, following, posts) from the public Bluesky AppView —
 /// no auth needed, works even when the stored DPoP token is stale.
 async fn fetch_public_bsky_stats(did: &str) -> Result<(i32, i32, i32), String> {
@@ -1486,6 +1524,33 @@ async fn merged_graph_rows(
     // (a) local `follows` rows.
     if following_side {
         let follows = db::follows::FollowRow::list_by_user(&state.db, user.id).await?;
+        // Display data for remote rows from the actor cache — the same join
+        // the inbound source uses.
+        let mut remote_display: std::collections::HashMap<
+            String,
+            (Option<String>, Option<String>, Option<String>),
+        > = Default::default();
+        {
+            let ids: Vec<String> = follows
+                .iter()
+                .map(|f| f.followed_actor.clone())
+                .filter(|a| a.starts_with("http"))
+                .collect();
+            if !ids.is_empty() {
+                let rows: Vec<(String, Option<String>, Option<String>, Option<String>)> =
+                    sqlx::query_as(
+                        "SELECT actor_id, preferred_username, display_name, avatar_url \
+                         FROM ap_remote_actors WHERE actor_id = ANY($1)",
+                    )
+                    .bind(&ids)
+                    .fetch_all(&state.db)
+                    .await
+                    .unwrap_or_default();
+                for (id, p, d, a) in rows {
+                    remote_display.insert(id, (p, d, a));
+                }
+            }
+        }
         for follow in &follows {
             let is_local =
                 follow.followed_actor.contains(&format!("https://{}/", domain));
@@ -1494,16 +1559,31 @@ async fn merged_graph_rows(
             } else {
                 None
             };
+            let cached = remote_display.get(&follow.followed_actor);
             let (display_name, avatar) = match &target_username {
                 Some(tu) => match db::users::UserRow::find_by_username(&state.db, tu).await? {
                     Some(t) => (Some(t.display_name), t.avatar_url),
                     None => (None, None),
                 },
-                None => (None, None),
+                None => match cached {
+                    Some((_, d, a)) => (d.clone(), a.clone()),
+                    None => (None, None),
+                },
             };
-            let uname = target_username
-                .clone()
-                .unwrap_or_else(|| graph_identity_key(&follow.followed_actor));
+            let uname = target_username.clone().unwrap_or_else(|| {
+                if let Some((Some(p), _, _)) = cached.filter(|(p, _, _)| {
+                    p.as_deref().is_some_and(|s| !s.is_empty())
+                }) {
+                    let host = follow
+                        .followed_actor
+                        .split("://")
+                        .nth(1)
+                        .and_then(|r| r.split('/').next())
+                        .unwrap_or("");
+                    return format!("{p}@{host}");
+                }
+                graph_identity_key(&follow.followed_actor)
+            });
             if !seen.insert(graph_identity_key(&follow.followed_actor)) {
                 continue;
             }
@@ -1641,6 +1721,13 @@ async fn merged_graph_rows(
                         &pds,
                     )
                     .await
+                };
+                let rows = match rows {
+                    Ok(rows) => Ok(rows),
+                    // The stored credential could not read the PDS (stale
+                    // token, scope drift) — the graph is public data; the
+                    // public AppView keeps source (c) from silently dropping.
+                    Err(_) => bsky_graph_public(&acct.external_id, !following_side).await,
                 };
                 if let Ok(rows) = rows {
                     for (did, handle, display, avatar) in rows {
