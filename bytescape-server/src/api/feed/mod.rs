@@ -3839,22 +3839,22 @@ struct CommentsQuery {
 }
 
 #[derive(Serialize)]
-struct CommentItem {
-    id: String,
-    author_handle: String,
-    author_avatar: Option<String>,
-    content: String,
-    created_at: String,
-    parent_id: Option<String>,
-    likes_count: u32,
-    media: Vec<MediaAttachment>,
-    embeds: Vec<EmbedInfo>,
+pub(crate) struct CommentItem {
+    pub(crate) id: String,
+    pub(crate) author_handle: String,
+    pub(crate) author_avatar: Option<String>,
+    pub(crate) content: String,
+    pub(crate) created_at: String,
+    pub(crate) parent_id: Option<String>,
+    pub(crate) likes_count: u32,
+    pub(crate) media: Vec<MediaAttachment>,
+    pub(crate) embeds: Vec<EmbedInfo>,
     /// Source profile URL (AP actor URL or bsky DID profile) — the author
     /// name links here (owner: comment author must be clickable).
-    author_url: Option<String>,
+    pub(crate) author_url: Option<String>,
     /// Whether the viewer currently follows this comment's author (drives the
     /// Follow / ✓ Following button state).
-    author_following: bool,
+    pub(crate) author_following: bool,
 }
 
 /// Reply rows whose `reply_parent` is `post_id`, normalized to the comment
@@ -4081,18 +4081,16 @@ async fn post_comments(
     // comment thread attaches live (design D5).
     if query.post_id.starts_with("at://") || query.post_id.starts_with("https://") {
         let mut rows = local_comment_rows(&state.db, &query.post_id).await?;
-        // AP group post with no indexed comments yet → pull the thread once and
-        // ingest (idempotent), then re-read.
+        // AP group post with no indexed comments yet → render-before-ingest
+        // (owner item 2): fetch the thread and return it immediately; the
+        // durable DB ingest runs in the background (no long spinner).
         if rows.is_empty() && query.post_id.starts_with("https://") {
-            if let Err(e) = crate::ap::public_feed::fetch_and_ingest_comments(
-                &state.db,
-                &query.post_id,
-            )
-            .await
-            {
-                tracing::debug!("[comments] remote thread fetch for {} failed: {e}", query.post_id);
+            match crate::ap::public_feed::fetch_comment_items(&state.db, &query.post_id).await {
+                Ok(items) => rows = items,
+                Err(e) => {
+                    tracing::debug!("[comments] remote thread fetch for {} failed: {e}", query.post_id)
+                }
             }
-            rows = local_comment_rows(&state.db, &query.post_id).await?;
         }
         if let Some(uid) = viewer {
             hydrate_comment_follow_state(&state.db, uid, &mut rows).await;

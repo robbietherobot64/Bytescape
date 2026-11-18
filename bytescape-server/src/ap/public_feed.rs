@@ -839,3 +839,119 @@ async fn update_counts(
     .await
     .is_ok()
 }
+
+/// Map one Lemmy/PieFed `comment_view` to a renderable comment item (no DB
+/// work) — used by the render-before-ingest fast path.
+fn comment_view_to_item(cv: &Value) -> Option<crate::api::feed::CommentItem> {
+    let comment = cv.get("comment")?;
+    let creator = cv.get("creator");
+    let id = comment.get("ap_id").and_then(Value::as_str)?.to_string();
+    let actor_id = creator
+        .and_then(|c| c.get("actor_id"))
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let name = creator.and_then(|c| c.get("name")).and_then(Value::as_str);
+    let avatar = creator.and_then(|c| c.get("avatar")).and_then(Value::as_str);
+    let handle = name
+        .map(str::to_string)
+        .unwrap_or_else(|| ap_handle_local(actor_id));
+    Some(crate::api::feed::CommentItem {
+        id,
+        author_handle: handle,
+        author_avatar: avatar.map(str::to_string),
+        content: comment
+            .get("content")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        created_at: comment
+            .get("published")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        parent_id: None,
+        likes_count: comment
+            .get("likes")
+            .or_else(|| comment.get("score"))
+            .and_then(Value::as_i64)
+            .unwrap_or(0) as u32,
+        media: vec![],
+        embeds: vec![],
+        author_url: (!actor_id.is_empty()).then(|| actor_id.to_string()),
+        author_following: false,
+    })
+}
+
+/// `@user@host` from an AP actor URL (local mirror of the feed module's
+/// helper, kept here so the fetch path need not reach across modules).
+fn ap_handle_local(actor_id: &str) -> String {
+    let host = actor_id
+        .split("://")
+        .nth(1)
+        .and_then(|r| r.split('/').next())
+        .unwrap_or("");
+    let name = actor_id.rsplit('/').next().unwrap_or("");
+    if host.is_empty() || name.is_empty() {
+        return actor_id.to_string();
+    }
+    format!("@{}@{}", name, host)
+}
+
+/// Fetch a post's comment thread and return renderable items IMMEDIATELY
+/// (owner item 2: "render-before-ingest where safe… first screen fast, no long
+/// spinner"). The durable DB ingest runs in the background from the same fetch.
+pub async fn fetch_comment_items(
+    pool: &sqlx::PgPool,
+    post_url: &str,
+) -> Result<Vec<crate::api::feed::CommentItem>, String> {
+    let Some((host, post_id)) = post_url_to_host_and_id(post_url) else {
+        return Err(format!("not a fetchable post URL: {post_url}"));
+    };
+    let mut items = Vec::new();
+    let mut activities: Vec<Value> = Vec::new();
+    for page in 1..=COMMENTS_MAX_PAGES {
+        let v = match get_json(&format!(
+            "https://{host}/api/v3/comment/list?post_id={post_id}&type_=All&sort=New&limit={COMMENTS_FETCH_LIMIT}&page={page}"
+        ))
+        .await
+        {
+            Ok(v) => Some(v),
+            Err(_) => {
+                get_json(&format!(
+                    "https://{host}/api/alpha/comment/list?post_id={post_id}&type_=All&sort=New&limit={COMMENTS_FETCH_LIMIT}&page={page}"
+                ))
+                .await
+                .ok()
+            }
+        };
+        let Some(v) = v else { break };
+        let Some(comments) = v.get("comments").and_then(Value::as_array) else {
+            break;
+        };
+        if comments.is_empty() {
+            break;
+        }
+        for cv in comments.iter().take(COMMENTS_FETCH_LIMIT) {
+            if let Some(item) = comment_view_to_item(cv) {
+                items.push(item);
+            }
+            if let Some(comment) = cv.get("comment") {
+                if let Some(activity) = comment_view_to_activity(comment, cv, post_url) {
+                    activities.push(activity);
+                }
+            }
+        }
+        if comments.len() < COMMENTS_FETCH_LIMIT {
+            break;
+        }
+    }
+    // Background the durable ingest (writes appview_posts + tags) from the same
+    // fetch — the first screen renders without waiting on DB writes.
+    let db = pool.clone();
+    tokio::spawn(async move {
+        for activity in activities {
+            let _ = super::ingest::ingest_activity(&db, &activity, None).await;
+        }
+    });
+    Ok(items)
+}
