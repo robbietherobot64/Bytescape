@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0",
-  "generated_at": "2026-11-18T12:58:15.322726+00:00",
+  "generated_at": "2026-11-18T13:28:22.702612+00:00",
   "root": ".",
   "flows": [
     {
@@ -38919,8 +38919,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "apps/web/src/screens/LandingPage.tsx",
-        "start_line": 65,
-        "end_line": 148
+        "start_line": 61,
+        "end_line": 144
       },
       "nodes": [
         {
@@ -38929,8 +38929,8 @@
           "label": "Component: LandingPage",
           "location": {
             "path": "apps/web/src/screens/LandingPage.tsx",
-            "start_line": 65,
-            "end_line": 148
+            "start_line": 61,
+            "end_line": 144
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -38946,8 +38946,8 @@
           "label": "Call PITCH.map()",
           "location": {
             "path": "apps/web/src/screens/LandingPage.tsx",
-            "start_line": 66,
-            "end_line": 147
+            "start_line": 62,
+            "end_line": 143
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div className=\"fullscreen landing app-theme-default\"> <div className=\"landing-inner\"> <header className=\"landing-top\"> <span className=\"landing-wordmark\">BYTESCAPE</span> <button type=\"button\" className=\"btn landing-signin\" onClick={onJoin}> Sign in </button> </header> <section className=\"landing-hero\"> <h1 className=\"landing-headline\"> Import your history. <br /> Find your friends. <br /> Own your presence. </h1> <p className=\"landing-subline\"> Bytescape is an open social platform on...",
@@ -38970,8 +38970,8 @@
           "label": "Return ( <div className=\"fullscreen landing app-theme-default\"> <div className=\"landing-inner\"> <header className=\"land...",
           "location": {
             "path": "apps/web/src/screens/LandingPage.tsx",
-            "start_line": 66,
-            "end_line": 147
+            "start_line": 62,
+            "end_line": 143
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div className=\"fullscreen landing app-theme-default\"> <div className=\"landing-inner\"> <header className=\"landing-top\"> <span className=\"landing-wordmark\">BYTESCAPE</span> <button type=\"button\" className=\"btn landing-signin\" onClick={onJoin}> Sign in </button> </header> <section className=\"landing-hero\"> <h1 className=\"landing-headline\"> Import your history. <br /> Find your friends. <br /> Own your presence. </h1> <p className=\"landing-subline\"> Bytescape is an open social platform on...",
@@ -819891,7 +819891,7 @@
     {
       "path": "apps/web/src/screens/LandingPage.tsx",
       "language": "typescript",
-      "sha256": "8daad9450a64d179586b11b43df84dc8c4f631292ed1ef22056b9268c5d3d20d",
+      "sha256": "4ad307fa45d7680b2a89e79cd879f599a1d9dc896dcdfa2ae191eb37569c314c",
       "flow_ids": [
         "flow-e0d8082cc3dbde9e"
       ],
