@@ -143,12 +143,17 @@ parity. Phase 0 touches `deploy/Caddyfile` and MUST land on BOTH hosts
 - [x] 3.6 `cargo build` + `cargo test` green; Phase 2 acceptance: B→M, M→M,
       and M→B follows work from profiles and posts; reload keeps state.
       [DONE: 329 green (+21). B→M live on test (Bluesky-linked caller →
-      lovingisliving@indieweb.social via profile handle@host — the follow
-      landed on indieweb.social, Accept round trip in the settled pass);
-      M→M live (home-REST mock round trip); M→B is the unchanged
-      createRecord path selected by the unit matrix (needs a dual-linked
-      account to exercise live — owner scenario); posts path = same service
-      (live-exercised via /api/feed/follow).]
+      lovingisliving@indieweb.social via profile handle@host): the follow is
+      DELIVERED and LANDED as a home-instance follow — our actor appears in
+      indieweb.social's public followers list (followers_count 24→25); the
+      inbound Accept flips the local row when their worker sends it. This
+      exposed a pre-existing ui_follow enqueue black hole (inbox URL where
+      audience_inboxes resolves actor ids) — fixed in ec281b2 (groups-ap,
+      diagnosis + live proof identity-build) with a regression test asserting
+      the delivery row. M→M live (home-REST mock round trip); M→B is the
+      unchanged createRecord path selected by the unit matrix (needs a
+      dual-linked account to exercise live — owner scenario); posts path =
+      same service (live-exercised via /api/feed/follow).]
 
 ## 4. Phase 3 — unified graph read + follower management
 
