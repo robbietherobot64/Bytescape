@@ -931,11 +931,15 @@ pub async fn ui_follow(
     let domain = "";
     store_and_index(db, &actor, domain, &id, "Follow", Some(&remote.actor_id), None, &payload)
         .await?;
-    let inbox = remote
-        .shared_inbox_url
-        .clone()
-        .unwrap_or_else(|| remote.inbox_url.clone());
-    enqueue_audience(db, &actor.actor_id, &id, &[inbox]).await;
+    // Pass the remote's ACTOR ID, not its inbox URL: store::audience_inboxes
+    // resolves audience entries as actor ids (followers-collection, local-skip,
+    // then ap_remote_actors WHERE actor_id = entry → resolve_delivery_actor).
+    // An inbox URL misses every branch and the enqueue silently produced NO
+    // delivery row, so minted-actor UI follows were a silent black hole (the
+    // Follow stayed `pending` and the remote never received it). The cached
+    // ap_remote_actors row (already resolved in `remote`) resolves this actor id
+    // to its shared-or-inbox endpoint.
+    enqueue_audience(db, &actor.actor_id, &id, &[remote.actor_id.clone()]).await;
     Ok(remote.actor_id)
 }
 
