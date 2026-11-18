@@ -63,11 +63,7 @@ async fn reshare_appview_original(
     } else {
         format!("{}\n\n{}", user_comment, original_text)
     };
-    let repost_text = if repost_text.len() > 300 {
-        format!("{}...", &repost_text[..297])
-    } else {
-        repost_text
-    };
+    let repost_text = cap_reshare_text(repost_text);
 
     // Write a real AT post quoting the original (mirrors the story path).
     let id = crate::api::stories::at_identity_for(&state.db, user_id)
@@ -268,11 +264,7 @@ pub(super) async fn repost_handler(
     };
 
     // Truncate to fit within 300 chars (Bluesky limit)
-    let repost_text = if repost_text.len() > 300 {
-        format!("{}...", &repost_text[..297])
-    } else {
-        repost_text
-    };
+    let repost_text = cap_reshare_text(repost_text);
 
     // Build content JSON with original media
     let content_json = serde_json::json!({
@@ -464,5 +456,49 @@ fn capitalize(s: &str) -> String {
     match chars.next() {
         Some(c) => c.to_uppercase().collect::<String>() + chars.as_str(),
         None => String::new(),
+    }
+}
+
+/// Cap reshared text at ~300 chars on a CHAR boundary. The previous inline
+/// `&text[..297]` byte-slice panicked on multibyte text (e.g. Japanese group
+/// posts — "byte index 297 is not a char boundary"), surfacing as HTTP 502 so
+/// repost/share silently did nothing (owner bug). Truncating by whole chars
+/// never splits a UTF-8 character.
+fn cap_reshare_text(text: String) -> String {
+    const CAP: usize = 300;
+    if text.chars().count() > CAP {
+        let mut t: String = text.chars().take(CAP.saturating_sub(3)).collect();
+        t.push_str("...");
+        t
+    } else {
+        text
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::cap_reshare_text;
+
+    #[test]
+    fn reshare_cap_never_panics_on_multibyte_text() {
+        // Regression for the owner bug: resharing a Japanese group post used to
+        // panic (HTTP 502) because the byte slice split a multibyte character.
+        let jp = "ん".repeat(400); // 400 chars / 1200 bytes — well past the cap
+        let capped = cap_reshare_text(jp);
+        assert!(capped.chars().count() <= 300, "capped to <= 300 chars");
+        assert!(capped.ends_with("..."), "truncated with ellipsis");
+    }
+
+    #[test]
+    fn reshare_cap_keeps_short_text_intact() {
+        assert_eq!(cap_reshare_text("hello world".to_string()), "hello world");
+    }
+
+    #[test]
+    fn reshare_cap_truncates_long_ascii() {
+        let long = "a".repeat(400);
+        let capped = cap_reshare_text(long);
+        assert!(capped.chars().count() <= 300);
+        assert!(capped.ends_with("..."));
     }
 }

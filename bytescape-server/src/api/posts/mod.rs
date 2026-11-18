@@ -40,6 +40,21 @@ pub(crate) fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid,
     Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth("Invalid user ID in token".into()))
 }
 
+/// The home instance recorded at Mastodon link time (`metadata.instance`).
+/// M-linked users post AND delete through their home instance (design.md
+/// Decision 1). Local to the posts module so the cross-post paths need not
+/// reach across into `feed`.
+pub(super) fn mastodon_home_instance(
+    acct: &crate::db::accounts::LinkedAccountRow,
+) -> Result<String, AppError> {
+    acct.metadata
+        .get("instance")
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .ok_or_else(|| AppError::BadRequest("the Mastodon link has no home instance recorded".into()))
+}
+
 #[derive(Serialize)]
 pub(super) struct CrossPostResult {
     pub platform: String,

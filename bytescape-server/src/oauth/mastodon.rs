@@ -32,7 +32,7 @@ use serde_json::{json, Value};
 /// acts AS its home-instance actor (favourite/unfavourite remote statuses),
 /// which needs favourites write. `read` alone is the legacy scope — see
 /// [`scopes_favourites_write`] for how stored grants are told apart.
-pub const OAUTH_SCOPE: &str = "read write:favourites";
+pub const OAUTH_SCOPE: &str = "read write:favourites write:statuses";
 
 /// Fallback scope for instances that reject the granular grant at app
 /// registration (older servers): plain `write` covers favourites.
@@ -559,6 +559,49 @@ pub async fn unfavourite_status(
         .await
         .map_err(|e| MastodonApiError::Remote(format!("unfavourite request: {e}")))?;
     rest_json(resp, "unfavourite").await
+}
+
+/// Post a new status as the real home-instance actor (`POST /api/v1/statuses`).
+/// This is the "M-linked users post through their home instance" model
+/// (design.md Decision 1) — the same actor that favourites/unfavourites. The
+/// response carries `id` + `url` for the cross-post record. Requires a grant
+/// with `write:statuses` (or coarse `write`); a favourites-only grant is
+/// rejected by the instance → [`MastodonApiError::ReauthRequired`].
+pub async fn post_status(
+    http: &reqwest::Client,
+    instance: &str,
+    token: &str,
+    status: &str,
+    visibility: &str,
+) -> Result<Value, MastodonApiError> {
+    let url = format!("{}/api/v1/statuses", rest_base(instance));
+    let resp = http
+        .post(&url)
+        .bearer_auth(token)
+        .json(&serde_json::json!({ "status": status, "visibility": visibility }))
+        .send()
+        .await
+        .map_err(|e| MastodonApiError::Remote(format!("post status: {e}")))?;
+    rest_json(resp, "post status").await
+}
+
+/// Delete a status the home-instance actor authored
+/// (`DELETE /api/v1/statuses/{id}`). Used to cascade-delete a federated copy
+/// when the parent Bytescape post is removed. Requires `write:statuses`.
+pub async fn delete_status(
+    http: &reqwest::Client,
+    instance: &str,
+    token: &str,
+    status_id: &str,
+) -> Result<Value, MastodonApiError> {
+    let url = format!("{}/api/v1/statuses/{status_id}", rest_base(instance));
+    let resp = http
+        .delete(&url)
+        .bearer_auth(token)
+        .send()
+        .await
+        .map_err(|e| MastodonApiError::Remote(format!("delete status: {e}")))?;
+    rest_json(resp, "delete status").await
 }
 
 /// Numeric-status-id fallback (tasks.md 2.2): the last non-empty path segment

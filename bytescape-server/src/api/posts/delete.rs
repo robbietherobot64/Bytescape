@@ -96,6 +96,31 @@ pub(super) async fn delete_post_handler(
                             }
                         }
                     }
+                    "mastodon" => {
+                        // Cascade-delete the federated copy on the home instance
+                        // (M-linked users' statuses live on their instance).
+                        if let Some(acct) = accounts.iter().find(|a| a.provider == "mastodon") {
+                            match super::mastodon_home_instance(acct) {
+                                Ok(instance) => {
+                                    let status_id = cp.external_id.as_deref()
+                                        .or_else(|| cp.external_url.rsplit('/').next())
+                                        .unwrap_or("");
+                                    if !status_id.is_empty() {
+                                        if let Err(e) = oauth::mastodon::delete_status(
+                                            &http, &instance, &acct.access_token, status_id,
+                                        ).await {
+                                            tracing::error!("[delete] Mastodon delete failed for {}: {}", cp.external_url, e);
+                                            errors.push(format!("Mastodon: {}", e));
+                                        }
+                                    }
+                                }
+                                Err(e) => {
+                                    tracing::error!("[delete] Mastodon home instance unresolved: {}", e);
+                                    errors.push(format!("Mastodon: {}", e));
+                                }
+                            }
+                        }
+                    }
                     // Lemmy cross-post delete removed — Sprint 1 (Lemmy deletion)
                     _ => {}
                 }

@@ -337,6 +337,58 @@ pub(super) async fn create_post_handler(
         }
     }
 
+    // Cross-post to the linked Mastodon account's HOME INSTANCE — M-linked
+    // users post through their home instance (design.md Decision 1): the status
+    // is written to their instance's REST API as their real home actor. The
+    // earlier code only cross-posted to Bluesky, so a post targeting Mastodon
+    // silently never reached the home instance (owner bug).
+    if req.platforms.iter().any(|p| p == "mastodon") {
+        tracing::info!("[mastodon_crosspost] attempting Mastodon home-instance post");
+        let http = reqwest::Client::new();
+        if let Some(acct) = accounts.iter().find(|a| a.provider == "mastodon") {
+            match super::mastodon_home_instance(acct) {
+                Err(e) => {
+                    let m = format!("Mastodon cross-post failed: {}", e);
+                    tracing::error!("[mastodon_crosspost] {}", m);
+                    errors.push(m.clone());
+                    cross_posts.push(CrossPostResult { platform: "mastodon".into(), ok: false, url: None, error: Some(m) });
+                }
+                Ok(instance) => {
+                    // Status text = content + link (the home instance auto-links).
+                    let status_text = match &req.link_url {
+                        Some(l) if !l.trim().is_empty() => format!("{}\n\n{}", req.content, l),
+                        _ => req.content.clone(),
+                    };
+                    match oauth::mastodon::post_status(&http, &instance, &acct.access_token, &status_text, "public").await {
+                        Ok(v) => {
+                            let status_id = v["id"].as_str().unwrap_or("").to_string();
+                            let status_url = v["url"].as_str().unwrap_or("").to_string();
+                            let external_handle = format!("@{}", acct.external_username);
+                            if !status_id.is_empty() {
+                                if let Err(e) = db::cross_posts::CrossPostRow::create(
+                                    &state.db, post.id, user_id, "mastodon", &status_id,
+                                    Some(&status_url), Some(&external_handle),
+                                ).await {
+                                    tracing::error!("[cross_post] Failed to store mastodon cross_post: {}", e);
+                                }
+                            }
+                            cross_posts.push(CrossPostResult { platform: "mastodon".into(), ok: true, url: Some(status_url), error: None });
+                        }
+                        Err(e) => {
+                            let m = format!("Mastodon cross-post failed: {}", e);
+                            tracing::error!("[mastodon_crosspost] {}", m);
+                            errors.push(m.clone());
+                            cross_posts.push(CrossPostResult { platform: "mastodon".into(), ok: false, url: None, error: Some(e.to_string()) });
+                        }
+                    }
+                }
+            }
+        } else {
+            errors.push("No Mastodon account linked".into());
+            cross_posts.push(CrossPostResult { platform: "mastodon".into(), ok: false, url: None, error: Some("No Mastodon account linked".into()) });
+        }
+    }
+
     let post_url = Some(format!("/@{}/{}", user.username, post.id));
 
     Ok(Json(CreatePostResponse {
