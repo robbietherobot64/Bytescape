@@ -1508,6 +1508,21 @@ fn follow_type_network(follow_type: &str) -> &'static str {
     }
 }
 
+/// The merged graph response: rows plus the visibility disclosures the UI
+/// surfaces (identity-graph Phase 6).
+#[derive(Debug, Serialize)]
+struct MergedGraphResponse {
+    rows: Vec<FollowingView>,
+    /// The profile's follow lists are hidden (`graph_visibility=private` and
+    /// the viewer is not the owner) — rows withheld entirely.
+    hidden: bool,
+    /// The home instance hides its collections (`hide_collections`): the
+    /// home source degraded to stored rows and the UI says so.
+    home_graph_hidden: bool,
+    /// The managing home instance for a Mastodon-linked account.
+    home_instance: Option<String>,
+}
+
 /// Merge every graph source for `user`'s followers or following. `is_own`
 /// enables the remove-follower affordance.
 async fn merged_graph_rows(
@@ -1516,7 +1531,23 @@ async fn merged_graph_rows(
     viewer_id: Option<Uuid>,
     is_own: bool,
     following_side: bool,
-) -> Result<Vec<FollowingView>, AppError> {
+) -> Result<MergedGraphResponse, AppError> {
+    // Bytescape-side enforcement (the graph_visibility toggle): a private
+    // graph serves nothing to anyone but its owner — the same rule the AP
+    // collections enforce.
+    if !is_own && user.graph_visibility != "public" {
+        return Ok(MergedGraphResponse {
+            rows: vec![],
+            hidden: true,
+            home_graph_hidden: false,
+            home_instance: None,
+        });
+    }
+    // The home instance's own collections state (authoritative; cached).
+    let (home_instance, home_hide) = crate::api::follow::home_hide_state(state, user.id)
+        .await
+        .map(|(i, h)| (Some(i), h))
+        .unwrap_or((None, None));
     let domain = state.config.domain.clone();
     let mut seen: HashSet<String> = HashSet::new();
     let mut result: Vec<FollowingView> = Vec::new();
@@ -1761,6 +1792,12 @@ async fn merged_graph_rows(
                     Ok(i) => i,
                     Err(_) => continue,
                 };
+                // Phase 6: a hidden home graph degrades to the stored rows —
+                // the live proxy is skipped and the response discloses the
+                // hidden state (the home value is authoritative).
+                if home_hide == Some(true) {
+                    continue;
+                }
                 let token =
                     match crate::oauth::mastodon::refresh_mastodon_token(&state.db, &http, acct)
                         .await
@@ -1797,7 +1834,12 @@ async fn merged_graph_rows(
         }
     }
 
-    Ok(result)
+    Ok(MergedGraphResponse {
+        rows: result,
+        hidden: false,
+        home_graph_hidden: home_hide == Some(true),
+        home_instance,
+    })
 }
 
 /// GET /api/profile/{username}/followers — the merged follower list.
@@ -1805,7 +1847,7 @@ async fn list_followers(
     State(state): State<AppState>,
     Path(username): Path<String>,
     headers: HeaderMap,
-) -> Result<Json<Vec<FollowingView>>, AppError> {
+) -> Result<Json<MergedGraphResponse>, AppError> {
     let user = db::users::UserRow::find_by_username(&state.db, &username)
         .await?
         .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;
@@ -1819,7 +1861,7 @@ async fn list_following(
     State(state): State<AppState>,
     Path(username): Path<String>,
     headers: HeaderMap,
-) -> Result<Json<Vec<FollowingView>>, AppError> {
+) -> Result<Json<MergedGraphResponse>, AppError> {
     let user = db::users::UserRow::find_by_username(&state.db, &username)
         .await?
         .ok_or_else(|| AppError::NotFound(format!("User {} not found", username)))?;

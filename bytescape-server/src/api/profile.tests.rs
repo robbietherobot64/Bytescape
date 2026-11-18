@@ -100,7 +100,7 @@
             Some(&token),
         )
         .await;
-        let rows = rows.as_array().expect("rows");
+        let rows = rows["rows"].as_array().expect("rows");
 
         let local = rows
             .iter()
@@ -171,7 +171,7 @@
             Some(&token),
         )
         .await;
-        let rows = rows.as_array().expect("rows");
+        let rows = rows["rows"].as_array().expect("rows");
 
         let local = rows
             .iter()
@@ -303,6 +303,256 @@
         .await
         .expect("undo queue count");
         assert!(undo_rows >= 1, "the Undo is queued to the follower's inbox");
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(owner.user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    /// Phase 6: a hidden home graph degrades the merged read to the STORED
+    /// rows and the response discloses the hidden state — the live home proxy
+    /// is never called.
+    #[tokio::test]
+    async fn hidden_home_graph_degrades_to_stored_rows() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let domain = state.config.domain.clone();
+        let app = crate::api::profile::routes().with_state(state.clone());
+
+        let owner = make_local_actor(&pool, &domain).await;
+        // Mock home that reports hide_collections=true (verify_credentials).
+        let (base, heads, thread) = crate::oauth::mastodon::stub_http(
+            "HTTP/1.1 200 OK",
+            r#"{"id":"9","username":"o","acct":"o","hide_collections":true}"#,
+            1,
+        );
+        crate::db::accounts::LinkedAccountRow::create(
+            &pool,
+            owner.user.id,
+            "mastodon",
+            &format!("hiddenhome_{}", unique()),
+            "hiddenhome",
+            "tok",
+            Some("refresh"),
+            Some(chrono::Utc::now() + chrono::Duration::hours(1)),
+            None,
+            Some("read"),
+            &serde_json::json!({ "instance": base }),
+        )
+        .await
+        .expect("link hidden home");
+        // The stored mirror row (the degraded source).
+        let s = unique();
+        let stored = format!("https://probe.ap.test/users/stored_{s}");
+        crate::db::follows::FollowRow::create(&pool, owner.user.id, &stored, "mastodon_import", None)
+            .await
+            .expect("stored row");
+        crate::db::follows::FollowRow::set_accepted(&pool, owner.user.id, &stored)
+            .await
+            .expect("accept");
+
+        let rows = get_json(
+            &app,
+            &format!("/api/profile/{}/following", owner.username),
+            None,
+        )
+        .await;
+        assert_eq!(rows["home_graph_hidden"], true, "the hidden state is disclosed");
+        assert!(rows["home_instance"].as_str().is_some(), "the managing instance is named");
+        let list = rows["rows"].as_array().expect("rows");
+        assert!(
+            list.iter().any(|r| r["handle"] == stored.as_str()),
+            "the stored mirror row survives the degrade: {list:?}"
+        );
+        let head = heads.lock().clone();
+        assert!(
+            head.contains("verify_credentials"),
+            "the home state was read: {head}"
+        );
+        assert!(
+            !head.contains("/following"),
+            "the live home graph walk is skipped when hidden: {head}"
+        );
+        let _ = thread.join();
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(owner.user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    /// Phase 6: the graph_visibility toggle is enforced on the merged read —
+    /// a private graph withholds rows from everyone but its owner.
+    #[tokio::test]
+    async fn private_graph_withholds_rows_from_viewers() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let domain = state.config.domain.clone();
+        let app = crate::api::profile::routes().with_state(state.clone());
+
+        let owner = make_local_actor(&pool, &domain).await;
+        let s = unique();
+        let actor_id = format!("https://probe.ap.test/users/privfan_{s}");
+        sqlx::query(
+            "INSERT INTO followers (actor_id, inbox_url, user_id, accepted) VALUES ($1, $2, $3, true)",
+        )
+        .bind(&actor_id)
+        .bind(format!("{actor_id}/inbox"))
+        .bind(owner.user.id)
+        .execute(&pool)
+        .await
+        .expect("follower");
+        crate::db::users::UserRow::set_graph_visibility(&pool, owner.user.id, "private")
+            .await
+            .expect("private");
+
+        // A viewer sees the hidden state and no rows.
+        let doc = get_json(
+            &app,
+            &format!("/api/profile/{}/followers", owner.username),
+            None,
+        )
+        .await;
+        assert_eq!(doc["hidden"], true);
+        assert!(doc["rows"].as_array().unwrap().is_empty(), "no rows leak: {doc}");
+
+        // The owner still sees their own list.
+        let token = crate::auth::create_token(owner.user.id, &owner.username, &state.config.jwt_secret)
+            .expect("token");
+        let doc = get_json(
+            &app,
+            &format!("/api/profile/{}/followers", owner.username),
+            Some(&token),
+        )
+        .await;
+        assert_eq!(doc["hidden"], false);
+        assert!(!doc["rows"].as_array().unwrap().is_empty(), "the owner sees their list");
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(owner.user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    /// Phase 6: the visibility settings — the local toggle round-trips, the
+    /// home proxy is gated on write:accounts (stale grants demand the
+    /// re-link, never a silent failure), and the home's answer is
+    /// authoritative on read-back.
+    #[tokio::test]
+    async fn settings_visibility_round_trip_and_scope_gate() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let domain = state.config.domain.clone();
+        let app = crate::api::settings::routes().with_state(state.clone());
+        let owner = make_local_actor(&pool, &domain).await;
+        let token = crate::auth::create_token(owner.user.id, &owner.username, &state.config.jwt_secret)
+            .expect("token");
+
+        // Local toggle round trip.
+        let req = authed(
+            Request::builder()
+                .method("PATCH")
+                .uri("/api/settings/visibility")
+                .header("host", "test")
+                .header("Content-Type", "application/json"),
+            &token,
+        )
+        .body(Body::from(r#"{"graph_visibility":"private"}"#))
+        .expect("request");
+        let resp = app.clone().oneshot(req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 200, "local toggle accepted");
+        let stored: String = sqlx::query_scalar("SELECT graph_visibility FROM users WHERE id = $1")
+            .bind(owner.user.id)
+            .fetch_one(&pool)
+            .await
+            .expect("read");
+        assert_eq!(stored, "private", "the column flipped");
+
+        // Stale grant → the instruction-focused re-link error, no silent write.
+        let s = unique();
+        crate::db::accounts::LinkedAccountRow::create(
+            &pool,
+            owner.user.id,
+            "mastodon",
+            &format!("stalevis_{}", s),
+            "stalevis",
+            "tok",
+            None,
+            Some(chrono::Utc::now() + chrono::Duration::hours(1)),
+            None,
+            Some("read write:follows"), // no write:accounts
+            &serde_json::json!({ "instance": "https://m.example" }),
+        )
+        .await
+        .expect("link stale");
+        let req = authed(
+            Request::builder()
+                .method("PATCH")
+                .uri("/api/settings/visibility")
+                .header("host", "test")
+                .header("Content-Type", "application/json"),
+            &token,
+        )
+        .body(Body::from(r#"{"hide_collections":true}"#))
+        .expect("request");
+        let resp = app.clone().oneshot(req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 403, "stale grant refused visibly");
+        let bytes = to_bytes(resp.into_body(), 64 * 1024).await.expect("body");
+        let msg = String::from_utf8_lossy(&bytes).to_string();
+        assert!(msg.contains("re-link"), "the error names the fix: {msg}");
+
+        // Positive proxy against a stub home: PATCH update_credentials then
+        // the authoritative read-back.
+        let (base, heads, thread) = crate::oauth::mastodon::stub_http(
+            "HTTP/1.1 200 OK",
+            r#"{"id":"9","username":"o","acct":"o","hide_collections":false}"#,
+            2,
+        );
+        crate::db::accounts::LinkedAccountRow::create(
+            &pool,
+            owner.user.id,
+            "mastodon",
+            &format!("goodvis_{}", s),
+            "goodvis",
+            "tok",
+            None,
+            Some(chrono::Utc::now() + chrono::Duration::hours(1)),
+            None,
+            Some("read write:accounts"),
+            &serde_json::json!({ "instance": base }),
+        )
+        .await
+        .expect("link good");
+        let req = authed(
+            Request::builder()
+                .method("PATCH")
+                .uri("/api/settings/visibility")
+                .header("host", "test")
+                .header("Content-Type", "application/json"),
+            &token,
+        )
+        .body(Body::from(r#"{"hide_collections":true}"#))
+        .expect("request");
+        let resp = app.clone().oneshot(req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 200, "proxy accepted");
+        let head = heads.lock().clone();
+        assert!(
+            head.contains("PATCH /api/v1/accounts/update_credentials"),
+            "the write proxied to the home instance: {head}"
+        );
+        assert!(
+            head.contains("hide_collections=true"),
+            "the form field is sent: {head}"
+        );
+        assert!(
+            head.contains("verify_credentials"),
+            "the home answer is read back: {head}"
+        );
+        let _ = thread.join();
 
         let _ = sqlx::query("DELETE FROM users WHERE id = $1")
             .bind(owner.user.id)

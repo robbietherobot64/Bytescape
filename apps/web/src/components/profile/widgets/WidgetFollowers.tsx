@@ -26,10 +26,21 @@ export default function WidgetFollowers({ username, isOwn, onViewProfile }: Prop
   const [rows, setRows] = useState<FollowingView[]>([]);
   const [shown, setShown] = useState(PAGE_SIZE);
   const [busy, setBusy] = useState<string | null>(null);
+  const [hidden, setHidden] = useState(false);
+  const [homeHidden, setHomeHidden] = useState(false);
+  const [homeInstance, setHomeInstance] = useState<string | null>(null);
 
   useEffect(() => {
     setShown(PAGE_SIZE);
-    profileApi.followers(username).then(setRows).catch(() => setRows([]));
+    profileApi
+      .followers(username)
+      .then((r) => {
+        setRows(r.rows);
+        setHidden(r.hidden);
+        setHomeHidden(r.home_graph_hidden);
+        setHomeInstance(r.home_instance);
+      })
+      .catch(() => setRows([]));
   }, [username]);
 
   const toggleFollow = useCallback(
@@ -88,7 +99,18 @@ export default function WidgetFollowers({ username, isOwn, onViewProfile }: Prop
       <h3 style={{ margin: '0 0 10px', color: 'var(--widget-text, inherit)', fontFamily: 'var(--font-retro)' }}>
         Followers ({rows.length})
       </h3>
-      {rows.length === 0 && (
+      {hidden && (
+        <div style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 8 }}>
+          This user's follow lists are hidden.
+        </div>
+      )}
+      {!hidden && homeHidden && (
+        <div style={{ color: 'var(--text-muted)', fontSize: 12, marginBottom: 8 }}>
+          Follow lists are hidden on {homeInstance ?? 'the home instance'} — only the
+          Bytescape-side graph is shown.
+        </div>
+      )}
+      {!hidden && rows.length === 0 && (
         <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>No followers yet.</div>
       )}
       {rows.slice(0, shown).map(row => {

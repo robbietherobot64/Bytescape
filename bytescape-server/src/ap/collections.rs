@@ -129,7 +129,21 @@ async fn collection_handler(
         return Ok(jsonld(hidden_collection_doc(&url)));
     }
 
-    let total = count_rows(&state, user.id, kind).await?;
+    // Phase 6: when the home instance hides its collections, our AP surface
+    // must not overstate it — the home-derived rows (mastodon_import /
+    // home_rest mirrors) drop out of the served graph until the home says
+    // otherwise.
+    let home_hidden = crate::api::follow::home_hide_state(&state, user.id)
+        .await
+        .map(|(_, h)| h == Some(true))
+        .unwrap_or(false);
+    let home_filter: &str = if home_hidden {
+        " AND follow_type NOT IN ('mastodon_import', 'home_rest')"
+    } else {
+        ""
+    };
+
+    let total = count_rows(&state, user.id, kind, home_filter).await?;
     let pages = ((total + PAGE_SIZE - 1) / PAGE_SIZE).max(1);
 
     let page = match parse_page_sel(query.page.as_deref()) {
@@ -139,7 +153,7 @@ async fn collection_handler(
     };
 
     let offset = (page - 1) * PAGE_SIZE;
-    let rows = page_rows(&state, user.id, kind, offset).await?;
+    let rows = page_rows(&state, user.id, kind, offset, home_filter).await?;
     let has_next = (offset + rows.len() as i64) < total;
     let items = rows.iter().map(item_for).collect();
     Ok(jsonld(page_doc(&url, page, items, has_next)))
@@ -206,20 +220,27 @@ fn page_doc(url: &str, page: i64, items: Vec<Value>, has_next: bool) -> Value {
 }
 
 /// Exact served size — the same predicates as [`page_rows`].
-async fn count_rows(state: &AppState, user_id: uuid::Uuid, kind: Kind) -> Result<i64, AppError> {
+async fn count_rows(
+    state: &AppState,
+    user_id: uuid::Uuid,
+    kind: Kind,
+    home_filter: &str,
+) -> Result<i64, AppError> {
     let sql = match kind {
         Kind::Followers => {
-            "SELECT COUNT(*) FROM followers WHERE user_id = $1 AND accepted"
+            "SELECT COUNT(*) FROM followers WHERE user_id = $1 AND accepted".to_string()
         }
         Kind::Following => {
-            "SELECT COUNT(*) FROM follows \
-             WHERE follower_id = $1 AND status = 'accepted' \
-               AND follow_type <> 'bluesky_import' \
-               AND followed_actor LIKE 'http%' \
-               AND followed_actor NOT LIKE '%bsky.app/profile/%'"
+            format!(
+                "SELECT COUNT(*) FROM follows \
+                 WHERE follower_id = $1 AND status = 'accepted' \
+                   AND follow_type <> 'bluesky_import' \
+                   AND followed_actor LIKE 'http%' \
+                   AND followed_actor NOT LIKE '%bsky.app/profile/%'{home_filter}"
+            )
         }
     };
-    sqlx::query_scalar(sql)
+    sqlx::query_scalar(&sql)
         .bind(user_id)
         .fetch_one(&state.db)
         .await
@@ -233,6 +254,7 @@ async fn page_rows(
     user_id: uuid::Uuid,
     kind: Kind,
     offset: i64,
+    home_filter: &str,
 ) -> Result<Vec<Row>, AppError> {
     let sql = match kind {
         Kind::Followers => {
@@ -240,19 +262,22 @@ async fn page_rows(
              FROM followers f LEFT JOIN ap_remote_actors r ON r.actor_id = f.actor_id \
              WHERE f.user_id = $1 AND f.accepted \
              ORDER BY f.created_at DESC, f.id DESC LIMIT $2 OFFSET $3"
+                .to_string()
         }
         Kind::Following => {
-            "SELECT f.followed_actor, r.display_name, r.preferred_username, r.avatar_url \
-             FROM follows f LEFT JOIN ap_remote_actors r ON r.actor_id = f.followed_actor \
-             WHERE f.follower_id = $1 AND f.status = 'accepted' \
-               AND f.follow_type <> 'bluesky_import' \
-               AND f.followed_actor LIKE 'http%' \
-               AND f.followed_actor NOT LIKE '%bsky.app/profile/%' \
-             ORDER BY f.created_at DESC, f.id DESC LIMIT $2 OFFSET $3"
+            format!(
+                "SELECT f.followed_actor, r.display_name, r.preferred_username, r.avatar_url \
+                 FROM follows f LEFT JOIN ap_remote_actors r ON r.actor_id = f.followed_actor \
+                 WHERE f.follower_id = $1 AND f.status = 'accepted' \
+                   AND f.follow_type <> 'bluesky_import' \
+                   AND f.followed_actor LIKE 'http%' \
+                   AND f.followed_actor NOT LIKE '%bsky.app/profile/%'{home_filter} \
+                 ORDER BY f.created_at DESC, f.id DESC LIMIT $2 OFFSET $3"
+            )
         }
     };
     let rows: Vec<(String, Option<String>, Option<String>, Option<String>)> =
-        sqlx::query_as(sql)
+        sqlx::query_as(&sql)
             .bind(user_id)
             .bind(PAGE_SIZE)
             .bind(offset)
@@ -489,6 +514,76 @@ mod tests {
             assert!(doc.get("items").is_none(), "no items on {path}: {doc}");
             assert!(doc.get("orderedItems").is_none(), "no items on {path}: {doc}");
         }
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(target.user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    /// Phase 6: when the home instance hides its collections, the served AP
+    /// following collection must not overstate it — home-derived rows drop
+    /// out until the home says otherwise.
+    #[tokio::test]
+    async fn hidden_home_graph_excludes_home_rows_from_collections() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let domain = state.config.domain.clone();
+        let app = crate::ap::routes().with_state(state.clone());
+        let target = make_local_actor(&pool, &domain).await;
+
+        // A home link that reports hide_collections=true.
+        let (base, _heads, thread) = crate::oauth::mastodon::stub_http(
+            "HTTP/1.1 200 OK",
+            r#"{"id":"9","username":"o","acct":"o","hide_collections":true}"#,
+            1,
+        );
+        crate::db::accounts::LinkedAccountRow::create(
+            &pool,
+            target.user.id,
+            "mastodon",
+            &format!("collhome_{}", unique()),
+            "collhome",
+            "tok",
+            Some("refresh"),
+            Some(chrono::Utc::now() + chrono::Duration::hours(1)),
+            None,
+            Some("read"),
+            &serde_json::json!({ "instance": base }),
+        )
+        .await
+        .expect("link home");
+
+        let s = unique();
+        // One home-derived row (must drop) + one minted-AP row (must stay).
+        for (ty, actor) in [
+            ("mastodon_import", format!("https://probe.ap.test/users/home_{s}")),
+            ("ap", format!("https://probe.ap.test/users/minted_{s}")),
+        ] {
+            crate::db::follows::FollowRow::create(&pool, target.user.id, &actor, ty, None)
+                .await
+                .expect("row");
+            crate::db::follows::FollowRow::set_accepted(&pool, target.user.id, &actor)
+                .await
+                .expect("accept");
+        }
+
+        let doc = get_doc(&app, &format!("/@{}/following", target.username), &domain).await;
+        assert_eq!(doc["totalItems"], 1, "the home row is excluded: {doc}");
+        let page = get_doc(
+            &app,
+            &format!("/@{}/following?page=1", target.username),
+            &domain,
+        )
+        .await;
+        let items = page["orderedItems"].as_array().expect("items");
+        assert_eq!(items.len(), 1);
+        assert!(
+            items[0]["id"].as_str().unwrap().contains("minted_"),
+            "the minted-AP row survives: {page}"
+        );
+        let _ = thread.join();
 
         let _ = sqlx::query("DELETE FROM users WHERE id = $1")
             .bind(target.user.id)
