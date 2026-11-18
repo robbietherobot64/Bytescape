@@ -29,13 +29,18 @@ export const WINDOW_OPTIONS: { value: WindowPreset; label: string }[] = [
   { value: 'custom', label: 'Custom' },
 ];
 
-export const DEFAULT_WINDOW: WindowPref = { preset: 'all', from: '', to: '' };
+/**
+ * Fresh-load default (owner 2026-11-17): the last 24 hours. `All time` stays a
+ * selectable option and an explicitly stored `all` is honoured — only the
+ * unset/invalid fallback moved from `all` to `24h`.
+ */
+export const DEFAULT_WINDOW: WindowPref = { preset: '24h', from: '', to: '' };
 
 const PRESETS: Set<string> = new Set(WINDOW_OPTIONS.map((o) => o.value));
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function normalizeWindowPreset(raw: string | null | undefined): WindowPreset {
-  return raw && PRESETS.has(raw) ? (raw as WindowPreset) : 'all';
+  return raw && PRESETS.has(raw) ? (raw as WindowPreset) : DEFAULT_WINDOW.preset;
 }
 
 function normalizeDate(raw: string | null | undefined): string {

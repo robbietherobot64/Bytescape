@@ -5,7 +5,7 @@ import TerminalLoader from './TerminalLoader';
 import NotificationBell from './NotificationBell';
 import { INTEREST_CATEGORIES, getTotalInterestCount, MAX_INTERESTS } from '../utils/interests';
 import { currentUserHandle, subscriptionApi, type FeedPost } from '../utils/api';
-import { WINDOW_OPTIONS, type WindowPref } from '../utils/feedWindow';
+import { DEFAULT_WINDOW, WINDOW_OPTIONS, type WindowPref } from '../utils/feedWindow';
 
 interface Props {
   posts: FeedPost[];
@@ -380,8 +380,8 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
                 the window. Neutral default keeps today's unfiltered feed. */}
             <select
               className="feed-window-select feed-window-select-mobile"
-              value={windowPref?.preset || 'all'}
-              onChange={(e) => onWindowChange?.({ ...(windowPref || { preset: 'all', from: '', to: '' }), preset: e.target.value as WindowPref['preset'] })}
+              value={windowPref?.preset || DEFAULT_WINDOW.preset}
+              onChange={(e) => onWindowChange?.({ ...(windowPref || DEFAULT_WINDOW), preset: e.target.value as WindowPref['preset'] })}
               title="Time period"
               aria-label="Time period"
             >
