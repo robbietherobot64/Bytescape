@@ -12,7 +12,7 @@
     "dev:events": "npm run dev -w apps/events",
     "build:web": "npm run build -w apps/web",
     "build:events": "npm run build -w apps/events",
-    "deploy:test:web": "npm run build:web && rsync -az --delete apps/web/dist/ root@test.bytescape.social:/srv/bytescape-test/frontend/",
+    "deploy:test:web": "bash scripts/deploy-web-test.sh",
     "deploy:prod:web": "bash scripts/deploy-web-prod.sh",
     "deploy:test:events": "npm run build:events && rsync -az --delete apps/events/dist/ root@test.bytescape.social:/srv/bytescape-test/events/"
   }
