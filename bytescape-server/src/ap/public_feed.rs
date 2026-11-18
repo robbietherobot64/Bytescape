@@ -879,6 +879,7 @@ fn comment_view_to_item(cv: &Value) -> Option<crate::api::feed::CommentItem> {
         embeds: vec![],
         author_url: (!actor_id.is_empty()).then(|| actor_id.to_string()),
         author_following: false,
+        author_resolved: true,
     })
 }
 

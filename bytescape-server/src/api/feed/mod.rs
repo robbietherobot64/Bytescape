@@ -3855,6 +3855,12 @@ pub(crate) struct CommentItem {
     /// Whether the viewer currently follows this comment's author (drives the
     /// Follow / ✓ Following button state).
     pub(crate) author_following: bool,
+    /// Whether `author_handle` is a fully-resolved handle (true) or a temporary
+    /// did-derived placeholder pending an async resolve (false). The frontend
+    /// re-fetches the thread after a short delay when any are false, so a
+    /// placeholder hydrates to the real handle (owner: "render fast with
+    /// placeholder, then hydrate").
+    pub(crate) author_resolved: bool,
 }
 
 /// Reply rows whose `reply_parent` is `post_id`, normalized to the comment
@@ -3885,6 +3891,7 @@ async fn local_comment_rows(
             embeds: vec![],
             author_url: author_url_from(&did),
             author_following: false,
+            author_resolved: true,
         })
         .collect();
     hydrate_comment_authors(db, &mut items).await;
@@ -3964,12 +3971,13 @@ async fn hydrate_comment_authors(db: &crate::db::DbPool, items: &mut [CommentIte
             } else {
                 None
             };
-        let (handle, display, avatar) = match resolved {
-            Some((h, d, a)) => (h.clone(), d.clone(), a.clone()),
+        let (handle, display, avatar, resolved) = match resolved {
+            Some((h, d, a)) => (h.clone(), d.clone(), a.clone(), true),
             // Fallback (owner bug: raw DIDs / AP URLs surfaced when the lookup
             // missed). Never leave a bare DID/URL — derive a handle-like label.
             None => fallback_identity(db, &raw).await,
         };
+        items[i].author_resolved = resolved;
         items[i].author_handle = if handle.is_empty() {
             display.clone().unwrap_or_else(|| raw.clone())
         } else {
@@ -3983,16 +3991,22 @@ async fn hydrate_comment_authors(db: &crate::db::DbPool, items: &mut [CommentIte
 
 /// Last-resort author identity when the maps miss: derive a human handle, never
 /// a bare DID/URL. `did:` → `pds_accounts`/`users` (Bytescape did:web) then a
-/// short `@name`; `http` → `@user@host` from the actor URL.
+/// short `@name`; `http` → `@user@host` from the actor URL. For external
+/// `did:plc` (and any did not resolvable locally) the real handle is resolved
+/// ASYNCHRONOUSLY (AppView getProfile → cached in `appview_did_handle`) and a
+/// short placeholder is returned now — the comment renders fast and hydrates
+/// on the next load (owner: "comments render fast with placeholder, then
+/// hydrate").
 async fn fallback_identity(
     db: &crate::db::DbPool,
     raw: &str,
-) -> (String, Option<String>, Option<String>) {
+) -> (String, Option<String>, Option<String>, bool) {
     if raw.starts_with("http") {
-        return (ap_handle_from_url(raw, None), None, None);
+        return (ap_handle_from_url(raw, None), None, None, true);
     }
     if raw.starts_with("did:") {
-        // Bytescape minted/linked actors (did:web) live in pds_accounts.
+        // Bytescape minted/linked actors (did:web) live in pds_accounts — a
+        // local, fast lookup.
         if let Ok(row) = sqlx::query_as::<_, (String, Option<String>,)>(
             "SELECT u.username, u.display_name FROM pds_accounts p \
              JOIN users u ON u.id = p.user_id WHERE p.did = $1",
@@ -4007,15 +4021,52 @@ async fn fallback_identity(
                 } else {
                     format!("@{}", username.trim_start_matches('@'))
                 };
-                return (handle, display, None);
+                return (handle, display, None, true);
             }
         }
-        // Unknown DID (e.g. external did:plc) — a short non-DID handle.
+        // External did:plc / unresolvable locally — resolve the REAL handle in
+        // the background (AppView getProfile → cache into appview_did_handle)
+        // and return a short placeholder now. Never blocks the comment render.
+        spawn_resolve_did_handle(db.clone(), raw.to_string());
         let short = raw.rsplit(':').next().unwrap_or("user");
         let short: String = short.chars().take(12).collect();
-        return (format!("@{}", short), None, None);
+        return (format!("@{}", short), None, None, false);
     }
-    (raw.to_string(), None, None)
+    (raw.to_string(), None, None, true)
+}
+
+/// Spawn an async resolve of a `did:` author's real handle. Fetches the
+/// AppView profile (`app.bsky.actor.getProfile`) and caches it in
+/// `appview_did_handle` so subsequent comment loads are free.
+fn spawn_resolve_did_handle(db: crate::db::DbPool, did: String) {
+    tokio::spawn(async move {
+        if let Some(handle) = resolve_did_handle_remote(&did).await {
+            let _ = sqlx::query(
+                "INSERT INTO appview_did_handle (did, handle) VALUES ($1, $2) \
+                 ON CONFLICT (did) DO UPDATE SET handle = EXCLUDED.handle",
+            )
+            .bind(&did)
+            .bind(&handle)
+            .execute(&db)
+            .await;
+        }
+    });
+}
+
+/// Fetch a `did:`'s real handle from the Bluesky AppView. `did:web`/`did:plc`
+/// both resolve via `app.bsky.actor.getProfile`. Returns None when the AppView
+/// has no profile for the DID (genuinely unresolvable).
+async fn resolve_did_handle_remote(did: &str) -> Option<String> {
+    let url = format!("https://api.bsky.app/xrpc/app.bsky.actor.getProfile?actor={}", did);
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(8))
+        .build()
+        .ok()?;
+    let v: serde_json::Value = client.get(&url).send().await.ok()?.json().await.ok()?;
+    v.get("handle")
+        .and_then(|h| h.as_str())
+        .filter(|h| !h.is_empty())
+        .map(|h| h.to_string())
 }
 
 /// Source profile URL for a comment author: an AP actor URL links directly; a
@@ -4163,6 +4214,7 @@ async fn post_comments(
                             .as_str()
                             .map(|d| format!("https://bsky.app/profile/{}", d)),
                         author_following: false,
+                        author_resolved: true,
                     });
                 }
             }
