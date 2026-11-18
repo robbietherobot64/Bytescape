@@ -128,6 +128,7 @@ const MIGRATIONS_094: &str = include_str!("../../migrations/094_settings_account
 const MIGRATIONS_095: &str = include_str!("../../migrations/095_ap_source_kinds.sql");
 const MIGRATIONS_096: &str = include_str!("../../migrations/096_ap_source_priority.sql");
 const MIGRATIONS_097: &str = include_str!("../../migrations/097_ap_groups.sql");
+const MIGRATIONS_098: &str = include_str!("../../migrations/098_appview_reply_parent_idx.sql");
 const MIGRATIONS_100: &str = include_str!("../../migrations/100_follow_requests.sql");
 const MIGRATIONS_101: &str = include_str!("../../migrations/101_notifications_provenance.sql");
 const MIGRATIONS_102: &str = include_str!("../../migrations/102_approve_followers_default.sql");
@@ -628,6 +629,11 @@ pub async fn run_migrations(pool: &DbPool) {
         .execute(pool)
         .await
         .expect("Migration 097 failed");
+
+    sqlx::raw_sql(MIGRATIONS_098)
+        .execute(pool)
+        .await
+        .expect("Migration 098 failed");
 
     sqlx::raw_sql(MIGRATIONS_100)
         .execute(pool)
