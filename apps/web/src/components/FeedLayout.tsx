@@ -134,6 +134,10 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   const [ephemeralTabs, setEphemeralTabs] = useState<Array<{ key: string; label: string }>>([]);
   const [viewPosts, setViewPosts] = useState<FeedPost[]>([]);
   const [viewLoading, setViewLoading] = useState(false);
+  // Groups tab population (owner fix) — its own list, fetched from the
+  // groups query; the merged home feed is never touched.
+  const [groupsTabPosts, setGroupsTabPosts] = useState<FeedPost[]>([]);
+  const [groupsTabLoading, setGroupsTabLoading] = useState(false);
   const [lenses, setLenses] = useState<SavedLens[]>(getPrefs().lenses);
   const [, setPrefsTick] = useState(0);
 
@@ -390,20 +394,22 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     return () => window.removeEventListener('scroll', onScroll);
   }, [pendingNew]);
 
-  // Route one fetched batch into the list or the buffers per the active sort:
-  // live arrivals (newer than every loaded post) insert at the top under New
-  // and go to the held counter under Popular — the ranked list is never
-  // reshuffled in place. Everything at-or-before the newest loaded post is
-  // pagination continuation and appends below. Id-dedup happens inside every
-  // state updater so racing batches can never render a post twice. With
+  // Route one fetched batch into the list or the buffers per the active sort
+  // and fetch kind. Live-refresh batches (the two-phase loader's "full"
+  // fetch): arrivals insert at the top under New; under Popular the whole
+  // unseen batch goes to the held "N new posts" counter — the ranked list is
+  // never reshuffled in place. Cursor pages are pagination continuation and
+  // append below under either sort. Id-dedup happens inside every state
+  // updater so racing batches can never render a post twice. With
   // `deferAppend`, the continuation is NOT applied — the caller parks the
   // returned plan.append as the pre-fetched next page instead.
-  const mergeBatch = useCallback((items: FeedPost[], opts?: { deferAppend?: boolean }) => {
+  const mergeBatch = useCallback((items: FeedPost[], opts: { mode: 'live' | 'page'; deferAppend?: boolean }) => {
     const plan = planFeedMerge(
       items,
       new Set(postsRef.current.map((p) => p.id)),
       maxCreatedAtMs(postsRef.current),
       sortMode,
+      opts.mode,
     );
     if (plan.atTop.length > 0) {
       const arriving = plan.atTop;
@@ -449,7 +455,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         console.log('[loadMore] using pre-fetched page (' + prefetchedPage.length + ' items)');
         // Sort-aware merge (parked pages are continuation by construction, so
         // this is a dedup + append — but classify anyway, never assume).
-        const plan = mergeBatch(prefetchedPage);
+        const plan = mergeBatch(prefetchedPage, { mode: 'page' });
         console.log('[loadMore] after merge:', plan.append.length, 'appended out of', prefetchedPage.length);
         if (plan.append.length === 0) {
           // All pre-fetched posts are duplicates — stop pagination
@@ -466,7 +472,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         feedApi.combined(savedIds, latestCursor, undefined, latestCursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to).then(result => {
           // Live arrivals surface now (top / held counter); only true
           // continuation is parked as the next page.
-          const next = mergeBatch(result.items, { deferAppend: true });
+          const next = mergeBatch(result.items, { mode: 'page', deferAppend: true });
           setPrefetchedPage(next.append.length > 0 ? next.append : null);
           setCursor(result.cursor || undefined);
           setHasMore(result.has_more);
@@ -484,7 +490,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           console.log('[loadMore] fetching author-filtered combined with cursor:', cursor, { author });
           const savedIds = await loadSavedInterests();
           const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
-          const plan = mergeBatch(result.items);
+          const plan = mergeBatch(result.items, { mode: 'page' });
           if (plan.append.length === 0 && plan.atTop.length === 0 && plan.held.length === 0) {
             setHasMore(false);
           } else {
@@ -496,7 +502,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           console.log('[loadMore] fetching filtered sources with cursor:', cursor);
           const sourcesStr = Array.from(activeFilters).join(',');
           const result = await feedApi.sources(sourcesStr, cursor);
-          const plan = mergeBatch(result.items);
+          const plan = mergeBatch(result.items, { mode: 'page' });
           if (plan.append.length === 0 && plan.atTop.length === 0 && plan.held.length === 0) {
             setHasMore(false);
           } else {
@@ -511,7 +517,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         // Pass cursor as both cursor and since to paginate past already-shown posts
         const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
         // Sort-aware merge: dedup + placement per the active sort (never raw-append)
-        const plan = mergeBatch(result.items);
+        const plan = mergeBatch(result.items, { mode: 'page' });
         console.log('[loadMore] combined fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length, appended: plan.append.length });
         if (plan.append.length === 0 && plan.atTop.length === 0 && plan.held.length === 0) {
           setHasMore(false);
@@ -614,7 +620,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
             const full = await feedApi.combined(savedIds, undefined, 'full', seed.cursor || undefined, sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
             // Sort-aware merge: arrivals surface now (top / held counter),
             // only true continuation is parked as the pre-fetched next page.
-            const plan = mergeBatch(full.items, { deferAppend: true });
+            const plan = mergeBatch(full.items, { mode: 'live', deferAppend: true });
             setPrefetchedPage(plan.append.length > 0 ? plan.append : null);
             setCursor(full.cursor || seed.cursor || undefined);
             setHasMore(full.has_more);
@@ -694,7 +700,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         // Sort-aware merge: live arrivals go to the top under New and into the
         // held "N new posts" counter under Popular — never appended behind the
         // loaded list. Only true continuation is parked as the next page.
-        const plan = mergeBatch(full.items, { deferAppend: true });
+        const plan = mergeBatch(full.items, { mode: 'live', deferAppend: true });
         setPrefetchedPage(plan.append.length > 0 ? plan.append : null);
         setCursor(full.cursor || seedCursor);
         setHasMore(full.has_more);
@@ -1107,11 +1113,30 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     setContentTypes(next);
   };
 
+  // Groups tab population: the groups surface's interest-first, never-blank
+  // query (/api/feed/groups — the same population the Groups section uses),
+  // fetched whenever the tab activates. NOT a client filter over the merged
+  // feed — that pool carries no group posts unless group sources are
+  // selected, which made this tab structurally empty (owner fix).
+  useEffect(() => {
+    if (categoryTab !== 'groups') return;
+    let alive = true;
+    setGroupsTabLoading(true);
+    feedApi
+      .groupScope('home', 50)
+      .then((res) => { if (alive) setGroupsTabPosts(res.items || []); })
+      .catch(() => { if (alive) setGroupsTabPosts([]); })
+      .finally(() => { if (alive) setGroupsTabLoading(false); });
+    return () => { alive = false; };
+  }, [categoryTab]);
+
   // Posts for the current category tab — hoisted so the empty feeds tab can
   // swap in the generated feeds catalog.
   const tabPosts = categoryTab === 'home'
     ? (activeView.kind === 'home' ? posts : viewPosts)
-    : (activeView.kind === 'home' ? posts : viewPosts).filter((p) =>
+    : categoryTab === 'groups' && activeView.kind === 'home'
+      ? groupsTabPosts
+      : (activeView.kind === 'home' ? posts : viewPosts).filter((p) =>
         (CATEGORY_KINDS[categoryTab] || []).some(
           (k) =>
             p.matched_sources?.some((m) => m.kind === k) ||
@@ -1119,7 +1144,9 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
             (categoryTab === 'groups' && !!p.group)
         )
       );
-  const tabLoading = activeView.kind === 'home' ? loading : viewLoading;
+  const tabLoading = activeView.kind === 'home'
+    ? (categoryTab === 'groups' ? groupsTabLoading || loading : loading)
+    : viewLoading;
   const inFeedsView = categoryTab === 'feeds' && activeView.kind === 'home' && viewMode === 'feed';
   const showDiscoverButton = inFeedsView && !tabLoading && !error && tabPosts.length === 0;
 

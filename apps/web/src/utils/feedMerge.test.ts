@@ -29,13 +29,14 @@ describe('planFeedMerge', () => {
       loaded,
       t('2026-11-17T10:00:00Z'),
       'new',
+      'live',
     );
     expect(plan.atTop).toEqual([]);
     expect(plan.held).toEqual([]);
     expect(plan.append.map((p) => p.id)).toEqual(['x']);
   });
 
-  it('New sort: live arrivals go to the top, older posts append below', () => {
+  it('New sort, live batch: arrivals go to the top, older posts append below', () => {
     const plan = planFeedMerge(
       [
         post('newer', '2026-11-17T11:00:00Z'),
@@ -45,33 +46,63 @@ describe('planFeedMerge', () => {
       new Set(['loaded']),
       t('2026-11-17T10:00:00Z'),
       'new',
+      'live',
     );
     expect(plan.atTop.map((p) => p.id)).toEqual(['newer']);
     expect(plan.append.map((p) => p.id)).toEqual(['older', 'same-instant']);
     expect(plan.held).toEqual([]);
   });
 
-  it('Popular sort: live arrivals are held back, never injected', () => {
+  it('Popular sort, live batch: the WHOLE unseen batch is held back, never injected', () => {
     const plan = planFeedMerge(
       [post('fresh', '2026-11-17T11:00:00Z'), post('below', '2026-11-17T09:00:00Z')],
       new Set(),
       t('2026-11-17T10:00:00Z'),
       'popular',
+      'live',
     );
-    expect(plan.held.map((p) => p.id)).toEqual(['fresh']);
+    expect(plan.held.map((p) => p.id)).toEqual(['fresh', 'below']);
     expect(plan.atTop).toEqual([]);
-    expect(plan.append.map((p) => p.id)).toEqual(['below']);
+    expect(plan.append).toEqual([]);
   });
 
-  it('treats unknown sort modes like Popular (hold arrivals back)', () => {
+  it('Popular sort, cursor page: continuation appends below (pagination never stalls)', () => {
+    const plan = planFeedMerge(
+      [post('p1', '2026-11-17T09:00:00Z'), post('p2', '2026-11-17T08:00:00Z')],
+      new Set(),
+      t('2026-11-17T10:00:00Z'),
+      'popular',
+      'page',
+    );
+    expect(plan.append.map((p) => p.id)).toEqual(['p1', 'p2']);
+    expect(plan.held).toEqual([]);
+    expect(plan.atTop).toEqual([]);
+  });
+
+  it('New sort, cursor page: newer-than-top still routes to the top', () => {
+    const plan = planFeedMerge(
+      [post('stray', '2026-11-17T11:00:00Z'), post('old', '2026-11-17T07:00:00Z')],
+      new Set(),
+      t('2026-11-17T10:00:00Z'),
+      'new',
+      'page',
+    );
+    expect(plan.atTop.map((p) => p.id)).toEqual(['stray']);
+    expect(plan.append.map((p) => p.id)).toEqual(['old']);
+    expect(plan.held).toEqual([]);
+  });
+
+  it('treats unknown sort modes like Popular (live batch held back)', () => {
     const plan = planFeedMerge(
       [post('fresh', '2026-11-17T11:00:00Z')],
       new Set(),
       t('2026-11-17T10:00:00Z'),
       undefined,
+      'live',
     );
     expect(plan.held.map((p) => p.id)).toEqual(['fresh']);
     expect(plan.atTop).toEqual([]);
+    expect(plan.append).toEqual([]);
   });
 
   it('on an empty feed every parseable post is an arrival; unparseable ones append', () => {
@@ -80,6 +111,7 @@ describe('planFeedMerge', () => {
       new Set(),
       null,
       'new',
+      'live',
     );
     expect(plan.atTop.map((p) => p.id)).toEqual(['ok']);
     expect(plan.append.map((p) => p.id)).toEqual(['bad']);
@@ -94,6 +126,7 @@ describe('planFeedMerge', () => {
       new Set(),
       t('2026-11-17T10:00:00Z'),
       'new',
+      'live',
     );
     expect(plan.atTop).toEqual([]);
     expect(plan.append.map((p) => p.id)).toEqual(['offset']);
@@ -110,6 +143,7 @@ describe('planFeedMerge', () => {
       new Set(),
       t('2026-11-17T10:00:00Z'),
       'new',
+      'live',
     );
     expect(plan.atTop.map((p) => p.id)).toEqual(['n2', 'n1']);
     expect(plan.append.map((p) => p.id)).toEqual(['o2', 'o1']);
