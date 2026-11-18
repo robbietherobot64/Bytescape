@@ -29,13 +29,16 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 /// OAuth scope for the link flow. Identity read is not enough: the account
-/// acts AS its home-instance actor (favourite/unfavourite remote statuses),
-/// which needs favourites write. `read` alone is the legacy scope — see
-/// [`scopes_favourites_write`] for how stored grants are told apart.
-pub const OAUTH_SCOPE: &str = "read write:favourites write:statuses";
+/// acts AS its home-instance actor (favourite/unfavourite remote statuses,
+/// follow/unfollow remote accounts), which needs the write grants. `read`
+/// alone is the legacy scope — see [`scopes_favourites_write`] /
+/// [`scopes_follows_write`] for how stored grants are told apart.
+/// `write:accounts` is requested now so the Phase 6 visibility PATCH
+/// (`hide_collections`) can ride the same grant.
+pub const OAUTH_SCOPE: &str = "read write:favourites write:statuses write:follows write:accounts";
 
 /// Fallback scope for instances that reject the granular grant at app
-/// registration (older servers): plain `write` covers favourites.
+/// registration (older servers): plain `write` covers favourites + follows.
 pub const OAUTH_SCOPE_FALLBACK: &str = "read write";
 
 /// Does a granted scope string cover status favouriting? Handles both the
@@ -47,6 +50,17 @@ pub fn scopes_favourites_write(scope: &str) -> bool {
         .split(|c: char| c == ' ' || c == ',')
         .map(str::trim)
         .any(|s| s == "write" || s == "write:favourites" || s == "write:statuses")
+}
+
+/// Does a granted scope string cover account following? Granular
+/// (`write:follows`) or coarse (`write`); a favourites-only or read-only
+/// grant returns false — those accounts must re-link before their follows
+/// can land on the home instance.
+pub fn scopes_follows_write(scope: &str) -> bool {
+    scope
+        .split(|c: char| c == ' ' || c == ',')
+        .map(str::trim)
+        .any(|s| s == "write" || s == "write:follows")
 }
 
 /// A pending Mastodon OAuth attempt, keyed by `state`.
@@ -843,6 +857,125 @@ pub fn ensure_favourites_scope(scope: Option<&str>) -> Result<(), MastodonApiErr
     }
 }
 
+/// Consent gate for follows (mirror of [`ensure_favourites_scope`]): a grant
+/// that cannot follow demands a visible, instruction-focused re-link — never
+/// a silent fallback to another identity (design.md Risks).
+pub fn ensure_follows_scope(scope: Option<&str>) -> Result<(), MastodonApiError> {
+    match scope {
+        Some(s) if scopes_follows_write(s) => Ok(()),
+        _ => Err(MastodonApiError::ReauthRequired(
+            "to follow from your Mastodon account, re-link it in Settings to grant follow permission (write:follows)"
+                .to_string(),
+        )),
+    }
+}
+
+/// Resolve `user@host` to the home instance's local account id: direct lookup
+/// first (`GET /api/v1/accounts/lookup?acct=…`), resolved search as the
+/// fallback (`GET /api/v2/search?resolve=true`) for instances without the
+/// lookup endpoint. The id is what `POST /api/v1/accounts/{id}/follow` needs;
+/// following by URI is the deprecated API and this keeps one call shape.
+pub async fn lookup_account_id(
+    http: &reqwest::Client,
+    instance: &str,
+    token: &str,
+    acct: &str,
+) -> Result<String, MastodonApiError> {
+    let acct = acct.trim().trim_start_matches('@');
+    let base = rest_base(instance);
+    let url = format!(
+        "{base}/api/v1/accounts/lookup?acct={}",
+        urlencoding::encode(acct)
+    );
+    match http.get(&url).bearer_auth(token).send().await {
+        Ok(resp) if resp.status().is_success() => {
+            let doc: Value = resp
+                .json()
+                .await
+                .map_err(|e| MastodonApiError::Remote(format!("account lookup: parse: {e}")))?;
+            if let Some(id) = doc.get("id").and_then(|v| v.as_str()) {
+                return Ok(id.to_string());
+            }
+        }
+        Ok(resp)
+            if resp.status() == reqwest::StatusCode::UNAUTHORIZED
+                || resp.status() == reqwest::StatusCode::FORBIDDEN =>
+        {
+            return Err(MastodonApiError::ReauthRequired(
+                "account lookup: the home instance rejected the stored token — please re-link your Mastodon account"
+                    .to_string(),
+            ));
+        }
+        // Missing endpoint / unknown acct / transient: fall through to
+        // resolved search, which covers the same ground on older instances.
+        _ => {}
+    }
+    let url = format!(
+        "{base}/api/v2/search?q=acct%3A{q}&resolve=true&type=accounts&limit=1",
+        q = urlencoding::encode(acct)
+    );
+    let resp = http
+        .get(&url)
+        .bearer_auth(token)
+        .send()
+        .await
+        .map_err(|e| MastodonApiError::Remote(format!("account search: {e}")))?;
+    let doc = rest_json(resp, "account search").await?;
+    let id = doc
+        .pointer("/accounts/0/id")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| {
+            MastodonApiError::NotFound(format!("no account {acct} known to {instance}"))
+        })?;
+    Ok(id.to_string())
+}
+
+/// Follow an account as the real home-instance actor
+/// (`POST /api/v1/accounts/{id}/follow`). Returns the relationship JSON.
+/// Named `home_*` to stay distinct from the follow-graph parser above.
+pub async fn home_follow_account(
+    http: &reqwest::Client,
+    instance: &str,
+    token: &str,
+    account_id: &str,
+) -> Result<Value, MastodonApiError> {
+    let url = format!(
+        "{}/api/v1/accounts/{account_id}/follow",
+        rest_base(instance)
+    );
+    let resp = http
+        .post(&url)
+        .bearer_auth(token)
+        .send()
+        .await
+        .map_err(|e| MastodonApiError::Remote(format!("follow request: {e}")))?;
+    rest_json(resp, "follow").await
+}
+
+/// Unfollow as the real home-instance actor
+/// (`POST /api/v1/accounts/{id}/unfollow`).
+pub async fn home_unfollow_account(
+    http: &reqwest::Client,
+    instance: &str,
+    token: &str,
+    account_id: &str,
+) -> Result<Value, MastodonApiError> {
+    let url = format!(
+        "{}/api/v1/accounts/{account_id}/unfollow",
+        rest_base(instance)
+    );
+    let resp = http
+        .post(&url)
+        .bearer_auth(token)
+        .send()
+        .await
+        .map_err(|e| MastodonApiError::Remote(format!("unfollow request: {e}")))?;
+    rest_json(resp, "unfollow").await
+}
+
+#[cfg(test)]
+pub(crate) use tests::stub_http;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -880,7 +1013,7 @@ mod tests {
     /// `status_line`/`body` (correct Content-Length, `Connection: close`).
     /// Returns `(base_url, captured_heads, thread)` — pass `base_url` as the
     /// `instance` argument.
-    fn stub_http(
+    pub(crate) fn stub_http(
         status_line: &str,
         body: &str,
         calls: usize,
@@ -1201,6 +1334,102 @@ mod tests {
             let err = ensure_favourites_scope(scope).expect_err("read-only grant must demand re-link");
             assert!(matches!(err, MastodonApiError::ReauthRequired(_)), "got {err:?}");
         }
+    }
+
+    /// Task 3.3/3.2: the follows-write scope gate passes follow-capable
+    /// grants and demands the instruction-focused re-link otherwise.
+    #[test]
+    fn follows_scope_gate_passes_follow_grants_and_rejects_weaker_ones() {
+        assert!(ensure_follows_scope(Some("read write:follows")).is_ok());
+        assert!(ensure_follows_scope(Some("read write")).is_ok());
+        for scope in [Some("read"), Some("read write:favourites"), None] {
+            let err = ensure_follows_scope(scope)
+                .expect_err("grant without follow write must demand re-link");
+            assert!(matches!(err, MastodonApiError::ReauthRequired(_)), "got {err:?}");
+            assert!(err.to_string().contains("re-link"), "the error names the fix");
+        }
+    }
+
+    #[test]
+    fn scopes_follows_write_covers_granular_and_comma_forms() {
+        assert!(scopes_follows_write("read,write:follows"));
+        assert!(scopes_follows_write("read write"));
+        assert!(!scopes_follows_write("read write:favourites"));
+        assert!(!scopes_follows_write("read"));
+    }
+
+    /// Task 3.2: the follow adapter posts to the home instance and reads the
+    /// relationship back.
+    #[tokio::test]
+    async fn follow_account_posts_the_follow_to_the_home_instance() {
+        let (base, heads, thread) = stub_http(
+            "HTTP/1.1 200 OK",
+            r#"{"id":"7","following":true,"requested":false}"#,
+            1,
+        );
+        let http = reqwest::Client::new();
+        let rel = home_follow_account(&http, &base, "tok", "7").await.expect("follow");
+        assert_eq!(rel["following"], true);
+        assert!(heads.lock().contains("POST /api/v1/accounts/7/follow"), "{heads:?}");
+        let _ = thread.join();
+    }
+
+    #[tokio::test]
+    async fn unfollow_account_posts_the_unfollow_to_the_home_instance() {
+        let (base, heads, thread) = stub_http(
+            "HTTP/1.1 200 OK",
+            r#"{"id":"7","following":false}"#,
+            1,
+        );
+        let http = reqwest::Client::new();
+        let rel = home_unfollow_account(&http, &base, "tok", "7").await.expect("unfollow");
+        assert_eq!(rel["following"], false);
+        assert!(heads.lock().contains("POST /api/v1/accounts/7/unfollow"), "{heads:?}");
+        let _ = thread.join();
+    }
+
+    /// A revoked/under-scoped token on the write itself is the visible
+    /// re-link error, never a silent fallback.
+    #[tokio::test]
+    async fn follow_with_rejected_token_demands_relink() {
+        let (base, _heads, thread) = stub_http(
+            "HTTP/1.1 403 Forbidden",
+            r#"{"error":"The access token is not authorized for this scope"}"#,
+            1,
+        );
+        let http = reqwest::Client::new();
+        let err = home_follow_account(&http, &base, "stale", "7").await.expect_err("403");
+        assert!(matches!(err, MastodonApiError::ReauthRequired(_)), "got {err:?}");
+        let _ = thread.join();
+    }
+
+    /// Task 3.2: account resolution — the direct lookup wins; an instance
+    /// without the endpoint falls back to resolved search.
+    #[tokio::test]
+    async fn lookup_account_id_uses_lookup_then_resolved_search_fallback() {
+        // Direct lookup path.
+        let (base, heads, thread) = stub_http("HTTP/1.1 200 OK", r#"{"id":"42","username":"a"}"#, 1);
+        let http = reqwest::Client::new();
+        let id = lookup_account_id(&http, &base, "tok", "@a@remote.example")
+            .await
+            .expect("lookup");
+        assert_eq!(id, "42");
+        assert!(heads.lock().contains("GET /api/v1/accounts/lookup?acct=a%40remote.example"), "{heads:?}");
+        let _ = thread.join();
+
+        // Fallback path: lookup 404s, resolved search answers.
+        let (base, heads, thread) = stub_http_seq(vec![
+            ("HTTP/1.1 404 Not Found", r#"{"error":"Not found"}"#),
+            ("HTTP/1.1 200 OK", r#"{"accounts":[{"id":"99","username":"a"}]}"#),
+        ]);
+        let id = lookup_account_id(&http, &base, "tok", "a@remote.example")
+            .await
+            .expect("search fallback");
+        assert_eq!(id, "99");
+        let head = heads.lock().clone();
+        assert!(head.contains("GET /api/v1/accounts/lookup?acct="), "lookup first: {head}");
+        assert!(head.contains("GET /api/v2/search?q=acct%3A"), "then search: {head}");
+        let _ = thread.join();
     }
 
     #[test]

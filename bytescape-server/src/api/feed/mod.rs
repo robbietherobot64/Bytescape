@@ -706,12 +706,21 @@ async fn enrich_with_follow_status(
 
     let mut bluesky_posts: Vec<(usize, String)> = Vec::new();
     let mut bytescape_posts: Vec<(usize, String)> = Vec::new();
+    let mut ap_posts: Vec<usize> = Vec::new();
 
     for (i, post) in posts.iter().enumerate() {
         if post.source == "bluesky" {
             bluesky_posts.push((i, post.author.handle.clone()));
         } else if post.source == "bytescape" {
             bytescape_posts.push((i, post.author.handle.clone()));
+        } else if post
+            .author_external_id
+            .as_deref()
+            .is_some_and(|u| u.starts_with("http"))
+        {
+            // Fediverse (AP) posts — matched below by exact source URL,
+            // identical to `hydrate_comment_follow_state`.
+            ap_posts.push(i);
         }
     }
 
@@ -756,6 +765,26 @@ async fn enrich_with_follow_status(
         {
             posts[*idx].is_following = Some(true);
             posts[*idx].follow_pending = Some(false);
+        }
+    }
+
+    // --- Fediverse (AP): one batch over `follows`, exact source-URL match —
+    // identical resolution to `hydrate_comment_follow_state`, so a post
+    // author and a comment author by the same actor resolve the same way.
+    if !ap_posts.is_empty() {
+        if let Ok(follows) = crate::db::follows::FollowRow::list_by_user(db, user_id).await {
+            let followed: std::collections::HashMap<String, String> = follows
+                .into_iter()
+                .map(|f| (f.followed_actor, f.status))
+                .collect();
+            for idx in ap_posts {
+                if let Some(url) = posts[idx].author_external_id.as_deref() {
+                    if let Some(status) = followed.get(url) {
+                        posts[idx].is_following = Some(true);
+                        posts[idx].follow_pending = Some(status == "pending");
+                    }
+                }
+            }
         }
     }
 }
@@ -4764,7 +4793,7 @@ async fn linked_bluesky_account(
 /// 2026-11-14) their AP identity IS their home-instance actor: every
 /// `https://` like/unlike dispatches through its REST API as that actor
 /// ("one account, one person"), never through a minted second actor.
-async fn linked_mastodon_account(
+pub(crate) async fn linked_mastodon_account(
     db: &sqlx::PgPool,
     user_id: Uuid,
 ) -> Result<Option<db::accounts::LinkedAccountRow>, AppError> {
@@ -4779,7 +4808,7 @@ async fn linked_mastodon_account(
 /// (tasks.md 1.2): a stale read-only grant fails LOUDLY — a silent fallback
 /// to another identity is forbidden (it would resurrect the second-identity
 /// problem this change exists to kill).
-fn mastodon_error(e: oauth::mastodon::MastodonApiError) -> AppError {
+pub(crate) fn mastodon_error(e: oauth::mastodon::MastodonApiError) -> AppError {
     use oauth::mastodon::MastodonApiError as E;
     match e {
         E::ReauthRequired(msg) => AppError::Forbidden(msg),
@@ -4960,7 +4989,7 @@ pub(crate) async fn retract_home_rest_reactions(
 }
 
 /// The home instance recorded at link time (`metadata.instance`).
-fn home_instance_of(acct: &db::accounts::LinkedAccountRow) -> Result<String, AppError> {
+pub(crate) fn home_instance_of(acct: &db::accounts::LinkedAccountRow) -> Result<String, AppError> {
     acct.metadata
         .get("instance")
         .and_then(|v| v.as_str())
@@ -5274,16 +5303,12 @@ struct FeedFollowReq {
     source: String,
 }
 
-#[derive(Serialize)]
-struct FeedFollowStatusReq {
-    handle: String,
-    source: String,
-}
+
 
 /// Does an AP actor URL match a `user@host` handle (last path segment =
 /// username, host = instance)? Used for stale follow-row cleanup when the
 /// remote actor no longer resolves.
-fn ap_actor_matches_handle(actor_url: &str, handle: &str) -> bool {
+pub(crate) fn ap_actor_matches_handle(actor_url: &str, handle: &str) -> bool {
     let Some((user, host)) = handle.split_once('@') else {
         return false;
     };
@@ -5301,76 +5326,16 @@ async fn feed_follow(
     Json(req): Json<FeedFollowReq>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let http = feed_http();
-
-    let handle = req.handle.trim_start_matches('@');
-    let source = req.source.to_lowercase();
-
-    if source.starts_with("bluesky") {
-        let accounts =
-            crate::db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, "bluesky")
-                .await
-                .map_err(AppError::Database)?;
-        let account = accounts
-            .first()
-            .ok_or_else(|| AppError::NotFound("No Bluesky account linked".into()))?;
-
-        let pds_url = crate::oauth::bluesky::get_pds_url(&account.metadata);
-        let did = account.metadata["did"].as_str().unwrap_or(&account.external_id);
-
-        let subject_did = oauth::bluesky::resolve_handle(&http, handle)
-            .await
-            .map_err(|e| AppError::Internal(format!("Bluesky resolve failed: {}", e)))?;
-
-        let rkey = oauth::bluesky::follow_user(&state.db, account, &subject_did)
-        .await
-        .map_err(|e| AppError::Internal(format!("Bluesky follow failed: {}", e)))?;
-
-        tracing::info!("[FOLLOW] Bluesky follow created: rkey={}", rkey);
-        // The story circle and feed read the follows table, not the repo:
-        // without this row a UI follow stays invisible until the next OAuth
-        // re-import rebuilds the rows from the repo records.
-        let actor_url = format!("https://bsky.app/profile/{}", handle);
-        if let Err(e) =
-            db::follows::FollowRow::create(&state.db, user_id, &actor_url, "bluesky_import", None)
-                .await
-        {
-            tracing::warn!("[FOLLOW] follows row create failed for {}: {}", actor_url, e);
-        } else if let Err(e) =
-            db::follows::FollowRow::set_accepted(&state.db, user_id, &actor_url).await
-        {
-            tracing::warn!("[FOLLOW] follows row accept failed for {}: {}", actor_url, e);
-        }
-        Ok(Json(serde_json::json!({ "status": "following" })))
-    } else if source.starts_with("ap")
-        || source.starts_with("activitypub")
-        || source.starts_with("mastodon")
-        || source.starts_with("lemmy")
-        || source.starts_with("pixelfed")
-        || source.starts_with("misskey")
-    {
-        // Remote AP actor: resolve via WebFinger/actor fetch (SSRF+timeout
-        // bounded), store a pending follows row, and queue the Follow; the
-        // remote Accept activates the row.
-        let actor_id =
-            crate::ap::bridge::ui_follow(&state.db, &state.config.jwt_secret, user_id, handle)
-                .await
-                .map_err(|e| AppError::Internal(format!("AP follow failed: {e}")))?;
-        tracing::info!("[FOLLOW] AP follow queued: user={user_id} actor={actor_id}");
-        Ok(Json(serde_json::json!({ "status": "following", "actor": actor_id })))
-    } else {
-        let username = handle.split('@').next().unwrap_or(handle);
-        let target: Option<db::users::UserRow> =
-            db::users::UserRow::find_by_username(&state.db, username).await?;
-        let target = target
-            .ok_or_else(|| AppError::NotFound(format!("User {} not found", handle)))?;
-        let target_actor_url =
-            format!("https://{}/@{}", state.config.domain, target.username);
-        db::follows::FollowRow::create(&state.db, user_id, &target_actor_url, "native", None)
-            .await?;
-        db::follows::FollowRow::set_accepted(&state.db, user_id, &target_actor_url).await?;
-        Ok(Json(serde_json::json!({ "status": "following" })))
-    }
+    // All adapter routing lives in the FollowService (identity-graph Phase 2);
+    // the response shape is the endpoint's historic contract plus additive
+    // provenance fields.
+    let outcome = crate::api::follow::follow(&state, user_id, &req.handle, &req.source).await?;
+    Ok(Json(serde_json::json!({
+        "status": "following",
+        "actor": outcome.actor,
+        "network": outcome.network,
+        "identity_used": outcome.identity_used,
+    })))
 }
 
 #[derive(Deserialize)]
@@ -5385,175 +5350,17 @@ async fn feed_unfollow(
     Json(req): Json<FeedUnfollowReq>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let http = feed_http();
-
-    let handle = req.handle.trim_start_matches('@');
-    let source = req.source.to_lowercase();
-
-    if source.starts_with("bluesky") {
-        let accounts =
-            crate::db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, "bluesky")
-                .await
-                .map_err(AppError::Database)?;
-        let account = accounts
-            .first()
-            .ok_or_else(|| AppError::NotFound("No Bluesky account linked".into()))?;
-
-        let pds_url = crate::oauth::bluesky::get_pds_url(&account.metadata);
-        let did = account.metadata["did"].as_str().unwrap_or(&account.external_id);
-
-        let subject_did = oauth::bluesky::resolve_handle(&http, handle)
-            .await
-            .map_err(|e| AppError::Internal(format!("Bluesky resolve failed: {}", e)))?;
-
-        let followed_dids = oauth::bluesky::get_viewer_follows(
-            &http,
-            &account.access_token,
-            &account.external_id,
-            account.dpop_private_key.as_deref(),
-        )
-        .await
-                .map_err(|e| {
-                    AppError::Internal(format!("Bluesky getFollows failed: {}", e))
-                })?;
-
-        if !followed_dids.contains(&subject_did) {
-            // No record in the repo: any local row is stale.
-            let actor_url = format!("https://bsky.app/profile/{}", handle);
-            let _ = db::follows::FollowRow::delete_by_actor(&state.db, user_id, &actor_url).await;
-            return Ok(Json(serde_json::json!({ "status": "none" })));
-        }
-
-        let list_url = format!(
-            "{}/xrpc/com.atproto.repo.listRecords?repo={}&collection=app.bsky.graph.follow&limit=100",
-            pds_url,
-            urlencoding::encode(did)
-        );
-        let list_resp = http
-            .get(&list_url)
-            .header(
-                "Authorization",
-                format!("Bearer {}", account.access_token),
-            )
-            .send()
-            .await
-            .map_err(|e| {
-                AppError::Internal(format!("Bluesky listRecords failed: {}", e))
-            })?;
-        let list_json: serde_json::Value = list_resp.json().await.map_err(|e| {
-            AppError::Internal(format!("Bluesky listRecords parse failed: {}", e))
-        })?;
-
-        let follow_rkey = list_json["records"]
-            .as_array()
-            .and_then(|records| {
-                records.iter().find_map(|r| {
-                    let record_subject = r["value"]["subject"].as_str()?;
-                    if record_subject == subject_did {
-                        r["uri"]
-                            .as_str()
-                            .and_then(|uri| uri.rsplit('/').next())
-                            .map(|s| s.to_string())
-                    } else {
-                        None
-                    }
-                })
-            })
-            .ok_or_else(|| AppError::NotFound("Follow record not found".into()))?;
-
-        oauth::bluesky::unfollow_user(&state.db, account, &follow_rkey)
-        .await
-        .map_err(|e| AppError::Internal(format!("Bluesky unfollow failed: {}", e)))?;
-
-        let actor_url = format!("https://bsky.app/profile/{}", handle);
-        if let Err(e) =
-            db::follows::FollowRow::delete_by_actor(&state.db, user_id, &actor_url).await
-        {
-            tracing::warn!("[UNFOLLOW] follows row delete failed for {}: {}", actor_url, e);
-        }
-        Ok(Json(serde_json::json!({ "status": "none" })))
-    } else if source.starts_with("ap")
-        || source.starts_with("activitypub")
-        || source.starts_with("mastodon")
-        || source.starts_with("lemmy")
-        || source.starts_with("pixelfed")
-        || source.starts_with("misskey")
-    {
-        // Remote AP actor: queue an Undo of the exact stored Follow and drop
-        // the follows row.
-        let signer =
-            crate::ap::keys::load_fetch_signer(&state.db, user_id, &state.config.jwt_secret).await;
-        let actor_id = match crate::ap::remote::resolve_handle(
-            &state.db,
-            signer.as_ref().map(|(k, p)| (k.as_str(), p.as_str())),
-            handle,
-        )
-        .await
-        {
-            Ok(a) => a.actor_id,
-            Err(e) => {
-                // Remote no longer resolvable: best-effort stale-row cleanup by
-                // handle shape; there is nothing left to Undo.
-                tracing::warn!("[UNFOLLOW] AP actor resolve failed for {handle}: {e}");
-                for row in
-                    db::follows::FollowRow::list_by_user(&state.db, user_id).await.unwrap_or_default()
-                {
-                    if row.follow_type == "ap" && ap_actor_matches_handle(&row.followed_actor, handle)
-                    {
-                        let _ = db::follows::FollowRow::delete(&state.db, row.id, user_id).await;
-                    }
-                }
-                return Ok(Json(serde_json::json!({ "status": "none" })));
-            }
-        };
-        let queued = crate::ap::bridge::ui_unfollow(&state.db, user_id, &actor_id)
-            .await
-            .map_err(|e| AppError::Internal(format!("AP unfollow failed: {e}")))?;
-        Ok(Json(serde_json::json!({ "status": "none", "undo_queued": queued })))
-    } else {
-        let username = handle.split('@').next().unwrap_or(handle);
-        let target: Option<db::users::UserRow> =
-            db::users::UserRow::find_by_username(&state.db, username).await?;
-        let target = target
-            .ok_or_else(|| AppError::NotFound(format!("User {} not found", handle)))?;
-        let target_actor_url =
-            format!("https://{}/@{}", state.config.domain, target.username);
-        db::follows::FollowRow::delete_by_actor(&state.db, user_id, &target_actor_url).await?;
-        Ok(Json(serde_json::json!({ "status": "none" })))
-    }
+    // Undo routes back through the adapter that made the follow (the follows
+    // row's follow_type is the undo key) — all in the FollowService.
+    let outcome = crate::api::follow::unfollow(&state, user_id, &req.handle, &req.source).await?;
+    Ok(Json(serde_json::json!({
+        "status": "none",
+        "undo_queued": outcome.federated,
+        "network": outcome.network,
+    })))
 }
 
-async fn feed_follow_status(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Query(req): Query<FeedFollowStatusReq>,
-) -> Result<Json<serde_json::Value>, AppError> {
-    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
 
-    let handle = req.handle.trim_start_matches('@');
-    let source = req.source.to_lowercase();
-
-    let actor_url = if source.starts_with("mastodon") {
-        let instance = handle.split('@').nth(1).unwrap_or("mastodon.social");
-        let username = handle.split('@').next().unwrap_or(handle);
-        format!("https://{}/@{}", instance, username)
-    } else if source.starts_with("bluesky") {
-        format!("https://bsky.app/profile/{}", handle)
-    } else {
-        format!(
-            "https://{}/@{}",
-            state.config.domain,
-            handle.split('@').next().unwrap_or(handle)
-        )
-    };
-
-    let existing: Option<db::follows::FollowRow> =
-        db::follows::FollowRow::find_by_follower_and_actor(&state.db, user_id, &actor_url)
-            .await?;
-    let following = existing.is_some();
-
-    Ok(Json(serde_json::json!({ "following": following })))
-}
 
 /// GET /api/feed/follows — list the user's native follows
 async fn list_follows(
