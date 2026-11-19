@@ -1612,7 +1612,12 @@ async fn create_comment(
             "listing_comment",
             "New comment on your listing",
             Some(&format!("“{}”: {}", listing.title, excerpt)),
-            Some(json!({ "uri": listing.uri })),
+            Some(json!({
+                "uri": listing.uri,
+                // Provenance display: the notification lists show the
+                // commenter's handle, never the raw actor id.
+                "actor_handle": author_handle.clone().unwrap_or_else(|| author_did.clone()),
+            })),
             &format!("listing-comment:{}", comment.id),
             Some(&author_did),
             "local",
