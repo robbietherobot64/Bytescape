@@ -206,13 +206,18 @@ impl RepoStorage for SqlxPostgresStorage {
                 .await?;
             }
 
-            for removed_cid in commit.removed_cids.to_list() {
-                let cid_str = removed_cid.to_string();
-                sqlx::query("DELETE FROM pds_ipld_blocks WHERE cid = $1")
-                    .bind(&cid_str)
-                    .execute(&mut *tx)
-                    .await?;
-            }
+            // `commit.removed_cids` (nodes this commit supersedes) is
+            // deliberately NOT deleted: blocks are content-addressed and
+            // SHARED across every repo in this store (inserted ON CONFLICT
+            // (cid) DO NOTHING, read by cid alone). Deleting a superseded
+            // block by cid destroys the same block in any other repo whose
+            // tree still references it (deterministic subtrees — fresh-repo
+            // skeletons, identical record sets — collide) and that repo's
+            // next write fails with "format_commit failed: missing block".
+            // Superseded blocks are retained as orphans: immutable and small,
+            // and served trees always walk from the root so orphans are never
+            // served. Reclaiming them needs a reachability pass over all live
+            // repo roots — never a blind per-commit delete.
 
             let cid_str = commit.cid.to_string();
             sqlx::query(

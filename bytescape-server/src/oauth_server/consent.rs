@@ -589,7 +589,8 @@ mod flow_tests {
             .bind(&code).execute(&pool).await;
         let _ = sqlx::query("DELETE FROM oauth_par_requests WHERE request_uri = $1")
             .bind(&request_uri).execute(&pool).await;
-        for table in ["pds_indexed_records", "pds_ipld_blocks", "pds_repo_roots", "pds_accounts"] {
+        // pds_ipld_blocks is shared by cid across repos — never delete by did.
+        for table in ["pds_indexed_records", "pds_repo_roots", "pds_accounts"] {
             let _ = sqlx::query(&format!("DELETE FROM {table} WHERE did = $1"))
                 .bind(&did).execute(&pool).await;
         }
