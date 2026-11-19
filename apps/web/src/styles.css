@@ -8321,17 +8321,21 @@ html.app-no-glow,
   border-left: 1px solid var(--border-color, #333); overflow: hidden;
 }
 .mlb-header {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
   padding: 12px 14px; border-bottom: 1px solid var(--border-dim, #2a2a2a);
 }
-.mlb-author { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mlb-author { display: flex; align-items: center; gap: 8px; min-width: 0; width: 100%; }
+.mlb-author-link { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; cursor: pointer; }
 .mlb-avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
 .mlb-avatar-fallback {
   display: flex; align-items: center; justify-content: center;
   background: var(--surface-secondary, #333); color: var(--text-primary); font-size: 12px;
 }
 .mlb-author-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mlb-community { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+.mlb-community {
+  display: flex; align-items: center; gap: 8px;
+  color: var(--text-muted); font-size: 12px; white-space: nowrap;
+}
 .mlb-body {
   padding: 12px 14px; font-size: 14px; line-height: 1.55; color: var(--text-primary);
   overflow-y: auto; flex: 0 1 auto;

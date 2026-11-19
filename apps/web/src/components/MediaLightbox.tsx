@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import PostCard, { HlsVideo } from './PostCard';
+import PostCard, { CommunityFollowButton, FollowButton, HlsVideo, openAuthorProfile } from './PostCard';
 import type { FeedPost, GroupRef } from '../utils/api';
+import { communityContext } from '../utils/community';
 
 /**
  * Fullscreen media viewer (Instagram-style split view) — the ONE media lightbox
@@ -24,12 +25,15 @@ export default function MediaLightbox({
   startIndex,
   onClose,
   currentUserHandle,
+  isOwnPost,
 }: {
   post: FeedPost;
   group?: GroupRef | null;
   startIndex: number;
   onClose: () => void;
   currentUserHandle?: string;
+  /** The opener already computed this for the card header (hides Follow). */
+  isOwnPost?: boolean;
 }) {
   const [index, setIndex] = useState(startIndex);
   const touchStartX = useRef<number | null>(null);
@@ -38,6 +42,10 @@ export default function MediaLightbox({
 
   const media = post.media ?? [];
   const m = media[index];
+
+  const groupRef = group ?? post.group ?? null;
+  const community = communityContext(post, groupRef);
+  const ownPost = isOwnPost ?? post.is_own ?? false;
 
   const goNext = useCallback(() => {
     setIndex((i) => Math.min(media.length - 1, i + 1));
@@ -147,22 +155,56 @@ export default function MediaLightbox({
 
         {/* RIGHT — context header + the shared PostCard (body + interactions + comments) */}
         <div className="mlb-side">
+          {/* Round-10 unified header treatment (owner item 3): author
+              avatar/name/handle + follow on the first line, the community
+              line c/name@instance [follow] under it — both names navigate
+              (profile / community page) and both carry follow buttons. */}
           <div className="mlb-header">
             <div className="mlb-author">
-              {post.author.avatar ? (
-                <img src={post.author.avatar} alt="" className="mlb-avatar" />
-              ) : (
-                <span className="mlb-avatar mlb-avatar-fallback">
-                  {(post.author.handle || '?').replace(/^@/, '')[0]?.toUpperCase() || '?'}
+              <span
+                className="mlb-author-link"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openAuthorProfile(post);
+                }}
+                title="Open profile"
+              >
+                {post.author.avatar ? (
+                  <img src={post.author.avatar} alt="" className="mlb-avatar" />
+                ) : (
+                  <span className="mlb-avatar mlb-avatar-fallback">
+                    {(post.author.handle || '?').replace(/^@/, '')[0]?.toUpperCase() || '?'}
+                  </span>
+                )}
+                <span className="mlb-author-name">
+                  {post.display_name || post.author.display_name || post.author.handle}
                 </span>
-              )}
-              <span className="mlb-author-name">
-                {post.display_name || post.author.display_name || post.author.handle}
+                <span className="post-author-handle">{post.author.handle}</span>
               </span>
+              {!ownPost && post.author.handle && <FollowButton post={post} />}
             </div>
-            {group && (
+            {community && (
               <div className="mlb-community">
-                c/{group.name}@{group.instance}
+                <button
+                  className="group-community-handle group-link"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    window.dispatchEvent(
+                      new CustomEvent('bytescape:viewCommunity', {
+                        detail: { actorId: community.actorId },
+                      }),
+                    );
+                  }}
+                  title="Open community"
+                >
+                  {community.label}
+                </button>
+                {community.actorId && (
+                  <CommunityFollowButton
+                    actorId={community.actorId}
+                    label={groupRef?.title || groupRef?.name || community.name}
+                  />
+                )}
               </div>
             )}
           </div>
