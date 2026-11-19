@@ -411,6 +411,80 @@ mod tests {
             .await
             .expect("cleanup");
     }
+
+    use crate::ap::testutil::{connect_pool, unique};
+
+    /// Comment thread: soft-delete hides the row from the thread and the
+    /// count; delete is idempotent; deleted rows are gone from find_comment.
+    #[tokio::test]
+    async fn comment_thread_soft_deletes_and_counts() {
+        let Some(pool) = connect_pool().await else { return };
+        let username = format!("cc_{}", unique());
+        let user = crate::db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        let uri = format!(
+            "at://did:plc:test/com.bytescape.exchange.listing/{}",
+            unique()
+        );
+        // Fixture listing row: classified_comments.listing_uri is an FK to
+        // classified_listings(uri) with ON DELETE CASCADE.
+        sqlx::query(
+            "INSERT INTO classified_listings (uri, cid, author_did, category, intent, title)
+             VALUES ($1, 'bafytest', 'did:plc:test', 'for-sale', 'offer', 'Comment fixture')",
+        )
+        .bind(&uri)
+        .execute(&pool)
+        .await
+        .expect("fixture listing");
+        let a = insert_comment(
+            &pool,
+            Uuid::new_v4(),
+            &uri,
+            user.id,
+            "did:plc:test",
+            Some("tester"),
+            "first",
+        )
+        .await
+        .expect("insert a");
+        let b = insert_comment(&pool, Uuid::new_v4(), &uri, user.id, "did:plc:test", None, "second")
+            .await
+            .expect("insert b");
+
+        let listed = comments_for_listing(&pool, &uri, 10).await.expect("list");
+        assert_eq!(listed.len(), 2);
+        assert!(listed.iter().any(|c| c.id == a.id) && listed.iter().any(|c| c.id == b.id));
+        assert_eq!(count_comments(&pool, &uri).await.expect("count"), 2);
+
+        assert!(delete_comment(&pool, a.id).await.expect("delete"), "author delete removes");
+        assert!(
+            !delete_comment(&pool, a.id).await.expect("replay"),
+            "delete is idempotent"
+        );
+        let after = comments_for_listing(&pool, &uri, 10).await.expect("list 2");
+        assert_eq!(after.len(), 1, "soft-deleted rows are hidden");
+        assert_eq!(after[0].id, b.id);
+        assert_eq!(count_comments(&pool, &uri).await.expect("count 2"), 1);
+        assert!(
+            find_comment(&pool, a.id).await.expect("find deleted").is_none(),
+            "deleted rows are gone from the API view"
+        );
+
+        sqlx::query("DELETE FROM classified_comments WHERE listing_uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await
+            .expect("cleanup comments");
+        let _ = sqlx::query("DELETE FROM classified_listings WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
+    }
 }
 
 #[derive(Debug, Clone, FromRow)]
@@ -602,4 +676,94 @@ pub async fn uris_for_author(pool: &PgPool, author_did: &str) -> sqlx::Result<Ve
         .bind(author_did)
         .fetch_all(pool)
         .await
+}
+
+// ── Listing comments (app-DB only: not an ATProto record, not federated) ──
+
+#[derive(Debug, Clone, FromRow)]
+pub struct CommentRow {
+    pub id: Uuid,
+    pub listing_uri: String,
+    pub user_id: Uuid,
+    pub author_did: String,
+    pub author_handle: Option<String>,
+    pub body: String,
+    pub created_at: chrono::DateTime<chrono::Utc>,
+}
+
+pub async fn insert_comment(
+    pool: &PgPool,
+    id: Uuid,
+    listing_uri: &str,
+    user_id: Uuid,
+    author_did: &str,
+    author_handle: Option<&str>,
+    body: &str,
+) -> sqlx::Result<CommentRow> {
+    sqlx::query_as(
+        r#"INSERT INTO classified_comments
+             (id, listing_uri, user_id, author_did, author_handle, body)
+           VALUES ($1,$2,$3,$4,$5,$6)
+           RETURNING id, listing_uri, user_id, author_did, author_handle, body, created_at"#,
+    )
+    .bind(id)
+    .bind(listing_uri)
+    .bind(user_id)
+    .bind(author_did)
+    .bind(author_handle)
+    .bind(body)
+    .fetch_one(pool)
+    .await
+}
+
+/// Oldest-first thread order. `limit` bounds a hostile thread; the count
+/// endpoint keeps the total honest.
+pub async fn comments_for_listing(
+    pool: &PgPool,
+    listing_uri: &str,
+    limit: i64,
+) -> sqlx::Result<Vec<CommentRow>> {
+    sqlx::query_as(
+        r#"SELECT id, listing_uri, user_id, author_did, author_handle, body, created_at
+           FROM classified_comments
+           WHERE listing_uri = $1 AND deleted_at IS NULL
+           ORDER BY created_at ASC, id
+           LIMIT $2"#,
+    )
+    .bind(listing_uri)
+    .bind(limit.clamp(1, 200))
+    .fetch_all(pool)
+    .await
+}
+
+pub async fn count_comments(pool: &PgPool, listing_uri: &str) -> sqlx::Result<i64> {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM classified_comments WHERE listing_uri = $1 AND deleted_at IS NULL",
+    )
+    .bind(listing_uri)
+    .fetch_one(pool)
+    .await
+}
+
+pub async fn find_comment(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<CommentRow>> {
+    sqlx::query_as(
+        r#"SELECT id, listing_uri, user_id, author_did, author_handle, body, created_at
+           FROM classified_comments
+           WHERE id = $1 AND deleted_at IS NULL"#,
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await
+}
+
+/// Soft-delete: the row stays for moderation history, the thread stops
+/// showing it. Idempotent.
+pub async fn delete_comment(pool: &PgPool, id: Uuid) -> sqlx::Result<bool> {
+    let result = sqlx::query(
+        "UPDATE classified_comments SET deleted_at = now() WHERE id = $1 AND deleted_at IS NULL",
+    )
+    .bind(id)
+    .execute(pool)
+    .await?;
+    Ok(result.rows_affected() > 0)
 }

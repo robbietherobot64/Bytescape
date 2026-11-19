@@ -24,6 +24,7 @@ const FILTERS: Array<{ id: 'all' | NotificationType; label: string; icon: string
   { id: 'reply', label: 'Replies', icon: '💬' },
   { id: 'mention', label: 'Mentions', icon: '@' },
   { id: 'profile_comment', label: 'Comments', icon: '📝' },
+  { id: 'listing_comment', label: 'Listing comments', icon: '💬' },
 ];
 
 const TYPE_ICON: Record<string, string> = {
@@ -34,6 +35,7 @@ const TYPE_ICON: Record<string, string> = {
   reply: '💬',
   mention: '@',
   profile_comment: '📝',
+  listing_comment: '💬',
 };
 
 const TYPE_ACTION: Record<string, string> = {
@@ -44,6 +46,7 @@ const TYPE_ACTION: Record<string, string> = {
   reply: 'replied to your post',
   mention: 'mentioned you',
   profile_comment: 'commented on your profile',
+  listing_comment: 'commented on your listing',
 };
 
 function formatRelative(iso: string): string {

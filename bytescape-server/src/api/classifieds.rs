@@ -53,6 +53,11 @@ pub fn routes() -> Router<AppState> {
         )
         .route("/api/classifieds/listing/renew", post(renew_listing))
         .route("/api/classifieds/listing/edit", post(edit_listing))
+        .route("/api/classifieds/comments", post(create_comment))
+        .route(
+            "/api/classifieds/comments/delete",
+            post(delete_comment),
+        )
         .route("/api/classifieds/listing/delete", post(delete_listing))
         .route(
             "/api/classifieds/admin/rebuild",
@@ -255,6 +260,29 @@ pub fn validate_listing(
         images,
         location,
     })
+}
+
+/// Comment body validation: NUL-stripped, trimmed, 1-2000 characters.
+pub fn validate_comment_body(body: &str) -> Result<String, AppError> {
+    let body = clean(body);
+    if body.is_empty() {
+        return Err(AppError::BadRequest("comment must not be empty".into()));
+    }
+    if body.chars().count() > 2000 {
+        return Err(AppError::BadRequest(
+            "comment must be at most 2000 characters".into(),
+        ));
+    }
+    Ok(body)
+}
+
+/// A comment is deletable by its author or by moderation (admin token).
+pub fn can_delete_comment(
+    comment_author: Uuid,
+    caller: Option<Uuid>,
+    is_admin: bool,
+) -> bool {
+    is_admin || caller == Some(comment_author)
 }
 
 /// Owned, parsed form of a listing record (from the repo write or firehose).
@@ -1514,6 +1542,111 @@ async fn delete_listing(
     Ok(Json(json!({ "deleted": true, "uri": body.uri })))
 }
 
+#[derive(Debug, Deserialize)]
+struct CommentRequest {
+    uri: String,
+    body: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct CommentIdRequest {
+    id: Uuid,
+}
+
+/// POST /api/classifieds/comments — signed-in only. Comments are app-DB
+/// state (not an ATProto record, not federated; see migration 112).
+async fn create_comment(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<CommentRequest>,
+) -> Result<Json<CommentView>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let text = validate_comment_body(&body.body)?;
+    let uri = body.uri.trim().to_string();
+    let listing = classifieds::find_listing(&state.db, &uri)
+        .await?
+        .ok_or_else(|| AppError::NotFound("listing not found".into()))?;
+    // Signed-in is enough to comment (the thread is app-DB state, not a
+    // record): a user without an AT identity comments under their local
+    // account identity instead of being turned away. `author_did` is NOT
+    // NULL, so it falls back to the AP actor URL, then the username.
+    let (username, ap_actor_id): (String, Option<String>) =
+        sqlx::query_as("SELECT username, ap_actor_id FROM users WHERE id = $1")
+            .bind(user_id)
+            .fetch_one(&state.db)
+            .await?;
+    let at_did = match at_identity_for(&state.db, user_id).await? {
+        Some(AtId::Native(d)) => Some(d),
+        Some(AtId::Linked(a)) => Some(a.external_id),
+        None => None,
+    };
+    let author_did = at_did.or(ap_actor_id).unwrap_or_else(|| username.clone());
+    let author_handle: Option<String> = sqlx::query_scalar(
+        "SELECT handle FROM appview_did_handle WHERE did = $1 AND handle IS NOT NULL",
+    )
+    .bind(&author_did)
+    .fetch_optional(&state.db)
+    .await?
+    .flatten()
+    .or(Some(username));
+
+    let comment = classifieds::insert_comment(
+        &state.db,
+        Uuid::new_v4(),
+        &uri,
+        user_id,
+        &author_did,
+        author_handle.as_deref(),
+        &text,
+    )
+    .await?;
+
+    // Owner notification (local users only; never self-notify).
+    if let Some(owner_user) = classifieds::user_for_did(&state.db, &listing.author_did).await?
+        && owner_user != user_id
+    {
+        let excerpt: String = text.chars().take(140).collect();
+        crate::db::notifications::NotificationRow::create_deduped(
+            &state.db,
+            owner_user,
+            "listing_comment",
+            "New comment on your listing",
+            Some(&format!("“{}”: {}", listing.title, excerpt)),
+            Some(json!({ "uri": listing.uri })),
+            &format!("listing-comment:{}", comment.id),
+            Some(&author_did),
+            "local",
+        )
+        .await?;
+    }
+    Ok(Json(CommentView::from(comment, Some(user_id))))
+}
+
+/// POST /api/classifieds/comments/delete — the comment's author or
+/// moderation (admin token). Soft-delete only.
+async fn delete_comment(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<CommentIdRequest>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let is_admin = crate::api::auth::authorize_admin(&headers, &state).is_ok();
+    let caller = match extract_user_id(&headers, &state.config.jwt_secret) {
+        Ok(user_id) => Some(user_id),
+        Err(e) if !is_admin => return Err(e),
+        Err(_) => None,
+    };
+    let comment = classifieds::find_comment(&state.db, body.id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("comment not found".into()))?;
+    if !can_delete_comment(comment.user_id, caller, is_admin) {
+        return Err(AppError::Forbidden(
+            "only the author or moderation can delete this comment".into(),
+        ));
+    }
+    classifieds::delete_comment(&state.db, body.id).await?;
+    Ok(Json(json!({ "deleted": true, "id": body.id })))
+}
+
 async fn list_mine(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -1623,9 +1756,35 @@ struct ListingQuery {
 }
 
 #[derive(Debug, Serialize)]
+struct CommentView {
+    id: Uuid,
+    author: String,
+    body: String,
+    created_at: String,
+    /// Viewer owns this comment (drives the UI's delete affordance).
+    mine: bool,
+}
+
+impl CommentView {
+    fn from(row: classifieds::CommentRow, viewer: Option<Uuid>) -> Self {
+        Self {
+            id: row.id,
+            author: row.author_handle.unwrap_or(row.author_did),
+            body: row.body,
+            created_at: row.created_at.to_rfc3339(),
+            mine: viewer.is_some_and(|u| u == row.user_id),
+        }
+    }
+}
+
+#[derive(Debug, Serialize)]
 struct ListingView {
     uri: String,
     author: String,
+    /// Canonical actor URL for federated rows (AP source identity); the
+    /// frontend opens this directly instead of guessing a profile route.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    author_url: Option<String>,
     category: String,
     intent: String,
     title: String,
@@ -1646,6 +1805,10 @@ struct ListingView {
     view_count: i32,
     created_at: Option<String>,
     expires_at: Option<String>,
+    /// Detail-only: comment thread (None on browse cards).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    comments: Option<Vec<CommentView>>,
+    comments_count: i64,
 }
 
 impl From<ListingRow> for ListingView {
@@ -1666,9 +1829,16 @@ impl From<ListingRow> for ListingView {
                 .parse::<f64>()
                 == Ok(0.0)
         });
+        // Federated rows carry their actor URL in `author_did`; native rows
+        // resolve through the profile route instead.
+        let author_url = r
+            .author_did
+            .starts_with("http")
+            .then(|| r.author_did.clone());
         Self {
             uri: r.uri,
             author: r.author_handle.unwrap_or(r.author_did),
+            author_url,
             category: r.category,
             intent: r.intent,
             title: r.title,
@@ -1692,6 +1862,8 @@ impl From<ListingRow> for ListingView {
             view_count: r.view_count,
             created_at: r.record_created_at.map(|d| d.to_rfc3339()),
             expires_at: r.expires_at.map(|d| d.to_rfc3339()),
+            comments: None,
+            comments_count: 0,
         }
     }
 }
@@ -1957,6 +2129,7 @@ async fn get_listing_image(
 
 async fn get_listing(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Query(query): Query<ListingQuery>,
 ) -> Result<Json<ListingView>, AppError> {
     let uri = query.uri.trim();
@@ -1976,8 +2149,20 @@ async fn get_listing(
     .bind(uri)
     .execute(&state.db)
     .await;
+    // Comment thread rides in the detail payload (bounded list + honest
+    // count). Viewer is optional: signed-out detail still renders.
+    let viewer = extract_user_id(&headers, &state.config.jwt_secret).ok();
+    let comments = classifieds::comments_for_listing(&state.db, uri, 200).await?;
+    let comments_count = classifieds::count_comments(&state.db, uri).await?;
     let mut view = ListingView::from(row);
     view.view_count += 1;
+    view.comments = Some(
+        comments
+            .into_iter()
+            .map(|c| CommentView::from(c, viewer))
+            .collect(),
+    );
+    view.comments_count = comments_count;
     Ok(Json(view))
 }
 
@@ -2013,6 +2198,26 @@ mod tests {
             images: vec![],
             location: None,
         }
+    }
+
+    #[test]
+    fn comment_body_is_validated() {
+        assert!(validate_comment_body("").is_err());
+        assert!(validate_comment_body("   ").is_err());
+        assert!(validate_comment_body(&"x".repeat(2001)).is_err());
+        assert_eq!(validate_comment_body("  hello\0  ").unwrap(), "hello");
+        assert_eq!(validate_comment_body(&"x".repeat(2000)).unwrap().len(), 2000);
+    }
+
+    #[test]
+    fn comment_delete_is_author_or_moderation() {
+        let author = Uuid::new_v4();
+        let other = Uuid::new_v4();
+        assert!(can_delete_comment(author, Some(author), false));
+        assert!(!can_delete_comment(author, Some(other), false));
+        assert!(!can_delete_comment(author, None, false));
+        assert!(can_delete_comment(author, Some(other), true));
+        assert!(can_delete_comment(author, None, true));
     }
 
     #[test]
@@ -2249,5 +2454,209 @@ mod tests {
             .bind(&uri)
             .execute(&pool)
             .await;
+    }
+}
+
+#[cfg(test)]
+mod comment_api_tests {
+    //! API-path coverage for the listing comment thread: create (signed-in
+    //! only — no AT identity required), list via the detail payload, delete
+    //! (author or moderation), and the owner notification. Skips loudly
+    //! without DATABASE_URL, matching the rest of the DB-backed suite.
+
+    use super::*;
+    use crate::ap::testutil::{connect_pool, make_local_actor, test_state, unique};
+    use axum::body::{to_bytes, Body};
+    use axum::http::Request;
+    use tower::ServiceExt;
+
+    async fn call(
+        app: &axum::Router,
+        method: &str,
+        path: &str,
+        token: Option<&str>,
+        body: Option<serde_json::Value>,
+    ) -> (u16, serde_json::Value) {
+        let mut req = Request::builder().method(method).uri(path).header("host", "test");
+        if let Some(t) = token {
+            req = req.header("Authorization", format!("Bearer {t}"));
+        }
+        let req = match body {
+            Some(b) => req
+                .header("content-type", "application/json")
+                .body(Body::from(serde_json::to_vec(&b).unwrap())),
+            None => req.body(Body::empty()),
+        }
+        .expect("request");
+        let resp = app.clone().oneshot(req).await.expect("oneshot");
+        let status = resp.status().as_u16();
+        let bytes = to_bytes(resp.into_body(), 4 * 1024 * 1024).await.expect("body");
+        let json = serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null);
+        (status, json)
+    }
+
+    /// A listing whose author DID resolves to `owner_user`, so the comment
+    /// notification can route home (`user_for_did` walks the linked-account
+    /// identities).
+    async fn seed_listing(pool: &sqlx::PgPool, owner_user: Uuid, owner_did: &str, s: &str) -> String {
+        sqlx::query(
+            "INSERT INTO linked_accounts (user_id, provider, external_id, external_username, access_token) \
+             VALUES ($1, 'bluesky', $2, $2, 'test') \
+             ON CONFLICT (user_id, provider, external_id) DO NOTHING",
+        )
+        .bind(owner_user)
+        .bind(owner_did)
+        .execute(pool)
+        .await
+        .expect("linked identity");
+        let uri = format!("at://{owner_did}/{LISTING_NSID}/{s}");
+        let record = json!({
+            "$type": LISTING_NSID,
+            "title": "Comment Thread Lamp",
+            "category": "for-sale",
+            "intent": "offer",
+            "createdAt": "2026-11-19T12:00:00Z",
+        });
+        index_record(pool, &uri, "bafycmt", owner_did, &record, "bytescape")
+            .await
+            .expect("index fixture");
+        uri
+    }
+
+    async fn detail(app: &axum::Router, uri: &str, token: Option<&str>) -> serde_json::Value {
+        let (status, body) = call(app, "GET", &format!("/api/classifieds/listing?uri={uri}"), token, None).await;
+        assert_eq!(status, 200, "GET detail: {body}");
+        body
+    }
+
+    #[tokio::test]
+    async fn comment_api_create_lists_notifies_and_deletes() {
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+        let app = routes().with_state(state.clone());
+        let s = unique();
+        let owner = make_local_actor(&pool, &state.config.domain).await;
+        let commenter = make_local_actor(&pool, &state.config.domain).await;
+        let stranger = make_local_actor(&pool, &state.config.domain).await;
+        let owner_did = format!("did:plc:own{s}");
+        let uri = seed_listing(&pool, owner.user.id, &owner_did, &s).await;
+
+        let token = |a: &crate::ap::testutil::TestLocalActor| {
+            crate::auth::create_token(a.user.id, &a.username, &state.config.jwt_secret).expect("token")
+        };
+        let owner_token = token(&owner);
+        let commenter_token = token(&commenter);
+        let stranger_token = token(&stranger);
+
+        // (a) create: signed-in only — the commenter has NO AT identity and
+        // still comments under their local account identity.
+        let (status, created) = call(
+            &app,
+            "POST",
+            "/api/classifieds/comments",
+            Some(&commenter_token),
+            Some(json!({ "uri": uri, "body": "  Is this still available?\u{0}  " })),
+        )
+        .await;
+        assert_eq!(status, 200, "create: {created}");
+        let comment_id = created["id"].as_str().expect("comment id").to_string();
+        assert_eq!(created["body"], "Is this still available?", "NUL-stripped + trimmed");
+        assert_eq!(created["author"], commenter.username, "handle falls back to the local username");
+        assert_eq!(created["mine"], true);
+
+        // (b) auth + validation paths.
+        let (status, _) = call(&app, "POST", "/api/classifieds/comments", None, Some(json!({ "uri": uri, "body": "x" }))).await;
+        assert_eq!(status, 401, "anonymous create is refused");
+        let (status, _) = call(&app, "POST", "/api/classifieds/comments", Some(&commenter_token), Some(json!({ "uri": uri, "body": "   " }))).await;
+        assert_eq!(status, 400, "empty body is refused");
+        let (status, _) = call(
+            &app,
+            "POST",
+            "/api/classifieds/comments",
+            Some(&commenter_token),
+            Some(json!({ "uri": "at://did:plc:missing/com.bytescape.exchange.listing/x", "body": "x" })),
+        )
+        .await;
+        assert_eq!(status, 404, "unknown listing is refused");
+
+        // (c) the detail payload lists the thread with an honest total.
+        let detail_json = detail(&app, &uri, Some(&owner_token)).await;
+        assert_eq!(detail_json["comments_count"], 1);
+        let thread = detail_json["comments"].as_array().expect("comments array");
+        assert_eq!(thread.len(), 1);
+        assert_eq!(thread[0]["author"], commenter.username);
+        assert_eq!(thread[0]["mine"], false, "owner does not own the comment");
+
+        // (d) owner notification: one row, typed + deduped per comment.
+        let notif: Option<(String,)> = sqlx::query_as(
+            "SELECT type FROM notifications WHERE user_id = $1 AND dedupe_key = $2",
+        )
+        .bind(owner.user.id)
+        .bind(format!("listing-comment:{comment_id}"))
+        .fetch_optional(&pool)
+        .await
+        .expect("notification query");
+        assert_eq!(notif, Some(("listing_comment".to_string(),)));
+
+        // (e) delete: stranger 403, author 200, thread count drops (soft
+        // delete keeps the row for moderation history).
+        let (status, _) = call(&app, "POST", "/api/classifieds/comments/delete", Some(&stranger_token), Some(json!({ "id": comment_id }))).await;
+        assert_eq!(status, 403, "a stranger cannot delete the comment");
+        let (status, _) = call(&app, "POST", "/api/classifieds/comments/delete", Some(&commenter_token), Some(json!({ "id": comment_id }))).await;
+        assert_eq!(status, 200, "the author deletes their comment");
+        let detail_json = detail(&app, &uri, Some(&owner_token)).await;
+        assert_eq!(detail_json["comments_count"], 0, "soft-deleted comments leave the thread");
+        assert!(detail_json["comments"].as_array().expect("comments").is_empty());
+        let kept: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM classified_comments WHERE id = $1")
+            .bind(Uuid::parse_str(&comment_id).expect("comment uuid"))
+            .fetch_one(&pool)
+            .await
+            .expect("tombstone");
+        assert_eq!(kept, 1, "the soft-deleted row is kept as a tombstone");
+
+        // (f) moderation (admin token) removes someone else's comment.
+        let mod_state = crate::AppState {
+            config: std::sync::Arc::new(crate::config::AppConfig {
+                admin_token: Some(format!("modtok-{s}")),
+                ..(*state.config).clone()
+            }),
+            db: pool.clone(),
+            og_cache: state.og_cache.clone(),
+        };
+        let mod_app = routes().with_state(mod_state);
+        let (_, second) = call(
+            &app,
+            "POST",
+            "/api/classifieds/comments",
+            Some(&commenter_token),
+            Some(json!({ "uri": uri, "body": "second" })),
+        )
+        .await;
+        let second_id = second["id"].as_str().expect("second id");
+        let (status, _) = call(
+            &mod_app,
+            "POST",
+            "/api/classifieds/comments/delete",
+            Some(&format!("modtok-{s}")),
+            Some(json!({ "id": second_id })),
+        )
+        .await;
+        assert_eq!(status, 200, "moderation deletes any comment");
+        let detail_json = detail(&app, &uri, Some(&owner_token)).await;
+        assert_eq!(detail_json["comments_count"], 0);
+
+        // (g) cleanup: the thread dies with its listing (FK cascade); the
+        // fixtures' users take their notifications with them.
+        sqlx::query("DELETE FROM classified_listings WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await
+            .expect("listing cleanup");
+        let commenters = [owner.user.id, commenter.user.id, stranger.user.id];
+        sqlx::query("DELETE FROM users WHERE id = ANY($1)")
+            .bind(&commenters[..])
+            .execute(&pool)
+            .await
+            .expect("user cleanup");
     }
 }

@@ -409,7 +409,8 @@ export type NotificationType =
   | 'follow_request'
   | 'reply'
   | 'mention'
-  | 'profile_comment';
+  | 'profile_comment'
+  | 'listing_comment';
 
 export type NotificationNetwork = 'activitypub' | 'atproto' | 'local';
 
@@ -1649,9 +1650,19 @@ export interface ClassifiedCategory {
   allows_request: boolean;
 }
 
+export interface ClassifiedComment {
+  id: string;
+  author: string;
+  body: string;
+  created_at: string;
+  mine: boolean;
+}
+
 export interface ClassifiedListing {
   uri: string;
   author: string;
+  /** Canonical actor URL for federated rows (opens directly). */
+  author_url?: string;
   category: string;
   intent: 'offer' | 'request';
   title: string;
@@ -1671,6 +1682,9 @@ export interface ClassifiedListing {
   view_count: number;
   created_at: string | null;
   expires_at: string | null;
+  /** Detail payload only: the comment thread (bounded) + honest total. */
+  comments?: ClassifiedComment[];
+  comments_count?: number;
 }
 
 export interface ClassifiedCreateInput {
@@ -1706,6 +1720,16 @@ export const classifiedsApi = {
   },
   detail: (uri: string) =>
     api<ClassifiedListing>(`/api/classifieds/listing?uri=${encodeURIComponent(uri)}`),
+  comment: (uri: string, body: string) =>
+    api<ClassifiedComment>('/api/classifieds/comments', {
+      method: 'POST',
+      body: JSON.stringify({ uri, body }),
+    }),
+  deleteComment: (id: string) =>
+    api<{ deleted: boolean }>('/api/classifieds/comments/delete', {
+      method: 'POST',
+      body: JSON.stringify({ id }),
+    }),
   mine: () => api<{ items: ClassifiedListing[] }>('/api/classifieds/mine?limit=100'),
   setStatus: (uri: string, status: 'active' | 'sold' | 'withdrawn') =>
     api<ClassifiedListing>('/api/classifieds/listing/status', {

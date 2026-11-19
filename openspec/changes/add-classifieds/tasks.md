@@ -243,3 +243,39 @@
   Verify: docs match shipped behavior; no stale “no listing fees”, percentage formula, or
   “payments are never processed” contradiction remains (the transaction is off-platform; the posting
   fee is on-platform).
+
+## 9. Post-launch owner batch (2026-11-19)
+
+- [x] 9.1 Seller identity links: the seller/author name+handle on listing cards AND in the
+  detail pane opens the author's profile with the same treatment as post cards
+  (`bytescape:viewProfile` for native handles → the /@handle profile route; the canonical
+  actor URL opens directly for federated/AP rows). The source identity shown on a card is a
+  link too on federated rows (canonical page on the source site).
+  Verify: card + detail seller click-through; a Flohmarkt row's seller and source open the
+  remote actor/item pages.
+  Progress: `openSellerProfile` mirrors PostCard's author click (author_url → external,
+  else the app's profile router); wired on the card header, the detail header, and comment
+  authors. Server carries `author_url` in the listing payload (actor URL when the row's
+  author is an AP actor).
+- [x] 9.2 Comments on listings (“comment on postings for further details”): a comment thread
+  per listing in `classified_comments` (migration 112 — app-DB state like `event_comments`,
+  NOT an AT Protocol record and NOT federated for now; federation of comments may follow
+  when outbound federation (tasks 4.x) lands). API: list rides in the detail payload
+  (bounded list + honest `comments_count`), create is signed-in only (no AT identity
+  required — the local account identity is the author), delete is author-or-moderation
+  (admin token) with a soft-delete tombstone. UI: the thread renders in the detail pane
+  under the actions (count + list + inline composer, post-detail comment styling);
+  signed-out visitors get the sign-in door prompt. The listing owner gets a `listing_comment`
+  notification through the existing notification writers (deduped per comment, never
+  self-notifying).
+  Verify: cargo API-path tests (`comment_api_tests`: create/list/owner-notification/
+  401/400/404/stranger-403/author-delete/soft-delete-tombstone/moderation-delete) + the
+  `comment_thread_soft_deletes_and_counts` DB test + vitest for the comment client; live
+  thread on test.
+- [x] 9.3 Flohmarkt seller contact: AP-authored listings (Flohmarkt etc.) have no Bluesky DM
+  path (the inquiry endpoint rejects non-AT authors by design) — the detail view now offers
+  “Contact on Flohmarkt”, a link-out to the listing’s canonical URL (the AP object id /
+  source_record canonical URI). The Bluesky DM inquiry path stays unchanged for
+  AT-identity authors.
+  Verify: a Flohmarkt detail shows the link-out (not “Message author”); an AT-authored
+  detail keeps the DM action.
