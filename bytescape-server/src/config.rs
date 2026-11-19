@@ -52,6 +52,35 @@ pub struct AppConfig {
 
     // PLC directory base URL for minting did:plc DIDs (see `pds::plc`).
     pub plc_directory: String,
+
+    /// Posting-fee mode for classifieds: `off` (publish paid categories
+    /// free), `test` (provider test mode), `live`. Default `test`.
+    pub classified_fee_mode: ClassifiedFeeMode,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClassifiedFeeMode {
+    Off,
+    Test,
+    Live,
+}
+
+impl ClassifiedFeeMode {
+    pub fn from_value(value: &str) -> Self {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "off" | "disabled" | "false" => Self::Off,
+            "live" | "on" | "true" => Self::Live,
+            _ => Self::Test,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Test => "test",
+            Self::Live => "live",
+        }
+    }
 }
 
 impl AppConfig {
@@ -97,6 +126,9 @@ impl AppConfig {
                 .collect(),
             plc_directory: env::var("PLC_DIRECTORY")
                 .unwrap_or_else(|_| "https://plc.directory".to_string()),
+            classified_fee_mode: ClassifiedFeeMode::from_value(
+                &env::var("CLASSIFIED_FEE_MODE").unwrap_or_else(|_| "test".to_string()),
+            ),
         })
     }
 }

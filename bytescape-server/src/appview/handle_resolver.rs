@@ -32,6 +32,10 @@ pub fn start_handle_resolver(db: PgPool) {
                      (SELECT author_did FROM calendar_events \
                       WHERE author_handle IS NULL AND author_did IS NOT NULL \
                       LIMIT 5) \
+                     UNION ALL \
+                     (SELECT author_did FROM classified_listings \
+                      WHERE author_handle IS NULL AND author_did IS NOT NULL \
+                      LIMIT 5) \
                  ) missing \
                  LIMIT 5",
             )
@@ -143,6 +147,15 @@ pub fn start_handle_resolver(db: PgPool) {
                                         .await;
                                         let _ = sqlx::query(
                                             "UPDATE calendar_events \
+                                             SET author_handle = COALESCE(author_handle, $1) \
+                                             WHERE author_did = $2",
+                                        )
+                                        .bind(handle)
+                                        .bind(did)
+                                        .execute(&mut *tx)
+                                        .await;
+                                        let _ = sqlx::query(
+                                            "UPDATE classified_listings \
                                              SET author_handle = COALESCE(author_handle, $1) \
                                              WHERE author_did = $2",
                                         )

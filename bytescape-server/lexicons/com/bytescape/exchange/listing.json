@@ -1,0 +1,95 @@
+{
+  "lexicon": 1,
+  "id": "com.bytescape.exchange.listing",
+  "description": "A classifieds listing. Portable author-owned record; Bytescape indexes it but never processes the buyer/seller transaction.",
+  "defs": {
+    "main": {
+      "type": "record",
+      "key": "tid",
+      "description": "A single classifieds listing.",
+      "record": {
+        "type": "object",
+        "required": ["title", "description", "category", "intent", "createdAt"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "description": { "type": "string", "maxLength": 5000 },
+          "category": {
+            "type": "string",
+            "knownValues": [
+              "for-sale", "free", "housing", "jobs", "gigs",
+              "services", "community", "musicians", "iso"
+            ]
+          },
+          "intent": {
+            "type": "string",
+            "knownValues": ["offer", "request"],
+            "description": "offer = selling/giving/offering; request = wanted/looking for/hiring. ISO must be request."
+          },
+          "price": {
+            "type": "string",
+            "maxLength": 50,
+            "description": "Free-form item price. Only valid for for-sale, housing (offer) and services (offer)."
+          },
+          "currency": { "type": "string", "maxLength": 8, "description": "Optional display hint for the item price." },
+          "locations": {
+            "type": "array",
+            "maxLength": 4,
+            "items": {
+              "type": "union",
+              "refs": [
+                "community.lexicon.location.geo",
+                "community.lexicon.location.address",
+                "community.lexicon.location.hthree"
+              ]
+            }
+          },
+          "images": {
+            "type": "array",
+            "maxLength": 8,
+            "items": {
+              "type": "blob",
+              "accept": ["image/jpeg", "image/png", "image/webp"],
+              "maxSize": 10000000
+            }
+          },
+          "tags": {
+            "type": "array",
+            "maxLength": 10,
+            "items": { "type": "string", "maxLength": 64 }
+          },
+          "status": {
+            "type": "string",
+            "knownValues": ["active", "sold", "withdrawn"],
+            "default": "active"
+          },
+          "expiresAt": { "type": "string", "format": "datetime" },
+          "contact": {
+            "type": "union",
+            "refs": ["#chat", "#external"]
+          },
+          "labels": {
+            "type": "union",
+            "refs": ["com.atproto.label.defs#selfLabels"]
+          },
+          "createdAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    },
+    "chat": {
+      "type": "object",
+      "description": "Contact through Bytescape chat with the listing as context.",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true }
+      }
+    },
+    "external": {
+      "type": "object",
+      "description": "Author-chosen external contact. Published in the public record.",
+      "properties": {
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 200 },
+        "url": { "type": "string", "format": "uri", "maxLength": 2000 }
+      }
+    }
+  }
+}

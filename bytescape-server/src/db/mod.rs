@@ -21,6 +21,7 @@ pub mod chat_profiles;
 pub mod rss;
 pub mod forums;
 pub mod exchange;
+pub mod classifieds;
 pub mod cached_posts;
 pub mod imported_contacts;
 pub mod social_graph_matches;
@@ -133,9 +134,13 @@ const MIGRATIONS_100: &str = include_str!("../../migrations/100_follow_requests.
 const MIGRATIONS_101: &str = include_str!("../../migrations/101_notifications_provenance.sql");
 const MIGRATIONS_102: &str = include_str!("../../migrations/102_approve_followers_default.sql");
 const MIGRATIONS_103: &str = include_str!("../../migrations/103_feed_cold_path_idx.sql");
+const MIGRATIONS_104: &str = include_str!("../../migrations/104_classifieds.sql");
 const MIGRATIONS_105: &str = include_str!("../../migrations/105_ap_inbox_rejections.sql");
 const MIGRATIONS_106: &str = include_str!("../../migrations/106_graph_visibility.sql");
+const MIGRATIONS_107: &str = include_str!("../../migrations/107_classified_labels.sql");
+const MIGRATIONS_108: &str = include_str!("../../migrations/108_classified_images.sql");
 const MIGRATIONS_109: &str = include_str!("../../migrations/109_video_rail_idx.sql");
+const MIGRATIONS_110: &str = include_str!("../../migrations/110_classified_topics.sql");
 
 // 067_text_trgm.sql (text trigram indexes) is registered as separate
 // statements below: CREATE INDEX CONCURRENTLY cannot run inside a transaction
@@ -659,6 +664,11 @@ pub async fn run_migrations(pool: &DbPool) {
         .await
         .expect("Migration 103 failed");
 
+    sqlx::raw_sql(MIGRATIONS_104)
+        .execute(pool)
+        .await
+        .expect("Migration 104 failed");
+
     sqlx::raw_sql(MIGRATIONS_105)
         .execute(pool)
         .await
@@ -669,10 +679,25 @@ pub async fn run_migrations(pool: &DbPool) {
         .await
         .expect("Migration 106 failed");
 
+    sqlx::raw_sql(MIGRATIONS_107)
+        .execute(pool)
+        .await
+        .expect("Migration 107 failed");
+
+    sqlx::raw_sql(MIGRATIONS_108)
+        .execute(pool)
+        .await
+        .expect("Migration 108 failed");
+
     sqlx::raw_sql(MIGRATIONS_109)
         .execute(pool)
         .await
         .expect("Migration 109 failed");
+
+    sqlx::raw_sql(MIGRATIONS_110)
+        .execute(pool)
+        .await
+        .expect("Migration 110 failed");
 
     sqlx::raw_sql("CREATE EXTENSION IF NOT EXISTS pg_trgm;")
         .execute(pool)

@@ -39,6 +39,7 @@ pub mod import_mastodon;
 pub mod og;
 pub mod google_import;
 pub mod exchange;
+pub mod classifieds;
 pub mod export;
 pub mod notifications;
 pub mod mute;
@@ -72,6 +73,7 @@ pub fn routes() -> Router<AppState> {
         .merge(follow::routes())
         .merge(stories::routes())
         .merge(exchange::routes())
+        .merge(classifieds::routes())
         .merge(export::routes())
         .merge(notifications::routes())
         .merge(mute::routes())

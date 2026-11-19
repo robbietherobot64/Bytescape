@@ -22,6 +22,7 @@ pub fn routes() -> Router<AppState> {
             get(get_messages).post(send_message),
         )
         .route("/api/chat/sync", post(sync_chat))
+        .route("/api/chat/listing-inquiry", post(listing_inquiry))
 }
 
 fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<uuid::Uuid, AppError> {
@@ -53,6 +54,13 @@ struct ConversationView {
 #[derive(Deserialize)]
 struct StartConversationReq {
     handle: String,
+}
+
+#[derive(Deserialize)]
+struct ListingInquiryReq {
+    listing_uri: String,
+    #[serde(default)]
+    message: String,
 }
 
 #[derive(Deserialize)]
@@ -380,6 +388,72 @@ async fn get_messages(
     }
 
     Ok(AxumJson(views))
+}
+
+// === Listing inquiry ===
+
+/// Start (or reuse) a Bluesky DM with a listing author and send the first
+/// message with the listing as context. AP-authored listings cannot be
+/// DM'd; only AT-identity authors are reachable through chat.
+async fn listing_inquiry(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumJson(body): AxumJson<ListingInquiryReq>,
+) -> Result<AxumJson<Value>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let listing = db::classifieds::find_listing(&state.db, body.listing_uri.trim())
+        .await?
+        .ok_or_else(|| AppError::NotFound("listing not found".into()))?;
+    if !listing.author_did.starts_with("did:") {
+        return Err(AppError::BadRequest(
+            "this listing's author is not reachable through chat".into(),
+        ));
+    }
+    if body.message.chars().count() > 1000 {
+        return Err(AppError::BadRequest("message must be at most 1000 characters".into()));
+    }
+
+    let accounts = db::accounts::LinkedAccountRow::find_by_provider(&state.db, user_id, "bluesky")
+        .await
+        .map_err(AppError::Database)?;
+    let account = accounts.into_iter().next().ok_or_else(|| {
+        AppError::BadRequest("connect a Bluesky account to message listing authors".into())
+    })?;
+    if account.external_id == listing.author_did {
+        return Err(AppError::BadRequest("this is your own listing".into()));
+    }
+
+    let client = build_bluesky_client(&state.db, &account)
+        .await
+        .ok_or_else(|| AppError::Internal("Bluesky client failed".into()))?;
+    let convo = client
+        .get_convo_for_members(&[&account.external_id, &listing.author_did])
+        .await
+        .map_err(|e| AppError::Internal(format!("Bluesky getConvoForMembers failed: {}", e)))?;
+    let convo_id = convo["convo"]["id"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| AppError::Internal("Bluesky returned no conversation id".into()))?;
+
+    let note = body.message.trim();
+    let text = if note.is_empty() {
+        format!("Hi — I'm interested in your listing “{}” ({}).", listing.title, listing.uri)
+    } else {
+        format!(
+            "Hi — about your listing “{}” ({}): {}",
+            listing.title, listing.uri, note
+        )
+    };
+    let sent = client
+        .send_message(convo_id, &text)
+        .await
+        .map_err(|e| AppError::Internal(format!("Bluesky sendMessage failed: {}", e)))?;
+
+    Ok(AxumJson(serde_json::json!({
+        "conversation_id": convo_id,
+        "message_id": sent["id"].as_str().unwrap_or(""),
+        "listing_uri": listing.uri,
+    })))
 }
 
 // === Send Message ===
