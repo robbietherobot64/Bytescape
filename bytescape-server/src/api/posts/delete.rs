@@ -146,15 +146,32 @@ pub(super) async fn delete_post_handler(
             .ok()
             .flatten()
             {
+                // The repo record key is the TID recorded in
+                // `posts.ap_object_id`; legacy rows wrote the post UUID as
+                // the key (pre-TID fix), so fall back to it.
+                let rkey: String = match sqlx::query_as::<_, (Option<String>,)>(
+                    "SELECT ap_object_id FROM posts WHERE id = $1",
+                )
+                .bind(uuid)
+                .fetch_optional(&state.db)
+                .await
+                {
+                    Ok(Some((Some(uri),))) => uri
+                        .rsplit('/')
+                        .next()
+                        .map(|k| k.to_string())
+                        .unwrap_or_else(|| uuid.to_string()),
+                    _ => uuid.to_string(),
+                };
                 if let Err(e) = crate::pds::delete_record_internal(
                     &state.db,
                     &did,
                     "app.bsky.feed.post",
-                    &uuid.to_string(),
+                    &rkey,
                 )
                 .await
                 {
-                    tracing::warn!("[delete] PDS record delete failed for {did}/{uuid}: {e}");
+                    tracing::warn!("[delete] PDS record delete failed for {did}/{rkey}: {e}");
                 }
             }
 

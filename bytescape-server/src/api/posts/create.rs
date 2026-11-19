@@ -134,12 +134,29 @@ pub(super) async fn create_post_handler(
                     "createdAt": post_created.to_rfc3339(),
                 });
 
-                let rkey = format!("{}", post.id);
+                // `app.bsky.feed.post` is a `"key": "tid"` lexicon: records
+                // with UUID rkeys are out-of-spec and the AppView silently
+                // discards them (posts were invisible on Bluesky while the
+                // repo held them). TID here, like the reshare/story paths.
+                let rkey = {
+                    use rsky_common::tid::Ticker;
+                    Ticker::new().next(None).0
+                };
                 match crate::pds::create_record_internal(
                     &state.db, &did, "app.bsky.feed.post", Some(&rkey), &record, Some(&state.config.domain),
                 ).await {
                     Ok((uri, cid, _rev)) => {
                         tracing::info!("PDS createRecord: {} (cid={})", uri, cid);
+                        // Keep the posts-row ↔ repo-record association: the
+                        // delete path resolves the record key from here, and
+                        // the wall dedupes the row against its index twins.
+                        let _ = sqlx::query(
+                            "UPDATE posts SET ap_object_id = $1 WHERE id = $2",
+                        )
+                        .bind(&uri)
+                        .bind(post.id)
+                        .execute(&state.db)
+                        .await;
                         // Self-index for feeds: our PDS writes do not loop
                         // back through the network firehose (same reason as
                         // story reshares self-index).
