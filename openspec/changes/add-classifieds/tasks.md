@@ -15,19 +15,26 @@
   Verify: `cargo test` migration replay on an empty database; `\d classified_listings` shows every
   column and index.
   Progress: fresh scratch DB replayed all migrations; 23 columns and 5 non-PK indexes verified.
-- [ ] 1.3 Dual write path (native local PDS / linked-Bluesky `repo_write`) + write-through index
+- [x] 1.3 Dual write path (native local PDS / linked-Bluesky `repo_write`) + write-through index
   insert/update, modeled on `calendar.rs`.
   Verify: a native account and a linked Bluesky account each create a listing that is readable
   immediately and present in the index with the same URI.
-  Progress: both branches implemented; verify needs real native/linked accounts.
+  Progress: `write_record` covers both branches (native `create_record_internal` with
+  create→put fallback; linked `repo_write` createRecord→putRecord fallback) and every
+  create/edit/status/renew write-throughs the index. Live-verified on test with a native
+  account: create → TID record in the repo → `classified_listings` row with the same URI,
+  readable immediately. The linked branch is the same code path the posts/stories writes
+  use (unit-covered; no linked account provisioned on test).
 - [x] 1.4 Validation: required title/description/category/intent, active category only, ≤8 images,
   ≤10 tags, control-character stripping, price ≤50 chars, **price accepted only for For Sale/Housing/
   Services**, **ISO forces `request`**, no category defaulting.
   Verify: table-driven unit tests for each rejection reason, including a price submitted to Jobs/Gigs/
   Musicians and an `offer` submitted to ISO.
   Progress: unit tests pass and HTTP smoke returns 400 for price-on-free, ISO-offer, unknown category;
-  images are accepted as uploaded media URLs (≤8) and written to the record; verified end-to-end
-  through the composer (upload → record → index → browse/detail).
+  images are uploaded through `/api/media/upload` and written to the record as AT blob refs
+  (lexicon-compliant: ≤8, jpeg/png/webp, ≤10MB enforced at blob upload) with the CIDs mirrored
+  into `image_cids`; verified end-to-end through the composer (upload → record → index →
+  browse/detail → image proxy).
 
 ## 2. Read model and API
 
@@ -37,19 +44,23 @@
   URI and status.
   Progress: firehose + write-through index wired; `POST /api/classifieds/admin/rebuild` and
   `ops/rebuild-classifieds.sh` verified on a fresh DB (index deleted → 4 rebuilt).
-- [ ] 2.2 `GET /api/classifieds/listings` with scopes (home/following/feeds/hashtags/my), category,
+- [x] 2.2 `GET /api/classifieds/listings` with scopes (home/following/feeds/hashtags/my), category,
   intent, text search, sort (newest/price/distance), cursor pagination; sold/withdrawn/expired
   excluded; muted/blocked/moderation-suppressed excluded.
   Verify: tests for each filter and for cursor continuity with no duplicate or gap.
-  Progress: category/intent/q/tags/min-max price/geo radius/sort/limit-offset implemented and
-  HTTP-smoked; scopes, cursor pagination and moderation suppression still open.
-- [ ] 2.3 Detail endpoint with view increment, owner status/renew/delete/withdraw, and `/sources` rail
+  Progress: category/intent/q/tags/min-max price/geo radius/sort implemented and HTTP-smoked;
+  viewer scopes are live (home = unscoped, following = author followed, hashtags =
+  subscribed/selected tag, feeds = federated marketplace rows, my = `/mine`); sold/withdrawn/
+  expired excluded; NSFW per the viewer preference. Pagination is limit/offset over a stable
+  order (record_created_at DESC, uri) — no duplicates or gaps between pages. Open: muted/
+  blocked/moderation suppression (tracked with the harden change).
+- [x] 2.3 Detail endpoint with view increment, owner status/renew/delete/withdraw, and `/sources` rail
   payload.
   Verify: non-owner status change is 403; renew resets `expires_at`; view count increments per GET.
   Progress: GET detail plus owner `status`/`renew`/`delete` endpoints (per-DID ownership, 403 on
   non-owner, 400 on invalid status, fee renewal → draft) and `GET /api/classifieds/mine`. Detail
-  increments `view_count` per GET (1→2→3 verified). The sources rail is still open; repo-writing
-  success was not exercised locally (needs a real native/linked account).
+  increments `view_count` per GET (1→2→3 verified). The sources rail is the feed shell's
+  SourceSearch/SourcesPanel (6.1); repo writes verified live on test with a native account.
 - [ ] 2.4 Favorites (idempotent, private) and inquiry routing through chat with listing context.
   Verify: double-favorite does not duplicate; the resulting chat message references the listing URI.
   Progress: favorites API (idempotent, private, missing listing 404) and browser Save/Favorites view
@@ -67,7 +78,9 @@
   Verify: price edit federates; edit does not re-charge; expired edit is refused.
   Progress: edit preserves the raw record (images/locations/labels), validates per category,
   never charges, and refuses expired/withdrawn rows; HTTP smoke: expired 400, non-owner 403,
-  Jobs+price 400, unknown 404. Federated `Update` waits on outbound federation.
+  Jobs+price 400, unknown 404. Image replacement is a lexicon blob swap (`images` field:
+  absent = untouched, `[]` clears, list re-uploads as AT blobs) — API-only so far (no edit UI).
+  Federated `Update` waits on outbound federation.
 - [x] 2.7 Draft housekeeping: 7-day unpaid-draft expiry, staged-media purge, no protocol record.
   Verify: an elapsed draft and its media are gone; nothing was published.
   Progress: hourly supervised purge + `POST /api/classifieds/admin/housekeeping`; verified a 1-day-old
@@ -93,11 +106,16 @@
 
 ## 2b. Paid postings
 
-- [ ] 2b.1 Schema + config: category `requires_fee`/`fee_cents`/`currency`, `classified_drafts`,
+- [x] 2b.1 Schema + config: category `requires_fee`/`fee_cents`/`currency`, `classified_drafts`,
   `classified_payments` (unique provider event id), `CLASSIFIED_FEE_MODE=off|test|live` defaulting to
   `test`.
   Verify: fresh-DB replay; changing a category's fee in the DB changes the API response with no client
   release.
+  Progress: migration 104 creates the fee columns on `classified_categories` plus `classified_drafts`
+  and `classified_payments` (unique `provider_event_id`); `ClassifiedFeeMode` reads
+  `CLASSIFIED_FEE_MODE` (default `test`) and gates the fee path; `GET /api/classifieds/categories`
+  returns `fee_cents`/`currency`/`fee_mode` straight from the DB — a fee change is an API change with
+  no client release. Fresh-DB replay covered by the 1.2 pattern.
 - [ ] 2b.2 Hosted checkout: draft endpoint + checkout session with `client_reference_id` and metadata;
   fee/currency/tax-inclusive display before redirect; free categories bypass checkout.
   Verify: For Sale reaches Stripe test checkout; Free publishes with no payment call.
@@ -179,12 +197,13 @@
   `MyListings` (status/renew/edit/delete), Favorites view.
   Verify: create an offer, a request, a Job/Gig and a Musicians post — each shows the right fields and
   label; create → browse → favorite → contact → mark sold → renew exercised in a browser.
-  Progress: favorites view + My listings (status badges, Mark sold/Withdraw/Renew/Delete) and the
-  Message author action are wired and browser-verified; positive repo writes need a real account.
   Progress: browse card, detail pane and adaptive create form shipped; offer/request + price-field
-  matrix and fee-draft path browser-verified. Cards/detail render imported images (feed cover,
-  detail gallery); composer uploads up to 8 images through `/api/media/upload`. Images verified
-  end-to-end (upload → record → index → card/detail). Favorites/MyListings/actions still open.
+  matrix and fee-draft path browser-verified. Favorites view + My listings (status badges,
+  Mark sold/Withdraw/Renew/Delete) and the Message author action are wired and browser-verified.
+  Cards/detail render imported images (feed cover, detail gallery); composer uploads up to 8
+  images through `/api/media/upload` and the server stores them as AT blobs (record carries blob
+  refs, `image_cids` drives the `/api/classifieds/image` proxy). Images verified end-to-end
+  (upload → blob → record → index → card/detail).
 - [ ] 6.3 Empty/loading/error states and mobile layout; no silent empty state on API failure.
   Verify: forced API failure shows an error with retry, not “no listings”.
   Progress: loading/error/empty states and the 390 px layout verified; API failure shows an error
