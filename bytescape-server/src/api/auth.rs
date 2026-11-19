@@ -731,7 +731,7 @@ async fn refresh(
 /// interface is disabled (`ADMIN_TOKEN` unset) or the `Authorization: Bearer`
 /// header is missing or carries the wrong token. No constant-time compare
 /// helper exists in this codebase, so the match is plain equality.
-fn authorize_admin(headers: &axum::http::HeaderMap, state: &AppState) -> Result<(), AppError> {
+pub(crate) fn authorize_admin(headers: &axum::http::HeaderMap, state: &AppState) -> Result<(), AppError> {
     let Some(expected) = state.config.admin_token.as_deref() else {
         return Err(AppError::Auth("admin interface disabled".into()));
     };
