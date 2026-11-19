@@ -56,6 +56,7 @@ pub fn routes() -> Router<AppState> {
         .route("/xrpc/com.atproto.server.createAccount", post(create_account))
         .route("/xrpc/com.atproto.server.createSession", post(create_session))
         .route("/xrpc/com.atproto.server.getSession", get(get_session))
+        .route("/xrpc/com.atproto.server.refreshSession", post(refresh_session))
         .route("/xrpc/com.atproto.sync.subscribeRepos", get(subscribe_repos_ws))
         .route("/xrpc/com.atproto.sync.getBlob", get(get_blob))
         .route(
@@ -88,13 +89,12 @@ pub fn routes() -> Router<AppState> {
 //      handler accepts via its `extract_user_id` copy) — and the user
 //      must own `repo` (a `pds_accounts` row for that DID).
 //   2. An OAuth-server session — the opaque `oauth_sessions.access_token`
-//      issued by `/oauth/token` (DPoP-bound at issuance), whose subject
-//      DID equals `repo`, unexpired and unrevoked.
-//
-// `com.atproto.server.createAccount`/`createSession` still hand out
-// placeholder tokens (`pds_token_<did>_<ts>`, no validation anywhere) —
-// they are forgeable and deliberately NOT accepted here; that surface is
-// unfinished (`get_session` is a stub) and out of this gate's scope.
+//      issued by `/oauth/token`, whose subject DID equals `repo`, unexpired
+//      and unrevoked. Sessions issued with a DPoP binding (`access_jkt`)
+//      must also present a valid `DPoP` proof carrying that same key.
+//   3. A PDS session — the real `pds_sessions` access token issued by
+//      `com.atproto.server.createAccount` / `createSession` (or rotated by
+//      `refreshSession`), whose DID equals `repo`, live and unrevoked.
 //
 // Internal callers never traverse this layer: posts/stories/classifieds/
 // events/feed, account mint, the story-transition sweep and account purge
@@ -109,49 +109,142 @@ pub fn routes() -> Router<AppState> {
 pub(crate) async fn require_repo_write(
     state: &AppState,
     headers: &axum::http::HeaderMap,
+    uri: &axum::http::Uri,
     repo: &str,
 ) -> Result<(), crate::error::AppError> {
     use crate::error::AppError;
-    let token = headers
+    let raw = headers
         .get(axum::http::header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.strip_prefix("Bearer ").or_else(|| v.strip_prefix("DPoP ")))
+        .ok_or_else(|| AppError::Auth("AuthRequired: repo writes require authorization".into()))?;
+    let (scheme, token) = raw
+        .split_once(' ')
+        .filter(|(s, _)| s.eq_ignore_ascii_case("Bearer") || s.eq_ignore_ascii_case("DPoP"))
         .ok_or_else(|| AppError::Auth("AuthRequired: repo writes require authorization".into()))?;
 
     // 1. User session JWT: valid signature → the user must own the repo.
     if let Ok(claims) = crate::auth::validate_token(token, &state.config.jwt_secret) {
         let user_id = uuid::Uuid::parse_str(&claims.sub)
             .map_err(|_| AppError::Auth("Invalid token subject".into()))?;
-        let owned: Option<(String,)> =
-            sqlx::query_as("SELECT did FROM pds_accounts WHERE did = $1 AND user_id = $2")
-                .bind(repo)
-                .bind(user_id)
-                .fetch_optional(&state.db)
-                .await
-                .map_err(|e| AppError::Internal(format!("repo ownership check failed: {e}")))?;
-        return match owned {
-            Some(_) => Ok(()),
-            None => Err(AppError::Forbidden(
-                "Token does not control the target repo".into(),
-            )),
-        };
+        return require_repo_owned_by_user(state, repo, user_id).await;
     }
 
     // 2. OAuth-server session: DID-bound opaque access token, live and unrevoked.
-    let session: Option<(String, chrono::DateTime<chrono::Utc>, bool)> = sqlx::query_as(
-        "SELECT did, access_expires_at, COALESCE(revoked, FALSE)
+    let session: Option<(String, chrono::DateTime<chrono::Utc>, bool, Option<String>)> = sqlx::query_as(
+        "SELECT did, access_expires_at, COALESCE(revoked, FALSE), access_jkt
          FROM oauth_sessions WHERE access_token = $1",
     )
     .bind(token)
     .fetch_optional(&state.db)
     .await
     .map_err(|e| AppError::Internal(format!("session lookup failed: {e}")))?;
-    if let Some((did, expires_at, revoked)) = session {
+    if let Some((did, expires_at, revoked, bound_jkt)) = session {
         if !revoked && chrono::Utc::now() < expires_at && did == repo {
+            // DPoP-bound sessions prove possession on every request.
+            if let Some(expected_jkt) = bound_jkt {
+                let proof = dpop_proof_header(headers)?;
+                if !scheme.eq_ignore_ascii_case("DPoP") {
+                    return Err(AppError::Auth(
+                        "InvalidToken: DPoP-bound session requires a DPoP authorization scheme".into(),
+                    ));
+                }
+                verify_dpop_proof(state, uri, headers, &proof, Some(token), Some(&expected_jkt)).await?;
+            }
             return Ok(());
         }
     }
+
+    // 3. PDS session (createAccount / createSession / refreshSession).
+    let mgr = crate::auth::PdsSessionManager { db: state.db.clone() };
+    if let Ok(session) = mgr.validate_access(token).await {
+        if session.did == repo {
+            return Ok(());
+        }
+        return Err(AppError::Forbidden(
+            "Token does not control the target repo".into(),
+        ));
+    }
+
     Err(AppError::Auth("InvalidToken: authorization rejected".into()))
+}
+
+/// The repo must be a `pds_accounts` row owned by `user_id`, else 403.
+async fn require_repo_owned_by_user(
+    state: &AppState,
+    repo: &str,
+    user_id: uuid::Uuid,
+) -> Result<(), crate::error::AppError> {
+    use crate::error::AppError;
+    let owned: Option<(String,)> =
+        sqlx::query_as("SELECT did FROM pds_accounts WHERE did = $1 AND user_id = $2")
+            .bind(repo)
+            .bind(user_id)
+            .fetch_optional(&state.db)
+            .await
+            .map_err(|e| AppError::Internal(format!("repo ownership check failed: {e}")))?;
+    match owned {
+        Some(_) => Ok(()),
+        None => Err(AppError::Forbidden(
+            "Token does not control the target repo".into(),
+        )),
+    }
+}
+
+/// The `DPoP` request header (distinct from the authorization scheme).
+fn dpop_proof_header(headers: &axum::http::HeaderMap) -> Result<String, crate::error::AppError> {
+    headers
+        .get("dpop")
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_string)
+        .ok_or_else(|| {
+            crate::error::AppError::Auth("AuthRequired: DPoP proof header missing".into())
+        })
+}
+
+/// Verify a proof against this request. The verifier owns
+/// `htm`/`htu`/`iat`/single-use; this wrapper then binds the proof to the
+/// presented token (`ath`) and the session's key thumbprint (`jkt`), and
+/// consumes a presented nonce (issued-once, used-once).
+///
+/// `htu` is rebuilt as `https://{Host}{request path}`: the PDS is served
+/// behind the edge proxy on its public origin, and the ATProto clients this
+/// server federates with (and our own `create_dpop_proof` callers) sign the
+/// public URL. Query strings are ignored by the verifier's comparison.
+async fn verify_dpop_proof(
+    state: &AppState,
+    uri: &axum::http::Uri,
+    headers: &axum::http::HeaderMap,
+    proof: &str,
+    bound_token: Option<&str>,
+    expected_jkt: Option<&str>,
+) -> Result<crate::oauth::dpop::VerifiedProof, crate::error::AppError> {
+    use crate::error::AppError;
+    let host = headers
+        .get(axum::http::header::HOST)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or(state.config.domain.as_str());
+    let htu = format!("https://{host}{}", uri.path());
+
+    let verified = crate::oauth::dpop::verify(&state.db, proof, "POST", &htu)
+        .await
+        .map_err(|e| AppError::Auth(format!("InvalidToken: {e}")))?;
+
+    if let Some(expected) = expected_jkt {
+        if verified.jkt != expected {
+            return Err(AppError::Auth(
+                "InvalidToken: DPoP key does not match the session binding".into(),
+            ));
+        }
+    }
+    if let Some(token) = bound_token {
+        let expected_ath = crate::oauth::dpop::token_hash(token);
+        if verified.ath.as_deref() != Some(expected_ath.as_str()) {
+            return Err(AppError::Auth(
+                "InvalidToken: DPoP proof is not bound to this access token".into(),
+            ));
+        }
+    }
+    Ok(verified)
 }
 
 // ─── createRecord ───────────────────────────────────────────────
@@ -180,9 +273,10 @@ struct CommitInfo {
 async fn create_record(
     State(state): State<AppState>,
     headers: axum::http::HeaderMap,
+    uri: axum::http::Uri,
     Json(req): Json<CreateRecordRequest>,
 ) -> Result<Json<CreateRecordResponse>, crate::error::AppError> {
-    require_repo_write(&state, &headers, &req.repo).await?;
+    require_repo_write(&state, &headers, &uri, &req.repo).await?;
     let rkey = req.rkey.clone();
     let (uri, cid, rev) = create_record_internal(
         &state.db,
@@ -503,10 +597,11 @@ struct UploadBlobQuery {
 async fn upload_blob(
     State(state): State<AppState>,
     headers: axum::http::HeaderMap,
+    uri: axum::http::Uri,
     axum::extract::Query(q): axum::extract::Query<UploadBlobQuery>,
     body: axum::body::Bytes,
 ) -> Result<Json<Value>, crate::error::AppError> {
-    require_repo_write(&state, &headers, &q.repo).await?;
+    require_repo_write(&state, &headers, &uri, &q.repo).await?;
     if body.is_empty() {
         return Err(crate::error::AppError::BadRequest("empty blob".into()));
     }
@@ -785,9 +880,10 @@ struct PutRecordRequest {
 async fn put_record(
     State(state): State<AppState>,
     headers: axum::http::HeaderMap,
+    uri: axum::http::Uri,
     Json(req): Json<PutRecordRequest>,
 ) -> Result<Json<CreateRecordResponse>, crate::error::AppError> {
-    require_repo_write(&state, &headers, &req.repo).await?;
+    require_repo_write(&state, &headers, &uri, &req.repo).await?;
     let (uri, cid, rev) = put_record_internal(
         &state.db,
         &req.repo,
@@ -913,9 +1009,10 @@ struct DeleteRecordRequest {
 async fn delete_record(
     State(state): State<AppState>,
     headers: axum::http::HeaderMap,
+    uri: axum::http::Uri,
     Json(req): Json<DeleteRecordRequest>,
 ) -> Result<Json<CommitInfo>, crate::error::AppError> {
-    require_repo_write(&state, &headers, &req.repo).await?;
+    require_repo_write(&state, &headers, &uri, &req.repo).await?;
     let (cid, rev) =
         delete_record_internal(&state.db, &req.repo, &req.collection, &req.rkey).await?;
     Ok(Json(CommitInfo { cid, rev }))
@@ -1305,7 +1402,13 @@ async fn describe_repo(
 struct CreateAccountRequest {
     handle: String,
     password: String,
+    #[serde(default)]
     email: Option<String>,
+    /// Required while the invite gate is on (`REQUIRE_INVITE_CODE`) — a PDS
+    /// account is a public, irreversible identity mint, so it must not be a
+    /// bypass around the signup gate.
+    #[serde(default)]
+    invite_code: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -1316,24 +1419,65 @@ struct CreateAccountResponse {
     refresh_token: String,
 }
 
+/// `com.atproto.server.createAccount` — the ATProto-native signup. Requires
+/// the invite gate (when enabled) and mints a real, validated session.
 async fn create_account(
     State(state): State<AppState>,
     Json(req): Json<CreateAccountRequest>,
 ) -> Result<Json<CreateAccountResponse>, crate::error::AppError> {
+    use crate::error::AppError;
     let domain = state.config.domain.clone();
+
+    if state.config.require_invite_code {
+        let code = req.invite_code.as_deref().unwrap_or("").trim();
+        if code.is_empty() {
+            return Err(AppError::Auth("Invite code required to create an account".into()));
+        }
+        if !crate::db::invite_codes::InviteCodeRow::is_valid(&state.db, code).await? {
+            return Err(AppError::Auth("Invalid or expired invite code".into()));
+        }
+    }
 
     // Check if handle already exists
     let existing = PdsAccount::load_by_handle(&state.db, &req.handle)
         .await
-        .map_err(|e| crate::error::AppError::Internal(format!("Account check failed: {e}")))?;
+        .map_err(|e| AppError::Internal(format!("Account check failed: {e}")))?;
     if existing.is_some() {
-        return Err(crate::error::AppError::Conflict("Handle already taken".into()));
+        return Err(AppError::Conflict("Handle already taken".into()));
     }
 
+    // `ck_pds_accounts_user_id`: every mint must belong to a user. The
+    // handle here is the PDS handle (a domain, e.g. `alice.bytescape.social`);
+    // the owning user takes its first label as its username.
+    let username = req
+        .handle
+        .split('.').next()
+        .filter(|u| !u.is_empty())
+        .ok_or_else(|| AppError::BadRequest("handle must be a domain-shaped ATProto handle".into()))?;
+    if req.password.len() < 8 {
+        return Err(AppError::BadRequest("Password must be at least 8 characters".into()));
+    }
+    let password_hash = crate::auth::hash_password(&req.password)?;
+    let owner = crate::db::users::UserRow::create_active(
+        &state.db,
+        username,
+        req.email.as_deref().unwrap_or(""),
+        &password_hash,
+        &"0".repeat(64),
+    )
+    .await
+    .map_err(|e| AppError::Conflict(format!("Could not create the owning account: {e}")))?;
+
     // Create the PDS account with secp256k1 signing key
-    let account = PdsAccount::create(&state.db, &req.handle, &domain, None, &state.config.plc_directory)
-        .await
-        .map_err(|e| crate::error::AppError::Internal(format!("Account creation failed: {e}")))?;
+    let account = PdsAccount::create(
+        &state.db,
+        &req.handle,
+        &domain,
+        Some(owner.id),
+        &state.config.plc_directory,
+    )
+    .await
+    .map_err(|e| AppError::Internal(format!("Account creation failed: {e}")))?;
 
     // Create initial empty repo
     let storage = Arc::new(RwLock::new(SqlxPostgresStorage::new(
@@ -1342,17 +1486,30 @@ async fn create_account(
     )));
     Repo::create(storage, account.did.clone(), &account.keypair, None)
         .await
-        .map_err(|e| crate::error::AppError::Internal(format!("Repo init failed: {e}")))?;
+        .map_err(|e| AppError::Internal(format!("Repo init failed: {e}")))?;
+
+    // Consume the invite now that the account is real (bound to its owner).
+    if state.config.require_invite_code {
+        if let Some(code) = req.invite_code.as_deref() {
+            let _ = crate::db::invite_codes::InviteCodeRow::validate_and_consume(
+                &state.db,
+                code.trim(),
+                owner.id,
+            )
+            .await;
+        }
+    }
 
     let did = account.did.clone();
-    let access_token = format!("pds_token_{}_{}", did, chrono::Utc::now().timestamp());
-    let refresh_token = format!("pds_refresh_{}_{}", did, chrono::Utc::now().timestamp());
+    let session = crate::auth::PdsSessionManager { db: state.db.clone() }
+        .issue(&did, Some(owner.id))
+        .await?;
 
     Ok(Json(CreateAccountResponse {
         did,
         handle: req.handle,
-        access_token,
-        refresh_token,
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
     }))
 }
 
@@ -1360,7 +1517,11 @@ async fn create_account(
 
 #[derive(Debug, Deserialize)]
 struct CreateSessionRequest {
-    handle: String,
+    /// ATProto says `identifier` (handle or email); older clients sent `handle`.
+    #[serde(default)]
+    identifier: Option<String>,
+    #[serde(default)]
+    handle: Option<String>,
     password: String,
 }
 
@@ -1372,27 +1533,81 @@ struct CreateSessionResponse {
     refresh_token: String,
 }
 
+/// `com.atproto.server.createSession` — password login. Returns a real,
+/// validated PDS session bound to the account's DID.
 async fn create_session(
     State(state): State<AppState>,
     Json(req): Json<CreateSessionRequest>,
 ) -> Result<Json<CreateSessionResponse>, crate::error::AppError> {
-    let account = PdsAccount::load_by_handle(&state.db, &req.handle)
-        .await
-        .map_err(|e| crate::error::AppError::Internal(format!("Account load failed: {e}")))?
-        .ok_or_else(|| crate::error::AppError::NotFound("Account not found".into()))?;
+    use crate::error::AppError;
+    let identifier = req
+        .identifier
+        .as_deref()
+        .or(req.handle.as_deref())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| AppError::BadRequest("identifier is required".into()))?;
 
-    // TODO: verify password against hash (Sprint 3 — OAuth). For now, accept any password.
-    // The session DID is the account's STORED did (did:plc since 5.4) — the
-    // old derived `did:web:{handle}.{domain}` contradicted the minted row.
+    let account = PdsAccount::load_by_handle(&state.db, identifier)
+        .await
+        .map_err(|e| AppError::Internal(format!("Account load failed: {e}")))?
+        .ok_or_else(|| AppError::Auth("Invalid identifier or password".into()))?;
+
+    // The password is the owning user's password (the same credential the
+    // /api login verifies). No owner row → this account cannot be logged
+    // into via createSession.
+    let owner: Option<(uuid::Uuid, String)> = sqlx::query_as(
+        "SELECT id, password_hash FROM users
+         WHERE id = (SELECT user_id FROM pds_accounts WHERE did = $1)",
+    )
+    .bind(&account.did)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(|e| AppError::Internal(format!("Account owner lookup failed: {e}")))?;
+    let (owner_id, password_hash) =
+        owner.ok_or_else(|| AppError::Auth("Invalid identifier or password".into()))?;
+    if !crate::auth::verify_password(&req.password, &password_hash)? {
+        return Err(AppError::Auth("Invalid identifier or password".into()));
+    }
+
     let did = account.did.clone();
-    let access_token = format!("pds_token_{}_{}", did, chrono::Utc::now().timestamp());
-    let refresh_token = format!("pds_refresh_{}_{}", did, chrono::Utc::now().timestamp());
+    let session = crate::auth::PdsSessionManager { db: state.db.clone() }
+        .issue(&did, Some(owner_id))
+        .await?;
 
     Ok(Json(CreateSessionResponse {
         did,
-        handle: req.handle,
-        access_token,
-        refresh_token,
+        handle: account.handle,
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+    }))
+}
+
+// ─── refreshSession ─────────────────────────────────────────────
+
+#[derive(Debug, Deserialize)]
+struct RefreshSessionRequest {
+    refresh_token: String,
+}
+
+/// `com.atproto.server.refreshSession` — rotate a live PDS session. The old
+/// pair dies at rotation; the account must still exist.
+async fn refresh_session(
+    State(state): State<AppState>,
+    Json(req): Json<RefreshSessionRequest>,
+) -> Result<Json<CreateSessionResponse>, crate::error::AppError> {
+    use crate::error::AppError;
+    let manager = crate::auth::PdsSessionManager { db: state.db.clone() };
+    let session = manager.refresh(&req.refresh_token).await?;
+    let account = PdsAccount::load(&state.db, &session.did)
+        .await
+        .map_err(|e| AppError::Internal(format!("Account load failed: {e}")))?
+        .ok_or_else(|| AppError::Auth("InvalidToken: account no longer exists".into()))?;
+    Ok(Json(CreateSessionResponse {
+        did: account.did,
+        handle: account.handle,
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
     }))
 }
 
@@ -1402,16 +1617,55 @@ async fn create_session(
 struct GetSessionResponse {
     did: String,
     handle: String,
+    #[serde(rename = "active")]
+    active: bool,
 }
 
+/// `com.atproto.server.getSession` — identity behind the presented session
+/// (the refresh token, `Bearer`-style, per the lexicon's role naming) or the
+/// app's own user JWT.
 async fn get_session(
-    _state: State<AppState>,
+    State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
 ) -> Result<Json<GetSessionResponse>, crate::error::AppError> {
-    // TODO: extract DID from Authorization header (Sprint 3). For now, stub.
-    Ok(Json(GetSessionResponse {
-        did: "did:web:placeholder".to_string(),
-        handle: "placeholder".to_string(),
-    }))
+    use crate::error::AppError;
+    let raw = headers
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.split_once(' '))
+        .filter(|(s, _)| s.eq_ignore_ascii_case("Bearer") || s.eq_ignore_ascii_case("DPoP"))
+        .map(|(_, t)| t)
+        .ok_or_else(|| AppError::Auth("AuthRequired: session required".into()))?;
+
+    // A live PDS access token answers directly.
+    let manager = crate::auth::PdsSessionManager { db: state.db.clone() };
+    if let Ok(session) = manager.validate_access(raw).await {
+        let handle = PdsAccount::load(&state.db, &session.did)
+            .await
+            .ok()
+            .flatten()
+            .map(|a| a.handle)
+            .unwrap_or_default();
+        return Ok(Json(GetSessionResponse { did: session.did, handle, active: true }));
+    }
+
+    // The app's own session JWT maps through its owned native account.
+    if let Ok(claims) = crate::auth::validate_token(raw, &state.config.jwt_secret) {
+        let user_id = uuid::Uuid::parse_str(&claims.sub)
+            .map_err(|_| AppError::Auth("Invalid token subject".into()))?;
+        let row: Option<(String, String)> = sqlx::query_as(
+            "SELECT did, handle FROM pds_accounts WHERE user_id = $1 LIMIT 1",
+        )
+        .bind(user_id)
+        .fetch_optional(&state.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("account lookup failed: {e}")))?;
+        if let Some((did, handle)) = row {
+            return Ok(Json(GetSessionResponse { did, handle, active: true }));
+        }
+    }
+
+    Err(AppError::Auth("InvalidToken: session rejected".into()))
 }
 
 // ─── subscribeRepos (WebSocket) ───────────────────────────────
@@ -2204,10 +2458,10 @@ mod repo_write_auth_tests {
     }
 
     /// All four repo-write XRPCs must reject absent, junk and forged
-    /// credentials with 401 — before touching the repo. The forged
-    /// `pds_token_…` value is what `createSession` hands out today; it must
-    /// not authenticate anything (the original exploit used exactly this
-    /// class of junk header).
+    /// credentials with 401 — before touching the repo. The `pds_token_…`
+    /// string is the OLD placeholder format `createSession` used to hand out;
+    /// no real session can carry that shape now, so it must not authenticate
+    /// anything (the original exploit used exactly this class of junk header).
     #[tokio::test]
     async fn repo_write_xrpcs_reject_unauthenticated_and_junk_tokens() {
         let Some((pool, state)) = setup().await else {
@@ -2492,5 +2746,422 @@ mod repo_write_auth_tests {
 
     fn bob_suffix(suffix: &str) -> String {
         format!("b{suffix}")
+    }
+}
+
+// ─── ATProto session surface tests ──────────────────────────────
+//
+// The old createAccount/createSession answered with deterministic
+// `pds_token_<did>_<ts>` strings nothing validated (forgeable by
+// construction) and getSession was a placeholder. These cover the real
+// surface: password-gated login, rotating refresh, session introspection,
+// DPoP-bound OAuth sessions, and account-lifecycle revocation.
+#[cfg(test)]
+mod session_surface_tests {
+    use super::*;
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode};
+    use tower::ServiceExt;
+
+    async fn setup() -> Option<(sqlx::PgPool, crate::AppState)> {
+        let _ = dotenvy::dotenv();
+        let _ = dotenvy::from_filename("bytescape-server/.env");
+        let pool = crate::ap::testutil::connect_pool().await?;
+        let state = crate::ap::testutil::test_state(&pool)?;
+        Some((pool, state))
+    }
+
+    fn post_json(uri: &str, auth: Option<String>, body: serde_json::Value) -> Request<Body> {
+        let mut builder = Request::builder()
+            .method("POST")
+            .uri(uri)
+            .header(axum::http::header::CONTENT_TYPE, "application/json");
+        if let Some(a) = auth {
+            builder = builder.header(axum::http::header::AUTHORIZATION, a);
+        }
+        builder.body(Body::from(body.to_string())).expect("request")
+    }
+
+    fn get(uri: &str, auth: Option<String>) -> Request<Body> {
+        let mut builder = Request::builder().method("GET").uri(uri);
+        if let Some(a) = auth {
+            builder = builder.header(axum::http::header::AUTHORIZATION, a);
+        }
+        builder.body(Body::empty()).expect("request")
+    }
+
+    async fn body_json(app: &axum::Router, req: Request<Body>) -> (u16, serde_json::Value) {
+        let resp = tower::ServiceExt::oneshot(app.clone(), req).await.expect("oneshot");
+        let status = resp.status().as_u16();
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX).await.expect("body");
+        let value = serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null);
+        (status, value)
+    }
+
+    /// Seed a user with a known password + a native PDS account owned by it.
+    async fn seed_login_account(
+        pool: &sqlx::PgPool,
+        suffix: &str,
+        password: &str,
+    ) -> (uuid::Uuid, String) {
+        let hash = crate::auth::hash_password(password).expect("hash");
+        let user = crate::db::users::UserRow::create_active(
+            pool,
+            &format!("pds_{suffix}"),
+            "",
+            &hash,
+            "x",
+        )
+        .await
+        .expect("fixture user");
+        let did = format!("did:web:pdss{suffix}.test");
+        sqlx::query(
+            "INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status, user_id) \
+             VALUES ($1, $2, $3, 'test-pub', 'active', $4)",
+        )
+        .bind(&did)
+        .bind(&format!("pdss{suffix}"))
+        .bind(&[0x21u8; 32][..])
+        .bind(user.id)
+        .execute(pool)
+        .await
+        .expect("seed pds account");
+        (user.id, did)
+    }
+
+    async fn cleanup(pool: &sqlx::PgPool, did: &str, user_id: uuid::Uuid) {
+        let _ = sqlx::query("DELETE FROM pds_sessions WHERE did = $1")
+            .bind(did)
+            .execute(pool)
+            .await;
+        for table in ["pds_indexed_records", "pds_ipld_blocks", "pds_repo_roots", "pds_accounts"] {
+            let _ = sqlx::query(&format!("DELETE FROM {table} WHERE did = $1"))
+                .bind(did)
+                .execute(pool)
+                .await;
+        }
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user_id)
+            .execute(pool)
+            .await;
+    }
+
+    /// createSession requires the account's real password and returns a
+    /// session that the Stage-2 repo-write gate accepts for its own DID.
+    #[tokio::test]
+    async fn create_session_is_password_gated_and_issuance_is_validated() {
+        let Some((pool, state)) = setup().await else {
+            eprintln!("[test] create_session_is_password_gated_and_issuance_is_validated skipped: DATABASE_URL unset — asserted nothing");
+            return;
+        };
+        let suffix = crate::ap::testutil::unique();
+        let (user_id, did) = seed_login_account(&pool, &suffix, "correct horse 42").await;
+        let handle = format!("pdss{suffix}");
+        let app = routes().with_state(state);
+
+        let (status, _) = body_json(
+            &app,
+            post_json(
+                "/xrpc/com.atproto.server.createSession",
+                None,
+                serde_json::json!({"identifier": handle, "password": "wrong password"}),
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED.as_u16(), "wrong password refused");
+
+        let (status, _) = body_json(
+            &app,
+            post_json(
+                "/xrpc/com.atproto.server.createSession",
+                None,
+                serde_json::json!({"identifier": "pdss-does-not-exist", "password": "x"}),
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED.as_u16(), "unknown identifier refused");
+
+        let (status, session) = body_json(
+            &app,
+            post_json(
+                "/xrpc/com.atproto.server.createSession",
+                None,
+                serde_json::json!({"identifier": handle, "password": "correct horse 42"}),
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK.as_u16(), "correct password signs in: {session}");
+        assert_eq!(session["did"], did);
+        let access = session["access_token"].as_str().expect("access token").to_string();
+        let refresh = session["refresh_token"].as_str().expect("refresh token").to_string();
+        assert!(!access.starts_with("pds_token_"), "not the old placeholder shape");
+        assert_eq!(access.len(), 43, "opaque 32-byte token, not a DID-derived string");
+
+        // Only hashes are at rest.
+        let stored: String = sqlx::query_scalar(
+            "SELECT access_hash FROM pds_sessions WHERE did = $1",
+        )
+        .bind(&did)
+        .fetch_one(&pool)
+        .await
+        .expect("session row");
+        assert_ne!(stored, access, "raw token is never stored");
+
+        // The Stage-2 gate accepts this session for its own repo, and refuses
+        // another user's repo.
+        let (status, _) = body_json(
+            &app,
+            post_json(
+                "/xrpc/com.atproto.repo.createRecord",
+                Some(format!("Bearer {access}")),
+                serde_json::json!({
+                    "repo": did,
+                    "collection": "app.bsky.feed.post",
+                    "rkey": format!("ps{suffix}"),
+                    "record": {"$type": "app.bsky.feed.post", "text": "session write",
+                               "createdAt": "2026-11-19T09:00:00Z"},
+                }),
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK.as_u16(), "PDS session authorizes its own repo");
+
+        let (status, _) = body_json(
+            &app,
+            post_json(
+                "/xrpc/com.atproto.repo.createRecord",
+                Some(format!("Bearer {access}")),
+                serde_json::json!({
+                    "repo": "did:web:someone-else.test",
+                    "collection": "app.bsky.feed.post",
+                    "rkey": "x",
+                    "record": {"$type": "app.bsky.feed.post", "text": "x"},
+                }),
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN.as_u16(), "PDS session cannot write a foreign repo");
+
+        // getSession answers the identity behind the session.
+        let (status, me) = body_json(
+            &app,
+            get("/xrpc/com.atproto.server.getSession", Some(format!("Bearer {access}"))),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK.as_u16(), "getSession works: {me}");
+        assert_eq!(me["did"], did);
+        assert_eq!(me["handle"], handle);
+
+        // refreshSession rotates: new pair works, old pair dies.
+        let (status, rotated) = body_json(
+            &app,
+            post_json(
+                "/xrpc/com.atproto.server.refreshSession",
+                None,
+                serde_json::json!({"refresh_token": refresh}),
+            ),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK.as_u16(), "refresh rotates: {rotated}");
+        let new_access = rotated["access_token"].as_str().expect("new access").to_string();
+        assert_ne!(new_access, access);
+        let (status, _) = body_json(
+            &app,
+            get("/xrpc/com.atproto.server.getSession", Some(format!("Bearer {access}"))),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED.as_u16(), "old access token dies on rotation");
+        let (status, _) = body_json(
+            &app,
+            get("/xrpc/com.atproto.server.getSession", Some(format!("Bearer {new_access}"))),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK.as_u16(), "rotated access token lives");
+
+        // Account lifecycle: revoking for the user kills the session.
+        crate::auth::PdsSessionManager { db: pool.clone() }
+            .revoke_for_user(user_id)
+            .await
+            .expect("revoke");
+        let (status, _) = body_json(
+            &app,
+            get("/xrpc/com.atproto.server.getSession", Some(format!("Bearer {new_access}"))),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED.as_u16(), "revoked session is refused");
+
+        cleanup(&pool, &did, user_id).await;
+    }
+
+    /// getSession is not a placeholder any more: no credential → 401, the
+    /// app's own user JWT maps to the owned native account.
+    #[tokio::test]
+    async fn get_session_requires_a_credential_and_maps_the_user_jwt() {
+        let Some((pool, state)) = setup().await else {
+            eprintln!("[test] get_session_requires_a_credential_and_maps_the_user_jwt skipped: DATABASE_URL unset — asserted nothing");
+            return;
+        };
+        let suffix = crate::ap::testutil::unique();
+        let (user_id, did) = seed_login_account(&pool, &suffix, "pw").await;
+        let jwt = crate::auth::create_token(user_id, "pds", &state.config.jwt_secret).expect("jwt");
+        let app = routes().with_state(state);
+
+        let (status, _) = body_json(&app, get("/xrpc/com.atproto.server.getSession", None)).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED.as_u16(), "no credential refused");
+        let (status, _) = body_json(
+            &app,
+            get("/xrpc/com.atproto.server.getSession", Some("Bearer nope".into())),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED.as_u16(), "junk credential refused");
+
+        let (status, me) = body_json(
+            &app,
+            get("/xrpc/com.atproto.server.getSession", Some(format!("Bearer {jwt}"))),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK.as_u16(), "user JWT maps to the native account");
+        assert_eq!(me["did"], did);
+
+        cleanup(&pool, &did, user_id).await;
+    }
+
+    /// A DPoP-bound OAuth session (`access_jkt` set at issuance) only passes
+    /// the repo-write gate with a valid proof from the bound key, bound to
+    /// the token via `ath`. Bearer-only presentation is refused.
+    #[tokio::test]
+    async fn dpop_bound_oauth_session_requires_a_matching_proof() {
+        let Some((pool, state)) = setup().await else {
+            eprintln!("[test] dpop_bound_oauth_session_requires_a_matching_proof skipped: DATABASE_URL unset — asserted nothing");
+            return;
+        };
+        let suffix = crate::ap::testutil::unique();
+        // A real hosted account: the write itself goes through the record
+        // machinery, so the repo must exist (the binding logic is the subject).
+        let (owner_id, did) = seed_login_account(&pool, &suffix, "pw").await;
+        let token = format!("dpop-access-{suffix}");
+        let (signing_key, _) = crate::oauth::generate_dpop_keypair();
+        let vk = signing_key_verifying(signing_key.clone());
+        let jkt = crate::oauth::dpop::jwk_thumbprint(&serde_json::json!({
+            "kty": "OKP", "crv": "Ed25519",
+            "x": crate::oauth::base64_url_encode(&vk),
+        }))
+        .expect("jkt");
+        sqlx::query(
+            "INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token,
+                                         access_expires_at, refresh_expires_at, access_jkt)
+             VALUES ($1, 'test-client', 'atproto', $2, $3, $4, NOW() + INTERVAL '10 minutes', NULL, $2)",
+        )
+        .bind(&did)
+        .bind(&jkt)
+        .bind(&token)
+        .bind(format!("{token}-refresh"))
+        .execute(&pool)
+        .await
+        .expect("seed bound session");
+        let app = routes().with_state(state);
+
+        let body = serde_json::json!({
+            "repo": did,
+            "collection": "app.bsky.feed.post",
+            "rkey": format!("dp{suffix}"),
+            "record": {"$type": "app.bsky.feed.post", "text": "dpop write",
+                       "createdAt": "2026-11-19T09:00:00Z"},
+        });
+
+        // Bearer-only presentation of a bound token is refused.
+        let (status, _) = body_json(
+            &app,
+            post_json(
+                "/xrpc/com.atproto.repo.createRecord",
+                Some(format!("Bearer {token}")),
+                body.clone(),
+            ),
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::UNAUTHORIZED.as_u16(),
+            "DPoP-bound session must not work with a bare Bearer token"
+        );
+
+        // A proof from the bound key, bound to the token, passes.
+        let host = "pds.test";
+        let htu = format!("https://{host}/xrpc/com.atproto.repo.createRecord");
+        let ath = crate::oauth::dpop::token_hash(&token);
+        let proof = crate::oauth::create_dpop_proof(&signing_key, "POST", &htu, Some(&ath), None)
+            .expect("proof");
+        let (status, resp) = body_json(
+            &app,
+            Request::builder()
+                .method("POST")
+                .uri("/xrpc/com.atproto.repo.createRecord")
+                .header(axum::http::header::HOST, host)
+                .header(axum::http::header::CONTENT_TYPE, "application/json")
+                .header(axum::http::header::AUTHORIZATION, format!("DPoP {token}"))
+                .header("dpop", proof.clone())
+                .body(Body::from(body.to_string()))
+                .expect("request"),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK.as_u16(), "valid DPoP proof passes: {resp}");
+
+        // A proof from a DIFFERENT key is refused.
+        let (other_key, _) = crate::oauth::generate_dpop_keypair();
+        let wrong_proof =
+            crate::oauth::create_dpop_proof(&other_key, "POST", &htu, Some(&ath), None).expect("proof");
+        let (status, _) = body_json(
+            &app,
+            Request::builder()
+                .method("POST")
+                .uri("/xrpc/com.atproto.repo.createRecord")
+                .header(axum::http::header::HOST, host)
+                .header(axum::http::header::CONTENT_TYPE, "application/json")
+                .header(axum::http::header::AUTHORIZATION, format!("DPoP {token}"))
+                .header("dpop", wrong_proof)
+                .body(Body::from(body.to_string()))
+                .expect("request"),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED.as_u16(), "proof from an unbound key refused");
+
+        let _ = sqlx::query("DELETE FROM oauth_sessions WHERE did = $1")
+            .bind(&did)
+            .execute(&pool)
+            .await;
+        cleanup(&pool, &did, owner_id).await;
+    }
+
+    fn signing_key_verifying(
+        key: ed25519_dalek::SigningKey,
+    ) -> [u8; 32] {
+        key.verifying_key().to_bytes()
+    }
+
+    /// Account lifecycle: deleting the account (immediate path) must kill the
+    /// PDS sessions of the DID it hosted — the row cascade alone does not
+    /// reach a session that carries only the DID.
+    #[tokio::test]
+    async fn account_deletion_revokes_pds_sessions_for_the_did() {
+        let Some((pool, state)) = setup().await else {
+            eprintln!("[test] account_deletion_revokes_pds_sessions_for_the_did skipped: DATABASE_URL unset — asserted nothing");
+            return;
+        };
+        let suffix = crate::ap::testutil::unique();
+        let (user_id, did) = seed_login_account(&pool, &suffix, "pw").await;
+        let manager = crate::auth::PdsSessionManager { db: pool.clone() };
+        let issued = manager.issue(&did, Some(user_id)).await.expect("issue");
+        assert!(manager.validate_access(&issued.access_token).await.is_ok());
+
+        // The deletion path's hook (accounts.rs) revokes by DID before the
+        // repo purge; exercise the same call the handler makes.
+        manager.revoke_for_did(&did).await.expect("revoke");
+        assert!(
+            manager.validate_access(&issued.access_token).await.is_err(),
+            "session for a deleted account's DID must not validate"
+        );
+        assert!(manager.refresh(&issued.refresh_token).await.is_err(), "refresh dies too");
+
+        cleanup(&pool, &did, user_id).await;
     }
 }
