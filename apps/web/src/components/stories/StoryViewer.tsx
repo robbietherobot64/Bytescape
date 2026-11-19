@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, MutableRefObject } from 'react';
 import MediaLightbox from '../MediaLightbox';
 import PostChips from '../PostChips';
 import { PostCommentThread } from '../PostCard';
+import { truncateToLines } from './storyItems';
 import { api, storiesApi, storyMediaUrl } from '../../utils/api';
 import type { FeedPost, StoryComment, StoryGroup, StoryItem, StoryMediaItem } from '../../utils/api';
 import { formatSourceBadgeLabel } from '../../utils/formatSource';
@@ -174,7 +175,9 @@ export default function StoryViewer({
 }) {
   const [gi, setGi] = useState(startGroup);
   const [ii, setIi] = useState(startItem);
-  const [showComments, setShowComments] = useState(false);
+  // The right-column detail panel owns ALL comment surfaces now — post-backed
+  // items mount the shared PostCommentThread, story records their own comment
+  // stream (owner follow-up: 'more'/comments open the same right column).
   const [comments, setComments] = useState<StoryComment[] | null>(null);
   const [commentText, setCommentText] = useState('');
   const [localCounts, setLocalCounts] = useState<Record<string, { like: number; repost: number; reply: number }>>({});
@@ -196,9 +199,13 @@ export default function StoryViewer({
   // Right-column detail panel (owner round-11): full text + likes + comments
   // — the deep surface; the inline heart row is the quick surface.
   const [detailOpen, setDetailOpen] = useState(false);
-  // Caption clamp + 'more' (owner round-11).
+  // Caption clamp + inline 'more' (owner round-11, refined): the caption is
+  // measured and truncated so `text… more` is ONE inline run at the end of
+  // the last visible line — the affordance is inline content inside the
+  // caption block, never a sibling that displaces the story box.
   const captionRef = useRef<HTMLDivElement | null>(null);
-  const [captionClamped, setCaptionClamped] = useState(false);
+  const captionMirrorRef = useRef<HTMLDivElement | null>(null);
+  const [captionTrunc, setCaptionTrunc] = useState<string | null>(null);
   // Native like (owner round-11): heart writes through to the underlying
   // post via the same reaction API the cards use. Per-item so navigation
   // preserves each item's state.
@@ -250,7 +257,7 @@ export default function StoryViewer({
       window.clearTimeout(advanceGraceRef.current);
       advanceGraceRef.current = null;
     }
-    setShowComments(false);
+    setDetailOpen(false);
     if (!group) return;
     if (ii < group.items.length - 1) setIi(ii + 1);
     else if (gi < groups.length - 1) {
@@ -264,7 +271,7 @@ export default function StoryViewer({
       window.clearTimeout(advanceGraceRef.current);
       advanceGraceRef.current = null;
     }
-    setShowComments(false);
+    setDetailOpen(false);
     if (ii > 0) setIi(ii - 1);
     else if (gi > 0) {
       const p = gi - 1;
@@ -277,7 +284,7 @@ export default function StoryViewer({
   // while comments are open. Status cards never auto-advance: they carry
   // reading/link content and the timer would close the viewer mid-click.
   useEffect(() => {
-    if (!item || showComments) return;
+    if (!item || detailOpen) return;
     if (item.kind === 'status') return;
     // Videos advance when playback finishes (StoryMedia onEnded); images
     // and text hold for their duration or 5s.
@@ -287,7 +294,7 @@ export default function StoryViewer({
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
     };
-  }, [item, showComments, next]);
+  }, [item, detailOpen, next]);
 
   // Mark seen as items play; reset the tracker per item. Seen state feeds
   // the rail's viewed-story queue (seen rings drop their outline and move to
@@ -300,18 +307,44 @@ export default function StoryViewer({
       advanceGraceRef.current = null;
     }
     if (item) {
+      setComments(null);
       storiesApi.seen(item.uri).catch(() => {});
       window.dispatchEvent(new CustomEvent('bytescape:storyViewed', { detail: item.uri }));
     }
   }, [item]);
 
-  // Caption clamp detection (owner round-11): over-tall text gets clamped
-  // with a 'more' affordance into the detail panel.
-  useEffect(() => {
+  // Caption measurement (owner round-11 follow-up): a hidden mirror with the
+  // caption's exact typography finds the longest run where `text… more` fits
+  // the clamp height as one inline flow. Re-measured on resize and after
+  // webfonts settle so the cut never clips the affordance.
+  useLayoutEffect(() => {
+    const text = item?.text;
     const el = captionRef.current;
-    if (!el) return;
-    setCaptionClamped(el.scrollHeight > el.clientHeight + 2);
-  }, [item]);
+    const mirror = captionMirrorRef.current;
+    if (!text || !el || !mirror) {
+      setCaptionTrunc(null);
+      return;
+    }
+    const measure = () => {
+      const width = el.clientWidth;
+      if (width <= 0) return;
+      mirror.style.width = `${width}px`;
+      mirror.textContent = 'M';
+      const lineH = mirror.scrollHeight;
+      mirror.textContent = '';
+      setCaptionTrunc(
+        truncateToLines(text, (s) => {
+          mirror.textContent = s;
+          return mirror.scrollHeight <= 5 * lineH + 1;
+        }),
+      );
+      mirror.textContent = '';
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    document.fonts?.ready.then(measure).catch(() => {});
+    return () => window.removeEventListener('resize', measure);
+  }, [item?.text, item?.uri]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -391,15 +424,14 @@ export default function StoryViewer({
     }
   };
 
-  const openComments = async () => {
-    if (!item.can_reply) return;
-    setShowComments(true);
-    if (comments === null) {
-      try {
-        setComments(await storiesApi.comments(item.uri));
-      } catch {
-        setComments([]);
-      }
+  // The right column is the one deep surface (owner round-11 follow-up):
+  // 'more' and the comment affordance both land here. Story records load
+  // their own comment stream on open; post-backed items mount the shared
+  // PostCommentThread, which fetches on its own.
+  const openDetail = () => {
+    setDetailOpen(true);
+    if (!item?.post && comments === null) {
+      storiesApi.comments(item.uri).then(setComments).catch(() => setComments([]));
     }
   };
 
@@ -559,7 +591,9 @@ export default function StoryViewer({
                 media={item.media[0]}
                 onEnded={() => {
                   // Small grace pause on video end before auto-advance —
-                  // the last frame breathes; a manual skip cancels it.
+                  // the last frame breathes; a manual skip cancels it. Never
+                  // auto-advances while the right column is open (mid-read).
+                  if (detailOpen) return;
                   if (advanceGraceRef.current !== null) window.clearTimeout(advanceGraceRef.current);
                   advanceGraceRef.current = window.setTimeout(next, 350);
                 }}
@@ -569,19 +603,31 @@ export default function StoryViewer({
             )
           )}
           {item.text && item.kind !== 'status' && (
-            /* Text that would overtake the screen is clamped (ellipsis) with
-               a 'more' affordance into the detail panel (owner round-11). */
+            /* The clamp is measured, so the visible run is `text… more` as
+               ONE inline line-flow at the text's end — the 'more' affordance
+               is inline content inside the caption block (owner round-11
+               follow-up), never a sibling that displaces or crushes the
+               story box. */
             <div className="story-caption-wrap">
-              <div ref={captionRef} className="story-caption story-caption-clamped">{item.text}</div>
-              {captionClamped && (
-                <button
-                  className="story-more-btn"
-                  onClick={(e) => { e.stopPropagation(); setDetailOpen(true); }}
-                  title="Read the full text"
-                >
-                  more
-                </button>
-              )}
+              <div ref={captionRef} className="story-caption">
+                {captionTrunc !== null ? (
+                  <>
+                    {captionTrunc}…{' '}
+                    <button
+                      className="story-more-btn"
+                      onClick={(e) => { e.stopPropagation(); openDetail(); }}
+                      title="Read the full text"
+                    >
+                      more
+                    </button>
+                  </>
+                ) : (
+                  item.text
+                )}
+              </div>
+              {/* Measurement mirror: same class = same typography as the
+                  caption, hidden and out of flow. */}
+              <div ref={captionMirrorRef} className="story-caption story-caption-mirror" aria-hidden="true" />
             </div>
           )}
         </div>
@@ -642,7 +688,7 @@ export default function StoryViewer({
                 </button>
               ))}
             </div>
-            <button className="btn" onClick={openComments} disabled={!item.can_reply} title="Comments">
+            <button className="btn" onClick={openDetail} disabled={!item.can_reply} title="Comments">
               💬
             </button>
             <button className="btn" onClick={reshare} title="Reshare">
@@ -652,39 +698,15 @@ export default function StoryViewer({
         </div>
         )}
 
-        {showComments && (
-          <div className="story-comments-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="story-comments-list">
-              {(comments || []).length === 0 && <div className="story-comments-empty">No comments yet.</div>}
-              {(comments || []).map((c, idx) => (
-                <div key={idx} className="story-comment">
-                  <span className="story-comment-author">{c.author_handle}</span> {c.content}
-                </div>
-              ))}
-            </div>
-            <div className="story-comment-compose">
-              <input
-                className="story-comment-input"
-                value={commentText}
-                placeholder="Add a comment…"
-                onChange={(e) => setCommentText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') sendComment();
-                  e.stopPropagation();
-                }}
-              />
-              <button className="btn" onClick={sendComment}>Send</button>
-            </div>
-          </div>
-        )}
-      </div>
-      {detailOpen && item.post && (
+      {detailOpen && (item.post || item.text) && (
         /* The deep surface (owner round-11): a lightbox-style right column
-           inside the story box — full text + likes + the comment thread and
-           composer, reusing the post cards' comment components. */
+           inside the story box — full text + likes + comments. Post-backed
+           items reuse the post cards' comment thread; story records their own
+           comment stream. One right column for every story kind — never a
+           page navigation, never the generic lightbox. */
         <div className="story-detail-panel" onClick={(e) => e.stopPropagation()}>
           <div className="story-detail-head">
-            <strong>Post</strong>
+            <strong>{item.post ? 'Post' : 'Story'}</strong>
             <button
               className="btn story-viewer-close"
               onClick={(e) => { e.stopPropagation(); setDetailOpen(false); }}
@@ -693,23 +715,68 @@ export default function StoryViewer({
               ×
             </button>
           </div>
-          <div className="story-detail-text">{item.post.content}</div>
+          <div className="story-detail-text">{item.post ? item.post.content : item.text}</div>
           <div className="story-detail-actions">
-            <button
-              className={`action-btn reaction-main${liked ? ' has-reaction' : ''}`}
-              onClick={(e) => { e.stopPropagation(); toggleLike(); }}
-              disabled={liking}
-              title={liked ? 'Unlike' : 'Like'}
-            >
-              ❤️ <span className="action-count">{likeCount}</span>
-            </button>
-            <span className="action-btn" title="Comments">
-              ↩ <span className="action-count">{item.post.replies_count}</span>
-            </span>
+            {item.post ? (
+              <>
+                <button
+                  className={`action-btn reaction-main${liked ? ' has-reaction' : ''}`}
+                  onClick={(e) => { e.stopPropagation(); toggleLike(); }}
+                  disabled={liking}
+                  title={liked ? 'Unlike' : 'Like'}
+                >
+                  ❤️ <span className="action-count">{likeCount}</span>
+                </button>
+                <span className="action-btn" title="Comments">
+                  ↩ <span className="action-count">{item.post.replies_count}</span>
+                </span>
+              </>
+            ) : (
+              <>
+                <button
+                  className={`action-btn reaction-main${ownReactions[item.uri] === '❤️' ? ' has-reaction' : ''}`}
+                  onClick={(e) => { e.stopPropagation(); react('❤️'); }}
+                  disabled={!item.can_react}
+                  title="Like"
+                >
+                  ❤️ <span className="action-count">{counts.like}</span>
+                </button>
+                <span className="action-btn" title="Comments">
+                  ↩ <span className="action-count">{counts.reply}</span>
+                </span>
+              </>
+            )}
           </div>
-          <PostCommentThread post={item.post} />
+          {item.post ? (
+            <PostCommentThread post={item.post} />
+          ) : (
+            <>
+              <div className="story-comments-list">
+                {(comments || []).length === 0 && <div className="story-comments-empty">No comments yet.</div>}
+                {(comments || []).map((c, idx) => (
+                  <div key={idx} className="story-comment">
+                    <span className="story-comment-author">{c.author_handle}</span> {c.content}
+                  </div>
+                ))}
+              </div>
+              <div className="story-comment-compose">
+                <input
+                  className="story-comment-input"
+                  value={commentText}
+                  placeholder="Add a comment…"
+                  onChange={(e) => setCommentText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') sendComment();
+                    e.stopPropagation();
+                  }}
+                />
+                <button className="btn" onClick={sendComment}>Send</button>
+              </div>
+            </>
+          )}
         </div>
       )}
+      </div>
       {fullPost && (
         /* Above the story overlay — the full post view (comments + the
            exact card interaction row). */

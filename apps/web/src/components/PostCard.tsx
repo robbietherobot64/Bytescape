@@ -733,26 +733,6 @@ export default function PostCard({
 
       {!hideHeader && (
         <div className="post-header" style={{ flexWrap: 'wrap' }}>
-          {/* Group anatomy: the community line first, directly above the
-              poster's author line — a stacked line inside the same header
-              block, not its own frame (owner round-11). */}
-          {(groupRef || communityName || communityActorId) && (
-            <div className="group-post-community-row" style={{ flex: '1 0 100%', minWidth: 0, padding: 0 }}>
-              <button className="group-community-handle group-link" onClick={openCommunity} title="Open community">
-                {groupRef ? `c/${groupRef.name}@${groupRef.instance}` : `c/${communityName}`}
-              </button>
-              {communityActor && (
-                <button
-                  className={`group-follow-btn${communityFollowing ? ' following' : ''}`}
-                  onClick={toggleCommunityFollow}
-                  disabled={communityFollowBusy}
-                  title={communityFollowing ? 'Unfollow this community' : 'Follow this community'}
-                >
-                  {communityFollowing ? '✓ Subscribed' : '+ Follow'}
-                </button>
-              )}
-            </div>
-          )}
           <div className="post-avatar">
             {post.author.avatar ? (
               <img src={post.author.avatar} alt="" className="post-avatar-img" />
@@ -772,6 +752,27 @@ export default function PostCard({
                  }
                }}
                style={{ cursor: 'pointer' }}>
+            {/* Group anatomy (owner round-11): the community line is the
+                FIRST line of the author block, directly above the poster's
+                username — one stacked header, no separate community
+                frame/divider/container. */}
+            {(groupRef || communityName || communityActorId) && (
+              <div className="group-post-community-row" style={{ flex: '1 0 100%', minWidth: 0, padding: 0 }}>
+                <button className="group-community-handle group-link" onClick={openCommunity} title="Open community">
+                  {groupRef ? `c/${groupRef.name}@${groupRef.instance}` : `c/${communityName}`}
+                </button>
+                {communityActor && (
+                  <button
+                    className={`group-follow-btn${communityFollowing ? ' following' : ''}`}
+                    onClick={toggleCommunityFollow}
+                    disabled={communityFollowBusy}
+                    title={communityFollowing ? 'Unfollow this community' : 'Follow this community'}
+                  >
+                    {communityFollowing ? '✓ Subscribed' : '+ Follow'}
+                  </button>
+                )}
+              </div>
+            )}
             <span className="post-author-name">
               {post.display_name || post.author.display_name || post.author.handle}
             </span>
