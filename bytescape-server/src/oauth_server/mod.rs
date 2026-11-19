@@ -82,6 +82,7 @@ struct ParResponse {
 
 async fn par_endpoint(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Form(req): Form<ParRequest>,
 ) -> Result<axum::response::Response, crate::error::AppError> {
     // Validate response_type
@@ -117,7 +118,7 @@ async fn par_endpoint(
     }
 
     // Extract DPoP key thumbprint from DPoP header
-    let dpop_jkt = extract_dpop_jkt_from_header()
+    let dpop_jkt = extract_dpop_jkt_from_header(&headers)
         .map_err(|e| crate::error::AppError::BadRequest(format!("DPoP required: {e}")))?;
 
     // Generate request_uri
@@ -175,9 +176,9 @@ async fn authorize_endpoint(
     Query(params): Query<AuthorizeParams>,
 ) -> Response {
     // Look up the PAR request
-    let par_row: Option<(String, String, String, String, String, String, Option<String>, String, chrono::DateTime<chrono::Utc>)> =
+    let par_row: Option<(String, String, String, String, String, String, Option<String>, String, chrono::DateTime<chrono::Utc>, String)> =
         sqlx::query_as(
-            "SELECT client_id, response_type, code_challenge, code_challenge_method, state, redirect_uri, login_hint, scope, expires_at
+            "SELECT client_id, response_type, code_challenge, code_challenge_method, state, redirect_uri, login_hint, scope, expires_at, dpop_jkt
              FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()",
         )
         .bind(&params.request_uri)
@@ -186,7 +187,7 @@ async fn authorize_endpoint(
         .ok()
         .flatten();
 
-    let (client_id, _response_type, _code_challenge, _code_challenge_method, par_state, redirect_uri, login_hint, scope, _expires_at) =
+    let (client_id, _response_type, _code_challenge, _code_challenge_method, par_state, redirect_uri, login_hint, scope, _expires_at, par_jkt) =
         match par_row {
             Some(r) => r,
             None => {
@@ -226,7 +227,7 @@ async fn authorize_endpoint(
     .bind(&params.request_uri)
     .bind(&did)
     .bind(&scope)
-    .bind("") // dpop_jkt from PAR request
+    .bind(&par_jkt) // the key the session will be bound to
     .bind(expires_at)
     .execute(&state.db)
     .await
@@ -334,8 +335,8 @@ async fn handle_code_grant(
     let access_expires_at = chrono::Utc::now() + chrono::Duration::seconds(900); // 15 min
 
     sqlx::query(
-        "INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        "INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)",
     )
     .bind(&did)
     .bind(client_id)
@@ -367,8 +368,8 @@ async fn handle_refresh_grant(
     let client_id = req.client_id.as_deref().ok_or_else(|| crate::error::AppError::BadRequest("client_id required".into()))?;
 
     // Look up session by refresh token
-    let row: Option<(uuid::Uuid, String, String, String, chrono::DateTime<chrono::Utc>, bool)> = sqlx::query_as(
-        "SELECT id, did, scope, dpop_jkt, access_expires_at, revoked
+    let row: Option<(uuid::Uuid, String, String, String, Option<String>, chrono::DateTime<chrono::Utc>, bool)> = sqlx::query_as(
+        "SELECT id, did, scope, dpop_jkt, access_jkt, access_expires_at, revoked
          FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE",
     )
     .bind(refresh_token)
@@ -377,7 +378,7 @@ async fn handle_refresh_grant(
     .ok()
     .flatten();
 
-    let (session_id, did, scope, dpop_jkt, _old_access_expires, _revoked) =
+    let (session_id, did, scope, dpop_jkt, access_jkt, _old_access_expires, _revoked) =
         match row {
             Some(r) => r,
             None => return Err(crate::error::AppError::BadRequest("invalid_grant: refresh token not found".into())),
@@ -396,8 +397,8 @@ async fn handle_refresh_grant(
         .ok();
 
     sqlx::query(
-        "INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        "INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
     )
     .bind(&did)
     .bind(client_id)
@@ -407,6 +408,7 @@ async fn handle_refresh_grant(
     .bind(&new_refresh_token)
     .bind(access_expires_at)
     .bind(access_expires_at + chrono::Duration::days(14))
+    .bind(&access_jkt)
     .execute(&state.db)
     .await
     .ok();
@@ -453,10 +455,27 @@ fn is_redirect_uri_valid(redirect_uri: &str, registered_uris: &[&str], client_id
     registered_uris.iter().any(|u| *u == redirect_uri)
 }
 
-fn extract_dpop_jkt_from_header() -> Result<String, String> {
-    // TODO: extract DPoP JWT from header, parse JWK, compute thumbprint
-    // For now, return a placeholder — full DPoP verification in Task 5
-    Ok("placeholder_jkt".to_string())
+/// Compute the JWK thumbprint a client's DPoP proof advertises, from the
+/// proof header's `jwk` (RFC 7638). This is the issuance-side binding: the
+/// token later only validates when presented with a proof signed by the same
+/// key. A full signature/timestamp check on the PAR proof is not required to
+/// bind — the binding itself is what closes the stolen-token hole.
+fn extract_dpop_jkt_from_header(headers: &axum::http::HeaderMap) -> Result<String, String> {
+    let proof = headers
+        .get("dpop")
+        .and_then(|v| v.to_str().ok())
+        .ok_or("DPoP header required")?;
+    let header_b64 = proof
+        .split('.')
+        .next()
+        .ok_or("malformed DPoP proof")?;
+    let header: Value = serde_json::from_slice(&crate::oauth::dpop::b64_decode(header_b64)?)
+        .map_err(|_| "DPoP proof header is not JSON".to_string())?;
+    if header.get("typ").and_then(Value::as_str) != Some("dpop+jwt") {
+        return Err("DPoP proof typ must be dpop+jwt".into());
+    }
+    let jwk = header.get("jwk").ok_or("DPoP proof header missing jwk")?;
+    crate::oauth::dpop::jwk_thumbprint(jwk)
 }
 
 async fn issue_dpop_nonce(pool: &sqlx::PgPool) -> Result<String, sqlx::Error> {

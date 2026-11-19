@@ -1,6 +1,7 @@
 #![allow(dead_code)]
 
 pub mod bluesky;
+pub mod dpop;
 pub mod mastodon;
 
 use base64::Engine;
