@@ -351,6 +351,7 @@ pub async fn fetch_and_ingest_comments(
         return Err(format!("not a fetchable post URL: {post_url}"));
     };
     let mut total = 0usize;
+    let mut seen = 0i32;
     // Fetch ALL comment pages (bounded) — a single page misses deep threads.
     for page in 1..=COMMENTS_MAX_PAGES {
         // Lemmy serves /api/v3, PieFed serves /api/alpha. Try Lemmy first.
@@ -373,6 +374,7 @@ pub async fn fetch_and_ingest_comments(
         if comments.is_empty() {
             break;
         }
+        seen += comments.len().min(COMMENTS_FETCH_LIMIT) as i32;
         for cv in comments.iter().take(COMMENTS_FETCH_LIMIT) {
             let Some(comment) = cv.get("comment") else { continue };
             let Some(activity) = comment_view_to_activity(comment, cv, post_url) else {
@@ -387,6 +389,9 @@ pub async fn fetch_and_ingest_comments(
             break; // last page
         }
     }
+    // The card's comment count must match the thread that was just indexed
+    // (owner: card said "0 comments" over a thread that renders).
+    write_thread_count(pool, post_url, seen).await;
     Ok(total)
 }
 
@@ -744,15 +749,135 @@ mod tests {
             assert_eq!(
                 super::super::sources::infer_kind(sample),
                 expected,
-                "kind inference for {sample}"
+                "kind inference for {sample}",
             );
         }
+    }
+
+    // ── Count reconciliation (DB-gated: skipped without DATABASE_URL) ──
+
+    async fn connect_pool() -> Option<sqlx::PgPool> {
+        if std::env::var("DATABASE_URL").is_err() {
+            let _ = dotenvy::dotenv();
+        }
+        let url = std::env::var("DATABASE_URL").ok()?;
+        Some(sqlx::PgPool::connect(&url).await.expect("db connect"))
+    }
+
+    /// Owner bug: group cards showed 4 upvotes / 0 comments forever while the
+    /// home instance had 36 / 11. Two invariants guard the reconciler's write:
+    /// an empty fetch must never zero real numbers (the ingest upsert's
+    /// established convention), and `reply_count` (the column most card
+    /// queries read) must follow the fetched comment count up.
+    #[tokio::test]
+    async fn update_counts_never_zeroes_and_reconciles_reply_count() {
+        let Some(pool) = connect_pool().await else { return };
+        let u = crate::ap::testutil::unique();
+        let uri = format!("https://counts.test/post/{u}");
+        let did = format!("did:plc:testcounts{u}");
+        let inserted = sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at, \
+             upvote_count, downvote_count, comment_count, reply_count) \
+             VALUES ($1, $2, $3, 'count reconciliation test', now(), 5, 1, 7, 2)",
+        )
+        .bind(&uri)
+        .bind(format!("cid{u}"))
+        .bind(&did)
+        .execute(&pool)
+        .await;
+        assert!(inserted.is_ok(), "synthetic row inserts");
+
+        // Empty fetch: every column keeps its real numbers.
+        assert!(
+            super::update_counts(&pool, &uri, 0, 0, 0, 0).await,
+            "the row updates (freshness stamp) even for an empty fetch"
+        );
+        let (up, down, com, rep): (i32, i32, i32, i32) = sqlx::query_as(
+            "SELECT upvote_count, downvote_count, comment_count, reply_count \
+             FROM appview_posts WHERE uri = $1",
+        )
+        .bind(&uri)
+        .fetch_one(&pool)
+        .await
+        .expect("row reads back");
+        assert_eq!((up, down, com, rep), (5, 1, 7, 2), "an empty fetch never zeroes real counts");
+
+        // Real fetch: counts land and reply_count follows the comment count up
+        // (the card comment count reads reply_count on most feed paths). The
+        // zero-guard keeps the stored downvote count: 0 never overwrites.
+        assert!(super::update_counts(&pool, &uri, 9, 9, 0, 11).await);
+        let (up, down, com, rep): (i32, i32, i32, i32) = sqlx::query_as(
+            "SELECT upvote_count, downvote_count, comment_count, reply_count \
+             FROM appview_posts WHERE uri = $1",
+        )
+        .bind(&uri)
+        .fetch_one(&pool)
+        .await
+        .expect("row reads back");
+        assert_eq!(
+            (up, down, com, rep),
+            (9, 1, 11, 11),
+            "fetched counts land; replies reconcile up; a 0 never zeroes real numbers"
+        );
+
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await;
+    }
+
+    /// The lazy thread fetch renders N comments in the lightbox — the card
+    /// count must match that N (owner: "0 comments" over a rendered thread),
+    /// and a bounded fetch that saw only part of a thread must never lower a
+    /// count the source already reported.
+    #[tokio::test]
+    async fn write_thread_count_matches_the_rendered_thread_without_lowering() {
+        let Some(pool) = connect_pool().await else { return };
+        let u = crate::ap::testutil::unique();
+        let uri = format!("https://counts.test/post/{u}");
+        let did = format!("did:plc:testthread{u}");
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at, \
+             comment_count, reply_count) \
+             VALUES ($1, $2, $3, 'thread count test', now(), 11, 0)",
+        )
+        .bind(&uri)
+        .bind(format!("cid{u}"))
+        .bind(&did)
+        .execute(&pool)
+        .await
+        .expect("synthetic row inserts");
+
+        super::write_thread_count(&pool, &uri, 5).await;
+        let (com, rep): (i32, i32) = sqlx::query_as(
+            "SELECT comment_count, reply_count FROM appview_posts WHERE uri = $1",
+        )
+        .bind(&uri)
+        .fetch_one(&pool)
+        .await
+        .expect("row reads back");
+        assert_eq!((com, rep), (11, 11), "a partial thread fetch never lowers the count");
+
+        super::write_thread_count(&pool, &uri, 14).await;
+        let (com, rep): (i32, i32) = sqlx::query_as(
+            "SELECT comment_count, reply_count FROM appview_posts WHERE uri = $1",
+        )
+        .bind(&uri)
+        .fetch_one(&pool)
+        .await
+        .expect("row reads back");
+        assert_eq!((com, rep), (14, 14), "the card count matches the rendered thread");
+
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await;
     }
 }
 
 /// Refresh like/vote/comment counts for a batch of post URIs from their home
 /// instances (owner bug: Mastodon likes showed 0 while the source had N).
-/// Bounded to 25 per call. Handles BOTH shapes:
+/// Handles BOTH shapes:
 /// * Lemmy/PieFed `/post/{id}` → REST `post_view/counts` (upvotes/downvotes/
 ///   comments); `like_count` (the ❤️) tracks the upvotes.
 /// * Mastodon/AP `/statuses/…` (and any `https://` object) → the AP object's
@@ -760,18 +885,73 @@ mod tests {
 /// Updates `like_count` AND `upvote_count`/`downvote_count`/`comment_count`, so
 /// the heart + votes never render a stale 0. Called fire-and-forget (async
 /// spawn) so the first render is never blocked (refresh-on-view).
+///
+/// Budget: at most [`REFRESH_BUDGET`] posts per call, spent on the most-stale
+/// rows first (never-reconciled first), skipping rows reconciled within
+/// [`REFRESH_FRESH_SECS`] — so a repeated page view never re-hits a host and
+/// every served post still converges (owner: a group post below the old
+/// fixed `take(25)` window showed 4 upvotes / 0 comments forever while its
+/// home instance had 36 / 11). Fetches run with small concurrency.
 pub async fn refresh_counts_for_posts(pool: &sqlx::PgPool, uris: &[String]) -> usize {
+    let eligible = eligible_refresh_uris(pool, uris).await;
+    if eligible.is_empty() {
+        return 0;
+    }
     let mut updated = 0usize;
-    for uri in uris.iter().take(25) {
-        if refresh_one_counts(pool, uri).await {
-            updated += 1;
+    for chunk in eligible.chunks(REFRESH_CONCURRENCY) {
+        let mut set = tokio::task::JoinSet::new();
+        for uri in chunk {
+            let pool = pool.clone();
+            let uri = uri.clone();
+            set.spawn(async move { refresh_one_counts(&pool, &uri).await });
+        }
+        while let Some(res) = set.join_next().await {
+            if matches!(res, Ok(true)) {
+                updated += 1;
+            }
         }
     }
+    tracing::debug!("[counts] refresh-on-view: {updated}/{} rows reconciled", eligible.len());
     updated
+}
+
+/// Count-reconciliation freshness window: a row stamped within this many
+/// seconds is left alone (its counts are recent enough).
+const REFRESH_FRESH_SECS: f64 = 1800.0;
+/// Max posts reconciled per served page.
+const REFRESH_BUDGET: usize = 40;
+/// Concurrent fetches per refresh batch (politeness toward home instances).
+const REFRESH_CONCURRENCY: usize = 8;
+
+/// The subset of `uris` that needs a count reconciliation right now: rows not
+/// reconciled within [`REFRESH_FRESH_SECS`], most-stale first, bounded to
+/// [`REFRESH_BUDGET`].
+async fn eligible_refresh_uris(pool: &sqlx::PgPool, uris: &[String]) -> Vec<String> {
+    sqlx::query_as::<_, (String,)>(
+        "SELECT uri FROM appview_posts \
+         WHERE uri = ANY($1::text[]) \
+           AND (counts_refreshed_at IS NULL \
+                OR counts_refreshed_at < now() - make_interval(secs => $2)) \
+         ORDER BY counts_refreshed_at NULLS FIRST \
+         LIMIT $3",
+    )
+    .bind(uris)
+    .bind(REFRESH_FRESH_SECS)
+    .bind(REFRESH_BUDGET as i64)
+    .fetch_all(pool)
+    .await
+    .unwrap_or_default()
+    .into_iter()
+    .map(|(uri,)| uri)
+    .collect()
 }
 
 /// Refresh one post's counts. `like_count` = the ❤️ count; the 👍/👎 vote
 /// columns carry upvotes/downvotes. Returns whether a row was updated.
+///
+/// A source that reports no counts at all (bot-challenged endpoint, AP object
+/// without `likes`/`replies` totals) is treated as UNKNOWN, never as zero —
+/// real numbers must not be zeroed by an empty fetch.
 async fn refresh_one_counts(pool: &sqlx::PgPool, uri: &str) -> bool {
     // Lemmy / PieFed: REST post counts. BOTH take `id=` on the single-post
     // endpoint — `post_id=` is silently ignored (`couldnt_find_post` from
@@ -813,20 +993,37 @@ async fn refresh_one_counts(pool: &sqlx::PgPool, uri: &str) -> bool {
                 .pointer("/likes/totalItems")
                 .or_else(|| obj.get("likeCount"))
                 .and_then(Value::as_i64)
-                .unwrap_or(0) as i32;
+                .map(|v| v as i32);
             let replies = obj
                 .pointer("/replies/totalItems")
                 .or_else(|| obj.get("replyCount"))
                 .and_then(Value::as_i64)
-                .unwrap_or(0) as i32;
-            return update_counts(pool, uri, likes, likes, 0, replies).await;
+                .map(|v| v as i32);
+            if likes.is_none() && replies.is_none() {
+                tracing::debug!("[counts] no counts on AP object for {uri} — leaving stored counts");
+                return false;
+            }
+            return update_counts(
+                pool,
+                uri,
+                likes.unwrap_or(0),
+                likes.unwrap_or(0),
+                0,
+                replies.unwrap_or(0),
+            )
+            .await;
         }
     }
+    tracing::debug!("[counts] refresh failed for {uri} (no fetchable counts source)");
     false
 }
 
 /// Persist refreshed counts (`like_count`, `upvote_count`, `downvote_count`,
-/// `comment_count`) for `uri`.
+/// `comment_count`) for `uri`, reconcile `reply_count` (the column the card
+/// comment count reads on most feed paths) up to the fetched comment count,
+/// and stamp `counts_refreshed_at` so the reconciler knows this row is fresh.
+/// Per-column non-zero guard (same convention as the ingest upsert): a fetch
+/// that reports 0 where the row has real numbers must not zero them.
 async fn update_counts(
     pool: &sqlx::PgPool,
     uri: &str,
@@ -836,7 +1033,14 @@ async fn update_counts(
     comment: i32,
 ) -> bool {
     sqlx::query(
-        "UPDATE appview_posts SET like_count = $1, upvote_count = $2, downvote_count = $3, comment_count = $4 WHERE uri = $5",
+        "UPDATE appview_posts SET \
+           like_count = CASE WHEN $1 <> 0 THEN $1 ELSE like_count END, \
+           upvote_count = CASE WHEN $2 <> 0 THEN $2 ELSE upvote_count END, \
+           downvote_count = CASE WHEN $3 <> 0 THEN $3 ELSE downvote_count END, \
+           comment_count = CASE WHEN $4 <> 0 THEN $4 ELSE comment_count END, \
+           reply_count = GREATEST(COALESCE(reply_count, 0), $4), \
+           counts_refreshed_at = now() \
+         WHERE uri = $5",
     )
     .bind(like)
     .bind(up)
@@ -845,7 +1049,30 @@ async fn update_counts(
     .bind(uri)
     .execute(pool)
     .await
-    .is_ok()
+    .map(|r| r.rows_affected() > 0)
+    .unwrap_or(false)
+}
+
+/// Record the comment count observed while fetching a remote thread, so the
+/// card's comment count matches the thread the lightbox renders (owner:
+/// "0 comments" shown directly above 11 rendered comments). GREATEST: a
+/// bounded fetch that saw only part of a thread must never lower a count;
+/// `reply_count` (read as the comment count by most card queries) mirrors the
+/// reconciled comment count.
+async fn write_thread_count(pool: &sqlx::PgPool, post_url: &str, comments: i32) {
+    if comments <= 0 {
+        return;
+    }
+    let _ = sqlx::query(
+        "UPDATE appview_posts SET \
+           comment_count = GREATEST(COALESCE(comment_count, 0), $1), \
+           reply_count = GREATEST(COALESCE(reply_count, 0), $1, COALESCE(comment_count, 0)) \
+         WHERE uri = $2",
+    )
+    .bind(comments)
+    .bind(post_url)
+    .execute(pool)
+    .await;
 }
 
 /// Map one Lemmy/PieFed `comment_view` to a renderable comment item (no DB
@@ -952,9 +1179,12 @@ pub async fn fetch_comment_items(
             }
         }
         if comments.len() < COMMENTS_FETCH_LIMIT {
-            break;
+            break; // last page
         }
     }
+    // Reconcile the card's comment count with the thread just fetched — the
+    // card must never say "0 comments" above the rendered thread (owner bug).
+    write_thread_count(pool, post_url, items.len() as i32).await;
     // Background the durable ingest (writes appview_posts + tags) from the same
     // fetch — the first screen renders without waiting on DB writes.
     let db = pool.clone();

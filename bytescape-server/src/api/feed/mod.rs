@@ -812,14 +812,15 @@ async fn enrich_with_follow_status(
 /// Fire-and-forget count refresh for served AP posts (owner bug: Mastodon likes
 /// showed 0 while the source had N). Refreshes `like_count` + vote counts from
 /// the home instance so a reload shows the real number ("refresh on view,
-/// never a stale 0"). Bounded; the response is already built, so it never
-/// blocks the render.
+/// never a stale 0"). The reconciler bounds its own work (budget + freshness
+/// window), so EVERY served post is offered — the old `take(25)` here left
+/// posts past position 25 permanently stale (owner: 4 upvotes vs 36 at
+/// source). The response is already built, so it never blocks the render.
 fn spawn_count_refresh(db: crate::db::DbPool, items: &[FeedPost]) {
     let uris: Vec<String> = items
         .iter()
         .filter(|p| p.id.starts_with("https://"))
         .map(|p| p.id.clone())
-        .take(25)
         .collect();
     if uris.is_empty() {
         return;
@@ -876,6 +877,51 @@ async fn combined_feed(
                 query.source_mix = saved;
             }
         }
+    }
+
+    // ── Source-scoped GROUP views (Groups rail → individual group feed) ────
+    // `groups:<actor_id>` ids ask for exactly that community's posts — the
+    // community identity (`group_actor_id`), never name/keyword matching
+    // (owner: clicking a subscribed group showed Bluesky posts related to the
+    // group's NAME and none of the group's own posts — the unrecognized
+    // `groups:` id fell through to the viewer's personal interest tiers).
+    // Served live and strict: no interest tiers, no snapshot of them.
+    let group_actors: Vec<String> = query
+        .ids
+        .as_deref()
+        .unwrap_or("")
+        .split(',')
+        .filter_map(|k| k.trim().strip_prefix("groups:"))
+        .filter(|a| !a.is_empty())
+        .map(|a| a.to_string())
+        .collect();
+    if !group_actors.is_empty() {
+        let mut posts: Vec<FeedPost> = Vec::new();
+        for actor in &group_actors {
+            posts.extend(sources::fetch_appview_group(&state.db, actor, 50, sort).await);
+        }
+        let mut seen = std::collections::HashSet::new();
+        posts.retain(|p| seen.insert(p.id.clone()));
+        posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        posts.truncate(50);
+        filter::apply_nsfw_policy(&mut posts, viewer_nsfw_pref);
+        if let Some(uid) = user_id {
+            enrich_with_reactions(&state.db, &mut posts, uid).await;
+        }
+        sources::fill_missing_profiles(&state.db, &mut posts).await;
+        spawn_count_refresh(state.db.clone(), &posts);
+        let mut resp_headers = HeaderMap::new();
+        resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
+        return Ok((
+            resp_headers,
+            Json(FeedResponse {
+                cursor: None,
+                has_more: posts.len() >= 50,
+                items: posts,
+                phase: Some("full".to_string()),
+                platform_counts: None,
+            }),
+        ));
     }
 
     // ── Serve-first snapshots ─────────────────────────────────────────────
@@ -1328,7 +1374,7 @@ async fn combined_feed(
                     _,
                     (String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<serde_json::Value>, Option<i32>, Option<i32>, Option<i32>),
                 >(
-                    r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, labels, like_count, repost_count, reply_count
+                    r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, labels, like_count, repost_count, GREATEST(reply_count, comment_count)
                        FROM appview_posts
                        WHERE (author_handle ILIKE $1 || '%' OR author_did ILIKE $1 || '%')
                                                   AND reply_parent IS NULL
@@ -1915,7 +1961,7 @@ async fn combined_feed(
 
             // Query appview_posts with cursor-based pagination
             let query_sql = format!(
-                r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, labels, like_count, repost_count, reply_count
+                r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, labels, like_count, repost_count, GREATEST(reply_count, comment_count)
                    FROM appview_posts
                    WHERE (author_handle ILIKE $1 || '%' OR author_did ILIKE $1 || '%')
                                           AND reply_parent IS NULL
@@ -2769,7 +2815,7 @@ async fn interest_feed(
         >(
             &format!(
                 r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name, labels,
-                      like_count::bigint, repost_count::bigint, reply_count::bigint
+                      like_count::bigint, repost_count::bigint, GREATEST(reply_count, comment_count)::bigint
                FROM appview_posts
                WHERE reply_parent IS NULL AND text IS NOT NULL AND text != ''
                                   AND created_at <= now()
@@ -3023,10 +3069,12 @@ async fn sources_feed_build(
                     Option<String>,
                     Option<String>,
                     Option<serde_json::Value>,
+                    Option<i32>,
                 ),
             >(
                 &format!(
-                    r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name, labels
+                    r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name, labels,
+                              GREATEST(reply_count, comment_count)
                    FROM appview_posts
                    WHERE uri = ANY($1::text[]) AND reply_parent IS NULL
                                           AND created_at <= now()
@@ -3041,7 +3089,7 @@ async fn sources_feed_build(
             .await
             .unwrap_or_default();
 
-            for (uri, cid, did, text, created, embeds, author_handle, author_avatar, author_display_name, labels_json) in rows {
+            for (uri, cid, did, text, created, embeds, author_handle, author_avatar, author_display_name, labels_json, replies) in rows {
                 let display_handle = author_handle
                     .as_deref()
                     .filter(|s| !s.is_empty())
@@ -3079,7 +3127,7 @@ async fn sources_feed_build(
                     embeds: embed_info,
                     likes_count: 0,
                     shares_count: 0,
-                    replies_count: 0,
+                    replies_count: replies.unwrap_or(0).max(0) as u32,
                     created_at: created.map(|c| c.to_rfc3339()).unwrap_or_default(),
                     url: Some(uri.clone()),
                     thread_id: Some(format!("bluesky:{}", uri)),
@@ -3360,10 +3408,12 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
             Option<String>,
             Option<String>,
             Option<String>,
+            Option<i32>,
         ),
     >(
         &format!(
-            r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name
+            r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name,
+                      GREATEST(reply_count, comment_count)
            FROM appview_posts
            WHERE text IS NOT NULL AND text != '' AND reply_parent IS NULL
                           AND created_at <= now()
@@ -3377,7 +3427,7 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
     .await
     .unwrap_or_default();
 
-    for (uri, cid, did, text, created, embeds, author_handle, author_avatar, author_display_name) in rows {
+    for (uri, cid, did, text, created, embeds, author_handle, author_avatar, author_display_name, replies) in rows {
         let display_handle = author_handle
             .as_deref()
             .filter(|s| !s.is_empty())
@@ -3408,7 +3458,7 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
             embeds: embed_info,
             likes_count: 0,
             shares_count: 0,
-            replies_count: 0,
+            replies_count: replies.unwrap_or(0).max(0) as u32,
             created_at: created.map(|c| c.to_rfc3339()).unwrap_or_default(),
             url: Some(uri.clone()),
             thread_id: Some(format!("bluesky:{}", uri)),
@@ -3702,7 +3752,7 @@ async fn appview_search_multi_uncached(
     // Hydrate the matched URIs in one indexed lookup, preserving the
     // original row filters (no replies, clean labels).
     let hydrate_sql = format!(
-        r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, labels, like_count, repost_count, reply_count
+        r#"SELECT uri, cid, author_did, author_handle, author_avatar, author_display_name, text, created_at, embeds, labels, like_count, repost_count, GREATEST(reply_count, comment_count)
            FROM appview_posts
            WHERE uri = ANY($1::text[])
              AND text IS NOT NULL AND text != ''
@@ -3807,10 +3857,12 @@ async fn appview_search_uncached(
                 Option<String>,
                 Option<String>,
                 Option<String>,
+                Option<i32>,
             ),
         >(
             &format!(
-                r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle, author_avatar, author_display_name
+                r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle, author_avatar, author_display_name,
+                          GREATEST(reply_count, comment_count)
                FROM appview_posts
                WHERE uri = ANY($1::text[]) AND text IS NOT NULL AND text != ''
                  AND reply_parent IS NULL
@@ -3843,10 +3895,12 @@ async fn appview_search_uncached(
                 Option<String>,
                 Option<String>,
                 Option<String>,
+                Option<i32>,
             ),
         >(
             &format!(
-                r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle, author_avatar, author_display_name
+                r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle, author_avatar, author_display_name,
+                          GREATEST(reply_count, comment_count)
                FROM appview_posts
                WHERE uri = ANY($1::text[]) AND text IS NOT NULL AND text != ''
                  AND reply_parent IS NULL
@@ -3882,7 +3936,7 @@ async fn appview_search_uncached(
 
     rows.into_iter()
         .filter_map(
-            |(uri, cid, did, text, created, embeds, labels, author_handle, author_avatar, author_display_name)| {
+            |(uri, cid, did, text, created, embeds, labels, author_handle, author_avatar, author_display_name, replies)| {
                 let display_handle = author_handle
                     .as_deref()
                     .filter(|s| !s.is_empty())
@@ -3914,7 +3968,7 @@ async fn appview_search_uncached(
                     embeds: embed_info,
                     likes_count: 0,
                     shares_count: 0,
-                    replies_count: 0,
+                    replies_count: replies.unwrap_or(0).max(0) as u32,
                     created_at: created.map(|c| c.to_rfc3339()).unwrap_or_default(),
                     url: Some(uri.clone()),
                     thread_id: Some(format!("bluesky:{}", uri)),
@@ -3959,9 +4013,11 @@ async fn appview_author_feed(pool: &sqlx::PgPool, did: &str, limit: i64) -> Vec<
             Option<String>,
             Option<String>,
             Option<String>,
+            Option<i32>,
         ),
     >(
-        r#"SELECT uri, cid, text, created_at, embeds, author_handle, author_avatar, author_display_name
+        r#"SELECT uri, cid, text, created_at, embeds, author_handle, author_avatar, author_display_name,
+                  GREATEST(reply_count, comment_count)
            FROM appview_posts
            WHERE author_did = $1 AND reply_parent IS NULL
            ORDER BY created_at DESC NULLS LAST
@@ -3974,7 +4030,7 @@ async fn appview_author_feed(pool: &sqlx::PgPool, did: &str, limit: i64) -> Vec<
     .unwrap_or_default();
 
     rows.into_iter()
-        .filter_map(|(uri, cid, text, created, embeds, author_handle, author_avatar, author_display_name)| {
+        .filter_map(|(uri, cid, text, created, embeds, author_handle, author_avatar, author_display_name, replies)| {
             let display_handle = author_handle
                 .as_deref()
                 .filter(|s| !s.is_empty())
@@ -4005,7 +4061,7 @@ async fn appview_author_feed(pool: &sqlx::PgPool, did: &str, limit: i64) -> Vec<
                 embeds: embed_info,
                 likes_count: 0,
                 shares_count: 0,
-                replies_count: 0,
+                replies_count: replies.unwrap_or(0).max(0) as u32,
                 created_at: created.map(|c| c.to_rfc3339()).unwrap_or_default(),
                 url: Some(uri.clone()),
                 thread_id: Some(format!("bluesky:{}", uri)),
@@ -5703,6 +5759,188 @@ mod tests {
         }
         let url = std::env::var("DATABASE_URL").ok()?;
         Some(sqlx::PgPool::connect(&url).await.expect("db connect"))
+    }
+
+    /// Owner bug (group/federated posts): the card showed "0 comments" while
+    /// the lightbox rendered the full thread — the card read `reply_count`
+    /// (local reply events only) instead of the AP `comment_count`. A group
+    /// card must report the real thread size whichever column holds it.
+    #[tokio::test]
+    async fn group_card_comment_count_reads_the_real_thread_count() {
+        let Some(pool) = connect_pool().await else { return };
+        let u = crate::ap::testutil::unique();
+        let actor = format!("https://counts.test/c/{u}");
+        let uri = format!("https://counts.test/post/{u}");
+        sqlx::query("INSERT INTO ap_groups (actor_id, name, instance) VALUES ($1, $2, 'counts.test')")
+            .bind(&actor)
+            .bind(format!("g{u}"))
+            .execute(&pool)
+            .await
+            .expect("group row inserts");
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at, group_actor_id, reply_count, comment_count) \
+             VALUES ($1, $2, $3, 'group card count test', now(), $4, 0, 11)",
+        )
+        .bind(&uri)
+        .bind(format!("cid{u}"))
+        .bind(format!("did:plc:testcard{u}"))
+        .bind(&actor)
+        .execute(&pool)
+        .await
+        .expect("post row inserts");
+
+        let posts =
+            super::sources::fetch_appview_group(&pool, &actor, 10, super::sort::SortMode::New).await;
+        let post = posts
+            .iter()
+            .find(|p| p.id == uri)
+            .expect("the synthetic group post is served");
+        assert_eq!(
+            post.replies_count, 11,
+            "the card comment count must show the real thread, not 0"
+        );
+
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM ap_groups WHERE actor_id = $1")
+            .bind(&actor)
+            .execute(&pool)
+            .await;
+    }
+
+    /// Owner bug (group feed pollution): clicking a subscribed group as an
+    /// individual feed must show ONLY that community's posts — never posts
+    /// matching the group's NAME from unrelated authors. The `groups:` source
+    /// key used to fall through to the viewer's personal interest tiers,
+    /// which served name/keyword matches and zero of the group's own posts.
+    #[tokio::test]
+    async fn group_source_view_shows_only_group_posts_not_name_matches() {
+        let Some(pool) = connect_pool().await else { return };
+        let Ok(config) = crate::config::AppConfig::from_env() else {
+            eprintln!("config incomplete — skipping feed DB test");
+            return;
+        };
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: Default::default(),
+        };
+
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let username = format!("groupfeed_{suffix}");
+        let group_name = format!("g{suffix}");
+        let actor = format!("https://counts.test/c/{group_name}");
+        let group_post = format!("https://counts.test/post/{suffix}");
+        let noise_post = format!("at://did:plc:noise{suffix}/app.bsky.feed.post/{suffix}");
+
+        sqlx::query("INSERT INTO ap_groups (actor_id, name, instance) VALUES ($1, $2, 'counts.test')")
+            .bind(&actor)
+            .bind(&group_name)
+            .execute(&pool)
+            .await
+            .expect("group row inserts");
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at, group_actor_id) \
+             VALUES ($1, $2, $3, 'the real group post', now(), $4)",
+        )
+        .bind(&group_post)
+        .bind(format!("cidg{suffix}"))
+        .bind(format!("https://counts.test/u/{group_name}"))
+        .bind(&actor)
+        .execute(&pool)
+        .await
+        .expect("group post inserts");
+        // The lookalike: an unrelated author's post whose text carries the
+        // group's NAME — exactly the shape the polluted feed used to surface.
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at) \
+             VALUES ($1, $2, $3, $4, now())",
+        )
+        .bind(&noise_post)
+        .bind(format!("cidn{suffix}"))
+        .bind(format!("did:plc:noise{suffix}"))
+        .bind(format!("talking about {group_name}"))
+        .execute(&pool)
+        .await
+        .expect("noise post inserts");
+        sqlx::query("INSERT INTO appview_post_tags (tag, uri, created_at) VALUES ($1, $2, now())")
+            .bind(group_name.to_lowercase())
+            .bind(&noise_post)
+            .execute(&pool)
+            .await
+            .expect("noise tag inserts");
+
+        let user = db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        // Arm the old pollution path: the viewer's interest tags equal the
+        // group's NAME — the keyword match that used to leak into the group
+        // feed.
+        sqlx::query(
+            "INSERT INTO subscriptions (user_id, source, source_id, label, category) \
+             VALUES ($1, 'hashtag', $2, $2, 'hashtags')",
+        )
+        .bind(user.id)
+        .bind(&group_name)
+        .execute(&pool)
+        .await
+        .expect("hashtag subscription inserts");
+
+        let token = auth::create_token(user.id, &username, &state.config.jwt_secret)
+            .expect("viewer token");
+        let app = Router::new().merge(routes()).with_state(state.clone());
+        let request = axum::http::Request::builder()
+            .uri(format!("/api/feed/combined?ids=groups:{}", urlencoding::encode(&actor)))
+            .header("Authorization", format!("Bearer {token}"))
+            .body(axum::body::Body::empty())
+            .expect("feed request");
+        let response = tower::ServiceExt::oneshot(app, request)
+            .await
+            .expect("feed response");
+        let body = axum::body::to_bytes(response.into_body(), 10 * 1024 * 1024)
+            .await
+            .expect("body");
+        let parsed: FeedResponse = serde_json::from_slice(&body).expect("feed json");
+        let ids: Vec<&str> = parsed.items.iter().map(|p| p.id.as_str()).collect();
+        assert!(
+            ids.contains(&group_post.as_str()),
+            "the group's own post is served: {ids:?}"
+        );
+        assert!(
+            !ids.contains(&noise_post.as_str()),
+            "a name-matched unrelated post must never appear in the group feed: {ids:?}"
+        );
+        for p in &parsed.items {
+            assert_eq!(
+                p.group.as_ref().map(|g| g.actor_id.as_str()),
+                Some(actor.as_str()),
+                "every row belongs to the requested community: {:?}",
+                p.id
+            );
+        }
+
+        let _ = sqlx::query("DELETE FROM subscriptions WHERE user_id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM appview_post_tags WHERE uri = ANY($1::text[])")
+            .bind(vec![group_post.clone(), noise_post.clone()])
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = ANY($1::text[])")
+            .bind(vec![group_post, noise_post])
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM ap_groups WHERE actor_id = $1")
+            .bind(&actor)
+            .execute(&pool)
+            .await;
     }
 
     #[tokio::test]

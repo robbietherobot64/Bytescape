@@ -197,7 +197,7 @@ pub async fn fetch_appview_follows(
     let sql = format!(
         r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle,
                    author_avatar, author_display_name,
-                   like_count, repost_count, reply_count
+                   like_count, repost_count, GREATEST(reply_count, comment_count)
             FROM appview_posts
             WHERE uri = ANY($1::text[])
               AND reply_parent IS NULL
@@ -285,7 +285,7 @@ pub async fn fetch_appview_recent(
     let sql = format!(
         r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle,
                    author_avatar, author_display_name,
-                   like_count, repost_count, reply_count
+                   like_count, repost_count, GREATEST(reply_count, comment_count)
             FROM appview_posts
             WHERE reply_parent IS NULL
               AND text IS NOT NULL AND text != ''
@@ -648,7 +648,7 @@ pub async fn fetch_appview_by_platform(
     // ordering contract as the candidate walk (≤`limit` rows, trivial sort).
     let sql = format!(
         "SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle, \
-                author_avatar, author_display_name, like_count, repost_count, reply_count \
+                author_avatar, author_display_name, like_count, repost_count, GREATEST(reply_count, comment_count) \
          FROM appview_posts \
          WHERE uri = ANY($1::text[]) \
          ORDER BY {} LIMIT $2",
@@ -786,7 +786,7 @@ pub async fn fetch_appview_ap(
     let sql = format!(
         r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle,
                   author_avatar, author_display_name,
-                  like_count, repost_count, reply_count
+                  like_count, repost_count, GREATEST(reply_count, comment_count)
            FROM appview_posts
            WHERE uri = ANY($1::text[])
              AND reply_parent IS NULL
@@ -1099,7 +1099,7 @@ pub async fn fetch_appview_group(
     let time_filter = sort.time_filter();
     let sql = format!(
         r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle,
-                  author_avatar, author_display_name, like_count, repost_count, comment_count,
+                  author_avatar, author_display_name, like_count, repost_count, GREATEST(comment_count, reply_count),
                   upvote_count, downvote_count
            FROM appview_posts
            WHERE group_actor_id = $1
@@ -1174,7 +1174,7 @@ pub async fn fetch_appview_subscriptions(
     let time_filter = sort.time_filter();
     let sql = format!(
         r#"SELECT uri, cid, author_did, text, created_at, embeds, labels, author_handle,
-                  author_avatar, author_display_name, like_count, repost_count, comment_count, group_actor_id,
+                  author_avatar, author_display_name, like_count, repost_count, GREATEST(comment_count, reply_count), group_actor_id,
                   upvote_count, downvote_count
            FROM appview_posts
            WHERE group_actor_id = ANY($1::text[])
