@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import Hls from 'hls.js';
 import type { EmbedInfo, FeedPost, GroupRef, MediaAttachment } from '../utils/api';
 import { isStoryQuoteUri, api, feedApi, groupsApi, muteApi, interactionFailedToast } from '../utils/api';
+import { commentCountLabel } from '../utils/commentCount';
+import { communityContext } from '../utils/community';
 import { formatSourceBadgeLabel } from '../utils/formatSource';
 import StoryPreviewCard from './stories/StoryPreviewCard';
 import PostChips from './PostChips';
@@ -28,6 +30,21 @@ export interface CommentItem {
 
 function normalizeSource(source: string): string {
   return source.split('|')[0] || source;
+}
+
+/**
+ * Author navigation shared by the card header and the lightbox header: the
+ * remote profile URL when the feed carries one, else the in-app profile
+ * screen via the `bytescape:viewProfile` event.
+ */
+export function openAuthorProfile(post: FeedPost): void {
+  if (post.author_url) {
+    window.open(post.author_url, '_blank');
+  } else {
+    window.dispatchEvent(new CustomEvent('bytescape:viewProfile', {
+      detail: { handle: post.author.handle, source: post.source },
+    }));
+  }
 }
 
 /**
@@ -91,10 +108,26 @@ function CommentFollow({ handle, source, following }: { handle: string; source: 
       if (!res.ok) {
         throw new Error(await serverErrorMessage(res, 'follow failed'));
       }
+      // Server truth when it speaks: 'following'/'already_following' confirm
+      // the follow, 'none' confirms the undo. 'pending' (locked accounts)
+      // keeps the optimistic toggle — the request was made and a second
+      // click cancels it via unfollow.
+      const data = await res.json().catch(() => null);
+      if (data?.status === 'following' || data?.status === 'already_following') {
+        setIsFollowing(true);
+      } else if (data?.status === 'none') {
+        setIsFollowing(false);
+      }
     } catch (e) {
       setIsFollowing(prev);
       const relink = reactionErrorToastMessage(e);
-      if (relink) relinkToast(relink);
+      if (relink) {
+        relinkToast(relink);
+      } else {
+        // Never swallow the failure: a silently-reverting button reads as
+        // "the click does nothing" (owner bug).
+        interactionFailedToast();
+      }
     } finally {
       setBusy(false);
     }
@@ -110,7 +143,7 @@ function CommentFollow({ handle, source, following }: { handle: string; source: 
   );
 }
 
-function FollowButton({ post }: { post: FeedPost }) {
+export function FollowButton({ post }: { post: FeedPost }) {
   const [status, setStatus] = useState<'none' | 'pending' | 'following'>(
     post.follow_pending ? 'pending' : post.is_following ? 'following' : 'none'
   );
@@ -141,7 +174,11 @@ function FollowButton({ post }: { post: FeedPost }) {
     } catch (e) {
       setStatus(prev);
       const relink = reactionErrorToastMessage(e);
-      if (relink) relinkToast(relink);
+      if (relink) {
+        relinkToast(relink);
+      } else {
+        interactionFailedToast();
+      }
     } finally {
       setLoading(false);
     }
@@ -172,7 +209,11 @@ function FollowButton({ post }: { post: FeedPost }) {
     } catch (e) {
       setStatus(prev);
       const relink = reactionErrorToastMessage(e);
-      if (relink) relinkToast(relink);
+      if (relink) {
+        relinkToast(relink);
+      } else {
+        interactionFailedToast();
+      }
     } finally {
       setLoading(false);
     }
@@ -238,6 +279,51 @@ function FollowButton({ post }: { post: FeedPost }) {
       }}
     >
       {loading ? '...' : '+ Follow'}
+    </button>
+  );
+}
+
+/**
+ * The community's own follow control (groups API: POST /api/groups/follow,
+ * DELETE ?actor_id=) — shared by the round-10 card header and the lightbox
+ * header.
+ */
+export function CommunityFollowButton({
+  actorId,
+  label,
+  onFollowChange,
+}: {
+  actorId: string;
+  /** Community name/title hint for the subscription label. */
+  label: string;
+  onFollowChange?: (following: boolean) => void;
+}) {
+  const [following, setFollowing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const toggle = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (busy || !actorId) return;
+    setBusy(true);
+    try {
+      const resp = following
+        ? await groupsApi.unfollow(actorId)
+        : await groupsApi.follow(actorId, label);
+      setFollowing(resp.following);
+      onFollowChange?.(resp.following);
+    } catch {
+      interactionFailedToast();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button
+      className={`group-follow-btn${following ? ' following' : ''}`}
+      onClick={toggle}
+      disabled={busy}
+      title={following ? 'Unfollow this community' : 'Follow this community'}
+    >
+      {following ? '✓ Subscribed' : '+ Follow'}
     </button>
   );
 }
@@ -325,72 +411,34 @@ export default function PostCard({
     return () => document.removeEventListener('mousedown', handler);
   }, [menuOpen]);
 
-  // Extract instance base from the post's URL (always a valid absolute URL)
-  let lemmyBase = '';
-  if (isLemmy && post.url) {
-    try {
-      const u = new URL(post.url);
-      lemmyBase = `${u.protocol}//${u.host}`;
-    } catch {}
-  }
-  if (!lemmyBase) lemmyBase = post.source.split('|')[1] || '';
-  if (lemmyBase && !lemmyBase.startsWith('http')) lemmyBase = `https://${lemmyBase}`;
-
-
   const groupRef = group ?? post.group;
   // Group posts (Lemmy/PieFed) carry a title line above the body — the
   // unified card anatomy renders it as its own row for every group source.
   const isTitleBody = isLemmy || post.source.startsWith('piefed') || !!groupRef;
   let lemmyTitle = '';
-  let communityName = '';
-  let communityActorId = '';
   let bodyContent = post.content;
   if (isTitleBody) {
     const lines = post.content.split('\n');
     lemmyTitle = lines[0] || '';
     const metaLine = lines[1] || '';
     const metaCommunity = metaLine.match(/c\/(\S+)/)?.[1] || '';
-    communityName = metaCommunity || (groupRef ? `${groupRef.name}@${groupRef.instance}` : '');
     // Skip the legacy meta line only when it is actually there — never drop
     // the body's first line.
     bodyContent = metaCommunity ? lines.slice(2).join('\n') : lines.slice(1).join('\n');
-    // Parse actor_id from thread_id for proper cross-instance links
-    if (post.thread_id) {
-      const parts = post.thread_id.split('|');
-      if (parts.length > 3) communityActorId = parts[3];
-    }
   }
-  const communityUrl = communityActorId || (communityName ? `${lemmyBase}/c/${communityName}` : '#');
   // Source line (unified group anatomy): the community the post came from,
   // with its own follow control — no regular-post equivalent exists for a
-  // community follow, so it lives here (recorded in the commit).
-  const [communityFollowing, setCommunityFollowing] = useState(false);
-  const [communityFollowBusy, setCommunityFollowBusy] = useState(false);
-  const communityActor = groupRef?.actor_id || communityActorId || (communityName ? communityUrl : '');
-  const toggleCommunityFollow = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (communityFollowBusy || !communityActor) return;
-    setCommunityFollowBusy(true);
-    try {
-      const resp = communityFollowing
-        ? await groupsApi.unfollow(communityActor)
-        : await groupsApi.follow(communityActor, groupRef?.title || groupRef?.name || communityName);
-      setCommunityFollowing(resp.following);
-      onFollowChange?.(resp.following);
-    } catch {
-      /* best-effort follow */
-    } finally {
-      setCommunityFollowBusy(false);
-    }
-  };
+  // community follow, so it lives here (recorded in the commit). The
+  // derivation is shared with the lightbox header (utils/community).
+  const community = communityContext(post, groupRef);
+  const communityActor = community?.actorId || '';
+  const communityFollowLabel = groupRef?.title || groupRef?.name || community?.name || '';
   const openCommunity = (e: React.MouseEvent) => {
     e.stopPropagation();
     window.dispatchEvent(
       new CustomEvent('bytescape:viewCommunity', { detail: { actorId: communityActor } }),
     );
   };
-  const cleanHandle = (post.author.handle || 'unknown').replace(/^@+/, '').trim();
-  const userUrl = cleanHandle ? `${lemmyBase}/u/${cleanHandle}` : '#';
 
   // The last reaction state the SERVER confirmed for this post. Echoed back as
   // `seen_user_reaction` so a repeat click or stale client can never flip the
@@ -743,33 +791,24 @@ export default function PostCard({
           <div className="post-author-info post-author-clickable"
                onClick={(e) => {
                  e.stopPropagation();
-                 if (post.author_url) {
-                   window.open(post.author_url, '_blank');
-                 } else {
-                   window.dispatchEvent(new CustomEvent('bytescape:viewProfile', {
-                     detail: { handle: post.author.handle, source: post.source }
-                   }));
-                 }
+                 openAuthorProfile(post);
                }}
                style={{ cursor: 'pointer' }}>
             {/* Group anatomy (owner round-11): the community line is the
                 FIRST line of the author block, directly above the poster's
                 username — one stacked header, no separate community
                 frame/divider/container. */}
-            {(groupRef || communityName || communityActorId) && (
+            {community && (
               <div className="group-post-community-row" style={{ flex: '1 0 100%', minWidth: 0, padding: 0 }}>
                 <button className="group-community-handle group-link" onClick={openCommunity} title="Open community">
-                  {groupRef ? `c/${groupRef.name}@${groupRef.instance}` : `c/${communityName}`}
+                  {community.label}
                 </button>
                 {communityActor && (
-                  <button
-                    className={`group-follow-btn${communityFollowing ? ' following' : ''}`}
-                    onClick={toggleCommunityFollow}
-                    disabled={communityFollowBusy}
-                    title={communityFollowing ? 'Unfollow this community' : 'Follow this community'}
-                  >
-                    {communityFollowing ? '✓ Subscribed' : '+ Follow'}
-                  </button>
+                  <CommunityFollowButton
+                    actorId={communityActor}
+                    label={communityFollowLabel}
+                    onFollowChange={onFollowChange}
+                  />
                 )}
               </div>
             )}
@@ -1026,10 +1065,11 @@ export default function PostCard({
       {lightboxIndex !== null && post.media[lightboxIndex] && (
         <MediaLightbox
           post={post}
-          group={post.group ?? null}
+          group={groupRef ?? null}
           startIndex={lightboxIndex}
           onClose={() => setLightboxIndex(null)}
           currentUserHandle={currentUserHandle}
+          isOwnPost={!!isOwnPost}
         />
       )}
 
@@ -1144,7 +1184,9 @@ export function PostCommentThread({ post }: { post: FeedPost }) {
 
   return (
     <div className="post-comments" onClick={e => e.stopPropagation()}>
-      <h4 className="comments-title">Comments ({post.replies_count})</h4>
+      <h4 className="comments-title">
+        Comments ({commentCountLabel(comments ? comments.length : null, post.replies_count)})
+      </h4>
       {loadingComments ? (
         <p className="comments-loading">Loading...</p>
       ) : comments && comments.length > 0 ? (
@@ -1162,7 +1204,21 @@ export function PostCommentThread({ post }: { post: FeedPost }) {
                   <strong>{c.author_handle}</strong>
                 </a>
               ) : (
-                <strong>{c.author_handle}</strong>
+                // No remote profile URL in the payload — still navigate like
+                // the card's author line instead of rendering dead text.
+                <strong
+                  className="comment-author-link"
+                  style={{ cursor: 'pointer' }}
+                  title="Open profile"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    window.dispatchEvent(new CustomEvent('bytescape:viewProfile', {
+                      detail: { handle: c.author_handle, source: post.source },
+                    }));
+                  }}
+                >
+                  {c.author_handle}
+                </strong>
               )}
               <CommentFollow
                 handle={c.author_handle}
