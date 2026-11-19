@@ -12,12 +12,26 @@ import "leaflet.markercluster";
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.css";
 import "leaflet.markercluster/dist/MarkerCluster.Default.css";
+// Leaflet's default marker icon auto-detection breaks under bundlers: the
+// images live outside the CSS graph, Vite never emits them, and markers
+// render as broken-image placeholder squares. Pin the bundled asset URLs.
+import markerIconUrl from "leaflet/dist/images/marker-icon.png";
+import markerIcon2xUrl from "leaflet/dist/images/marker-icon-2x.png";
+import markerShadowUrl from "leaflet/dist/images/marker-shadow.png";
 import type { MapCard, MapPoint } from "./grouping";
 
 const OSM_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 // OSM attribution is mandatory (tile usage policy).
 const OSM_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+// Restores the standard pin graphic on every surface (Events + Exchange)
+// with the hashed URLs Vite emits for the imported assets above.
+L.Icon.Default.mergeOptions({
+  iconUrl: markerIconUrl,
+  iconRetinaUrl: markerIcon2xUrl,
+  shadowUrl: markerShadowUrl,
+});
 
 export interface ClusteredMapProps {
   /** Grouped pins (one per exact location, ≥ 1 card each). */
