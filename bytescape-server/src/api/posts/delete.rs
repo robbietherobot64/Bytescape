@@ -100,14 +100,38 @@ fn index_purge_candidate(
 /// post rendering in feeds and on the profile (the wall merges the derived
 /// index). Match by the exact record URI (the PK) plus — scoped to the
 /// author's DID (indexed) — the record key (URI tail), the same twin rule as
-/// the profile dedupe (profile.rs step 4); the tail sweep also catches a
-/// bridged `https://` twin of the same record.
+/// the profile dedupe (profile.rs step 4).
+///
+/// The PDS→AP bridge also leaves a `https://` twin per record,
+/// `{actor}/objects/{collection}/{rkey}` with the AP actor URL as
+/// `author_did` (ap/bridge.rs) — a different author key than the AT DID.
+/// The sweep therefore also runs scoped to the user's `users.ap_actor_id`
+/// and addresses each twin by its constructed URI (the same shape the
+/// account-retirement sweep uses in ap/bridge.rs).
 async fn purge_derived_index(
     db: &sqlx::PgPool,
+    user_id: Uuid,
     uris: &[String],
     dids: &[String],
     keys: &[String],
 ) {
+    let mut uris = uris.to_vec();
+    let mut dids = dids.to_vec();
+    let actor = sqlx::query_scalar::<_, String>(
+        "SELECT ap_actor_id FROM users WHERE id = $1 AND ap_actor_id IS NOT NULL",
+    )
+    .bind(user_id)
+    .fetch_optional(db)
+    .await
+    .ok()
+    .flatten();
+    if let Some(actor) = actor {
+        let base = actor.trim_end_matches('/').to_string();
+        for k in keys {
+            uris.push(format!("{base}/objects/app.bsky.feed.post/{k}"));
+        }
+        dids.push(actor);
+    }
     if uris.is_empty() && keys.is_empty() {
         return;
     }
@@ -116,8 +140,8 @@ async fn purge_derived_index(
           WHERE uri = ANY($1)
              OR (author_did = ANY($2) AND substring(uri from '[^/]+$') = ANY($3))",
     )
-    .bind(uris)
-    .bind(dids)
+    .bind(&uris)
+    .bind(&dids)
     .bind(keys)
     .execute(db)
     .await
@@ -302,7 +326,7 @@ pub(super) async fn delete_post_handler(
             .await
             .map_err(AppError::Database)?;
 
-        purge_derived_index(&state.db, &idx_uris, &idx_dids, &idx_keys).await;
+        purge_derived_index(&state.db, user_id, &idx_uris, &idx_dids, &idx_keys).await;
 
         return Ok(Json(serde_json::json!({"deleted": true, "id": uuid.to_string()})));
     }
@@ -350,6 +374,7 @@ pub(super) async fn delete_post_handler(
                 // create-path self-index (see purge_derived_index).
                 purge_derived_index(
                     &state.db,
+                    user_id,
                     &[post_id.clone()],
                     &[did.to_string()],
                     &[rkey.to_string()],
@@ -472,31 +497,54 @@ mod tests {
     /// the profile (the wall merges the derived index). Swept by record key
     /// (URI tail) scoped to the author: the exact `at://` row and a bridged
     /// `https://` twin of the same record, while a different record by the
-    /// same author stays.
+    /// same author stays. The PDS→AP bridge twin
+    /// (`{actor}/objects/{collection}/{rkey}`, `author_did` = the AP actor
+    /// URL) carries a different author key and must go as well.
     #[tokio::test]
     async fn purge_derived_index_sweeps_twins_by_key() {
         let Some(pool) = connect_pool().await else { return };
 
         let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let username = format!("purgetest_{suffix}");
         let did = format!("did:plc:purgetest_{suffix}");
+        let actor = format!("https://purge.test/@{username}");
         let key = format!("3npurge{suffix}");
         let at_uri = format!("at://{did}/app.bsky.feed.post/{key}");
         let https_uri = format!("https://bsky.app/profile/{did}/post/{key}");
+        let bridge_uri = format!("{actor}/objects/app.bsky.feed.post/{key}");
         let other_uri = format!("at://{did}/app.bsky.feed.post/3nkeep{suffix}");
 
-        for uri in [&at_uri, &https_uri, &other_uri] {
+        // The purge derives the bridge-twin author key from the user row.
+        let pw = crate::auth::hash_password("x").expect("hash");
+        let user = crate::db::users::UserRow::create_active(&pool, &username, "", &pw, "pk")
+            .await
+            .expect("create user");
+        sqlx::query("UPDATE users SET ap_actor_id = $1 WHERE id = $2")
+            .bind(&actor)
+            .bind(user.id)
+            .execute(&pool)
+            .await
+            .expect("set actor");
+
+        for (uri, author) in [
+            (&at_uri, &did),
+            (&https_uri, &did),
+            (&bridge_uri, &actor),
+            (&other_uri, &did),
+        ] {
             sqlx::query(
                 "INSERT INTO appview_posts (uri, cid, author_did, text) VALUES ($1, $2, $3, 'purge test')",
             )
             .bind(uri)
             .bind(format!("cid_{suffix}"))
-            .bind(&did)
+            .bind(author)
             .execute(&pool)
             .await
             .expect("insert index row");
         }
 
-        purge_derived_index(&pool, &[at_uri.clone()], &[did.clone()], &[key.clone()]).await;
+        purge_derived_index(&pool, user.id, &[at_uri.clone()], &[did.clone()], &[key.clone()])
+            .await;
 
         let count = |uri: String| {
             let pool = pool.clone();
@@ -510,8 +558,10 @@ mod tests {
         };
         assert_eq!(count(at_uri).await, 0, "the record's own index row must go");
         assert_eq!(count(https_uri).await, 0, "the bridged https:// twin must go");
+        assert_eq!(count(bridge_uri).await, 0, "the AP bridge twin must go");
         assert_eq!(count(other_uri.clone()).await, 1, "a different record must stay");
 
         let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1").bind(&other_uri).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user.id).execute(&pool).await;
     }
 }
