@@ -382,8 +382,8 @@ pub async fn create_record_internal(
     });
 
     // Capture the current MST root BEFORE the commit: it is the new commit's
-    // `prevData` (apply_commit deletes the previous commit block, so this must
-    // be read here, not at emit time). Tied to `commit_data.prev`.
+    // `prevData` (read here, not at emit time: this is the pre-commit state
+    // the new commit's `prev` refers to). Tied to `commit_data.prev`.
     let prev_root = repo.commit.data;
     let commit_data = repo
         .format_commit(RecordWriteEnum::Single(write_op.clone()), &account.keypair)
@@ -2385,9 +2385,11 @@ mod repo_write_auth_tests {
     }
 
     async fn cleanup(pool: &sqlx::PgPool, did: &str, user_id: uuid::Uuid) {
+        // pds_ipld_blocks is deliberately NOT cleaned: blocks are shared by
+        // cid across every repo, so deleting this fixture's rows would destroy
+        // blocks sibling repos still reference (same hazard apply_commit had).
         for table in [
             "pds_indexed_records",
-            "pds_ipld_blocks",
             "pds_repo_roots",
             "pds_accounts",
         ] {
@@ -2846,7 +2848,8 @@ mod session_surface_tests {
             .bind(did)
             .execute(pool)
             .await;
-        for table in ["pds_indexed_records", "pds_ipld_blocks", "pds_repo_roots", "pds_accounts"] {
+        // pds_ipld_blocks is shared by cid across repos — never delete by did.
+        for table in ["pds_indexed_records", "pds_repo_roots", "pds_accounts"] {
             let _ = sqlx::query(&format!("DELETE FROM {table} WHERE did = $1"))
                 .bind(did)
                 .execute(pool)
@@ -2921,7 +2924,7 @@ mod session_surface_tests {
 
         // The Stage-2 gate accepts this session for its own repo, and refuses
         // another user's repo.
-        let (status, _) = body_json(
+        let (status, body) = body_json(
             &app,
             post_json(
                 "/xrpc/com.atproto.repo.createRecord",
@@ -2936,7 +2939,11 @@ mod session_surface_tests {
             ),
         )
         .await;
-        assert_eq!(status, StatusCode::OK.as_u16(), "PDS session authorizes its own repo");
+        assert_eq!(
+            status,
+            StatusCode::OK.as_u16(),
+            "PDS session authorizes its own repo: {body}"
+        );
 
         let (status, _) = body_json(
             &app,
@@ -3175,5 +3182,189 @@ mod session_surface_tests {
         assert!(manager.refresh(&issued.refresh_token).await.is_err(), "refresh dies too");
 
         cleanup(&pool, &did, user_id).await;
+    }
+}
+// ─── shared block-store regression tests ────────────────────────
+//
+// `pds_ipld_blocks` is content-addressed and shared across every repo:
+// blocks are inserted `ON CONFLICT (cid) DO NOTHING` and read by cid alone.
+// A commit's `removed_cids` are only the nodes IT supersedes — deleting them
+// globally destroyed sibling repos' still-live blocks (deterministic
+// subtrees collide, e.g. the fresh-repo empty-data root), and the sibling's
+// next write died with "format_commit failed: missing block".
+#[cfg(test)]
+mod block_store_tests {
+    use super::*;
+
+    async fn setup() -> Option<(sqlx::PgPool, crate::AppState)> {
+        let _ = dotenvy::dotenv();
+        let _ = dotenvy::from_filename("bytescape-server/.env");
+        let pool = crate::ap::testutil::connect_pool().await?;
+        let state = crate::ap::testutil::test_state(&pool)?;
+        Some((pool, state))
+    }
+
+    async fn seed_account(pool: &sqlx::PgPool, suffix: &str) -> (uuid::Uuid, String) {
+        let user = crate::db::users::UserRow::create_active(
+            pool,
+            &format!("blk_{suffix}"),
+            "",
+            "x",
+            "x",
+        )
+        .await
+        .expect("fixture user");
+        let did = format!("did:web:blk{suffix}.test");
+        sqlx::query(
+            "INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status, user_id) \
+             VALUES ($1, $2, $3, 'test-pub', 'active', $4)",
+        )
+        .bind(&did)
+        .bind(&format!("blk{suffix}"))
+        .bind(&[0x21u8; 32][..])
+        .bind(user.id)
+        .execute(pool)
+        .await
+        .expect("seed account");
+        (user.id, did)
+    }
+
+    async fn cleanup(pool: &sqlx::PgPool, did: &str, user_id: uuid::Uuid) {
+        for table in ["pds_indexed_records", "pds_repo_roots", "pds_accounts"] {
+            let _ = sqlx::query(&format!("DELETE FROM {table} WHERE did = $1"))
+                .bind(did)
+                .execute(pool)
+                .await;
+        }
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user_id)
+            .execute(pool)
+            .await;
+    }
+
+    fn post_record(text: &str) -> serde_json::Value {
+        serde_json::json!({
+            "$type": "app.bsky.feed.post",
+            "text": text,
+            "createdAt": "2026-11-19T12:00:00Z",
+        })
+    }
+
+    /// Invariant: a commit never removes a row from the shared block store —
+    /// superseded blocks are retained as orphans (see `apply_commit`).
+    #[tokio::test]
+    async fn a_commit_never_deletes_blocks_from_the_shared_store() {
+        let Some((pool, _state)) = setup().await else {
+            eprintln!("[test] a_commit_never_deletes_blocks_from_the_shared_store skipped: DATABASE_URL unset — asserted nothing");
+            return;
+        };
+        let suffix = crate::ap::testutil::unique();
+        let (user_id, did) = seed_account(&pool, &suffix).await;
+
+        create_record_internal(
+            &pool,
+            &did,
+            "app.bsky.feed.post",
+            Some(&format!("b1{suffix}")),
+            &post_record("first"),
+            Some("bytescape.test"),
+        )
+        .await
+        .expect("first commit");
+
+        let before: Vec<String> =
+            sqlx::query_scalar("SELECT cid FROM pds_ipld_blocks")
+                .fetch_all(&pool)
+                .await
+                .expect("snapshot");
+        assert!(!before.is_empty(), "first commit populated the store");
+
+        // The second commit supersedes the first commit's blocks
+        // (`removed_cids` is non-empty on every commit after the first).
+        create_record_internal(
+            &pool,
+            &did,
+            "app.bsky.feed.post",
+            Some(&format!("b2{suffix}")),
+            &post_record("second"),
+            Some("bytescape.test"),
+        )
+        .await
+        .expect("second commit");
+
+        let still_there: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM pds_ipld_blocks WHERE cid = ANY($1)",
+        )
+        .bind(&before)
+        .fetch_one(&pool)
+        .await
+        .expect("count");
+        assert_eq!(
+            still_there as usize,
+            before.len(),
+            "a commit must not delete any pre-existing block (shared store)"
+        );
+
+        cleanup(&pool, &did, user_id).await;
+    }
+
+    /// The production failure mode end-to-end: two fresh repos share the
+    /// deterministic empty-data root. One repo's first commit superseded it;
+    /// the sibling's first write must still succeed.
+    #[tokio::test]
+    async fn a_fresh_siblings_first_write_survives_a_siblings_commit() {
+        let Some((pool, _state)) = setup().await else {
+            eprintln!("[test] a_fresh_siblings_first_write_survives_a_siblings_commit skipped: DATABASE_URL unset — asserted nothing");
+            return;
+        };
+        let suffix = crate::ap::testutil::unique();
+        let (alice_id, alice) = seed_account(&pool, &suffix).await;
+        let (bob_id, bob) = seed_account(&pool, &format!("b{suffix}")).await;
+
+        // BOTH repos exist before either commits — their fresh trees share
+        // the deterministic empty-data root block.
+        for did in [&alice, &bob] {
+            let account = PdsAccount::load(&pool, did)
+                .await
+                .expect("load")
+                .expect("account row");
+            let storage = Arc::new(RwLock::new(SqlxPostgresStorage::new(
+                pool.clone(),
+                did.to_string(),
+            )));
+            Repo::create(storage, did.to_string(), &account.keypair, None)
+                .await
+                .expect("fresh repo");
+        }
+
+        create_record_internal(
+            &pool,
+            &alice,
+            "app.bsky.feed.post",
+            Some(&format!("a1{suffix}")),
+            &post_record("alice one"),
+            Some("bytescape.test"),
+        )
+        .await
+        .expect("alice's first commit must land");
+
+        // Bob's tree still references the shared blocks alice's commit
+        // superseded — his first write must not fail with "missing block".
+        let bob_write = create_record_internal(
+            &pool,
+            &bob,
+            "app.bsky.feed.post",
+            Some(&format!("b1{suffix}")),
+            &post_record("bob one"),
+            Some("bytescape.test"),
+        )
+        .await;
+        assert!(
+            bob_write.is_ok(),
+            "a sibling's live tree must survive another repo's commit: {bob_write:?}"
+        );
+
+        cleanup(&pool, &alice, alice_id).await;
+        cleanup(&pool, &bob, bob_id).await;
     }
 }
