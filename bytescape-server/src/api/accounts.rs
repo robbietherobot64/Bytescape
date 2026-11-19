@@ -696,6 +696,12 @@ async fn delete_account(
         .await
         .unwrap_or_default();
         for did in &native_dids {
+            // ATProto sessions outlive the row unless revoked here: the
+            // DELETE below cascades user-bound rows, but a session issued for
+            // the DID is still a live credential until this runs.
+            let _ = crate::auth::PdsSessionManager { db: state.db.clone() }
+                .revoke_for_did(did)
+                .await;
             crate::pds::purge_native_repo(&state.db, did).await;
         }
 
@@ -758,6 +764,11 @@ async fn delete_account(
         // Revoke all refresh tokens
         let manager = auth::RefreshTokenManager { db: state.db.clone() };
         let _ = manager.revoke_all_for_user(user_id).await;
+        // …and every PDS session (ATProto access/refresh pairs) the account
+        // holds: a soft-deleted account must not keep a working PDS token.
+        let _ = crate::auth::PdsSessionManager { db: state.db.clone() }
+            .revoke_for_user(user_id)
+            .await;
 
         Ok(Json(serde_json::json!({
             "ok": true,
