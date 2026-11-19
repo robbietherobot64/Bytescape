@@ -916,26 +916,35 @@ pub async fn refresh_counts_for_posts(pool: &sqlx::PgPool, uris: &[String]) -> u
 }
 
 /// Count-reconciliation freshness window: a row stamped within this many
-/// seconds is left alone (its counts are recent enough).
+/// seconds is left alone (its counts are recent enough). Young posts accrue
+/// votes/comments fast, so they re-reconcile on the short window and only
+/// settle onto the long one after [`YOUNG_POST_SECS`].
 const REFRESH_FRESH_SECS: f64 = 1800.0;
+const REFRESH_FRESH_SECS_YOUNG: f64 = 180.0;
+const YOUNG_POST_SECS: f64 = 1800.0;
 /// Max posts reconciled per served page.
 const REFRESH_BUDGET: usize = 40;
 /// Concurrent fetches per refresh batch (politeness toward home instances).
 const REFRESH_CONCURRENCY: usize = 8;
 
-/// The subset of `uris` that needs a count reconciliation right now: rows not
-/// reconciled within [`REFRESH_FRESH_SECS`], most-stale first, bounded to
+/// The subset of `uris` that needs a count reconciliation right now: rows
+/// outside their age-scaled freshness window, most-stale first, bounded to
 /// [`REFRESH_BUDGET`].
 async fn eligible_refresh_uris(pool: &sqlx::PgPool, uris: &[String]) -> Vec<String> {
     sqlx::query_as::<_, (String,)>(
         "SELECT uri FROM appview_posts \
          WHERE uri = ANY($1::text[]) \
            AND (counts_refreshed_at IS NULL \
-                OR counts_refreshed_at < now() - make_interval(secs => $2)) \
+                OR counts_refreshed_at < now() - CASE \
+                     WHEN created_at > now() - make_interval(secs => $3) \
+                     THEN make_interval(secs => $2) \
+                     ELSE make_interval(secs => $4) END) \
          ORDER BY counts_refreshed_at NULLS FIRST \
-         LIMIT $3",
+         LIMIT $5",
     )
     .bind(uris)
+    .bind(REFRESH_FRESH_SECS_YOUNG)
+    .bind(YOUNG_POST_SECS)
     .bind(REFRESH_FRESH_SECS)
     .bind(REFRESH_BUDGET as i64)
     .fetch_all(pool)
