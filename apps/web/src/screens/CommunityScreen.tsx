@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import GroupPostCard from '../components/GroupPostCard';
+import PostCard from '../components/PostCard';
 import {
   groupsApi,
   type FeedPost,
@@ -117,18 +117,15 @@ export default function CommunityScreen({
               No posts indexed for this community yet.
             </div>
           )}
-          {posts.map((p) => {
-            const g = (p.group ?? group) as GroupRef;
-            return (
-              <GroupPostCard
-                key={p.id}
-                post={p}
-                group={g}
-                currentUserHandle={currentUserHandle}
-                onFollowChange={setFollowing}
-              />
-            );
-          })}
+          {posts.map((p) => (
+            <PostCard
+              key={p.id}
+              post={p}
+              group={p.group ?? group}
+              currentUserHandle={currentUserHandle}
+              onFollowChange={setFollowing}
+            />
+          ))}
         </div>
       </div>
       {/* Right rail kept empty to mirror the feed's three-column shell. */}

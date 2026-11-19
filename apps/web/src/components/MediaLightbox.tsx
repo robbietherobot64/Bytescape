@@ -86,7 +86,14 @@ export default function MediaLightbox({
   return (
     <div
       className="mlb-overlay"
-      onClick={onClose}
+      onClick={(e) => {
+        // The lightbox renders INSIDE the card's <article onClick=expand> —
+        // a close click that kept bubbling toggled the underlying card's
+        // comments open (owner: closing the lightbox left the card expanded).
+        // Close clicks stop here; the card's expand handler never sees them.
+        e.stopPropagation();
+        onClose();
+      }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
@@ -99,7 +106,14 @@ export default function MediaLightbox({
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
-        <button className="mlb-close" onClick={onClose} aria-label="Close">
+        <button
+          className="mlb-close"
+          onClick={(e) => {
+            e.stopPropagation();
+            onClose();
+          }}
+          aria-label="Close"
+        >
           ×
         </button>
 

@@ -1263,7 +1263,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
 
         <StoriesRail
           key={railKey}
-          onOpenGroup={(groups, index) => setStoryViewer({ groups, index })}
+          onOpenGroup={(groups, index, item) => setStoryViewer({ groups, index, item })}
           onOpenComposer={() => setStoryComposerOpen(true)}
           onExplore={() => setStoryExplorerOpen(true)}
         />
