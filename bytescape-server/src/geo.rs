@@ -112,11 +112,33 @@ pub(crate) fn parse_search_response(body: &str) -> Option<(f64, f64)> {
     valid_point(lat, lng)
 }
 
+/// Test-only instrumentation: counts `geocode` calls so callers' tests can
+/// assert their browse/search paths issue zero geocoder calls (spec: Browse
+/// never geocodes / No browse-time geocoding). Compiled out of builds.
+#[cfg(test)]
+pub(crate) mod test_hooks {
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static CALLS: AtomicU64 = AtomicU64::new(0);
+
+    pub(crate) fn record() {
+        CALLS.fetch_add(1, Ordering::SeqCst);
+    }
+
+    // Read from callers' tests (classifieds browse-no-geocode assertions).
+    #[allow(dead_code)]
+    pub(crate) fn geocode_calls() -> u64 {
+        CALLS.load(Ordering::SeqCst)
+    }
+}
+
 /// Forward-geocodes free-text place input (venue/city) to a WGS84 point.
 ///
 /// Create-time only. Every failure returns `None`; callers store the
 /// text-only place and carry on. Never blocks a creation on geocoding.
 pub(crate) async fn geocode(text: &str) -> Option<(f64, f64)> {
+    #[cfg(test)]
+    test_hooks::record();
     let query = sanitize_query(text)?;
     LIMITER.wait().await;
     fetch_point(&CLIENT, NOMINATIM_BASE, &query).await
