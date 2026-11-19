@@ -131,6 +131,39 @@ pub(crate) fn location_text(locations: &Value) -> Option<String> {
     if parts.is_empty() { None } else { Some(parts.join(", ")) }
 }
 
+/// A coordinate value from a `locations` entry: `community.lexicon.location.geo`
+/// carries decimal strings; foreign AS2 `Place` shapes carry numbers. Junk or
+/// non-finite → `None`.
+fn coord_value(v: Option<&Value>) -> Option<f64> {
+    match v? {
+        Value::String(s) => s.trim().parse::<f64>().ok(),
+        Value::Number(n) => n.as_f64(),
+        _ => None,
+    }
+    .filter(|f| f.is_finite())
+}
+
+/// WGS84 coordinates from the `locations` union — the map view's read path.
+/// Scans every entry for `latitude`/`longitude` (a `community.lexicon.location.geo`
+/// entry written at create time, or an AS2 `Place` shape retained at AP
+/// ingest), bounds-validated; unusable entries are skipped, never fatal.
+///
+/// `pub(crate)` because the events list view fills its nullable `lat`/`lng`
+/// with it and the AP ingest tests assert against ingested payloads.
+pub(crate) fn coords_from_locations(locations: &Value) -> Option<(f64, f64)> {
+    for item in locations.as_array()? {
+        let Some(obj) = item.as_object() else { continue };
+        let (Some(lat), Some(lng)) = (coord_value(obj.get("latitude")), coord_value(obj.get("longitude")))
+        else {
+            continue;
+        };
+        if lat.abs() <= 90.0 && lng.abs() <= 180.0 {
+            return Some((lat, lng));
+        }
+    }
+    None
+}
+
 /// Parse an event record. `nsid` is the collection from the firehose path —
 /// authoritative for strictness: canonical records require `createdAt`
 /// (spec: invalid/missing required fields are rejected); legacy Smoke Signal
@@ -955,5 +988,50 @@ mod tests {
         assert!(topics.contains(&"punk".to_string()));
         assert!(topics.contains(&"hardcore".to_string()));
         assert!(!topics.contains(&"ska".to_string()));
+    }
+
+    // ── coords_from_locations (map view read path) ──────────────────────
+
+    #[test]
+    fn coords_read_geo_entry_string_coordinates() {
+        let locations = json!([{
+            "$type": "community.lexicon.location.geo",
+            "latitude": "52.516275",
+            "longitude": "13.377704"
+        }, {
+            "$type": "community.lexicon.location.address",
+            "name": "Neue Nationalgalerie"
+        }]);
+        assert_eq!(coords_from_locations(&locations), Some((52.516275, 13.377704)));
+    }
+
+    #[test]
+    fn coords_tolerate_numeric_place_shapes() {
+        // AS2 `Place` retained at AP ingest: numbers, no $type.
+        let locations = json!([{
+            "type": "Place",
+            "name": "Le Lieu Unique",
+            "latitude": 48.6475,
+            "longitude": -1.5244
+        }]);
+        assert_eq!(coords_from_locations(&locations), Some((48.6475, -1.5244)));
+    }
+
+    #[test]
+    fn coords_skip_unusable_entries_and_keep_scanning() {
+        let locations = json!([
+            {"$type": "community.lexicon.location.geo", "latitude": "91", "longitude": "13"},
+            {"$type": "community.lexicon.location.geo", "latitude": "abc", "longitude": "13"},
+            {"name": "text only"},
+            {"latitude": "52.5", "longitude": "13.4"}
+        ]);
+        assert_eq!(coords_from_locations(&locations), Some((52.5, 13.4)));
+    }
+
+    #[test]
+    fn coords_none_for_text_only_or_empty_union() {
+        assert_eq!(coords_from_locations(&json!([{"name": "The Reading Room"}])), None);
+        assert_eq!(coords_from_locations(&json!([])), None);
+        assert_eq!(coords_from_locations(&json!({"name": "not an array"})), None);
     }
 }

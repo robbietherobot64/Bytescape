@@ -9,7 +9,10 @@ mod calendar;
 mod config;
 pub mod constants;
 mod db;
+mod marketplace;
+mod worker;
 mod error;
+mod geo;
 pub mod identity;
 mod oauth;
 mod oauth_server;
@@ -21,7 +24,6 @@ use axum::Router;
 use config::AppConfig;
 use db::DbPool;
 use std::sync::Arc;
-use std::collections::HashMap;
 use std::sync::Mutex;
 use tower_http::cors::CorsLayer;
 use tower_http::services::ServeDir;
@@ -32,7 +34,7 @@ use tracing_subscriber::EnvFilter;
 pub struct AppState {
     pub config: Arc<AppConfig>,
     pub db: DbPool,
-    pub og_cache: Arc<Mutex<HashMap<String, serde_json::Value>>>,
+    pub og_cache: Arc<Mutex<crate::api::og::OgCache>>,
 }
 
 #[tokio::main]
@@ -67,7 +69,7 @@ async fn main() {
     let state = AppState {
         config: Arc::new(config.clone()),
         db: db.clone(),
-        og_cache: Arc::new(Mutex::new(HashMap::new())),
+        og_cache: Arc::new(Mutex::new(crate::api::og::OgCache::new(512))),
     };
 
     {
@@ -81,8 +83,17 @@ async fn main() {
                 Err(e) => tracing::warn!("calendar topics backfill failed: {e}"),
             }
         });
+        let db_listing_topics = db.clone();
+        tokio::spawn(async move {
+            match crate::api::classifieds::backfill_topics(&db_listing_topics).await {
+                Ok(n) if n > 0 => tracing::info!("classifieds topics: repaired {n} listings"),
+                Ok(_) => {}
+                Err(e) => tracing::warn!("classifieds topics backfill failed: {e}"),
+            }
+        });
         crate::api::feed::sources::spawn_cache_warmer(db.clone());
         crate::api::feed::sources::spawn_aggregated_refresher(state.clone());
+        crate::api::classifieds::spawn_housekeeping(state.clone());
         if crate::ap::ap_ingest_enabled() {
             crate::ap::public_feed::spawn_ap_public_feed_worker(
                 db.clone(),
@@ -286,12 +297,35 @@ async fn main() {
 
     // Innermost layer: cookie → Bearer injection + Origin check for
     // cookie-authenticated writes (spec: events/session).
+    let cors_origins: Vec<axum::http::HeaderValue> = config
+        .cors_allowed_origins
+        .iter()
+        .filter_map(|origin| axum::http::HeaderValue::from_str(origin).ok())
+        .collect();
+    let cors = CorsLayer::new()
+        .allow_origin(tower_http::cors::AllowOrigin::list(cors_origins))
+        .allow_methods([
+            axum::http::Method::GET,
+            axum::http::Method::POST,
+            axum::http::Method::PUT,
+            axum::http::Method::PATCH,
+            axum::http::Method::DELETE,
+            axum::http::Method::OPTIONS,
+        ])
+        .allow_headers([
+            axum::http::header::AUTHORIZATION,
+            axum::http::header::CONTENT_TYPE,
+            axum::http::header::ACCEPT,
+            axum::http::header::ORIGIN,
+        ]);
+
     let app = app
         .layer(axum::middleware::from_fn_with_state(
             session_state,
             api::auth::cookie_session_middleware,
         ))
-        .layer(CorsLayer::permissive())
+        .layer(cors)
+        .layer(axum::middleware::from_fn(upload_response_headers))
         .layer(TraceLayer::new_for_http());
 
     let socket = tokio::net::TcpSocket::new_v4()
@@ -311,8 +345,58 @@ async fn main() {
 
     tracing::info!("bytescape.social server starting on 0.0.0.0:{}", bind_port);
     axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
         .await
         .expect("Server failed");
+}
+
+/// Upload responses are inert: never let a browser sniff a different type,
+/// and never render an uploaded file as a document in our origin.
+async fn upload_response_headers(
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    let is_upload = req.uri().path().starts_with("/uploads/");
+    let mut res = next.run(req).await;
+    if is_upload {
+        res.headers_mut().insert(
+            axum::http::header::X_CONTENT_TYPE_OPTIONS,
+            axum::http::HeaderValue::from_static("nosniff"),
+        );
+        res.headers_mut().insert(
+            axum::http::header::CONTENT_DISPOSITION,
+            axum::http::HeaderValue::from_static("inline"),
+        );
+    }
+    res
+}
+
+/// Wait for SIGINT/SIGTERM so axum can stop accepting connections and drain
+/// in-flight requests before the process exits.
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+    #[cfg(unix)]
+    let terminate = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut sig) => {
+                sig.recv().await;
+            }
+            Err(e) => {
+                tracing::warn!("failed to install SIGTERM handler: {e}");
+                std::future::pending::<()>().await;
+            }
+        }
+    };
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+
+    tokio::select! {
+        _ = ctrl_c => {},
+        _ = terminate => {},
+    }
+    tracing::info!("shutdown signal received; draining in-flight requests");
 }
 
 async fn clear_seed_events(pool: &DbPool) {

@@ -49,6 +49,10 @@ export interface EventItem {
   mode?: string | null;
   status: string;
   location?: EventLocation | null;
+  /** Map coordinates from the record's `locations` union; null = text-only
+   *  (excluded from the map view, shown in the list). */
+  lat?: number | null;
+  lng?: number | null;
   image?: string | null;
   uris: EventUri[];
   author: EventAuthor;

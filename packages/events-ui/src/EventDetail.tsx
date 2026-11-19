@@ -147,6 +147,9 @@ export default function EventDetail({ uri, viewer, onRequireSignIn, onBack, onMu
   }
 
   const status = eventStatusLabel(event.status);
+  // Structured coordinates → "View on map" (OpenStreetMap, new tab). Without
+  // coordinates the location renders as text only — no map link.
+  const hasCoords = typeof event.lat === "number" && typeof event.lng === "number";
   const reactions = Object.values(event.reaction_counts ?? {}).reduce((a, b) => a + b, 0);
   const isAuthor = !!viewer && viewer.dids.includes(event.author.did);
   const modeLabel = event.mode?.endsWith("#virtual")
@@ -187,12 +190,24 @@ export default function EventDetail({ uri, viewer, onRequireSignIn, onBack, onMu
       </p>
 
       <div className="ev-detail-facts">
-        {event.location && (
+        {(event.location || hasCoords) && (
           <p>
-            📍 {event.location.name}
-            {event.location.address && event.location.address !== event.location.name
+            📍 {event.location?.name}
+            {event.location?.address && event.location.address !== event.location.name
               ? ` — ${event.location.address}`
               : ""}
+            {hasCoords && (
+              <>
+                {" — "}
+                <a
+                  href={`https://www.openstreetmap.org/?mlat=${event.lat}&mlon=${event.lng}#map=15/${event.lat}/${event.lng}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  View on map
+                </a>
+              </>
+            )}
           </p>
         )}
         {modeLabel && <p>📡 {modeLabel}</p>}

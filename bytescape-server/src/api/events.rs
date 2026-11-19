@@ -64,6 +64,10 @@ pub struct EventView {
     pub mode: Option<String>,
     pub status: String,
     pub location: Option<LocationView>,
+    /// Map coordinates extracted from the record's `locations` union —
+    /// null for text-only events (excluded from the map view, list unchanged).
+    pub lat: Option<f64>,
+    pub lng: Option<f64>,
     pub image: Option<String>,
     pub uris: serde_json::Value,
     pub author: AuthorView,
@@ -418,17 +422,22 @@ async fn hydrate(
             let counts = reaction_counts.get(&r.uri).cloned().unwrap_or_default();
             let likes_count: i64 = counts.values().sum();
             let uris_array = r.uris.as_array().cloned().unwrap_or_default();
+            let coords = calendar::coords_from_locations(&r.locations);
             let image = uris_array
                 .iter()
                 .find(|u| u.get("name").and_then(|n| n.as_str()) == Some("image"))
                 .and_then(|u| u.get("uri").and_then(|v| v.as_str()))
                 .map(|s| s.to_string());
             let location = {
+                // Name from any union entry — a structured geo entry carries
+                // no name; the venue name rides the address entry beside it.
                 let name = r
                     .locations
                     .as_array()
-                    .and_then(|a| a.first())
-                    .and_then(|l| l.get("name").and_then(|n| n.as_str()))
+                    .and_then(|a| {
+                        a.iter()
+                            .find_map(|l| l.get("name").and_then(|n| n.as_str()))
+                    })
                     .map(|s| s.to_string());
                 if name.is_none() && r.location_text.is_none() {
                     None
@@ -510,6 +519,8 @@ async fn hydrate(
                 mode: r.mode,
                 status: r.status,
                 location,
+                lat: coords.map(|(lat, _)| lat),
+                lng: coords.map(|(_, lng)| lng),
                 image,
                 uris: r.uris,
                 author: AuthorView {
@@ -581,7 +592,9 @@ async fn list_events(
 ) -> Result<Json<EventsFeedResponse>, AppError> {
     let viewer = resolve_viewer(&state, &headers).await;
 
-    let limit = query.limit.unwrap_or(20).clamp(1, 100);
+    // The map view fetches the whole scoped/filtered set through this same
+    // endpoint with a raised bounded limit (≤ 500) — it discloses truncation.
+    let limit = query.limit.unwrap_or(20).clamp(1, 500);
     let status = query.status.as_deref().unwrap_or("upcoming");
 
     // WHERE pieces. Base condition first (never starts with AND); time
@@ -1188,6 +1201,34 @@ async fn event_sources(
 
 // ─── Write surfaces (spec: events/participate, events/records) ─────────
 
+/// The record's `locations` union for a free-text venue.
+///
+/// When geocoding resolved the venue: the structured place the wiki spec
+/// promises — a `community.lexicon.location.geo` entry (WGS84 decimal
+/// strings per the lexicon) plus the venue name alongside it in a
+/// `community.lexicon.location.address` entry (the union shape the appview
+/// consumer fixtures use), and no OSM-search entry. When nothing resolved:
+/// today's named `event#uri` map-search link, kept as the display fallback.
+fn venue_locations(venue: &str, geo: Option<(f64, f64)>) -> Vec<serde_json::Value> {
+    match geo {
+        Some((lat, lng)) => vec![
+            serde_json::json!({
+                "$type": "community.lexicon.location.geo",
+                "latitude": lat.to_string(),
+                "longitude": lng.to_string(),
+            }),
+            serde_json::json!({
+                "$type": "community.lexicon.location.address",
+                "name": venue,
+            }),
+        ],
+        None => vec![serde_json::json!({
+            "uri": format!("https://www.openstreetmap.org/search?query={}", urlencoding::encode(venue)),
+            "name": venue,
+        })],
+    }
+}
+
 async fn upload_event_image(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -1283,13 +1324,12 @@ async fn create_event(
     }
     let mut locations: Vec<serde_json::Value> = Vec::new();
     if let Some(loc) = body.location.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-        // event#uri {uri, name}: a named map-search link — the address
-        // sub-lexicon demands structured country data a free-text venue
-        // cannot honestly provide, so the string travels as the display name.
-        locations.push(serde_json::json!({
-            "uri": format!("https://www.openstreetmap.org/search?query={}", urlencoding::encode(loc)),
-            "name": loc.replace('\u{0}', ""),
-        }));
+        let venue = loc.replace('\u{0}', "");
+        // Create-time forward geocoding (spec: Venue geocoding at event
+        // creation): one rate-limited server-side call; failure degrades to
+        // the named `event#uri` map-search fallback — the event is created
+        // either way, never blocked or errored by geocoding.
+        locations = venue_locations(&venue, crate::geo::geocode(&venue).await);
     }
     if let Some(pic) = body.picture_url.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         record["uris"] = serde_json::json!([
@@ -1656,5 +1696,87 @@ mod provenance_tests {
         assert_eq!(literal_hashtag_chip("dancing to #techno", &hashtags), None);
         assert_eq!(literal_hashtag_chip("see #tech_x", &hashtags), None);
         assert_eq!(literal_hashtag_chip("see #tech", &hashtags), Some("#tech"));
+    }
+}
+
+// ─── Record location shape (spec: events/records — geocoded venue) ─────
+#[cfg(test)]
+mod location_tests {
+    use super::*;
+
+    #[test]
+    fn resolved_venue_writes_structured_place_without_osm_fallback() {
+        let locations = venue_locations("Neue Nationalgalerie, Berlin", Some((52.516275, 13.377704)));
+        assert_eq!(locations.len(), 2);
+        assert_eq!(locations[0]["$type"], "community.lexicon.location.geo");
+        // Lexicon coordinates are decimal strings.
+        assert_eq!(locations[0]["latitude"], "52.516275");
+        assert_eq!(locations[0]["longitude"], "13.377704");
+        assert_eq!(locations[1]["$type"], "community.lexicon.location.address");
+        assert_eq!(locations[1]["name"], "Neue Nationalgalerie, Berlin");
+        assert!(
+            locations.iter().all(|l| l.get("uri").is_none()),
+            "no OSM-search fallback when coordinates resolve"
+        );
+        // Round-trip: the map read path extracts the same point back.
+        assert_eq!(
+            calendar::coords_from_locations(&serde_json::Value::Array(locations)),
+            Some((52.516275, 13.377704))
+        );
+    }
+
+    #[test]
+    fn geocode_failure_keeps_named_osm_search_fallback() {
+        let locations = venue_locations("Atlantis", None);
+        assert_eq!(locations.len(), 1);
+        assert_eq!(locations[0]["name"], "Atlantis");
+        let uri = locations[0]["uri"].as_str().expect("fallback map link");
+        assert!(uri.starts_with("https://www.openstreetmap.org/search?query="));
+        assert!(uri.contains("Atlantis"));
+    }
+
+    fn sample_event(lat: Option<f64>, lng: Option<f64>) -> EventView {
+        EventView {
+            id: "at://did:plc:x/community.lexicon.calendar.event/abc".into(),
+            cid: "bafy".into(),
+            name: "Ska Night".into(),
+            description: None,
+            starts_at: None,
+            ends_at: None,
+            mode: None,
+            status: "community.lexicon.calendar.event#scheduled".into(),
+            location: Some(LocationView {
+                name: Some("The Roxy".into()),
+                address: Some("The Roxy".into()),
+            }),
+            lat,
+            lng,
+            image: None,
+            uris: serde_json::json!([]),
+            author: AuthorView {
+                did: "did:plc:x".into(),
+                handle: "alice.test".into(),
+                display_name: None,
+                avatar: None,
+            },
+            is_upcoming: true,
+            rsvp_status: None,
+            rsvp_counts: calendar::RsvpCounts::default(),
+            likes_count: 0,
+            replies_count: 0,
+            reaction_counts: None,
+            user_reaction: None,
+            provenance: vec![],
+        }
+    }
+
+    #[test]
+    fn list_response_carries_nullable_coordinates() {
+        let with_coords = serde_json::to_value(sample_event(Some(52.5), Some(13.4))).expect("serializes");
+        assert_eq!(with_coords["lat"], 52.5);
+        assert_eq!(with_coords["lng"], 13.4);
+
+        let text_only = serde_json::to_value(sample_event(None, None)).expect("serializes");
+        assert!(text_only["lat"].is_null() && text_only["lng"].is_null());
     }
 }
