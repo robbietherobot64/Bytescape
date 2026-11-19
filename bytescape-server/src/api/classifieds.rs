@@ -37,6 +37,7 @@ pub fn routes() -> Router<AppState> {
             get(list_listings).post(create_listing),
         )
         .route("/api/classifieds/listing", get(get_listing))
+        .route("/api/classifieds/image", get(get_listing_image))
         .route(
             "/api/classifieds/favorites",
             get(list_favorites).post(add_favorite),
@@ -1692,16 +1693,63 @@ struct ImageQuery {
     i: usize,
 }
 
-/// Serve an AT blob image for an indexed listing. Only CIDs recorded on that
-/// listing are reachable, so this is not an open blob proxy.
+/// The blob fetch target is the DID document's `#atproto_pds` service
+/// endpoint, which is attacker-influenced for any firehose-indexed author.
+/// Only well-known public HTTPS endpoints are fetched. This is a static
+/// check — private ranges reached through DNS rebinding are out of scope
+/// for this proxy.
+fn is_public_https_endpoint(endpoint: &str) -> bool {
+    let Ok(parsed) = url::Url::parse(endpoint) else {
+        return false;
+    };
+    if parsed.scheme() != "https" || !parsed.username().is_empty() || parsed.password().is_some() {
+        return false;
+    }
+    let Some(host) = parsed.host_str() else {
+        return false;
+    };
+    if host.eq_ignore_ascii_case("localhost")
+        || host.ends_with(".local")
+        || host.ends_with(".internal")
+        || host.ends_with(".home")
+    {
+        return false;
+    }
+    if let Ok(ip) = host.parse::<std::net::IpAddr>() {
+        let blocked = match ip {
+            std::net::IpAddr::V4(v4) => {
+                v4.is_loopback()
+                    || v4.is_private()
+                    || v4.is_link_local()
+                    || v4.is_unspecified()
+                    || v4.is_broadcast()
+            }
+            std::net::IpAddr::V6(v6) => {
+                v6.is_loopback() || v6.is_unspecified() || (v6.segments()[0] & 0xffc0) == 0xfe80
+            }
+        };
+        if blocked {
+            return false;
+        }
+    }
+    true
+}
+
+/// Serve an AT blob image for an indexed listing. Public read; only CIDs
+/// recorded on that listing are reachable, so this is not an open blob
+/// proxy. The response content type is forced into the lexicon's image
+/// allowlist with `nosniff`, so a hostile upstream can never smuggle active
+/// content through the Bytescape origin.
 async fn get_listing_image(
     State(state): State<AppState>,
     Query(query): Query<ImageQuery>,
 ) -> Result<Response, AppError> {
+    let uri = query.uri.trim();
+    uri_parts(uri).ok_or_else(|| AppError::BadRequest("uri must be a listing at:// URI".into()))?;
     let row: Option<(String, Vec<String>)> = sqlx::query_as(
         "SELECT author_did, image_cids FROM classified_listings WHERE uri = $1",
     )
-    .bind(&query.uri)
+    .bind(uri)
     .fetch_optional(&state.db)
     .await?;
     let (did, cids) = row.ok_or_else(|| AppError::NotFound("listing not found".into()))?;
@@ -1717,6 +1765,9 @@ async fn get_listing_image(
     let pds = crate::oauth::bluesky::resolve_pds_endpoint(&http, &did)
         .await
         .map_err(|e| AppError::Internal(format!("could not resolve the author's PDS: {e}")))?;
+    if !is_public_https_endpoint(&pds) {
+        return Err(AppError::Internal("author's PDS endpoint is not usable".into()));
+    }
     let upstream = http
         .get(format!(
             "{}/xrpc/com.atproto.sync.getBlob",
@@ -1729,18 +1780,39 @@ async fn get_listing_image(
     if !upstream.status().is_success() {
         return Err(AppError::NotFound("image not found".into()));
     }
+    // Never reflect the upstream content type: only the three lexicon
+    // image types are served, verbatim.
     let content_type = upstream
         .headers()
         .get(reqwest::header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
-        .unwrap_or("image/jpeg")
-        .to_string();
-    let bytes = upstream
-        .bytes()
-        .await
-        .map_err(|e| AppError::Internal(format!("blob read failed: {e}")))?;
-    if bytes.len() > 15 * 1024 * 1024 {
+        .and_then(|v| v.split(';').next())
+        .map(|v| v.trim().to_ascii_lowercase())
+        .unwrap_or_default();
+    if !matches!(
+        content_type.as_str(),
+        "image/jpeg" | "image/png" | "image/webp"
+    ) {
+        return Err(AppError::BadRequest("unsupported image type".into()));
+    }
+    // The 15 MB cap bounds memory too: the body is accumulated with a hard
+    // stop, never fully buffered before the check.
+    const MAX_IMAGE_BYTES: usize = 15 * 1024 * 1024;
+    if upstream
+        .content_length()
+        .is_some_and(|len| len > MAX_IMAGE_BYTES as u64)
+    {
         return Err(AppError::BadRequest("image exceeds the 15 MB limit".into()));
+    }
+    use futures::StreamExt;
+    let mut bytes: Vec<u8> = Vec::new();
+    let mut stream = upstream.bytes_stream();
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.map_err(|e| AppError::Internal(format!("blob read failed: {e}")))?;
+        if bytes.len() + chunk.len() > MAX_IMAGE_BYTES {
+            return Err(AppError::BadRequest("image exceeds the 15 MB limit".into()));
+        }
+        bytes.extend_from_slice(&chunk);
     }
     let mut response = Response::new(Body::from(bytes));
     response.headers_mut().insert(
@@ -1750,6 +1822,14 @@ async fn get_listing_image(
     response.headers_mut().insert(
         header::CACHE_CONTROL,
         HeaderValue::from_static("public, max-age=86400"),
+    );
+    response.headers_mut().insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    response.headers_mut().insert(
+        header::CONTENT_DISPOSITION,
+        HeaderValue::from_static("inline"),
     );
     *response.status_mut() = StatusCode::OK;
     Ok(response)
