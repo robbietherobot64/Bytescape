@@ -14,18 +14,18 @@ export default function MobileNav({ activeTab, onSelectTab, onOpenMore }: Props)
   return (
     <div className="mobile-bottom-nav">
       <button
-        className={`mobile-nav-item ${activeTab === 'Feed' ? 'active' : ''}`}
-        onClick={() => onSelectTab('Feed')}
-      >
-        <span className="mobile-nav-icon">📰</span>
-        <span className="mobile-nav-label">Feed</span>
-      </button>
-      <button
         className={`mobile-nav-item ${activeTab === 'Profile' ? 'active' : ''}`}
         onClick={() => onSelectTab('Profile')}
       >
         <span className="mobile-nav-icon">👤</span>
         <span className="mobile-nav-label">Profile</span>
+      </button>
+      <button
+        className={`mobile-nav-item ${activeTab === 'Feed' ? 'active' : ''}`}
+        onClick={() => onSelectTab('Feed')}
+      >
+        <span className="mobile-nav-icon">📰</span>
+        <span className="mobile-nav-label">Feed</span>
       </button>
       <button
         className="mobile-nav-item mobile-nav-composer"
