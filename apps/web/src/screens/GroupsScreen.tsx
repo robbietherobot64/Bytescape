@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import FeedColumn from '../components/FeedColumn';
+import { SuggestedGroupsPanel } from '../components/FeedLayout';
 import { SourcesPanel } from '@bytescape/events-ui';
 import type { SourceCategory } from '@bytescape/events-ui';
 import {
@@ -133,6 +134,9 @@ export default function GroupsScreen({ currentUserHandle }: { currentUserHandle?
           onScope={onScope}
           onDelete={onDelete}
         />
+        {/* Interest-based community recommendations (explicit follow only) —
+            the same panel as the main feed's right column. */}
+        <SuggestedGroupsPanel onChanged={loadSubs} />
       </div>
     </div>
   );

@@ -4,7 +4,7 @@ import FeedCatalog from './FeedCatalog';
 import { SourceSearch, SourcesPanel } from '@bytescape/events-ui';
 import OAuthCallback from './OAuthCallback';
 import NotificationBell from './NotificationBell';
-import { feedApi, storiesApi, subscriptionApi, rssApi, profileApi, feedgenApi, settingsApi, api as authedFetch, type FeedPost, type StoryGroup, type Subscription, type RssSubscription } from '../utils/api';
+import { feedApi, storiesApi, subscriptionApi, rssApi, profileApi, feedgenApi, settingsApi, groupsApi, suggestedGroupHandle, formatSubscriberCount, api as authedFetch, type FeedPost, type StoryGroup, type Subscription, type RssSubscription, type SuggestedGroup } from '../utils/api';
 import StoriesRail from './stories/StoriesRail';
 import StoryViewer from './stories/StoryViewer';
 import StoryComposer from './stories/StoryComposer';
@@ -1452,7 +1452,134 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           onFeedgenSubscribed={refreshFeedgen}
           onInterests={onInterests}
         />
+        <SuggestedGroupsPanel onChanged={loadSubscriptions} />
       </div>
+    </div>
+  );
+}
+
+/**
+ * "Suggested for you" — interest-based community recommendations
+ * (GET /api/groups/suggested). RECOMMENDATIONS ONLY: following is always an
+ * explicit click, never automatic. Hidden entirely when the viewer has no
+ * interests or nothing matched, so the panel around it keeps its default
+ * behavior. Shared by FeedLayout and GroupsScreen.
+ */
+export function SuggestedGroupsPanel({ onChanged }: { onChanged?: () => void }) {
+  const [items, setItems] = useState<SuggestedGroup[]>([]);
+  const [following, setFollowing] = useState<Record<string, boolean>>({});
+  const [busy, setBusy] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    let alive = true;
+    groupsApi
+      .suggested()
+      .then((r) => { if (alive) setItems(Array.isArray(r) ? r : []); })
+      .catch(() => { if (alive) setItems([]); });
+    return () => { alive = false; };
+  }, []);
+
+  // Explicit one-click follow/unfollow: optimistic toggle, reverted on
+  // failure. The button state starts "not following" for every suggestion —
+  // the endpoint never returns already-followed groups.
+  const toggleFollow = async (g: SuggestedGroup) => {
+    if (busy[g.actor_id]) return;
+    const wasFollowing = !!following[g.actor_id];
+    setBusy((b) => ({ ...b, [g.actor_id]: true }));
+    setFollowing((f) => ({ ...f, [g.actor_id]: !wasFollowing }));
+    try {
+      if (wasFollowing) {
+        await groupsApi.unfollow(g.actor_id);
+      } else {
+        await groupsApi.follow(g.actor_id, g.title || g.name);
+      }
+      onChanged?.();
+    } catch {
+      setFollowing((f) => ({ ...f, [g.actor_id]: wasFollowing }));
+    } finally {
+      setBusy((b) => ({ ...b, [g.actor_id]: false }));
+    }
+  };
+
+  if (items.length === 0) return null;
+
+  return (
+    <div
+      style={{
+        marginTop: 12,
+        padding: '10px 12px',
+        border: '1px solid var(--border, #2a2a2a)',
+        borderRadius: 10,
+      }}
+    >
+      <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}>✨ Suggested for you</div>
+      {items.map((g) => {
+        const isFollowing = !!following[g.actor_id];
+        return (
+          <div
+            key={g.actor_id}
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: 8,
+              padding: '6px 0',
+              borderTop: '1px solid var(--border, #222)',
+            }}
+          >
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div
+                title={`${g.title || g.name} — ${suggestedGroupHandle(g)}`}
+                onClick={() =>
+                  window.dispatchEvent(
+                    new CustomEvent('bytescape:viewCommunity', { detail: { actorId: g.actor_id } }),
+                  )
+                }
+                style={{
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                  fontSize: 13,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {g.name}
+              </div>
+              {g.title && (
+                <div
+                  title={g.title}
+                  style={{
+                    fontSize: 11,
+                    color: 'var(--text-muted, #888)',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {g.title}
+                </div>
+              )}
+              <div style={{ fontSize: 11, color: 'var(--text-muted, #888)' }}>
+                {suggestedGroupHandle(g)} · {formatSubscriberCount(g.subscribers)} subscribers
+              </div>
+            </div>
+            <button
+              className="btn"
+              disabled={!!busy[g.actor_id]}
+              onClick={() => toggleFollow(g)}
+              title={isFollowing ? 'Unfollow this community' : 'Follow this community'}
+              style={{
+                fontSize: 11,
+                padding: '3px 8px',
+                flexShrink: 0,
+                opacity: busy[g.actor_id] ? 0.6 : 1,
+              }}
+            >
+              {isFollowing ? '✓ Following' : '+ Follow'}
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 }
