@@ -124,3 +124,38 @@ export function buildRailRings(
   }
   return [...rings.filter((r) => !r.seen), ...rings.filter((r) => r.seen)];
 }
+
+/**
+ * Inline 'more' truncation (owner round-11 follow-up): the visible caption is
+ * cut so `slice + suffix` fits the clamp height as ONE inline run — the
+ * affordance word rides at the end of the last visible text line, never as a
+ * sibling that displaces the story box.
+ *
+ * `fits` receives a candidate string (slice + suffix) and reports whether it
+ * fits within the clamp. Returns the word-trimmed visible slice when the full
+ * text does NOT fit, or null when the whole text fits (no affordance needed).
+ */
+export function truncateToLines(
+  text: string,
+  fits: (s: string) => boolean,
+  suffix = '… more',
+): string | null {
+  if (!text || fits(text)) return null;
+  // Largest prefix whose `prefix + suffix` still fits. Wrapped height is
+  // monotone in length, so the predicate is binary-searchable.
+  let lo = 0;
+  let hi = text.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (fits(text.slice(0, mid) + suffix)) lo = mid;
+    else hi = mid - 1;
+  }
+  let s = text.slice(0, lo);
+  if (lo < text.length) {
+    // Trim a trailing partial word so the cut reads cleanly before the
+    // ellipsis; a single unbreakable word keeps the raw cut.
+    const sp = Math.max(s.lastIndexOf(' '), s.lastIndexOf('\n'));
+    if (sp > 0) s = s.slice(0, sp);
+  }
+  return s.replace(/\s+$/, '');
+}

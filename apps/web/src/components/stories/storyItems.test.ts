@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FeedPost, StoryGroup, StoryItem } from '../../utils/api';
-import { buildRailRings, storyPositionForPost, videoPostToStoryItem, videoPostsToStoryGroups } from './storyItems';
+import { buildRailRings, storyPositionForPost, truncateToLines, videoPostToStoryItem, videoPostsToStoryGroups } from './storyItems';
 
 function videoPost(id: string, handle: string, name?: string): FeedPost {
   return {
@@ -112,5 +112,53 @@ describe('buildRailRings', () => {
       new Set(),
     );
     expect(rings.map((r) => (r.kind === 'story' ? r.groupIndex : -1))).toEqual([2, 3]);
+  });
+});
+
+describe('truncateToLines (inline "more" continuation)', () => {
+  // Fit contracts here are character budgets over `slice + suffix` ('… more'
+  // is 6 chars); the predicate names carry the arithmetic the assertions pin
+  // down, so the magic constants stay readable at each call site.
+  const SUFFIX_LEN = '… more'.length;
+  const neverFits = () => false;
+  const fits100 = (s: string) => s.length <= 100;
+  const fits12 = (s: string) => s.length <= 12;
+  const fits14 = (s: string) => s.length <= 14;
+  const fits10 = (s: string) => s.length <= 10;
+  const fits20 = (s: string) => s.length <= 20;
+
+  it('returns null when the full text fits — no affordance needed', () => {
+    expect(truncateToLines('short and sweet', fits100)).toBeNull();
+  });
+
+  it('returns null for empty text', () => {
+    expect(truncateToLines('', neverFits)).toBeNull();
+  });
+
+  it('cuts at the largest prefix where the suffix still fits', () => {
+    // Budget 12 chars for prefix + suffix → prefix of 6 raw chars; the full
+    // 20-char text exceeds the budget so truncation engages at all.
+    const out = truncateToLines('abcdefghijklmnopqrst', fits12);
+    expect(out).toBe('abcdef'); // no whitespace to trim to
+    expect(out!.length + SUFFIX_LEN).toBe(12);
+  });
+
+  it('trims a trailing partial word before the ellipsis', () => {
+    // Budget 14 → raw prefix 8 = 'hello wo'; word-trim → 'hello'.
+    const out = truncateToLines('hello wonderful world', fits14);
+    expect(out).toBe('hello');
+  });
+
+  it('keeps the raw cut when the whole prefix is one unbreakable word', () => {
+    const out = truncateToLines('supercalifragilistic', fits10);
+    expect(out).toBe('supe'); // 4-char prefix budget = 10 − 6
+  });
+
+  it('is exact at the boundary: one more char would overflow', () => {
+    const out = truncateToLines('a b c d e f g h i j k l m n o p q r s t u', fits20);
+    expect(out).not.toBeNull();
+    expect(fits20(out + '… more')).toBe(true);
+    // Continuing the original text past the cut must overflow the budget.
+    expect(fits20(out + ' x… more')).toBe(false);
   });
 });
