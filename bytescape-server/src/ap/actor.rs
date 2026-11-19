@@ -95,6 +95,11 @@ pub(crate) fn actor_document_json_with_lock(
             "sharedInbox": format!("https://{}/inbox", domain),
         },
         "manuallyApprovesFollowers": manually_approves_followers,
+        // Searchability: Mastodon derives `discoverable` from this property
+        // and hides actors without it from search/directories ("not
+        // searchable" on 2026-11-19 — the account resolved via lookup yet
+        // never appeared in search).
+        "discoverable": true,
         "followers": format!("{}/followers", actor_id),
         "following": format!("{}/following", actor_id),
         "alsoKnownAs": actor_also_known_as(domain, &user.username, at_did),
