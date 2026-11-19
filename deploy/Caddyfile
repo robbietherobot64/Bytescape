@@ -7,6 +7,27 @@
 # (2026-10-11: the server binary has no static routes — the SPA is served by
 # Caddy from /srv/bytescape/frontend; only /api, /oauth, /uploads reach the app.)
 
+# ─── SECURITY stopgap (Stage 1): block unauthenticated com.atproto.repo WRITES
+# ─────────────────────────────────────────────────────────────────────────────
+# createRecord / putRecord / deleteRecord / uploadBlob (and applyWrites if ever
+# routed) mutate a repo. The public XRPC surface had NO auth layer, so an
+# unauthenticated request could create / overwrite / delete records in ANY repo.
+# This rejects POST/PUT/DELETE to /xrpc/com.atproto.repo/* lacking an
+# Authorization header, at the edge. Reads (getRecord / listRecords /
+# describeRepo = GET) pass. Internal service callers (app post-create, bridge,
+# consumer) reach the backend on localhost and BYPASS Caddy, so app posting is
+# unaffected. Stage 2 adds real handler auth in the server.
+(repo_write_guard) {
+	@repo_unauth_write {
+		method POST PUT DELETE
+		path /xrpc/com.atproto.repo/*
+		not header Authorization *
+	}
+	handle @repo_unauth_write {
+		respond 403
+	}
+}
+
 bytescape.social {
 	@oauth_meta path /oauth/client-metadata.json
 	handle @oauth_meta {
@@ -18,6 +39,8 @@ bytescape.social {
 	# /inbox is the AP shared inbox (endpoints.sharedInbox) — always backend,
 	# every method. Mastodon's DeliveryWorker POSTs with Content-Type only
 	# (no Accept), so Accept-based negotiation must never gate AP delivery.
+	import repo_write_guard
+
 	@backend path /api/* /oauth/* /uploads/* /xrpc/* /.well-known/* /nodeinfo/* /users/* /actors/* /inbox
 	handle @backend {
 		reverse_proxy 127.0.0.1:8080
@@ -70,6 +93,8 @@ bytescape.social {
 # Feed generator service (did:web) — publishes topic feeds anyone can follow.
 # The DID document is served static-first so feed lookups survive app downtime.
 feeds.bytescape.social {
+	import repo_write_guard
+
 	@feedgen_did path /.well-known/did.json
 	handle @feedgen_did {
 		rewrite * /did.json
@@ -88,6 +113,8 @@ feeds.bytescape.social {
 # No /oauth/client-metadata here by design: sign-in is an SSO hop to the main
 # site (events app carries no ATProto OAuth client).
 events.bytescape.social {
+	import repo_write_guard
+
 	@backend path /api/* /oauth/* /uploads/* /xrpc/*
 	handle @backend {
 		reverse_proxy 127.0.0.1:8080
