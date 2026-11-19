@@ -71,6 +71,61 @@ async fn find_local_post(
     .await
 }
 
+/// Record one deleted-record URI as a derived-index purge candidate.
+fn index_purge_candidate(
+    uris: &mut Vec<String>,
+    dids: &mut Vec<String>,
+    keys: &mut Vec<String>,
+    uri: &str,
+) {
+    if uri.is_empty() {
+        return;
+    }
+    if let Some(k) = uri.rsplit('/').next()
+        && !k.is_empty()
+    {
+        keys.push(k.to_string());
+    }
+    if let Some(d) = uri.strip_prefix("at://").and_then(|r| r.split('/').next()) {
+        dids.push(d.to_string());
+    }
+    uris.push(uri.to_string());
+}
+
+/// Drop the derived-index (`appview_posts`) rows for deleted records.
+///
+/// `create.rs` self-indexes own PDS writes (`upsert_appview_post`) because
+/// they never loop back through the network firehose — so the index consumer
+/// never sees the matching delete either, and the row would keep the deleted
+/// post rendering in feeds and on the profile (the wall merges the derived
+/// index). Match by the exact record URI (the PK) plus — scoped to the
+/// author's DID (indexed) — the record key (URI tail), the same twin rule as
+/// the profile dedupe (profile.rs step 4); the tail sweep also catches a
+/// bridged `https://` twin of the same record.
+async fn purge_derived_index(
+    db: &sqlx::PgPool,
+    uris: &[String],
+    dids: &[String],
+    keys: &[String],
+) {
+    if uris.is_empty() && keys.is_empty() {
+        return;
+    }
+    if let Err(e) = sqlx::query(
+        "DELETE FROM appview_posts
+          WHERE uri = ANY($1)
+             OR (author_did = ANY($2) AND substring(uri from '[^/]+$') = ANY($3))",
+    )
+    .bind(uris)
+    .bind(dids)
+    .bind(keys)
+    .execute(db)
+    .await
+    {
+        tracing::warn!("[delete] derived-index purge failed: {e}");
+    }
+}
+
 pub(super) async fn delete_post_handler(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -171,6 +226,22 @@ pub(super) async fn delete_post_handler(
             })));
         }
 
+        // Collect the deleted records' derived-index purge candidates BEFORE
+        // the cross-post rows go away (their external URIs identify the
+        // federated copies' index twins).
+        let mut idx_uris: Vec<String> = Vec::new();
+        let mut idx_dids: Vec<String> = Vec::new();
+        let mut idx_keys: Vec<String> = Vec::new();
+        if let Some(uri) = post.ap_object_id.as_deref() {
+            index_purge_candidate(&mut idx_uris, &mut idx_dids, &mut idx_keys, uri);
+        }
+        for cp in &cross_posts {
+            if let Some(u) = cp.external_id.as_deref() {
+                index_purge_candidate(&mut idx_uris, &mut idx_dids, &mut idx_keys, u);
+            }
+            index_purge_candidate(&mut idx_uris, &mut idx_dids, &mut idx_keys, &cp.external_url);
+        }
+
         // AP Delete delivery (Phase C): delete the native PDS record so
         // the bridge emits an Undo of the stored AP original. Log and
         // continue — the local delete proceeds regardless (the record may
@@ -201,6 +272,16 @@ pub(super) async fn delete_post_handler(
                     .unwrap_or_else(|| uuid.to_string()),
                 _ => uuid.to_string(),
             };
+            // Legacy rows predate `ap_object_id` — their index twin is keyed
+            // by the post UUID as the record key.
+            if post.ap_object_id.is_none() {
+                index_purge_candidate(
+                    &mut idx_uris,
+                    &mut idx_dids,
+                    &mut idx_keys,
+                    &format!("at://{did}/app.bsky.feed.post/{uuid}"),
+                );
+            }
             if let Err(e) = crate::pds::delete_record_internal(
                 &state.db,
                 &did,
@@ -220,6 +301,8 @@ pub(super) async fn delete_post_handler(
             .execute(&state.db)
             .await
             .map_err(AppError::Database)?;
+
+        purge_derived_index(&state.db, &idx_uris, &idx_dids, &idx_keys).await;
 
         return Ok(Json(serde_json::json!({"deleted": true, "id": uuid.to_string()})));
     }
@@ -263,6 +346,15 @@ pub(super) async fn delete_post_handler(
                     .bind(&post_id)
                     .execute(&state.db)
                     .await;
+                // And the derived index — the mirror copy of the
+                // create-path self-index (see purge_derived_index).
+                purge_derived_index(
+                    &state.db,
+                    &[post_id.clone()],
+                    &[did.to_string()],
+                    &[rkey.to_string()],
+                )
+                .await;
                 return Ok(Json(serde_json::json!({"deleted": true, "id": post_id})));
             }
             tracing::error!("[delete] Bluesky delete skipped: rkey={} did={}", rkey, did);
@@ -371,5 +463,55 @@ mod tests {
             .bind(&[tid_row.id, legacy_row.id, xpost_row.id][..])
             .execute(&pool).await;
         let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user.id).execute(&pool).await;
+    }
+
+    /// The derived index must forget a deleted record: create.rs self-indexes
+    /// (`upsert_appview_post`) because own PDS writes never loop back through
+    /// the network firehose, so the index consumer never sees the matching
+    /// delete either — without this purge the deleted post keeps rendering on
+    /// the profile (the wall merges the derived index). Swept by record key
+    /// (URI tail) scoped to the author: the exact `at://` row and a bridged
+    /// `https://` twin of the same record, while a different record by the
+    /// same author stays.
+    #[tokio::test]
+    async fn purge_derived_index_sweeps_twins_by_key() {
+        let Some(pool) = connect_pool().await else { return };
+
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let did = format!("did:plc:purgetest_{suffix}");
+        let key = format!("3npurge{suffix}");
+        let at_uri = format!("at://{did}/app.bsky.feed.post/{key}");
+        let https_uri = format!("https://bsky.app/profile/{did}/post/{key}");
+        let other_uri = format!("at://{did}/app.bsky.feed.post/3nkeep{suffix}");
+
+        for uri in [&at_uri, &https_uri, &other_uri] {
+            sqlx::query(
+                "INSERT INTO appview_posts (uri, cid, author_did, text) VALUES ($1, $2, $3, 'purge test')",
+            )
+            .bind(uri)
+            .bind(format!("cid_{suffix}"))
+            .bind(&did)
+            .execute(&pool)
+            .await
+            .expect("insert index row");
+        }
+
+        purge_derived_index(&pool, &[at_uri.clone()], &[did.clone()], &[key.clone()]).await;
+
+        let count = |uri: String| {
+            let pool = pool.clone();
+            async move {
+                sqlx::query_scalar::<_, i64>("SELECT count(*) FROM appview_posts WHERE uri = $1")
+                    .bind(&uri)
+                    .fetch_one(&pool)
+                    .await
+                    .expect("count")
+            }
+        };
+        assert_eq!(count(at_uri).await, 0, "the record's own index row must go");
+        assert_eq!(count(https_uri).await, 0, "the bridged https:// twin must go");
+        assert_eq!(count(other_uri.clone()).await, 1, "a different record must stay");
+
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1").bind(&other_uri).execute(&pool).await;
     }
 }
