@@ -6,6 +6,7 @@
 //! POST   /api/groups/{actor_id}/follow — follow a group (local + federated AP Follow)
 //! DELETE /api/groups/{actor_id}/follow — unfollow (local + federated Undo Follow)
 //! GET    /api/groups/subscriptions   — the caller's followed groups
+//! GET    /api/groups/suggested       — interest-based community suggestions (cached)
 //! POST   /api/groups/vote            — up/down vote on a group post (federated AP Like/Dislike)
 //!
 //! Group identity is the canonical AP actor id (`https://instance/c/name`) so
@@ -32,6 +33,7 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/groups", get(list_groups))
         .route("/api/groups/subscriptions", get(my_group_subscriptions))
+        .route("/api/groups/suggested", get(suggested_groups))
         .route("/api/groups/vote", post(vote_post))
         // The group actor id is a full URL (`https://instance/c/name`), so it
         // travels as an `actor_id` query param rather than a path wildcard —
@@ -665,6 +667,433 @@ async fn my_group_subscriptions(
     ))
 }
 
+// ─── Interest-based community suggestions ─────────────────────────────────
+//
+// GET /api/groups/suggested — communities from the known Lemmy/PieFed hosts
+// of the `ap_sources` registry matching the viewer's interest terms. The
+// panel AUTO-POPULATES RECOMMENDATIONS ONLY: subscription is always an
+// explicit one-click follow, never a silent auto-follow. Remote hits are
+// cached per term (`group_suggestion_cache`, 6h TTL); per-user filtering
+// (already-followed exclusion, response cap) happens at request time.
+
+/// Community search terms derived from the viewer's interests (stored order,
+/// most relevant first).
+const SUGGESTION_TERMS_MAX: usize = 8;
+/// Registry hosts queried per request (deterministic, healthy first).
+const SUGGESTION_HOSTS_MAX: i64 = 8;
+/// How many hosts are queried at once; one host's own requests stay
+/// sequential (per-host politeness).
+const SUGGESTION_FANOUT: usize = 4;
+/// Communities resolved per search call on one host.
+const SUGGESTION_PER_HOST_LIMIT: usize = 20;
+/// A term's remote hits are served from cache for this long.
+const SUGGESTION_CACHE_TTL_HOURS: i64 = 6;
+/// Response cap for one suggestion list.
+const SUGGESTION_CAP: usize = 24;
+
+/// One suggested community — the fields the "Suggested for you" panel needs
+/// for a one-click follow + ranking display. Persisted verbatim (JSON) as
+/// one term's remote hit list in `group_suggestion_cache.payload`.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct SuggestedGroupView {
+    pub actor_id: String,
+    pub name: String,
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub instance: String,
+    /// The community software that answered the search: `'lemmy'` | `'piefed'`.
+    pub kind: String,
+    pub nsfw: bool,
+    pub subscribers: i64,
+    /// Monthly active users on the community's home instance.
+    pub active_month: i64,
+    /// The interest term this hit matched (its cache row's key). Travels as
+    /// `match` on the wire — the panel labels the matched term with it.
+    #[serde(rename = "match")]
+    pub matched_term: String,
+}
+
+/// Interest strings → community search terms: strip a leading `#`, lowercase,
+/// skip empties, dedupe (first occurrence wins), cap at
+/// [`SUGGESTION_TERMS_MAX`] preserving the stored order. Pure — unit-tested.
+fn derive_search_terms(interests: &[String]) -> Vec<String> {
+    let mut terms: Vec<String> = Vec::new();
+    for raw in interests {
+        let term = raw.trim().trim_start_matches('#').trim().to_lowercase();
+        if term.is_empty() || terms.contains(&term) {
+            continue;
+        }
+        terms.push(term);
+        if terms.len() >= SUGGESTION_TERMS_MAX {
+            break;
+        }
+    }
+    terms
+}
+
+/// Relevance tier of one hit against the term it matched (lower is better):
+/// name-equals-term > name-starts-with/contains > title-contains >
+/// description-contains > no textual match (only reachable for a hit whose
+/// term normalization drifted — a stable worst tier, never an error). Pure —
+/// unit-tested with [`cmp_suggestions`].
+fn rank_tier(g: &SuggestedGroupView) -> u8 {
+    let term = g.matched_term.to_lowercase();
+    let name = g.name.to_lowercase();
+    if name == term {
+        return 0;
+    }
+    if name.starts_with(&term) || name.contains(&term) {
+        return 1;
+    }
+    if g
+        .title
+        .as_deref()
+        .is_some_and(|t| t.to_lowercase().contains(&term))
+    {
+        return 2;
+    }
+    if g
+        .description
+        .as_deref()
+        .is_some_and(|t| t.to_lowercase().contains(&term))
+    {
+        return 3;
+    }
+    4
+}
+
+/// Total order over suggestions: relevance tier, then subscribers desc, then
+/// monthly actives desc, then actor id (deterministic ties). Pure —
+/// unit-tested.
+fn cmp_suggestions(a: &SuggestedGroupView, b: &SuggestedGroupView) -> std::cmp::Ordering {
+    rank_tier(a)
+        .cmp(&rank_tier(b))
+        .then_with(|| b.subscribers.cmp(&a.subscribers))
+        .then_with(|| b.active_month.cmp(&a.active_month))
+        .then_with(|| a.actor_id.cmp(&b.actor_id))
+}
+
+/// Merge hits across instances/terms by `actor_id`, keeping the
+/// highest-ranked occurrence (first seen on exact ties), returned in rank
+/// order. The same remote community surfaces from several instance searches
+/// and several interest terms — one entry survives. Pure — unit-tested.
+fn dedupe_by_actor(hits: Vec<SuggestedGroupView>) -> Vec<SuggestedGroupView> {
+    let mut best: std::collections::HashMap<String, SuggestedGroupView> =
+        std::collections::HashMap::new();
+    for hit in hits {
+        match best.get(&hit.actor_id) {
+            Some(kept) if cmp_suggestions(&hit, kept) != std::cmp::Ordering::Less => {}
+            _ => {
+                best.insert(hit.actor_id.clone(), hit);
+            }
+        }
+    }
+    let mut out: Vec<SuggestedGroupView> = best.into_values().collect();
+    out.sort_by(cmp_suggestions);
+    out
+}
+
+/// One `community_view` entry (`{community, counts, subscribed}` — the same
+/// shape on Lemmy `/api/v3/search` and PieFed `/api/alpha/search`) → a
+/// normalized hit. Returns `None` for entries without identity fields. Pure —
+/// unit-tested.
+fn community_view_to_suggestion(
+    view: &serde_json::Value,
+    term: &str,
+    kind: &str,
+) -> Option<SuggestedGroupView> {
+    let community = view.get("community")?;
+    let actor_id = community.get("actor_id").and_then(|v| v.as_str())?;
+    let name = community.get("name").and_then(|v| v.as_str())?;
+    if actor_id.is_empty() || name.is_empty() {
+        return None;
+    }
+    // Instance is the host of the community actor id.
+    let instance = actor_id.split("://").nth(1)?.split('/').next()?.to_ascii_lowercase();
+    let counts = view.get("counts");
+    let num = |key: &str| -> i64 {
+        counts
+            .and_then(|c| c.get(key))
+            .and_then(serde_json::Value::as_i64)
+            .unwrap_or(0)
+    };
+    Some(SuggestedGroupView {
+        actor_id: actor_id.to_string(),
+        name: name.to_string(),
+        title: community
+            .get("title")
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_string),
+        description: community
+            .get("description")
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_string),
+        instance,
+        kind: kind.to_string(),
+        nsfw: community
+            .get("nsfw")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false),
+        subscribers: num("subscribers"),
+        active_month: num("users_active_month"),
+        matched_term: term.to_string(),
+    })
+}
+
+/// The `communities: [community_view, …]` list of one search response.
+fn parse_community_hits(
+    v: &serde_json::Value,
+    term: &str,
+    kind: &str,
+) -> Vec<SuggestedGroupView> {
+    v.get("communities")
+        .and_then(serde_json::Value::as_array)
+        .map(|entries| {
+            entries
+                .iter()
+                .filter_map(|e| community_view_to_suggestion(e, term, kind))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Search one registry host's community API for one term. Lemmy serves
+/// `/api/v3/search`, PieFed `/api/alpha/search` (same `community_view`
+/// shape). SSRF-guarded like every outbound fetch
+/// (`ap::remote::{guard_url, guarded_client_with}`) with a short timeout so
+/// one slow host cannot stall the panel.
+async fn search_host_communities(
+    host: &str,
+    kind: &str,
+    term: &str,
+) -> Result<Vec<SuggestedGroupView>, String> {
+    let (base, sort) = if kind == "piefed" {
+        (format!("https://{host}/api/alpha/search"), "TopSubscribers")
+    } else {
+        (format!("https://{host}/api/v3/search"), "TopAll")
+    };
+    crate::ap::remote::guard_url(&base)?;
+    let client = crate::ap::remote::guarded_client_with(
+        std::time::Duration::from_secs(8),
+        "bytescape-ap/0.1",
+        false,
+        3,
+    )?;
+    let limit = SUGGESTION_PER_HOST_LIMIT.to_string();
+    let resp = client
+        .get(&base)
+        .header(reqwest::header::ACCEPT, "application/json")
+        .query(&[
+            ("q", term),
+            ("type_", "Communities"),
+            ("limit", limit.as_str()),
+            ("sort", sort),
+        ])
+        .send()
+        .await
+        .map_err(|e| format!("search {base}: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("search {base}: HTTP {}", resp.status()));
+    }
+    let v: serde_json::Value = resp
+        .json()
+        .await
+        .map_err(|e| format!("search {base}: {e}"))?;
+    Ok(parse_community_hits(&v, term, kind))
+}
+
+/// The bounded instance set for one request: the first
+/// [`SUGGESTION_HOSTS_MAX`] healthy Lemmy/PieFed hosts of the `ap_sources`
+/// registry — proven hosts first, then curated priority, then host name
+/// (deterministic).
+async fn suggestion_hosts(db: &PgPool) -> Vec<(String, String)> {
+    sqlx::query_as::<_, (String, String)>(
+        "SELECT host, kind FROM ap_sources \
+         WHERE kind IN ('lemmy','piefed') AND enabled = TRUE \
+         ORDER BY (last_ok_at IS NOT NULL) DESC, priority DESC, host ASC \
+         LIMIT $1",
+    )
+    .bind(SUGGESTION_HOSTS_MAX)
+    .fetch_all(db)
+    .await
+    .unwrap_or_default()
+}
+
+/// Remote fan-out for the missing terms: hosts run [`SUGGESTION_FANOUT`]
+/// wide, and one host answers the terms SEQUENTIALLY (a single in-flight
+/// request per host — per-host politeness). A failing host is skipped
+/// silently (debug log): its hits are simply absent from the term's list.
+async fn fetch_remote_hits(
+    hosts: &[(String, String)],
+    terms: &[String],
+) -> std::collections::HashMap<String, Vec<SuggestedGroupView>> {
+    let mut out: std::collections::HashMap<String, Vec<SuggestedGroupView>> =
+        std::collections::HashMap::new();
+    for chunk in hosts.chunks(SUGGESTION_FANOUT) {
+        let mut set = tokio::task::JoinSet::new();
+        for (host, kind) in chunk {
+            let (host, kind, terms) = (host.clone(), kind.clone(), terms.to_vec());
+            set.spawn(async move {
+                let mut hits: Vec<(String, Vec<SuggestedGroupView>)> = Vec::new();
+                for term in &terms {
+                    match search_host_communities(&host, &kind, term).await {
+                        Ok(mut h) => {
+                            h.truncate(SUGGESTION_PER_HOST_LIMIT);
+                            hits.push((term.clone(), h));
+                        }
+                        Err(e) => {
+                            tracing::debug!(
+                                "[groups] suggestion search skipped {host}/{kind} term {term}: {e}"
+                            );
+                        }
+                    }
+                }
+                hits
+            });
+        }
+        while let Some(res) = set.join_next().await {
+            for (term, h) in res.unwrap_or_default() {
+                out.entry(term).or_default().extend(h);
+            }
+        }
+    }
+    out
+}
+
+/// Fresh cached hits for one term ([`SUGGESTION_CACHE_TTL_HOURS`] TTL). The
+/// request path skips the remote fan-out entirely when this returns `Some` —
+/// a stored-now row is used without refetch.
+async fn cache_get(db: &PgPool, term: &str) -> Option<Vec<SuggestedGroupView>> {
+    let (payload,) = sqlx::query_as::<_, (serde_json::Value,)>(
+        "SELECT payload FROM group_suggestion_cache \
+         WHERE term = $1 AND computed_at > now() - make_interval(hours => $2::int)",
+    )
+    .bind(term)
+    .bind(SUGGESTION_CACHE_TTL_HOURS as i32)
+    .fetch_optional(db)
+    .await
+    .ok()??;
+    serde_json::from_value(payload).ok()
+}
+
+/// Store one term's normalized remote hit list (upsert refreshes the TTL).
+/// Remote hits only — per-user filtering is request-time, so one cached term
+/// serves every viewer.
+async fn cache_put(db: &PgPool, term: &str, hits: &[SuggestedGroupView]) -> Result<(), AppError> {
+    let payload = serde_json::to_value(hits)
+        .map_err(|e| AppError::Internal(format!("suggestion cache encode: {e}")))?;
+    sqlx::query(
+        "INSERT INTO group_suggestion_cache (term, payload, computed_at) \
+         VALUES ($1, $2, now()) \
+         ON CONFLICT (term) DO UPDATE SET payload = EXCLUDED.payload, computed_at = now()",
+    )
+    .bind(term)
+    .bind(payload)
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
+/// Actor ids the viewer already follows — the same `ap_group` subscription
+/// rows `with_following` / `my_group_subscriptions` read.
+async fn followed_group_ids(
+    db: &PgPool,
+    user_id: Uuid,
+) -> Result<std::collections::HashSet<String>, AppError> {
+    let rows: Vec<(String,)> = sqlx::query_as(
+        "SELECT source_id FROM subscriptions \
+         WHERE user_id = $1 AND source = 'ap_group' AND category = 'groups' AND enabled = true",
+    )
+    .bind(user_id)
+    .fetch_all(db)
+    .await?;
+    Ok(rows.into_iter().map(|(id,)| id).collect())
+}
+
+/// Register suggested communities in `ap_groups` (add-only — `DO NOTHING` on
+/// conflict, an ingested row keeps its richer data) so the one-click follow
+/// endpoint's group header resolves for a community the panel just
+/// discovered. Best-effort: a registry write never breaks the response.
+async fn register_suggested(db: &PgPool, hits: &[SuggestedGroupView]) {
+    for g in hits {
+        let res = sqlx::query(
+            "INSERT INTO ap_groups (actor_id, name, title, description, instance, kind, nsfw) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7) \
+             ON CONFLICT (actor_id) DO NOTHING",
+        )
+        .bind(&g.actor_id)
+        .bind(&g.name)
+        .bind(&g.title)
+        .bind(&g.description)
+        .bind(&g.instance)
+        .bind(&g.kind)
+        .bind(g.nsfw)
+        .execute(db)
+        .await;
+        if let Err(e) = res {
+            tracing::warn!("[groups] suggestion registry write failed for {}: {e}", g.actor_id);
+        }
+    }
+}
+
+/// GET /api/groups/suggested — interest-based community recommendations.
+///
+/// The viewer's `users.interests` become search terms
+/// ([`derive_search_terms`]); each term's remote hits come from the per-term
+/// cache (fresh rows only — cached terms never touch the network), missing or
+/// expired terms are fetched from the bounded registry set. The response is
+/// deduped by `actor_id`, ranked, stripped of already-followed groups, and
+/// capped at [`SUGGESTION_CAP`]. No interests → `[]` (the panel keeps its
+/// default behavior). RECOMMENDATIONS ONLY — following stays an explicit
+/// user action on the follow endpoint.
+async fn suggested_groups(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<SuggestedGroupView>>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let interests: Vec<String> =
+        match crate::db::users::UserRow::find_by_id(&state.db, user_id).await {
+            Ok(Some(user)) => user.interests,
+            _ => Vec::new(),
+        };
+    let terms = derive_search_terms(&interests);
+    if terms.is_empty() {
+        return Ok(Json(vec![]));
+    }
+    // Cache-first per term; only missing/expired terms go to the fan-out.
+    let mut missing: Vec<String> = Vec::new();
+    let mut per_term: std::collections::HashMap<String, Vec<SuggestedGroupView>> =
+        std::collections::HashMap::new();
+    for term in &terms {
+        match cache_get(&state.db, term).await {
+            Some(hits) => {
+                per_term.insert(term.clone(), hits);
+            }
+            None => missing.push(term.clone()),
+        }
+    }
+    if !missing.is_empty() {
+        let hosts = suggestion_hosts(&state.db).await;
+        let fetched = fetch_remote_hits(&hosts, &missing).await;
+        for term in &missing {
+            let hits = fetched.get(term).cloned().unwrap_or_default();
+            if let Err(e) = cache_put(&state.db, term, &hits).await {
+                tracing::warn!("[groups] suggestion cache write failed for {term}: {e}");
+            }
+            per_term.insert(term.clone(), hits);
+        }
+    }
+    let all: Vec<SuggestedGroupView> = per_term.into_values().flatten().collect();
+    let mut suggestions = dedupe_by_actor(all);
+    let followed = followed_group_ids(&state.db, user_id).await?;
+    suggestions.retain(|g| !followed.contains(&g.actor_id));
+    suggestions.truncate(SUGGESTION_CAP);
+    // Register the recommended communities so the follow endpoint resolves a
+    // group header for a fresh discovery (one-click follow must just work).
+    register_suggested(&state.db, &suggestions).await;
+    Ok(Json(suggestions))
+}
+
 // ─── Votes ─────────────────────────────────────────────────────────────────
 
 #[derive(Deserialize)]
@@ -807,5 +1236,208 @@ mod tests {
             crate::ap::ingest::parse_group_ref(&serde_json::json!({"actor_id": "", "name": "x"}))
                 .is_none()
         );
+    }
+
+    // ── Interest-based suggestions: pure shaping logic ─────────────────────
+
+    fn sug(
+        name: &str,
+        title: Option<&str>,
+        description: Option<&str>,
+        term: &str,
+        subscribers: i64,
+        active_month: i64,
+    ) -> SuggestedGroupView {
+        SuggestedGroupView {
+            actor_id: format!("https://inst.test/c/{name}"),
+            name: name.into(),
+            title: title.map(String::from),
+            description: description.map(String::from),
+            instance: "inst.test".into(),
+            kind: "lemmy".into(),
+            nsfw: false,
+            subscribers,
+            active_month,
+            matched_term: term.into(),
+        }
+    }
+
+    /// Interests → search terms: `#` stripped, lowercased, empties skipped,
+    /// duplicates collapsed, capped at 8 in the STORED order (the order is
+    /// the relevance order the owner stores).
+    #[test]
+    fn derive_search_terms_normalizes_and_caps() {
+        let interests: Vec<String> = [
+            "#Science",
+            "science", // duplicate after normalization → one term
+            " cats ",
+            "#",   // empty after stripping → skipped
+            "",    // skipped
+            "video games",
+            "programming",
+            "art",
+            "music",
+            "space",
+            "cooking",
+            "gardening", // past the cap → dropped
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        assert_eq!(
+            derive_search_terms(&interests),
+            vec![
+                "science",
+                "cats",
+                "video games",
+                "programming",
+                "art",
+                "music",
+                "space",
+                "cooking"
+            ],
+            "stored order preserved, capped at 8 terms"
+        );
+        assert!(derive_search_terms(&[]).is_empty(), "no interests → no terms");
+        assert!(
+            derive_search_terms(&[String::from("#"), String::from("  ")]).is_empty(),
+            "only-empty interests behave like no interests"
+        );
+    }
+
+    /// Ranking: name-equals-term > name-starts-with/contains > title-contains >
+    /// description-contains; within a tier subscribers desc, then monthly
+    /// actives desc.
+    #[test]
+    fn suggestion_ranking_orders_tier_then_size() {
+        let term = "science";
+        let exact = sug("science", Some("Sci"), None, term, 10, 5);
+        let prefixed = sug("sciencefan", None, None, term, 100, 5);
+        let contains_name = sug("madscience", None, None, term, 1000, 5);
+        let titled = sug("lab", Some("Science Weekly"), None, term, 5000, 5);
+        let described = sug("lab2", None, Some("all about SCIENCE"), term, 99_999, 5);
+        assert_eq!(rank_tier(&exact), 0);
+        assert_eq!(rank_tier(&prefixed), 1);
+        assert_eq!(rank_tier(&contains_name), 1);
+        assert_eq!(rank_tier(&titled), 2);
+        assert_eq!(rank_tier(&described), 3);
+
+        // A better tier beats any size advantage.
+        assert_eq!(
+            cmp_suggestions(&exact, &described),
+            std::cmp::Ordering::Less
+        );
+        // Within a tier the bigger community wins.
+        assert_eq!(
+            cmp_suggestions(&contains_name, &prefixed),
+            std::cmp::Ordering::Less
+        );
+        // Equal tier + equal subscribers → more monthly actives first.
+        let active = sug("sciencefan", None, None, term, 50, 9);
+        let stale = sug("sciencelab", None, None, term, 50, 3);
+        assert_eq!(
+            cmp_suggestions(&active, &stale),
+            std::cmp::Ordering::Less
+        );
+    }
+
+    /// Cross-instance / cross-term dedupe by `actor_id`: the highest-ranked
+    /// occurrence survives (its term labels the entry), output in rank order.
+    #[test]
+    fn dedupe_by_actor_keeps_the_highest_ranked_occurrence() {
+        let term_hit = sug("science", Some("found via #science"), None, "science", 10, 5);
+        let weak_hit = sug("science", Some("found via #physics"), None, "physics", 500, 50);
+        let other = sug("physics", Some("Physics"), None, "physics", 3, 1);
+        // `weak_hit` is the SAME actor id surfaced by another term (as
+        // happens when several instance searches return one community): the
+        // name-equals hit wins over the title-only hit despite its counts.
+        let out = dedupe_by_actor(vec![weak_hit, other, term_hit.clone()]);
+        assert_eq!(out.len(), 2, "one entry per actor_id");
+        assert_eq!(out[0], term_hit, "the highest-ranked occurrence survives, first");
+        assert_eq!(out[0].matched_term, "science");
+        assert_eq!(out[1].name, "physics");
+    }
+
+    /// The Lemmy/PieFed `community_view` entry maps to the DTO, and the DTO's
+    /// wire name for the matched term is `match`.
+    #[test]
+    fn community_view_parses_to_normalized_hit() {
+        let view = serde_json::json!({
+            "community": {
+                "name": "science",
+                "title": "Science",
+                "actor_id": "https://lemmy.world/c/science",
+                "description": "All things science",
+                "nsfw": false
+            },
+            "counts": {"subscribers": 4200, "users_active_month": 310},
+            "subscribed": "NotSubscribed"
+        });
+        let hit = community_view_to_suggestion(&view, "science", "lemmy").expect("parses");
+        assert_eq!(hit.actor_id, "https://lemmy.world/c/science");
+        assert_eq!(hit.name, "science");
+        assert_eq!(hit.instance, "lemmy.world");
+        assert_eq!(hit.kind, "lemmy");
+        assert_eq!(hit.subscribers, 4200);
+        assert_eq!(hit.active_month, 310);
+        let v = serde_json::to_value(&hit).expect("serializes");
+        assert_eq!(v["match"], "science", "the panel labels the matched term as `match`");
+        // Entries without identity fields are dropped, never faked.
+        assert!(community_view_to_suggestion(
+            &serde_json::json!({"community": {"name": "x"}, "counts": {"subscribers": 5}}),
+            "x",
+            "lemmy"
+        )
+        .is_none());
+    }
+
+    async fn connect_pool() -> Option<sqlx::PgPool> {
+        if std::env::var("DATABASE_URL").is_err() {
+            let _ = dotenvy::dotenv();
+        }
+        let url = std::env::var("DATABASE_URL").ok()?;
+        let pool = sqlx::PgPool::connect(&url).await.expect("db connect");
+        // The cache table is migration 114 — sync the schema so a solo run of
+        // this module works on a fresh test database (idempotent).
+        crate::db::run_migrations(&pool).await;
+        Some(pool)
+    }
+
+    /// Cache round-trip through the same read/write path the endpoint uses:
+    /// a stored-now row is returned verbatim (the request path then skips the
+    /// remote fetch entirely), while a TTL-expired row is NOT used (its term
+    /// goes back to the fan-out).
+    #[tokio::test]
+    async fn suggestion_cache_round_trip_respects_ttl() {
+        let Some(pool) = connect_pool().await else { return };
+        let term = format!("cachetest{}", crate::ap::testutil::unique());
+        let hits = vec![sug("science", Some("Science"), None, &term, 42, 7)];
+        cache_put(&pool, &term, &hits).await.expect("cache stores the payload");
+        assert_eq!(
+            cache_get(&pool, &term).await,
+            Some(hits.clone()),
+            "a stored-now row is served without refetch"
+        );
+        // Expire the row past the TTL: the same read yields None, so the
+        // request path refetches instead of serving stale remote hits.
+        sqlx::query(
+            "UPDATE group_suggestion_cache \
+             SET computed_at = now() - make_interval(hours => $2::int) \
+             WHERE term = $1",
+        )
+        .bind(&term)
+        .bind((SUGGESTION_CACHE_TTL_HOURS + 1) as i32)
+        .execute(&pool)
+        .await
+        .expect("expiry backdate");
+        assert_eq!(
+            cache_get(&pool, &term).await,
+            None,
+            "a TTL-expired row is ignored"
+        );
+        let _ = sqlx::query("DELETE FROM group_suggestion_cache WHERE term = $1")
+            .bind(&term)
+            .execute(&pool)
+            .await;
     }
 }

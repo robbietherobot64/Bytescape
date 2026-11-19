@@ -734,6 +734,35 @@ export interface VoteResp {
   federated: boolean;
 }
 
+/** A community recommended from the viewer's interests (GET /api/groups/suggested). */
+export interface SuggestedGroup {
+  actor_id: string;
+  name: string;
+  title?: string | null;
+  description?: string | null;
+  instance: string;
+  /** Community software that answered the search: 'lemmy' | 'piefed'. */
+  kind: string;
+  nsfw: boolean;
+  subscribers: number;
+  /** Monthly active users on the community's home instance. */
+  active_month: number;
+  /** The interest term this hit matched (server field `match`). */
+  match: string;
+}
+
+/** Display handle for a suggested community: `c/name@instance`. */
+export function suggestedGroupHandle(g: Pick<SuggestedGroup, 'name' | 'instance'>): string {
+  return `c/${g.name}@${g.instance}`;
+}
+
+/** Compact subscriber count for the narrow suggestion panel (1.2k / 3.4M). */
+export function formatSubscriberCount(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, '')}k`;
+  return String(n);
+}
+
 export const groupsApi = {
   list: (params: { q?: string; instance?: string; kind?: string; limit?: number } = {}) => {
     const q = new URLSearchParams();
@@ -756,6 +785,7 @@ export const groupsApi = {
   unfollow: (actorId: string) =>
     api<FollowResp>(`/api/groups/follow?actor_id=${encodeURIComponent(actorId)}`, { method: 'DELETE' }),
   subscriptions: () => api<GroupSubscriptionView[]>('/api/groups/subscriptions'),
+  suggested: () => api<SuggestedGroup[]>('/api/groups/suggested'),
   vote: (postUri: string, vote: 'up' | 'down' | 'clear') =>
     api<VoteResp>('/api/groups/vote', {
       method: 'POST',
