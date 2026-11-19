@@ -1853,7 +1853,19 @@ async fn get_listing_image(
     Query(query): Query<ImageQuery>,
 ) -> Result<Response, AppError> {
     let uri = query.uri.trim();
-    uri_parts(uri).ok_or_else(|| AppError::BadRequest("uri must be a listing at:// URI".into()))?;
+    // Any indexed record URI is addressable here — foreign marketplace
+    // collections (openmkt, gifthood, ...) share this proxy. Reachability is
+    // scoped by the DB lookup below: only CIDs recorded on that exact row.
+    let well_formed = uri
+        .strip_prefix("at://")
+        .map(|rest| {
+            let parts: Vec<&str> = rest.splitn(3, '/').collect();
+            parts.len() == 3 && parts.iter().all(|p| !p.is_empty())
+        })
+        .unwrap_or(false);
+    if !well_formed {
+        return Err(AppError::BadRequest("uri must be an at:// record URI".into()));
+    }
     let row: Option<(String, Vec<String>)> = sqlx::query_as(
         "SELECT author_did, image_cids FROM classified_listings WHERE uri = $1",
     )
