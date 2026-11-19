@@ -607,8 +607,10 @@ export default function StoryViewer({
                ONE inline line-flow at the text's end — the 'more' affordance
                is inline content inside the caption block (owner round-11
                follow-up), never a sibling that displaces or crushes the
-               story box. */
-            <div className="story-caption-wrap">
+               story box. Caption + mirror are absolutely positioned in the
+               story body — never a flow sibling of the media (owner
+               follow-up: a wrapper row used to squeeze vertical media left). */
+            <>
               <div ref={captionRef} className="story-caption">
                 {captionTrunc !== null ? (
                   <>
@@ -628,7 +630,7 @@ export default function StoryViewer({
               {/* Measurement mirror: same class = same typography as the
                   caption, hidden and out of flow. */}
               <div ref={captionMirrorRef} className="story-caption story-caption-mirror" aria-hidden="true" />
-            </div>
+            </>
           )}
         </div>
 
