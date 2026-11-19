@@ -1,494 +1,983 @@
-import { useState, useEffect } from 'react';
-import { exchangeApi, ExchangeListingData, ExchangeMessageData } from '../utils/api';
-import { userFromToken } from '../utils/api';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SourceSearch, SourcesPanel } from '@bytescape/events-ui';
+import type { SourceCategory, SourceCategoryItem } from '@bytescape/events-ui';
+import {
+  api,
+  classifiedsApi,
+  subscriptionApi,
+  type ClassifiedCategory,
+  type ClassifiedCreateInput,
+  type ClassifiedListing,
+  type Subscription,
+} from '../utils/api';
+import {
+  categoryIcon,
+  categoryLabel,
+  intentLabel,
+  priceFieldApplies,
+} from '../utils/classifieds';
 
-const CATEGORIES = [
-  { id: '', label: 'All Categories', icon: '📦' },
-  { id: 'electronics', label: 'Electronics', icon: '💻' },
-  { id: 'furniture', label: 'Furniture', icon: '🪑' },
-  { id: 'clothing', label: 'Clothing', icon: '👕' },
-  { id: 'books', label: 'Books', icon: '📚' },
-  { id: 'vehicles', label: 'Vehicles', icon: '🚗' },
-  { id: 'services', label: 'Services', icon: '🔧' },
-  { id: 'housing', label: 'Housing', icon: '🏠' },
-  { id: 'free', label: 'Free', icon: '🎁' },
-  { id: 'sports', label: 'Sports', icon: '⚽' },
-  { id: 'music', label: 'Music', icon: '🎵' },
-  { id: 'art', label: 'Art', icon: '🎨' },
-  { id: 'other', label: 'Other', icon: '📋' },
+/** Feed-shaped scopes: the same four tabs the main feed exposes. `home` is
+ *  the unscoped browse; `following`/`hashtags` are viewer-scoped; `feeds`
+ *  shows listings arriving from federated marketplace feeds. */
+type Scope = 'home' | 'following' | 'feeds' | 'hashtags';
+
+const SCOPE_TABS: { id: Scope; icon: string; label: string }[] = [
+  { id: 'home', icon: '🏠', label: 'Home' },
+  { id: 'following', icon: '👥', label: 'Following' },
+  { id: 'feeds', icon: '📡', label: 'Feeds' },
+  { id: 'hashtags', icon: '#️⃣', label: 'Hashtags' },
 ];
 
-const LISTING_TYPES = [
-  { id: 'all', label: 'All' },
+const INTENTS = [
+  { id: '', label: 'All types' },
   { id: 'offer', label: 'Offers' },
-  { id: 'want', label: 'Wanted' },
+  { id: 'request', label: 'Wanted' },
 ];
+
+interface NativeFollow {
+  id: string;
+  label?: string;
+  actor?: string;
+  avatar?: string;
+}
+
+const API_BASE =
+  (import.meta.env.VITE_API_BASE as string | undefined) ||
+  (window.location.hostname === 'localhost' ? 'http://localhost:8080' : '');
+
+/** Relative media URLs (`/uploads/...`, blob proxy) resolve against the API. */
+function mediaSrc(url: string): string {
+  return url.startsWith('/') ? `${API_BASE}${url}` : url;
+}
+
+function timeAgo(ts: string | null): string {
+  if (!ts) return '';
+  const diff = Date.now() - new Date(ts).getTime();
+  if (diff < 60_000) return 'just now';
+  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
+  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
+  return new Date(ts).toLocaleDateString();
+}
+
+/** A listing in the main feed's post-card shell — same header, body and
+ *  action row, so classifieds read as part of the same stream. */
+function ListingCard({
+  listing,
+  categories,
+  selected,
+  saved,
+  onOpen,
+  onToggleSave,
+}: {
+  listing: ClassifiedListing;
+  categories: ClassifiedCategory[];
+  selected: boolean;
+  saved: boolean;
+  onOpen: () => void;
+  onToggleSave: () => void;
+}) {
+  return (
+    <article
+      className={`post-card listing-card${selected ? ' listing-card-selected' : ''}`}
+      onClick={onOpen}
+      tabIndex={0}
+      role="button"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+    >
+      <div className="post-header">
+        <div className="post-avatar" aria-hidden>
+          <span className="post-avatar-fallback">{categoryIcon(listing.category)}</span>
+        </div>
+        <div className="post-author-info">
+          <span className="post-author-name">{listing.author}</span>
+          <span className="post-author-handle">
+            {categoryLabel(categories, listing.category)} · {intentLabel(listing.intent)}
+            {listing.nsfw ? ' · NSFW' : ''}
+          </span>
+        </div>
+        <span className="post-time">{timeAgo(listing.created_at)}</span>
+      </div>
+      <div className="post-body">
+        <div className="post-body-inner">
+          <div className="listing-title">{listing.title}</div>
+          {listing.description && <p className="listing-desc">{listing.description}</p>}
+          {listing.images.length > 0 && (
+            <img
+              className="listing-cover"
+              src={mediaSrc(listing.images[0])}
+              alt=""
+              loading="lazy"
+            />
+          )}
+          <div className="listing-facts">
+            {listing.price && (
+              <span className="listing-price">
+                {listing.price}
+                {listing.currency ? ` ${listing.currency}` : ''}
+              </span>
+            )}
+            {listing.location_text && <span>📍 {listing.location_text}</span>}
+            {listing.tags.slice(0, 4).map((tag) => (
+              <span key={tag} className="listing-tag">#{tag}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="post-actions">
+        <button
+          className={`action-btn${saved ? ' has-reaction' : ''}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleSave();
+          }}
+          title={saved ? 'Remove from saved' : 'Save listing'}
+        >
+          {saved ? '★' : '☆'} <span className="action-count">{saved ? 'Saved' : 'Save'}</span>
+        </button>
+        <span className="listing-source">{listing.source}</span>
+      </div>
+    </article>
+  );
+}
 
 export default function ExchangeScreen() {
-  const [listings, setListings] = useState<ExchangeListingData[]>([]);
-  const [inbox, setInbox] = useState<ExchangeMessageData[]>([]);
-  const [selectedListing, setSelectedListing] = useState<ExchangeListingData | null>(null);
-  const [messages, setMessages] = useState<ExchangeMessageData[]>([]);
+  const [categories, setCategories] = useState<ClassifiedCategory[]>([]);
+  const [feeMode, setFeeMode] = useState('test');
+  const [listings, setListings] = useState<ClassifiedListing[]>([]);
+  const [selected, setSelected] = useState<ClassifiedListing | null>(null);
+  const [scope, setScope] = useState<Scope>('home');
+  const [scopeId, setScopeId] = useState('');
   const [category, setCategory] = useState('');
-  const [listingType, setListingType] = useState('all');
+  const [intent, setIntent] = useState('');
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState('interests');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [showFavorites, setShowFavorites] = useState(false);
+  const [showMine, setShowMine] = useState(false);
+  const [favorites, setFavorites] = useState<Set<string>>(new Set());
+  const [retryKey, setRetryKey] = useState(0);
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
+  const [nativeFollows, setNativeFollows] = useState<NativeFollow[]>([]);
+  const createButtonRef = useRef<HTMLButtonElement>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
 
-  // Create form state
-  const [newTitle, setNewTitle] = useState('');
-  const [newDesc, setNewDesc] = useState('');
-  const [newType, setNewType] = useState('offer');
-  const [newCategory, setNewCategory] = useState('other');
-  const [newPrice, setNewPrice] = useState('');
-  const [newCurrency, setNewCurrency] = useState('USD');
-  const [newLocation, setNewLocation] = useState('');
-  const [newTags, setNewTags] = useState('');
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [newCategory, setNewCategory] = useState('for-sale');
+  const [newIntent, setNewIntent] = useState<'offer' | 'request'>('offer');
+  const [price, setPrice] = useState('');
+  const [currency, setCurrency] = useState('USD');
+  const [tags, setTags] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [sensitive, setSensitive] = useState(false);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
 
-  // Message state
-  const [messageText, setMessageText] = useState('');
+  const activeCategory = useMemo(
+    () => categories.find((c) => c.rkey === newCategory),
+    [categories, newCategory],
+  );
 
-  const currentUser = userFromToken();
-  const isOwner = selectedListing && currentUser && selectedListing.user_id === currentUser.sub;
+  useEffect(() => {
+    classifiedsApi
+      .categories()
+      .then((r) => {
+        setCategories(r.items);
+        setFeeMode(r.fee_mode);
+        if (r.items.length && !r.items.some((c) => c.rkey === 'for-sale')) {
+          setNewCategory(r.items[0].rkey);
+        }
+      })
+      .catch((e: Error) => setError(e.message || 'Failed to load categories'));
+  }, []);
 
-  const loadListings = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams();
-      if (category) params.set('category', category);
-      if (listingType !== 'all') params.set('listing_type', listingType);
-      params.set('limit', '50');
-      params.set('offset', '0');
-      const data = await exchangeApi.listListings(params.toString());
-      setListings(data.items);
-    } catch (e: any) {
-      setError(e.message || 'Failed to load listings');
-    } finally {
-      setLoading(false);
+  // ── The sources rail is the main feed's: follows, feeds, hashtags ──
+  const loadSources = useCallback(async () => {
+    const [subs, follows] = await Promise.all([
+      subscriptionApi.list().catch(() => null),
+      api<{ follows: NativeFollow[] }>('/api/feed/follows').catch(() => null),
+    ]);
+    if (subs) {
+      setSubscriptions(
+        subs.filter(
+          (s) =>
+            s.source === 'bootstrap_hashtag' ||
+            (!s.source_id.startsWith('mastodon:') && !s.source_id.startsWith('lemmy:')),
+        ),
+      );
     }
+    if (follows) setNativeFollows(follows.follows || []);
+  }, []);
+
+  useEffect(() => {
+    loadSources();
+  }, [loadSources]);
+
+  const sourceCategories: SourceCategory[] = useMemo(
+    () => [
+      {
+        id: 'following',
+        label: 'Following',
+        icon: '👤',
+        items: [
+          ...nativeFollows.map((f) => ({
+            id: f.id,
+            label: f.label || f.actor?.split('/').pop() || 'Unknown',
+            enabled: true,
+            source_type: 'follows',
+            source_id: `follows:${f.actor}`,
+            avatar: f.avatar,
+          })),
+          ...subscriptions
+            .filter((s) => s.category === 'follows')
+            .map((s) => ({
+              id: s.id,
+              label: s.label,
+              enabled: true,
+              source_type: 'follows',
+              source_id: `follows:${s.source_id}`,
+            })),
+        ],
+      },
+      {
+        id: 'feeds',
+        label: 'Feeds',
+        icon: '📡',
+        items: subscriptions
+          .filter((s) => s.category === 'feeds')
+          .map((s) => ({
+            id: s.id,
+            label: s.label,
+            enabled: true,
+            source_type: 'feed',
+            source_id: `feed:${s.source_id}`,
+          })),
+      },
+      {
+        id: 'hashtags',
+        label: 'Hashtags',
+        icon: '#',
+        items: subscriptions
+          .filter((s) => s.category === 'hashtags')
+          .map((s) => ({
+            id: s.id,
+            label: s.label,
+            enabled: true,
+            source_type: 'hashtag',
+            source_id: `hashtag:${s.source_id}`,
+          })),
+      },
+    ],
+    [subscriptions, nativeFollows],
+  );
+
+  const buildParams = useCallback((): Record<string, string> => {
+    const params: Record<string, string> = { limit: '50', sort };
+    if (category) params.category = category;
+    if (intent) params.intent = intent;
+    if (query.trim()) params.q = query.trim();
+    if (scope !== 'home') params.scope = scope;
+    if (scopeId) params.scope_id = scopeId;
+    return params;
+  }, [category, intent, query, sort, scope, scopeId]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (showMine) {
+        setLoading(true);
+        setError(null);
+        classifiedsApi
+          .mine()
+          .then((r) => setListings(r.items))
+          .catch((e: Error) => { setError(e.message || 'Failed to load your listings'); setListings([]); })
+          .finally(() => setLoading(false));
+        return;
+      }
+      if (showFavorites) {
+        setLoading(true);
+        setError(null);
+        classifiedsApi
+          .favorites({ limit: '100' })
+          .then((r) => {
+            setListings(r.items);
+            setFavorites(new Set(r.items.map((l) => l.uri)));
+          })
+          .catch((e: Error) => { setError(e.message || 'Failed to load favorites'); setListings([]); })
+          .finally(() => setLoading(false));
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      classifiedsApi
+        .listings(buildParams())
+        .then((r) => setListings(r.items))
+        .catch((e: Error) => { setError(e.message || 'Failed to load listings'); setListings([]); })
+        .finally(() => setLoading(false));
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [buildParams, showFavorites, showMine, retryKey]);
+
+  const reload = async () => {
+    if (showMine || showFavorites) {
+      setRetryKey((k) => k + 1);
+      return;
+    }
+    const r = await classifiedsApi.listings(buildParams());
+    setListings(r.items);
   };
 
-  const loadInbox = async () => {
+  const openDetail = async (listing: ClassifiedListing) => {
+    setSelected(listing);
     try {
-      const data = await exchangeApi.listInbox('limit=50&offset=0');
-      setInbox(data);
+      setSelected(await classifiedsApi.detail(listing.uri));
     } catch {
-      setInbox([]);
+      // List row is enough if detail refresh fails.
     }
   };
 
   useEffect(() => {
-    loadListings();
-    loadInbox();
-  }, [category, listingType]);
+    if (showCreate) titleRef.current?.focus();
+  }, [showCreate]);
 
-  const loadMessages = async (listingId: string) => {
+  const closeCreate = () => {
+    setShowCreate(false);
+    createButtonRef.current?.focus();
+  };
+
+  const resetForm = () => {
+    setTitle('');
+    setDescription('');
+    setNewCategory(categories[0]?.rkey || 'for-sale');
+    setNewIntent('offer');
+    setPrice('');
+    setCurrency('USD');
+    setTags('');
+    setSensitive(false);
+    setImageFiles([]);
+    setFormError(null);
+  };
+
+  const submit = async () => {
+    if (!title.trim()) {
+      setFormError('Title is required');
+      return;
+    }
+    setSubmitting(true);
+    setFormError(null);
+    let uploadedImages: string[] = [];
     try {
-      const data = await exchangeApi.listMessages(listingId, 'limit=50&offset=0');
-      setMessages(data);
+      const token = localStorage.getItem('bytescape_token');
+      for (const file of imageFiles) {
+        const formData = new FormData();
+        formData.append('file', file);
+        const res = await fetch(`${API_BASE}/api/media/upload`, {
+          method: 'POST',
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+          body: formData,
+        });
+        if (!res.ok) {
+          throw new Error((await res.text().catch(() => '')) || 'Image upload failed');
+        }
+        const data = (await res.json()) as { url: string };
+        uploadedImages.push(data.url);
+      }
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : 'Image upload failed');
+      setSubmitting(false);
+      return;
+    }
+    const body: ClassifiedCreateInput = {
+      title: title.trim(),
+      description: description.trim(),
+      category: newCategory,
+      intent: newIntent,
+      tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
+      labels: sensitive ? ['graphic-media'] : [],
+      images: uploadedImages,
+    };
+    if (priceFieldApplies(activeCategory, newIntent) && price.trim()) {
+      body.price = price.trim();
+      body.currency = currency;
+    }
+    try {
+      const r = await classifiedsApi.create(body);
+      if (r.status === 'pending_payment') {
+        setNotice(
+          `Listing saved as a draft. Posting fee: ${(r.fee_cents / 100).toFixed(2)} ${r.currency}. Checkout is not live yet.`,
+        );
+        closeCreate();
+      } else {
+        setNotice('Listing published.');
+        setShowCreate(false);
+        await reload();
+        if (r.uri) {
+          try {
+            setSelected(await classifiedsApi.detail(r.uri));
+          } catch {}
+        }
+      }
+      resetForm();
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : 'Failed to create listing');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const pickScope = (next: Scope) => {
+    setScope(next);
+    setScopeId('');
+    setShowFavorites(false);
+    setShowMine(false);
+    setSelected(null);
+  };
+
+  const openSource = (item: SourceCategoryItem, categoryId: string) => {
+    setShowFavorites(false);
+    setShowMine(false);
+    setSelected(null);
+    if (categoryId === 'following' || categoryId === 'follows') {
+      setScope('following');
+      setScopeId('');
+    } else if (categoryId === 'feeds') {
+      setScope('feeds');
+      setScopeId('');
+    } else if (categoryId === 'hashtags') {
+      setScope('hashtags');
+      const raw = (item.source_id || '')
+        .replace(/^hashtag:/, '')
+        .replace(/^#/, '')
+        .toLowerCase();
+      setScopeId(raw.includes(':') ? raw.split(':').pop() || '' : raw);
+    }
+  };
+
+  const deleteSource = async (_categoryId: string, itemId: string) => {
+    try {
+      await subscriptionApi.delete(itemId);
     } catch {
-      setMessages([]);
+      // Native follows are not subscriptions — the rail refresh is the truth.
     }
+    await loadSources();
   };
 
-  const selectListing = async (listing: ExchangeListingData) => {
-    setSelectedListing(listing);
-    setMessages([]);
-    if (currentUser && listing.user_id === currentUser.sub || listing.status === 'active') {
-      try {
-        const detail = await exchangeApi.getListing(listing.id);
-        setSelectedListing(detail);
-      } catch {}
-    }
-    if (currentUser) {
-      await loadMessages(listing.id);
-    }
-  };
-
-  const handleCreateListing = async () => {
-    if (!newTitle.trim() || !newDesc.trim()) return;
+  const toggleFavorite = async (uri: string) => {
+    const saved = favorites.has(uri);
+    const next = new Set(favorites);
+    if (saved) next.delete(uri);
+    else next.add(uri);
+    setFavorites(next);
     try {
-      const tags = newTags.split(',').map(t => t.trim()).filter(Boolean);
-      const priceVal = newPrice.trim() ? parseInt(newPrice, 10) : null;
-      await exchangeApi.createListing({
-        title: newTitle,
-        description: newDesc,
-        listing_type: newType,
-        category: newCategory,
-        price_cents: priceVal,
-        currency: newCurrency,
-        location: newLocation || undefined,
-        tags: tags.length > 0 ? tags : undefined,
-      });
-      setShowCreateModal(false);
-      setNewTitle('');
-      setNewDesc('');
-      setNewType('offer');
-      setNewCategory('other');
-      setNewPrice('');
-      setNewCurrency('USD');
-      setNewLocation('');
-      setNewTags('');
-      await loadListings();
-    } catch (e: any) {
-      setError(e.message || 'Failed to create listing');
+      if (saved) await classifiedsApi.unfavorite(uri);
+      else await classifiedsApi.favorite(uri);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'Could not update favorite');
+      setFavorites(favorites);
     }
   };
 
-  const handleSendMessage = async () => {
-    if (!messageText.trim() || !selectedListing) return;
-    try {
-      await exchangeApi.sendMessage(selectedListing.id, messageText);
-      setMessageText('');
-      await loadMessages(selectedListing.id);
-    } catch (e: any) {
-      setError(e.message || 'Failed to send message');
-    }
-  };
-
-  const handleUpdateStatus = async (status: string) => {
-    if (!selectedListing) return;
-    try {
-      const updated = await exchangeApi.updateStatus(selectedListing.id, status);
-      setSelectedListing(updated);
-      await loadListings();
-    } catch (e: any) {
-      setError(e.message || 'Failed to update status');
-    }
-  };
-
-  const handleDeleteListing = async () => {
-    if (!selectedListing) return;
-    try {
-      await exchangeApi.deleteListing(selectedListing.id);
-      setSelectedListing(null);
-      setMessages([]);
-      await loadListings();
-    } catch (e: any) {
-      setError(e.message || 'Failed to delete listing');
-    }
-  };
-
-  const formatPrice = (listing: ExchangeListingData) => {
-    if (listing.price_cents === null) return 'Free / Trade';
-    const currency = listing.currency || 'USD';
-    const symbols: Record<string, string> = { USD: '$', EUR: '€', GBP: '£', JPY: '¥' };
-    const sym = symbols[currency] || currency + ' ';
-    return sym + (listing.price_cents / 100).toFixed(2);
-  };
-
-  const formatTime = (ts: string) => {
-    const d = new Date(ts);
-    const now = new Date();
-    const diff = now.getTime() - d.getTime();
-    if (diff < 60000) return 'just now';
-    if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
-    if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
-    return d.toLocaleDateString();
-  };
-
-  const getCategoryIcon = (catId: string) => {
-    return CATEGORIES.find(c => c.id === catId)?.icon || '📦';
-  };
+  const scopeHint =
+    scope !== 'home' && (showMine || showFavorites)
+      ? null
+      : scope === 'following'
+        ? 'Listings from people you follow.'
+        : scope === 'feeds'
+          ? 'Listings arriving from connected marketplace feeds.'
+          : scope === 'hashtags'
+            ? scopeId
+              ? `Listings tagged #${scopeId}.`
+              : 'Listings matching the hashtags you follow.'
+            : null;
 
   return (
-    <div className="screen">
-      <div className="exchange-layout">
-        {/* Left sidebar: categories + type filter */}
-        <div className="exchange-sidebar">
-          <div className="sidebar-header">
-            <span className="sidebar-title">Exchange</span>
-          </div>
-          <div className="sidebar-section">
-            <div className="sidebar-section-title">Type</div>
-            <div className="sidebar-categories">
-              {LISTING_TYPES.map(lt => (
-                <div
-                  key={lt.id}
-                  className={`category-item ${listingType === lt.id ? 'exchange-cat-active' : ''}`}
-                  onClick={() => { setListingType(lt.id); setSelectedListing(null); }}
-                >
-                  <span className="category-item-label">{lt.label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="sidebar-section">
-            <div className="sidebar-section-title">Categories</div>
-            <div className="sidebar-categories">
-              {CATEGORIES.map(c => (
-                <div
-                  key={c.id}
-                  className={`category-item ${category === c.id ? 'exchange-cat-active' : ''}`}
-                  onClick={() => { setCategory(c.id); setSelectedListing(null); }}
-                >
-                  <span className="category-icon">{c.icon}</span>
-                  <span className="category-item-label">{c.label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="sidebar-section">
-            <button className="btn btn-block exchange-create-btn" onClick={() => setShowCreateModal(true)}>
-              + Create Listing
+    <div className="feed-layout">
+      <div className="feed-main" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
+        {/* Same tab strip as the feed: Home / Following / Feeds / Hashtags. */}
+        <div className="feed-tabstrip">
+          {SCOPE_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              className={`btn feed-tab${scope === tab.id && !showFavorites && !showMine ? ' active' : ''}`}
+              onClick={() => pickScope(tab.id)}
+            >
+              {tab.icon} {tab.label}
             </button>
-          </div>
+          ))}
+          {showFavorites && <button className="btn feed-tab active">★ Saved</button>}
+          {showMine && <button className="btn feed-tab active">👤 Mine</button>}
         </div>
 
-        {/* Center: listing cards */}
-        <div className="exchange-center">
-          <div className="feed-column-header">
-            <h1>
-              {CATEGORIES.find(c => c.id === category)?.label || 'All Categories'}
-              {listingType !== 'all' ? ` — ${LISTING_TYPES.find(lt => lt.id === listingType)?.label}` : ''}
-            </h1>
-          </div>
-
-          <div className="exchange-listing-list">
-            {loading && <div className="exchange-loading">Loading listings...</div>}
-            {error && <div className="exchange-error">{error}</div>}
-            {!loading && !error && listings.length === 0 && (
-              <div className="exchange-empty">
-                <p>No listings found. Create one!</p>
-              </div>
-            )}
-            {!loading && listings.map(listing => (
-              <div
-                key={listing.id}
-                className={`exchange-card ${selectedListing?.id === listing.id ? 'exchange-card-active' : ''}`}
-                onClick={() => selectListing(listing)}
-              >
-                <div className="exchange-card-header">
-                  <span className="exchange-card-title">{listing.title}</span>
-                  <span className={`exchange-type-badge ${listing.listing_type === 'offer' ? 'exchange-type-offer' : 'exchange-type-want'}`}>
-                    {listing.listing_type === 'offer' ? 'OFFER' : 'WANT'}
-                  </span>
-                </div>
-                <div className="exchange-card-meta">
-                  <span className="exchange-card-price">{formatPrice(listing)}</span>
-                  {listing.location && (
-                    <span className="exchange-card-location">📍 {listing.location}</span>
-                  )}
-                </div>
-                <div className="exchange-card-footer">
-                  <span className="exchange-category-badge">
-                    {getCategoryIcon(listing.category)} {listing.category}
-                  </span>
-                  {listing.author && (
-                    <span className="exchange-card-author">by {listing.author.display_name}</span>
-                  )}
-                  <span className="exchange-card-time">{formatTime(listing.created_at)}</span>
-                </div>
-              </div>
+        {/* Same action bar shape as the feed: filters, search, secondary
+            actions, and the accent create button pinned right. */}
+        <div
+          className="feed-actionbar"
+          style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '2px 0 8px', flexWrap: 'wrap' }}
+        >
+          <select
+            className="feed-sort-select"
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value);
+              setSelected(null);
+            }}
+            title="Category"
+          >
+            <option value="">All categories</option>
+            {categories.map((c) => (
+              <option key={c.rkey} value={c.rkey}>
+                {categoryIcon(c.rkey)} {c.label}
+              </option>
             ))}
-          </div>
+          </select>
+          <select
+            className="feed-sort-select"
+            value={intent}
+            onChange={(e) => {
+              setIntent(e.target.value);
+              setSelected(null);
+            }}
+            title="Type"
+          >
+            {INTENTS.map((i) => (
+              <option key={i.id} value={i.id}>{i.label}</option>
+            ))}
+          </select>
+          <input
+            className="input-field"
+            type="search"
+            placeholder="Search listings…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            style={{ flex: 1, minWidth: 140, padding: '6px 10px' }}
+          />
+          <select
+            className="feed-sort-select"
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+            title="Sort"
+          >
+            <option value="interests">For you</option>
+            <option value="newest">Newest</option>
+            <option value="price_asc">Price ↑</option>
+            <option value="price_desc">Price ↓</option>
+          </select>
+          <button
+            className={showFavorites ? 'btn active' : 'btn'}
+            onClick={() => {
+              setShowFavorites((v) => !v);
+              setShowMine(false);
+              setSelected(null);
+            }}
+            title="Saved listings"
+          >
+            ★ Saved
+          </button>
+          <button
+            className={showMine ? 'btn active' : 'btn'}
+            onClick={() => {
+              setShowMine((v) => !v);
+              setShowFavorites(false);
+              setSelected(null);
+            }}
+            title="Your listings"
+          >
+            👤 Mine
+          </button>
+          <button
+            ref={createButtonRef}
+            className="btn feed-compose-btn"
+            style={{
+              marginLeft: 'auto',
+              background: 'var(--accent)',
+              color: '#000',
+              fontWeight: 700,
+              borderRadius: 999,
+              padding: '8px 16px',
+              border: 'none',
+              boxShadow: '0 2px 12px rgba(0,0,0,0.4)',
+              cursor: 'pointer',
+            }}
+            onClick={() => setShowCreate(true)}
+            title="New listing"
+          >
+            ✎ New listing
+          </button>
         </div>
 
-        {/* Right: listing detail + messages */}
-        <div className="exchange-detail">
-          {selectedListing ? (
-            <div className="exchange-detail-content">
-              <div className="exchange-detail-header">
-                <h2>{selectedListing.title}</h2>
-                <span className={`exchange-type-badge exchange-type-lg ${selectedListing.listing_type === 'offer' ? 'exchange-type-offer' : 'exchange-type-want'}`}>
-                  {selectedListing.listing_type === 'offer' ? 'OFFER' : 'WANT'}
-                </span>
-              </div>
+        {notice && <p className="listing-notice">{notice}</p>}
+        {scopeHint && <p className="listing-scope-hint">{scopeHint}</p>}
 
-              <div className="exchange-detail-meta">
-                <div className="exchange-detail-price">{formatPrice(selectedListing)}</div>
-                {selectedListing.location && (
-                  <div className="exchange-detail-location">📍 {selectedListing.location}</div>
-                )}
-                <div className="exchange-detail-category">
-                  {getCategoryIcon(selectedListing.category)} {selectedListing.category}
-                </div>
-                <div className="exchange-detail-status">Status: {selectedListing.status}</div>
-                <div className="exchange-detail-views">👁 {selectedListing.view_count} views</div>
-                {selectedListing.author && (
-                  <div className="exchange-detail-author">
-                    by {selectedListing.author.display_name} (@{selectedListing.author.handle})
-                  </div>
-                )}
-                <div className="exchange-detail-time">
-                  Posted {formatTime(selectedListing.created_at)}
-                </div>
-              </div>
-
-              {selectedListing.tags.length > 0 && (
-                <div className="exchange-tags">
-                  {selectedListing.tags.map(tag => (
-                    <span key={tag} className="exchange-tag">{tag}</span>
-                  ))}
-                </div>
-              )}
-
-              {selectedListing.image_urls.length > 0 && (
-                <div className="exchange-images">
-                  {selectedListing.image_urls.map((url, i) => (
-                    <img key={i} src={url} alt="" className="exchange-image" />
-                  ))}
-                </div>
-              )}
-
-              <div className="exchange-detail-desc">
-                <h3>Description</h3>
-                <p>{selectedListing.description}</p>
-              </div>
-
-              {/* Owner controls */}
-              {isOwner && (
-                <div className="exchange-owner-controls">
-                  <h3>Manage Listing</h3>
-                  <div className="exchange-owner-buttons">
-                    {selectedListing.status === 'active' && (
-                      <button className="btn" onClick={() => handleUpdateStatus('sold')}>Mark as Sold</button>
-                    )}
-                    {selectedListing.status === 'sold' && (
-                      <button className="btn" onClick={() => handleUpdateStatus('active')}>Reactivate</button>
-                    )}
-                    {selectedListing.status === 'active' && (
-                      <button className="btn" onClick={() => handleUpdateStatus('expired')}>Expire</button>
-                    )}
-                    <button className="btn btn-danger" onClick={handleDeleteListing}>Delete</button>
-                  </div>
-                </div>
-              )}
-
-              {/* Messages */}
-              {currentUser && !isOwner && selectedListing.status === 'active' && (
-                <div className="exchange-messages-section">
-                  <h3>Contact Seller</h3>
-                  <div className="exchange-composer">
-                    <textarea
-                      className="exchange-message-input"
-                      placeholder="Send a message about this listing..."
-                      value={messageText}
-                      onChange={e => setMessageText(e.target.value)}
-                      rows={3}
-                    />
+        <div className="feed-column">
+          <div className="feed-column-scroll">
+            {selected ? (
+              <div className="post-list">
+                <article className="post-card listing-detail-card">
+                  <div className="post-header">
                     <button
                       className="btn"
-                      onClick={handleSendMessage}
-                      disabled={!messageText.trim()}
+                      onClick={() => setSelected(null)}
+                      style={{ marginRight: 4 }}
                     >
-                      Send Message
+                      ← Back
+                    </button>
+                    <div className="post-avatar" aria-hidden>
+                      <span className="post-avatar-fallback">{categoryIcon(selected.category)}</span>
+                    </div>
+                    <div className="post-author-info">
+                      <span className="post-author-name">{selected.author}</span>
+                      <span className="post-author-handle">
+                        {categoryLabel(categories, selected.category)} · {intentLabel(selected.intent)}
+                      </span>
+                    </div>
+                    <span className="post-time">{timeAgo(selected.created_at)}</span>
+                  </div>
+                  <div className="post-body">
+                    <div className="post-body-inner">
+                      <h2 className="listing-detail-title">
+                        {selected.title}
+                        {selected.nsfw && <span className="post-action-chip"> NSFW</span>}
+                      </h2>
+                      <div className="listing-facts">
+                        {selected.price && (
+                          <span className="listing-price">
+                            {selected.price}
+                            {selected.currency ? ` ${selected.currency}` : ''}
+                          </span>
+                        )}
+                        {selected.location_text && <span>📍 {selected.location_text}</span>}
+                        <span>Status: {selected.status}</span>
+                      </div>
+                      {selected.images.length > 0 && (
+                        <div className={`listing-gallery${selected.images.length === 1 ? ' listing-gallery-single' : ''}`}>
+                          {selected.images.map((url) => (
+                            <a
+                              key={url}
+                              href={mediaSrc(url)}
+                              target="_blank"
+                              rel="noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <img src={mediaSrc(url)} alt="" loading="lazy" />
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                      {selected.description && <p className="listing-desc">{selected.description}</p>}
+                      {selected.tags.length > 0 && (
+                        <div className="listing-facts">
+                          {selected.tags.map((tag) => (
+                            <span key={tag} className="listing-tag">#{tag}</span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  {showMine && (
+                    <div className="post-actions" style={{ flexWrap: 'wrap' }}>
+                      <button
+                        className="action-btn"
+                        onClick={async () => {
+                          try {
+                            const updated = await classifiedsApi.setStatus(selected.uri, 'sold');
+                            setSelected(updated);
+                            setNotice('Marked sold.');
+                            await reload();
+                          } catch (e) {
+                            setNotice(e instanceof Error ? e.message : 'Could not update status');
+                          }
+                        }}
+                      >
+                        Mark sold
+                      </button>
+                      <button
+                        className="action-btn"
+                        onClick={async () => {
+                          try {
+                            const updated = await classifiedsApi.setStatus(selected.uri, 'withdrawn');
+                            setSelected(updated);
+                            setNotice('Withdrawn.');
+                            await reload();
+                          } catch (e) {
+                            setNotice(e instanceof Error ? e.message : 'Could not update status');
+                          }
+                        }}
+                      >
+                        Withdraw
+                      </button>
+                      <button
+                        className="action-btn"
+                        onClick={async () => {
+                          try {
+                            const r = await classifiedsApi.renew(selected.uri);
+                            if (r.status === 'pending_payment') {
+                              setNotice(
+                                `Renewal saved as a draft. Fee: ${((r.fee_cents || 0) / 100).toFixed(2)} ${r.currency || ''}. Checkout is not live yet.`,
+                              );
+                            } else if (r.listing) {
+                              setSelected(r.listing);
+                              setNotice('Listing renewed.');
+                              await reload();
+                            }
+                          } catch (e) {
+                            setNotice(e instanceof Error ? e.message : 'Could not renew');
+                          }
+                        }}
+                      >
+                        Renew
+                      </button>
+                      <button
+                        className="action-btn"
+                        onClick={async () => {
+                          if (!window.confirm('Delete this listing from your repo?')) return;
+                          try {
+                            await classifiedsApi.remove(selected.uri);
+                            setSelected(null);
+                            setNotice('Listing deleted.');
+                            await reload();
+                          } catch (e) {
+                            setNotice(e instanceof Error ? e.message : 'Could not delete');
+                          }
+                        }}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  )}
+                  <div className="post-actions">
+                    <button className="action-btn" onClick={() => toggleFavorite(selected.uri)}>
+                      {favorites.has(selected.uri) ? '★ Saved' : '☆ Save'}
+                    </button>
+                    <button
+                      className="action-btn"
+                      onClick={async () => {
+                        try {
+                          await classifiedsApi.inquire(selected.uri, '');
+                          setNotice('Message sent. Find it in Chat.');
+                        } catch (e) {
+                          setNotice(e instanceof Error ? e.message : 'Could not start the conversation');
+                        }
+                      }}
+                    >
+                      Message author
                     </button>
                   </div>
-                </div>
-              )}
+                  <p className="listing-footnote">
+                    This listing lives in its author’s AT Protocol repo.
+                  </p>
+                </article>
+              </div>
+            ) : (
+              <div className="post-list">
+                {loading && <div className="empty-feed"><h2>LOADING CLASSIFIEDS</h2></div>}
+                {error && !loading && (
+                  <div className="empty-feed">
+                    <h2>CLASSIFIEDS UNAVAILABLE</h2>
+                    <p>{error}</p>
+                    <button className="btn" onClick={() => setRetryKey((k) => k + 1)}>Retry</button>
+                  </div>
+                )}
+                {!loading && !error && listings.length === 0 && (
+                  <div className="empty-feed">
+                    <h2>{query.trim() ? 'NO MATCHES' : 'NO LISTINGS YET'}</h2>
+                    <p>
+                      {query.trim()
+                        ? `Nothing matches “${query.trim()}”. Try a broader search.`
+                        : scope === 'following'
+                          ? 'Nothing from the people you follow yet — follow more sources, or browse Home.'
+                          : scope === 'hashtags'
+                            ? 'No listings match the hashtags you follow yet.'
+                            : scope === 'feeds'
+                              ? 'No listings have arrived from connected marketplace feeds yet.'
+                              : 'No classifieds have been posted or federated here yet. Be the first, or search for something specific.'}
+                    </p>
+                  </div>
+                )}
+                {!loading && listings.map((listing) => (
+                  <ListingCard
+                    key={listing.uri}
+                    listing={listing}
+                    categories={categories}
+                    selected={false}
+                    saved={favorites.has(listing.uri)}
+                    onOpen={() => openDetail(listing)}
+                    onToggleSave={() => toggleFavorite(listing.uri)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
 
-              {messages.length > 0 && (
-                <div className="exchange-messages-thread">
-                  <h3>Messages ({messages.length})</h3>
-                  {messages.map(msg => (
-                    <div key={msg.id} className="exchange-message">
-                      <div className="exchange-message-header">
-                        <span className="exchange-message-author">
-                          {msg.sender?.display_name || 'Unknown'}
-                        </span>
-                        <span className="exchange-message-time">{formatTime(msg.created_at)}</span>
-                      </div>
-                      <div className="exchange-message-body">{msg.content}</div>
+      {/* Right column: the main feed's search + "Your sources" rail. */}
+      <div className="sources-column">
+        <div className="sources-search">
+          <SourceSearch
+            categories={sourceCategories}
+            activeCategory={scope === 'home' ? undefined : scope}
+            onScope={openSource}
+            onDelete={deleteSource}
+          />
+        </div>
+        <SourcesPanel
+          categories={sourceCategories}
+          onScope={openSource}
+          onDelete={deleteSource}
+        />
+      </div>
+
+      {showCreate && (
+        <div
+          className="modal-overlay"
+          onClick={closeCreate}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') closeCreate();
+          }}
+        >
+          <div
+            className="modal-box"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Create listing"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2>New listing</h2>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+              <select
+                className="input-field"
+                value={newCategory}
+                onChange={(e) => {
+                  const rkey = e.target.value;
+                  setNewCategory(rkey);
+                  const cat = categories.find((c) => c.rkey === rkey);
+                  if (cat && !cat.allows_offer) setNewIntent('request');
+                  if (cat?.rkey === 'iso') setNewIntent('request');
+                }}
+                aria-label="Category"
+              >
+                {categories.map((c) => (
+                  <option key={c.rkey} value={c.rkey}>
+                    {categoryIcon(c.rkey)} {c.label}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="input-field"
+                value={newIntent}
+                onChange={(e) => setNewIntent(e.target.value as 'offer' | 'request')}
+                aria-label="Intent"
+              >
+                <option value="offer" disabled={activeCategory?.allows_offer === false}>
+                  Offering
+                </option>
+                <option value="request" disabled={activeCategory?.allows_request === false}>
+                  Wanted / looking for
+                </option>
+              </select>
+            </div>
+            {activeCategory?.requires_fee && feeMode !== 'off' && (
+              <p className="listing-notice">
+                Posting fee: {(activeCategory.fee_cents / 100).toFixed(2)} {activeCategory.currency}
+              </p>
+            )}
+            <input
+              className="input-field"
+              ref={titleRef}
+              placeholder="Title"
+              value={title}
+              maxLength={200}
+              onChange={(e) => setTitle(e.target.value)}
+              aria-label="Title"
+            />
+            <textarea
+              className="input-field"
+              placeholder="Description"
+              value={description}
+              maxLength={5000}
+              onChange={(e) => setDescription(e.target.value)}
+              aria-label="Description"
+            />
+            {priceFieldApplies(activeCategory, newIntent) && (
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input
+                  className="input-field"
+                  placeholder="Price (free text, e.g. $40)"
+                  value={price}
+                  maxLength={50}
+                  onChange={(e) => setPrice(e.target.value)}
+                  aria-label="Price"
+                />
+                <input
+                  className="input-field"
+                  placeholder="Currency"
+                  value={currency}
+                  maxLength={8}
+                  onChange={(e) => setCurrency(e.target.value)}
+                  aria-label="Currency"
+                />
+              </div>
+            )}
+            <input
+              className="input-field"
+              placeholder="Tags (comma separated)"
+              value={tags}
+              onChange={(e) => setTags(e.target.value)}
+              aria-label="Tags"
+            />
+            <div className="composer-media-row">
+              <label className="btn" htmlFor="listing-media-input">+ Images ({imageFiles.length}/8)</label>
+              <input
+                id="listing-media-input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                multiple
+                hidden
+                onChange={(e) => {
+                  const picked = Array.from(e.target.files || []);
+                  setImageFiles((prev) => [...prev, ...picked].slice(0, 8));
+                  e.target.value = '';
+                }}
+              />
+              {imageFiles.length > 0 && (
+                <div className="composer-media-preview">
+                  {imageFiles.map((file, i) => (
+                    <div key={`${file.name}-${i}`} className="media-thumb">
+                      <img src={URL.createObjectURL(file)} alt="" />
+                      <button
+                        type="button"
+                        className="media-remove"
+                        onClick={() => setImageFiles((prev) => prev.filter((_, idx) => idx !== i))}
+                      >
+                        ×
+                      </button>
                     </div>
                   ))}
                 </div>
               )}
             </div>
-          ) : (
-            <div className="exchange-detail-empty">
-              <p>Select a listing to view details</p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Create Listing Modal */}
-      {showCreateModal && (
-        <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
-          <div className="modal-box" onClick={e => e.stopPropagation()}>
-            <h2>Create Listing</h2>
-            <div className="form-group">
-              <div className="exchange-form-row">
-                <label>Type</label>
-                <div className="exchange-type-select">
-                  <button
-                    className={`btn ${newType === 'offer' ? 'btn-active' : ''}`}
-                    onClick={() => setNewType('offer')}
-                  >
-                    Offer
-                  </button>
-                  <button
-                    className={`btn ${newType === 'want' ? 'btn-active' : ''}`}
-                    onClick={() => setNewType('want')}
-                  >
-                    Want
-                  </button>
-                </div>
-              </div>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '8px 0' }}>
               <input
-                className="input-field"
-                placeholder="Title"
-                value={newTitle}
-                onChange={e => setNewTitle(e.target.value)}
+                type="checkbox"
+                checked={sensitive}
+                onChange={(e) => setSensitive(e.target.checked)}
+                aria-label="Mark as sensitive"
               />
-              <textarea
-                className="input-field"
-                placeholder="Description"
-                value={newDesc}
-                onChange={e => setNewDesc(e.target.value)}
-                rows={4}
-                style={{ resize: 'vertical' }}
-              />
-              <select
-                className="input-field"
-                value={newCategory}
-                onChange={e => setNewCategory(e.target.value)}
-              >
-                {CATEGORIES.filter(c => c.id).map(c => (
-                  <option key={c.id} value={c.id}>{c.label}</option>
-                ))}
-              </select>
-              <div className="exchange-form-row">
-                <input
-                  className="input-field"
-                  type="number"
-                  placeholder="Price (cents, e.g. 5000 = $50.00)"
-                  value={newPrice}
-                  onChange={e => setNewPrice(e.target.value)}
-                  style={{ flex: 1 }}
-                />
-                <select
-                  className="input-field"
-                  value={newCurrency}
-                  onChange={e => setNewCurrency(e.target.value)}
-                  style={{ width: 80 }}
-                >
-                  <option value="USD">$</option>
-                  <option value="EUR">€</option>
-                  <option value="GBP">£</option>
-                  <option value="JPY">¥</option>
-                </select>
-              </div>
-              <input
-                className="input-field"
-                placeholder="Location (optional)"
-                value={newLocation}
-                onChange={e => setNewLocation(e.target.value)}
-              />
-              <input
-                className="input-field"
-                placeholder="Tags (comma separated)"
-                value={newTags}
-                onChange={e => setNewTags(e.target.value)}
-              />
-              <button
-                className="btn btn-block"
-                onClick={handleCreateListing}
-                disabled={!newTitle.trim() || !newDesc.trim()}
-              >
-                Create Listing
+              Mark as sensitive (NSFW)
+            </label>
+            {formError && <p className="listing-form-error">{formError}</p>}
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button className="btn" onClick={closeCreate}>Cancel</button>
+              <button className="btn" onClick={submit} disabled={submitting}>
+                {submitting ? 'Publishing…' : 'Publish'}
               </button>
             </div>
           </div>

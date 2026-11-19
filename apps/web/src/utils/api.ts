@@ -1634,6 +1634,118 @@ export interface ForumReplyData {
   author: { handle: string; display_name: string; avatar?: string };
 }
 
+// ── Classifieds API (com.bytescape.exchange.listing) ──
+// Category/intent taxonomy is server-owned: the UI renders whatever the
+// `classified_categories` table returns, so adding a category is a DB change,
+// not a client release.
+export interface ClassifiedCategory {
+  rkey: string;
+  label: string;
+  requires_fee: boolean;
+  fee_cents: number;
+  currency: string;
+  price_allowed: boolean;
+  allows_offer: boolean;
+  allows_request: boolean;
+}
+
+export interface ClassifiedListing {
+  uri: string;
+  author: string;
+  category: string;
+  intent: 'offer' | 'request';
+  title: string;
+  description: string | null;
+  price: string | null;
+  currency: string | null;
+  status: 'active' | 'sold' | 'withdrawn' | 'expired';
+  source: string;
+  tags: string[];
+  labels: string[];
+  nsfw: boolean;
+  has_images: boolean;
+  images: string[];
+  location_text: string | null;
+  lat: number | null;
+  lng: number | null;
+  view_count: number;
+  created_at: string | null;
+  expires_at: string | null;
+}
+
+export interface ClassifiedCreateInput {
+  title: string;
+  description: string;
+  category: string;
+  intent: 'offer' | 'request';
+  price?: string;
+  currency?: string;
+  tags?: string[];
+  labels?: string[];
+  /** URLs returned by `/api/media/upload`. */
+  images?: string[];
+}
+
+export interface ClassifiedCreateResponse {
+  status: string;
+  uri: string | null;
+  draft_id: string | null;
+  requires_fee: boolean;
+  fee_cents: number;
+  currency: string;
+}
+
+export const classifiedsApi = {
+  categories: () =>
+    api<{ items: ClassifiedCategory[]; fee_mode: string }>('/api/classifieds/categories'),
+  listings: (params?: Record<string, string>) => {
+    const qs = new URLSearchParams(params || {}).toString();
+    return api<{ items: ClassifiedListing[] }>(`/api/classifieds/listings${qs ? `?${qs}` : ''}`);
+  },
+  detail: (uri: string) =>
+    api<ClassifiedListing>(`/api/classifieds/listing?uri=${encodeURIComponent(uri)}`),
+  mine: () => api<{ items: ClassifiedListing[] }>('/api/classifieds/mine?limit=100'),
+  setStatus: (uri: string, status: 'active' | 'sold' | 'withdrawn') =>
+    api<ClassifiedListing>('/api/classifieds/listing/status', {
+      method: 'POST',
+      body: JSON.stringify({ uri, status }),
+    }),
+  renew: (uri: string) =>
+    api<{ status: string; listing?: ClassifiedListing; draft_id?: string; fee_cents?: number; currency?: string }>(
+      '/api/classifieds/listing/renew',
+      { method: 'POST', body: JSON.stringify({ uri }) },
+    ),
+  remove: (uri: string) =>
+    api<{ deleted: boolean }>('/api/classifieds/listing/delete', {
+      method: 'POST',
+      body: JSON.stringify({ uri }),
+    }),
+  favorites: (params?: Record<string, string>) => {
+    const qs = new URLSearchParams(params || {}).toString();
+    return api<{ items: ClassifiedListing[] }>(`/api/classifieds/favorites${qs ? `?${qs}` : ''}`);
+  },
+  favorite: (uri: string) =>
+    api<{ favorited: boolean; created: boolean }>('/api/classifieds/favorites', {
+      method: 'POST',
+      body: JSON.stringify({ uri }),
+    }),
+  inquire: (uri: string, message: string) =>
+    api<{ conversation_id: string; message_id: string; listing_uri: string }>(
+      '/api/chat/listing-inquiry',
+      { method: 'POST', body: JSON.stringify({ listing_uri: uri, message }) },
+    ),
+  unfavorite: (uri: string) =>
+    api<{ favorited: boolean; removed: boolean }>('/api/classifieds/favorites/remove', {
+      method: 'POST',
+      body: JSON.stringify({ uri }),
+    }),
+  create: (body: ClassifiedCreateInput) =>
+    api<ClassifiedCreateResponse>('/api/classifieds/listings', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+};
+
 // ── Exchange API ──
 export interface ExchangeListingData {
   id: string;
