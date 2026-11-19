@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { MapListToggle } from "@bytescape/map-ui";
 import EventsColumn from "./EventsColumn";
+import EventsMap from "./EventsMap";
 import EventsRightPanel from "./EventsRightPanel";
 import EventDetail from "./EventDetail";
 import CreateEventModal from "./CreateEventModal";
@@ -82,6 +84,9 @@ export default function EventsLayout({
   const [sources, setSources] = useState<EventSources | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [showCreate, setShowCreate] = useState(false);
+  // Map/list toggle (spec: Events map view) — applies to every source tab
+  // and keeps the active scope/filters.
+  const [view, setView] = useState<"list" | "map">("list");
 
   // Search commits after a pause — no request per keystroke.
   useEffect(() => {
@@ -311,6 +316,7 @@ export default function EventsLayout({
           >
             Filters{advancedCount > 0 ? ` (${advancedCount})` : ""} {filtersOpen ? "▴" : "▾"}
           </button>
+          <MapListToggle value={view} onChange={setView} />
           <button
             type="button"
             className="btn feed-compose-btn"
@@ -378,6 +384,13 @@ export default function EventsLayout({
               onRequireSignIn={onRequireSignIn}
               onBack={() => select(null)}
               onMutated={() => setRefreshKey((k) => k + 1)}
+            />
+          ) : view === "map" ? (
+            <EventsMap
+              status={status}
+              filters={filters}
+              onSelect={select}
+              refreshKey={refreshKey}
             />
           ) : (
             <EventsColumn

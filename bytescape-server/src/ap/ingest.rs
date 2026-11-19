@@ -533,6 +533,15 @@ fn ap_location_payload(loc: &Value) -> Value {
     if let Some(desc) = obj.get("description") {
         out.insert("description".to_string(), desc.clone());
     }
+    // Coordinate retention (spec: federated event locations keep
+    // coordinates): AS2 `Place` latitude/longitude (Mobilizon/Gancio) travel
+    // with the normalized payload so the map can place the event. Ingest
+    // never geocodes — text-only places stay text-only.
+    for key in ["latitude", "longitude"] {
+        if let Some(v) = obj.get(key) {
+            out.insert(key.to_string(), v.clone());
+        }
+    }
     Value::Object(out)
 }
 
@@ -923,7 +932,13 @@ pub async fn ingest_activity(
         return Ok(0);
     }
     match activity.get("type").and_then(|t| t.as_str()).unwrap_or("") {
-        "Create" | "Note" | "Question" | "Article" | "Page" | "Audio" | "Video" => {
+        "Create" | "Note" | "Question" | "Article" | "Page" | "Audio" | "Video" | "Proposal" => {
+            if let Some(listing) = super::market::parse_market_listing(activity) {
+                super::market::ingest_listing(pool, &listing)
+                    .await
+                    .map_err(|e| e.to_string())?;
+                return Ok(1);
+            }
             if let Some(note) = parse_note(activity) {
                 // Skip early when no handle is derivable: ingest_note would
                 // no-op, and the count must reflect actual writes.
@@ -947,6 +962,23 @@ pub async fn ingest_activity(
             if let Some(story) = parse_story(activity) {
                 ingest_story(pool, &story).await.map_err(|e| e.to_string())?;
                 return Ok(1);
+            }
+            Ok(0)
+        }
+        "Delete" => {
+            let target = activity
+                .get("object")
+                .and_then(|o| match o {
+                    Value::String(s) => Some(s.as_str()),
+                    Value::Object(_) => o.get("id").and_then(|i| i.as_str()),
+                    _ => None,
+                })
+                .unwrap_or("");
+            if target.starts_with("http") {
+                let n = super::market::ingest_delete(pool, target)
+                    .await
+                    .map_err(|e| e.to_string())?;
+                return Ok(n as usize);
             }
             Ok(0)
         }
@@ -1430,6 +1462,61 @@ mod tests {
         nameless.as_object_mut().unwrap().remove("name");
         assert!(parse_ap_event(&nameless).is_none());
         assert!(parse_ap_event(&create_note_activity("not-an-event")).is_none());
+    }
+
+    // ─── Location coordinates (spec: federated event locations keep
+    // coordinates) ────────────────────────────────────────────────────────
+
+    #[test]
+    fn mobilizon_place_with_coords_is_retained_and_mappable() {
+        let mut event = mobilizon_event("https://mobilizon.fr/events/geo1");
+        event["location"]["latitude"] = serde_json::json!(49.6116);
+        event["location"]["longitude"] = serde_json::json!(6.1319);
+        let parsed = parse_ap_event(&event).expect("Event parses");
+        let loc0 = &parsed.event.locations[0];
+        assert_eq!(loc0["latitude"], 49.6116);
+        assert_eq!(loc0["longitude"], 6.1319);
+        // Normalized name/address text still rides alongside the coordinates.
+        assert_eq!(
+            parsed.event.location_text.as_deref(),
+            Some("Parc Léi, 1 rue de la Forêt, Luxembourg")
+        );
+        // The map read path extracts the same point (spec: placed on the map).
+        assert_eq!(
+            crate::calendar::coords_from_locations(&parsed.event.locations),
+            Some((49.6116, 6.1319))
+        );
+    }
+
+    #[test]
+    fn text_only_place_stays_text_only_without_geocoding() {
+        let parsed =
+            parse_ap_event(&mobilizon_event("https://mobilizon.fr/events/geo2")).expect("parses");
+        let loc0 = &parsed.event.locations[0];
+        assert!(loc0.get("latitude").is_none() && loc0.get("longitude").is_none());
+        assert_eq!(
+            crate::calendar::coords_from_locations(&parsed.event.locations),
+            None,
+            "no coordinates in, no coordinates out — ingest never geocodes"
+        );
+    }
+
+    #[test]
+    fn unknown_location_shapes_stay_tolerated() {
+        // A non-object location is dropped, never fatal.
+        let mut event = mobilizon_event("https://mobilizon.fr/events/geo3");
+        event["location"] = serde_json::json!("somewhere out there");
+        let parsed =
+            parse_ap_event(&event).expect("unknown location shape does not reject the event");
+        assert_eq!(parsed.event.locations, serde_json::json!([]));
+        assert_eq!(crate::calendar::coords_from_locations(&parsed.event.locations), None);
+        // An unknown object shape normalizes without coordinates and without
+        // inventing any — no geocoding at ingest, ever.
+        let mut odd = mobilizon_event("https://mobilizon.fr/events/geo4");
+        odd["location"] = serde_json::json!({"type": "WeirdPlace", "foo": "bar", "name": "Somewhere"});
+        let parsed = parse_ap_event(&odd).expect("odd object shape is tolerated");
+        assert_eq!(parsed.event.locations[0]["name"], "Somewhere");
+        assert_eq!(crate::calendar::coords_from_locations(&parsed.event.locations), None);
     }
 
     // ─── DB: tag index, labels, reply parent (R2, R5, R6) ────────────────

@@ -1185,3 +1185,16 @@
 .ev-right { gap: 0; align-self: stretch; }
 .ev-right .ev-your-events { margin: 10px; flex-shrink: 0; }
 
+/* Map mode (spec: Events map view) — the map fills the reading column,
+   the disclosure note sits under it. */
+.ev-map {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 4px;
+}
+.ev-map .mapui-map {
+  flex: 1 1 auto;
+  min-height: 420px;
+}
+
