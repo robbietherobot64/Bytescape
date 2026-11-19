@@ -633,7 +633,7 @@ async fn get_muted_dids(db: &sqlx::PgPool, user_id: Uuid) -> Vec<String> {
 // ---------------------------------------------------------------------------
 // Reaction enrichment helper
 // ---------------------------------------------------------------------------
-async fn enrich_with_reactions(
+pub(crate) async fn enrich_with_reactions(
     db: &crate::db::DbPool,
     posts: &mut [FeedPost],
     user_id: Uuid,

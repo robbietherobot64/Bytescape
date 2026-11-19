@@ -455,6 +455,44 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
                 }
             }
 
+            // AT Protocol marketplace records (openmkt, gifthood, buy-nothing,
+            // swappulse, and other known listing lexicons). The relay firehose
+            // is the automatic population path: every new/updated record is
+            // parsed into the classifieds read model and linked to interests.
+            if crate::marketplace::is_marketplace_path(&path) {
+                let uri = format!("at://{}/{}", did, path);
+                if action == "create" || action == "update" {
+                    if let Some(blocks_data) = &blocks_bytes {
+                        let cid_bytes = match op {
+                            CborValue::Map(map) => map
+                                .get(&CborValue::Text("cid".to_string()))
+                                .and_then(|v| if let CborValue::Bytes(b) = v { Some(b.as_slice()) } else { None }),
+                            _ => None,
+                        };
+                        let cid_str = cid_bytes
+                            .and_then(crate::oauth::bluesky::cid_from_bytes)
+                            .unwrap_or_default();
+                        if let Some(record) = extract_record_from_car(blocks_data, cid_bytes) {
+                            let value = crate::marketplace::cbor_to_json(&record);
+                            let collection = path.split('/').next().unwrap_or("");
+                            match crate::marketplace::index_at_record(
+                                pool, &uri, &cid_str, did, collection, &value,
+                            )
+                            .await
+                            {
+                                Ok(true) => {}
+                                Ok(false) => warn!("[AppView] Skipping malformed marketplace record {}", uri),
+                                Err(e) => warn!("[AppView] Marketplace index failed for {}: {}", uri, e),
+                            }
+                        }
+                    }
+                } else if action == "delete" {
+                    if let Err(e) = crate::marketplace::delete_at_record(pool, &uri).await {
+                        warn!("[AppView] Marketplace delete failed for {}: {}", uri, e);
+                    }
+                }
+            }
+
             // Handle like events: increment like_count on the referenced record
             if path.starts_with("app.bsky.feed.like/") && (action == "create" || action == "update") {
                 if let Some(blocks_data) = &blocks_bytes {
@@ -1193,8 +1231,39 @@ fn extract_embeds(record: &CborValue, author_did: &str) -> (Option<serde_json::V
             _ => None,
         };
         if let Some(cid) = cid {
+            // The record form's thumbnail is a blob ref beside `video` —
+            // extract its real CID (never a filename; the view-shape ingest
+            // once stored "thumbnail.jpg" as a cid and readers built broken
+            // cdn URLs).
+            let thumb_blob = match embed {
+                CborValue::Map(map) => map.get(&CborValue::Text("thumbnail".to_string())),
+                _ => None,
+            };
+            let thumb_cid = match thumb_blob {
+                Some(CborValue::Map(blob_map)) => blob_map
+                    .get(&CborValue::Text("ref".to_string()))
+                    .and_then(|r| match r {
+                        CborValue::Bytes(b) => Some(cid_bytes_to_string(b)),
+                        CborValue::Map(ref_map) => ref_map
+                            .get(&CborValue::Text("$link".to_string()))
+                            .and_then(|l| if let CborValue::Text(s) = l { Some(s.clone()) } else { None }),
+                        _ => None,
+                    }),
+                Some(CborValue::Tag(_, val)) => {
+                    if let CborValue::Bytes(b) = val.as_ref() {
+                        Some(hex::encode(b))
+                    } else {
+                        None
+                    }
+                }
+                _ => None,
+            };
+            let mut entry = serde_json::json!({ "type": "video", "cid": cid });
+            if let Some(t) = thumb_cid.filter(|t| t.starts_with("ba") && t.len() >= 20) {
+                entry["thumbnail_cid"] = serde_json::json!(t);
+            }
             // We don't have the author DID here, so we'll store the CID and resolve in the feed
-            return (Some(serde_json::json!([{"type": "video", "cid": cid}])), true);
+            return (Some(serde_json::json!([entry])), true);
         }
     } else if embed_type.contains("record") {
         // Quote post — extract the quoted post URI

@@ -1473,11 +1473,7 @@ pub async fn fetch_interest_video_posts(
            FROM appview_posts p
            WHERE p.reply_parent IS NULL
              AND p.created_at <= now()
-             AND EXISTS (
-               SELECT 1 FROM jsonb_array_elements(COALESCE(p.embeds, '[]'::jsonb)) e
-               WHERE e->>'type' = 'video'
-                  OR e->>'url' ~* '\.(mp4|webm|mov|m4v|m3u8)([?#].*)?$'
-             )
+             AND appview_has_video(p.embeds)
              {combined}
            ORDER BY p.created_at DESC NULLS LAST
            LIMIT $1"#,
@@ -1512,7 +1508,8 @@ pub async fn fetch_interest_video_posts(
         query = query.bind(&terms);
     }
     let rows = query.fetch_all(db).await.unwrap_or_default();
-    rows.into_iter()
+    let mut out: Vec<FeedPost> = rows
+        .into_iter()
         .filter_map(
             |(uri, cid, did, text, created, embeds, labels, handle, avatar, display_name, likes, reposts, replies, upvotes, downvotes)| {
                 let mut post = normalize::normalize_appview_post(
@@ -1535,7 +1532,12 @@ pub async fn fetch_interest_video_posts(
                 Some(post)
             },
         )
-        .collect()
+        .collect();
+    // Provenance chips (owner: story items show which source surfaced them) —
+    // the same stamping the group builders use; "home" attributes each post
+    // to the follow/topic/hashtag branch that matched it.
+    stamp_group_provenance(&mut out, "home", ctx);
+    out
 }
 
 /// The home OR-union over the group pool: followed authors' group posts ∪
@@ -2761,15 +2763,30 @@ pub(crate) fn view_embed_to_db_json(embed: &serde_json::Value) -> Option<serde_j
             .and_then(|u| u.rsplit('/').next())
             .filter(|s| !s.is_empty());
         if let Some(cid) = cid {
-            let thumb_cid = embed
+            // Thumbnails come in two shapes:
+            //   cdn.bsky.app/img/feed_thumbnail/plain/{did}/{thumb_cid}@jpeg —
+            //   the last segment IS the blob cid;
+            //   video.bsky.app/watch/{did}/{cid}/thumbnail.jpg — the last
+            //   segment is the literal FILENAME. Blindly storing the last
+            //   segment produced `"thumbnail_cid": "thumbnail.jpg"` (3.8k
+            //   rows) whose readers built broken cdn URLs. Keep only real
+            //   blob cids as thumbnail_cid; otherwise store the direct URL.
+            let thumb_raw = embed
                 .get("thumbnail")
                 .and_then(|v| v.as_str())
-                .and_then(|u| u.rsplit('/').next())
-                .and_then(|s| s.split('@').next())
                 .filter(|s| !s.is_empty());
             let mut entry = serde_json::json!({ "type": "video", "cid": cid });
-            if let Some(t) = thumb_cid {
-                entry["thumbnail_cid"] = serde_json::json!(t);
+            if let Some(u) = thumb_raw {
+                let last = u
+                    .rsplit('/')
+                    .next()
+                    .and_then(|s| s.split('@').next())
+                    .unwrap_or("");
+                if last.starts_with("ba") && last.len() >= 20 && !last.contains('.') {
+                    entry["thumbnail_cid"] = serde_json::json!(last);
+                } else {
+                    entry["thumbnail"] = serde_json::json!(u);
+                }
             }
             out.push(entry);
         }

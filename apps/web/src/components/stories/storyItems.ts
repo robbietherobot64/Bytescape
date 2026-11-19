@@ -88,3 +88,39 @@ export function storyPositionForPost(
   }
   return null;
 }
+
+/** One rail ring — a story-record author group or a federated video post. */
+export type RailRing =
+  | { kind: 'story'; key: string; group: StoryGroup; groupIndex: number; seen: boolean }
+  | { kind: 'video'; key: string; post: FeedPost; seen: boolean };
+
+/**
+ * The rail ring queue (owner round-11): seen rings drop their outline and
+ * move to the END of the rail; unseen rings keep the outline at the front.
+ * Order within each cluster is recency-stable — the partition preserves the
+ * incoming (recency) order, so refetches and newly-posted stories never
+ * shuffle existing rings under the viewer.
+ */
+export function buildRailRings(
+  storyGroups: StoryGroup[],
+  firstGroupIndex: number,
+  videos: FeedPost[],
+  seenUris: ReadonlySet<string>,
+): RailRing[] {
+  const rings: RailRing[] = [];
+  storyGroups.forEach((group, i) => {
+    rings.push({
+      kind: 'story',
+      key: `s:${group.author.did}`,
+      group,
+      groupIndex: firstGroupIndex + i,
+      seen:
+        group.seen ||
+        (group.items.length > 0 && group.items.every((it) => seenUris.has(it.uri))),
+    });
+  });
+  for (const post of videos) {
+    rings.push({ kind: 'video', key: `v:${post.id}`, post, seen: seenUris.has(post.id) });
+  }
+  return [...rings.filter((r) => !r.seen), ...rings.filter((r) => r.seen)];
+}

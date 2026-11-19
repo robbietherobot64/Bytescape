@@ -82,6 +82,9 @@ pub struct RailResponse {
     /// Loops-style rail's population source while stories grow (owner: the
     /// rail must POPULATE; video posts are what actually exist today).
     pub videos: Vec<crate::api::feed::FeedPost>,
+    /// Video URIs the viewer has already seen — the viewed-story queue
+    /// (seen rings drop their outline and move to the end of the rail).
+    pub seen_video_uris: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -516,6 +519,19 @@ async fn rail_handler(
     // appview_did_handle cache + remote resolve fills handles/avatars for
     // rows whose author_handle was never backfilled.
     crate::api::feed::sources::fill_missing_profiles(&state.db, &mut videos).await;
+    // Reaction state + counts, same as feed cards — the story viewer's
+    // native heart must reflect the viewer's standing like.
+    crate::api::feed::enrich_with_reactions(&state.db, &mut videos, user_id).await;
+    // Seen state for the viewed-story queue (seen rings drop their outline
+    // and move to the end of the rail).
+    let video_uris: Vec<String> = videos.iter().map(|p| p.id.clone()).collect();
+    let seen_video_uris: Vec<String> = {
+        let seen = fetch_seen(&state.db, &user_id.to_string(), &video_uris).await;
+        video_uris
+            .into_iter()
+            .filter(|u| seen.contains(u))
+            .collect()
+    };
     // The rail is a casual surface: hidden-flagged content stays out unless
     // the viewer explicitly opted in.
     let show_nsfw: Option<String> =
@@ -533,6 +549,7 @@ async fn rail_handler(
         return Ok(Json(RailResponse {
             groups: vec![],
             videos,
+            seen_video_uris,
         }));
     }
     // Bounded catch-up for circle authors missing from the index (consumer
@@ -570,6 +587,7 @@ async fn rail_handler(
     Ok(Json(RailResponse {
         groups: assemble_groups(items, &authors, &seen_uris),
         videos,
+        seen_video_uris,
     }))
 }
 

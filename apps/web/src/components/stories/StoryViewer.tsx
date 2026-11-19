@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, MutableRefObject } from 'react';
 import MediaLightbox from '../MediaLightbox';
-import { storiesApi, storyMediaUrl } from '../../utils/api';
+import PostChips from '../PostChips';
+import { PostCommentThread } from '../PostCard';
+import { api, storiesApi, storyMediaUrl } from '../../utils/api';
 import type { FeedPost, StoryComment, StoryGroup, StoryItem, StoryMediaItem } from '../../utils/api';
 import { formatSourceBadgeLabel } from '../../utils/formatSource';
 
@@ -191,6 +193,17 @@ export default function StoryViewer({
   // "View post" — the full post view (comments/interactions) for
   // federated video-moment items. Story mode is for browsing.
   const [fullPost, setFullPost] = useState<FeedPost | null>(null);
+  // Right-column detail panel (owner round-11): full text + likes + comments
+  // — the deep surface; the inline heart row is the quick surface.
+  const [detailOpen, setDetailOpen] = useState(false);
+  // Caption clamp + 'more' (owner round-11).
+  const captionRef = useRef<HTMLDivElement | null>(null);
+  const [captionClamped, setCaptionClamped] = useState(false);
+  // Native like (owner round-11): heart writes through to the underlying
+  // post via the same reaction API the cards use. Per-item so navigation
+  // preserves each item's state.
+  const [likeState, setLikeState] = useState<Map<string, { liked: boolean; delta: number }>>(new Map());
+  const [liking, setLiking] = useState(false);
 
   const handleTime = useCallback((t: number, d: number) => {
     setMt(t);
@@ -276,8 +289,9 @@ export default function StoryViewer({
     };
   }, [item, showComments, next]);
 
-  // Mark seen as items play; reset the tracker per item. Federated
-  // video-moment items are posts, not story records — no seen tracking.
+  // Mark seen as items play; reset the tracker per item. Seen state feeds
+  // the rail's viewed-story queue (seen rings drop their outline and move to
+  // the end) — persisted via the stories seen API and broadcast immediately.
   useEffect(() => {
     setMt(0);
     setMd(0);
@@ -285,18 +299,40 @@ export default function StoryViewer({
       window.clearTimeout(advanceGraceRef.current);
       advanceGraceRef.current = null;
     }
-    if (item && !item.post) storiesApi.seen(item.uri).catch(() => {});
+    if (item) {
+      storiesApi.seen(item.uri).catch(() => {});
+      window.dispatchEvent(new CustomEvent('bytescape:storyViewed', { detail: item.uri }));
+    }
+  }, [item]);
+
+  // Caption clamp detection (owner round-11): over-tall text gets clamped
+  // with a 'more' affordance into the detail panel.
+  useEffect(() => {
+    const el = captionRef.current;
+    if (!el) return;
+    setCaptionClamped(el.scrollHeight > el.clientHeight + 2);
   }, [item]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        // Escape peels one layer at a time: panel → full post → viewer.
+        if (fullPost) {
+          setFullPost(null);
+          return;
+        }
+        if (detailOpen) {
+          setDetailOpen(false);
+          return;
+        }
+        onClose();
+      }
       if (e.key === 'ArrowRight') next();
       if (e.key === 'ArrowLeft') prev();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [next, prev, onClose]);
+  }, [next, prev, onClose, fullPost, detailOpen]);
 
   if (!group || !item) return null;
   const counts = countsFor(item.uri);
@@ -311,6 +347,47 @@ export default function StoryViewer({
       setOwnReactions((m) => ({ ...m, [item.uri]: res.user_reaction || '' }));
     } catch {
       /* keep viewing */
+    }
+  };
+
+  // Native like (owner round-11): writes through to the underlying post via
+  // the same reaction API + toggle contract the cards use (the `seen` echo
+  // keeps repeat clicks honest).
+  const backing = item?.post;
+  const likeEntry = item ? likeState.get(item.uri) : undefined;
+  const liked = backing ? (likeEntry ? likeEntry.liked : backing.user_reaction === '❤️') : false;
+  const likeCount = backing ? backing.likes_count + (likeEntry?.delta ?? 0) : 0;
+  const toggleLike = async () => {
+    const p = item?.post;
+    if (!p || !item || liking) return;
+    setLiking(true);
+    const prev = likeState.get(item.uri);
+    const wasLiked = prev ? prev.liked : p.user_reaction === '❤️';
+    try {
+      const data = await api<{ user_reaction?: string | null }>('/api/feed/reaction', {
+        method: 'POST',
+        body: JSON.stringify({
+          post_id: p.id,
+          source: p.source,
+          reaction: '❤️',
+          url: p.url,
+          cid: p.cid,
+          seen_user_reaction: wasLiked ? '❤️' : '',
+        }),
+      });
+      const now = data.user_reaction ?? '';
+      setLikeState((m) => {
+        const next = new Map(m);
+        next.set(item.uri, {
+          liked: now === '❤️',
+          delta: (prev?.delta ?? 0) + (now === '❤️' ? 1 : 0) - (wasLiked ? 1 : 0),
+        });
+        return next;
+      });
+    } catch {
+      /* keep viewing */
+    } finally {
+      setLiking(false);
     }
   };
 
@@ -414,13 +491,28 @@ export default function StoryViewer({
                 {authorName[1]?.toUpperCase() || '?'}
               </span>
             )}
-            <span className="story-viewer-name">{authorName}</span>
-            <span className="story-viewer-handle">{group.author.handle}</span>
-            <span className="story-viewer-badge" title="Network">
-              {formatSourceBadgeLabel(item.post?.source ?? (item.author_did.startsWith('did:') ? 'bluesky' : 'bytescape'))}
-            </span>
-            <span className="story-viewer-age">{ageOf(item.created_at)}</span>
-            {item.pinned && <span className="story-pin-badge" title="Pinned">📌</span>}
+            <div className="story-viewer-author-lines">
+              <span className="story-viewer-name">{authorName}</span>
+              {/* Metadata line: handle + network badge + age + provenance
+                  chips — wraps onto more lines when content is long so the
+                  header fits the story box at every width (owner round-11). */}
+              <div className="story-viewer-meta">
+                <span className="story-viewer-handle">{group.author.handle}</span>
+                <span className="story-viewer-badge" title="Network">
+                  {formatSourceBadgeLabel(item.post?.source ?? (item.author_did.startsWith('did:') ? 'bluesky' : 'bytescape'))}
+                </span>
+                <span className="story-viewer-age">{ageOf(item.created_at)}</span>
+                {item.pinned && <span className="story-pin-badge" title="Pinned">📌</span>}
+                {item.post && (item.post.matched_sources?.length ?? 0) > 0 && (
+                  <PostChips
+                    sources={item.post.matched_sources || []}
+                    onOpenSource={(m) => {
+                      window.dispatchEvent(new CustomEvent('bytescape:openSourceView', { detail: m }));
+                    }}
+                  />
+                )}
+              </div>
+            </div>
           </div>
           <button className="btn story-viewer-close" onClick={onClose} title="Close (Esc)">×</button>
         </div>
@@ -476,20 +568,55 @@ export default function StoryViewer({
               />
             )
           )}
-          {item.text && item.kind !== 'status' && <div className="story-caption">{item.text}</div>}
+          {item.text && item.kind !== 'status' && (
+            /* Text that would overtake the screen is clamped (ellipsis) with
+               a 'more' affordance into the detail panel (owner round-11). */
+            <div className="story-caption-wrap">
+              <div ref={captionRef} className="story-caption story-caption-clamped">{item.text}</div>
+              {captionClamped && (
+                <button
+                  className="story-more-btn"
+                  onClick={(e) => { e.stopPropagation(); setDetailOpen(true); }}
+                  title="Read the full text"
+                >
+                  more
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {item.post ? (
-          /* Federated video-moment item: browsing only — deep interaction
-             lives with the post (no reactions/replies in story mode). */
+          /* Native story interactions (owner round-11): the inline quick
+             surface uses the post cards' heart + counts vocabulary and writes
+             through to the underlying post; comments open the detail panel
+             (the deep surface). 'View post' still opens the full card. */
           <div className="story-viewer-footer">
+            <div className="story-inline-actions">
+              <button
+                className={`action-btn reaction-main${liked ? ' has-reaction' : ''}`}
+                onClick={(e) => { e.stopPropagation(); toggleLike(); }}
+                disabled={liking}
+                title={liked ? 'Unlike' : 'Like'}
+              >
+                ❤️
+                <span className="action-count">{likeCount}</span>
+              </button>
+              <button
+                className="action-btn"
+                onClick={(e) => { e.stopPropagation(); setDetailOpen(true); }}
+                title="Comments"
+              >
+                ↩ <span className="action-count">{item.post.replies_count}</span>
+              </button>
+            </div>
             <button
               className="btn story-view-post"
               onClick={(e) => {
                 e.stopPropagation();
                 setFullPost(item.post ?? null);
               }}
-              title="Open the full post (comments and interactions)"
+              title="Open the full post"
             >
               View post ↗
             </button>
@@ -551,6 +678,38 @@ export default function StoryViewer({
           </div>
         )}
       </div>
+      {detailOpen && item.post && (
+        /* The deep surface (owner round-11): a lightbox-style right column
+           inside the story box — full text + likes + the comment thread and
+           composer, reusing the post cards' comment components. */
+        <div className="story-detail-panel" onClick={(e) => e.stopPropagation()}>
+          <div className="story-detail-head">
+            <strong>Post</strong>
+            <button
+              className="btn story-viewer-close"
+              onClick={(e) => { e.stopPropagation(); setDetailOpen(false); }}
+              title="Close (Esc)"
+            >
+              ×
+            </button>
+          </div>
+          <div className="story-detail-text">{item.post.content}</div>
+          <div className="story-detail-actions">
+            <button
+              className={`action-btn reaction-main${liked ? ' has-reaction' : ''}`}
+              onClick={(e) => { e.stopPropagation(); toggleLike(); }}
+              disabled={liking}
+              title={liked ? 'Unlike' : 'Like'}
+            >
+              ❤️ <span className="action-count">{likeCount}</span>
+            </button>
+            <span className="action-btn" title="Comments">
+              ↩ <span className="action-count">{item.post.replies_count}</span>
+            </span>
+          </div>
+          <PostCommentThread post={item.post} />
+        </div>
+      )}
       {fullPost && (
         /* Above the story overlay — the full post view (comments + the
            exact card interaction row). */
