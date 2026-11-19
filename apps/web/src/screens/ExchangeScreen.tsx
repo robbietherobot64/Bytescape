@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SourceSearch, SourcesPanel } from '@bytescape/events-ui';
+import { ClusteredMap, MapExclusionNote, MapListToggle, groupPoints } from '@bytescape/map-ui';
 import type { SourceCategory, SourceCategoryItem } from '@bytescape/events-ui';
 import {
   api,
@@ -157,6 +158,9 @@ export default function ExchangeScreen() {
   const [intent, setIntent] = useState('');
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('interests');
+  // Map/list toggle (spec: Exchange map view) — the map renders the current
+  // browse result set, so the toggle preserves it exactly.
+  const [view, setView] = useState<'list' | 'map'>('list');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -181,11 +185,34 @@ export default function ExchangeScreen() {
   const [formError, setFormError] = useState<string | null>(null);
   const [sensitive, setSensitive] = useState(false);
   const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [locationText, setLocationText] = useState('');
 
   const activeCategory = useMemo(
     () => categories.find((c) => c.rkey === newCategory),
     [categories, newCategory],
   );
+
+  // Map mode (spec: Exchange map view / Approximate pin display): pins at the
+  // geocoded venue/city-level point, popup cards show the location text only
+  // — never precise addresses. Listings without coordinates stay list-only.
+  const mapPoints = useMemo(
+    () =>
+      groupPoints(
+        listings,
+        (l) =>
+          typeof l.lat === 'number' && typeof l.lng === 'number'
+            ? { lat: l.lat, lng: l.lng }
+            : null,
+        (l) => ({
+          id: l.uri,
+          title: l.title,
+          thumbnail: l.images[0] ? mediaSrc(l.images[0]) : null,
+          location: l.location_text,
+        }),
+      ),
+    [listings],
+  );
+  const hiddenCount = listings.length - mapPoints.reduce((sum, p) => sum + p.cards.length, 0);
 
   useEffect(() => {
     classifiedsApi
@@ -363,6 +390,7 @@ export default function ExchangeScreen() {
     setTags('');
     setSensitive(false);
     setImageFiles([]);
+    setLocationText('');
     setFormError(null);
   };
 
@@ -403,6 +431,7 @@ export default function ExchangeScreen() {
       tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
       labels: sensitive ? ['graphic-media'] : [],
       images: uploadedImages,
+      location: locationText.trim() || undefined,
     };
     if (priceFieldApplies(activeCategory, newIntent) && price.trim()) {
       body.price = price.trim();
@@ -592,6 +621,7 @@ export default function ExchangeScreen() {
           >
             👤 Mine
           </button>
+          <MapListToggle value={view} onChange={setView} />
           <button
             ref={createButtonRef}
             className="btn feed-compose-btn"
@@ -775,6 +805,40 @@ export default function ExchangeScreen() {
                   </p>
                 </article>
               </div>
+            ) : view === 'map' ? (
+              <div className="exchange-map">
+                {loading && <div className="empty-feed"><h2>LOADING CLASSIFIEDS</h2></div>}
+                {error && !loading && (
+                  <div className="empty-feed">
+                    <h2>CLASSIFIEDS UNAVAILABLE</h2>
+                    <p>{error}</p>
+                    <button className="btn" onClick={() => setRetryKey((k) => k + 1)}>Retry</button>
+                  </div>
+                )}
+                {!loading && !error && mapPoints.length > 0 && (
+                  <ClusteredMap
+                    points={mapPoints}
+                    onCardOpen={(uri) => {
+                      const listing = listings.find((l) => l.uri === uri);
+                      if (listing) void openDetail(listing);
+                    }}
+                    height="100%"
+                  />
+                )}
+                {!loading && !error && mapPoints.length === 0 && (
+                  <div className="empty-feed">
+                    <h2>NO LOCATED LISTINGS</h2>
+                    <p>
+                      {listings.length === 0
+                        ? 'No listings in this view.'
+                        : 'None of the listings in this view carry coordinates.'}
+                    </p>
+                  </div>
+                )}
+                {!loading && !error && listings.length > 0 && (
+                  <MapExclusionNote hidden={hiddenCount} />
+                )}
+              </div>
             ) : (
               <div className="post-list">
                 {loading && <div className="empty-feed"><h2>LOADING CLASSIFIEDS</h2></div>}
@@ -932,6 +996,14 @@ export default function ExchangeScreen() {
               value={tags}
               onChange={(e) => setTags(e.target.value)}
               aria-label="Tags"
+            />
+            <input
+              className="input-field"
+              placeholder="Location (venue or city, optional)"
+              value={locationText}
+              maxLength={200}
+              onChange={(e) => setLocationText(e.target.value)}
+              aria-label="Location"
             />
             <div className="composer-media-row">
               <label className="btn" htmlFor="listing-media-input">+ Images ({imageFiles.length}/8)</label>

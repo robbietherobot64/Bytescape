@@ -9199,3 +9199,16 @@ html.app-no-glow,
 
 /* Story inline quick interactions (post-card heart + counts vocabulary) */
 .story-inline-actions { display: flex; align-items: center; gap: 8px; }
+
+/* Exchange map mode (add-map-view): pins over the current browse result
+   set; the disclosure note sits under the map. */
+.exchange-map {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 60vh;
+  min-height: 420px;
+}
+.exchange-map .mapui-map {
+  flex: 1 1 auto;
+}
