@@ -7,23 +7,27 @@
 # (2026-10-11: the server binary has no static routes — the SPA is served by
 # Caddy from /srv/bytescape/frontend; only /api, /oauth, /uploads reach the app.)
 
-# ─── SECURITY stopgap (Stage 1): block unauthenticated com.atproto.repo WRITES
+# ─── SECURITY stopgap (Stage 1): block ALL com.atproto.repo WRITES at the proxy
 # ─────────────────────────────────────────────────────────────────────────────
-# createRecord / putRecord / deleteRecord / uploadBlob (and applyWrites if ever
-# routed) mutate a repo. The public XRPC surface had NO auth layer, so an
-# unauthenticated request could create / overwrite / delete records in ANY repo.
-# This rejects POST/PUT/DELETE to /xrpc/com.atproto.repo/* lacking an
-# Authorization header, at the edge. Reads (getRecord / listRecords /
-# describeRepo = GET) pass. Internal service callers (app post-create, bridge,
-# consumer) reach the backend on localhost and BYPASS Caddy, so app posting is
-# unaffected. Stage 2 adds real handler auth in the server.
+# createRecord / putRecord / deleteRecord / uploadBlob / applyWrites mutate a
+# repo. The public XRPC surface had NO auth layer AND the backend validates
+# nothing — ANY request (even a garbage Authorization header) can create /
+# overwrite / delete records in ANY repo. So block ALL write methods
+# (POST/PUT/DELETE) to /xrpc/com.atproto.repo* with NO Authorization exception:
+# a header-presence check is meaningless when the backend does no auth. The
+# leading-glob `com.atproto.repo*` matches the real DOT-form NSIDs
+# (/xrpc/com.atproto.repo.createRecord etc.) AND slash-form variants (the prior
+# `com.atproto.repo/*` glob only matched slash-form and let every real endpoint
+# through). Reads (getRecord / listRecords / describeRepo = GET) pass. Internal
+# callers (app post-create, bridge, consumer) hit the backend on localhost and
+# BYPASS Caddy; the web app writes via /api sessions. Stage 2 restores a
+# properly authenticated PDS write surface if a need appears.
 (repo_write_guard) {
-	@repo_unauth_write {
+	@repo_write_block {
 		method POST PUT DELETE
-		path /xrpc/com.atproto.repo/*
-		not header Authorization *
+		path /xrpc/com.atproto.repo*
 	}
-	handle @repo_unauth_write {
+	handle @repo_write_block {
 		respond 403
 	}
 }
