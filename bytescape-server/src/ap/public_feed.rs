@@ -919,7 +919,7 @@ pub async fn refresh_counts_for_posts(pool: &sqlx::PgPool, uris: &[String]) -> u
 /// seconds is left alone (its counts are recent enough). Young posts accrue
 /// votes/comments fast, so they re-reconcile on the short window and only
 /// settle onto the long one after [`YOUNG_POST_SECS`].
-const REFRESH_FRESH_SECS: f64 = 1800.0;
+const REFRESH_FRESH_SECS: f64 = 600.0;
 const REFRESH_FRESH_SECS_YOUNG: f64 = 180.0;
 const YOUNG_POST_SECS: f64 = 1800.0;
 /// Max posts reconciled per served page.
