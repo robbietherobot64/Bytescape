@@ -101,6 +101,9 @@ pub struct CreateListingRequest {
     /// Image URLs already uploaded through `/api/media/upload`.
     #[serde(default)]
     pub images: Vec<String>,
+    /// Optional free-text location (venue or city) — geocoded at create.
+    #[serde(default)]
+    pub location: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -114,6 +117,7 @@ pub struct ValidatedListing {
     pub tags: Vec<String>,
     pub labels: Vec<String>,
     pub images: Vec<String>,
+    pub location: Option<String>,
 }
 
 fn clean(value: &str) -> String {
@@ -227,6 +231,18 @@ pub fn validate_listing(
         return Err(AppError::BadRequest("currency must be at most 8 characters".into()));
     }
 
+    // Optional free-text location (venue/city) — self-contained validation
+    // (spec: Listing location capture). A listing stays valid without one;
+    // empty input normalizes to None.
+    let location = req.location.as_deref().map(clean).filter(|s| !s.is_empty());
+    if let Some(loc) = &location {
+        if loc.chars().count() > 200 {
+            return Err(AppError::BadRequest(
+                "location must be at most 200 characters".into(),
+            ));
+        }
+    }
+
     Ok(ValidatedListing {
         title,
         description,
@@ -237,6 +253,7 @@ pub fn validate_listing(
         tags,
         labels,
         images,
+        location,
     })
 }
 
@@ -581,6 +598,29 @@ struct CreateListingResponse {
     currency: String,
 }
 
+/// The record's `locations` union for a listing's free-text location. When
+/// geocoding resolved the point: `community.lexicon.location.geo` (WGS84
+/// decimal strings per the lexicon) plus the venue/city name in a
+/// `community.lexicon.location.address` entry (the union shape the appview
+/// consumer fixtures use). When nothing resolved: the named address entry
+/// alone — the listing is text-only, created without error. The listing
+/// lexicon's `locations` union references exactly these types.
+fn listing_locations(text: &str, geo: Option<(f64, f64)>) -> Vec<serde_json::Value> {
+    let mut out = Vec::new();
+    if let Some((lat, lng)) = geo {
+        out.push(serde_json::json!({
+            "$type": "community.lexicon.location.geo",
+            "latitude": lat.to_string(),
+            "longitude": lng.to_string(),
+        }));
+    }
+    out.push(serde_json::json!({
+        "$type": "community.lexicon.location.address",
+        "name": text,
+    }));
+    out
+}
+
 /// Lexicon image pipeline shared by create and edit: the composer uploads to
 /// /api/media/upload and sends URLs; those bytes become real AT blobs on the
 /// author's PDS (native put_blob_internal / linked repo_upload_blob) and the
@@ -645,6 +685,7 @@ async fn create_listing(
             "currency": listing.currency,
             "tags": listing.tags,
             "images": listing.images,
+            "location": listing.location,
         });
         classifieds::create_draft(
             &state.db,
@@ -706,6 +747,17 @@ async fn create_listing(
     if let Some(currency) = &listing.currency {
         record["currency"] = json!(currency);
     }
+    // Location (spec: Listing locations are geocoded at create time only):
+    // one rate-limited forward-geocode call per creation. Resolved → the
+    // structured place (geo + named address) travels in `locations`; failed
+    // → the named address entry alone (text-only listing). Creation never
+    // fails because of geocoding (spec: Geocode failure does not block
+    // creation), and browse paths never geocode.
+    let mut geo_point = None;
+    if let Some(loc) = &listing.location {
+        geo_point = crate::geo::geocode(loc).await;
+        record["locations"] = serde_json::Value::Array(listing_locations(loc, geo_point));
+    }
     // Lexicon-compliant images (blob refs, see upload_image_blobs).
     let mut image_cids: Vec<String> = Vec::new();
     if !listing.images.is_empty() {
@@ -764,9 +816,9 @@ async fn create_listing(
             has_images: !listing.images.is_empty(),
             image_urls: &[],
             image_cids: &image_cids,
-            lat: None,
-            lng: None,
-            location_text: None,
+            lat: geo_point.map(|(lat, _)| lat),
+            lng: geo_point.map(|(_, lng)| lng),
+            location_text: listing.location.as_deref(),
             record_created_at: now,
             expires_at: expires,
         },
@@ -1309,6 +1361,9 @@ async fn edit_listing(
             tags: body.tags.unwrap_or(current_tags),
             labels: body.labels.unwrap_or(current_labels),
             images: body.images.clone().unwrap_or_default(),
+            // Location edits are out of scope — the record's `locations`
+            // entries stay as authored (re-indexed from the record on save).
+            location: None,
         },
         &category,
     )?;
@@ -1944,6 +1999,7 @@ mod tests {
             tags: vec!["Music".into(), " music ".into()],
             labels: vec![],
             images: vec![],
+            location: None,
         }
     }
 
@@ -2040,5 +2096,146 @@ mod tests {
         let err = validate_listing(req("housing", "request", Some("900")), &cat("housing", true, true, true));
         assert!(err.is_err());
         assert!(validate_listing(req("housing", "offer", Some("900")), &cat("housing", true, true, true)).is_ok());
+    }
+
+    // ── Location capture + create-time geocoding (spec: classifieds) ─────
+
+    #[test]
+    fn validate_accepts_optional_location() {
+        let mut r = req("for-sale", "offer", None);
+        r.location = Some("  Neue Nationalgalerie,\u{0} Berlin  ".into());
+        let v = validate_listing(r, &cat("for-sale", true, true, true)).expect("valid");
+        assert_eq!(v.location.as_deref(), Some("Neue Nationalgalerie, Berlin"));
+
+        let none = validate_listing(req("for-sale", "offer", None), &cat("for-sale", true, true, true))
+            .expect("valid");
+        assert_eq!(none.location, None, "a listing stays valid without a location");
+
+        let mut empty = req("for-sale", "offer", None);
+        empty.location = Some("   ".into());
+        let v = validate_listing(empty, &cat("for-sale", true, true, true)).expect("valid");
+        assert_eq!(v.location, None, "empty input normalizes to None");
+    }
+
+    #[test]
+    fn validate_caps_location_at_200_chars() {
+        let mut ok = req("for-sale", "offer", None);
+        ok.location = Some("x".repeat(200));
+        assert!(validate_listing(ok, &cat("for-sale", true, true, true)).is_ok());
+
+        let mut too_long = req("for-sale", "offer", None);
+        too_long.location = Some("x".repeat(201));
+        assert!(validate_listing(too_long, &cat("for-sale", true, true, true)).is_err());
+    }
+
+    #[test]
+    fn listing_location_shapes_round_trip() {
+        // Geocode success: geo + named address entries — the union shape the
+        // events create path writes too; parse_record reads the point and the
+        // text back out for the index columns.
+        let entries = listing_locations("Neue Nationalgalerie, Berlin", Some((52.516275, 13.377704)));
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0]["$type"], "community.lexicon.location.geo");
+        assert_eq!(entries[0]["latitude"], "52.516275");
+        assert_eq!(entries[0]["longitude"], "13.377704");
+        assert_eq!(entries[1]["$type"], "community.lexicon.location.address");
+        assert_eq!(entries[1]["name"], "Neue Nationalgalerie, Berlin");
+
+        let mut record = json!({
+            "$type": LISTING_NSID,
+            "title": "Desk",
+            "category": "for-sale",
+            "intent": "offer",
+            "createdAt": "2026-11-19T12:00:00Z",
+        });
+        record["locations"] = serde_json::Value::Array(entries);
+        let parsed =
+            parse_record("at://did:plc:x/com.bytescape.exchange.listing/1", "bafy", "did:plc:x", &record)
+                .expect("valid record");
+        assert_eq!(parsed.lat, Some(52.516275));
+        assert_eq!(parsed.lng, Some(13.377704));
+        assert_eq!(parsed.location_text.as_deref(), Some("Neue Nationalgalerie, Berlin"));
+
+        // Geocode failure: text-only — created without error, null coordinates.
+        let entries = listing_locations("Atlantis", None);
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["$type"], "community.lexicon.location.address");
+        record["locations"] = serde_json::Value::Array(entries);
+        let parsed =
+            parse_record("at://did:plc:x/com.bytescape.exchange.listing/1", "bafy", "did:plc:x", &record)
+                .expect("valid record");
+        assert_eq!((parsed.lat, parsed.lng), (None, None));
+        assert_eq!(parsed.location_text.as_deref(), Some("Atlantis"));
+    }
+
+    #[tokio::test]
+    async fn geocoded_listing_is_browsable_by_radius_without_geocoding() {
+        // Spec: Geocode succeeds — the row carries the geocoded coordinates
+        // and the existing lat/lng/radius browse parameters match it. Browse
+        // never geocodes — the geocode call counter must not move.
+        let Ok(url) = std::env::var("DATABASE_URL") else {
+            eprintln!("DATABASE_URL unset — skipping DB integration test");
+            return;
+        };
+        let pool = sqlx::PgPool::connect(&url).await.expect("db connect");
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis();
+        let did = format!("did:plc:geobrowse{stamp}");
+        let uri = format!("at://{did}/{LISTING_NSID}/r1");
+
+        let mut record = json!({
+            "$type": LISTING_NSID,
+            "title": "Geo Browse Check",
+            "category": "for-sale",
+            "intent": "offer",
+            "createdAt": "2026-11-19T12:00:00Z",
+        });
+        record["locations"] = serde_json::Value::Array(listing_locations(
+            "Neue Nationalgalerie, Berlin",
+            Some((52.516275, 13.377704)),
+        ));
+        index_record(&pool, &uri, "bafygeo", &did, &record, "bytescape")
+            .await
+            .expect("index write");
+
+        let row = classifieds::find_listing(&pool, &uri).await.expect("query").expect("row");
+        assert_eq!(row.lat, Some(52.516275));
+        assert_eq!(row.lng, Some(13.377704));
+        assert_eq!(
+            row.geohash.as_deref(),
+            Some(crate::geo::geohash(52.516275, 13.377704, 7).as_str())
+        );
+        assert_eq!(row.location_text.as_deref(), Some("Neue Nationalgalerie, Berlin"));
+
+        let calls_before = crate::geo::test_hooks::geocode_calls();
+        let hits = classifieds::search(
+            &pool,
+            &classifieds::ListingFilter {
+                lat_min: Some(52.4),
+                lat_max: Some(52.6),
+                lng_min: Some(13.3),
+                lng_max: Some(13.5),
+                limit: 50,
+                ..Default::default()
+            },
+        )
+        .await
+        .expect("search");
+        assert!(
+            hits.iter().any(|l| l.uri == uri),
+            "existing lat/lng/radius browse parameters match the geocoded listing"
+        );
+        assert_eq!(
+            crate::geo::test_hooks::geocode_calls(),
+            calls_before,
+            "browse/search issue zero geocoder calls"
+        );
+
+        let _ = sqlx::query("DELETE FROM classified_listings WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await;
     }
 }

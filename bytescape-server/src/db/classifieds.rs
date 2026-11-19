@@ -106,12 +106,20 @@ pub async fn category(pool: &PgPool, rkey: &str) -> sqlx::Result<Option<Category
 }
 
 pub async fn insert_listing(pool: &PgPool, listing: &NewListing<'_>) -> sqlx::Result<()> {
+    // Derived storage column: geohash (precision 7 ≈ 150 m) whenever the row
+    // carries a resolved point — computed here, at the single index-write
+    // point, so no caller can store a point with a missing/mismatched
+    // geohash. Storage only; nothing queries it yet.
+    let geohash = match (listing.lat, listing.lng) {
+        (Some(lat), Some(lng)) => Some(crate::geo::geohash(lat, lng, 7)),
+        _ => None,
+    };
     sqlx::query(
         r#"INSERT INTO classified_listings
              (uri, cid, author_did, author_handle, category, intent, title, description,
               price_text, currency, status, source, tags, topics, labels, nsfw, has_images,
-              image_urls, image_cids, lat, lng, location_text, record_created_at, expires_at)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)
+              image_urls, image_cids, lat, lng, geohash, location_text, record_created_at, expires_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)
            ON CONFLICT (uri) DO UPDATE SET
              cid = EXCLUDED.cid, author_did = EXCLUDED.author_did,
              author_handle = COALESCE(EXCLUDED.author_handle, classified_listings.author_handle),
@@ -123,7 +131,8 @@ pub async fn insert_listing(pool: &PgPool, listing: &NewListing<'_>) -> sqlx::Re
              labels = EXCLUDED.labels, nsfw = EXCLUDED.nsfw,
              has_images = EXCLUDED.has_images,
              image_urls = EXCLUDED.image_urls, image_cids = EXCLUDED.image_cids,
-             lat = EXCLUDED.lat, lng = EXCLUDED.lng, location_text = EXCLUDED.location_text,
+             lat = EXCLUDED.lat, lng = EXCLUDED.lng, geohash = EXCLUDED.geohash,
+             location_text = EXCLUDED.location_text,
              record_created_at = EXCLUDED.record_created_at,
              expires_at = EXCLUDED.expires_at, indexed_at = now()"#,
     )
@@ -148,6 +157,7 @@ pub async fn insert_listing(pool: &PgPool, listing: &NewListing<'_>) -> sqlx::Re
     .bind(listing.image_cids)
     .bind(listing.lat)
     .bind(listing.lng)
+    .bind(geohash)
     .bind(listing.location_text)
     .bind(listing.record_created_at)
     .bind(listing.expires_at)

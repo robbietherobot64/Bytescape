@@ -1684,6 +1684,8 @@ export interface ClassifiedCreateInput {
   labels?: string[];
   /** URLs returned by `/api/media/upload`. */
   images?: string[];
+  /** Optional free-text venue/city — geocoded server-side at create. */
+  location?: string;
 }
 
 export interface ClassifiedCreateResponse {
