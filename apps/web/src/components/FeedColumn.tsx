@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import PostCard from './PostCard';
-import GroupPostCard from './GroupPostCard';
 import TerminalLoader from './TerminalLoader';
 import FeedSkeleton from './FeedSkeleton';
 import NotificationBell from './NotificationBell';
@@ -472,16 +471,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
                 <p>{emptyMsg}</p>
               </div>
             ) : posts.map(post => (
-              post.group ? (
-                <GroupPostCard
-                  key={post.id}
-                  post={post}
-                  group={post.group}
-                  currentUserHandle={currentUserHandle() || undefined}
-                />
-              ) : (
-                <PostCard key={post.id} post={post} currentUserHandle={currentUserHandle() || undefined} />
-              )
+              <PostCard key={post.id} post={post} currentUserHandle={currentUserHandle() || undefined} />
             ))}
           {loadingMore && <div className="loading-more">Loading more...</div>}
           <div ref={sentinelRef} style={{ height: 1 }} />

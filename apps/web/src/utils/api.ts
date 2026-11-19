@@ -1718,9 +1718,14 @@ export interface StoryMediaItem {
   mime_type: string;
   alt: string;
   duration: number | null;
+  /** Direct media URL (federated video moments) — served as-is instead of the
+      PDS blob route; `cid` is empty for these. */
+  url?: string | null;
+  /** Poster/thumbnail for direct-URL video items. */
+  thumbnail_url?: string | null;
 }
 export interface StoryItem {
-  kind: 'story' | 'status';
+  kind: 'story' | 'status' | 'video';
   uri: string;
   author_did: string;
   created_at: string;
@@ -1739,6 +1744,9 @@ export interface StoryItem {
   repost_count: number;
   reply_count: number;
   state?: string; // mine only: active | scheduled | never | archived
+  /** The full backing post for federated video-moment items — the story
+      viewer's "view post" affordance (deep interaction stays with the post). */
+  post?: FeedPost;
 }
 export interface StoryGroupAuthor {
   did: string;

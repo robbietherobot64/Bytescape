@@ -511,6 +511,11 @@ async fn rail_handler(
     // when nobody in the circle posts stories yet.
     let ctx = crate::api::feed::sources::GroupScopeCtx::resolve(&state.db, Some(user_id)).await;
     let mut videos = crate::api::feed::sources::fetch_interest_video_posts(&state.db, &ctx, 12).await;
+    // Same author-identity resolution as the feed cards (owner: ATProto
+    // authors rendered as @did:plc:… fragments in the rail) — the
+    // appview_did_handle cache + remote resolve fills handles/avatars for
+    // rows whose author_handle was never backfilled.
+    crate::api::feed::sources::fill_missing_profiles(&state.db, &mut videos).await;
     // The rail is a casual surface: hidden-flagged content stays out unless
     // the viewer explicitly opted in.
     let show_nsfw: Option<String> =

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, MutableRefObject } from 'react';
+import MediaLightbox from '../MediaLightbox';
 import { storiesApi, storyMediaUrl } from '../../utils/api';
-import type { StoryComment, StoryGroup, StoryItem, StoryMediaItem } from '../../utils/api';
+import type { FeedPost, StoryComment, StoryGroup, StoryItem, StoryMediaItem } from '../../utils/api';
+import { formatSourceBadgeLabel } from '../../utils/formatSource';
 
 const REACTIONS = ['❤️', '🔥', '👍', '😂', '😮', '😢'];
 
@@ -20,7 +22,9 @@ function displaySecs(it: StoryItem): number {
 
 function StoryMedia({ authorDid, media, onEnded, videoRef, onTimeUpdate }: { authorDid: string; media: StoryMediaItem; onEnded?: () => void; videoRef: MutableRefObject<HTMLVideoElement | null>; onTimeUpdate?: (t: number, d: number) => void }) {
   const [muted, setMuted] = useState(true);
-  const url = storyMediaUrl(authorDid, media);
+  // Federated video moments carry a direct media URL; story records serve
+  // from the PDS blob route.
+  const url = media.url || storyMediaUrl(authorDid, media);
 
   useEffect(() => {
     const el = videoRef.current;
@@ -58,6 +62,7 @@ function StoryMedia({ authorDid, media, onEnded, videoRef, onTimeUpdate }: { aut
           preload="auto"
           muted={muted}
           playsInline
+          poster={media.thumbnail_url || undefined}
           onEnded={onEnded}
           onTimeUpdate={(e) => onTimeUpdate?.(e.currentTarget.currentTime, e.currentTarget.duration || 0)}
           onPlay={() => {
@@ -176,6 +181,16 @@ export default function StoryViewer({
   const mediaRef = useRef<HTMLVideoElement | null>(null);
   const [mt, setMt] = useState(0);
   const [md, setMd] = useState(0);
+  // Grace pause before auto-advancing a finished video — manual skip wins:
+  // next()/prev() clear the pending timer before navigating.
+  const advanceGraceRef = useRef<number | null>(null);
+  // Swipe state (mobile): a swipe navigates AND suppresses the synthesized
+  // click so the click zones can't double-skip.
+  const touchXRef = useRef<number | null>(null);
+  const swipedRef = useRef(false);
+  // "View post" — the full post view (comments/interactions) for
+  // federated video-moment items. Story mode is for browsing.
+  const [fullPost, setFullPost] = useState<FeedPost | null>(null);
 
   const handleTime = useCallback((t: number, d: number) => {
     setMt(t);
@@ -217,6 +232,11 @@ export default function StoryViewer({
   };
 
   const next = useCallback(() => {
+    // Manual skip always wins over the video-end grace advance.
+    if (advanceGraceRef.current !== null) {
+      window.clearTimeout(advanceGraceRef.current);
+      advanceGraceRef.current = null;
+    }
     setShowComments(false);
     if (!group) return;
     if (ii < group.items.length - 1) setIi(ii + 1);
@@ -227,6 +247,10 @@ export default function StoryViewer({
   }, [gi, ii, group, groups.length, onClose]);
 
   const prev = useCallback(() => {
+    if (advanceGraceRef.current !== null) {
+      window.clearTimeout(advanceGraceRef.current);
+      advanceGraceRef.current = null;
+    }
     setShowComments(false);
     if (ii > 0) setIi(ii - 1);
     else if (gi > 0) {
@@ -252,11 +276,16 @@ export default function StoryViewer({
     };
   }, [item, showComments, next]);
 
-  // Mark seen as items play; reset the tracker per item.
+  // Mark seen as items play; reset the tracker per item. Federated
+  // video-moment items are posts, not story records — no seen tracking.
   useEffect(() => {
     setMt(0);
     setMd(0);
-    if (item) storiesApi.seen(item.uri).catch(() => {});
+    if (advanceGraceRef.current !== null) {
+      window.clearTimeout(advanceGraceRef.current);
+      advanceGraceRef.current = null;
+    }
+    if (item && !item.post) storiesApi.seen(item.uri).catch(() => {});
   }, [item]);
 
   useEffect(() => {
@@ -386,21 +415,86 @@ export default function StoryViewer({
               </span>
             )}
             <span className="story-viewer-name">{authorName}</span>
+            <span className="story-viewer-handle">{group.author.handle}</span>
+            <span className="story-viewer-badge" title="Network">
+              {formatSourceBadgeLabel(item.post?.source ?? (item.author_did.startsWith('did:') ? 'bluesky' : 'bytescape'))}
+            </span>
             <span className="story-viewer-age">{ageOf(item.created_at)}</span>
             {item.pinned && <span className="story-pin-badge" title="Pinned">📌</span>}
           </div>
           <button className="btn story-viewer-close" onClick={onClose} title="Close (Esc)">×</button>
         </div>
 
-        <div className="story-viewer-body" onClick={togglePlayPause}>
+        <div
+          className="story-viewer-body"
+          onClick={(e) => {
+            // Click zones (Instagram-style): left third = prev, right third =
+            // next, middle = play/pause. A swipe suppresses its synthesized
+            // click so navigation can't double-fire.
+            if (swipedRef.current) {
+              swipedRef.current = false;
+              return;
+            }
+            const rect = e.currentTarget.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            if (x < rect.width / 3) prev();
+            else if (x > (rect.width * 2) / 3) next();
+            else togglePlayPause();
+          }}
+          onTouchStart={(e) => {
+            touchXRef.current = e.touches[0].clientX;
+            swipedRef.current = false;
+          }}
+          onTouchEnd={(e) => {
+            if (touchXRef.current === null) return;
+            const dx = e.changedTouches[0].clientX - touchXRef.current;
+            touchXRef.current = null;
+            if (dx < -50) {
+              swipedRef.current = true;
+              next();
+            } else if (dx > 50) {
+              swipedRef.current = true;
+              prev();
+            }
+          }}
+        >
           {item.kind === 'status' ? (
             <StatusCardBody item={item} />
           ) : (
-            item.media?.[0] && <StoryMedia authorDid={item.author_did} media={item.media[0]} onEnded={next} videoRef={mediaRef} onTimeUpdate={handleTime} />
+            item.media?.[0] && (
+              <StoryMedia
+                authorDid={item.author_did}
+                media={item.media[0]}
+                onEnded={() => {
+                  // Small grace pause on video end before auto-advance —
+                  // the last frame breathes; a manual skip cancels it.
+                  if (advanceGraceRef.current !== null) window.clearTimeout(advanceGraceRef.current);
+                  advanceGraceRef.current = window.setTimeout(next, 350);
+                }}
+                videoRef={mediaRef}
+                onTimeUpdate={handleTime}
+              />
+            )
           )}
-          {item.text && item.kind === 'story' && <div className="story-caption">{item.text}</div>}
+          {item.text && item.kind !== 'status' && <div className="story-caption">{item.text}</div>}
         </div>
 
+        {item.post ? (
+          /* Federated video-moment item: browsing only — deep interaction
+             lives with the post (no reactions/replies in story mode). */
+          <div className="story-viewer-footer">
+            <button
+              className="btn story-view-post"
+              onClick={(e) => {
+                e.stopPropagation();
+                setFullPost(item.post ?? null);
+              }}
+              title="Open the full post (comments and interactions)"
+            >
+              View post ↗
+            </button>
+          </div>
+        ) : (
         <div className="story-viewer-footer">
           <div className="story-counts">
             {counts.like > 0 && <span>❤️ {counts.like}</span>}
@@ -429,6 +523,7 @@ export default function StoryViewer({
             </button>
           </div>
         </div>
+        )}
 
         {showComments && (
           <div className="story-comments-panel" onClick={(e) => e.stopPropagation()}>
@@ -456,6 +551,13 @@ export default function StoryViewer({
           </div>
         )}
       </div>
+      {fullPost && (
+        /* Above the story overlay — the full post view (comments + the
+           exact card interaction row). */
+        <div style={{ position: 'fixed', inset: 0, zIndex: 6000 }}>
+          <MediaLightbox post={fullPost} startIndex={0} onClose={() => setFullPost(null)} />
+        </div>
+      )}
     </div>
   );
 }

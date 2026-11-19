@@ -1,20 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import MediaLightbox from '../MediaLightbox';
 import { profileApi, storiesApi } from '../../utils/api';
 import type { FeedPost, StoryGroup } from '../../utils/api';
+import { storyPositionForPost, videoPostsToStoryGroups } from './storyItems';
 
 export default function StoriesRail({
   onOpenGroup,
   onOpenComposer,
   onExplore,
 }: {
-  onOpenGroup: (groups: StoryGroup[], index: number) => void;
+  onOpenGroup: (groups: StoryGroup[], index: number, item?: number) => void;
   onOpenComposer: () => void;
   onExplore: () => void;
 }) {
   const [groups, setGroups] = useState<StoryGroup[] | null>(null);
   const [videos, setVideos] = useState<FeedPost[]>([]);
-  const [videoIdx, setVideoIdx] = useState<number | null>(null);
   const [ownGroup, setOwnGroup] = useState<StoryGroup | null>(null);
   const [failed, setFailed] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -73,6 +72,10 @@ export default function StoriesRail({
 
   const all: StoryGroup[] = ownGroup ? [ownGroup, ...(groups || [])] : groups || [];
   const empty = !failed && all.length === 0 && videos.length === 0;
+  // Story-viewer session: story-record groups first, then the video groups in
+  // rail order. A video ring opens its author's group at that post's item.
+  const videoGroups = videoPostsToStoryGroups(videos);
+  const viewerGroups = [...all, ...videoGroups];
 
   // Scrolling activates only once real content overflows the available space.
   const [scrollable, setScrollable] = useState(false);
@@ -159,9 +162,10 @@ export default function StoriesRail({
                 </button>
               );
             })}
-            {videos.map((p, vi) => {
-              // Loops-style ring: circular video preview (muted loop), tap to
-              // fullscreen through the shared MediaLightbox video path.
+            {videos.map((p) => {
+              // Loops-style ring: circular video preview (muted loop), tap
+              // enters the navigable story viewer (progress segments, next/
+              // prev across authors).
               const name = p.author.display_name || p.author.handle;
               const vm = p.media.find((m) => (m.mime_type || '').startsWith('video'));
               const direct = !!vm && /\.(mp4|webm|mov|m4v)(\?|$)/i.test(vm.url);
@@ -169,7 +173,10 @@ export default function StoriesRail({
                 <button
                   key={p.id}
                   className="story-ring story-ring-video"
-                  onClick={() => setVideoIdx(vi)}
+                  onClick={() => {
+                    const pos = storyPositionForPost(videoGroups, p.id);
+                    if (pos) onOpenGroup(viewerGroups, all.length + pos.group, pos.item);
+                  }}
                   title={name}
                 >
                   {vm && direct ? (
@@ -209,13 +216,6 @@ export default function StoriesRail({
             </button>
           )}
         </>
-      )}
-      {videoIdx !== null && videos[videoIdx] && (
-        <MediaLightbox
-          post={videos[videoIdx]}
-          startIndex={0}
-          onClose={() => setVideoIdx(null)}
-        />
       )}
     </div>
   );

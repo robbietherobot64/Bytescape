@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Hls from 'hls.js';
-import type { EmbedInfo, FeedPost, MediaAttachment } from '../utils/api';
+import type { EmbedInfo, FeedPost, GroupRef, MediaAttachment } from '../utils/api';
 import { isStoryQuoteUri, api, feedApi, groupsApi, muteApi, interactionFailedToast } from '../utils/api';
+import { formatSourceBadgeLabel } from '../utils/formatSource';
 import StoryPreviewCard from './stories/StoryPreviewCard';
 import PostChips from './PostChips';
 import SafeMarkdown from './SafeMarkdown';
@@ -241,7 +242,25 @@ function FollowButton({ post }: { post: FeedPost }) {
   );
 }
 
-export default function PostCard({ post, currentUserHandle, hideHeader, hideMedia, forceExpanded }: { post: FeedPost; currentUserHandle?: string; hideHeader?: boolean; hideMedia?: boolean; forceExpanded?: boolean }) {
+export default function PostCard({
+  post,
+  currentUserHandle,
+  hideHeader,
+  hideMedia,
+  forceExpanded,
+  group,
+  onFollowChange,
+}: {
+  post: FeedPost;
+  currentUserHandle?: string;
+  hideHeader?: boolean;
+  hideMedia?: boolean;
+  forceExpanded?: boolean;
+  /** Community context for group posts (falls back to `post.group`). */
+  group?: GroupRef;
+  /** Community follow-state changes (the source line's Follow control). */
+  onFollowChange?: (following: boolean) => void;
+}) {
   const [nsfwRevealed, setNsfwRevealed] = useState(false);
   const time = formatTime(post.created_at);
   const isLong = post.content_type === 'long';
@@ -322,16 +341,23 @@ export default function PostCard({ post, currentUserHandle, hideHeader, hideMedi
   if (lemmyBase && !lemmyBase.startsWith('http')) lemmyBase = `https://${lemmyBase}`;
 
 
+  const groupRef = group ?? post.group;
+  // Group posts (Lemmy/PieFed) carry a title line above the body — the
+  // unified card anatomy renders it as its own row for every group source.
+  const isTitleBody = isLemmy || post.source.startsWith('piefed') || !!groupRef;
   let lemmyTitle = '';
   let communityName = '';
   let communityActorId = '';
   let bodyContent = post.content;
-  if (isLemmy) {
+  if (isTitleBody) {
     const lines = post.content.split('\n');
     lemmyTitle = lines[0] || '';
     const metaLine = lines[1] || '';
-    communityName = metaLine.match(/c\/(\S+)/)?.[1] || '';
-    bodyContent = lines.slice(2).join('\n');
+    const metaCommunity = metaLine.match(/c\/(\S+)/)?.[1] || '';
+    communityName = metaCommunity || (groupRef ? `${groupRef.name}@${groupRef.instance}` : '');
+    // Skip the legacy meta line only when it is actually there — never drop
+    // the body's first line.
+    bodyContent = metaCommunity ? lines.slice(2).join('\n') : lines.slice(1).join('\n');
     // Parse actor_id from thread_id for proper cross-instance links
     if (post.thread_id) {
       const parts = post.thread_id.split('|');
@@ -339,6 +365,34 @@ export default function PostCard({ post, currentUserHandle, hideHeader, hideMedi
     }
   }
   const communityUrl = communityActorId || (communityName ? `${lemmyBase}/c/${communityName}` : '#');
+  // Source line (unified group anatomy): the community the post came from,
+  // with its own follow control — no regular-post equivalent exists for a
+  // community follow, so it lives here (recorded in the commit).
+  const [communityFollowing, setCommunityFollowing] = useState(false);
+  const [communityFollowBusy, setCommunityFollowBusy] = useState(false);
+  const communityActor = groupRef?.actor_id || communityActorId || (communityName ? communityUrl : '');
+  const toggleCommunityFollow = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (communityFollowBusy || !communityActor) return;
+    setCommunityFollowBusy(true);
+    try {
+      const resp = communityFollowing
+        ? await groupsApi.unfollow(communityActor)
+        : await groupsApi.follow(communityActor, groupRef?.title || groupRef?.name || communityName);
+      setCommunityFollowing(resp.following);
+      onFollowChange?.(resp.following);
+    } catch {
+      /* best-effort follow */
+    } finally {
+      setCommunityFollowBusy(false);
+    }
+  };
+  const openCommunity = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    window.dispatchEvent(
+      new CustomEvent('bytescape:viewCommunity', { detail: { actorId: communityActor } }),
+    );
+  };
   const cleanHandle = (post.author.handle || 'unknown').replace(/^@+/, '').trim();
   const userUrl = cleanHandle ? `${lemmyBase}/u/${cleanHandle}` : '#';
 
@@ -594,28 +648,7 @@ export default function PostCard({ post, currentUserHandle, hideHeader, hideMedi
 
       {/* Delete button for own posts */}
 
-      {!hideHeader && (isLemmy ? (
-        <div className="post-header-lemmy">
-          <div className="lemmy-title">{lemmyTitle}</div>
-          <div className="lemmy-meta">
-            <a className="lemmy-user-chip"
-               href={userUrl}
-               target="_blank" rel="noopener noreferrer"
-               onClick={e => e.stopPropagation()}>
-              @{cleanHandle}
-            </a>
-            {communityName && (
-              <a className="lemmy-community-chip"
-                 href={communityUrl}
-                 target="_blank" rel="noopener noreferrer"
-                 onClick={e => e.stopPropagation()}>
-                in c/{communityName}
-              </a>
-            )}
-            <span className="post-time">{time}</span>
-          </div>
-        </div>
-      ) : (
+      {!hideHeader && (
         <div className="post-header">
           <div className="post-avatar">
             {post.author.avatar ? (
@@ -640,6 +673,9 @@ export default function PostCard({ post, currentUserHandle, hideHeader, hideMedi
               {post.display_name || post.author.display_name || post.author.handle}
             </span>
             <span className="post-author-handle">{post.author.handle}</span>
+            <span className="post-action-chip" title="Network this post came from">
+              {formatSourceBadgeLabel(post.source)}
+            </span>
             <PostChips
               sources={post.matched_sources || []}
               onOpenSource={(m) => {
@@ -660,9 +696,6 @@ export default function PostCard({ post, currentUserHandle, hideHeader, hideMedi
               }
               return <span className="post-action-chip">{post.action_text}</span>;
             })()}
-            {post.group_name && (
-              <span className="post-group-chip">Posted in {post.group_name}</span>
-            )}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {!isOwnPost && post.author.handle && (
@@ -722,7 +755,43 @@ export default function PostCard({ post, currentUserHandle, hideHeader, hideMedi
             <span className="post-time">{time}</span>
           </div>
         </div>
-      ))}
+      )}
+
+      {/* Unified group anatomy — the community the post came from (its own
+          follow control) and the post title live INSIDE every card, in the
+          same place for every source (owner: "no need to overcomplicate
+          things"). The community follow is a group-only datum with no
+          regular-post equivalent — it keeps its own control here. */}
+      {!hideHeader && (groupRef || communityName || communityActorId) && (
+        <div className="group-post-community-row" style={{ padding: '2px 14px 0' }}>
+          <button className="group-community-handle group-link" onClick={openCommunity} title="Open community">
+            {groupRef ? `c/${groupRef.name}@${groupRef.instance}` : `c/${communityName}`}
+          </button>
+          {communityActor && (
+            <button
+              className={`group-follow-btn${communityFollowing ? ' following' : ''}`}
+              onClick={toggleCommunityFollow}
+              disabled={communityFollowBusy}
+              title={communityFollowing ? 'Unfollow this community' : 'Follow this community'}
+            >
+              {communityFollowing ? '✓ Subscribed' : '+ Follow'}
+            </button>
+          )}
+        </div>
+      )}
+      {!hideHeader && isTitleBody && lemmyTitle && (
+        <a
+          className="group-post-title group-link"
+          style={{ display: 'block', padding: '2px 14px 4px' }}
+          href={post.url || '#'}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          title="Open the post on its home instance"
+        >
+          {lemmyTitle}
+        </a>
+      )}
 
       {!hideMedia && (
       <div className="post-media-block">
