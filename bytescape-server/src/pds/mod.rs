@@ -76,6 +76,84 @@ pub fn routes() -> Router<AppState> {
         )
 }
 
+// ─── repo-write auth gate (Stage 2) ─────────────────────────────
+//
+// Every repo-write XRPC (createRecord / putRecord / deleteRecord /
+// uploadBlob) mutates a hosted repo, so the handler must carry a
+// credential that proves control of the target repo. Two mechanisms the
+// codebase already issues are accepted:
+//
+//   1. The app's user session — `Bearer <HS256 JWT>` validated by
+//      `crate::auth::validate_token` (the same credential every /api
+//      handler accepts via its `extract_user_id` copy) — and the user
+//      must own `repo` (a `pds_accounts` row for that DID).
+//   2. An OAuth-server session — the opaque `oauth_sessions.access_token`
+//      issued by `/oauth/token` (DPoP-bound at issuance), whose subject
+//      DID equals `repo`, unexpired and unrevoked.
+//
+// `com.atproto.server.createAccount`/`createSession` still hand out
+// placeholder tokens (`pds_token_<did>_<ts>`, no validation anywhere) —
+// they are forgeable and deliberately NOT accepted here; that surface is
+// unfinished (`get_session` is a stub) and out of this gate's scope.
+//
+// Internal callers never traverse this layer: posts/stories/classifieds/
+// events/feed, account mint, the story-transition sweep and account purge
+// all call `create_record_internal` / `put_record_internal` /
+// `delete_record_internal` / `put_blob_internal` in-process, authorized by
+// the user-session check in their own /api handlers. The only HTTP callers
+// of these four XRPCs are external (caller audit 2026-11-19 — no
+// server-side HTTP self-calls exist). The gate therefore lives at the
+// handler boundary after extraction — the target `repo` rides in the JSON
+// body/query, so per-handler authorization is the correct layering (same
+// shape as `api::auth::authorize_admin`).
+pub(crate) async fn require_repo_write(
+    state: &AppState,
+    headers: &axum::http::HeaderMap,
+    repo: &str,
+) -> Result<(), crate::error::AppError> {
+    use crate::error::AppError;
+    let token = headers
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer ").or_else(|| v.strip_prefix("DPoP ")))
+        .ok_or_else(|| AppError::Auth("AuthRequired: repo writes require authorization".into()))?;
+
+    // 1. User session JWT: valid signature → the user must own the repo.
+    if let Ok(claims) = crate::auth::validate_token(token, &state.config.jwt_secret) {
+        let user_id = uuid::Uuid::parse_str(&claims.sub)
+            .map_err(|_| AppError::Auth("Invalid token subject".into()))?;
+        let owned: Option<(String,)> =
+            sqlx::query_as("SELECT did FROM pds_accounts WHERE did = $1 AND user_id = $2")
+                .bind(repo)
+                .bind(user_id)
+                .fetch_optional(&state.db)
+                .await
+                .map_err(|e| AppError::Internal(format!("repo ownership check failed: {e}")))?;
+        return match owned {
+            Some(_) => Ok(()),
+            None => Err(AppError::Forbidden(
+                "Token does not control the target repo".into(),
+            )),
+        };
+    }
+
+    // 2. OAuth-server session: DID-bound opaque access token, live and unrevoked.
+    let session: Option<(String, chrono::DateTime<chrono::Utc>, bool)> = sqlx::query_as(
+        "SELECT did, access_expires_at, COALESCE(revoked, FALSE)
+         FROM oauth_sessions WHERE access_token = $1",
+    )
+    .bind(token)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(|e| AppError::Internal(format!("session lookup failed: {e}")))?;
+    if let Some((did, expires_at, revoked)) = session {
+        if !revoked && chrono::Utc::now() < expires_at && did == repo {
+            return Ok(());
+        }
+    }
+    Err(AppError::Auth("InvalidToken: authorization rejected".into()))
+}
+
 // ─── createRecord ───────────────────────────────────────────────
 
 #[derive(Debug, Deserialize)]
@@ -101,8 +179,10 @@ struct CommitInfo {
 
 async fn create_record(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Json(req): Json<CreateRecordRequest>,
 ) -> Result<Json<CreateRecordResponse>, crate::error::AppError> {
+    require_repo_write(&state, &headers, &req.repo).await?;
     let rkey = req.rkey.clone();
     let (uri, cid, rev) = create_record_internal(
         &state.db,
@@ -426,6 +506,7 @@ async fn upload_blob(
     axum::extract::Query(q): axum::extract::Query<UploadBlobQuery>,
     body: axum::body::Bytes,
 ) -> Result<Json<Value>, crate::error::AppError> {
+    require_repo_write(&state, &headers, &q.repo).await?;
     if body.is_empty() {
         return Err(crate::error::AppError::BadRequest("empty blob".into()));
     }
@@ -703,8 +784,10 @@ struct PutRecordRequest {
 
 async fn put_record(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Json(req): Json<PutRecordRequest>,
 ) -> Result<Json<CreateRecordResponse>, crate::error::AppError> {
+    require_repo_write(&state, &headers, &req.repo).await?;
     let (uri, cid, rev) = put_record_internal(
         &state.db,
         &req.repo,
@@ -829,8 +912,10 @@ struct DeleteRecordRequest {
 
 async fn delete_record(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Json(req): Json<DeleteRecordRequest>,
 ) -> Result<Json<CommitInfo>, crate::error::AppError> {
+    require_repo_write(&state, &headers, &req.repo).await?;
     let (cid, rev) =
         delete_record_internal(&state.db, &req.repo, &req.collection, &req.rkey).await?;
     Ok(Json(CommitInfo { cid, rev }))
@@ -1980,5 +2065,432 @@ mod frame_tests {
             };
             assert!(!did.contains("_instance"), "_instance must be excluded from the relay-facing snapshot: {did}");
         }
+    }
+}
+
+// ─── repo-write auth gate tests (Stage 2) ───────────────────────
+//
+// Regression cover for the unauthenticated repo-write hole (verified live
+// 2026-11-18: junk `Authorization: x` + a known repo DID created and
+// deleted records). Four classes: unauthenticated/junk rejected (401),
+// valid credential for a foreign repo rejected (403), owner user-session
+// and live OAuth session accepted on all four writes, and the internal
+// in-process write path (the app's posts/stories/etc.) unaffected.
+#[cfg(test)]
+mod repo_write_auth_tests {
+    use super::*;
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode};
+
+    /// Fixture: pool + state, skipping when DATABASE_URL is unset (suite norm).
+    async fn setup() -> Option<(sqlx::PgPool, crate::AppState)> {
+        let _ = dotenvy::dotenv();
+        let _ = dotenvy::from_filename("bytescape-server/.env");
+        let pool = crate::ap::testutil::connect_pool().await?;
+        let state = crate::ap::testutil::test_state(&pool)?;
+        Some((pool, state))
+    }
+
+    /// Seed a user + native PDS account with a valid secp256k1 key
+    /// (same fixture shape as `ap::actor` tests). Returns (user_id, did).
+    async fn seed_account(pool: &sqlx::PgPool, suffix: &str) -> (uuid::Uuid, String) {
+        let user = crate::db::users::UserRow::create_active(
+            pool,
+            &format!("rw_{suffix}"),
+            "",
+            "x",
+            "x",
+        )
+        .await
+        .expect("fixture user");
+        let did = format!("did:web:rw{suffix}.test");
+        sqlx::query(
+            "INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status, user_id) \
+             VALUES ($1, $2, $3, 'test-pub', 'active', $4)",
+        )
+        .bind(&did)
+        .bind(&format!("rw{suffix}.test"))
+        .bind(&[0x21u8; 32][..])
+        .bind(user.id)
+        .execute(pool)
+        .await
+        .expect("seed pds account");
+        (user.id, did)
+    }
+
+    async fn cleanup(pool: &sqlx::PgPool, did: &str, user_id: uuid::Uuid) {
+        for table in [
+            "pds_indexed_records",
+            "pds_ipld_blocks",
+            "pds_repo_roots",
+            "pds_accounts",
+        ] {
+            let _ = sqlx::query(&format!("DELETE FROM {table} WHERE did = $1"))
+                .bind(did)
+                .execute(pool)
+                .await;
+        }
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user_id)
+            .execute(pool)
+            .await;
+    }
+
+    fn write_request(
+        method: &str,
+        uri: &str,
+        auth: Option<&str>,
+        body: Body,
+        content_type: &str,
+    ) -> Request<Body> {
+        let mut builder = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header(axum::http::header::CONTENT_TYPE, content_type);
+        if let Some(a) = auth {
+            builder = builder.header(axum::http::header::AUTHORIZATION, a);
+        }
+        builder.body(body).expect("request")
+    }
+
+    fn create_body(repo: &str, rkey: Option<&str>, text: &str) -> Body {
+        let mut req = serde_json::json!({
+            "repo": repo,
+            "collection": "app.bsky.feed.post",
+            "record": {
+                "$type": "app.bsky.feed.post",
+                "text": text,
+                "createdAt": "2026-11-19T12:00:00Z",
+            },
+        });
+        if let Some(rkey) = rkey {
+            req["rkey"] = serde_json::Value::String(rkey.to_string());
+        }
+        Body::from(req.to_string())
+    }
+
+    fn put_body(repo: &str, rkey: &str, text: &str) -> Body {
+        Body::from(
+            serde_json::json!({
+                "repo": repo,
+                "collection": "app.bsky.feed.post",
+                "rkey": rkey,
+                "record": {
+                    "$type": "app.bsky.feed.post",
+                    "text": text,
+                    "createdAt": "2026-11-19T12:00:00Z",
+                },
+            })
+            .to_string(),
+        )
+    }
+
+    fn delete_body(repo: &str, rkey: &str) -> Body {
+        Body::from(
+            serde_json::json!({
+                "repo": repo,
+                "collection": "app.bsky.feed.post",
+                "rkey": rkey,
+            })
+            .to_string(),
+        )
+    }
+
+    async fn call(app: &axum::Router, req: Request<Body>) -> u16 {
+        let resp = tower::ServiceExt::oneshot(app.clone(), req)
+            .await
+            .expect("oneshot");
+        resp.status().as_u16()
+    }
+
+    /// All four repo-write XRPCs must reject absent, junk and forged
+    /// credentials with 401 — before touching the repo. The forged
+    /// `pds_token_…` value is what `createSession` hands out today; it must
+    /// not authenticate anything (the original exploit used exactly this
+    /// class of junk header).
+    #[tokio::test]
+    async fn repo_write_xrpcs_reject_unauthenticated_and_junk_tokens() {
+        let Some((pool, state)) = setup().await else {
+            eprintln!("[test] repo_write_xrpcs_reject_unauthenticated_and_junk_tokens skipped: DATABASE_URL unset — asserted nothing");
+            return;
+        };
+        let suffix = crate::ap::testutil::unique();
+        let (user_id, did) = seed_account(&pool, &suffix).await;
+        let app = routes().with_state(state);
+
+        let junk = [
+            None,
+            Some("x"),
+            Some("Bearer garbage"),
+            Some("Bearer pds_token_did:plc:evil_1700000000"),
+            Some("DPoP garbage"),
+        ];
+        let blob_uri = format!("/xrpc/com.atproto.repo.uploadBlob?repo={did}");
+        for auth in junk {
+            for (method, uri, body) in [
+                (
+                    "POST",
+                    "/xrpc/com.atproto.repo.createRecord",
+                    create_body(&did, Some("rjunk"), "x"),
+                ),
+                (
+                    "POST",
+                    "/xrpc/com.atproto.repo.putRecord",
+                    put_body(&did, "rjunk", "x"),
+                ),
+                ("POST", "/xrpc/com.atproto.repo.deleteRecord", delete_body(&did, "rjunk")),
+                (
+                    "POST",
+                    blob_uri.as_str(),
+                    Body::from(vec![0x89u8, b'P', b'N', b'G']),
+                ),
+            ] {
+                let req = write_request(method, uri, auth, body, "application/json");
+                assert_eq!(
+                    call(&app, req).await,
+                    StatusCode::UNAUTHORIZED.as_u16(),
+                    "{uri} with auth {auth:?} must be rejected as unauthenticated"
+                );
+            }
+        }
+        cleanup(&pool, &did, user_id).await;
+    }
+
+    /// A VALID user session that does not own the target repo is refused
+    /// (403) — and so is a write to a repo that does not exist. Without
+    /// this, any signed-in user could write into any hosted repo.
+    #[tokio::test]
+    async fn repo_write_xrpcs_reject_foreign_and_unknown_repos() {
+        let Some((pool, state)) = setup().await else {
+            eprintln!("[test] repo_write_xrpcs_reject_foreign_and_unknown_repos skipped: DATABASE_URL unset — asserted nothing");
+            return;
+        };
+        let suffix = crate::ap::testutil::unique();
+        let (alice_id, alice_did) = seed_account(&pool, &alice_suffix(&suffix)).await;
+        let (bob_id, bob_did) = seed_account(&pool, &bob_suffix(&suffix)).await;
+        let token = crate::auth::create_token(alice_id, "alice", &state.config.jwt_secret)
+            .expect("fixture jwt");
+        let app = routes().with_state(state);
+
+        for repo in [bob_did.as_str(), "did:web:ghost.test"] {
+            let req = write_request(
+                "POST",
+                "/xrpc/com.atproto.repo.createRecord",
+                Some(&format!("Bearer {token}")),
+                create_body(repo, Some("rforeign"), "x"),
+                "application/json",
+            );
+            assert_eq!(
+                call(&app, req).await,
+                StatusCode::FORBIDDEN.as_u16(),
+                "valid session writing foreign/unknown repo {repo} must be refused"
+            );
+        }
+        cleanup(&pool, &alice_did, alice_id).await;
+        cleanup(&pool, &bob_did, bob_id).await;
+    }
+
+    /// The owner's user session (the credential every /api handler accepts)
+    /// passes the gate on all four writes — create, put, blob upload and
+    /// delete all succeed end-to-end through the real record machinery.
+    #[tokio::test]
+    async fn owner_user_session_is_accepted_on_all_four_writes() {
+        let Some((pool, state)) = setup().await else {
+            eprintln!("[test] owner_user_session_is_accepted_on_all_four_writes skipped: DATABASE_URL unset — asserted nothing");
+            return;
+        };
+        let suffix = crate::ap::testutil::unique();
+        let (user_id, did) = seed_account(&pool, &suffix).await;
+        let token = crate::auth::create_token(user_id, "owner", &state.config.jwt_secret)
+            .expect("fixture jwt");
+        let auth = format!("Bearer {token}");
+        let rkey = format!("rw{suffix}");
+        let app = routes().with_state(state);
+
+        let req = write_request(
+            "POST",
+            "/xrpc/com.atproto.repo.createRecord",
+            Some(&auth),
+            create_body(&did, Some(&rkey), "created"),
+            "application/json",
+        );
+        let resp = tower::ServiceExt::oneshot(app.clone(), req).await.expect("oneshot");
+        assert_eq!(resp.status(), StatusCode::OK, "owner createRecord must succeed");
+
+        let req = write_request(
+            "POST",
+            "/xrpc/com.atproto.repo.putRecord",
+            Some(&auth),
+            put_body(&did, &rkey, "updated"),
+            "application/json",
+        );
+        assert_eq!(call(&app, req).await, StatusCode::OK.as_u16(), "owner putRecord must succeed");
+
+        let req = write_request(
+            "POST",
+            &format!("/xrpc/com.atproto.repo.uploadBlob?repo={did}"),
+            Some(&auth),
+            Body::from(vec![0x89u8, b'P', b'N', b'G', b'\r', b'\n']),
+            "application/octet-stream",
+        );
+        assert_eq!(call(&app, req).await, StatusCode::OK.as_u16(), "owner uploadBlob must succeed");
+
+        let req = write_request(
+            "POST",
+            "/xrpc/com.atproto.repo.deleteRecord",
+            Some(&auth),
+            delete_body(&did, &rkey),
+            "application/json",
+        );
+        assert_eq!(call(&app, req).await, StatusCode::OK.as_u16(), "owner deleteRecord must succeed");
+        cleanup(&pool, &did, user_id).await;
+    }
+
+    /// The OAuth-server session token (opaque, DID-bound at issuance) is the
+    /// ATProto-native credential: a live session for the repo passes; an
+    /// expired, revoked or differently-bound session does not.
+    #[tokio::test]
+    async fn oauth_session_token_is_accepted_and_liveness_enforced() {
+        let Some((pool, state)) = setup().await else {
+            eprintln!("[test] oauth_session_token_is_accepted_and_liveness_enforced skipped: DATABASE_URL unset — asserted nothing");
+            return;
+        };
+        let suffix = crate::ap::testutil::unique();
+        let (user_id, did) = seed_account(&pool, &suffix).await;
+        let app = routes().with_state(state);
+
+        let seed_session = |pool: sqlx::PgPool, did: String, token: String, expires: chrono::DateTime<chrono::Utc>| {
+            async move {
+                sqlx::query(
+                    "INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) \
+                     VALUES ($1, 'test-client', 'atproto', '', $2, $3, $4, $4)",
+                )
+                .bind(&did)
+                .bind(&token)
+                .bind(format!("{token}-refresh"))
+                .bind(expires)
+                .execute(&pool)
+                .await
+                .expect("seed oauth session");
+            }
+        };
+
+        let live = uuid::Uuid::new_v4().to_string();
+        seed_session(
+            pool.clone(),
+            did.clone(),
+            live.clone(),
+            chrono::Utc::now() + chrono::Duration::seconds(900),
+        )
+        .await;
+        let req = write_request(
+            "POST",
+            "/xrpc/com.atproto.repo.createRecord",
+            Some(&format!("Bearer {live}")),
+            create_body(&did, Some("self"), "session write"),
+            "application/json",
+        );
+        assert_eq!(
+            call(&app, req).await,
+            StatusCode::OK.as_u16(),
+            "live OAuth session bound to the repo must pass"
+        );
+
+        let expired = uuid::Uuid::new_v4().to_string();
+        seed_session(
+            pool.clone(),
+            did.clone(),
+            expired.clone(),
+            chrono::Utc::now() - chrono::Duration::seconds(10),
+        )
+        .await;
+        let revoked = uuid::Uuid::new_v4().to_string();
+        seed_session(
+            pool.clone(),
+            did.clone(),
+            revoked.clone(),
+            chrono::Utc::now() + chrono::Duration::seconds(900),
+        )
+        .await;
+        sqlx::query("UPDATE oauth_sessions SET revoked = TRUE WHERE access_token = $1")
+            .bind(&revoked)
+            .execute(&pool)
+            .await
+            .expect("revoke session");
+        let foreign = uuid::Uuid::new_v4().to_string();
+        seed_session(
+            pool.clone(),
+            "did:web:someone-else.test".to_string(),
+            foreign.clone(),
+            chrono::Utc::now() + chrono::Duration::seconds(900),
+        )
+        .await;
+
+        for (token, why) in [
+            (expired, "expired session"),
+            (revoked, "revoked session"),
+            (foreign, "session bound to a different DID"),
+        ] {
+            let req = write_request(
+                "POST",
+                "/xrpc/com.atproto.repo.putRecord",
+                Some(&format!("Bearer {token}")),
+                put_body(&did, "self", "denied"),
+                "application/json",
+            );
+            assert_eq!(
+                call(&app, req).await,
+                StatusCode::UNAUTHORIZED.as_u16(),
+                "{why} must not authorize a repo write"
+            );
+        }
+        let _ = sqlx::query("DELETE FROM oauth_sessions WHERE did IN ($1, 'did:web:someone-else.test')")
+            .bind(&did)
+            .execute(&pool)
+            .await;
+        cleanup(&pool, &did, user_id).await;
+    }
+
+    /// Internal service callers (posts/stories/classifieds/events/feed,
+    /// account mint, story-transition sweep, account purge) write through
+    /// `create_record_internal` and friends in-process — no request, no
+    /// credential. The gate lives on the HTTP handlers only, so that
+    /// established internal path must keep working untouched.
+    #[tokio::test]
+    async fn internal_write_path_needs_no_http_credential() {
+        let Some((pool, _state)) = setup().await else {
+            eprintln!("[test] internal_write_path_needs_no_http_credential skipped: DATABASE_URL unset — asserted nothing");
+            return;
+        };
+        let suffix = crate::ap::testutil::unique();
+        let (user_id, did) = seed_account(&pool, &suffix).await;
+
+        let record = serde_json::json!({
+            "$type": "app.bsky.feed.like",
+            "subject": {"uri": "at://did:web:other.test/app.bsky.feed.post/1", "cid": "bafyreig7ui2hp3cmt7fvbvwaz66c2ldhkywwuw2tfe7u2nv2edvqnvq6sq"},
+            "createdAt": "2026-11-19T12:00:00Z",
+        });
+        let out = create_record_internal(
+            &pool,
+            &did,
+            "app.bsky.feed.like",
+            Some(&format!("r{suffix}")),
+            &record,
+            Some("bytescape.test"),
+        )
+        .await;
+        assert!(
+            out.is_ok(),
+            "in-process create_record_internal must keep working with no credential: {out:?}"
+        );
+        cleanup(&pool, &did, user_id).await;
+    }
+
+    fn alice_suffix(suffix: &str) -> String {
+        format!("a{suffix}")
+    }
+
+    fn bob_suffix(suffix: &str) -> String {
+        format!("b{suffix}")
     }
 }
