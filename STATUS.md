@@ -446,6 +446,29 @@ Deployed to test.bytescape.social (binary + web static). 81 server tests pass.
   Hashtags tab verified with real events; cards show `📡 Tabletop` plus
   `#️⃣ #boardgames`.
 
+## What we just changed (2026-11-19) — group counts reconcile, group feed purity, lightbox identity, interest suggestions
+
+- **Group/federated counts match the home instance** (owner QA: 4 upvotes / 0 comments shown where
+  the source had 36 / 11): counts live in denormalized `appview_posts` columns frozen at ingest; the
+  refresh-on-view reconciler only covered the first 25 URIs of a served page and the lazy thread
+  fetch never wrote counts back. Now: a budget reconciler (most-stale-first, 40/page, age-scaled
+  freshness — 3 min for young posts, 10 min after, `counts_refreshed_at` in migration 113),
+  thread-size write-back on every comment fetch, and `GREATEST(reply_count, comment_count)` on
+  every card query (the sources/discover/search/profile surfaces that hardcoded `replies_count: 0`
+  now carry the real count).
+- **Individual group feed is strictly the community** (owner QA: name-matched Bluesky posts):
+  `GET /api/feed/combined?ids=groups:<actor_id>` now serves the group's own posts by
+  `group_actor_id` instead of falling through to the viewer's interest tiers; regression test
+  seeds a name-lookalike post from an unrelated author and asserts it never appears.
+- **Lightbox identity + comment UX** (owner): author/community names navigate and carry follow
+  buttons (round-10 header treatment); the comment-author follow applies server truth and surfaces
+  failures instead of silently reverting; the thread label shows the real loaded comment count.
+- **Interest-based Groups panel** (owner feature): `GET /api/groups/suggested` maps
+  `users.interests` to cached Lemmy/PieFed community search (ranked, deduped, migration 114) and the
+  right rail renders suggestions with explicit one-click follow — never silent auto-following.
+- Deployed to test (commits bb1c794, e10afb5, ea0d065, 767850b, dfe2a1d); server suite green
+  (420/420 with the pds block-store fix), web 66/66.
+
 ## What's missing (honest gaps)
 
 - **No automated tests for the interface.** Nothing catches regressions in the like /
