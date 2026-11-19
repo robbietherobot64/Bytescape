@@ -699,6 +699,54 @@ impl BlueskyApiClient {
         serde_json::from_str(&text).map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))
     }
 
+    /// Make an authenticated XRPC GET call to the account's PDS.
+    pub(crate) async fn xrpc_get(
+        &self,
+        nsid: &str,
+        params: Vec<(&str, &str)>,
+    ) -> Result<Value, String> {
+        let url = format!("{}/xrpc/{}", self.pds_url, nsid);
+        let qs: Vec<String> = params
+            .iter()
+            .map(|(k, v)| format!("{}={}", k, urlencoding(v)))
+            .collect();
+        let full_url = if qs.is_empty() {
+            url.clone()
+        } else {
+            format!("{}?{}", url, qs.join("&"))
+        };
+
+        let resp = match &self.dpop_sk {
+            Some(sk) => {
+                let http = &self.http;
+                let full = full_url.clone();
+                let at = &self.access_token;
+                self.send_dpop_request_with_retry(sk, "GET", &full, |dpop| {
+                    http.get(&full)
+                        .header("Authorization", format!("DPoP {}", at))
+                        .header("DPoP", dpop)
+                })
+                .await
+            }
+            None => {
+                self.http
+                    .get(&full_url)
+                    .header("Authorization", format!("Bearer {}", self.access_token))
+                    .send()
+                    .await
+                    .map_err(|e| format!("XRPC GET failed: {}", e))
+            }
+        }
+        .map_err(|e| format!("XRPC GET failed: {}", e))?;
+
+        let status = resp.status();
+        let text = resp.text().await.map_err(|e| format!("Read failed: {}", e))?;
+        if !status.is_success() {
+            return Err(format!("XRPC GET error ({}): {}", status.as_u16(), text));
+        }
+        serde_json::from_str(&text).map_err(|e| format!("JSON parse failed: {} — body: {}", e, text))
+    }
+
     /// Make an authenticated XRPC GET call *to the chat proxy*.
     async fn xrpc_call_chat(
         &self,
@@ -1680,6 +1728,30 @@ mod cid_tests {
 /// token") and a nonce-less proof fails too — only BlueskyApiClient, which
 /// performs the DPoP nonce challenge, succeeds. Also refreshes an expired
 /// session first (the refresh rotates and persists the tokens).
+/// Read one record from a linked account's repo (getRecord). The OAuth token
+/// is DPoP-bound; the PDS is the audience, same posture as `repo_write`.
+pub async fn repo_get(
+    db: &crate::db::DbPool,
+    acct: &crate::db::accounts::LinkedAccountRow,
+    collection: &str,
+    rkey: &str,
+) -> Result<serde_json::Value, String> {
+    let token = fresh_token(db, acct).await?;
+    let seed = hex::decode(acct.dpop_private_key.as_deref().unwrap_or(""))
+        .map_err(|e| format!("Bad DPoP key: {}", e))?;
+    let client = BlueskyApiClient::new(&token, &seed, &get_pds_url(&acct.metadata))?;
+    client
+        .xrpc_get(
+            "com.atproto.repo.getRecord",
+            vec![
+                ("repo", acct.external_id.as_str()),
+                ("collection", collection),
+                ("rkey", rkey),
+            ],
+        )
+        .await
+}
+
 pub async fn repo_write(
     db: &crate::db::DbPool,
     acct: &crate::db::accounts::LinkedAccountRow,

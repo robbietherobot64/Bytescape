@@ -9,7 +9,10 @@ use tokio::sync::Notify;
 /// Spawn the firehose consumer as a background task.
 /// It reads from pds_firehose_seq, processes events, and writes to pds_indexed_records.
 pub fn spawn(pool: PgPool, shutdown: Arc<Notify>) {
-    tokio::spawn(async move {
+    crate::worker::spawn_supervised("firehose-consumer", move || {
+        let pool = pool.clone();
+        let shutdown = shutdown.clone();
+        async move {
         tracing::info!("Firehose consumer started");
 
         // Get last consumed offset
@@ -57,6 +60,7 @@ pub fn spawn(pool: PgPool, shutdown: Arc<Notify>) {
                     }
                 }
             }
+        }
         }
     });
 }
@@ -135,6 +139,22 @@ async fn process_event(pool: &PgPool, event: &FirehoseRow) -> Result<()> {
                     .bind(&event.rev)
                     .execute(pool)
                     .await?;
+
+                    if collection == crate::api::classifieds::LISTING_NSID {
+                        let uri = format!("at://{}/{}/{}", event.did, collection, rkey);
+                        if let Err(e) = crate::api::classifieds::index_record(
+                            pool,
+                            &uri,
+                            cid_str,
+                            &event.did,
+                            &value_json,
+                            "bytescape",
+                        )
+                        .await
+                        {
+                            tracing::warn!("classifieds index failed for {}: {}", uri, e);
+                        }
+                    }
                 }
             }
             "delete" => {
@@ -147,6 +167,13 @@ async fn process_event(pool: &PgPool, event: &FirehoseRow) -> Result<()> {
                 .bind(rkey)
                 .execute(pool)
                 .await?;
+
+                if collection == crate::api::classifieds::LISTING_NSID {
+                    let uri = format!("at://{}/{}/{}", event.did, collection, rkey);
+                    if let Err(e) = crate::db::classifieds::delete_listing(pool, &uri).await {
+                        tracing::warn!("classifieds delete failed for {}: {}", uri, e);
+                    }
+                }
             }
             _ => {}
         }

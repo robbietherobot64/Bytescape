@@ -371,6 +371,19 @@ pub fn labels_from_json(labels: &Option<serde_json::Value>) -> Vec<String> {
 /// no collection NSID — they classify by the same embed/media shape the AT
 /// branch uses, so a fediverse image/video/link post lands in the bucket the
 /// type filter can select instead of the unselectable `"other"`.
+/// Known marketplace/classifieds collections. Exact NSIDs win over the
+/// keyword heuristic so a listing record with an image embed still classifies
+/// as `market`, not `image`.
+const MARKET_COLLECTIONS: &[&str] = &[
+    "com.bytescape.exchange.listing",
+    "app.openmkt.marketplace.listing",
+    "community.gifthood.listing",
+    "community.buynothing.listing",
+    "us.off-the-clock.listing",
+    "camera.swap.listing",
+    "org.swappulse.tradeListing",
+];
+
 pub fn classify_content(
     uri: &str,
     content: &str,
@@ -383,6 +396,9 @@ pub fn classify_content(
     // Segment 3 of the at:// URI is the collection NSID.
     let collection = uri.split('/').nth(3).unwrap_or("app.bsky.feed.post");
     if collection != "app.bsky.feed.post" {
+        if MARKET_COLLECTIONS.contains(&collection) {
+            return "market";
+        }
         let c = collection.to_ascii_lowercase();
         return if c.contains("calendar") || c.contains("event") || c.contains("rsvp") {
             "event"
@@ -984,6 +1000,23 @@ mod tests {
         assert_eq!(
             classify_content("at://did:plc:a/app.bsky.feed.post/1", "hi", &[], &[]),
             "short"
+        );
+    }
+
+    #[test]
+    fn market_collections_win_over_embed_shape() {
+        let image = [media("https://cdn.example/a.jpg")];
+        for collection in MARKET_COLLECTIONS {
+            assert_eq!(
+                classify_content(&format!("at://did:plc:a/{collection}/1"), "desk", &image, &[]),
+                "market",
+                "{collection} must classify as market even with an image"
+            );
+        }
+        // The keyword fallback still covers unknown marketplace lexicons.
+        assert_eq!(
+            classify_content("at://did:plc:a/org.example.marketplace.listing/1", "desk", &image, &[]),
+            "market"
         );
     }
 }

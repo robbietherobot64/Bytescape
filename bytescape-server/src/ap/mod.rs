@@ -32,6 +32,7 @@ pub mod follow_feed;
 pub mod follow_import;
 pub mod http_sig;
 pub mod inbox;
+pub mod market;
 pub mod ingest;
 pub mod issue;
 pub mod keys;

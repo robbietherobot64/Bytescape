@@ -683,6 +683,7 @@ async fn delete_account(
         dids.dedup();
         for did in &dids {
             crate::api::stories::purge_author_content(&state.db, did).await;
+            crate::api::classifieds::purge_author(&state, did).await;
         }
         // Native accounts: full repo wipe (Bytescape owns the PDS). Linked
         // (Bluesky) accounts keep their standard records — only the Bytescape
