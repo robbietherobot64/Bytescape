@@ -328,12 +328,23 @@ pub(super) async fn repost_handler(
                 "createdAt": chrono::Utc::now().to_rfc3339(),
             });
 
-            let rkey = format!("{}", post.id);
+            // `app.bsky.feed.post` is a `"key": "tid"` lexicon — UUID rkeys
+            // are out-of-spec and the AppView discards such records (the
+            // share-with-comment path above already uses TIDs).
+            let rkey = {
+                use rsky_common::tid::Ticker;
+                Ticker::new().next(None).0
+            };
             match crate::pds::create_record_internal(
                 &state.db, &did, "app.bsky.feed.post", Some(&rkey), &record, Some(&state.config.domain),
             ).await {
                 Ok((uri, cid, _rev)) => {
                     tracing::info!("PDS createRecord (repost): {} (cid={})", uri, cid);
+                    let _ = sqlx::query("UPDATE posts SET ap_object_id = $1 WHERE id = $2")
+                        .bind(&uri)
+                        .bind(post.id)
+                        .execute(&state.db)
+                        .await;
                 }
                 Err(e) => {
                     tracing::warn!("PDS createRecord failed for repost (still stored in DB): {}", e);
