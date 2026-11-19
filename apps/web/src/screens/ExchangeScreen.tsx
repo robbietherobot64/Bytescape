@@ -7,6 +7,7 @@ import {
   classifiedsApi,
   subscriptionApi,
   type ClassifiedCategory,
+  type ClassifiedComment,
   type ClassifiedCreateInput,
   type ClassifiedListing,
   type Subscription,
@@ -35,6 +36,128 @@ const INTENTS = [
   { id: 'offer', label: 'Offers' },
   { id: 'request', label: 'Wanted' },
 ];
+
+/** Seller identity click-through, same treatment as post authors: federated
+ *  rows open their canonical actor URL; native handles go through the app's
+ *  profile router (local → Profile tab, remote handle → home domain). */
+function openSellerProfile(
+  e: { stopPropagation: () => void },
+  listing: { author: string; author_url?: string; source: string },
+) {
+  e.stopPropagation();
+  if (listing.author_url) {
+    window.open(listing.author_url, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  window.dispatchEvent(
+    new CustomEvent('bytescape:viewProfile', {
+      detail: { handle: listing.author, source: listing.source },
+    }),
+  );
+}
+
+/** Comment thread in the listing detail pane. Mirrors PostCommentThread's
+ *  markup so threads look the same across post/story/listing surfaces.
+ *  App-DB comments only — not federated (see migration 112). */
+function ListingComments({
+  listing,
+  onNotice,
+}: {
+  listing: ClassifiedListing;
+  onNotice: (message: string) => void;
+}) {
+  const [items, setItems] = useState<ClassifiedComment[]>(listing.comments ?? []);
+  const [count, setCount] = useState(listing.comments_count ?? 0);
+  const [text, setText] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const token = localStorage.getItem('bytescape_token');
+
+  const submit = async () => {
+    if (submitting || !text.trim()) return;
+    setSubmitting(true);
+    try {
+      const created = await classifiedsApi.comment(listing.uri, text.trim());
+      setItems((prev) => [...prev, created]);
+      setCount((c) => c + 1);
+      setText('');
+    } catch (e) {
+      onNotice(e instanceof Error ? e.message : 'Could not post comment');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const remove = async (id: string) => {
+    if (!window.confirm('Delete this comment?')) return;
+    try {
+      await classifiedsApi.deleteComment(id);
+      setItems((prev) => prev.filter((c) => c.id !== id));
+      setCount((c) => Math.max(0, c - 1));
+    } catch (e) {
+      onNotice(e instanceof Error ? e.message : 'Could not delete comment');
+    }
+  };
+
+  return (
+    <div className="post-comments" onClick={(e) => e.stopPropagation()}>
+      <h4 className="comments-title">Comments ({count})</h4>
+      {items.length === 0 ? (
+        <p className="comments-loading">No comments yet.</p>
+      ) : (
+        items.map((c) => (
+          <div key={c.id} className="comment-item">
+            <div className="comment-header">
+              <strong
+                className="comment-author-link"
+                style={{ cursor: 'pointer' }}
+                onClick={(e) =>
+                  openSellerProfile(e, {
+                    author: c.author,
+                    source: listing.source,
+                  })
+                }
+              >
+                {c.author}
+              </strong>
+              <span className="comment-time">{timeAgo(c.created_at)}</span>
+              {c.mine && (
+                <button className="comment-delete" onClick={() => remove(c.id)}>
+                  Delete
+                </button>
+              )}
+            </div>
+            <p className="comment-body">{c.body}</p>
+          </div>
+        ))
+      )}
+      {token ? (
+        <div className="comment-composer">
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Add a comment…"
+            maxLength={2000}
+            rows={2}
+          />
+          <button
+            className="action-btn"
+            disabled={submitting || !text.trim()}
+            onClick={submit}
+          >
+            {submitting ? 'Posting…' : 'Post comment'}
+          </button>
+        </div>
+      ) : (
+        <div className="comment-composer">
+          <p className="comments-signin">Sign in to comment.</p>
+          <button className="action-btn" onClick={() => { window.location.href = '/?join=1'; }}>
+            Sign in
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface NativeFollow {
   id: string;
@@ -95,7 +218,11 @@ function ListingCard({
         <div className="post-avatar" aria-hidden>
           <span className="post-avatar-fallback">{categoryIcon(listing.category)}</span>
         </div>
-        <div className="post-author-info">
+        <div
+          className="post-author-info post-author-clickable"
+          onClick={(e) => openSellerProfile(e, listing)}
+          style={{ cursor: 'pointer' }}
+        >
           <span className="post-author-name">{listing.author}</span>
           <span className="post-author-handle">
             {categoryLabel(categories, listing.category)} · {intentLabel(listing.intent)}
@@ -141,7 +268,22 @@ function ListingCard({
         >
           {saved ? '★' : '☆'} <span className="action-count">{saved ? 'Saved' : 'Save'}</span>
         </button>
-        <span className="listing-source">{listing.source}</span>
+        {/* Source identity is a link too (same treatment as the seller):
+            federated rows open their canonical page on the source site. */}
+        {listing.uri.startsWith('https://') ? (
+          <a
+            className="listing-source"
+            href={listing.uri}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            title="Open the original on the source site"
+          >
+            {listing.source} ↗
+          </a>
+        ) : (
+          <span className="listing-source">{listing.source}</span>
+        )}
       </div>
     </article>
   );
@@ -662,7 +804,11 @@ export default function ExchangeScreen() {
                     <div className="post-avatar" aria-hidden>
                       <span className="post-avatar-fallback">{categoryIcon(selected.category)}</span>
                     </div>
-                    <div className="post-author-info">
+                    <div
+                      className="post-author-info post-author-clickable"
+                      onClick={(e) => openSellerProfile(e, selected)}
+                      style={{ cursor: 'pointer' }}
+                    >
                       <span className="post-author-name">{selected.author}</span>
                       <span className="post-author-handle">
                         {categoryLabel(categories, selected.category)} · {intentLabel(selected.intent)}
@@ -786,22 +932,41 @@ export default function ExchangeScreen() {
                     <button className="action-btn" onClick={() => toggleFavorite(selected.uri)}>
                       {favorites.has(selected.uri) ? '★ Saved' : '☆ Save'}
                     </button>
-                    <button
-                      className="action-btn"
-                      onClick={async () => {
-                        try {
-                          await classifiedsApi.inquire(selected.uri, '');
-                          setNotice('Message sent. Find it in Chat.');
-                        } catch (e) {
-                          setNotice(e instanceof Error ? e.message : 'Could not start the conversation');
-                        }
-                      }}
-                    >
-                      Message author
-                    </button>
+                    {selected.author_url ? (
+                      // AP-authored listings (Flohmarkt etc.) have no Bluesky
+                      // DM path — the inquiry endpoint rejects them by design —
+                      // so contact happens on the source site via the
+                      // listing's canonical URL.
+                      <a
+                        className="action-btn"
+                        href={selected.uri.startsWith('https://') ? selected.uri : selected.author_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Open the listing on its source site to contact the seller"
+                      >
+                        Contact on Flohmarkt ↗
+                      </a>
+                    ) : (
+                      <button
+                        className="action-btn"
+                        onClick={async () => {
+                          try {
+                            await classifiedsApi.inquire(selected.uri, '');
+                            setNotice('Message sent. Find it in Chat.');
+                          } catch (e) {
+                            setNotice(e instanceof Error ? e.message : 'Could not start the conversation');
+                          }
+                        }}
+                      >
+                        Message author
+                      </button>
+                    )}
                   </div>
+                  <ListingComments listing={selected} onNotice={setNotice} />
                   <p className="listing-footnote">
-                    This listing lives in its author’s AT Protocol repo.
+                    {selected.author_url
+                      ? 'This listing lives on its author’s federated marketplace instance.'
+                      : 'This listing lives in its author’s AT Protocol repo.'}
                   </p>
                 </article>
               </div>
