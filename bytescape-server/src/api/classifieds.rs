@@ -581,6 +581,46 @@ struct CreateListingResponse {
     currency: String,
 }
 
+/// Lexicon image pipeline shared by create and edit: the composer uploads to
+/// /api/media/upload and sends URLs; those bytes become real AT blobs on the
+/// author's PDS (native put_blob_internal / linked repo_upload_blob) and the
+/// record carries blob refs — never URL objects. Returns the record-ready
+/// blob objects plus the CIDs mirrored into the index for the image proxy.
+async fn upload_image_blobs(
+    state: &AppState,
+    id: &AtId,
+    images: &[String],
+) -> Result<(Vec<serde_json::Value>, Vec<String>), AppError> {
+    let mut blobs = Vec::with_capacity(images.len());
+    let mut cids = Vec::with_capacity(images.len());
+    for url in images {
+        let (bytes, mime) = crate::api::stories::load_media_bytes(url).await?;
+        let mime = mime
+            .split(';')
+            .next()
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
+        if !matches!(mime.as_str(), "image/jpeg" | "image/png" | "image/webp") {
+            return Err(AppError::BadRequest(
+                "images must be jpeg, png or webp".into(),
+            ));
+        }
+        if bytes.len() > 10_000_000 {
+            return Err(AppError::BadRequest("images must be at most 10MB".into()));
+        }
+        let (cid, size) = crate::api::stories::upload_story_blob(&state.db, id, &bytes, &mime).await?;
+        cids.push(cid.clone());
+        blobs.push(json!({
+            "$type": "blob",
+            "ref": { "$link": cid },
+            "mimeType": mime,
+            "size": size,
+        }));
+    }
+    Ok((blobs, cids))
+}
+
 async fn create_listing(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -666,14 +706,12 @@ async fn create_listing(
     if let Some(currency) = &listing.currency {
         record["currency"] = json!(currency);
     }
+    // Lexicon-compliant images (blob refs, see upload_image_blobs).
+    let mut image_cids: Vec<String> = Vec::new();
     if !listing.images.is_empty() {
-        record["images"] = json!(
-            listing
-                .images
-                .iter()
-                .map(|url| json!({ "url": url }))
-                .collect::<Vec<_>>()
-        );
+        let (blobs, cids) = upload_image_blobs(&state, &id, &listing.images).await?;
+        image_cids = cids;
+        record["images"] = json!(blobs);
     }
     if !listing.labels.is_empty() {
         record["labels"] = json!({
@@ -724,8 +762,8 @@ async fn create_listing(
             labels: &listing.labels,
             nsfw: listing.labels.iter().any(|l| matches!(l.as_str(), "nudity" | "sexual" | "graphic-media")),
             has_images: !listing.images.is_empty(),
-            image_urls: &listing.images,
-            image_cids: &[],
+            image_urls: &[],
+            image_cids: &image_cids,
             lat: None,
             lng: None,
             location_text: None,
@@ -1212,6 +1250,10 @@ struct EditListingRequest {
     tags: Option<Vec<String>>,
     #[serde(default)]
     labels: Option<Vec<String>>,
+    /// Full image replacement (blob swap): `None` leaves images untouched,
+    /// `Some([])` clears them, `Some(urls)` re-uploads as AT blobs.
+    #[serde(default)]
+    images: Option<Vec<String>>,
 }
 
 /// Edit fields without re-charging and without touching expiry. Withdrawn and
@@ -1266,7 +1308,7 @@ async fn edit_listing(
             currency: body.currency.clone().or_else(|| listing.currency.clone()),
             tags: body.tags.unwrap_or(current_tags),
             labels: body.labels.unwrap_or(current_labels),
-            images: vec![],
+            images: body.images.clone().unwrap_or_default(),
         },
         &category,
     )?;
@@ -1292,6 +1334,17 @@ async fn edit_listing(
         Some(currency) => record["currency"] = json!(currency),
         None => {
             record.as_object_mut().map(|o| o.remove("currency"));
+        }
+    }
+    // Image replacement is a blob swap: untouched when the field is absent,
+    // the key is dropped when the replacement list validates empty, and a
+    // non-empty list becomes fresh blobs (re-uploaded, then written once).
+    if body.images.is_some() {
+        if validated.images.is_empty() {
+            record.as_object_mut().map(|o| o.remove("images"));
+        } else {
+            let (blobs, _cids) = upload_image_blobs(&state, &id, &validated.images).await?;
+            record["images"] = json!(blobs);
         }
     }
 

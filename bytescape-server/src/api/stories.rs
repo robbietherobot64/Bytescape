@@ -838,7 +838,7 @@ async fn load_archive_media(
 }
 
 /// Load uploaded media bytes for a media_url produced by /api/media/upload.
-async fn load_media_bytes(url: &str) -> Result<(Vec<u8>, String), AppError> {
+pub(crate) async fn load_media_bytes(url: &str) -> Result<(Vec<u8>, String), AppError> {
     if let Some(key) = url.strip_prefix("/uploads/") {
         if key.contains("..") {
             return Err(AppError::BadRequest("invalid media path".into()));
@@ -872,7 +872,7 @@ async fn load_media_bytes(url: &str) -> Result<(Vec<u8>, String), AppError> {
 }
 
 /// Upload media as a PDS blob on whichever PDS hosts the identity.
-async fn upload_story_blob(
+pub(crate) async fn upload_story_blob(
     db: &PgPool,
     id: &AtId,
     bytes: &[u8],
