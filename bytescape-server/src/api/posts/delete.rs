@@ -71,6 +71,51 @@ async fn find_local_post(
     .await
 }
 
+/// Resolve a derived-index-only row (an "artifact post") for deletion.
+///
+/// Some posts live ONLY in the derived index (`appview_posts`) — e.g. the
+/// leftovers of a dual-identity account's superseded identity teardown
+/// (identity-model-amendment) and the PDS→AP bridge's self-indexed twins:
+/// rows keyed by the AP object URL (`{actor}/objects/{collection}/{rkey}`)
+/// with no `posts` row, no `cross_posts` rows and no repo record behind them.
+/// The wall still renders them (`identity_appview_posts` merges the derived
+/// index) with `id` = that URI — the delete id reaches the handler in this
+/// shape and 404'd because only `posts`-backed ids resolved.
+///
+/// Resolved by the exact URI or the record-key tail (the same twin rule as
+/// `find_local_post`), scoped to rows authored by the CALLER's identity set
+/// ([`crate::api::profile::identity_forms`] — there is no `posts` row to
+/// own-check, so the authorship check IS the authorization). Foreign rows
+/// never resolve, so a foreign id falls through to the 404 below without
+/// leaking whether it exists.
+async fn find_artifact_index_row(
+    db: &sqlx::PgPool,
+    user_id: Uuid,
+    post_id: &str,
+) -> Result<Option<(String, Option<String>, Option<String>)>, sqlx::Error> {
+    let Some(user) = db::users::UserRow::find_by_id(db, user_id).await? else {
+        return Ok(None);
+    };
+    let identities = crate::api::profile::identity_forms(db, user_id, &user.username).await?;
+    if identities.is_empty() {
+        return Ok(None);
+    }
+    let idents: Vec<String> = identities.into_iter().collect();
+    let tail = post_id.rsplit('/').next().unwrap_or("");
+    sqlx::query_as::<_, (String, Option<String>, Option<String>)>(
+        "SELECT uri, author_did, author_handle FROM appview_posts
+          WHERE (author_did = ANY($3) OR author_handle = ANY($3))
+            AND (uri = $1 OR substring(uri from '[^/]+$') = $2)
+          ORDER BY (uri = $1) DESC
+          LIMIT 1",
+    )
+    .bind(post_id)
+    .bind(tail)
+    .bind(&idents)
+    .fetch_optional(db)
+    .await
+}
+
 /// Record one deleted-record URI as a derived-index purge candidate.
 fn index_purge_candidate(
     uris: &mut Vec<String>,
@@ -390,6 +435,91 @@ pub(super) async fn delete_post_handler(
 
     // Lemmy cached post delete removed — Sprint 1 (Lemmy deletion)
 
+    // ── 3. Derived-index artifact (index-only row, no local posts row) ──
+    // The row is the whole post (see `find_artifact_index_row`). Delete
+    // mirrors the local-post path for whatever is left behind it: the
+    // wrapped AT record (repo delete, native-first-then-linked like every
+    // established record delete), the bridged AP original (bridge
+    // `after_delete` → `Undo`; no-op when it was already retracted) and the
+    // derived-index rows themselves. Record/bridge cleanup is best-effort
+    // and log-only — the record may already be gone (a torn-down identity's
+    // leftovers) — exactly the branch-1 posture ("the local delete proceeds
+    // regardless").
+    if let Some((uri, author_did, _author_handle)) =
+        find_artifact_index_row(&state.db, user_id, &post_id).await.map_err(AppError::Database)?
+    {
+        let key = uri.rsplit('/').next().unwrap_or("").to_string();
+        // The wrapped record's collection is the URI's penultimate segment
+        // when it is an NSID (`at://…/{collection}/{rkey}` and the bridge's
+        // `{actor}/objects/{collection}/{rkey}` both carry it); this endpoint
+        // only ever deletes feed posts.
+        let collection = match uri.split('/').rev().nth(1) {
+            Some(seg) if seg.contains('.') => seg.to_string(),
+            _ => "app.bsky.feed.post".to_string(),
+        };
+
+        // The wrapped AT record's repo: the stored bridged original names it
+        // (`ap_activities.local_uri` = `at://{did}/{collection}/{rkey}`),
+        // else the row's own DID, else the user's posting identity.
+        let mut record_did: Option<String> = sqlx::query_as::<_, (String,)>(
+            "SELECT local_uri FROM ap_activities \
+              WHERE object_id = $1 AND local_uri LIKE 'at://%' LIMIT 1",
+        )
+        .bind(&uri)
+        .fetch_optional(&state.db)
+        .await
+        .ok()
+        .flatten()
+        .and_then(|(local_uri,)| {
+            local_uri
+                .strip_prefix("at://")
+                .and_then(|r| r.split('/').next())
+                .map(|d| d.to_string())
+        })
+        .or_else(|| {
+            author_did
+                .as_deref()
+                .filter(|d| d.starts_with("did:"))
+                .map(str::to_string)
+        });
+        if record_did.is_none()
+            && let Ok(Some(at)) = crate::api::stories::at_identity_for(&state.db, user_id).await
+        {
+            record_did = Some(match at {
+                crate::api::stories::AtId::Native(d) => d,
+                crate::api::stories::AtId::Linked(a) => {
+                    a.metadata["did"].as_str().map(str::to_string).unwrap_or(a.external_id)
+                }
+            });
+        }
+        if let Some(did) = &record_did {
+            if !crate::api::stories::delete_author_record(&state.db, did, &collection, &key).await
+            {
+                tracing::info!(
+                    "[delete] artifact record {did}/{collection}/{key} not deleted (already gone?) — purging the index anyway"
+                );
+            }
+            // AP side: retract any standing bridged original (`Undo` of the
+            // stored Create — the same hook the native repo delete fires).
+            // The bridge's exactly-once `undone_at` mark makes the repeat
+            // from `delete_author_record`'s native path a no-op, and a fully
+            // torn-down artifact has nothing left to retract.
+            let domain =
+                std::env::var("DOMAIN").unwrap_or_else(|_| "bytescape.social".to_string());
+            crate::ap::bridge::after_delete(&state.db, &domain, did, &collection, &key).await;
+        }
+
+        // Derived index: the addressed row plus twins by record key scoped to
+        // the user's DIDs/actor (the same sweep as the local-post path).
+        let mut idx_dids: Vec<String> = crate::api::stories::own_dids(&state.db, user_id).await;
+        if let Some(d) = author_did {
+            idx_dids.push(d);
+        }
+        purge_derived_index(&state.db, user_id, &[uri], &idx_dids, &[key]).await;
+
+        return Ok(Json(serde_json::json!({ "deleted": true, "id": post_id })));
+    }
+
     Err(AppError::NotFound("Post not found".into()))
 }
 
@@ -563,5 +693,107 @@ mod tests {
 
         let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1").bind(&other_uri).execute(&pool).await;
         let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user.id).execute(&pool).await;
+    }
+
+    /// Derived-index-only rows ("artifact posts" — e.g. what a dual-identity
+    /// account's superseded-identity teardown leaves behind: AP-object-URL
+    /// rows in `appview_posts` with no `posts` row, no cross-posts, no repo
+    /// record) must resolve for the AUTHOR and nobody else, in both id shapes
+    /// the surfaces render: the exact AP object URL and any URI carrying the
+    /// record key (the same twin rule as `find_local_post`). Regular
+    /// `posts`-backed ids keep resolving to their canonical row first
+    /// (regression: branch 1 still owns them).
+    #[tokio::test]
+    async fn find_artifact_index_row_resolves_author_rows_only() {
+        let Some(pool) = connect_pool().await else { return };
+
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let username = format!("arttest_{suffix}");
+        let key = format!("3nartifact{suffix}");
+        let actor = format!("https://art.test/@{username}");
+        let object_uri = format!("{actor}/objects/app.bsky.feed.post/{key}");
+
+        let pw = crate::auth::hash_password("x").expect("hash");
+        let user = crate::db::users::UserRow::create_active(&pool, &username, "", &pw, "pk")
+            .await
+            .expect("create user");
+        sqlx::query("UPDATE users SET ap_actor_id = $1 WHERE id = $2")
+            .bind(&actor)
+            .bind(user.id)
+            .execute(&pool)
+            .await
+            .expect("set actor");
+
+        // A foreign artifact with its own record key (and a foreign user to
+        // ask about ours).
+        let foreign_user = crate::db::users::UserRow::create_active(
+            &pool, &format!("artforeign_{suffix}"), "", &pw, "pk",
+        ).await.expect("create foreign user");
+        let foreign_actor = format!("https://art.test/@artforeign_{suffix}");
+        sqlx::query("UPDATE users SET ap_actor_id = $1 WHERE id = $2")
+            .bind(&foreign_actor)
+            .bind(foreign_user.id)
+            .execute(&pool)
+            .await
+            .expect("set foreign actor");
+        let foreign_key = format!("3nforeign{suffix}");
+        let foreign_uri = format!("{foreign_actor}/objects/app.bsky.feed.post/{foreign_key}");
+
+        for (uri, author, handle) in [
+            (&object_uri, &actor, format!("@{username}@art.test")),
+            (&foreign_uri, &foreign_actor, format!("@artforeign_{suffix}@art.test")),
+        ] {
+            sqlx::query(
+                "INSERT INTO appview_posts (uri, cid, author_did, author_handle, text) \
+                 VALUES ($1, $2, $3, $4, 'artifact test')",
+            )
+            .bind(uri)
+            .bind(format!("cid_{suffix}"))
+            .bind(author)
+            .bind(handle)
+            .execute(&pool)
+            .await
+            .expect("insert artifact row");
+        }
+
+        // Regular post (regression): the posts row keeps resolving through
+        // `find_local_post` — branch 1 runs before the artifact branch.
+        let now = chrono::Utc::now();
+        let regular = crate::db::posts::PostRow::create(
+            &pool, user.id, "bluesky", None, Some(&format!("at://did:plc:test_{suffix}/app.bsky.feed.post/3nregular{suffix}")),
+            &serde_json::json!("regular post"), "short", None, None, None, now, false, None, "public",
+        ).await.expect("insert regular row");
+
+        let find = |uid: Uuid, id: String| {
+            let pool = pool.clone();
+            async move { find_artifact_index_row(&pool, uid, &id).await.expect("query") }
+        };
+
+        // Exact AP object URL → the author's own row.
+        assert_eq!(find(user.id, object_uri.clone()).await.map(|r| r.0), Some(object_uri.clone()));
+        // Any URI carrying the record key (bsky-style twin) → the same row.
+        let bsky_style = format!("https://bsky.app/profile/did:plc:x/post/{key}");
+        assert_eq!(find(user.id, bsky_style).await.map(|r| r.0), Some(object_uri.clone()));
+        // A foreign artifact never resolves for the author (falls to 404).
+        assert!(find(user.id, foreign_uri.clone()).await.is_none());
+        // …and ours never resolves for the foreign user.
+        assert!(find(foreign_user.id, object_uri.clone()).await.is_none());
+
+        // Regression: the regular post still resolves via the canonical path.
+        assert_eq!(
+            find_local_post(&pool, &regular.id.to_string()).await.expect("find regular").map(|p| p.id),
+            Some(regular.id),
+        );
+
+        // Cleanup (best-effort).
+        let _ = sqlx::query("DELETE FROM posts WHERE id = $1").bind(regular.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = ANY($1)")
+            .bind(&[object_uri, foreign_uri][..])
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = ANY($1)")
+            .bind(&[user.id, foreign_user.id][..])
+            .execute(&pool)
+            .await;
     }
 }

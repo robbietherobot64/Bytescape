@@ -892,20 +892,18 @@ async fn public_profile(
     Ok(Json(resp))
 }
 
-/// Resolve a user's imported remote posts through the linked-identity map.
-///
-/// Match complete handles and actor URLs rather than prefix-filtering the
-/// multi-million-row appview index. Mastodon links carry `metadata.instance`,
-/// which lets us reconstruct the exact persisted forms for both handle and DID.
-pub(crate) async fn identity_appview_posts(
+/// The identity forms (handles, actor URLs, DIDs) a user's derived-index
+/// (`appview_posts`) rows are stored under. One convention for attributing
+/// index rows to a user: the wall merge ([`identity_appview_posts`]) queries
+/// by this set, and the post-delete path authorizes derived-index-only rows
+/// with it (see `api/posts/delete.rs`).
+pub(crate) async fn identity_forms(
     db: &sqlx::PgPool,
     user_id: Uuid,
     local_username: &str,
-) -> Result<Vec<FeedPost>, AppError> {
+) -> Result<std::collections::HashSet<String>, sqlx::Error> {
     let mut identities: std::collections::HashSet<String> = std::collections::HashSet::new();
-    let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(db, user_id)
-        .await
-        .map_err(AppError::Database)?;
+    let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(db, user_id).await?;
     for account in accounts {
         let instance = account
             .metadata
@@ -964,7 +962,24 @@ pub(crate) async fn identity_appview_posts(
             }
         }
     }
-    let idents: Vec<String> = identities.into_iter().collect();
+    Ok(identities)
+}
+
+/// Resolve a user's imported remote posts through the linked-identity map.
+///
+/// Match complete handles and actor URLs rather than prefix-filtering the
+/// multi-million-row appview index. Mastodon links carry `metadata.instance`,
+/// which lets us reconstruct the exact persisted forms for both handle and DID.
+pub(crate) async fn identity_appview_posts(
+    db: &sqlx::PgPool,
+    user_id: Uuid,
+    local_username: &str,
+) -> Result<Vec<FeedPost>, AppError> {
+    let idents: Vec<String> = identity_forms(db, user_id, local_username)
+        .await
+        .map_err(AppError::Database)?
+        .into_iter()
+        .collect();
 
     // Both equality predicates have btree indexes. The former OR/EXISTS LIKE
     // query degenerated into a created_at scan and hit the statement timeout.
