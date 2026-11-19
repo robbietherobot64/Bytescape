@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { FeedPost } from '../../utils/api';
-import { storyPositionForPost, videoPostToStoryItem, videoPostsToStoryGroups } from './storyItems';
+import type { FeedPost, StoryGroup, StoryItem } from '../../utils/api';
+import { buildRailRings, storyPositionForPost, videoPostToStoryItem, videoPostsToStoryGroups } from './storyItems';
 
 function videoPost(id: string, handle: string, name?: string): FeedPost {
   return {
@@ -66,5 +66,51 @@ describe('storyPositionForPost', () => {
     expect(storyPositionForPost(groups, 'p3')).toEqual({ group: 0, item: 1 });
     expect(storyPositionForPost(groups, 'p2')).toEqual({ group: 1, item: 0 });
     expect(storyPositionForPost(groups, 'missing')).toBeNull();
+  });
+});
+
+describe('buildRailRings', () => {
+  const storyGroup = (did: string, seen: boolean, uris: string[]): StoryGroup => ({
+    author: { did, handle: `${did}.bsky.social`, display_name: null, avatar: null },
+    seen,
+    items: uris.map((uri) => ({ kind: 'story', uri }) as StoryItem),
+  });
+
+  it('keeps unseen rings at the front and moves seen rings to the end, stable', () => {
+    const rings = buildRailRings(
+      [storyGroup('a', false, ['s1']), storyGroup('b', true, ['s2'])],
+      0,
+      [videoPost('p1', 'x.bsky.social'), videoPost('p2', 'y.bsky.social')],
+      new Set(['p1']),
+    );
+    expect(rings.map((r) => r.key)).toEqual(['s:a', 'v:p2', 's:b', 'v:p1']);
+    expect(rings.filter((r) => r.seen).map((r) => r.key)).toEqual(['s:b', 'v:p1']);
+  });
+
+  it('marks a story ring seen only when all its items are seen', () => {
+    const rings = buildRailRings(
+      [storyGroup('a', false, ['s1', 's2'])],
+      0,
+      [],
+      new Set(['s1']),
+    );
+    expect(rings[0].seen).toBe(false);
+    const rings2 = buildRailRings(
+      [storyGroup('a', false, ['s1', 's2'])],
+      0,
+      [],
+      new Set(['s1', 's2']),
+    );
+    expect(rings2[0].seen).toBe(true);
+  });
+
+  it('offsets group indexes so ring clicks land on the right viewer group', () => {
+    const rings = buildRailRings(
+      [storyGroup('a', false, ['s1']), storyGroup('b', false, ['s2'])],
+      2,
+      [],
+      new Set(),
+    );
+    expect(rings.map((r) => (r.kind === 'story' ? r.groupIndex : -1))).toEqual([2, 3]);
   });
 });

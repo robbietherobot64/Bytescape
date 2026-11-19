@@ -296,8 +296,6 @@ export default function PostCard({
     const clampPx = 5 * 21; // line-height 1.5 * 14px ≈ 21px per line
     setBodyClamped(el.scrollHeight > clampPx + 4);
   }, [post.content]);
-  const [comments, setComments] = useState<CommentItem[] | null>(null);
-  const [loadingComments, setLoadingComments] = useState(false);
   const [reacting, setReacting] = useState(false);
   const [selectedEmoji, setSelectedEmoji] = useState(post.user_reaction || '');
   const [likeDelta, setLikeDelta] = useState(0);
@@ -308,8 +306,6 @@ export default function PostCard({
   const [shareComment, setShareComment] = useState('');
   const [shareSuccess, setShareSuccess] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [replyContent, setReplyContent] = useState('');
-  const [replySubmitting, setReplySubmitting] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [muting, setMuting] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -461,54 +457,15 @@ export default function PostCard({
     finally { setReacting(false); }
   };
 
-  const fetchComments = async () => {
-    if (loadingComments) return;
-    setLoadingComments(true);
-    try {
-      const source = post.source.startsWith('lemmy') ? 'lemmy' : post.source.startsWith('bluesky') ? 'bluesky' : post.source.startsWith('mastodon') ? 'mastodon' : post.source;
-      const postId = post.source.startsWith('lemmy') ? post.id.replace('lemmy:', '') : post.id;
-      // api() auto-refreshes an expired token (the raw-fetch version silently
-      // rendered "No comments yet." whenever the 15-minute access token had
-      // expired — a thread that loaded fine on a fresh session "never loaded"
-      // on a stale one).
-      const items = await api<CommentItem[]>(`/api/feed/comments?post_id=${encodeURIComponent(postId)}&source=${source}`);
-      setComments(items);
-      // "Render fast with placeholder, then hydrate": if any author handle
-      // is a did-derived placeholder (backend spawned an async real-handle
-      // resolve), re-pull the thread shortly so the real handle replaces it.
-      if (items.some(c => c.author_resolved === false)) {
-        window.setTimeout(() => { fetchComments(); }, 2500);
-      }
-    } catch {
-      setComments([]);
-    } finally {
-      setLoadingComments(false);
-    }
-  };
-
-  const handleExpand = async () => {
+  const handleExpand = () => {
     // The lightbox renders this card permanently expanded (owner bug: one
     // stray click on the body — text select, scroll drag, anything bubbling
     // to the article — collapsed the thread and the comments "vanished" with
     // no visible way back). forceExpanded = never toggle: the thread loads on
-    // mount and stays.
+    // mount (PostCommentThread fetches on mount) and stays.
     if (forceExpanded) return;
-    if (expanded) { setExpanded(false); return; }
-    setExpanded(true);
-    if (comments !== null) return;
-    await fetchComments();
+    setExpanded((v) => !v);
   };
-
-  // The media lightbox renders this card expanded (full body + thread). The
-  // card's click-to-expand is intercepted in that context, so auto-load the
-  // comment thread on mount (owner: "comments load and thread exactly like the
-  // card").
-  useEffect(() => {
-    if (forceExpanded && comments === null) {
-      fetchComments();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [forceExpanded]);
 
   const handleShare = async () => {
     if (resharing) return;
@@ -553,21 +510,6 @@ export default function PostCard({
     } finally { setDeleting(false); }
   };
 
-  const handleReply = async () => {
-    if (replySubmitting || !replyContent.trim()) return;
-    setReplySubmitting(true);
-    try {
-      const source = isLemmy ? 'lemmy' : post.source;
-      const postId = isLemmy ? post.id.replace('lemmy:', '') : post.id;
-      await feedApi.reply(postId, source, replyContent.trim());
-      setReplyContent('');
-      await fetchComments();
-    } catch {
-      interactionFailedToast();
-    }
-    finally { setReplySubmitting(false); }
-  };
-
   const handleMute = async () => {
     if (muting) return;
     setMuting(true);
@@ -592,6 +534,147 @@ export default function PostCard({
       setTimeout(() => toast.remove(), 3000);
     } finally { setMuting(false); }
   };
+
+  // ── Media-first layout (owner round-11 rules) ───────────────────────────
+  // Media-first ordering applies ONLY to posts with actual image/video
+  // attachments or visual embeds (players/quotes); link previews are never
+  // media-first — they render below the text. Visual posts: media → actions →
+  // text (subtle box) → link previews. Text posts: text → link previews →
+  // actions.
+  const videoItems = post.media.filter((m) => m.mime_type?.startsWith('video'));
+  const imageItems = post.media.filter((m) => !m.mime_type?.startsWith('video'));
+  // Extract URLs from content ONLY if the post has no media and no embeds
+  // (Bluesky/Mastodon posts already have proper embeds — don't double-render)
+  const shouldExtractContentUrls = post.media.length === 0 && post.embeds.length === 0;
+  const contentUrls = shouldExtractContentUrls ? extractUrls(post.content) : [];
+  const contentImageUrls = contentUrls.filter((u) => /\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u));
+  const contentYouTubeUrls = contentUrls.filter((u) => isYouTubeUrl(u));
+  const contentLinkUrls = contentUrls.filter(
+    (u) => !isYouTubeUrl(u) && !/\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u),
+  );
+  const ytEmbeds = post.embeds.filter((e) => e.kind === 'youtube' || isYouTubeUrl(e.url));
+  const linkEmbeds = post.embeds
+    .filter((e) => !['youtube', 'soundcloud', 'bandcamp', 'quote'].includes(e.kind))
+    .filter((e) => !isYouTubeUrl(e.url));
+  const quoteEmbeds = post.embeds.filter((e) => e.kind === 'quote');
+  const hasVisual =
+    post.media.length > 0 ||
+    ytEmbeds.length > 0 ||
+    contentImageUrls.length > 0 ||
+    contentYouTubeUrls.length > 0 ||
+    quoteEmbeds.length > 0 ||
+    hasSoundCloud ||
+    hasBandcamp ||
+    !!post.quoted_post_uri;
+  const hasLinkPreviews = linkEmbeds.length > 0 || contentLinkUrls.length > 0;
+
+  // The interaction row — rendered directly below the media on visual posts
+  // and at the bottom on text posts (owner round-11); same live vote/comment
+  // data paths in both layouts.
+  const renderActions = () => (
+    <div className="post-actions">
+      <div className="reaction-picker" style={{ position: 'relative' }} onClick={e => e.stopPropagation()}>
+        <button
+          className={`action-btn reaction-main ${selectedEmoji === '❤️' ? 'has-reaction' : ''}`}
+          onClick={() => handleReaction('❤️')}
+          disabled={reacting}
+          title={selectedEmoji === '❤️' ? 'Unlike' : 'Like'}
+        >
+          ❤️
+          <span className="action-count">{post.likes_count + likeDelta}</span>
+        </button>
+        {/* Small affordance for the full reaction picker */}
+        <button
+          className="action-btn reaction-badge"
+          onClick={() => setPickerOpen(!pickerOpen)}
+          disabled={reacting}
+          title="Add reaction"
+          style={{ fontSize: 12 }}
+        >
+          😊+
+        </button>
+        {/* Show other reacted emojis inline next to the heart */}
+        {Object.entries(localCounts)
+          .filter(([emoji]) => emoji !== '❤️')
+          .sort((a, b) => b[1] - a[1])
+          .map(([emoji, count]) => (
+            <button
+              key={emoji}
+              className="action-btn reaction-badge"
+              onClick={() => handleReaction(emoji)}
+              disabled={reacting}
+              title={`${emoji} reactions`}
+            >
+              {emoji} <span className="action-count">{count}</span>
+            </button>
+          ))}
+        {pickerOpen && (
+          <div className="reaction-popover">
+            {EMOJIS.map(emoji => {
+              const count = localCounts[emoji] || 0;
+              return (
+                <button
+                  key={emoji}
+                  className={`reaction-popover-btn ${selectedEmoji === emoji ? 'selected' : ''}`}
+                  onClick={() => { setPickerOpen(false); handleReaction(emoji); }}
+                  disabled={reacting}
+                  title={emoji}
+                >
+                  <span className="popover-emoji">{emoji}</span>
+                  {count > 0 && <span className="popover-count">{count}</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      <button className="action-btn" onClick={e => { e.stopPropagation(); setShareOpen(true); }} title="Share / Reshare">
+        ↗ <span className="action-count">{post.shares_count}</span>
+      </button>
+      {post.media.length > 0 ? (
+        /* Image/video posts: comments open the post view (lightbox with the
+           thread loaded inside) — owner round-11. */
+        <button
+          className="action-btn"
+          onClick={e => { e.stopPropagation(); setLightboxIndex(0); }}
+          title="Comments — opens the post view"
+        >
+          ↩ <span className="action-count">{post.replies_count}</span>
+        </button>
+      ) : (
+        <button
+          className="action-btn"
+          onClick={e => { e.stopPropagation(); handleExpand(); }}
+          title="View comments"
+        >
+          ↩ <span className="action-count">{post.replies_count}</span>
+        </button>
+      )}
+      {isOwnPost && (
+        <button
+          className="action-btn"
+          onClick={handleDelete}
+          disabled={deleting}
+          title="Delete post"
+          style={{ color: 'var(--danger)', marginLeft: 'auto' }}
+        >
+          🗑
+        </button>
+      )}
+    </div>
+  );
+
+  // Link previews — never media-first (owner round-11): below the text.
+  const renderLinkPreviews = () => (
+    <>
+      {linkEmbeds.map((e, i) => (
+        <LinkPreview key={`link-${i}`} url={e.url} title={e.title} description={e.description} thumbnail={e.thumbnail} />
+      ))}
+      {contentLinkUrls.map((url, i) => (
+        <LinkPreview key={`ct-link-${i}`} url={url} />
+      ))}
+    </>
+  );
 
   return (
     <article className={`post-card ${expanded ? 'post-card-expanded' : ''}`} onClick={handleExpand} style={{ position: 'relative' }}>
@@ -649,7 +732,27 @@ export default function PostCard({
       {/* Delete button for own posts */}
 
       {!hideHeader && (
-        <div className="post-header">
+        <div className="post-header" style={{ flexWrap: 'wrap' }}>
+          {/* Group anatomy: the community line first, directly above the
+              poster's author line — a stacked line inside the same header
+              block, not its own frame (owner round-11). */}
+          {(groupRef || communityName || communityActorId) && (
+            <div className="group-post-community-row" style={{ flex: '1 0 100%', minWidth: 0, padding: 0 }}>
+              <button className="group-community-handle group-link" onClick={openCommunity} title="Open community">
+                {groupRef ? `c/${groupRef.name}@${groupRef.instance}` : `c/${communityName}`}
+              </button>
+              {communityActor && (
+                <button
+                  className={`group-follow-btn${communityFollowing ? ' following' : ''}`}
+                  onClick={toggleCommunityFollow}
+                  disabled={communityFollowBusy}
+                  title={communityFollowing ? 'Unfollow this community' : 'Follow this community'}
+                >
+                  {communityFollowing ? '✓ Subscribed' : '+ Follow'}
+                </button>
+              )}
+            </div>
+          )}
           <div className="post-avatar">
             {post.author.avatar ? (
               <img src={post.author.avatar} alt="" className="post-avatar-img" />
@@ -757,28 +860,9 @@ export default function PostCard({
         </div>
       )}
 
-      {/* Unified group anatomy — the community the post came from (its own
-          follow control) and the post title live INSIDE every card, in the
-          same place for every source (owner: "no need to overcomplicate
-          things"). The community follow is a group-only datum with no
-          regular-post equivalent — it keeps its own control here. */}
-      {!hideHeader && (groupRef || communityName || communityActorId) && (
-        <div className="group-post-community-row" style={{ padding: '2px 14px 0' }}>
-          <button className="group-community-handle group-link" onClick={openCommunity} title="Open community">
-            {groupRef ? `c/${groupRef.name}@${groupRef.instance}` : `c/${communityName}`}
-          </button>
-          {communityActor && (
-            <button
-              className={`group-follow-btn${communityFollowing ? ' following' : ''}`}
-              onClick={toggleCommunityFollow}
-              disabled={communityFollowBusy}
-              title={communityFollowing ? 'Unfollow this community' : 'Follow this community'}
-            >
-              {communityFollowing ? '✓ Subscribed' : '+ Follow'}
-            </button>
-          )}
-        </div>
-      )}
+      {/* Group anatomy: the post title below the header block (owner
+          round-10/11: one card grammar — community line lives INSIDE the
+          author header above the author line). */}
       {!hideHeader && isTitleBody && lemmyTitle && (
         <a
           className="group-post-title group-link"
@@ -793,36 +877,10 @@ export default function PostCard({
         </a>
       )}
 
-      {!hideMedia && (
+      {!hideMedia && hasVisual && (
       <div className="post-media-block">
-      {/* ═══ MEDIA + EMBEDS — single unified rendering pipeline ═══ */}
-      {(() => {
-        const videoItems = post.media.filter(m => m.mime_type?.startsWith('video'));
-        const imageItems = post.media.filter(m => !m.mime_type?.startsWith('video'));
-
-        // Collect all known URLs to avoid duplicates
-        const knownUrls = new Set<string>();
-        post.media.forEach(m => knownUrls.add(m.url));
-        post.embeds.forEach(e => knownUrls.add(e.url));
-
-        // Extract URLs from content ONLY if the post has no media and no embeds
-        // (Bluesky/Mastodon posts already have proper embeds — don't double-render)
-        const shouldExtractContentUrls = post.media.length === 0 && post.embeds.length === 0;
-        const contentUrls = shouldExtractContentUrls ? extractUrls(post.content) : [];
-        const contentImageUrls = contentUrls.filter(u => /\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u));
-        const contentYouTubeUrls = contentUrls.filter(u => isYouTubeUrl(u));
-        const contentLinkUrls = contentUrls.filter(u =>
-          !isYouTubeUrl(u) && !/\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u)
-        );
-
-        // YouTube embeds from embeds[]
-        const ytEmbeds = post.embeds.filter(e => e.kind === 'youtube' || isYouTubeUrl(e.url));
-        // Link embeds from embeds[] (exclude youtube, soundcloud, bandcamp, quote)
-        const linkEmbeds = post.embeds.filter(e => !['youtube', 'soundcloud', 'bandcamp', 'quote'].includes(e.kind));
-        // Quote embeds
-        const quoteEmbeds = post.embeds.filter(e => e.kind === 'quote');
-
-        return (
+      {/* ═══ VISUAL MEDIA + EMBEDS — the media-first block ═══ */}
+      {(
           <>
           {/* 1. Videos from media[] — click opens the shared MediaLightbox */}
           {videoItems.map((m, i) => (
@@ -879,21 +937,11 @@ export default function PostCard({
             </div>
           ))}
 
-          {/* Link cards from embeds[] — exclude YouTube (already rendered above) */}
-          {linkEmbeds.filter(e => !isYouTubeUrl(e.url)).map((e, i) => (
-            <LinkPreview key={`link-${i}`} url={e.url} title={e.title} description={e.description} thumbnail={e.thumbnail} />
-          ))}
-
           {/* 7. Image URLs from content (only if no media/embeds) */}
           {contentImageUrls.map((url, i) => (
             <div key={`ct-img-${i}`} className="post-media" style={{ padding: '0 14px 10px' }}>
               <img src={url} alt="" className="post-media-img" loading="lazy" style={{ width: '100%', height: 'auto', borderRadius: '8px' }} />
             </div>
-          ))}
-
-          {/* 8. Link previews from content (only if no media/embeds) */}
-          {contentLinkUrls.map((url, i) => (
-            <LinkPreview key={`ct-link-${i}`} url={url} />
           ))}
 
           {/* 9. Quote posts (story reshares render as story-preview cards) */}
@@ -912,12 +960,15 @@ export default function PostCard({
             <QuotePostEmbed uri={post.quoted_post_uri} />
           )}
           </>
-        );
-      })()}
+        )}
       </div>
       )}
 
-      <div className="post-body">
+      {/* Visual posts: the interaction row sits directly below the media
+          (owner round-11), then the text in a subtle box. */}
+      {hasVisual && renderActions()}
+
+      <div className={`post-body${hasVisual ? ' post-text-box' : ''}`}>
         <div
           ref={bodyInnerRef}
           className={`post-body-inner${bodyClamped && !bodyExpanded && !forceExpanded ? ' post-body-clamped' : ''}`}
@@ -965,6 +1016,12 @@ export default function PostCard({
         )}
       </div>
 
+      {/* Link previews render below the text — never media-first. */}
+      {!hideMedia && hasLinkPreviews && renderLinkPreviews()}
+
+      {/* Text posts: the interaction row closes the card. */}
+      {!hasVisual && renderActions()}
+
       {lightboxIndex !== null && post.media[lightboxIndex] && (
         <MediaLightbox
           post={post}
@@ -974,79 +1031,6 @@ export default function PostCard({
           currentUserHandle={currentUserHandle}
         />
       )}
-
-      <div className="post-actions">
-        <div className="reaction-picker" style={{ position: 'relative' }} onClick={e => e.stopPropagation()}>
-          <button
-            className={`action-btn reaction-main ${selectedEmoji === '❤️' ? 'has-reaction' : ''}`}
-            onClick={() => handleReaction('❤️')}
-            disabled={reacting}
-            title={selectedEmoji === '❤️' ? 'Unlike' : 'Like'}
-          >
-            ❤️
-            <span className="action-count">{post.likes_count + likeDelta}</span>
-          </button>
-          {/* Small affordance for the full reaction picker */}
-          <button
-            className="action-btn reaction-badge"
-            onClick={() => setPickerOpen(!pickerOpen)}
-            disabled={reacting}
-            title="Add reaction"
-            style={{ fontSize: 12 }}
-          >
-            😊+
-          </button>
-          {/* Show other reacted emojis inline next to the heart */}
-          {Object.entries(localCounts)
-            .filter(([emoji]) => emoji !== '❤️')
-            .sort((a, b) => b[1] - a[1])
-            .map(([emoji, count]) => (
-              <button
-                key={emoji}
-                className="action-btn reaction-badge"
-                onClick={() => handleReaction(emoji)}
-                disabled={reacting}
-                title={`${emoji} reactions`}
-              >
-                {emoji} <span className="action-count">{count}</span>
-              </button>
-            ))}
-          {pickerOpen && (
-            <div className="reaction-popover">
-              {EMOJIS.map(emoji => {
-                const count = localCounts[emoji] || 0;
-                return (
-                  <button
-                    key={emoji}
-                    className={`reaction-popover-btn ${selectedEmoji === emoji ? 'selected' : ''}`}
-                    onClick={() => { setPickerOpen(false); handleReaction(emoji); }}
-                    disabled={reacting}
-                    title={emoji}
-                  >
-                    <span className="popover-emoji">{emoji}</span>
-                    {count > 0 && <span className="popover-count">{count}</span>}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-        <button className="action-btn" onClick={e => { e.stopPropagation(); setShareOpen(true); }} title="Share / Reshare">
-          ↗ <span className="action-count">{post.shares_count}</span>
-        </button>
-        <span className="action-btn" style={{ cursor: 'pointer' }} title="Click post to view comments">↩ <span className="action-count">{post.replies_count}</span></span>
-        {isOwnPost && (
-          <button
-            className="action-btn"
-            onClick={handleDelete}
-            disabled={deleting}
-            title="Delete post"
-            style={{ color: 'var(--danger)', marginLeft: 'auto' }}
-          >
-            🗑
-          </button>
-        )}
-      </div>
 
       {shareOpen && (
         <div className="share-dialog-overlay" onClick={e => { e.stopPropagation(); setShareOpen(false); }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -1093,107 +1077,168 @@ export default function PostCard({
         </div>
       )}
 
-      {expanded && (
-        <div className="post-comments" onClick={e => e.stopPropagation()}>
-          <h4 className="comments-title">Comments ({post.replies_count})</h4>
-          {loadingComments ? (
-            <p className="comments-loading">Loading...</p>
-          ) : comments && comments.length > 0 ? (
-            comments.map(c => (
-              <div key={c.id} className="comment-item">
-                <div className="comment-header">
-                  {c.author_url ? (
-                    <a
-                      className="comment-author-link"
-                      href={c.author_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <strong>{c.author_handle}</strong>
-                    </a>
-                  ) : (
-                    <strong>{c.author_handle}</strong>
-                  )}
-                  <CommentFollow
-                    handle={c.author_handle}
-                    source={post.source}
-                    following={!!c.author_following}
-                  />
-                  <span className="comment-time">{formatTime(c.created_at)}</span>
-                  <span className="comment-likes">♡ {c.likes_count}</span>
-                </div>
-                <div className="comment-body">{c.content}</div>
-                {(() => {
-                  // Comment embeds (images, link cards, quotes) — the API
-                  // previously dropped these, leaving comments text-only.
-                  const cMedia = c.media ?? [];
-                  const cEmbeds = c.embeds ?? [];
-                  const videoItems = cMedia.filter((m) => m.mime_type?.startsWith('video'));
-                  const imageItems = cMedia.filter((m) => !m.mime_type?.startsWith('video'));
-                  const linkEmbeds = cEmbeds.filter((e) => e.kind === 'link');
-                  const quoteEmbeds = cEmbeds.filter((e) => e.kind === 'quote');
-                  return (
-                    <>
-                      {videoItems.map((m, i) => (
-                        <div key={`cv-${i}`} style={{ marginTop: 8 }}>
-                          <HlsVideo src={m.url} poster={m.thumbnail_url} />
-                        </div>
-                      ))}
-                      {imageItems.length > 0 && (
-                        <div style={{ display: 'flex', gap: 4, marginTop: 8, flexWrap: 'wrap' }}>
-                          {imageItems.slice(0, 4).map((m, i) => (
-                            <img
-                              key={`ci-${i}`}
-                              src={m.thumbnail_url || m.url}
-                              alt={m.alt_text || ''}
-                              loading="lazy"
-                              style={{
-                                width: imageItems.length === 1 ? '100%' : '48%',
-                                height: 'auto',
-                                borderRadius: 6,
-                                cursor: 'pointer',
-                                objectFit: 'cover',
-                                maxHeight: 260,
-                              }}
-                              onClick={() => window.open(m.url, '_blank', 'noopener')}
-                            />
-                          ))}
-                        </div>
-                      )}
-                      {linkEmbeds.map((e, i) => (
-                        <div key={`cl-${i}`} style={{ marginTop: 8 }}>
-                          <LinkPreview url={e.url} title={e.title} description={e.description} thumbnail={e.thumbnail} />
-                        </div>
-                      ))}
-                      {quoteEmbeds.map((e, i) => (
-                        <div key={`cq-${i}`} style={{ marginTop: 8 }}>
-                          <QuotePostEmbed uri={e.url} />
-                        </div>
-                      ))}
-                    </>
-                  );
-                })()}
-              </div>
-            ))
-          ) : (
-            <p className="comments-empty">No comments yet.</p>
-          )}
-          <div className="comment-composer">
-            <textarea
-              placeholder="Write a reply..."
-              value={replyContent}
-              onChange={e => setReplyContent(e.target.value)}
-              disabled={replySubmitting}
-            />
-            <button onClick={handleReply} disabled={replySubmitting || !replyContent.trim()}>
-              {replySubmitting ? '...' : 'Reply'}
-            </button>
-          </div>
-        </div>
-      )}
+      {expanded && <PostCommentThread post={post} />}
       </div>
     </article>
+  );
+}
+
+/**
+ * The comment thread + composer — shared by the post card's expanded section
+ * and the story viewer's detail panel (owner round-11: reuse the comment
+ * components from regular post cards; never fork the thread). Fetches on
+ * mount; the render-fast-then-hydrate re-pull loop lives here.
+ */
+export function PostCommentThread({ post }: { post: FeedPost }) {
+  const [comments, setComments] = useState<CommentItem[] | null>(null);
+  const [loadingComments, setLoadingComments] = useState(false);
+  const [replyContent, setReplyContent] = useState('');
+  const [replySubmitting, setReplySubmitting] = useState(false);
+  const isLemmy = post.source.startsWith('lemmy');
+
+  const fetchComments = async () => {
+    if (loadingComments) return;
+    setLoadingComments(true);
+    try {
+      const source = post.source.startsWith('lemmy') ? 'lemmy' : post.source.startsWith('bluesky') ? 'bluesky' : post.source.startsWith('mastodon') ? 'mastodon' : post.source;
+      const postId = post.source.startsWith('lemmy') ? post.id.replace('lemmy:', '') : post.id;
+      // api() auto-refreshes an expired token (the raw-fetch version silently
+      // rendered "No comments yet." whenever the 15-minute access token had
+      // expired — a thread that loaded fine on a fresh session "never loaded"
+      // on a stale one).
+      const items = await api<CommentItem[]>(`/api/feed/comments?post_id=${encodeURIComponent(postId)}&source=${source}`);
+      setComments(items);
+      // "Render fast with placeholder, then hydrate": if any author handle
+      // is a did-derived placeholder (backend spawned an async real-handle
+      // resolve), re-pull the thread shortly so the real handle replaces it.
+      if (items.some(c => c.author_resolved === false)) {
+        window.setTimeout(() => { fetchComments(); }, 2500);
+      }
+    } catch {
+      setComments([]);
+    } finally {
+      setLoadingComments(false);
+    }
+  };
+
+  useEffect(() => {
+    if (comments === null) fetchComments();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleReply = async () => {
+    if (replySubmitting || !replyContent.trim()) return;
+    setReplySubmitting(true);
+    try {
+      const source = isLemmy ? 'lemmy' : post.source;
+      const postId = isLemmy ? post.id.replace('lemmy:', '') : post.id;
+      await feedApi.reply(postId, source, replyContent.trim());
+      setReplyContent('');
+      await fetchComments();
+    } catch {
+      interactionFailedToast();
+    }
+    finally { setReplySubmitting(false); }
+  };
+
+  return (
+    <div className="post-comments" onClick={e => e.stopPropagation()}>
+      <h4 className="comments-title">Comments ({post.replies_count})</h4>
+      {loadingComments ? (
+        <p className="comments-loading">Loading...</p>
+      ) : comments && comments.length > 0 ? (
+        comments.map(c => (
+          <div key={c.id} className="comment-item">
+            <div className="comment-header">
+              {c.author_url ? (
+                <a
+                  className="comment-author-link"
+                  href={c.author_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <strong>{c.author_handle}</strong>
+                </a>
+              ) : (
+                <strong>{c.author_handle}</strong>
+              )}
+              <CommentFollow
+                handle={c.author_handle}
+                source={post.source}
+                following={!!c.author_following}
+              />
+              <span className="comment-time">{formatTime(c.created_at)}</span>
+              <span className="comment-likes">♡ {c.likes_count}</span>
+            </div>
+            <div className="comment-body">{c.content}</div>
+            {(() => {
+              // Comment embeds (images, link cards, quotes) — the API
+              // previously dropped these, leaving comments text-only.
+              const cMedia = c.media ?? [];
+              const cEmbeds = c.embeds ?? [];
+              const videoItems = cMedia.filter((m) => m.mime_type?.startsWith('video'));
+              const imageItems = cMedia.filter((m) => !m.mime_type?.startsWith('video'));
+              const linkEmbeds = cEmbeds.filter((e) => e.kind === 'link');
+              const quoteEmbeds = cEmbeds.filter((e) => e.kind === 'quote');
+              return (
+                <>
+                  {videoItems.map((m, i) => (
+                    <div key={`cv-${i}`} style={{ marginTop: 8 }}>
+                      <HlsVideo src={m.url} poster={m.thumbnail_url} />
+                    </div>
+                  ))}
+                  {imageItems.length > 0 && (
+                    <div style={{ display: 'flex', gap: 4, marginTop: 8, flexWrap: 'wrap' }}>
+                      {imageItems.slice(0, 4).map((m, i) => (
+                        <img
+                          key={`ci-${i}`}
+                          src={m.thumbnail_url || m.url}
+                          alt={m.alt_text || ''}
+                          loading="lazy"
+                          style={{
+                            width: imageItems.length === 1 ? '100%' : '48%',
+                            height: 'auto',
+                            borderRadius: 6,
+                            cursor: 'pointer',
+                            objectFit: 'cover',
+                            maxHeight: 260,
+                          }}
+                          onClick={() => window.open(m.url, '_blank', 'noopener')}
+                        />
+                      ))}
+                    </div>
+                  )}
+                  {linkEmbeds.map((e, i) => (
+                    <div key={`cl-${i}`} style={{ marginTop: 8 }}>
+                      <LinkPreview url={e.url} title={e.title} description={e.description} thumbnail={e.thumbnail} />
+                    </div>
+                  ))}
+                  {quoteEmbeds.map((e, i) => (
+                    <div key={`cq-${i}`} style={{ marginTop: 8 }}>
+                      <QuotePostEmbed uri={e.url} />
+                    </div>
+                  ))}
+                </>
+              );
+            })()}
+          </div>
+        ))
+      ) : (
+        <p className="comments-empty">No comments yet.</p>
+      )}
+      <div className="comment-composer">
+        <textarea
+          placeholder="Write a reply..."
+          value={replyContent}
+          onChange={e => setReplyContent(e.target.value)}
+          disabled={replySubmitting}
+        />
+        <button onClick={handleReply} disabled={replySubmitting || !replyContent.trim()}>
+          {replySubmitting ? '...' : 'Reply'}
+        </button>
+      </div>
+    </div>
   );
 }
 

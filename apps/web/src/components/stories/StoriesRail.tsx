@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { profileApi, storiesApi } from '../../utils/api';
 import type { FeedPost, StoryGroup } from '../../utils/api';
-import { storyPositionForPost, videoPostsToStoryGroups } from './storyItems';
+import { buildRailRings, storyPositionForPost, videoPostsToStoryGroups } from './storyItems';
 
 export default function StoriesRail({
   onOpenGroup,
@@ -14,6 +14,11 @@ export default function StoriesRail({
 }) {
   const [groups, setGroups] = useState<StoryGroup[] | null>(null);
   const [videos, setVideos] = useState<FeedPost[]>([]);
+  // Viewed-story queue (owner round-11): seen items' rings drop their outline
+  // and move to the end of the rail. Persisted through the server's seen
+  // state (the existing stories-state pattern) and updated immediately on
+  // view via the storyViewed event from the viewer.
+  const [seenUris, setSeenUris] = useState<Set<string>>(new Set());
   const [ownGroup, setOwnGroup] = useState<StoryGroup | null>(null);
   const [failed, setFailed] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -33,6 +38,20 @@ export default function StoriesRail({
             ? raw.videos
             : [];
         setVideos(vids);
+        // Seed the queue from the server's seen state (persisted per user +
+        // story id); fully-seen story groups count as seen rings.
+        const seen: string[] =
+          raw && typeof raw === 'object' && 'seen_video_uris' in raw && Array.isArray(raw.seen_video_uris)
+            ? raw.seen_video_uris
+            : [];
+        setSeenUris((prev) => {
+          const next = new Set(prev);
+          for (const u of seen) next.add(u);
+          for (const g of r.groups) {
+            if (g.seen) for (const it of g.items) next.add(it.uri);
+          }
+          return next;
+        });
       })
       .catch(() => setFailed(true));
     Promise.all([storiesApi.mine(), profileApi.me().catch(() => null)])
@@ -68,14 +87,38 @@ export default function StoriesRail({
     return () => window.removeEventListener('bytescape:refreshStories', refresh);
   }, [load]);
 
+  // The viewer marks items seen as they play — the rail reorders immediately
+  // (Instagram semantics: the viewed ring drops its outline and moves to the
+  // end; nothing else shifts).
+  useEffect(() => {
+    const onViewed = (e: Event) => {
+      if (!(e instanceof CustomEvent)) return;
+      const uri: unknown = e.detail;
+      if (typeof uri !== 'string' || !uri) return;
+      setSeenUris((prev) => {
+        const next = new Set(prev);
+        next.add(uri);
+        return next;
+      });
+    };
+    window.addEventListener('bytescape:storyViewed', onViewed);
+    return () => window.removeEventListener('bytescape:storyViewed', onViewed);
+  }, []);
+
   const scrollBy = (dx: number) => scrollerRef.current?.scrollBy({ left: dx, behavior: 'smooth' });
 
   const all: StoryGroup[] = ownGroup ? [ownGroup, ...(groups || [])] : groups || [];
-  const empty = !failed && all.length === 0 && videos.length === 0;
+  // Loading renders a skeleton rail — never the empty-state "interstitial"
+  // while the first fetch is still in flight (owner round-11).
+  const loading = !failed && groups === null;
+  const empty = !failed && !loading && all.length === 0 && videos.length === 0;
   // Story-viewer session: story-record groups first, then the video groups in
   // rail order. A video ring opens its author's group at that post's item.
   const videoGroups = videoPostsToStoryGroups(videos);
   const viewerGroups = [...all, ...videoGroups];
+  // The ring queue: unseen rings at the front (outline), seen rings at the
+  // end (no outline) — recency-stable inside each cluster.
+  const rings = buildRailRings(ownGroup ? all.slice(1) : all, ownGroup ? 1 : 0, videos, seenUris);
 
   // Scrolling activates only once real content overflows the available space.
   const [scrollable, setScrollable] = useState(false);
@@ -104,7 +147,17 @@ export default function StoriesRail({
           </span>
         </>
       )}
-      {!empty && (
+      {loading && (
+        <div className="stories-rail-scroller" aria-hidden="true">
+          {[0, 1, 2, 3].map((k) => (
+            <div key={k} className="story-ring">
+              <span className="story-ring-avatar story-ring-avatar-fallback">·</span>
+              <span className="story-ring-name">…</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {!empty && !loading && (
         <>
           {scrollable && (
             <button className="stories-arrow stories-arrow-left" onClick={() => scrollBy(-320)} aria-label="Scroll stories left">
@@ -141,38 +194,41 @@ export default function StoriesRail({
                 +
               </button>
             </div>
-            {(ownGroup ? all.slice(1) : all).map((g, idx) => {
-              const name = g.author.display_name || g.author.handle;
-              const gi = ownGroup ? idx + 1 : idx;
-              return (
-                <button
-                  key={g.author.did}
-                  className={`story-ring${g.seen ? ' story-ring-seen' : ''}`}
-                  onClick={() => onOpenGroup(all, gi)}
-                  title={name}
-                >
-                  {g.author.avatar ? (
-                    <img src={g.author.avatar} alt="" className="story-ring-avatar" />
-                  ) : (
-                    <span className="story-ring-avatar story-ring-avatar-fallback">
-                      {name[1]?.toUpperCase() || '?'}
-                    </span>
-                  )}
-                  <span className="story-ring-name">{name}</span>
-                </button>
-              );
-            })}
-            {videos.map((p) => {
+            {rings.map((ring) => {
+              // The queue (owner round-11): seen rings lose the outline and
+              // sit at the end; unseen rings keep it at the front.
+              if (ring.kind === 'story') {
+                const g = ring.group;
+                const name = g.author.display_name || g.author.handle;
+                return (
+                  <button
+                    key={ring.key}
+                    className={`story-ring${ring.seen ? ' story-ring-seen' : ''}`}
+                    onClick={() => onOpenGroup(all, ring.groupIndex)}
+                    title={name}
+                  >
+                    {g.author.avatar ? (
+                      <img src={g.author.avatar} alt="" className="story-ring-avatar" />
+                    ) : (
+                      <span className="story-ring-avatar story-ring-avatar-fallback">
+                        {name[1]?.toUpperCase() || '?'}
+                      </span>
+                    )}
+                    <span className="story-ring-name">{name}</span>
+                  </button>
+                );
+              }
               // Loops-style ring: circular video preview (muted loop), tap
               // enters the navigable story viewer (progress segments, next/
               // prev across authors).
+              const p = ring.post;
               const name = p.author.display_name || p.author.handle;
               const vm = p.media.find((m) => (m.mime_type || '').startsWith('video'));
               const direct = !!vm && /\.(mp4|webm|mov|m4v)(\?|$)/i.test(vm.url);
               return (
                 <button
-                  key={p.id}
-                  className="story-ring story-ring-video"
+                  key={ring.key}
+                  className={`story-ring story-ring-video${ring.seen ? ' story-ring-seen' : ''}`}
                   onClick={() => {
                     const pos = storyPositionForPost(videoGroups, p.id);
                     if (pos) onOpenGroup(viewerGroups, all.length + pos.group, pos.item);

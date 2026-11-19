@@ -95,18 +95,27 @@ pub fn parse_bluesky_embeds(
             "video" => {
                 let vid_cid = e.get("cid").and_then(|v| v.as_str()).unwrap_or("");
                 if !vid_cid.is_empty() {
+                    // A direct thumbnail URL (video.bsky.app/…/thumbnail.jpg
+                    // shape) wins; thumbnail_cid is only trusted when it is a
+                    // real blob cid — the filename-extraction bug stored
+                    // "thumbnail.jpg" as a cid and produced broken cdn URLs.
+                    let direct_thumb = e
+                        .get("thumbnail")
+                        .and_then(|v| v.as_str())
+                        .filter(|s| !s.is_empty())
+                        .map(|s| s.to_string());
                     let thumb_cid = e
                         .get("thumbnail_cid")
                         .and_then(|v| v.as_str())
-                        .unwrap_or("");
-                    let thumb_url = if !thumb_cid.is_empty() {
-                        Some(format!(
-                            "https://cdn.bsky.app/img/feed_thumbnail/plain/{}/{}@jpeg",
-                            author_did, thumb_cid
-                        ))
-                    } else {
-                        None
-                    };
+                        .filter(|t| t.starts_with("ba") && t.len() >= 20 && !t.contains('.'));
+                    let thumb_url = direct_thumb.or_else(|| {
+                        thumb_cid.map(|t| {
+                            format!(
+                                "https://cdn.bsky.app/img/feed_thumbnail/plain/{}/{}@jpeg",
+                                author_did, t
+                            )
+                        })
+                    });
                     media.push(MediaAttachment {
                         url: format!(
                             "https://video.bsky.app/watch/{}/{}/playlist.m3u8",
