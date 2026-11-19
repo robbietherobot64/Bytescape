@@ -247,6 +247,18 @@ async fn verify_dpop_proof(
     Ok(verified)
 }
 
+/// Test seam: run the full repo-write router against `req` and report the
+/// status (the consent-flow test drives a consented session through the real
+/// handler stack).
+#[cfg(test)]
+pub(crate) async fn repo_write_status(state: &AppState, req: axum::http::Request<axum::body::Body>) -> (u16, String) {
+    let app = routes().with_state(state.clone());
+    let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+    let status = resp.status().as_u16();
+    let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX).await.expect("body");
+    (status, String::from_utf8_lossy(&bytes).to_string())
+}
+
 // ─── createRecord ───────────────────────────────────────────────
 
 #[derive(Debug, Deserialize)]

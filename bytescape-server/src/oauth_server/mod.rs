@@ -9,6 +9,7 @@
 
 use axum::{
     extract::{Form, Query, State},
+    http::HeaderMap,
     http::header,
     response::{IntoResponse, Redirect, Response},
     routing::{get, post},
@@ -20,12 +21,14 @@ use sha2::{Sha256, Digest};
 
 use crate::AppState;
 
+mod consent;
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/.well-known/oauth-protected-resource", get(resource_metadata))
         .route("/.well-known/oauth-authorization-server", get(auth_server_metadata))
         .route("/oauth/par", post(par_endpoint))
-        .route("/oauth/authorize", get(authorize_endpoint))
+        .route("/oauth/authorize", get(authorize_endpoint).post(consent_decision))
         .route("/oauth/token", post(token_endpoint))
 }
 
@@ -167,75 +170,139 @@ async fn par_endpoint(
 
 #[derive(Debug, Deserialize)]
 struct AuthorizeParams {
+    /// Advisory only: the PAR row's client_id is authoritative (the query
+    /// copy comes from the browser and is never trusted).
+    #[allow(dead_code)]
     client_id: Option<String>,
     request_uri: String,
 }
 
+/// One row of the PAR request the consent gate reads.
+struct ParRow {
+    client_id: String,
+    state: String,
+    redirect_uri: String,
+    scope: String,
+    dpop_jkt: String,
+}
+
+async fn load_par(state: &AppState, request_uri: &str) -> Option<ParRow> {
+    let row: Option<(String, String, String, String, String)> = sqlx::query_as(
+        "SELECT client_id, state, redirect_uri, scope, dpop_jkt
+         FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()",
+    )
+    .bind(request_uri)
+    .fetch_optional(&state.db)
+    .await
+    .ok()
+    .flatten();
+    row.map(|(client_id, state, redirect_uri, scope, dpop_jkt)| ParRow {
+        client_id,
+        state,
+        redirect_uri,
+        scope,
+        dpop_jkt,
+    })
+}
+
+/// `GET /oauth/authorize` — requires a signed-in Bytescape user, then shows
+/// the consent screen. Nothing is approved on this request: without a
+/// session the visitor is sent to login and the PAR row is untouched.
 async fn authorize_endpoint(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Query(params): Query<AuthorizeParams>,
 ) -> Response {
-    // Look up the PAR request
-    let par_row: Option<(String, String, String, String, String, String, Option<String>, String, chrono::DateTime<chrono::Utc>, String)> =
-        sqlx::query_as(
-            "SELECT client_id, response_type, code_challenge, code_challenge_method, state, redirect_uri, login_hint, scope, expires_at, dpop_jkt
-             FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()",
-        )
-        .bind(&params.request_uri)
-        .fetch_optional(&state.db)
-        .await
-        .ok()
-        .flatten();
+    let Some(par) = load_par(&state, &params.request_uri).await else {
+        return (axum::http::StatusCode::BAD_REQUEST, "Invalid or expired request_uri")
+            .into_response();
+    };
 
-    let (client_id, _response_type, _code_challenge, _code_challenge_method, par_state, redirect_uri, login_hint, scope, _expires_at, par_jkt) =
-        match par_row {
-            Some(r) => r,
-            None => {
-                return (axum::http::StatusCode::BAD_REQUEST, "Invalid or expired request_uri").into_response();
-            }
-        };
+    let Some(viewer) = consent::viewer(&state, &headers).await else {
+        return consent::login_redirect(
+            &state,
+            &params.request_uri,
+            &crate::api::auth::request_host(&headers),
+        );
+    };
 
-    // For now, auto-approve and generate code (no login UI in this sprint)
-    // TODO: proper login UI in post-Sprint-3
-    // For now, use login_hint to identify the account, or first account if no hint
+    consent::consent_page(&viewer, &par.client_id, &par.scope, &params.request_uri)
+}
 
-    let did = if let Some(hint) = login_hint.as_ref() {
-        // Try to find account by handle or DID
-        let handle = hint.strip_prefix("did:web:").and_then(|d| d.split('.').next()).unwrap_or(hint);
-        find_account(&state.db, handle).await
+/// `POST /oauth/authorize` — the consent form's decision. Re-checks the
+/// session (a stale tab cannot approve for someone else) and re-reads the PAR
+/// row; on approve the code is minted for the SIGNED-IN user's DID with the
+/// PAR's original jkt binding untouched.
+async fn consent_decision(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(submission): Form<consent::ConsentSubmission>,
+) -> Response {
+    let Some(par) = load_par(&state, &submission.request_uri).await else {
+        return (axum::http::StatusCode::BAD_REQUEST, "Invalid or expired request_uri")
+            .into_response();
+    };
+
+    let Some(viewer) = consent::viewer(&state, &headers).await else {
+        // Session expired between the page and the decision: nothing minted.
+        return consent::login_redirect(
+            &state,
+            &submission.request_uri,
+            &crate::api::auth::request_host(&headers),
+        );
+    };
+
+    if submission.decision != "approve" {
+        return consent::error_redirect(
+            &par.redirect_uri,
+            "access_denied",
+            "The user denied the authorization request",
+            &par.state,
+        );
+    }
+
+    // The DID the code is minted for is the signed-in user's own identity.
+    let did = if !viewer.did.is_empty() {
+        viewer.did.clone()
     } else {
-        // Use first active account
-        find_any_account(&state.db).await
+        // A session without any AT identity cannot lend one: mint nothing.
+        return consent::error_redirect(
+            &par.redirect_uri,
+            "access_denied",
+            "The signed-in account has no AT Protocol identity",
+            &par.state,
+        );
     };
 
-    let did = match did {
-        Some(d) => d,
-        None => {
-            return (axum::http::StatusCode::BAD_REQUEST, "No account found for login_hint").into_response();
-        }
-    };
-
-    // Generate auth code
     let code = uuid::Uuid::new_v4().to_string();
     let expires_at = chrono::Utc::now() + chrono::Duration::minutes(10);
-
-    sqlx::query(
+    let inserted = sqlx::query(
         "INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at)
          VALUES ($1, $2, $3, $4, $5, $6)",
     )
     .bind(&code)
-    .bind(&params.request_uri)
+    .bind(&submission.request_uri)
     .bind(&did)
-    .bind(&scope)
-    .bind(&par_jkt) // the key the session will be bound to
+    .bind(&par.scope)
+    .bind(&par.dpop_jkt) // the key the session will be bound to
     .bind(expires_at)
     .execute(&state.db)
     .await
     .ok();
+    if inserted.is_none() {
+        return consent::error_redirect(
+            &par.redirect_uri,
+            "server_error",
+            "Could not record the authorization",
+            &par.state,
+        );
+    }
 
     let issuer = format!("https://{}", state.config.domain);
-    let redirect_url = format!("{}?code={}&state={}&iss={}", redirect_uri, code, par_state, issuer);
-
+    let redirect_url = format!(
+        "{}?code={}&state={}&iss={}",
+        par.redirect_uri, code, par.state, issuer
+    );
     Redirect::to(&redirect_url).into_response()
 }
 
@@ -245,6 +312,9 @@ async fn authorize_endpoint(
 struct TokenRequest {
     grant_type: String,
     code: Option<String>,
+    /// Sent by clients per RFC 6749, but the code's own PAR row carries the
+    /// redirect_uri the client registered — that copy is authoritative.
+    #[allow(dead_code)]
     redirect_uri: Option<String>,
     client_id: Option<String>,
     code_verifier: Option<String>,
@@ -492,28 +562,7 @@ async fn issue_dpop_nonce(pool: &sqlx::PgPool) -> Result<String, sqlx::Error> {
     Ok(nonce)
 }
 
-async fn find_account(pool: &sqlx::PgPool, handle: &str) -> Option<String> {
-    let row: Option<(String,)> = sqlx::query_as(
-        "SELECT did FROM pds_accounts WHERE handle = $1 AND status = 'active'",
-    )
-    .bind(handle)
-    .fetch_optional(pool)
-    .await
-    .ok()
-    .flatten();
-    row.map(|(did,)| did)
-}
 
-async fn find_any_account(pool: &sqlx::PgPool) -> Option<String> {
-    let row: Option<(String,)> = sqlx::query_as(
-        "SELECT did FROM pds_accounts WHERE status = 'active' AND handle != '_instance' LIMIT 1",
-    )
-    .fetch_optional(pool)
-    .await
-    .ok()
-    .flatten();
-    row.map(|(did,)| did)
-}
 
 fn base64_url_encode(data: &[u8]) -> String {
     use base64::Engine;
