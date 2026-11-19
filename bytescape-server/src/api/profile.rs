@@ -929,7 +929,41 @@ pub(crate) async fn identity_appview_posts(
             }
         }
     }
-    identities.insert(local_username.trim().trim_start_matches('@').to_string());
+    // The account's OWN identity forms: the derived index stores local posts
+    // under the bridged forms (author_handle `@user@host`, author_did = the
+    // AP actor URL or the AT DID), so matching only the bare username
+    // returned NOTHING for local/email identities — the wall never merged
+    // the derived index for them (email-path audit 2026-11-19).
+    let username = local_username.trim().trim_start_matches('@');
+    identities.insert(username.to_string());
+    if let Ok(row) = sqlx::query_as::<_, (Option<String>, Option<String>)>(
+        "SELECT u.ap_actor_id, p.did FROM users u \
+         LEFT JOIN pds_accounts p ON p.user_id = u.id WHERE u.id = $1",
+    )
+    .bind(user_id)
+    .fetch_optional(db)
+    .await
+    {
+        if let Some((ap_actor_id, did)) = row {
+            let host = ap_actor_id
+                .as_deref()
+                .and_then(|a| a.split("://").nth(1))
+                .and_then(|r| r.split('/').next())
+                .unwrap_or("");
+            if !host.is_empty() {
+                identities.insert(format!("@{username}@{host}"));
+                identities.insert(format!("{username}@{host}"));
+                identities.insert(format!("https://{host}/@{username}"));
+                identities.insert(format!("https://{host}/users/{username}"));
+            }
+            if let Some(a) = ap_actor_id {
+                identities.insert(a);
+            }
+            if let Some(d) = did {
+                identities.insert(d);
+            }
+        }
+    }
     let idents: Vec<String> = identities.into_iter().collect();
 
     // Both equality predicates have btree indexes. The former OR/EXISTS LIKE
@@ -1126,9 +1160,25 @@ async fn public_feed(
     // linked remote actors are the identity).
     all_posts.extend(identity_appview_posts(&state.db, user.id, &user.username).await?);
 
-    // 4. Deduplicate by post id
+    // 4. Deduplicate by the record's key (the URI tail / bare post id): the
+    // same post exists as a `posts` row (bare UUID id), an `at://` twin and
+    // a bridged `https://` twin in the derived index. The posts rows seed
+    // their repo record keys (`ap_object_id` tail) so the twins collapse
+    // into the row; repo-only records (direct QA-style writes) still
+    // surface once via their own tail. Legacy rows wrote the post UUID as
+    // the record key, so the plain tail match covers them too.
     let mut seen_ids = HashSet::new();
-    all_posts.retain(|p| seen_ids.insert(p.id.clone()));
+    for p in &local_posts {
+        if let Some(uri) = p.ap_object_id.as_deref() {
+            if let Some(key) = uri.rsplit('/').next() {
+                seen_ids.insert(key.to_string());
+            }
+        }
+    }
+    all_posts.retain(|p| {
+        let key = p.id.rsplit('/').next().unwrap_or(&p.id);
+        seen_ids.insert(key.to_string())
+    });
 
     // 5. Sort by created_at descending
     all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
