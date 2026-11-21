@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from 'react';
 import PostCard from './PostCard';
 import TerminalLoader from './TerminalLoader';
 import FeedSkeleton from './FeedSkeleton';
-import NotificationBell from './NotificationBell';
 import { INTEREST_CATEGORIES, getTotalInterestCount, MAX_INTERESTS } from '../utils/interests';
 import { currentUserHandle, subscriptionApi, type FeedPost } from '../utils/api';
 import { DEFAULT_WINDOW, WINDOW_OPTIONS, type WindowPref } from '../utils/feedWindow';
@@ -32,8 +31,6 @@ interface Props {
   /** Time-period filter (presets + custom range), persisted by FeedLayout. */
   windowPref?: WindowPref;
   onWindowChange?: (pref: WindowPref) => void;
-  /** Open the Notifications section (mobile top-cluster bell). */
-  onNotifications?: () => void;
 }
 
 /** Synchronous read from localStorage cache (for initial render / fallback). */
@@ -157,7 +154,7 @@ const PLATFORM_SHORT: Record<string, string> = {
 };
 const PLATFORM_ORDER = Object.keys(PLATFORM_LABELS);
 
-export default function FeedColumn({ posts, loading, error, feedMode, viewMode, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, typeFilter, platform, platformCounts, onPlatformChange, windowPref, onWindowChange, onNotifications }: Props) {
+export default function FeedColumn({ posts, loading, error, feedMode, viewMode, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, typeFilter, platform, platformCounts, onPlatformChange, windowPref, onWindowChange }: Props) {
   const [configured] = useState(hasConfiguredInterests);
   const [savedIds, setSavedIds] = useState<string[]>(loadCachedInterests);
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
@@ -411,10 +408,6 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
             >
               ✎ Post
             </button>
-
-            {/* Owner QA 2026-11-17: the bell joins the mobile top cluster at
-                its right end (the desktop placement is the search row). */}
-            <NotificationBell onOpenAll={() => onNotifications?.()} />
           </div>
         </div>
         {windowPref?.preset === 'custom' && (
