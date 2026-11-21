@@ -14,11 +14,21 @@ function hasNetwork(accounts: LinkedAccount[], network: 'bluesky' | 'mastodon'):
   return accounts.some((a) => a.provider === network);
 }
 
+/** Connection-card dates render as `YYYY-MM-DD`. */
 function formatDate(iso: string): string {
-  try {
-    const d = new Date(iso);
-    return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-  } catch { return iso; }
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toISOString().slice(0, 10);
+}
+
+/** Card line 1 source: the platform of the identity. Natively minted
+ *  Bytescape-hosted identities (PDS handles, local AP actors) show `Bytescape`. */
+function sourceLabel(acct: LinkedAccount): string {
+  if (acct.is_native) return 'Bytescape';
+  const p = acct.provider;
+  if (p === 'bluesky') return 'Bluesky';
+  if (p === 'mastodon') return 'Mastodon';
+  if (p === 'pixelfed') return 'Pixelfed';
+  return p.charAt(0).toUpperCase() + p.slice(1);
 }
 
 export default function AccountScreen() {
@@ -145,30 +155,18 @@ export default function AccountScreen() {
               {accounts.map(acct => (
                 <div key={acct.id} className="account-card">
                   <div className="account-card-top">
-                    <div className="account-provider">
-                      <span className={`provider-badge ${acct.provider}`}>
-                        {acct.provider === 'bluesky' ? '🦋' : '🐘'} {acct.provider}
+                    <div className="account-info">
+                      {/* Line 1: Source - Handle (protocol-native, full, untruncated). */}
+                      <span className="account-handle">{sourceLabel(acct)} - {displayExternalName(acct.external_username)}</span>
+                      {/* Line 2: state word matches the date verb —
+                          Native → Created (identity creation), Linked → Linked (link row). */}
+                      <span className="account-date">
+                        {acct.is_native ? 'Native' : 'Linked'} - {acct.is_native ? 'Created' : 'Linked'} {formatDate(acct.created_at)}
                       </span>
                     </div>
-                    <div className="account-info">
-                      <span className="account-handle">{displayExternalName(acct.external_username)}</span>
-                      <span className="account-date">Linked {formatDate(acct.created_at)}</span>
-                    </div>
-                    <button className="btn" onClick={() => handleUnlink(acct.id)} style={{ padding: '4px 12px', fontSize: 11, flexShrink: 0 }}>UNLINK</button>
-                  </div>
-                  <div className="account-card-stats">
-                    <div className="account-stat">
-                      <span className="stat-value">{acct.posts}</span>
-                      <span className="stat-label">Posts</span>
-                    </div>
-                    <div className="account-stat">
-                      <span className="stat-value">{acct.following}</span>
-                      <span className="stat-label">Following</span>
-                    </div>
-                    <div className="account-stat">
-                      <span className="stat-value">{acct.followers}</span>
-                      <span className="stat-label">Followers</span>
-                    </div>
+                    {!acct.is_native && (
+                      <button className="btn" onClick={() => handleUnlink(acct.id)} style={{ padding: '4px 12px', fontSize: 11, flexShrink: 0 }}>UNLINK</button>
+                    )}
                   </div>
                 </div>
               ))}
