@@ -683,8 +683,38 @@ export const feedApi = {
   },
   // Group-variant feed: one parameterized query over group-linked posts,
   // scoped by the Groups view's tab (home/following/feeds/hashtags/subscriptions).
-  groupScope: (scope: string, limit = 50) =>
-    api<FeedResponse>(`/api/feed/groups?scope=${encodeURIComponent(scope)}&limit=${limit}`),
+  // Optional filter axes mirror the server's `GroupScopeQuery` and `combined`'s
+  // encoding: neutral values are omitted, so a call without filters stays
+  // identical to the old URL.
+  groupScope: (
+    scope: string,
+    limit = 50,
+    filters?: {
+      sort?: string;
+      types?: string;
+      platform?: string;
+      window?: string;
+      from?: string;
+      to?: string;
+    },
+  ) => {
+    const params = new URLSearchParams();
+    params.set('scope', scope);
+    params.set('limit', String(limit));
+    if (filters?.sort) params.set('sort', filters.sort);
+    if (filters?.types) params.set('types', filters.types);
+    // Platform/window follow the combined feed's neutrality rules: 'all' (or a
+    // custom range with both ends empty) is omitted, never sent.
+    if (filters?.platform && filters.platform !== 'all') params.set('platform', filters.platform);
+    if (filters?.window && filters.window !== 'all') {
+      params.set('window', filters.window);
+      if (filters.window === 'custom') {
+        if (filters.from) params.set('from', filters.from);
+        if (filters.to) params.set('to', filters.to);
+      }
+    }
+    return api<FeedResponse>(`/api/feed/groups?${params.toString()}`);
+  },
 };
 
 // ── Groups (Lemmy/PieFed communities over ActivityPub) ──
