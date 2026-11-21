@@ -159,3 +159,14 @@ export function truncateToLines(
   }
   return s.replace(/\s+$/, '');
 }
+
+/**
+ * Character-budget caption truncation for story feed/archive cards (round-11
+ * item 5): word-trimmed cut + `… more` when `text` exceeds `budget` characters,
+ * otherwise the full text ('' for null/empty).
+ */
+export function truncateToBudget(text: string | null, budget: number): string {
+  const t = text || '';
+  const cut = truncateToLines(t, (s) => s.length <= budget);
+  return cut !== null ? `${cut}… more` : t;
+}

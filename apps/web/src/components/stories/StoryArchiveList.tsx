@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api, storiesApi, storyMediaUrl } from '../../utils/api';
 import type { StoryItem } from '../../utils/api';
+import { formatSourceBadgeLabel } from '../../utils/formatSource';
+import { truncateToBudget } from './storyItems';
 
 /**
  * Owner-only story archive listing: active/scheduled/never/archived items
@@ -86,7 +88,7 @@ export default function StoryArchiveList() {
               className="story-mine-thumb story-mine-thumb-text"
               style={{ background: item.style?.bg?.image || item.style?.bg?.color || '#0a2a0a' }}
             >
-              {(item.text || '…').slice(0, 40)}
+              {truncateToBudget(item.text, 40)}
             </div>
           ) : item.media?.[0] ? (
             item.state === 'archived' ? (
@@ -97,7 +99,7 @@ export default function StoryArchiveList() {
               />
             ) : item.media[0].type === 'video' ? (
               <video
-                src={storyMediaUrl(item.author_did, item.media[0])}
+                src={item.media[0].url || storyMediaUrl(item.author_did, item.media[0])}
                 className="story-mine-thumb"
                 autoPlay
                 muted
@@ -106,13 +108,20 @@ export default function StoryArchiveList() {
                 preload="metadata"
               />
             ) : (
-              <img src={storyMediaUrl(item.author_did, item.media[0])} alt="" className="story-mine-thumb" />
+              <img
+                src={item.media[0].url || storyMediaUrl(item.author_did, item.media[0])}
+                alt=""
+                className="story-mine-thumb"
+              />
             )
           ) : (
             <div className="story-mine-thumb" />
           )}
           <div className="story-mine-meta">
             <span className={`story-state-badge story-state-${item.state}`}>{item.state}</span>
+            <span className="story-card-badge">
+              {formatSourceBadgeLabel(item.post?.source ?? (item.author_did.startsWith('did:') ? 'bluesky' : 'bytescape'))}
+            </span>
             {item.pinned && <span title="Pinned">📌</span>}
             <span className="story-mine-age">
               {new Date(item.created_at).toLocaleDateString()}

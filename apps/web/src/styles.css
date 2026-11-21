@@ -1948,6 +1948,18 @@ body {
   display: block;
   margin-top: 2px;
 }
+/* Email-native (bound) identity: no stats, no unlink — badge only. */
+.native-badge {
+  display: inline-block;
+  font-family: var(--font-retro);
+  font-size: 10px;
+  padding: 2px 8px;
+  margin-top: 5px;
+  border: 1px solid var(--border-dim);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
 .account-stats {
   display: flex;
   gap: 20px;
@@ -2075,10 +2087,6 @@ body {
   font-size: 12px;
 }
 .comment-time {
-  color: rgba(255,255,255,0.35);
-}
-.comment-likes {
-  margin-left: auto;
   color: rgba(255,255,255,0.35);
 }
 .comment-body {
@@ -4424,6 +4432,56 @@ button.action-btn {
 .exchange-create-btn {
   margin-top: 8px;
 }
+/* Classifieds on narrow screens: one column, categories as wrapping chips,
+   and the detail pane only when something is selected. */
+@media (max-width: 900px) {
+  .exchange-layout {
+    grid-template-columns: 1fr;
+    height: auto;
+    overflow: visible;
+  }
+  .exchange-sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--border-dim);
+    overflow: visible;
+  }
+  .exchange-sidebar .sidebar-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .exchange-sidebar .category-item {
+    width: auto;
+    border-bottom: none;
+  }
+  .exchange-center {
+    overflow: visible;
+  }
+  .exchange-listing-list {
+    overflow: visible;
+    max-height: none;
+  }
+  .exchange-detail {
+    border-left: none;
+    border-top: 1px solid var(--border-dim);
+  }
+  .exchange-detail:not(.has-selection) {
+    display: none;
+  }
+}
+@media (max-width: 550px) {
+  .exchange-form-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .exchange-form-row input,
+  .exchange-form-row select {
+    width: 100%;
+  }
+  .exchange-center {
+    padding-bottom: 72px;
+  }
+}
 .exchange-center {
   display: flex;
   flex-direction: column;
@@ -5422,7 +5480,7 @@ button.action-btn {
   display: none;
 }
 @media (max-width: 900px) {
-  /* Hide top tab bar on mobile — keep only hamburger + bell */
+  /* Hide top tab bar on mobile — keep only the hamburger */
   .tab-bar {
     height: 48px;
   }
@@ -5829,7 +5887,7 @@ button.action-btn {
     color: var(--accent);
     border-color: var(--accent);
   }
-  /* Four controls + bell must fit one row at 390px: tightened type/padding. */
+  /* Four controls must fit one row at 390px: tightened type/padding. */
   .feed-mobile-toolbar .feed-sort-btn {
     font-size: 12px;
     padding: 4px 6px;
@@ -6010,7 +6068,7 @@ button.action-btn {
   }
 }
 
-/* ═══ Tab Bar Right (bell + hamburger) ═══ */
+/* ═══ Tab Bar Right (hamburger) ═══ */
 .tab-bar-right {
   display: flex;
   align-items: center;
@@ -6249,7 +6307,7 @@ button.action-btn {
 }
 .sidebar-nav-item:hover { background: rgba(0, 255, 65, 0.06); color: var(--nav-color-hover); }
 .sidebar-nav-item.active { background: rgba(0, 255, 65, 0.1); color: var(--nav-color-selected); }
-.sidebar-nav-icon { width: 18px; text-align: center; }
+.sidebar-nav-icon { width: 22px; text-align: center; }
 .sidebar-nav-divider { height: 1px; background: var(--border-color); margin: 8px 4px; }
 .sidebar-nav-logout { color: #e05252; }
 
@@ -6337,7 +6395,7 @@ button.action-btn {
   color: var(--nav-color);
   border: 1px solid var(--border-color);
   border-radius: 999px;
-  padding: 3px 12px;
+  padding: 2px 8px;
   font-family: var(--nav-font);
   font-size: var(--nav-size);
   font-weight: var(--nav-weight);
@@ -6378,8 +6436,7 @@ button.action-btn {
   padding: 10px;
   border-bottom: 1px solid var(--border-dim);
   flex-shrink: 0;
-  /* Search input + the notification bell share the top-right row (owner QA
-     2026-11-17: bell immediately right of the global search input). */
+  /* Global search input row. */
   display: flex;
   align-items: center;
   gap: 8px;
@@ -6462,6 +6519,25 @@ button.action-btn {
 .sources-item .chip-x { margin-left: auto; cursor: pointer; opacity: 0.6; }
 .sources-item .chip-x:hover { color: var(--danger); opacity: 1; }
 .sources-empty { padding: 2px 14px 8px; }
+/* Suggested community rows (interest-driven Groups suggestions): compact,
+   one-click follow, rendered inside the Groups section. */
+.sources-item-suggested { cursor: default; }
+.sources-item-sublabel {
+  color: var(--text-muted);
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 42%;
+  flex-shrink: 1;
+}
+.sources-follow-btn {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 3px 8px;
+}
+.sources-follow-btn:disabled { opacity: 0.6; cursor: default; }
 .sources-panel-footer {
   border-top: 1px solid var(--border-dim);
   padding: 8px 14px;
@@ -6806,9 +6882,20 @@ button.action-btn {
 }
 .story-ring-meta { font-size: 10px; color: var(--text-muted); }
 
-/* ═══ Upper bar (tabs, stories rail, action bar) aligns to the post column:
-   same 600px cap and 20px inset as .post-list inside .feed-column-scroll ═══ */
-.feed-main .feed-tabstrip,
+/* ═══ Upper bar aligns to the post column: same 600px cap as .post-list
+   inside .feed-column-scroll. The tab strip takes the full width up to that
+   cap (not the 40px-inset width) so five tabs never overflow into horizontal
+   scroll; the stories rail and action bar keep the 20px inset. ═══ */
+.feed-main .feed-tabstrip {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+  /* Overflow-safe: a wide font or many controls must never clip. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
 .feed-main .stories-rail,
 .feed-main .feed-actionbar {
   box-sizing: border-box;
@@ -6828,7 +6915,11 @@ button.action-btn {
 .story-ring-ghost-line { width: 42px; height: 8px; border-radius: 2px; background: var(--border-dim); opacity: 0.35; }
 
 @media (max-width: 768px) {
-  .feed-main .feed-tabstrip,
+  /* The tab strip keeps the full width granted above (no inset to claw back);
+     the rail and action bar narrow to an 8px inset like before. */
+  .feed-main .feed-tabstrip {
+    width: 100%;
+  }
   .feed-main .stories-rail,
   .feed-main .feed-actionbar {
     width: calc(100% - 8px);
@@ -6930,6 +7021,7 @@ button.action-btn {
 .story-preview-media { width: 100%; max-height: 240px; object-fit: cover; border: 1px solid var(--border-dim); }
 .story-preview-text { padding: 18px; font-family: var(--font-retro); font-size: 17px; color: var(--text-primary); border: 1px solid var(--border-dim); }
 .story-preview-caption { color: var(--text-secondary); font-size: 12px; }
+.story-card-badge { border: 1px solid var(--border-dim); padding: 0 4px; margin-left: 6px; font-size: 10px; color: var(--text-secondary); }
 
 /* Terminal-style feed loading scroll */
 .terminal-loader { padding: 28px 22px; }
@@ -7674,18 +7766,8 @@ html.app-no-glow,
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   Notifications screen + bell (spec: wiki/design/screens/notifications.md)
+   Notifications screen + nav preview (spec: wiki/design/screens/notifications.md)
    ═══════════════════════════════════════════════════════════════════════ */
-
-/* Tablet band (551–900px): the sources column is hidden here and the mobile
-   top cluster is out — keep the bell reachable as a slim right-aligned row
-   in the mobile chrome. */
-@media (min-width: 551px) and (max-width: 900px) {
-  .feed-chrome-mobile { display: block; }
-  .feed-chrome-mobile > *:not(.feed-toolbar) { display: none; }
-  .feed-mobile-toolbar { display: flex; justify-content: flex-end; }
-  .feed-mobile-toolbar > *:not(.notification-bell) { display: none; }
-}
 
 .notifications-screen {
   width: 100%;
@@ -7901,24 +7983,40 @@ html.app-no-glow,
   margin-top: 10px;
 }
 
-.notification-approve {
+/* Namespaced (0,3,0) to outrank the app-theme registry's `.app-theme-* .btn`
+   card styling (0,2,0) — that layer rewrites `background-color` and would
+   render these accent-filled/outlined actions as dark-on-dark. */
+.notifications-screen .btn.notification-approve {
   background: var(--accent);
   color: var(--bg-primary);
   border-color: var(--accent);
 }
 
-.notification-deny {
+.notifications-screen .btn.notification-deny {
+  background: transparent;
   color: var(--danger);
   border-color: var(--danger);
 }
 
-.notification-resolved {
-  margin-top: 8px;
-  font-family: var(--font-mono);
-  font-size: 11px;
+.notification-delete {
+  margin-left: auto;
+  align-self: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 1px;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--transition), border-color var(--transition);
+}
+
+.notification-delete:hover {
+  color: var(--danger);
+  border-color: var(--danger);
 }
 
 .notification-load-more {
@@ -8068,43 +8166,17 @@ html.app-no-glow,
   }
 }
 
-/* ── Notification bell (dropdown preview) ── */
-.notification-bell {
+/* ── Notification dropdown preview ── */
+/* Compact preview anchored to the left-rail Notifications item. */
+.sidebar-nav-notif {
   position: relative;
 }
 
-.notification-bell-btn {
-  position: relative;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  padding: 6px 10px;
-  cursor: pointer;
-  font-size: 16px;
-  color: var(--text-primary);
-  transition: var(--transition);
-}
-
-.notification-bell-btn:hover {
-  background: var(--bg-tertiary);
-  box-shadow: 0 0 6px var(--accent-dim);
-}
-
-.notification-bell-badge {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  background: var(--accent);
-  color: var(--bg-primary);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.sidebar-notif-dropdown {
+  top: calc(100% + 4px);
+  left: 0;
+  right: auto;
+  z-index: 520;
 }
 
 .notification-bell-dropdown {
@@ -9245,3 +9317,33 @@ html.app-no-glow,
 .exchange-map .mapui-map {
   flex: 1 1 auto;
 }
+
+/* ── Comment reaction bar + nested reply depth (phase 2) ─────────────── */
+.comment-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.comment-actions button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  font-size: 13px;
+  color: inherit;
+  opacity: 0.75;
+}
+.comment-actions button:hover { opacity: 1; }
+.comment-actions .reaction-popover {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+}
+.comment-depth-1 { margin-left: 16px; }
+.comment-depth-2 { margin-left: 32px; }
