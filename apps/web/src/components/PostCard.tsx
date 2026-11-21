@@ -4,6 +4,7 @@ import type { EmbedInfo, FeedPost, GroupRef, MediaAttachment } from '../utils/ap
 import { isStoryQuoteUri, api, feedApi, groupsApi, muteApi, interactionFailedToast } from '../utils/api';
 import { commentCountLabel } from '../utils/commentCount';
 import { communityContext } from '../utils/community';
+import { replyPrefillText } from '../utils/replyPrefill';
 import { formatSourceBadgeLabel } from '../utils/formatSource';
 import StoryPreviewCard from './stories/StoryPreviewCard';
 import PostChips from './PostChips';
@@ -23,6 +24,8 @@ export interface CommentItem {
   media?: MediaAttachment[];
   embeds?: EmbedInfo[];
   likes_count: number;
+  reaction_counts?: Record<string, number>;
+  user_reaction?: string;
   author_url?: string | null;
   author_following?: boolean;
   author_resolved?: boolean;
@@ -395,7 +398,6 @@ export default function PostCard({
   const [menuOpen, setMenuOpen] = useState(false);
   const [muting, setMuting] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const EMOJIS = ['❤️', '👍', '🔥', '😄', '😂', '😮', '😢', '😡', '👎'];
 
   const isLemmy = post.source.startsWith('lemmy');
 
@@ -445,10 +447,21 @@ export default function PostCard({
   // toggle the wrong way server-side, and rendered from the response so the UI
   // never shows state the server didn't confirm.
   const lastServerReaction = useRef(post.user_reaction || '');
+  // True while a reaction request for this post is in flight (double-click guard).
+  const reactionInFlight = useRef(false);
 
   const handleReaction = async (emoji: string) => {
-    if (reacting) return;
+    // Double-click guard: ignore duplicate toggles while a request for this
+    // post is in flight (state `reacting` disables the buttons; the ref also
+    // covers two clicks landing before the re-render).
+    if (reacting || reactionInFlight.current) return;
+    reactionInFlight.current = true;
     setReacting(true);
+    // Last SERVER-confirmed heart state — the rollback baseline if the
+    // optimistic flip below never reaches the server.
+    const prevServerHeart = lastServerReaction.current === '❤️';
+    // True once the optimistic heart flip below has been applied this call.
+    let optimisticHeart = false;
     try {
       // Group posts: 👍/👎 are VOTES (owner model — votes ARE reactions). A
       // click dispatches the federated AP Like/Dislike via the proven
@@ -469,6 +482,18 @@ export default function PostCard({
         return;
       }
       const source = isLemmy ? 'lemmy' : post.source;
+      // Optimistic LIKE (heart only — other reactions keep server-confirm
+      // ordering): flip the count + selected state now so the heart registers
+      // instantly; the server response below remains authoritative and the
+      // catch block rolls the flip back on failure. `lastServerReaction` is
+      // deliberately NOT touched here — it still holds the server truth that
+      // the request body's `seen_user_reaction` echo needs.
+      if (emoji === '❤️') {
+        const wantHeart = !prevServerHeart;
+        optimisticHeart = true;
+        setSelectedEmoji(wantHeart ? '❤️' : '');
+        setLikeDelta(d => d + (wantHeart ? 1 : 0) - (prevServerHeart ? 1 : 0));
+      }
       // api() auto-refreshes an expired token, so a refreshable 401 recovers
       // instead of surfacing a misleading "re-link" error.
       const data = await api<{ reaction_counts?: Record<string, number>; user_reaction?: string | null; undo_queued?: boolean | null }>(`/api/feed/reaction`, {
@@ -482,7 +507,13 @@ export default function PostCard({
       lastServerReaction.current = now;
       setSelectedEmoji(now);
       const nowHeart = now === '❤️';
-      setLikeDelta(d => d + (nowHeart ? 1 : 0) - (wasHeart ? 1 : 0));
+      // Rebase on what the UI currently SHOWS: a ❤️ click already moved the
+      // display to the optimistic flip (wantHeart), so the confirm only applies
+      // the remaining difference — never a second full flip. Other emojis never
+      // move the heart display optimistically (baseline: wasHeart), so a 😢/👎
+      // click that displaces a standing heart still applies its -1 here.
+      const shownHeart = emoji === '❤️' ? !prevServerHeart : wasHeart;
+      setLikeDelta(d => d + (nowHeart ? 1 : 0) - (shownHeart ? 1 : 0));
       if (data.reaction_counts) setLocalCounts(data.reaction_counts);
       // An un-like that dispatched nothing federated (no original to resolve):
       // say so instead of silently pretending. Local-only emojis never
@@ -495,6 +526,12 @@ export default function PostCard({
         setTimeout(() => toast.remove(), 6000);
       }
     } catch (e) {
+      // Roll the optimistic heart flip back to the last server-confirmed state
+      // (delta baseline: pre-flip = prevServerHeart, displayed = flipped).
+      if (emoji === '❤️' && optimisticHeart) {
+        setSelectedEmoji(prevServerHeart ? '❤️' : '');
+        setLikeDelta(d => d + (prevServerHeart ? 1 : 0) - (!prevServerHeart ? 1 : 0));
+      }
       const relink = reactionErrorToastMessage(e);
       if (relink) {
         relinkToast(relink);
@@ -502,7 +539,10 @@ export default function PostCard({
         interactionFailedToast();
       }
     }
-    finally { setReacting(false); }
+    finally {
+      reactionInFlight.current = false;
+      setReacting(false);
+    }
   };
 
   const handleExpand = () => {
@@ -585,10 +625,12 @@ export default function PostCard({
 
   // ── Media-first layout (owner round-11 rules) ───────────────────────────
   // Media-first ordering applies ONLY to posts with actual image/video
-  // attachments or visual embeds (players/quotes); link previews are never
-  // media-first — they render below the text. Visual posts: media → actions →
-  // text (subtle box) → link previews. Text posts: text → link previews →
-  // actions.
+  // attachments or visual embeds (players, story previews); link previews are
+  // never media-first — they render below the text. Quote/repost embeds are
+  // not media either: the added text renders first and the quoted original
+  // below it (owner 2026-11-20). Visual posts: media → reactions → text
+  // (subtle box) → quote cards → link previews (round-11 item 2). Text
+  // posts: text → quote cards → link previews → reactions.
   const videoItems = post.media.filter((m) => m.mime_type?.startsWith('video'));
   const imageItems = post.media.filter((m) => !m.mime_type?.startsWith('video'));
   // Extract URLs from content ONLY if the post has no media and no embeds
@@ -597,28 +639,36 @@ export default function PostCard({
   const contentUrls = shouldExtractContentUrls ? extractUrls(post.content) : [];
   const contentImageUrls = contentUrls.filter((u) => /\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u));
   const contentYouTubeUrls = contentUrls.filter((u) => isYouTubeUrl(u));
+  const contentBandcampUrls = contentUrls.filter((u) => isBandcampUrl(u));
   const contentLinkUrls = contentUrls.filter(
-    (u) => !isYouTubeUrl(u) && !/\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u),
+    (u) => !isYouTubeUrl(u) && !isBandcampUrl(u) && !/\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u),
   );
   const ytEmbeds = post.embeds.filter((e) => e.kind === 'youtube' || isYouTubeUrl(e.url));
   const linkEmbeds = post.embeds
     .filter((e) => !['youtube', 'soundcloud', 'bandcamp', 'quote'].includes(e.kind))
-    .filter((e) => !isYouTubeUrl(e.url));
+    .filter((e) => !isYouTubeUrl(e.url) && !isBandcampUrl(e.url));
   const quoteEmbeds = post.embeds.filter((e) => e.kind === 'quote');
+  // Story preview cards are media (a reshared story IS visual content). Plain
+  // quote embeds are a nested ORIGINAL, not the post's own media — they never
+  // get the media-first order (owner 2026-11-20: quote/reshare renders the
+  // added text first, the quoted original below it).
+  const storyQuoteEmbeds = quoteEmbeds.filter((e) => isStoryQuoteUri(e.url));
+  const postQuoteEmbeds = quoteEmbeds.filter((e) => !isStoryQuoteUri(e.url));
   const hasVisual =
     post.media.length > 0 ||
     ytEmbeds.length > 0 ||
     contentImageUrls.length > 0 ||
     contentYouTubeUrls.length > 0 ||
-    quoteEmbeds.length > 0 ||
+    contentBandcampUrls.length > 0 ||
+    storyQuoteEmbeds.length > 0 ||
     hasSoundCloud ||
-    hasBandcamp ||
-    !!post.quoted_post_uri;
+    hasBandcamp;
   const hasLinkPreviews = linkEmbeds.length > 0 || contentLinkUrls.length > 0;
 
-  // The interaction row — rendered directly below the media on visual posts
-  // and at the bottom on text posts (owner round-11); same live vote/comment
-  // data paths in both layouts.
+  // The interaction row: directly below the media block on visual posts
+  // (media → reactions → text — round-11 item 2), trailing after link
+  // previews on text posts (text → link preview → reactions); same live
+  // vote/comment data paths in both layouts.
   const renderActions = () => (
     <div className="post-actions">
       <div className="reaction-picker" style={{ position: 'relative' }} onClick={e => e.stopPropagation()}>
@@ -962,6 +1012,13 @@ export default function PostCard({
             </div>
           ))}
 
+          {/* Bandcamp from content (only if no embeds) */}
+          {contentBandcampUrls.map((url, i) => (
+            <div key={`ct-bc-${i}`} className="post-embed">
+              <BandcampEmbed url={url} />
+            </div>
+          ))}
+
           {/* 4. SoundCloud */}
           {hasSoundCloud && post.embeds.filter(e => e.kind === 'soundcloud' || isSoundCloudUrl(e.url)).map((e, i) => (
             <div key={`sc-${i}`} className="post-embed">
@@ -984,29 +1041,25 @@ export default function PostCard({
             </div>
           ))}
 
-          {/* 9. Quote posts (story reshares render as story-preview cards) */}
-          {quoteEmbeds.map((e, i) => (
-            isStoryQuoteUri(e.url) ? (
-              <StoryPreviewCard
-                key={`quote-${i}`}
-                embeds={post.embeds}
-                onOpenStory={(uri) => window.dispatchEvent(new CustomEvent('bytescape:openStory', { detail: uri }))}
-              />
-            ) : (
-              <QuotePostEmbed key={`quote-${i}`} uri={e.url} />
-            )
+          {/* 9. Story reshares render as story-preview cards (media). Plain
+              quote/repost cards render BELOW the added text — see the quote
+              block after the post body. */}
+          {storyQuoteEmbeds.map((_, i) => (
+            <StoryPreviewCard
+              key={`quote-${i}`}
+              embeds={post.embeds}
+              onOpenStory={(uri) => window.dispatchEvent(new CustomEvent('bytescape:openStory', { detail: uri }))}
+            />
           ))}
-          {post.quoted_post_uri && quoteEmbeds.length === 0 && (
-            <QuotePostEmbed uri={post.quoted_post_uri} />
-          )}
           </>
         )}
       </div>
       )}
 
-      {/* Visual posts: the interaction row sits directly below the media
-          (owner round-11), then the text in a subtle box. */}
-      {hasVisual && renderActions()}
+      {/* Media-first ordering (round-11 item 2): on visual posts the
+          interaction row sits directly below the media block, then the
+          text in a box — text posts keep it trailing after link previews. */}
+      {!hideMedia && hasVisual && renderActions()}
 
       <div className={`post-body${hasVisual ? ' post-text-box' : ''}`}>
         <div
@@ -1056,11 +1109,27 @@ export default function PostCard({
         )}
       </div>
 
+      {/* Quote/repost cards: the added text renders FIRST, the quoted
+          original below it (owner 2026-11-20 — a quote embed is a nested
+          original, never media-first content). */}
+      {!hideMedia && (postQuoteEmbeds.length > 0 || post.quoted_post_uri) && (
+        <>
+          {postQuoteEmbeds.map((e, i) => (
+            <QuotePostEmbed key={`quote-${i}`} uri={e.url} />
+          ))}
+          {post.quoted_post_uri && quoteEmbeds.length === 0 && (
+            <QuotePostEmbed uri={post.quoted_post_uri} />
+          )}
+        </>
+      )}
+
       {/* Link previews render below the text — never media-first. */}
       {!hideMedia && hasLinkPreviews && renderLinkPreviews()}
 
-      {/* Text posts: the interaction row closes the card. */}
-      {!hasVisual && renderActions()}
+      {/* Text posts: the interaction row closes the card (trailing after
+          link previews). Visual posts render it right after the media
+          block above — round-11 item 2. */}
+      {(hideMedia || !hasVisual) && renderActions()}
 
       {lightboxIndex !== null && post.media[lightboxIndex] && (
         <MediaLightbox
@@ -1124,6 +1193,209 @@ export default function PostCard({
   );
 }
 
+// The shared emoji set for the reaction picker — module scope so the post
+// card's picker and the comment reaction bar draw from one list.
+const EMOJIS = ['❤️', '👍', '🔥', '😄', '😂', '😮', '😢', '😡', '👎'];
+
+/** A comment plus its display depth after parent-tree flattening. */
+export interface FlatCommentRow {
+  comment: CommentItem;
+  depth: number;
+}
+
+/**
+ * Flatten comment rows into render order with a display depth capped at 2
+ * (the server walks to depth 5; the UI indents only two levels). Orphans and
+ * cycle-broken chains render at depth 0. Original (server) order preserved.
+ */
+export function flattenCommentRows<T extends { id: string; parent_id: string | null }>(
+  rows: T[],
+): { comment: T; depth: number }[] {
+  const byId = new Map(rows.map(r => [r.id, r]));
+  const out: { comment: T; depth: number }[] = [];
+  for (const row of rows) {
+    let depth = 0;
+    let cur = row.parent_id;
+    const guard = new Set<string>([row.id]);
+    // Walk ancestors while each hop exists and no cycle is detected.
+    while (cur && byId.has(cur) && !guard.has(cur)) {
+      guard.add(cur);
+      depth += 1;
+      if (depth >= 2) break; // cap display depth at 2
+      cur = byId.get(cur)!.parent_id;
+    }
+    out.push({ comment: row, depth });
+  }
+  return out;
+}
+
+/**
+ * Phase 2 comment interaction bar: heart (optimistic), reaction chips +
+ * picker, repost-this-comment, reply-to-comment. Reuses the post card's
+ * `POST /api/feed/reaction` endpoint (keyed by the comment URI) and the
+ * `POST /api/posts/repost` endpoint; counts come from the server-hydrated
+ * `reaction_counts`/`user_reaction` on the comment row.
+ */
+export function CommentReactionBar({
+  comment,
+  source,
+  onReply,
+}: {
+  comment: CommentItem;
+  source: string;
+  onReply: (commentId: string) => void;
+}) {
+  const [counts, setCounts] = useState<Record<string, number>>(comment.reaction_counts || {});
+  const [userReaction, setUserReaction] = useState<string | null>(comment.user_reaction ?? null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [resharing, setResharing] = useState(false);
+  // Last SERVER-confirmed reaction — echoed as `seen_user_reaction` so a
+  // repeat click or stale client can never flip the toggle server-side.
+  const lastServerReaction = useRef<string | null>(comment.user_reaction ?? null);
+  const reactionInFlight = useRef(false);
+
+  // Reaction handler — copy the optimistic pattern (see PostCard.handleReaction):
+  const react = async (emoji: string) => {
+    if (reactionInFlight.current) return;
+    reactionInFlight.current = true;
+    setBusy(true);
+    const prevCounts = counts;
+    const prevUser = userReaction;
+    try {
+      // Optimistic: same-emoji click clears, otherwise (re)sets the standing
+      // reaction — server response below remains authoritative.
+      const nextUser = emoji === userReaction ? null : emoji;
+      const next = { ...counts };
+      if (prevUser) next[prevUser] = Math.max(0, (next[prevUser] ?? 0) - 1);
+      if (nextUser) next[nextUser] = (next[nextUser] ?? 0) + 1;
+      setCounts(next);
+      setUserReaction(nextUser);
+      const data = await api<{ reaction_counts?: Record<string, number>; user_reaction?: string | null }>(
+        `/api/feed/reaction`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            post_id: comment.id,
+            source,
+            reaction: emoji,
+            seen_user_reaction: lastServerReaction.current ?? '',
+          }),
+        },
+      );
+      const now = data.user_reaction ?? null;
+      lastServerReaction.current = now;
+      if (data.reaction_counts) setCounts(data.reaction_counts);
+      setUserReaction(now);
+    } catch (e) {
+      // Roll the optimistic flip back to the last server-confirmed state.
+      setCounts(prevCounts);
+      setUserReaction(prevUser);
+      const relink = reactionErrorToastMessage(e);
+      if (relink) relinkToast(relink);
+      else interactionFailedToast();
+    } finally {
+      reactionInFlight.current = false;
+      setBusy(false);
+    }
+  };
+
+  const handleRepost = async () => {
+    if (resharing) return;
+    setResharing(true);
+    try {
+      await api(`/api/posts/repost`, {
+        method: 'POST',
+        body: JSON.stringify({ post_id: comment.id, source }),
+      });
+      // Refresh the feed where the reposted item appears — harmless if the
+      // comment bar shows no visible repost count.
+      window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
+    } catch {
+      interactionFailedToast();
+    } finally {
+      setResharing(false);
+    }
+  };
+
+  const chips = Object.entries(counts).filter(([, n]) => n > 0);
+  return (
+    <div className="post-actions comment-actions" onClick={e => e.stopPropagation()}>
+      <div className="reaction-picker" style={{ position: 'relative' }}>
+        <button
+          className={`action-btn reaction-main ${userReaction === '❤️' ? 'has-reaction' : ''}`}
+          onClick={() => react('❤️')}
+          disabled={busy}
+          title={userReaction === '❤️' ? 'Unlike' : 'Like'}
+        >
+          ❤️
+          <span className="action-count">{counts['❤️'] ?? comment.likes_count}</span>
+        </button>
+        <button
+          className="action-btn reaction-badge"
+          onClick={() => setPickerOpen(!pickerOpen)}
+          disabled={busy}
+          title="Add reaction"
+          style={{ fontSize: 12 }}
+        >
+          😊+
+        </button>
+        {chips
+          .filter(([emoji]) => emoji !== '❤️')
+          .sort((a, b) => b[1] - a[1])
+          .map(([emoji, count]) => (
+            <button
+              key={emoji}
+              className="action-btn reaction-badge"
+              onClick={() => react(emoji)}
+              disabled={busy}
+              title={`${emoji} reactions`}
+            >
+              {emoji} <span className="action-count">{count}</span>
+            </button>
+          ))}
+        {pickerOpen && (
+          <div className="reaction-popover">
+            {EMOJIS.map(emoji => {
+              const count = counts[emoji] || 0;
+              return (
+                <button
+                  key={emoji}
+                  className={`reaction-popover-btn ${userReaction === emoji ? 'selected' : ''}`}
+                  onClick={() => {
+                    setPickerOpen(false);
+                    react(emoji);
+                  }}
+                  disabled={busy}
+                  title={emoji}
+                >
+                  <span className="popover-emoji">{emoji}</span>
+                  {count > 0 && <span className="popover-count">{count}</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      <button
+        className="action-btn"
+        onClick={handleRepost}
+        disabled={resharing}
+        title="Repost this comment"
+      >
+        ↗
+      </button>
+      <button
+        className="action-btn"
+        onClick={() => onReply(comment.id)}
+        title="Reply to this comment"
+      >
+        ↩
+      </button>
+    </div>
+  );
+}
+
 /**
  * The comment thread + composer — shared by the post card's expanded section
  * and the story viewer's detail panel (owner round-11: reuse the comment
@@ -1135,6 +1407,12 @@ export function PostCommentThread({ post }: { post: FeedPost }) {
   const [loadingComments, setLoadingComments] = useState(false);
   const [replyContent, setReplyContent] = useState('');
   const [replySubmitting, setReplySubmitting] = useState(false);
+  const [replyTargetId, setReplyTargetId] = useState<string | null>(null);
+  // Reply prefill: the target we seeded the composer with, and its prior text —
+  // used to keep focus/selection right and to restore cleanly on cancel.
+  const [prefillTarget, setPrefillTarget] = useState<string | null>(null);
+  const prefillPrevTextRef = useRef('');
+  const replyInputRef = useRef<HTMLTextAreaElement | null>(null);
   const isLemmy = post.source.startsWith('lemmy');
 
   const fetchComments = async () => {
@@ -1173,8 +1451,9 @@ export function PostCommentThread({ post }: { post: FeedPost }) {
     try {
       const source = isLemmy ? 'lemmy' : post.source;
       const postId = isLemmy ? post.id.replace('lemmy:', '') : post.id;
-      await feedApi.reply(postId, source, replyContent.trim());
+      await feedApi.reply(postId, source, replyContent.trim(), replyTargetId ?? undefined);
       setReplyContent('');
+      setReplyTargetId(null);
       await fetchComments();
     } catch {
       interactionFailedToast();
@@ -1190,8 +1469,8 @@ export function PostCommentThread({ post }: { post: FeedPost }) {
       {loadingComments ? (
         <p className="comments-loading">Loading...</p>
       ) : comments && comments.length > 0 ? (
-        comments.map(c => (
-          <div key={c.id} className="comment-item">
+        flattenCommentRows(comments).map(({ comment: c, depth }) => (
+          <div key={c.id} className={`comment-item comment-depth-${depth}`}>
             <div className="comment-header">
               {c.author_url ? (
                 <a
@@ -1226,9 +1505,40 @@ export function PostCommentThread({ post }: { post: FeedPost }) {
                 following={!!c.author_following}
               />
               <span className="comment-time">{formatTime(c.created_at)}</span>
-              <span className="comment-likes">♡ {c.likes_count}</span>
             </div>
             <div className="comment-body">{c.content}</div>
+            <CommentReactionBar
+              comment={c}
+              source={isLemmy ? 'lemmy' : post.source}
+              onReply={id => setReplyTargetId(prev => {
+                if (prev === id) {
+                  // Re-clicking the active target cancels the reply; drop the
+                  // seeded mention only if the composer still holds it.
+                  if (prefillTarget === prev) {
+                    const seeded = replyPrefillText(c.author_handle, prefillPrevTextRef.current, true);
+                    if (seeded !== null && replyContent === seeded) setReplyContent(prefillPrevTextRef.current);
+                    setPrefillTarget(null);
+                  }
+                  return null;
+                }
+                // Fresh open: prefill "@authorhandle " only when the composer
+                // is empty — never clobber text the user already typed, and
+                // never fabricate a missing handle.
+                if (replyContent === '') {
+                  const seeded = replyPrefillText(c.author_handle, replyContent, true);
+                  if (seeded !== null) {
+                    prefillPrevTextRef.current = replyContent;
+                    setReplyContent(seeded);
+                    setPrefillTarget(id);
+                    requestAnimationFrame(() => {
+                      const el = replyInputRef.current;
+                      if (el) { el.focus(); el.setSelectionRange(seeded.length, seeded.length); }
+                    });
+                  }
+                }
+                return id;
+              })}
+            />
             {(() => {
               // Comment embeds (images, link cards, quotes) — the API
               // previously dropped these, leaving comments text-only.
@@ -1286,6 +1596,7 @@ export function PostCommentThread({ post }: { post: FeedPost }) {
       )}
       <div className="comment-composer">
         <textarea
+          ref={replyInputRef}
           placeholder="Write a reply..."
           value={replyContent}
           onChange={e => setReplyContent(e.target.value)}
@@ -1313,11 +1624,35 @@ export function YouTubeEmbed({ url }: { url: string }) {
 }
 
 function BandcampEmbed({ url }: { url: string }) {
-  const isTrack = url.includes('/track/');
-  const isAlbum = url.includes('/album/');
-  if (!isTrack && !isAlbum) return <a href={url} target="_blank" rel="noopener noreferrer">{url}</a>;
+  const [bc, setBc] = useState<{ id: string; kind: 'track' | 'album' } | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  // Bandcamp's EmbeddedPlayer only accepts a numeric track/album id, never a
+  // permalink — resolve the id via the same /api/og metadata path the link
+  // preview uses (og.rs extracts bandcamp:track / bandcamp:album).
+  useEffect(() => {
+    let cancelled = false;
+    const token = localStorage.getItem('bytescape_token');
+    fetch(`${API}/api/og?url=${encodeURIComponent(url)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(r => (r.ok ? r.json() : Promise.reject()))
+      .then(d => {
+        if (cancelled) return;
+        if (d?.bandcamp_id) setBc({ id: d.bandcamp_id, kind: d.bandcamp_kind === 'album' ? 'album' : 'track' });
+        else setFailed(true);
+      })
+      .catch(() => { if (!cancelled) setFailed(true); });
+    return () => { cancelled = true; };
+  }, [url]);
+
+  // Plain anchor while the id resolves or after failure — a working link
+  // beats a broken iframe (owner 2026-11-20).
+  if (failed || !bc) {
+    return <a href={url} target="_blank" rel="noopener noreferrer">{url}</a>;
+  }
   return (
-    <iframe src={`https://bandcamp.com/EmbeddedPlayer/${isTrack ? 'track' : 'album'}/size=large/bgcol=0a0a0a/linkcol=00ff41/tracklist=false/artwork=small/transparent=true/`}
+    <iframe src={`https://bandcamp.com/EmbeddedPlayer/${bc.kind}=${bc.id}/size=large/bgcol=0a0a0a/linkcol=00ff41/tracklist=false/artwork=small/transparent=true/`}
       className="bandcamp-embed" seamless loading="lazy" />
   );
 }
@@ -1605,7 +1940,7 @@ interface QuoteEmbed {
   images?: QuoteImage[];
   video?: { ref?: { $link?: string } };
   playlist?: string;
-  external?: { uri?: string; title?: string; description?: string };
+  external?: { uri?: string; title?: string; description?: string; thumb?: string };
   /** recordWithMedia: the media half carries images / video / a link card. */
   media?: QuoteEmbed;
 }
@@ -1622,7 +1957,7 @@ function quotedMediaEmbed(embed: QuoteEmbed | undefined): QuoteEmbed | undefined
   return embed;
 }
 
-interface QuotedPostView {
+export interface QuotedPostView {
   author?: QuoteAuthor;
   record?: { text?: string; labels?: { values?: Array<{ val?: string }> } };
   embed?: QuoteEmbed;
@@ -1654,19 +1989,13 @@ export function QuotePostEmbed({ uri }: { uri: string }) {
   const [quotedPost, setQuotedPost] = useState<QuotedPostView | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const [enlarged, setEnlarged] = useState<string | null>(null);
-  const [quoteRevealed, setQuoteRevealed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
-    // Extract the DID and rkey from the at:// URI
-    const match = uri.match(/^at:\/\/([^/]+)\/app\.bsky\.feed\.post\/(.+)$/);
-    if (!match) { setFailed(true); setLoading(false); return; }
-
-    const [, did, rkey] = match;
-
-    // Fetch the quoted post via our server proxy (avoids CORS/rate-limit issues)
+    // Fetch the quoted post via our server proxy (avoids CORS/rate-limit issues).
+    // The endpoint resolves at:// (remote AppView, then local index) and
+    // https:// (local index) URIs alike, so no scheme gate is needed here.
     const url = `${API}/api/bluesky/post?uri=${encodeURIComponent(uri)}`;
 
     fetch(url)
@@ -1692,15 +2021,33 @@ export function QuotePostEmbed({ uri }: { uri: string }) {
 
   if (loading) return <div className="quote-embed loading">Loading quoted post...</div>;
   if (failed || !quotedPost) {
-    // Fallback: show a link to the post on bsky.app
-    const bskyUrl = uri.replace(/^at:\/\//, 'https://bsky.app/profile/').replace(/app\.bsky\.feed\.post\//, 'post/');
+    // Fallback: a safe external link to the original. The endpoint already
+    // tried local resolution; if it is still unavailable, link out by scheme —
+    // an at:// record maps to its bsky.app permalink, any other scheme (an
+    // https:// twin or AP object) is used verbatim, never mangled by the at://
+    // rewrite.
+    const isAt = uri.startsWith('at://');
+    const href = isAt
+      ? uri.replace(/^at:\/\//, 'https://bsky.app/profile/').replace(/app\.bsky\.feed\.post\//, 'post/')
+      : uri;
     return (
-      <a href={bskyUrl} target="_blank" rel="noopener noreferrer" className="quote-embed failed" onClick={e => e.stopPropagation()}>
-        Quoted post unavailable — view on Bluesky
+      <a href={href} target="_blank" rel="noopener noreferrer" className="quote-embed failed" onClick={e => e.stopPropagation()}>
+        Quoted post unavailable — {isAt ? 'view on Bluesky' : 'view original'}
       </a>
     );
   }
 
+  return <QuotePostCard quotedPost={quotedPost} />;
+}
+
+/**
+ * The fetched quoted original — rendered like a normal post card: its text,
+ * then its link preview card(s), then its media. Split from the
+ * `QuotePostEmbed` fetch wrapper so the rendered card is directly testable.
+ */
+export function QuotePostCard({ quotedPost }: { quotedPost: QuotedPostView }) {
+  const [enlarged, setEnlarged] = useState<string | null>(null);
+  const [quoteRevealed, setQuoteRevealed] = useState(false);
   const author: QuoteAuthor = quotedPost.author ?? {};
   const record: { text?: string } = quotedPost.record ?? {};
   const embed: QuoteEmbed = quotedPost.embed ?? {};
@@ -1737,6 +2084,15 @@ export function QuotePostEmbed({ uri }: { uri: string }) {
   // External link card embedded in the quoted post
   const quoteExternal = mediaEmbed?.$type?.includes('external') ? mediaEmbed.external : null;
 
+  // Link previews render exactly like a normal post card (owner 2026-11-20:
+  // the reshared original must show its link preview card). The external
+  // embed becomes a full LinkPreview; a text-only link-bearing original gets
+  // its URLs extracted the same way the plain card extracts them (only when
+  // the original carries no media and no embed — no double render).
+  const quoteHasMedia = quoteImages.length > 0 || !!quoteVideoUrl;
+  const quoteLinkUrls = (!quoteExternal && !quoteHasMedia ? extractUrls(record.text || '') : [])
+    .filter((u) => !isYouTubeUrl(u) && !/\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u));
+
   const bskyProfileUrl = `https://bsky.app/profile/${author.handle || author.did}`;
 
   return (
@@ -1768,16 +2124,19 @@ export function QuotePostEmbed({ uri }: { uri: string }) {
         </div>
       </a>
       <div className="quote-content">{record.text || ''}</div>
-      {quoteExternal?.uri && (
-        <a
-          href={quoteExternal.uri}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(e) => e.stopPropagation()}
-          style={{ display: 'block', marginTop: 6, fontSize: 12, color: 'var(--accent)' }}
-        >
-          {quoteExternal.title || quoteExternal.uri}
-        </a>
+      {(quoteExternal?.uri || quoteLinkUrls.length > 0) && (
+        <div style={{ marginTop: 6 }} onClick={(e) => e.stopPropagation()}>
+          {quoteExternal?.uri ? (
+            <LinkPreview
+              url={quoteExternal.uri}
+              title={quoteExternal.title}
+              description={quoteExternal.description}
+              thumbnail={quoteExternal.thumb}
+            />
+          ) : (
+            quoteLinkUrls.map((u, i) => <LinkPreview key={`q-link-${i}`} url={u} />)
+          )}
+        </div>
       )}
       {quoteImages.length > 0 && (
         <div className="quote-media">
