@@ -1812,14 +1812,6 @@ body {
 .account-card .account-info {
   font-size: 13px;
 }
-.account-card .btn-small {
-  font-size: 11px;
-  padding: 4px 10px;
-  border: 1px solid var(--danger);
-  color: var(--danger);
-  background: transparent;
-  cursor: pointer;
-}
 /* ═══ Sidebar Dropdown Menu ═══ */
 .sidebar-overlay {
   position: fixed;
