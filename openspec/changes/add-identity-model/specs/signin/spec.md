@@ -1,0 +1,41 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Three sign-in paths
+The sign-in surface SHALL offer: (1) "Sign in with Bluesky" (OAuth), (2) "Sign in with
+Mastodon" (OAuth), and (3) email + password (native). Each path SHALL produce the same
+account type defined in `identity`, carrying the provider-appropriate protocol identities:
+reuse the user's own identity where they already have one; issue identities only where they
+do not (email sign-up).
+
+#### Scenario: Sign in with Bluesky
+- **WHEN** a user chooses "Sign in with Bluesky"
+- **THEN** they authenticate via Bluesky OAuth and land on an account whose AT identity and
+  username are their existing `did:plc`/handle, with NO minted AT identity and NO minted AP
+  actor
+
+#### Scenario: Sign in with Mastodon
+- **WHEN** a user chooses "Sign in with Mastodon"
+- **THEN** they authenticate via their Mastodon instance's OAuth and land on an account whose
+  ActivityPub identity and username are their existing home-instance actor, with no local AP
+  actor created and no AT identity minted
+
+#### Scenario: Sign up with email
+- **WHEN** a user provides email + password
+- **THEN** a native account is created with both an AT identity and an AP actor
+
+### Requirement: Existing Bluesky flow unchanged
+The "Sign in with Bluesky" path SHALL continue to work as a flow — OAuth authentication and
+returning-user linkage — for users who do not opt into the AP surface, while landing on the
+amended account model of `identity` (own identity as username, no minted identities). When
+`AP_ACTORS_ENABLED` is off, the sign-in surface is Bluesky + email only (no Mastodon option).
+
+#### Scenario: Flag off
+- **WHEN** `AP_ACTORS_ENABLED` is false
+- **THEN** the Mastodon sign-in option is hidden and Bluesky/email sign-in are unchanged
+
+#### Scenario: Returning Bluesky user
+- **WHEN** a user with an existing linked Bluesky identity signs in again
+- **THEN** they reach the same account via the existing-DID linkage, with no new identity
+  minted on either protocol
