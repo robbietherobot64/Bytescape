@@ -53,6 +53,15 @@ pub struct AppConfig {
     // PLC directory base URL for minting did:plc DIDs (see `pds::plc`).
     pub plc_directory: String,
 
+    /// Explicit browser origins allowed to call the API cross-origin.
+    /// Replaces `CorsLayer::permissive()`; defaults to the app/events hosts
+    /// plus local dev ports, overridable with `CORS_ALLOWED_ORIGINS`.
+    pub cors_allowed_origins: Vec<String>,
+
+    /// Hard cap for archive-import request bodies (streamed to disk, never
+    /// buffered). Default 4 GiB; `IMPORT_MAX_BYTES` overrides.
+    pub import_max_bytes: usize,
+
     /// Posting-fee mode for classifieds: `off` (publish paid categories
     /// free), `test` (provider test mode), `live`. Default `test`.
     pub classified_fee_mode: ClassifiedFeeMode,
@@ -85,6 +94,40 @@ impl ClassifiedFeeMode {
 
 impl AppConfig {
     pub fn from_env() -> Result<Self, String> {
+        let domain = env::var("DOMAIN").unwrap_or_else(|_| "bytescape.social".to_string());
+        let frontend_url = env::var("FRONTEND_URL")
+            .unwrap_or_else(|_| "http://localhost:1420".to_string());
+        let mut cors_allowed_origins: Vec<String> = Vec::new();
+        if let Ok(raw) = env::var("CORS_ALLOWED_ORIGINS") {
+            cors_allowed_origins.extend(
+                raw.split(',')
+                    .map(|s| s.trim().trim_end_matches('/').to_string())
+                    .filter(|s| !s.is_empty()),
+            );
+        }
+        for origin in [
+            frontend_url.trim_end_matches('/').to_string(),
+            format!("https://{domain}"),
+            format!("https://www.{domain}"),
+            format!("https://test.{domain}"),
+            format!("https://events.{domain}"),
+            format!("https://events.test.{domain}"),
+            "http://localhost:1420".to_string(),
+            "http://localhost:1421".to_string(),
+            "http://127.0.0.1:1420".to_string(),
+            "http://127.0.0.1:1421".to_string(),
+        ] {
+            if !cors_allowed_origins.contains(&origin) {
+                cors_allowed_origins.push(origin);
+            }
+        }
+
+        let import_max_bytes = env::var("IMPORT_MAX_BYTES")
+            .ok()
+            .and_then(|v| v.trim().parse::<usize>().ok())
+            .filter(|v| *v > 0)
+            .unwrap_or(4 * 1024 * 1024 * 1024);
+
         Ok(Self {
             database_url: env::var("DATABASE_URL").map_err(|_| "DATABASE_URL must be set".to_string())?,
             port: env::var("PORT").unwrap_or_else(|_| "8080".to_string()).parse().unwrap_or(8080),
@@ -126,6 +169,8 @@ impl AppConfig {
                 .collect(),
             plc_directory: env::var("PLC_DIRECTORY")
                 .unwrap_or_else(|_| "https://plc.directory".to_string()),
+            cors_allowed_origins,
+            import_max_bytes,
             classified_fee_mode: ClassifiedFeeMode::from_value(
                 &env::var("CLASSIFIED_FEE_MODE").unwrap_or_else(|_| "test".to_string()),
             ),

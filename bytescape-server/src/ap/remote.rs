@@ -81,13 +81,13 @@ pub fn is_blocked_ip(ip: IpAddr) -> bool {
 }
 
 /// SSRF guard for a URL we are about to fetch or deliver to: HTTPS (unless
-/// `AP_ALLOW_HTTP=true`), non-empty host, and no resolved address in a blocked
-/// range. DNS is resolved here so literal names like `localhost` cannot slip
-/// through on the later connection.
-pub fn guard_url(url: &str) -> Result<(), String> {
+/// `allow_http`), non-empty host, and no resolved address in a blocked range.
+/// DNS is resolved here so literal names like `localhost` cannot slip through
+/// on the later connection.
+pub fn guard_url_with_policy(url: &str, allow_http: bool) -> Result<(), String> {
     let parsed = url::Url::parse(url).map_err(|e| format!("bad url {url}: {e}"))?;
     let scheme = parsed.scheme();
-    let ok_scheme = scheme == "https" || (scheme == "http" && http_allowed());
+    let ok_scheme = scheme == "https" || (scheme == "http" && allow_http);
     if !ok_scheme {
         return Err(format!("refusing non-https url {url}"));
     }
@@ -121,25 +121,41 @@ pub fn guard_url(url: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// HTTP client for AP fetch/delivery: bounded timeout, bounded redirects,
-/// each redirect hop re-validated by [`guard_url`].
-pub fn guarded_client() -> Result<reqwest::Client, String> {
-    let policy = reqwest::redirect::Policy::custom(|attempt| {
-        if attempt.previous().len() > MAX_REDIRECTS {
+/// AP policy wrapper: HTTPS unless `AP_ALLOW_HTTP=true`.
+pub fn guard_url(url: &str) -> Result<(), String> {
+    guard_url_with_policy(url, http_allowed())
+}
+
+/// HTTP client for guarded fetches: bounded timeout, bounded redirects, each
+/// redirect hop re-validated by [`guard_url_with_policy`].
+pub fn guarded_client_with(
+    timeout: std::time::Duration,
+    user_agent: &str,
+    allow_http: bool,
+    max_redirects: usize,
+) -> Result<reqwest::Client, String> {
+    let policy = reqwest::redirect::Policy::custom(move |attempt| {
+        if attempt.previous().len() > max_redirects {
             return attempt.error("too many redirects");
         }
         let url = attempt.url().to_string();
-        match guard_url(&url) {
+        match guard_url_with_policy(&url, allow_http) {
             Ok(()) => attempt.follow(),
             Err(e) => attempt.error(e),
         }
     });
     reqwest::Client::builder()
-        .timeout(HTTP_TIMEOUT)
+        .timeout(timeout)
         .redirect(policy)
-        .user_agent(USER_AGENT)
+        .user_agent(user_agent)
         .build()
         .map_err(|e| format!("http client: {e}"))
+}
+
+/// HTTP client for AP fetch/delivery: bounded timeout, bounded redirects,
+/// each redirect hop re-validated by [`guard_url`].
+pub fn guarded_client() -> Result<reqwest::Client, String> {
+    guarded_client_with(HTTP_TIMEOUT, USER_AGENT, http_allowed(), MAX_REDIRECTS)
 }
 
 /// GET JSON with AP content negotiation and (optionally) a signed GET.

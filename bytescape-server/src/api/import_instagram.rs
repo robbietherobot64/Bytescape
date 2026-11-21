@@ -16,7 +16,7 @@ use crate::api::import::ContactEntry;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/import/instagram", post(import_instagram_archive))
-        .layer(DefaultBodyLimit::disable())
+        .layer(DefaultBodyLimit::max(crate::api::import::import_body_limit()))
 }
 
 fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> {
@@ -774,6 +774,10 @@ pub fn parse_threads_archive_sync(
             let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
             entry.name().to_string()
         };
+        // Detect trackers (Instagram-specific surfaces + shared Facebook table)
+        if let Some((category, _)) = crate::api::import::classify_tracker_instagram(&name) {
+            send(serde_json::json!({"type":"tracker","category":category,"filename":name.clone(),"count":1}));
+        }
         if name.contains("threads_and_replies") && name.ends_with(".json") {
             posts_json_idx = Some(i);
         }
@@ -935,6 +939,10 @@ pub fn parse_instagram_archive_sync(
             let entry = match archive.by_index(i) { Ok(e) => e, Err(_) => continue };
             entry.name().to_string()
         };
+        // Detect trackers (Instagram-specific surfaces + shared Facebook table)
+        if let Some((category, _)) = crate::api::import::classify_tracker_instagram(&name) {
+            send(serde_json::json!({"type":"tracker","category":category,"filename":name.clone(),"count":1}));
+        }
         if (name.starts_with("media/") || name.contains("/media/posts/") || name.contains("/media/")) && !name.ends_with('/') {
             media_index.insert(name.clone(), i);
         }
@@ -1554,7 +1562,7 @@ mod tests {
         let state = AppState {
             config: std::sync::Arc::new(config),
             db: pool.clone(),
-            og_cache: std::sync::Arc::new(std::sync::Mutex::new(HashMap::new())),
+            og_cache: std::sync::Arc::new(std::sync::Mutex::new(crate::api::og::OgCache::default())),
         };
 
         let fixture = fixtures::instagram_archive();
@@ -1639,5 +1647,108 @@ mod tests {
             .bind(user.id).execute(&pool).await;
         let _ = sqlx::query("DELETE FROM users WHERE id = $1")
             .bind(user.id).execute(&pool).await;
+    }
+
+    // ─── Tracker surface detection (SSE `tracker` events) ───────────────────
+
+    /// Instagram export member paths → expected tracker categories
+    /// (standard IG export layout; `last_known_location` comes from the
+    /// shared Facebook-table fallback).
+    const IG_TRACKER_SURFACES: &[(&str, &str)] = &[
+        ("your_instagram_activity/ads_information/ads_and_topics/ads_viewed.json", "ad_views"),
+        ("your_instagram_activity/ads_information/ads_and_topics/in-app_message.json", "ad_views"),
+        ("your_instagram_activity/ads_information/ads_and_topics/posts_viewed.json", "content_views"),
+        ("your_instagram_activity/ads_information/ads_and_topics/videos_watched.json", "content_views"),
+        ("your_instagram_activity/ads_information/ads_and_topics/posts_you're_not_interested_in.json", "content_views"),
+        ("your_instagram_activity/ads_information/ads_and_topics/profiles_you're_not_interested_in.json", "content_views"),
+        ("your_instagram_activity/instagram_ads_and_businesses/ad_preferences.json", "ad_preferences"),
+        ("your_instagram_activity/instagram_ads_and_businesses/advertisers_using_your_activity_or_information.json", "advertisers"),
+        ("your_instagram_activity/instagram_ads_and_businesses/ads_about_meta.json", "advertisers"),
+        ("your_instagram_activity/instagram_ads_and_businesses/other_categories_used_to_reach_you.json", "advertisers"),
+        ("apps_and_websites_off_of_instagram/apps_and_websites/your_activity_off_meta_technologies_settings.json", "apps_and_websites"),
+        ("connections/contacts/synced_contacts.json", "synced_contacts"),
+        ("logged_information/recent_searches/profile_searches.json", "search_history"),
+        ("personal_information/information_about_you/locations_of_interest.json", "location_history"),
+        ("security_and_login_information/login_and_profile_creation/last_known_location.json", "location_history"),
+    ];
+
+    #[test]
+    fn instagram_import_emits_tracker_events() {
+        let mut entries: Vec<(String, Vec<u8>)> = IG_TRACKER_SURFACES
+            .iter()
+            .map(|(path, _)| (path.to_string(), Vec::new()))
+            .collect();
+        // Must never be classified as a tracker.
+        entries.push((
+            "personal_information/information_about_you/possible_phone_numbers.json".to_string(),
+            Vec::new(),
+        ));
+        let fixture = fixtures::build_zip("ig_tracker_surfaces", entries);
+        let (tx, mut rx) = test_sender();
+        let (posts, errors) = parse_instagram_archive_sync(fixture.path().to_str().unwrap(), &tx);
+        assert!(errors.is_empty(), "parser errors: {errors:?}");
+        assert!(posts.is_empty(), "no posts expected, got {}", posts.len());
+
+        let events = drain_events(&mut rx);
+        let trackers: Vec<(String, String, i64)> = events
+            .iter()
+            .filter(|e| e["type"] == "tracker")
+            .map(|e| (
+                e["filename"].as_str().expect("tracker filename").to_string(),
+                e["category"].as_str().expect("tracker category").to_string(),
+                e["count"].as_i64().expect("tracker count"),
+            ))
+            .collect();
+
+        assert_eq!(trackers.len(), IG_TRACKER_SURFACES.len(),
+            "one event per matching member: {trackers:?}");
+        let expected: std::collections::BTreeSet<(String, String)> = IG_TRACKER_SURFACES
+            .iter()
+            .map(|(p, c)| (p.to_string(), c.to_string()))
+            .collect();
+        let got: std::collections::BTreeSet<(String, String)> = trackers
+            .iter()
+            .map(|(f, c, _)| (f.clone(), c.clone()))
+            .collect();
+        assert_eq!(got, expected, "classified tracker surfaces");
+        assert!(trackers.iter().all(|(_, _, count)| *count == 1), "count must be 1: {trackers:?}");
+        assert!(
+            !trackers.iter().any(|(f, _, _)| f.contains("possible_phone_numbers")),
+            "possible_phone_numbers must not be a tracker: {trackers:?}"
+        );
+    }
+
+    #[test]
+    fn threads_import_emits_tracker_events() {
+        let fixture = fixtures::build_zip(
+            "threads_tracker_surfaces",
+            vec![
+                ("connections/contacts/synced_contacts.json".to_string(), Vec::new()),
+                ("apps_and_websites_off_of_instagram/apps_and_websites.json".to_string(), Vec::new()),
+                ("personal_information/information_about_you/possible_phone_numbers.json".to_string(), Vec::new()),
+            ],
+        );
+        let (tx, mut rx) = test_sender();
+        let (posts, errors) = parse_threads_archive_sync(fixture.path().to_str().unwrap(), &tx);
+        assert!(errors.is_empty(), "parser errors: {errors:?}");
+        assert!(posts.is_empty(), "no posts expected, got {}", posts.len());
+
+        let events = drain_events(&mut rx);
+        let trackers: Vec<(String, String)> = events
+            .iter()
+            .filter(|e| e["type"] == "tracker")
+            .map(|e| (
+                e["filename"].as_str().expect("tracker filename").to_string(),
+                e["category"].as_str().expect("tracker category").to_string(),
+            ))
+            .collect();
+        assert_eq!(
+            trackers,
+            vec![
+                ("connections/contacts/synced_contacts.json".to_string(), "synced_contacts".to_string()),
+                ("apps_and_websites_off_of_instagram/apps_and_websites.json".to_string(), "apps_and_websites".to_string()),
+            ],
+            "tracker events in member order, non-trackers excluded"
+        );
     }
 }

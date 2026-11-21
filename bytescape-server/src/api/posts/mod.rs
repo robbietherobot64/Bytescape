@@ -4,7 +4,7 @@
 //! POST /api/media/upload    — Upload media file (image or video)
 
 mod create;
-mod delete;
+pub(crate) mod delete;
 mod media;
 mod repost;
 
