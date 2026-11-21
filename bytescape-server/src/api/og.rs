@@ -6,10 +6,16 @@ use axum::{
     Router,
 };
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::time::Duration;
 
 use crate::error::AppError;
 use crate::AppState;
+
+const OG_MAX_BYTES: usize = 512 * 1024;
+const OG_CACHE_MAX: usize = 512;
+const OG_TIMEOUT: Duration = Duration::from_secs(5);
+const OG_MAX_REDIRECTS: usize = 3;
 
 #[derive(Deserialize)]
 struct OgQuery {
@@ -23,11 +29,80 @@ pub struct OgMetadata {
     pub image: Option<String>,
     pub url: Option<String>,
     pub site_name: Option<String>,
+    pub video: Option<String>,
+    pub bandcamp_id: Option<String>,
+    pub bandcamp_kind: Option<String>,
+}
+
+/// Bounded cache with a cheap approximate-LRU policy: entries carry a
+/// monotonic tick, reads refresh it, and insertion evicts the least recently
+/// used entry once the cap is reached. At 512 entries the O(n) eviction scan
+/// is negligible and needs no extra dependency.
+pub struct OgCache {
+    entries: HashMap<String, (serde_json::Value, u64)>,
+    max: usize,
+    tick: u64,
+}
+
+impl Default for OgCache {
+    fn default() -> Self {
+        Self::new(OG_CACHE_MAX)
+    }
+}
+
+impl OgCache {
+    pub fn new(max: usize) -> Self {
+        Self { entries: HashMap::new(), max: max.max(1), tick: 0 }
+    }
+
+    fn next_tick(&mut self) -> u64 {
+        self.tick = self.tick.wrapping_add(1);
+        self.tick
+    }
+
+    pub fn get(&mut self, key: &str) -> Option<serde_json::Value> {
+        let tick = self.next_tick();
+        let entry = self.entries.get_mut(key)?;
+        entry.1 = tick;
+        Some(entry.0.clone())
+    }
+
+    pub fn insert(&mut self, key: String, value: serde_json::Value) {
+        let tick = self.next_tick();
+        if !self.entries.contains_key(&key) && self.entries.len() >= self.max {
+            if let Some(oldest) = self
+                .entries
+                .iter()
+                .min_by_key(|(_, (_, t))| *t)
+                .map(|(k, _)| k.clone())
+            {
+                self.entries.remove(&oldest);
+            }
+        }
+        self.entries.insert(key, (value, tick));
+    }
+
+    #[cfg(test)]
+    fn len(&self) -> usize {
+        self.entries.len()
+    }
 }
 
 pub fn routes() -> Router<AppState> {
-    Router::new()
-        .route("/api/og", get(fetch_og))
+    Router::new().route("/api/og", get(fetch_og))
+}
+
+fn empty_meta(url: &str) -> OgMetadata {
+    OgMetadata {
+        title: None,
+        description: None,
+        image: None,
+        url: Some(url.to_string()),
+        site_name: None,
+        video: None,
+        bandcamp_id: None,
+        bandcamp_kind: None,
+    }
 }
 
 async fn fetch_og(
@@ -35,78 +110,100 @@ async fn fetch_og(
     headers: HeaderMap,
     Query(query): Query<OgQuery>,
 ) -> Result<Json<OgMetadata>, AppError> {
-    // Validate auth
-    let token = headers.get("Authorization")
+    // Authenticated endpoint: validate the bearer token, not merely its presence.
+    let token = headers
+        .get("Authorization")
         .and_then(|v| v.to_str().ok())
-        .and_then(|s| s.strip_prefix("Bearer "));
-    if token.is_none() {
-        return Err(AppError::Auth("Not authenticated".into()));
-    }
+        .and_then(|s| s.strip_prefix("Bearer "))
+        .ok_or_else(|| AppError::Auth("Not authenticated".into()))?;
+    crate::auth::validate_token(token, &state.config.jwt_secret)?;
 
-    let url = query.url;
-    if !url.starts_with("http://") && !url.starts_with("https://") {
-        return Err(AppError::BadRequest("Invalid URL".into()));
-    }
+    let url = query.url.trim().to_string();
+    // SSRF: resolve + reject private/link-local/metadata targets and re-guard
+    // each redirect hop. Public HTTP is allowed for previews (unlike AP).
+    crate::ap::remote::guard_url_with_policy(&url, true)
+        .map_err(|e| AppError::BadRequest(format!("Refusing to fetch URL: {e}")))?;
 
-    // Check cache
     {
-        if let Ok(cache) = state.og_cache.lock() {
+        if let Ok(mut cache) = state.og_cache.lock() {
             if let Some(val) = cache.get(&url) {
-                if let Some(meta) = serde_json::from_value::<OgMetadata>(val.clone()).ok() {
+                if let Ok(meta) = serde_json::from_value::<OgMetadata>(val) {
                     return Ok(Json(meta));
                 }
             }
         }
     }
 
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(5))
-        .user_agent("Bytescape/1.0 (link preview bot)")
-        .build()
-        .map_err(|e| AppError::Internal(format!("HTTP client error: {}", e)))?;
+    let client = crate::ap::remote::guarded_client_with(
+        OG_TIMEOUT,
+        "Bytescape/1.0 (link preview bot)",
+        true,
+        OG_MAX_REDIRECTS,
+    )
+    .map_err(|e| AppError::Internal(format!("HTTP client error: {e}")))?;
 
-    let resp = match client.get(&url).send().await {
+    let mut resp = match client.get(&url).send().await {
         Ok(r) => r,
-        Err(_) => {
-            let meta = OgMetadata {
-                title: None,
-                description: None,
-                image: None,
-                url: Some(url.clone()),
-                site_name: None,
-            };
-            return Ok(Json(meta));
+        Err(e) => {
+            tracing::debug!("og fetch failed for {url}: {e}");
+            return Ok(Json(empty_meta(&url)));
         }
     };
 
-    let content_type = resp.headers().get("content-type")
+    let content_type = resp
+        .headers()
+        .get("content-type")
         .and_then(|v| v.to_str().ok())
-        .unwrap_or("");
-
-    if !content_type.contains("text/html") {
-        let meta = OgMetadata {
-            title: None,
-            description: None,
-            image: None,
-            url: Some(url.clone()),
-            site_name: None,
-        };
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if !content_type.contains("text/html") || !resp.status().is_success() {
+        let meta = empty_meta(&url);
         if let Ok(mut cache) = state.og_cache.lock() {
             cache.insert(url, serde_json::to_value(&meta).unwrap_or_default());
         }
         return Ok(Json(meta));
     }
 
-    let body = resp.text().await.unwrap_or_default();
+    // Read at most OG_MAX_BYTES: a hostile page cannot make the server buffer
+    // an unbounded body.
+    let mut body: Vec<u8> = Vec::with_capacity(16 * 1024);
+    loop {
+        match resp.chunk().await {
+            Ok(Some(chunk)) => {
+                let remaining = OG_MAX_BYTES.saturating_sub(body.len());
+                if remaining == 0 {
+                    break;
+                }
+                body.extend_from_slice(&chunk[..chunk.len().min(remaining)]);
+            }
+            Ok(None) => break,
+            Err(e) => {
+                tracing::debug!("og body read failed for {url}: {e}");
+                break;
+            }
+        }
+    }
+    let body = String::from_utf8_lossy(&body);
     let body_lower = body.to_lowercase();
+    // Bandcamp special-case: surface the tralbum id/kind so the client can
+    // build an id-bearing EmbeddedPlayer iframe (an id-less player renders
+    // Bandcamp's "not available" error page). Host-guarded so other pages'
+    // `data-id` attributes can never leak into bandcamp_id.
+    let (bandcamp_id, bandcamp_kind) = if url.contains("bandcamp.") {
+        extract_bc_page_properties(&body, &body_lower)
+    } else {
+        (None, None)
+    };
     let meta = OgMetadata {
-        title: extract_meta(&body, &body_lower, "og:title")
-            .or_else(|| extract_title_tag(&body)),
+        title: extract_meta(&body, &body_lower, "og:title").or_else(|| extract_title_tag(&body)),
         description: extract_meta(&body, &body_lower, "og:description")
             .or_else(|| extract_meta(&body, &body_lower, "description")),
         image: extract_meta(&body, &body_lower, "og:image"),
         url: extract_meta(&body, &body_lower, "og:url").or(Some(url.clone())),
         site_name: extract_meta(&body, &body_lower, "og:site_name"),
+        video: extract_meta(&body, &body_lower, "og:video"),
+        bandcamp_id,
+        bandcamp_kind,
     };
 
     if let Ok(mut cache) = state.og_cache.lock() {
@@ -149,4 +246,103 @@ fn extract_title_tag(html: &str) -> Option<String> {
         }
     }
     None
+}
+
+/// Bandcamp pages expose the player as `og:video`, e.g.
+/// `https://bandcamp.com/EmbeddedPlayer/v=2/album=4138638445/size=large/...`
+/// (newer format carries `track=<id>`/`album=<id>` directly; older formats use
+/// a bare `/track`/`/album` segment and put the id in a `data-id` attribute).
+/// Parse both pieces so the client can build an id-bearing EmbeddedPlayer URL
+/// — an id-less player renders Bandcamp's own "not available" error page.
+fn extract_bc_page_properties(html: &str, html_lower: &str) -> (Option<String>, Option<String>) {
+    let mut id: Option<String> = None;
+    let mut kind: Option<String> = None;
+    if let Some(video) = extract_meta(html, html_lower, "og:video") {
+        let video_lower = video.to_lowercase();
+        if let Some(pos) = video_lower.find("embeddedplayer") {
+            let rest = &video_lower[pos + "embeddedplayer".len()..];
+            for k in ["track", "album"] {
+                if kind.is_none()
+                    && (rest.contains(&format!("/{k}=")) || rest.starts_with(&format!("/{k}/")))
+                {
+                    kind = Some(k.to_string());
+                }
+                if id.is_none() {
+                    let needle = format!("{k}=");
+                    if let Some(p) = rest.find(&needle) {
+                        let digits: String =
+                            rest[p + needle.len()..].chars().take_while(|c| c.is_ascii_digit()).collect();
+                        if !digits.is_empty() {
+                            id = Some(digits);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // Fallback: older pages put the tralbum id in `data-id="<digits>"`.
+    if id.is_none() {
+        if let Some(p) = html_lower.find("data-id=\"") {
+            let digits: String =
+                html_lower[p + 9..].chars().take_while(|c| c.is_ascii_digit()).collect();
+            if !digits.is_empty() {
+                id = Some(digits);
+            }
+        }
+    }
+    (id, kind)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cache_evicts_least_recently_used() {
+        let mut cache = OgCache::new(2);
+        cache.insert("a".into(), serde_json::json!({"n": 1}));
+        cache.insert("b".into(), serde_json::json!({"n": 2}));
+        let _ = cache.get("a");
+        cache.insert("c".into(), serde_json::json!({"n": 3}));
+        assert!(cache.get("a").is_some());
+        assert!(cache.get("b").is_none());
+        assert!(cache.get("c").is_some());
+        assert_eq!(cache.len(), 2);
+    }
+
+    #[test]
+    fn bc_track_id_from_og_video() {
+        let html = r#"<meta property="og:video" content="https://bandcamp.com/EmbeddedPlayer/v=2/track=1234567890/size=large/" />"#;
+        let lower = html.to_lowercase();
+        let (id, kind) = extract_bc_page_properties(html, &lower);
+        assert_eq!(id.as_deref(), Some("1234567890"));
+        assert_eq!(kind.as_deref(), Some("track"));
+    }
+
+    #[test]
+    fn bc_album_id_from_og_video() {
+        let html = r#"<meta property="og:video" content="https://bandcamp.com/EmbeddedPlayer/v=2/album=4138638445/size=large/" />"#;
+        let lower = html.to_lowercase();
+        let (id, kind) = extract_bc_page_properties(html, &lower);
+        assert_eq!(id.as_deref(), Some("4138638445"));
+        assert_eq!(kind.as_deref(), Some("album"));
+    }
+
+    #[test]
+    fn bc_kind_from_bare_path_id_from_data_id() {
+        let html = r#"<meta property="og:video" content="https://bandcamp.com/EmbeddedPlayer/track/size=large/" /><div data-id="99887766"></div>"#;
+        let lower = html.to_lowercase();
+        let (id, kind) = extract_bc_page_properties(html, &lower);
+        assert_eq!(id.as_deref(), Some("99887766"));
+        assert_eq!(kind.as_deref(), Some("track"));
+    }
+
+    #[test]
+    fn bc_no_bandcamp_yields_none() {
+        let html = r#"<meta property="og:video" content="https://example.com/video.mp4" />"#;
+        let lower = html.to_lowercase();
+        let (id, kind) = extract_bc_page_properties(html, &lower);
+        assert!(id.is_none());
+        assert!(kind.is_none());
+    }
 }

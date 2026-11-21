@@ -41,7 +41,7 @@ async fn resolve_pds_from_did(http: &reqwest::Client, did: &str, fallback_pds: &
 /// legacy rows wrote the post UUID as the record key (`posts.id::text`),
 /// and cross-post copies carry their key in `cross_posts.external_id` /
 /// `external_url`. An exact `ap_object_id` match wins over tail matches.
-async fn find_local_post(
+pub(crate) async fn find_local_post(
     db: &sqlx::PgPool,
     post_id: &str,
 ) -> Result<Option<db::posts::PostRow>, sqlx::Error> {

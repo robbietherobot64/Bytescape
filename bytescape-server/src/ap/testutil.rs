@@ -69,7 +69,7 @@ pub fn test_state(pool: &PgPool) -> Option<crate::AppState> {
     Some(crate::AppState {
         config: std::sync::Arc::new(config),
         db: pool.clone(),
-        og_cache: std::sync::Arc::new(std::sync::Mutex::new(std::collections::HashMap::new())),
+        og_cache: std::sync::Arc::new(std::sync::Mutex::new(crate::api::og::OgCache::default())),
     })
 }
 

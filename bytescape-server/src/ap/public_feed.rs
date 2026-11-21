@@ -1125,6 +1125,8 @@ fn comment_view_to_item(cv: &Value) -> Option<crate::api::feed::CommentItem> {
         author_url: (!actor_id.is_empty()).then(|| actor_id.to_string()),
         author_following: false,
         author_resolved: true,
+        reaction_counts: None,
+        user_reaction: None,
     })
 }
 

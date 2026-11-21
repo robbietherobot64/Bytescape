@@ -1067,7 +1067,7 @@ pub async fn import_mastodon_archive_from_path(
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/import/mastodon", post(import_mastodon_archive))
-        .layer(DefaultBodyLimit::disable())
+        .layer(DefaultBodyLimit::max(crate::api::import::import_body_limit()))
 }
 
 fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> {
@@ -1487,7 +1487,7 @@ mod tests {
         let state = AppState {
             config: std::sync::Arc::new(config),
             db: pool.clone(),
-            og_cache: std::sync::Arc::new(std::sync::Mutex::new(HashMap::new())),
+            og_cache: std::sync::Arc::new(std::sync::Mutex::new(crate::api::og::OgCache::default())),
         };
 
         let imp_suffix = unique_suffix();
@@ -1637,7 +1637,7 @@ mod tests {
         let state = AppState {
             config: std::sync::Arc::new(config),
             db: pool.clone(),
-            og_cache: std::sync::Arc::new(std::sync::Mutex::new(HashMap::new())),
+            og_cache: std::sync::Arc::new(std::sync::Mutex::new(crate::api::og::OgCache::default())),
         };
 
         let username = format!("mstdnfail_{}", unique_suffix());
