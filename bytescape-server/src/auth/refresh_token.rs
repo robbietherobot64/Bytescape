@@ -109,6 +109,30 @@ impl RefreshTokenManager {
         Ok((raw, family_id))
     }
 
+    /// Revoke every token in the family of `raw_token` WITHOUT issuing a
+    /// replacement — logout ends the session, it does not rotate it. The
+    /// lookup is by hash alone (no expiry/revoked checks): an unknown token
+    /// is a no-op, so a repeated logout of a stale saved entry stays
+    /// idempotent (spec: account-migration switch-account 6.1).
+    pub async fn revoke_family(&self, raw_token: &str) -> Result<(), AppError> {
+        let hash = hash_token(raw_token);
+        let family_id = sqlx::query_scalar::<_, Uuid>(
+            "SELECT family_id FROM refresh_tokens WHERE token_hash = $1",
+        )
+        .bind(&hash)
+        .fetch_optional(&self.db)
+        .await?;
+        if let Some(family_id) = family_id {
+            sqlx::query(
+                "UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE family_id = $1",
+            )
+            .bind(family_id)
+            .execute(&self.db)
+            .await?;
+        }
+        Ok(())
+    }
+
     pub async fn revoke_all_for_user(&self, user_id: Uuid) -> Result<(), AppError> {
         sqlx::query(
             "UPDATE refresh_tokens SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1 AND revoked = FALSE",
