@@ -9,18 +9,23 @@
  *   come from cursor pages (server-guaranteed older-than-cursor) or from the
  *   older tail of a live batch under New sort, so appending never disturbs
  *   the loaded order under either sort.
- * - `held`: the unseen part of a LIVE batch under Popular sort — never
- *   injected into the ranked list; surfaced via the "N new posts" affordance
- *   instead (click refreshes/re-sorts).
+ * - `held`: posts in a LIVE batch under Popular sort that are strictly newer
+ *   than the reader's baseline (watermark) — never injected into the ranked
+ *   list; surfaced via the "N new posts" affordance instead (click scrolls
+ *   to the top, commits the baseline, refreshes/re-sorts). The first live
+ *   batch (baseline null) is not "new against anything": it establishes the
+ *   baseline and everything in it lands in `append` (parked by the loader
+ *   as the pre-fetched next page), so an idle first load never shows the chip.
  *
  * Already-loaded posts (by id) and intra-batch duplicates are dropped in all
  * three buckets, so nothing can render twice.
  *
  * The batch's *kind* matters as much as its timestamps: the two-phase
  * loader's "full" fetch is a live refresh (fresh content re-ranked), while
- * cursor fetches are pagination. Under Popular the whole unseen live batch is
- * "the new batch" the reader must be told about — rank-ordered pagination is
- * too leaky to silently splice it into the visible list.
+ * cursor fetches are pagination. Under Popular, live-batch posts at or below
+ * the baseline are the ranked continuation of the top page — still too leaky
+ * to splice in place, but not "new posts" either; the live caller parks them
+ * as the next page, and only genuinely-newer posts become chip material.
  */
 import type { FeedPost } from './api';
 
@@ -52,6 +57,10 @@ export function parseCreatedAt(iso: string): number | null {
  * @param sortMode   active sort ('new' | 'popular' | anything else = popular)
  * @param mode       'live' for the two-phase loader's full/live-refresh
  *                   batches; 'page' for cursor pagination batches
+ * @param watermarkMs the reader's baseline: newest `created_at` they have
+ *                   loaded or explicitly acknowledged, or null when no
+ *                   baseline exists yet. When set it dominates `maxLoadedMs`
+ *                   so acknowledged posts can never re-queue as "new".
  */
 export function planFeedMerge(
   incoming: FeedPost[],
@@ -59,10 +68,18 @@ export function planFeedMerge(
   maxLoadedMs: number | null,
   sortMode: string | undefined,
   mode: FeedMergeMode,
+  watermarkMs: number | null = null,
 ): FeedMergePlan {
   const plan: FeedMergePlan = { atTop: [], append: [], held: [] };
   const seen = new Set<string>();
   const atTopCapable = sortMode === 'new';
+
+  // The "newer than the current top" baseline: the loaded top post, raised
+  // to the acked watermark whenever the reader has seen past it.
+  let baselineMs = maxLoadedMs;
+  if (watermarkMs !== null && (baselineMs === null || watermarkMs > baselineMs)) {
+    baselineMs = watermarkMs;
+  }
 
   for (const post of incoming) {
     if (loadedIds.has(post.id) || seen.has(post.id)) continue;
@@ -71,14 +88,21 @@ export function planFeedMerge(
     const ts = parseCreatedAt(post.created_at);
     // Unparseable timestamps are treated as "not newer": they may never jump
     // to the top of the list on a guess.
-    const isNewer = ts !== null && (maxLoadedMs === null || ts > maxLoadedMs);
+    const isNewer = ts !== null && (baselineMs === null || ts > baselineMs);
 
     if (isNewer && atTopCapable) {
       plan.atTop.push(post);
     } else if (mode === 'live' && !atTopCapable) {
-      // Popular sort: the whole unseen live batch is "new posts" — held back
-      // for the affordance so the ranked list is never silently reshuffled.
-      plan.held.push(post);
+      // Popular sort: only posts newer than an ESTABLISHED baseline are
+      // "new posts". Held (never reshuffled in place); everything else is
+      // the ranked continuation — parked by the live caller as the next page.
+      // With no baseline yet (first live batch) nothing is "new against
+      // anything": the batch becomes the baseline and appends.
+      if (isNewer && watermarkMs !== null) {
+        plan.held.push(post);
+      } else {
+        plan.append.push(post);
+      }
     } else {
       plan.append.push(post);
     }
@@ -90,6 +114,20 @@ export function planFeedMerge(
 /** Newest parseable `created_at` in ms across `posts`; null when none parse. */
 export function maxCreatedAtMs(posts: FeedPost[]): number | null {
   let max: number | null = null;
+  for (const p of posts) {
+    const ts = parseCreatedAt(p.created_at);
+    if (ts !== null && (max === null || ts > max)) max = ts;
+  }
+  return max;
+}
+
+/**
+ * Monotone baseline advance: the newer of `current` and the newest parseable
+ * `created_at` in `posts`. Returns `current` unchanged when nothing parses,
+ * so an ack over an empty buffer never clears an established baseline.
+ */
+export function advanceWatermark(current: number | null, posts: readonly FeedPost[]): number | null {
+  let max = current;
   for (const p of posts) {
     const ts = parseCreatedAt(p.created_at);
     if (ts !== null && (max === null || ts > max)) max = ts;

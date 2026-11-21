@@ -1962,6 +1962,44 @@ pub async fn refresh_engagement_counts(
     if uris.is_empty() {
         return;
     }
+    let views = fetch_post_views(http, &uris).await;
+    let mut by_uri: std::collections::HashMap<String, (u32, u32, u32)> =
+        std::collections::HashMap::new();
+    for p in &views {
+        let Some(uri) = p.get("uri").and_then(|v| v.as_str()) else { continue };
+        by_uri.insert(
+            uri.to_string(),
+            (
+                p.get("likeCount").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
+                p.get("repostCount").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
+                p.get("replyCount").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
+            ),
+        );
+    }
+    if by_uri.is_empty() {
+        return;
+    }
+    for p in posts.iter_mut() {
+        if let Some(&(likes, reposts, replies)) = by_uri.get(&p.id) {
+            // Network numbers are authoritative — plain set, not max: an
+            // un-like must disappear from the count too.
+            p.likes_count = likes;
+            p.shares_count = reposts;
+            p.replies_count = replies;
+        }
+    }
+}
+
+/// Batch `app.bsky.feed.getPosts` over `uris` (25 per request) against the
+/// public AppView. Returns one PostView JSON object per post the AppView
+/// answered with; missing/deleted posts are simply absent. Shared by the
+/// engagement refresh and the label sweep so the chunking, URL building and
+/// 3s timeout policy live in one place. Best-effort: failed chunks yield
+/// nothing rather than an error.
+pub(crate) async fn fetch_post_views(
+    http: &reqwest::Client,
+    uris: &[String],
+) -> Vec<serde_json::Value> {
     let futs: Vec<_> = uris
         .chunks(25)
         .map(|chunk| {
@@ -1984,35 +2022,13 @@ pub async fn refresh_engagement_counts(
             }
         })
         .collect();
-    let mut by_uri: std::collections::HashMap<String, (u32, u32, u32)> =
-        std::collections::HashMap::new();
+    let mut views: Vec<serde_json::Value> = Vec::new();
     for json in futures::future::join_all(futs).await.into_iter().flatten() {
         if let Some(arr) = json.get("posts").and_then(|p| p.as_array()) {
-            for p in arr {
-                let Some(uri) = p.get("uri").and_then(|v| v.as_str()) else { continue };
-                by_uri.insert(
-                    uri.to_string(),
-                    (
-                        p.get("likeCount").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
-                        p.get("repostCount").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
-                        p.get("replyCount").and_then(|v| v.as_u64()).unwrap_or(0) as u32,
-                    ),
-                );
-            }
+            views.extend(arr.iter().cloned());
         }
     }
-    if by_uri.is_empty() {
-        return;
-    }
-    for p in posts.iter_mut() {
-        if let Some(&(likes, reposts, replies)) = by_uri.get(&p.id) {
-            // Network numbers are authoritative — plain set, not max: an
-            // un-like must disappear from the count too.
-            p.likes_count = likes;
-            p.shares_count = reposts;
-            p.replies_count = replies;
-        }
-    }
+    views
 }
 
 /// Fetch Bluesky hot-classic feed (for sort=popular).
@@ -2552,9 +2568,81 @@ pub fn spawn_cache_warmer(pool: sqlx::PgPool) {
                 Ok(_) => {}
                 Err(e) => tracing::warn!("[retention] failed: {}", e),
             }
+            // Label sweep: view-level labeler labels arrive only in AppView
+            // responses (seconds AFTER the repo commit, never in the firehose),
+            // so recently ingested rows can sit with labels = NULL. Refresh
+            // them on the same 240s tick as the prune. Logged inside; never
+            // fatal to the warmer.
+            sweep_post_labels(&pool, &http).await;
             tokio::time::sleep(std::time::Duration::from_secs(240)).await;
         }
     });
+}
+
+/// Sweep recent at:// post rows for view-level labels the firehose never had.
+/// Bluesky's default labeler applies labels ~3s after creation and they only
+/// appear in AppView `getPosts` responses, so firehose-ingested rows keep
+/// `labels = NULL` until something re-reads their view. Strict scope: at://
+/// post rows only, 7-day fresh, newest first, bounded per tick. The UPDATE
+/// only runs for non-empty extractions; getPosts failures simply yield no
+/// views (best-effort, never fatal to the warmer).
+async fn sweep_post_labels(pool: &sqlx::PgPool, http: &reqwest::Client) {
+    let uris: Vec<String> = match sqlx::query_scalar(
+        "SELECT uri FROM appview_posts
+         WHERE created_at > now() - interval '7 days'
+           AND uri LIKE 'at://did:%/app.bsky.feed.post/%'
+         ORDER BY created_at DESC
+         LIMIT 1500",
+    )
+    .fetch_all(pool)
+    .await
+    {
+        Ok(uris) => uris,
+        Err(e) => {
+            tracing::warn!("[label-sweep] uri query failed: {e}");
+            return;
+        }
+    };
+    if uris.is_empty() {
+        return;
+    }
+    let views = fetch_post_views(http, &uris).await;
+    let mut labels_by_uri: std::collections::HashMap<String, Vec<String>> =
+        std::collections::HashMap::new();
+    for view in &views {
+        let Some(uri) = view.get("uri").and_then(|v| v.as_str()) else {
+            continue;
+        };
+        labels_by_uri.insert(uri.to_string(), normalize::extract_post_labels(view));
+    }
+    match apply_bluesky_labels(pool, &labels_by_uri).await {
+        Ok(n) if n > 0 => tracing::info!("[label-sweep] refreshed labels on {n} posts"),
+        Ok(_) => {}
+        Err(e) => tracing::warn!("[label-sweep] update failed: {e}"),
+    }
+}
+
+/// Write freshly extracted labels for a batch of URIs. Network-free by
+/// design (the caller does the getPosts) so tests can exercise it directly.
+/// Empty extractions are skipped — "no information" must never overwrite a
+/// stored label. Returns rows affected.
+pub(crate) async fn apply_bluesky_labels(
+    pool: &sqlx::PgPool,
+    labels_by_uri: &std::collections::HashMap<String, Vec<String>>,
+) -> Result<u64, sqlx::Error> {
+    let mut updated = 0u64;
+    for (uri, labels) in labels_by_uri {
+        if labels.is_empty() {
+            continue;
+        }
+        let r = sqlx::query("UPDATE appview_posts SET labels = $2 WHERE uri = $1")
+            .bind(uri)
+            .bind(serde_json::json!(labels))
+            .execute(pool)
+            .await?;
+        updated += r.rows_affected();
+    }
+    Ok(updated)
 }
 
 /// Keep the firehose cache to ~7 days. It grew to 9.2M rows / 13G and filled
@@ -2699,9 +2787,22 @@ pub(crate) async fn upsert_network_item(
         .as_str()
         .and_then(|c| chrono::DateTime::parse_from_rfc3339(c).ok())
         .map(|d| d.with_timezone(&chrono::Utc));
+    // Labels come from the AppView view level: record self-labels PLUS the
+    // labeler labels on `post.labels` (e.g. the default moderation labeler's
+    // `porn`, applied seconds after creation - visible only in AppView
+    // responses, never in the firehose commit) plus author/quoted labels.
+    // Empty extraction binds NULL = "no information from this view"; the
+    // ON CONFLICT clause preserves the stored value then, so a label-less
+    // view response can never wipe labels already on the row.
+    let labels = normalize::extract_post_labels(item);
+    let labels_json = if labels.is_empty() {
+        None
+    } else {
+        Some(serde_json::json!(labels))
+    };
     sqlx::query(
-        r#"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, created_at, has_media, embeds, author_avatar, author_display_name)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+        r#"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, created_at, has_media, embeds, author_avatar, author_display_name, labels)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
            ON CONFLICT (uri) DO UPDATE SET
              text = EXCLUDED.text,
              author_handle = COALESCE(EXCLUDED.author_handle, appview_posts.author_handle),
@@ -2709,6 +2810,7 @@ pub(crate) async fn upsert_network_item(
              has_media = appview_posts.has_media OR EXCLUDED.has_media,
              author_avatar = COALESCE(EXCLUDED.author_avatar, appview_posts.author_avatar),
              author_display_name = COALESCE(EXCLUDED.author_display_name, appview_posts.author_display_name),
+             labels = COALESCE(NULLIF(EXCLUDED.labels, '[]'::jsonb), appview_posts.labels),
              indexed_at = now()"#,
     )
     .bind(uri)
@@ -2723,6 +2825,7 @@ pub(crate) async fn upsert_network_item(
     .bind(embeds_json.as_ref())
     .bind(author_avatar)
     .bind(author_display_name)
+    .bind(labels_json)
     .execute(pool)
     .await
     .map(|_| ())
@@ -2948,4 +3051,164 @@ async fn fetch_feed_posts_uncached(
         }
     }
     fetch_bluesky_feed_uri(http, feed_uri, limit).await.unwrap_or_default()
+}
+
+// ---------------------------------------------------------------------------
+// Label persistence (view-level labels -> appview_posts.labels)
+// ---------------------------------------------------------------------------
+
+#[cfg(test)]
+mod label_persistence_tests {
+    use super::*;
+
+    /// DB-gated skip pattern: without DATABASE_URL these tests no-op rather
+    /// than fail (matches mod.rs tests).
+    async fn connect_pool() -> Option<sqlx::PgPool> {
+        if std::env::var("DATABASE_URL").is_err() {
+            let _ = dotenvy::dotenv();
+        }
+        let url = std::env::var("DATABASE_URL").ok()?;
+        Some(sqlx::PgPool::connect(&url).await.expect("db connect"))
+    }
+
+    async fn stored_labels(pool: &sqlx::PgPool, uri: &str) -> Option<serde_json::Value> {
+        let (labels,): (Option<serde_json::Value>,) =
+            sqlx::query_as("SELECT labels FROM appview_posts WHERE uri = $1")
+                .bind(uri)
+                .fetch_one(pool)
+                .await
+                .expect("row reads back");
+        labels
+    }
+
+    async fn delete_row(pool: &sqlx::PgPool, uri: &str) {
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(uri)
+            .execute(pool)
+            .await;
+    }
+
+    /// (a) The whole point of the fix: a PostView whose record carries NO
+    /// self-labels (verbatim repro shape: `record.labels = null`) but whose
+    /// view level carries the moderation labeler's `porn` must land in
+    /// appview_posts.labels — lowercased and sorted, exactly the shape
+    /// labels_from_json consumes.
+    #[tokio::test]
+    async fn upsert_network_item_persists_view_level_labels() {
+        let Some(pool) = connect_pool().await else { return };
+        let u = crate::ap::testutil::unique();
+        let did = format!("did:plc:lbl{u}");
+        let uri = format!("at://{did}/app.bsky.feed.post/{u}");
+        let view = serde_json::json!({
+            "uri": uri,
+            "cid": format!("bafy{u}"),
+            "author": { "did": did, "handle": format!("lbl{u}.test"), "displayName": "Lbl" },
+            "record": { "text": "fixture post", "createdAt": "2026-11-20T00:00:00.000Z" },
+            // View-level labeler labels: record.labels is null on the live
+            // repro post; these only exist on the AppView view.
+            "labels": [{ "val": "porn", "src": "did:plc:ar7c4by46qjdydhdevvrndac",
+                         "uri": uri, "cts": "2026-11-20T00:00:03.000Z", "ver": 1 }]
+        });
+        upsert_network_item(&pool, &view).await.expect("upsert");
+        assert_eq!(
+            stored_labels(&pool, &uri).await,
+            Some(serde_json::json!(["porn"])),
+            "view-level labeler labels persist, lowercased and sorted"
+        );
+        delete_row(&pool, &uri).await;
+    }
+
+    /// (b) Preserve-if-absent: re-upserting the same uri from a view that
+    /// carries no labels anywhere must NOT wipe the stored ones (empty
+    /// extraction = "no information from this view").
+    #[tokio::test]
+    async fn upsert_network_item_preserves_labels_when_view_carries_none() {
+        let Some(pool) = connect_pool().await else { return };
+        let u = crate::ap::testutil::unique();
+        let did = format!("did:plc:lbl{u}");
+        let uri = format!("at://{did}/app.bsky.feed.post/{u}");
+        let labeled = serde_json::json!({
+            "uri": uri,
+            "cid": format!("bafy{u}"),
+            "author": { "did": did, "handle": format!("lbl{u}.test") },
+            "record": { "text": "fixture post", "createdAt": "2026-11-20T00:00:00.000Z" },
+            "labels": [{ "val": "porn", "src": "did:plc:ar7c4by46qjdydhdevvrndac",
+                         "uri": uri, "cts": "2026-11-20T00:00:03.000Z", "ver": 1 }]
+        });
+        upsert_network_item(&pool, &labeled).await.expect("first upsert");
+        assert_eq!(
+            stored_labels(&pool, &uri).await,
+            Some(serde_json::json!(["porn"]))
+        );
+
+        // Same record, no labels at any level (view labels null).
+        let clean = serde_json::json!({
+            "uri": uri,
+            "cid": format!("bafy{u}"),
+            "author": { "did": did, "handle": format!("lbl{u}.test") },
+            "record": { "text": "edited clean text", "createdAt": "2026-11-20T00:00:00.000Z" },
+            "labels": null
+        });
+        upsert_network_item(&pool, &clean).await.expect("second upsert");
+        assert_eq!(
+            stored_labels(&pool, &uri).await,
+            Some(serde_json::json!(["porn"])),
+            "a label-less view response must not wipe stored labels"
+        );
+        delete_row(&pool, &uri).await;
+    }
+
+    /// (c) The sweep applier: non-empty extraction writes; empty extractions
+    /// and empty maps are no-ops (never overwrite stored labels).
+    #[tokio::test]
+    async fn apply_bluesky_labels_updates_rows_and_skips_empty() {
+        let Some(pool) = connect_pool().await else { return };
+        let u = crate::ap::testutil::unique();
+        let did = format!("did:plc:sweep{u}");
+        let labeled_uri = format!("at://{did}/app.bsky.feed.post/l{u}");
+        let clean_uri = format!("at://{did}/app.bsky.feed.post/c{u}");
+        for (uri, cid) in [(&labeled_uri, format!("cid_l{u}")), (&clean_uri, format!("cid_c{u}"))] {
+            sqlx::query(
+                "INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at)
+                 VALUES ($1, $2, $3, $4, 'sweep probe row', now() - interval '1 second')",
+            )
+            .bind(uri)
+            .bind(cid)
+            .bind(&did)
+            .bind(format!("sweep{u}.test"))
+            .execute(&pool)
+            .await
+            .expect("fixture inserts");
+        }
+
+        let mut labels_by_uri: std::collections::HashMap<String, Vec<String>> =
+            std::collections::HashMap::new();
+        labels_by_uri.insert(labeled_uri.clone(), vec!["porn".to_string()]);
+        labels_by_uri.insert(clean_uri.clone(), vec![]); // empty -> skipped
+
+        let n = apply_bluesky_labels(&pool, &labels_by_uri).await.expect("apply");
+        assert_eq!(n, 1, "only non-empty extractions update rows");
+        assert_eq!(
+            stored_labels(&pool, &labeled_uri).await,
+            Some(serde_json::json!(["porn"]))
+        );
+        assert_eq!(
+            stored_labels(&pool, &clean_uri).await,
+            None,
+            "empty extraction must not write"
+        );
+
+        // Empty map: no-op, stored labels untouched.
+        let n2 = apply_bluesky_labels(&pool, &std::collections::HashMap::new())
+            .await
+            .expect("empty apply");
+        assert_eq!(n2, 0);
+        assert_eq!(
+            stored_labels(&pool, &labeled_uri).await,
+            Some(serde_json::json!(["porn"]))
+        );
+
+        delete_row(&pool, &labeled_uri).await;
+        delete_row(&pool, &clean_uri).await;
+    }
 }

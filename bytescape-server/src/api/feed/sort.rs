@@ -55,4 +55,59 @@ impl SortMode {
             }
         }
     }
+
+    /// Like `sort_posts`, but the Popular arm multiplies each post's raw
+    /// score by its rank-side demotion weight. Non-Popular arms behave
+    /// identically to `sort_posts`. Demotion is multiplicative ranking only
+    /// — a demoted post stays in the feed; its score just shrinks.
+    pub fn sort_posts_ranked(
+        &self,
+        posts: &mut [FeedPost],
+        demotions: &PopularDemotions,
+    ) {
+        match self {
+            SortMode::Popular => {
+                posts.sort_by(|a, b| {
+                    let score_a = (a.likes_count * 3 + a.shares_count * 2 + a.replies_count)
+                        as f64
+                        * demotions.weight(&a.id);
+                    let score_b = (b.likes_count * 3 + b.shares_count * 2 + b.replies_count)
+                        as f64
+                        * demotions.weight(&b.id);
+                    score_b
+                        .total_cmp(&score_a)
+                        .then_with(|| b.created_at.cmp(&a.created_at))
+                });
+            }
+            SortMode::Chronological | SortMode::New => {
+                posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+            }
+        }
+    }
+}
+
+/// Rank-side demotion weights for the Popular sort, keyed by post URI.
+/// Posts absent from the map keep weight 1.0; this never excludes a post
+/// from the feed.
+#[derive(Debug, Clone, Default)]
+pub struct PopularDemotions {
+    weights: std::collections::HashMap<String, f64>,
+}
+
+impl PopularDemotions {
+    /// Record (or overwrite) a post's multiplicative weight.
+    pub fn insert(&mut self, uri: &str, weight: f64) {
+        self.weights.insert(uri.to_string(), weight);
+    }
+
+    /// Chainable builder — mostly for tests.
+    pub fn with_weight(mut self, uri: &str, weight: f64) -> Self {
+        self.insert(uri, weight);
+        self
+    }
+
+    /// Weight for one post; posts absent from the map keep 1.0.
+    pub fn weight(&self, uri: &str) -> f64 {
+        self.weights.get(uri).copied().unwrap_or(1.0)
+    }
 }

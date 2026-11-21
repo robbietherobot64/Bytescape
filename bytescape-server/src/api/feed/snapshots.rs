@@ -11,11 +11,14 @@
 // layer — and the seed branch stores its own result on the way out.
 //
 // Staleness ladder at serve time:
-//   snapshot present   -> serve it (any age); rebuild if older than 2 min.
-//   snapshot missing   -> approximate from the global recent-post cache
-//                         (muted/nsfw/tag filtered), rebuild in background.
-//   no global cache    -> fall through to the inline computation (boot
-//                         only; the global refresher fills within seconds).
+// snapshot present -> serve it (any age); rebuild if older than 2 min.
+// The served payload is re-filtered in the caller (mod.rs) before it
+// leaves: NSFW policy + the viewer's mute list, so a stored response
+// never outranks a mute made after it was built.
+// snapshot missing -> approximate from the global recent-post cache
+// (muted/nsfw/tag filtered), rebuild in background.
+// no global cache -> fall through to the inline computation (boot
+// only; the global refresher fills within seconds).
 
 use std::collections::HashSet;
 use std::sync::LazyLock;
