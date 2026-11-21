@@ -534,6 +534,58 @@ pub(super) async fn delete_post_handler(
             tracing::error!("[delete] Bluesky delete skipped: rkey={} did={}", rkey, did);
         } else {
             tracing::error!("[delete] No Bluesky linked account found for user {}", user_id);
+            // Branch-2 local-repo fallback: imported/bridged Bluesky-style
+            // records may live in an `at://` URI whose DID is one of THIS
+            // requester's own `pds_accounts` DIDs (Bytescape is a monolith
+            // PDS — no external linked account is involved). Resolve the
+            // URI's own (did, rkey) and delete locally. Hard authorization
+            // gate: the URI's DID must be one of the requester's
+            // pds_accounts DIDs — a foreign DID must never reach
+            // `delete_record_internal` (it keeps the not-found fall-through
+            // to the 404 below). Log-and-continue on Err: the same posture
+            // as branch 1.
+            let parsed = post_id.strip_prefix("at://").and_then(|rest| {
+                let mut segs = rest.splitn(3, '/');
+                let did = segs.next()?;
+                let _coll = segs.next()?;
+                let rkey = segs.next()?;
+                if did.is_empty() || rkey.is_empty() {
+                    None
+                } else {
+                    Some((did.to_string(), rkey.to_string()))
+                }
+            });
+            if let Some((did, rkey)) = parsed {
+                let owns: bool = sqlx::query_scalar::<_, String>(
+                    "SELECT did FROM pds_accounts WHERE user_id = $1",
+                )
+                .bind(user_id)
+                .fetch_all(&state.db)
+                .await
+                .map(|dids| dids.iter().any(|d| d == &did))
+                .unwrap_or(false);
+                if owns {
+                    if let Err(e) = crate::pds::delete_record_internal(
+                        &state.db,
+                        &did,
+                        "app.bsky.feed.post",
+                        &rkey,
+                    )
+                    .await
+                    {
+                        tracing::warn!("[delete] PDS record delete failed for {did}/{rkey}: {e}");
+                    }
+                    purge_derived_index(
+                        &state.db,
+                        user_id,
+                        &[post_id.clone()],
+                        &[did.clone()],
+                        &[rkey.clone()],
+                    )
+                    .await;
+                    return Ok(Json(serde_json::json!({"deleted": true, "id": post_id})));
+                }
+            }
         }
     }
 
@@ -1157,5 +1209,192 @@ mod tests {
             .bind(&[user.id, lonely.id][..])
             .execute(&pool)
             .await;
+    }
+
+    /// A PDS account seeded with a VALID secp256k1 key (the existing
+    /// `seed_pds_account` uses inert bytes) so `create_record_internal` /
+    /// `delete_record_internal` can actually sign commits. Public column
+    /// format is irrelevant to signing (`PdsAccount::load` reads only the
+    /// private bytes).
+    async fn seed_pds_account_keypair(pool: &sqlx::PgPool, user_id: Uuid, suffix: &str) -> String {
+        let did = format!("did:plc:b2own_{suffix}");
+        let mut secret = [0x11u8; 32];
+        secret[0] = u8::from_str_radix(&suffix[..2], 16).unwrap_or(0x42).max(0x01);
+        sqlx::query(
+            "INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status, user_id) \
+             VALUES ($1, $2, $3, 'test-pub', 'active', $4)",
+        )
+        .bind(&did)
+        .bind(format!("b2_{suffix}"))
+        .bind(&secret[..])
+        .bind(user_id)
+        .execute(pool)
+        .await
+        .expect("seed pds account");
+        did
+    }
+
+    /// The user has no ap_actor_id, so the PDS→AP bridge skips — but the
+    /// background appview consumer may index the fresh firehose op; any
+    /// index row carrying this tail would let branch 3 resolve and mask
+    /// the fallback under test.
+    async fn drop_index_tail(pool: &sqlx::PgPool, rkey: &str) {
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri LIKE '%' || $1")
+            .bind(rkey)
+            .execute(pool)
+            .await;
+    }
+
+    /// Seed a real feed-post record in the user's native repo.
+    async fn seed_repo_record(pool: &sqlx::PgPool, did: &str, rkey: &str, text: &str) {
+        let record = serde_json::json!({
+            "$type": "app.bsky.feed.post",
+            "text": text,
+            "createdAt": "2026-11-21T12:00:00Z",
+        });
+        crate::pds::create_record_internal(pool, did, "app.bsky.feed.post", Some(rkey), &record, Some("bytescape.test"))
+            .await
+            .expect("seed record");
+        drop_index_tail(pool, rkey).await;
+    }
+
+    async fn count_ops(pool: &sqlx::PgPool, did: &str, action: &str, path: &str) -> i64 {
+        sqlx::query_scalar(
+            "SELECT count(*) FROM pds_firehose_seq \
+             WHERE did = $1 AND ops @> jsonb_build_array(jsonb_build_object('action', $2, 'path', $3))",
+        )
+        .bind(did)
+        .bind(action)
+        .bind(path)
+        .fetch_one(pool)
+        .await
+        .expect("count firehose ops")
+    }
+
+    /// Branch-2 regression (the real profile-wall failure class): a native
+    /// user with NO bluesky linked account deletes an `at://`-keyed post
+    /// whose record lives in their OWN repo. Old code logged
+    /// `No Bluesky linked account found`, fell through to the artifact
+    /// branch, found nothing (no index row) and 404'd — the card stayed.
+    /// The local-repo fallback must resolve (did, rkey) from the URI itself,
+    /// gated on the requester owning the URI's DID, delete the record, purge
+    /// the index and answer 200.
+    #[tokio::test]
+    async fn branch2_local_repo_fallback_deletes_own_at_record() {
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = crate::ap::testutil::test_state(&pool) else { return };
+
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let username = format!("b2own_{suffix}");
+        let pw = crate::auth::hash_password("x").expect("hash");
+        let user = crate::db::users::UserRow::create_active(&pool, &username, "", &pw, "pk")
+            .await
+            .expect("create user");
+        let own_did = seed_pds_account_keypair(&pool, user.id, &suffix).await;
+        let rkey = format!("3nb2{suffix}");
+        seed_repo_record(&pool, &own_did, &rkey, "branch 2 local fallback").await;
+        let at_uri = format!("at://{own_did}/app.bsky.feed.post/{rkey}");
+        let path = format!("app.bsky.feed.post/{rkey}");
+        // Re-purge right before the request: the consumer may have indexed
+        // the fresh create op by now; branch 3 must not find it.
+        drop_index_tail(&pool, &rkey).await;
+
+        let jwt = crate::auth::create_token(user.id, &username, &state.config.jwt_secret).expect("jwt");
+        let app = crate::api::routes().with_state(state.clone());
+        let req = axum::http::Request::builder()
+            .method("DELETE")
+            .uri(format!("/api/posts/{at_uri}"))
+            .header("authorization", format!("Bearer {jwt}"))
+            .body(axum::body::Body::empty())
+            .expect("delete request");
+        let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+
+        // Pre-fix this is 404 (branch 2 falls through, branch 3 finds no
+        // index row); post-fix the fallback answers 200 with deleted:true.
+        assert_eq!(resp.status().as_u16(), 200, "the local-repo delete reports success");
+        let bytes = axum::body::to_bytes(resp.into_body(), 64 * 1024).await.expect("body");
+        let doc: serde_json::Value = serde_json::from_slice(&bytes).expect("JSON");
+        assert_eq!(doc["deleted"], serde_json::json!(true));
+
+        // The repo record is really gone: the delete commit landed.
+        assert_eq!(
+            count_ops(&pool, &own_did, "delete", &path).await,
+            1,
+            "the record is deleted from the repo",
+        );
+        // Sanity: the seeded create op is still in the log (nothing was
+        // purged beyond this record).
+        assert_eq!(
+            count_ops(&pool, &own_did, "create", &path).await,
+            1,
+            "the record was seeded",
+        );
+
+        // Cleanup (best-effort).
+        for table in ["pds_firehose_seq", "pds_indexed_records", "pds_repo_roots"] {
+            let _ = sqlx::query(&format!("DELETE FROM {table} WHERE did = $1"))
+                .bind(&own_did)
+                .execute(&pool)
+                .await;
+        }
+        let _ = sqlx::query("DELETE FROM pds_accounts WHERE user_id = $1").bind(user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user.id).execute(&pool).await;
+    }
+
+    /// Authorization guard on the same fallback: the URI names a FOREIGN DID
+    /// (same rkey, worst case for an ungated fallback — the user owns a
+    /// record under their own DID with that exact key). The fallback must
+    /// NOT fire: no delete op, no 200 — the request keeps the not-found
+    /// fall-through (404), and the user's own record survives.
+    #[tokio::test]
+    async fn branch2_local_repo_fallback_refuses_foreign_did() {
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = crate::ap::testutil::test_state(&pool) else { return };
+
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let username = format!("b2for_{suffix}");
+        let pw = crate::auth::hash_password("x").expect("hash");
+        let user = crate::db::users::UserRow::create_active(&pool, &username, "", &pw, "pk")
+            .await
+            .expect("create user");
+        let own_did = seed_pds_account_keypair(&pool, user.id, &suffix).await;
+        let rkey = format!("3nb2f{suffix}");
+        seed_repo_record(&pool, &own_did, &rkey, "own record, same key").await;
+        let foreign_uri = format!("at://did:plc:b2foreign_{suffix}/app.bsky.feed.post/{rkey}");
+        drop_index_tail(&pool, &rkey).await;
+
+        let jwt = crate::auth::create_token(user.id, &username, &state.config.jwt_secret).expect("jwt");
+        let app = crate::api::routes().with_state(state.clone());
+        let req = axum::http::Request::builder()
+            .method("DELETE")
+            .uri(format!("/api/posts/{foreign_uri}"))
+            .header("authorization", format!("Bearer {jwt}"))
+            .body(axum::body::Body::empty())
+            .expect("delete request");
+        let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+
+        // Ungated impl: an own-DID fallback would delete the same-key record.
+        assert_eq!(resp.status().as_u16(), 404, "foreign DID keeps not-found semantics");
+        let path = format!("app.bsky.feed.post/{rkey}");
+        assert_eq!(
+            count_ops(&pool, &own_did, "delete", &path).await,
+            0,
+            "the own-DID record with the same key must not be deleted",
+        );
+        assert_eq!(
+            count_ops(&pool, &own_did, "create", &path).await,
+            1,
+            "the seeded own record still exists",
+        );
+
+        // Cleanup (best-effort).
+        for table in ["pds_firehose_seq", "pds_indexed_records", "pds_repo_roots"] {
+            let _ = sqlx::query(&format!("DELETE FROM {table} WHERE did = $1"))
+                .bind(&own_did)
+                .execute(&pool)
+                .await;
+        }
+        let _ = sqlx::query("DELETE FROM pds_accounts WHERE user_id = $1").bind(user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user.id).execute(&pool).await;
     }
 }
