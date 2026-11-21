@@ -1812,11 +1812,6 @@ body {
 .account-card .account-info {
   font-size: 13px;
 }
-.account-card .account-provider {
-  font-size: 11px;
-  color: var(--text-muted);
-  text-transform: uppercase;
-}
 .account-card .btn-small {
   font-size: 11px;
   padding: 4px 10px;
@@ -1914,25 +1909,6 @@ body {
   padding: 14px 16px 10px;
   min-width: 0;
 }
-.account-card-stats {
-  display: flex;
-  gap: 16px;
-  padding: 8px 16px 14px;
-  flex-wrap: wrap;
-  border-top: 1px solid var(--border-dim);
-}
-.account-provider {
-  flex-shrink: 0;
-}
-.provider-badge {
-  font-family: var(--font-retro);
-  font-size: 13px;
-  padding: 4px 10px;
-  border: 1px solid var(--border-dim);
-  text-transform: capitalize;
-}
-.provider-badge.bluesky { border-color: #0085ff; color: #0085ff; }
-.provider-badge.mastodon { border-color: #6364ff; color: #6364ff; }
 .account-info {
   flex: 1;
   min-width: 0;
@@ -1947,36 +1923,6 @@ body {
   color: var(--text-muted);
   display: block;
   margin-top: 2px;
-}
-/* Email-native (bound) identity: no stats, no unlink — badge only. */
-.native-badge {
-  display: inline-block;
-  font-family: var(--font-retro);
-  font-size: 10px;
-  padding: 2px 8px;
-  margin-top: 5px;
-  border: 1px solid var(--border-dim);
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-.account-stats {
-  display: flex;
-  gap: 20px;
-}
-.account-stat {
-  display: flex;
-  gap: 5px;
-  align-items: baseline;
-}
-.stat-value {
-  font-size: 14px;
-  font-family: var(--font-retro);
-  color: var(--accent);
-}
-.stat-label {
-  font-size: 12px;
-  color: var(--text-muted);
 }
 .accounts-add-section, .accounts-import-section {
   margin-top: 24px;
