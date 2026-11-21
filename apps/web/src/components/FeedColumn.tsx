@@ -15,6 +15,8 @@ interface Props {
   loadingMore?: boolean;
   hasMore?: boolean;
   sentinelRef?: React.RefObject<HTMLDivElement | null>;
+  /** The real scroller (`.feed-column-scroll`) — the window never scrolls. */
+  scrollRef?: React.RefObject<HTMLDivElement | null>;
   onRetry: () => void;
   onInterestsSelected?: (ids: string[]) => Promise<void>;
   onCloseInterests?: () => void;
@@ -154,7 +156,7 @@ const PLATFORM_SHORT: Record<string, string> = {
 };
 const PLATFORM_ORDER = Object.keys(PLATFORM_LABELS);
 
-export default function FeedColumn({ posts, loading, error, feedMode, viewMode, loadingMore, hasMore, sentinelRef, onRetry, onInterestsSelected, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, typeFilter, platform, platformCounts, onPlatformChange, windowPref, onWindowChange }: Props) {
+export default function FeedColumn({ posts, loading, error, feedMode, viewMode, loadingMore, hasMore, sentinelRef, scrollRef, onRetry, onInterestsSelected, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, typeFilter, platform, platformCounts, onPlatformChange, windowPref, onWindowChange }: Props) {
   const [configured] = useState(hasConfiguredInterests);
   const [savedIds, setSavedIds] = useState<string[]>(loadCachedInterests);
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
@@ -446,7 +448,7 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
           </div>
         )}
       </div>
-      <div className="feed-column-scroll">
+      <div className="feed-column-scroll" ref={scrollRef}>
         <div className="post-list">
             {bootstrapping ? (
               <div className="empty-feed">
