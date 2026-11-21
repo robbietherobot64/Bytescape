@@ -477,6 +477,42 @@ async fn update_posting_identity(
         ));
     }
 
+    // OQ-5 guard (owner decision 2026-11-21): migration is manual only. A bare native AT
+    // posting upsert must not recreate a native AT posting slot for an account whose AT
+    // slot is Linked (Bluesky) — that would silently perform an automatic migration. The
+    // email/native path (no Bluesky link) and the linked_account_id-present replace path
+    // stay unaffected.
+    if req.identity_type == "bytescape" {
+        let at_row =
+            crate::db::posting_identities::PostingIdentityRow::get_for_protocol(
+                &state.db, user_id, "atproto",
+            )
+            .await
+            .map_err(AppError::Database)?;
+        let slot_is_linked = match at_row {
+            Some(row) => row.identity_type == "linked",
+            None => {
+                // No atproto row yet: the account is Bluesky-linked if a bluesky
+                // linked_accounts row exists.
+                let bluesky =
+                    crate::db::accounts::LinkedAccountRow::find_by_provider(
+                        &state.db, user_id, "bluesky",
+                    )
+                    .await
+                    .map_err(AppError::Database)?;
+                !bluesky.is_empty()
+            }
+        };
+        if slot_is_linked {
+            return Err(AppError::BadRequest(
+                "manual migration required: this account's AT slot is linked to Bluesky; \
+                 native AT posting identities can only be restored through the manual \
+                 migration flow (see account-migration)"
+                    .into(),
+            ));
+        }
+    }
+
     // If switching to a linked account, validate it belongs to the user and matches the protocol
     if let Some(linked_account_id) = req.linked_account_id {
         let account = crate::db::accounts::LinkedAccountRow::find_by_id(&state.db, linked_account_id)
@@ -673,15 +709,18 @@ mod tests {
             .await;
     }
 
-    async fn authed_post(
+    /// Send an authenticated request with an arbitrary method. `authed_post`
+    /// keeps the legacy PATCH behavior used by the settings-section tests.
+    async fn authed_req(
         state: &AppState,
         token: &str,
+        method: axum::http::Method,
         uri: &str,
         body: serde_json::Value,
     ) -> (axum::http::StatusCode, serde_json::Value) {
         let app = axum::Router::new().merge(routes()).with_state(state.clone());
         let request = axum::http::Request::builder()
-            .method("PATCH")
+            .method(method)
             .uri(uri)
             .header("Authorization", format!("Bearer {token}"))
             .header("content-type", "application/json")
@@ -694,6 +733,15 @@ mod tests {
             .expect("body");
         let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null);
         (status, json)
+    }
+
+    async fn authed_post(
+        state: &AppState,
+        token: &str,
+        uri: &str,
+        body: serde_json::Value,
+    ) -> (axum::http::StatusCode, serde_json::Value) {
+        authed_req(state, token, axum::http::Method::PATCH, uri, body).await
     }
 
     async fn authed_get(
@@ -918,5 +966,193 @@ mod tests {
             .bind(user.id)
             .execute(&pool)
             .await;
+    }
+
+    async fn seed_user(
+        pool: &sqlx::PgPool,
+        prefix: &str,
+    ) -> (crate::db::users::UserRow, String, String) {
+        let suffix = unique();
+        let username = format!("{prefix}_{suffix}");
+        let user = crate::db::users::UserRow::create_active(pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        (user, suffix, username)
+    }
+
+    async fn cleanup_user(pool: &sqlx::PgPool, user_id: Uuid) {
+        let _ = sqlx::query("DELETE FROM posting_identities WHERE user_id = $1")
+            .bind(user_id)
+            .execute(pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM linked_accounts WHERE user_id = $1")
+            .bind(user_id)
+            .execute(pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user_id)
+            .execute(pool)
+            .await;
+    }
+
+    /// OQ-5 manual-migration guard: a bare native AT posting upsert is rejected
+    /// with a 4xx pointing at the manual migration flow when the account's AT
+    /// slot is Linked (Bluesky); the linked_account_id-present replace path is
+    /// unaffected. Branch coverage: (a) atproto row is `linked`, (b) no atproto
+    /// row but a bluesky linked_accounts row exists.
+    #[tokio::test]
+    async fn manual_migration_guard_blocks_bare_native_at_upsert_for_bluesky_linked() {
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+
+        // (a) Bluesky link + linked atproto posting row.
+        let (user, suffix, username) = seed_user(&pool, "oq5a").await;
+        let token = crate::auth::create_token(user.id, &username, &state.config.jwt_secret)
+            .expect("token");
+        let linked = crate::db::accounts::LinkedAccountRow::create(
+            &pool,
+            user.id,
+            "bluesky",
+            &format!("did:plc:{suffix}"),
+            &format!("u{suffix}"),
+            "at-1",
+            Some("rt-1"),
+            None,
+            None,
+            None,
+            &serde_json::json!({}),
+        )
+        .await
+        .expect("seed bluesky link");
+        crate::db::posting_identities::PostingIdentityRow::upsert(
+            &pool, user.id, "atproto", "linked", Some(linked.id),
+        )
+        .await
+        .expect("seed linked atproto row");
+
+        // (a) bare native AT upsert -> 4xx mentioning manual migration.
+        let (status, body) = authed_req(
+            &state,
+            &token,
+            axum::http::Method::POST,
+            "/api/settings/posting-identity",
+            serde_json::json!({
+                "protocol": "atproto",
+                "identity_type": "bytescape",
+                "linked_account_id": null,
+            }),
+        )
+        .await;
+        assert_eq!(status, axum::http::StatusCode::BAD_REQUEST, "guard rejects: {body}");
+        let msg = body["message"].as_str().unwrap_or_default();
+        assert!(
+            msg.contains("manual migration"),
+            "4xx points at the manual migration flow, got: {msg}"
+        );
+
+        // Replace path (linked_account_id present) is unaffected: succeeds and
+        // never carries the guard's message.
+        let (status, body) = authed_req(
+            &state,
+            &token,
+            axum::http::Method::POST,
+            "/api/settings/posting-identity",
+            serde_json::json!({
+                "protocol": "atproto",
+                "identity_type": "linked",
+                "linked_account_id": linked.id.to_string(),
+            }),
+        )
+        .await;
+        assert_eq!(status, axum::http::StatusCode::OK, "replace path unaffected: {body}");
+        let msg = body["message"].as_str().unwrap_or_default();
+        assert!(!msg.contains("manual migration"), "replace path carries no guard message");
+
+        cleanup_user(&pool, user.id).await;
+
+        // (b) bluesky link exists but NO atproto posting row yet -> still 4xx.
+        let (user_b, suffix, username) = seed_user(&pool, "oq5b").await;
+        let token_b = crate::auth::create_token(user_b.id, &username, &state.config.jwt_secret)
+            .expect("token");
+        crate::db::accounts::LinkedAccountRow::create(
+            &pool,
+            user_b.id,
+            "bluesky",
+            &format!("did:plc:{suffix}"),
+            &format!("u{suffix}"),
+            "at-1",
+            Some("rt-1"),
+            None,
+            None,
+            None,
+            &serde_json::json!({}),
+        )
+        .await
+        .expect("seed bluesky link");
+        let (status, body) = authed_req(
+            &state,
+            &token_b,
+            axum::http::Method::POST,
+            "/api/settings/posting-identity",
+            serde_json::json!({
+                "protocol": "atproto",
+                "identity_type": "bytescape",
+                "linked_account_id": null,
+            }),
+        )
+        .await;
+        assert_eq!(status, axum::http::StatusCode::BAD_REQUEST, "guard rejects (no row): {body}");
+        let msg = body["message"].as_str().unwrap_or_default();
+        assert!(
+            msg.contains("manual migration"),
+            "4xx points at the manual migration flow, got: {msg}"
+        );
+
+        cleanup_user(&pool, user_b.id).await;
+    }
+
+    /// OQ-5 guard leaves the email/native path untouched: an account with no
+    /// Bluesky link can bare-upsert a native AT posting identity (200), with or
+    /// without a pre-existing bytescape row.
+    #[tokio::test]
+    async fn bare_native_at_upsert_allowed_for_email_native_accounts() {
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+
+        let (user, _suffix, username) = seed_user(&pool, "oq5e").await;
+        let token = crate::auth::create_token(user.id, &username, &state.config.jwt_secret)
+            .expect("token");
+
+        // No posting row yet, no links -> 200.
+        let (status, body) = authed_req(
+            &state,
+            &token,
+            axum::http::Method::POST,
+            "/api/settings/posting-identity",
+            serde_json::json!({
+                "protocol": "atproto",
+                "identity_type": "bytescape",
+                "linked_account_id": null,
+            }),
+        )
+        .await;
+        assert_eq!(status, axum::http::StatusCode::OK, "email/native bare upsert allowed: {body}");
+
+        // Existing bytescape row -> repeat bare upsert still 200.
+        let (status, body) = authed_req(
+            &state,
+            &token,
+            axum::http::Method::POST,
+            "/api/settings/posting-identity",
+            serde_json::json!({
+                "protocol": "atproto",
+                "identity_type": "bytescape",
+                "linked_account_id": null,
+            }),
+        )
+        .await;
+        assert_eq!(status, axum::http::StatusCode::OK, "repeat bare upsert allowed: {body}");
+
+        cleanup_user(&pool, user.id).await;
     }
 }
