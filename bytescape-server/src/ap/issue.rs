@@ -90,6 +90,39 @@ pub async fn issue_actor_for_user(
     .await
     .map_err(|e| format!("db: {e}"))?;
 
+    // Regression 2026-11-21 (test.bytescape.social): a retired actor's registry
+    // row persists forever by design (retire.rs drain — the id keeps answering a
+    // Tombstone), and the serving paths (actor.rs / webfinger.rs) check it before
+    // live users — so a later account re-minting the same canonical id was
+    // permanently shadowed: live user row, Tombstone actor doc, WebFinger 404.
+    // Release the row when its owning account no longer exists (hard delete, or
+    // soft-deleted at release time) — the tombstone exists to keep a DEAD
+    // federation identity answering, never to shadow a live account's freshly
+    // minted one; mirrors the `DELETE FROM retired_ap_actors` reclaim precedent
+    // in api/accounts.rs and ap/actor.rs tests. `r.username = $2` also catches a
+    // stale row minted under an older canonical id shape for the same handle.
+    // Rows owned by a live user are kept (supersession: the registry wins
+    // serving by design). Released rows' staged, user-less activity rows are
+    // purged too (their delivery queue rows cascade).
+    let released: i64 = sqlx::query_scalar(
+        "WITH released AS (DELETE FROM retired_ap_actors r WHERE (r.actor_id = $1 OR r.username = $2) AND (r.user_id IS NULL OR NOT EXISTS (SELECT 1 FROM users u WHERE u.id = r.user_id AND u.deleted_at IS NULL)) RETURNING r.actor_id) SELECT count(*)::bigint FROM released",
+    )
+    .bind(&actor_id)
+    .bind(&user.username)
+    .fetch_one(&state.db)
+    .await
+    .map_err(|e| format!("db: {e}"))?;
+    if released > 0 {
+        sqlx::query("DELETE FROM ap_activities WHERE actor_id = $1 AND user_id IS NULL")
+            .bind(&actor_id)
+            .execute(&state.db)
+            .await
+            .map_err(|e| format!("db: {e}"))?;
+        tracing::info!(
+            "[AP] released {released} stale retirement registry row(s) for {actor_id}"
+        );
+    }
+
     Ok(IssuedActor { actor_id, reclaimed })
 }
 
@@ -287,6 +320,110 @@ mod tests {
         for uid in [user.id, email_user.id, sky_user.id] {
             let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(uid).execute(&pool).await;
         }
+    }
+
+    /// Regression 2026-11-21 (test.bytescape.social): delete-account → drain →
+    /// re-signup of the same handle must mint a LIVE actor. The retirement
+    /// registry row from the old account persists by design (Tombstone for the
+    /// dead identity) but must be released when the same canonical id is
+    /// re-minted — otherwise the new account is shadowed forever: Tombstone
+    /// actor doc + WebFinger 404 despite a live, ap_enabled user row.
+    #[tokio::test]
+    async fn remint_same_username_releases_stale_retirement_registry() {
+        let _due = crate::ap::testutil::due_rows_lock().lock().await;
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+
+        let username = format!("iss_{}", unique());
+
+        // Old account: mint, stage retirement, drain until finalized.
+        let old = crate::db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("old user");
+        let old_issued = issue_actor_for_user(&state, old.id).await.expect("mint original");
+        crate::ap::retire::stage_actor_retirement(&pool, old.id)
+            .await
+            .expect("stage retirement");
+        for _ in 0..5 {
+            if crate::ap::retire::drain_once(&pool).await.expect("drain pass") == 0 {
+                break;
+            }
+        }
+        let (drained,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM retired_ap_actors WHERE actor_id = $1 AND drained_at IS NOT NULL",
+        )
+        .bind(&old_issued.actor_id)
+        .fetch_one(&pool)
+        .await
+        .expect("drained row");
+        assert_eq!(drained, 1, "retirement finalized before the account dies");
+
+        // Owner hard-deletes the account; the registry row deliberately
+        // survives (no FK) so the id keeps answering a Tombstone — for as long
+        // as nobody legitimately re-mints the handle.
+        sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(old.id)
+            .execute(&pool)
+            .await
+            .expect("hard delete");
+        let (rows,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM retired_ap_actors WHERE actor_id = $1",
+        )
+        .bind(&old_issued.actor_id)
+        .fetch_one(&pool)
+        .await
+        .expect("registry survives the account");
+        assert_eq!(rows, 1, "registry row outlives the account by design");
+
+        // Re-signup with the same handle: the mint releases the stale row.
+        let new = crate::db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("re-signup");
+        let issued = issue_actor_for_user(&state, new.id).await.expect("mint for re-signup");
+        assert_eq!(issued.actor_id, old_issued.actor_id, "same canonical id re-minted");
+        let (rows,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM retired_ap_actors WHERE actor_id = $1 OR username = $2",
+        )
+        .bind(&issued.actor_id)
+        .bind(&username)
+        .fetch_one(&pool)
+        .await
+        .expect("registry after re-mint");
+        assert_eq!(rows, 0, "stale retirement registry row released on re-mint");
+
+        // Serving: the new account's actor serves live — Person, not Tombstone.
+        let app = crate::ap::testutil::ap_router(state.clone());
+        let req = axum::http::Request::builder()
+            .method("GET")
+            .uri(format!("/@{}", username))
+            .body(axum::body::Body::empty())
+            .expect("actor request");
+        let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 200, "re-minted actor doc serves");
+        let bytes = axum::body::to_bytes(resp.into_body(), 1024 * 1024).await.expect("body");
+        let doc: serde_json::Value = serde_json::from_slice(&bytes).expect("JSON");
+        assert_eq!(doc["type"], serde_json::json!("Person"), "live Person, not a Tombstone");
+
+        // WebFinger resolves the re-used handle again (was 404 while shadowed).
+        let app = crate::ap::testutil::ap_router(state.clone());
+        let req = axum::http::Request::builder()
+            .method("GET")
+            .uri(format!(
+                "/.well-known/webfinger?resource=acct:{}@{}",
+                username, state.config.domain
+            ))
+            .body(axum::body::Body::empty())
+            .expect("webfinger request");
+        let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 200, "WebFinger resolves the re-used handle");
+
+        // Cleanup.
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(new.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM retired_ap_actors WHERE actor_id = $1")
+            .bind(&issued.actor_id)
+            .execute(&pool)
+            .await;
     }
 }
 
