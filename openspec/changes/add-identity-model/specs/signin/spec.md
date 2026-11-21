@@ -1,5 +1,24 @@
 # Spec Delta
 
+## ADDED Requirements
+
+### Requirement: Account switcher placement
+The account switcher SHALL live in the bottom right-hand corner of the screen (owner
+decision, 2026-11-21, superseding the top-bar identity-menu dropdown proposal): logout
+relocated there, a Switch Accounts button directly above it popping up the accounts the
+device has saved sessions for, and an Add account entry alongside. The Accounts screen
+remains the management surface; mobile keeps its top bar with no new bottom-nav item.
+
+#### Scenario: Switcher opens saved accounts
+- **WHEN** a user opens the account switcher
+- **THEN** it shows the accounts the device has saved sessions for, plus an Add account
+  entry, anchored at the bottom-right corner above the logout button
+
+#### Scenario: Accounts never cross-link
+- **WHEN** a user adds or switches to a second account
+- **THEN** it is a fully separate, never cross-linked account with no identity, follow, or
+  content references to the first (see `identity`)
+
 ## MODIFIED Requirements
 
 ### Requirement: Three sign-in paths

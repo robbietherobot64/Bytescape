@@ -58,18 +58,22 @@ time, using each network's established migration pathway:
 - **ActivityPub `Move`**: a native Bytescape actor is created carrying the home actor as
   alias, a `Move` is issued, followers migrate.
 
-Migration is opt-in, never silent, and never creates a second person on either network.
+Migration is opt-in, never silent, **manual only** (no automatic migration — owner
+decision 2026-11-21), and never creates a second person on either network.
 
 ### Multiple accounts
 
 A person may hold more than one Bytescape account (for example, one per identity). Accounts
 are fully separate — never cross-linked to each other — and are reached through an account
-switcher: saved accounts on the device, a quick-switch dropdown, and an add-account flow.
+switcher: saved accounts on the device, a quick-switch list, and an add-account flow.
 
-**PROPOSED placement (pending owner confirmation — not decided):** the switcher is a
-dropdown in the top-bar identity menu (Bluesky/Instagram style); the Accounts screen is the
-management surface (link / replace / migrate / remove); on mobile the top bar persists and
-no new bottom-nav item is added.
+**Placement (owner decision, 2026-11-21 — supersedes the earlier top-bar identity-menu
+dropdown proposal):** the switcher lives in the **bottom right-hand corner of the screen**.
+The logout button is relocated there, with a **Switch Accounts** button directly above it
+that pops up the accounts the device has saved sessions for, plus an **Add account** entry
+alongside. Remaining design details are delegated (best practices). The Accounts screen
+remains the management surface (link / replace / migrate / remove); mobile keeps its top bar
+with no new bottom-nav item.
 
 ### Supersession record (dated)
 
@@ -79,7 +83,12 @@ no new bottom-nav item is added.
   that "no local mint" no longer covers the AT side: Mastodon sign-ups DO receive a native
   AT identity under the slot rule.
 - **This change's earlier provisional draft** ("protocol sign-ups are single-identity; dual
-  apportioning is email-only") is superseded by the slot model above.
+  apportioning is email-only") is superseded by the slot model above, and this change's
+  earlier provisional placement ("top-bar identity-menu dropdown") plus its open questions
+  1–4 are superseded 2026-11-21: the switcher placement is the bottom-right corner (see
+  "Multiple accounts" above), open questions 1–4 are closed with the delegated answers
+  recorded below, and OQ-5 (migration is manual only) is a new owner decision closing any
+  automatic-migration path.
 
 ### Resolved open questions (were blocking; now closed)
 
@@ -122,7 +131,8 @@ Recorded here as **DECIDED UI, not an open question**:
   OQ-A). Username surfaces their `user@instance` actor.
 - **Email sign-up**: unchanged — native + native.
 - **New capabilities**: same-protocol identity replacement, native migration pathways
-  (kept from the earlier draft), and multi-account switching (placement proposed).
+  (kept from the earlier draft), and multi-account switching (placement decided:
+  bottom-right corner).
 
 ## Capabilities
 
@@ -139,24 +149,31 @@ Recorded here as **DECIDED UI, not an open question**:
   arrival identity on protocol paths; supersession of superseded minted actors kept for
   replaced/retired identities.
 - `signin`: the three sign-in paths land on the slot outcomes of the matrix; sign-in keeps
-  working as a flow (returning users, flag-off surface).
+  working as a flow (returning users, flag-off surface); the account switcher placement is
+  fixed to the bottom-right corner.
 
-## Open questions for the owner
+## Resolved questions for the owner (all closed 2026-11-21)
 
-1. **Native fediverse handle collision default.** When a native AP actor's desired handle
-   (`@name`) is already taken, provisioning should fall back deterministically — proposal:
-   append a numeric increment (`name2`, `name3`, …). Confirm the default form.
-2. **Native fediverse handle for Bluesky sign-ups.** Their AP slot is Native and needs a
-   handle derived from something. Proposal: the local part of their Bluesky handle
-   (e.g. `alice.bsky.social` → `alice@…`), falling back to question 1's suffix rule on
-   collision.
-3. **Account switcher placement (PROPOSED, needs confirmation).** Top-bar identity-menu
-   dropdown (Bluesky/Instagram style) + Accounts screen as management surface; mobile top
-   bar persists, no new bottom-nav item.
-4. **Replacing a Linked AT identity — content disposition.** When a person swaps one linked
-   Bluesky account for another in the same slot, what happens to posts authored through the
-   old linked identity and to in-flight interactions? (Revoking the old OAuth token on
-   unlink is specified; the content question is open.)
+1. **Native fediverse handle collision default → RESOLVED: numeric increment suffix**
+   (`name2`, `name3`, …).
+2. **Native fediverse handle for Bluesky sign-ups → RESOLVED: the local part of their
+   Bluesky handle** (e.g. `alice.bsky.social` → `alice@…`), falling back to question 1's
+   suffix rule on collision.
+3. **Account switcher placement → RESOLVED: bottom-right corner** (see "Multiple accounts"
+   above): logout relocated to the bottom-right, Switch Accounts button popping up
+   device-saved sessions directly above it, Add account alongside; Accounts screen stays the
+   management surface.
+4. **Replacing a Linked AT identity — content disposition → RESOLVED: authored content
+   stays bound to the identity that authored it, never rewritten.** Replacing a linked
+   identity affects future posting only; in-flight interactions stay keyed to the original
+   identity; migration moves history via protocol-native pathways.
+
+**OQ-5 (manual-only migration guard).** Migration is manual only — no automatic migration.
+Consequence: the bare native AT posting-identity upsert
+(`protocol='atproto', identity_type='native'`, no `linked_account_id`) in
+`update_posting_identity` SHALL reject with a clear 4xx pointing at the manual migration
+flow when the account's AT slot is Linked, closing the path where user actions could
+recreate a native AT posting slot for a Bluesky-linked account without provider validation.
 
 ## Impact
 

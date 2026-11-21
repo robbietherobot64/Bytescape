@@ -2,7 +2,11 @@
 
 Final slot model (proposal.md): every account has an AT slot and an AP slot, each filled by
 a Linked or Native identity; OQ-A/OQ-B are resolved (mint per the matrix) and no tasks are
-gated on them. Owner open questions 1–4 (proposal.md) gate only the noted seams.
+gated on them. Owner questions 1–4 (proposal.md) are all RESOLVED (2026-11-21 delegated
+answers: numeric-increment AP handle fallback; Bluesky-local-part AP handle; switcher
+placement = bottom-right corner + Switch Accounts popup above logout + Add account;
+replaced-identity content stays bound to the authoring identity). Migration is MANUAL ONLY
+(no automatic migration) — encoded as the OQ-5 guard task 6.4.
 
 ## 1. Signup provisioning cutover (slot gates)
 
@@ -35,9 +39,10 @@ gated on them. Owner open questions 1–4 (proposal.md) gate only the noted seam
   `identity_type='bytescape'` posting rows for all live users at every service start);
   verify: restart the service twice and assert no shadow posting row reappears for a
   protocol-signup account
-- [ ] 1.9 Native AP handle derivation helper (proposal OQ 1–2 defaults: provider-derived
-  local part, numeric-increment collision fallback) isolated in one function; verify unit
-  tests for the two default rules; adjust only this helper when the owner answers OQ 1–2
+- [ ] 1.9 Native AP handle derivation helper (owner-answered 2026-11-21 defaults:
+  provider-derived local part for Bluesky sign-ups; numeric-increment collision fallback)
+  isolated in one function; verify unit tests for the two decided rules as recorded in
+  proposal.md OQ 1–2
 - [ ] 1.10 Update `wiki/design/screens/onboarding-login.md` and `wiki/design/screens/
   accounts.md` signup/username descriptions; verify the docs describe all three paths'
   identity outcomes as the tests above assert
@@ -83,9 +88,12 @@ gated on them. Owner open questions 1–4 (proposal.md) gate only the noted seam
   cleanup and must revoke the OLD identity's stored OAuth token, then authorize the new one
   through normal OAuth; verify follows/subscriptions survive a replace and the old token is
   rejected afterward
-- [ ] 4.3 Content disposition for a replaced Linked AT identity — SPEC-ONLY until owner
-  answers proposal OQ 4: record the decided behavior in the `identity` delta before
-  implementation; verify the spec delta carries no placeholder wording at archive time
+- [ ] 4.3 Content disposition for a replaced Linked AT identity — DECIDED (owner, OQ-4
+  closed 2026-11-21): authored content stays bound to the identity that authored it and
+  SHALL never be rewritten when a linked identity is replaced (owner decision); replacement
+  affects future posting only; in-flight interactions stay keyed to the original identity;
+  migration moves history via protocol-native pathways; verify the `identity` delta records
+  this disposition with no placeholder wording
 
 ## 5. Native migration (kept from the earlier draft)
 
@@ -105,7 +113,7 @@ gated on them. Owner open questions 1–4 (proposal.md) gate only the noted seam
 - [ ] 5.6 AP pathway: inbound `Move`/`Follow` ingestion for moved followers; verify a
   follower of the home actor lands as a follower of the native actor
 
-## 6. Multi-account switching (placement PROPOSED — pending owner answer to OQ 3)
+## 6. Multi-account switching (placement DECIDED, owner 2026-11-21 — bottom-right corner)
 
 - [ ] 6.1 Saved accounts per device + quick-switch API (session acts as one account at a
   time; accounts NEVER cross-linked — no shared follows/identity references); verify an
@@ -114,9 +122,19 @@ gated on them. Owner open questions 1–4 (proposal.md) gate only the noted seam
 - [ ] 6.2 Add-account flow routes through any of the three sign-in paths onto a separate
   account (no identity merging); verify adding an account already linked elsewhere does not
   adopt or overwrite the existing account
-- [ ] 6.3 Switcher UI (top-bar identity-menu dropdown + Accounts screen as management
-  surface; mobile top bar persists, no new bottom-nav item) — PROPOSED placement; verify
-  DOM tests for switch/add; amend placement here if the owner's OQ 3 answer differs
+- [ ] 6.3 Switcher UI — DECIDED placement (owner 2026-11-21): logout relocated to the
+  bottom right-hand corner of the screen; a Switch Accounts button directly above it pops
+  up the device's saved sessions plus an Add account entry; the Accounts screen remains the
+  management surface; mobile keeps its top bar with no new bottom-nav item; remaining
+  design details are delegated (best practices); verify DOM tests for switch/add
+- [ ] 6.4 OQ-5 manual-migration guard (owner decision 2026-11-21: migration is MANUAL ONLY
+  — no automatic migration): in `bytescape-server/src/api/settings.rs`
+  `update_posting_identity`, reject the bare upsert path (`protocol='atproto'`,
+  `identity_type='native'`, no `linked_account_id`) with a clear 4xx error pointing at the
+  manual migration flow when the account's AT slot is linked; the email/native path and the
+  `linked_account_id`-present replace path stay unaffected; verify with a regression test:
+  linked Bluesky account + bare native AT upsert → 4xx mentioning the manual migration flow,
+  email/native bare upsert → 200, replace path unchanged
 
 ## 7. Connections cards (DECIDED UI, owner 2026-11-21 — cross-change note)
 
