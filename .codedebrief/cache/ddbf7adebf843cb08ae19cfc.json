@@ -1,0 +1,181 @@
+{
+  "path": "apps/web/src/utils/sourcesPanel.test.tsx",
+  "language": "typescript",
+  "sha256": "3bef58deef4fb6d166f2a27f855f32ee6c3f8b8475262258194aaea734601954",
+  "flows": [
+    {
+      "id": "flow-60fd3bbf1a76f8b0",
+      "name": "NOOP",
+      "symbol": "apps.web.src.utils.sourcesPanel.test:NOOP",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "test",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/utils/sourcesPanel.test.tsx",
+        "start_line": 45,
+        "end_line": 45
+      },
+      "nodes": [
+        {
+          "id": "flow-60fd3bbf1a76f8b0:n1",
+          "kind": "entry",
+          "label": "Test: NOOP",
+          "location": {
+            "path": "apps/web/src/utils/sourcesPanel.test.tsx",
+            "start_line": 45,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.sourcesPanel.test:NOOP",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-60fd3bbf1a76f8b0:n2",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "apps/web/src/utils/sourcesPanel.test.tsx",
+            "start_line": 45,
+            "end_line": 45
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-60fd3bbf1a76f8b0:e1",
+          "source": "flow-60fd3bbf1a76f8b0:n1",
+          "target": "flow-60fd3bbf1a76f8b0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": true,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-644665139818e57d",
+      "name": "renderPanel",
+      "symbol": "apps.web.src.utils.sourcesPanel.test:renderPanel",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "test",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/utils/sourcesPanel.test.tsx",
+        "start_line": 47,
+        "end_line": 62
+      },
+      "nodes": [
+        {
+          "id": "flow-644665139818e57d:n1",
+          "kind": "entry",
+          "label": "Test: renderPanel",
+          "location": {
+            "path": "apps/web/src/utils/sourcesPanel.test.tsx",
+            "start_line": 47,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.sourcesPanel.test:renderPanel",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-644665139818e57d:n2",
+          "kind": "call",
+          "label": "Call renderToStaticMarkup()",
+          "location": {
+            "path": "apps/web/src/utils/sourcesPanel.test.tsx",
+            "start_line": 51,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "return renderToStaticMarkup( createElement(SourcesPanel, { categories: CATEGORIES, onScope: NOOP, onDelete: NOOP, suggested: props.suggested, onFollowSuggested: NOOP, onOpenSuggested: NOOP, initialOpenSections: props.initialOpenSections, }), );",
+          "metadata": {
+            "calls": [
+              "renderToStaticMarkup",
+              "createElement"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "apps.web.src.utils.sourcesPanel.test:renderToStaticMarkup",
+              "apps.web.src.utils.sourcesPanel.test:createElement"
+            ]
+          }
+        },
+        {
+          "id": "flow-644665139818e57d:n3",
+          "kind": "terminal",
+          "label": "Return renderToStaticMarkup( createElement(SourcesPanel, { categories: CATEGORIES, onScope: NOOP, onDelete: NOOP, sugge...",
+          "location": {
+            "path": "apps/web/src/utils/sourcesPanel.test.tsx",
+            "start_line": 51,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "return renderToStaticMarkup( createElement(SourcesPanel, { categories: CATEGORIES, onScope: NOOP, onDelete: NOOP, suggested: props.suggested, onFollowSuggested: NOOP, onOpenSuggested: NOOP, initialOpenSections: props.initialOpenSections, }), );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-644665139818e57d:e1",
+          "source": "flow-644665139818e57d:n1",
+          "target": "flow-644665139818e57d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-644665139818e57d:e2",
+          "source": "flow-644665139818e57d:n2",
+          "target": "flow-644665139818e57d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": true,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "packages/events-ui/src/SourcesPanel.tsx",
+    "packages/events-ui/src/sourceTypes.ts"
+  ]
+}

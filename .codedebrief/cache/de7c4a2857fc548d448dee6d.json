@@ -1,7 +1,7 @@
 {
   "path": "apps/web/src/components/profile/widgetTypes.ts",
   "language": "typescript",
-  "sha256": "b5c718cefb7bbafbbece342747b4d68a531b64898de258ff5a199e932c917013",
+  "sha256": "0a2b654c69ec205cc741b627965915ce7b68a99ad32d1db94cff9febf9af9455",
   "flows": [],
   "enums": {
     "WidgetType": [
@@ -9,6 +9,7 @@
       "navigation",
       "friends",
       "following",
+      "followers",
       "music_player",
       "photo_gallery",
       "custom_links",

@@ -1,0 +1,154 @@
+{
+  "path": "apps/web/src/components/notificationMeta.ts",
+  "language": "typescript",
+  "sha256": "8f03db02f5890f965c72bea8b2e60d5deb43a2808954a2100eb30c2a8e833076",
+  "flows": [
+    {
+      "id": "flow-45791fa45ff48d98",
+      "name": "actorHandle",
+      "symbol": "apps.web.src.components.notificationMeta:actorHandle",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/notificationMeta.ts",
+        "start_line": 15,
+        "end_line": 19
+      },
+      "nodes": [
+        {
+          "id": "flow-45791fa45ff48d98:n1",
+          "kind": "entry",
+          "label": "actorHandle",
+          "location": {
+            "path": "apps/web/src/components/notificationMeta.ts",
+            "start_line": 15,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.notificationMeta:actorHandle",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-45791fa45ff48d98:n2",
+          "kind": "action",
+          "label": "Set data",
+          "location": {
+            "path": "apps/web/src/components/notificationMeta.ts",
+            "start_line": 16,
+            "end_line": 16
+          },
+          "evidence": "VERIFIED",
+          "detail": "const data = n.data as Record<string, unknown> | null | undefined;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-45791fa45ff48d98:n3",
+          "kind": "action",
+          "label": "Set h",
+          "location": {
+            "path": "apps/web/src/components/notificationMeta.ts",
+            "start_line": 17,
+            "end_line": 17
+          },
+          "evidence": "VERIFIED",
+          "detail": "const h = data?.actor_handle || n.actor_id;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-45791fa45ff48d98:n4",
+          "kind": "call",
+          "label": "Call h.replace()",
+          "location": {
+            "path": "apps/web/src/components/notificationMeta.ts",
+            "start_line": 18,
+            "end_line": 18
+          },
+          "evidence": "VERIFIED",
+          "detail": "return typeof h === 'string' ? h.replace(/^@/, '') : 'someone';",
+          "metadata": {
+            "calls": [
+              "h.replace"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.notificationMeta:h.replace"
+            ]
+          }
+        },
+        {
+          "id": "flow-45791fa45ff48d98:n5",
+          "kind": "terminal",
+          "label": "Return typeof h === 'string' ? h.replace(/^@/, '') : 'someone'",
+          "location": {
+            "path": "apps/web/src/components/notificationMeta.ts",
+            "start_line": 18,
+            "end_line": 18
+          },
+          "evidence": "VERIFIED",
+          "detail": "return typeof h === 'string' ? h.replace(/^@/, '') : 'someone';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-45791fa45ff48d98:e1",
+          "source": "flow-45791fa45ff48d98:n1",
+          "target": "flow-45791fa45ff48d98:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-45791fa45ff48d98:e2",
+          "source": "flow-45791fa45ff48d98:n2",
+          "target": "flow-45791fa45ff48d98:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-45791fa45ff48d98:e3",
+          "source": "flow-45791fa45ff48d98:n3",
+          "target": "flow-45791fa45ff48d98:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-45791fa45ff48d98:e4",
+          "source": "flow-45791fa45ff48d98:n4",
+          "target": "flow-45791fa45ff48d98:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts"
+  ]
+}

@@ -1,0 +1,2276 @@
+{
+  "path": "bytescape-server/src/appview/embed_backfill.rs",
+  "language": "rust",
+  "sha256": "4217c2b8f598303961f5de7ba8d84c67804df541a9d52f686aae64b9ed94bc22",
+  "flows": [
+    {
+      "id": "flow-1524024fdadf77fd",
+      "name": "env_i64",
+      "symbol": "bytescape-server.src.appview:env_i64",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/appview/embed_backfill.rs",
+        "start_line": 53,
+        "end_line": 59
+      },
+      "nodes": [
+        {
+          "id": "flow-1524024fdadf77fd:n1",
+          "kind": "entry",
+          "label": "env_i64",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 53,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.appview:env_i64",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-1524024fdadf77fd:n2",
+          "kind": "call",
+          "label": "Call std::env::var(key) .ok() .and_then(|v| v.trim().parse::<i64>().ok()) .filter(|v| *v > 0) .unwrap_or()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 54,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "std::env::var(key) .ok() .and_then(|v| v.trim().parse::<i64>().ok()) .filter(|v| *v > 0) .unwrap_or(default)",
+          "metadata": {
+            "calls": [
+              "std::env::var(key) .ok() .and_then(|v| v.trim().parse::<i64>().ok()) .filter(|v| *v > 0) .unwrap_or",
+              "std::env::var(key) .ok() .and_then(|v| v.trim().parse::<i64>().ok()) .filter",
+              "std::env::var(key) .ok() .and_then",
+              "std::env::var(key) .ok",
+              "std::env::var"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:std::env::var(key) .ok() .and_then(|v| v.trim().parse::<i64>().ok()) .filter(|v| *v > 0) .unwrap_or",
+              "bytescape-server.src.appview:std::env::var(key) .ok() .and_then(|v| v.trim().parse::<i64>().ok()) .filter",
+              "bytescape-server.src.appview:std::env::var(key) .ok() .and_then",
+              "bytescape-server.src.appview:std::env::var(key) .ok",
+              "bytescape-server.src.appview:std::env::var"
+            ]
+          }
+        },
+        {
+          "id": "flow-1524024fdadf77fd:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 53,
+            "end_line": 59
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-1524024fdadf77fd:e1",
+          "source": "flow-1524024fdadf77fd:n1",
+          "target": "flow-1524024fdadf77fd:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-1524024fdadf77fd:e2",
+          "source": "flow-1524024fdadf77fd:n2",
+          "target": "flow-1524024fdadf77fd:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false,
+        "parse_error": {
+          "language": "rust",
+          "path": "bytescape-server/src/appview/embed_backfill.rs",
+          "line": 106,
+          "kind": "ERROR",
+          "reason": "rust parse error in bytescape-server/src/appview/embed_backfill.rs:106 near ERROR"
+        }
+      }
+    },
+    {
+      "id": "flow-44626e3e37847ca7",
+      "name": "parse_uris",
+      "symbol": "bytescape-server.src.appview:parse_uris",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/appview/embed_backfill.rs",
+        "start_line": 62,
+        "end_line": 67
+      },
+      "nodes": [
+        {
+          "id": "flow-44626e3e37847ca7:n1",
+          "kind": "entry",
+          "label": "parse_uris",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 62,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.appview:parse_uris",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-44626e3e37847ca7:n2",
+          "kind": "call",
+          "label": "Call raw.split(',') .map(|s| s.trim().to_string()) .filter(|s| s.starts_with(\"at://\")) .collect()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 63,
+            "end_line": 66
+          },
+          "evidence": "VERIFIED",
+          "detail": "raw.split(',') .map(|s| s.trim().to_string()) .filter(|s| s.starts_with(\"at://\")) .collect()",
+          "metadata": {
+            "calls": [
+              "raw.split(',') .map(|s| s.trim().to_string()) .filter(|s| s.starts_with(\"at://\")) .collect",
+              "raw.split(',') .map(|s| s.trim().to_string()) .filter",
+              "raw.split(',') .map",
+              "raw.split"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:raw.split(',') .map(|s| s.trim().to_string()) .filter(|s| s.starts_with(\"at://\")) .collect",
+              "bytescape-server.src.appview:raw.split(',') .map(|s| s.trim().to_string()) .filter",
+              "bytescape-server.src.appview:raw.split(',') .map",
+              "bytescape-server.src.appview:raw.split"
+            ]
+          }
+        },
+        {
+          "id": "flow-44626e3e37847ca7:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 62,
+            "end_line": 67
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-44626e3e37847ca7:e1",
+          "source": "flow-44626e3e37847ca7:n1",
+          "target": "flow-44626e3e37847ca7:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-44626e3e37847ca7:e2",
+          "source": "flow-44626e3e37847ca7:n2",
+          "target": "flow-44626e3e37847ca7:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false,
+        "parse_error": {
+          "language": "rust",
+          "path": "bytescape-server/src/appview/embed_backfill.rs",
+          "line": 106,
+          "kind": "ERROR",
+          "reason": "rust parse error in bytescape-server/src/appview/embed_backfill.rs:106 near ERROR"
+        }
+      }
+    },
+    {
+      "id": "flow-fade140b77f66b58",
+      "name": "fetch_views",
+      "symbol": "bytescape-server.src.appview:fetch_views",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/appview/embed_backfill.rs",
+        "start_line": 74,
+        "end_line": 94
+      },
+      "nodes": [
+        {
+          "id": "flow-fade140b77f66b58:n1",
+          "kind": "entry",
+          "label": "fetch_views",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 74,
+            "end_line": 94
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.appview:fetch_views",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fade140b77f66b58:n2",
+          "kind": "call",
+          "label": "Call http.get()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 78,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut req = http.get(GET_POSTS);",
+          "metadata": {
+            "calls": [
+              "http.get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:http.get"
+            ]
+          }
+        },
+        {
+          "id": "flow-fade140b77f66b58:n3",
+          "kind": "action",
+          "label": "Repeat: for uri in uris",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 79,
+            "end_line": 81
+          },
+          "evidence": "INFERRED",
+          "detail": "for uri in uris { req = req.query(&[(\"uris\", uri.as_str())]); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fade140b77f66b58:n4",
+          "kind": "call",
+          "label": "Call req.query()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 80,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "req = req.query(&[(\"uris\", uri.as_str())])",
+          "metadata": {
+            "calls": [
+              "req.query",
+              "uri.as_str"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.appview:req.query",
+              "bytescape-server.src.appview:uri.as_str"
+            ]
+          }
+        },
+        {
+          "id": "flow-fade140b77f66b58:n5",
+          "kind": "call",
+          "label": "Call req.send().await.map_err()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 82,
+            "end_line": 82
+          },
+          "evidence": "VERIFIED",
+          "detail": "let resp = req.send().await.map_err(|e| format!(\"request failed: {e}\"))?;",
+          "metadata": {
+            "calls": [
+              "req.send().await.map_err",
+              "req.send"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.appview:req.send().await.map_err",
+              "bytescape-server.src.appview:req.send"
+            ]
+          }
+        },
+        {
+          "id": "flow-fade140b77f66b58:n6",
+          "kind": "decision",
+          "label": "!resp.status().is_success()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 83,
+            "end_line": 83
+          },
+          "evidence": "VERIFIED",
+          "detail": "!resp.status().is_success()",
+          "metadata": {
+            "condition": "!resp.status().is_success()",
+            "domain": "status",
+            "values": [],
+            "subject": "resp.status().is_success()",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fade140b77f66b58:n7",
+          "kind": "call",
+          "label": "Call resp.status()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 84,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "let status = resp.status();",
+          "metadata": {
+            "calls": [
+              "resp.status"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:resp.status"
+            ]
+          }
+        },
+        {
+          "id": "flow-fade140b77f66b58:n8",
+          "kind": "call",
+          "label": "Call resp.text().await.unwrap_or_default().chars().take(200).collect()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 85,
+            "end_line": 85
+          },
+          "evidence": "VERIFIED",
+          "detail": "let detail: String = resp.text().await.unwrap_or_default().chars().take(200).collect();",
+          "metadata": {
+            "calls": [
+              "resp.text().await.unwrap_or_default().chars().take(200).collect",
+              "resp.text().await.unwrap_or_default().chars().take",
+              "resp.text().await.unwrap_or_default().chars",
+              "resp.text().await.unwrap_or_default",
+              "resp.text"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:resp.text().await.unwrap_or_default().chars().take(200).collect",
+              "bytescape-server.src.appview:resp.text().await.unwrap_or_default().chars().take",
+              "bytescape-server.src.appview:resp.text().await.unwrap_or_default().chars",
+              "bytescape-server.src.appview:resp.text().await.unwrap_or_default",
+              "bytescape-server.src.appview:resp.text"
+            ]
+          }
+        },
+        {
+          "id": "flow-fade140b77f66b58:n9",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 86,
+            "end_line": 86
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(format!(\"getPosts returned {status}: {detail}\"))",
+          "metadata": {
+            "calls": [
+              "Err"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:Err"
+            ]
+          }
+        },
+        {
+          "id": "flow-fade140b77f66b58:n10",
+          "kind": "terminal",
+          "label": "Return Err(format!(\"getPosts returned {status}: {detail}\"))",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 86,
+            "end_line": 86
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(format!(\"getPosts returned {status}: {detail}\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fade140b77f66b58:n11",
+          "kind": "call",
+          "label": "Call resp.json().await.map_err()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 88,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "let body: serde_json::Value = resp.json().await.map_err(|e| format!(\"bad json: {e}\"))?;",
+          "metadata": {
+            "calls": [
+              "resp.json().await.map_err",
+              "resp.json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:resp.json().await.map_err",
+              "bytescape-server.src.appview:resp.json"
+            ]
+          }
+        },
+        {
+          "id": "flow-fade140b77f66b58:n12",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 89,
+            "end_line": 93
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(body .get(\"posts\") .and_then(|p| p.as_array()) .cloned() .unwrap_or_default())",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "body .get(\"posts\") .and_then(|p| p.as_array()) .cloned() .unwrap_or_default",
+              "body .get(\"posts\") .and_then(|p| p.as_array()) .cloned",
+              "body .get(\"posts\") .and_then",
+              "body .get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:Ok",
+              "bytescape-server.src.appview:body .get(\"posts\") .and_then(|p| p.as_array()) .cloned() .unwrap_or_default",
+              "bytescape-server.src.appview:body .get(\"posts\") .and_then(|p| p.as_array()) .cloned",
+              "bytescape-server.src.appview:body .get(\"posts\") .and_then",
+              "bytescape-server.src.appview:body .get"
+            ]
+          }
+        },
+        {
+          "id": "flow-fade140b77f66b58:n13",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 74,
+            "end_line": 94
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-fade140b77f66b58:e1",
+          "source": "flow-fade140b77f66b58:n1",
+          "target": "flow-fade140b77f66b58:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fade140b77f66b58:e2",
+          "source": "flow-fade140b77f66b58:n2",
+          "target": "flow-fade140b77f66b58:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fade140b77f66b58:e3",
+          "source": "flow-fade140b77f66b58:n3",
+          "target": "flow-fade140b77f66b58:n4",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fade140b77f66b58:e4",
+          "source": "flow-fade140b77f66b58:n3",
+          "target": "flow-fade140b77f66b58:n5",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fade140b77f66b58:e5",
+          "source": "flow-fade140b77f66b58:n4",
+          "target": "flow-fade140b77f66b58:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fade140b77f66b58:e6",
+          "source": "flow-fade140b77f66b58:n5",
+          "target": "flow-fade140b77f66b58:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fade140b77f66b58:e7",
+          "source": "flow-fade140b77f66b58:n6",
+          "target": "flow-fade140b77f66b58:n7",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fade140b77f66b58:e8",
+          "source": "flow-fade140b77f66b58:n7",
+          "target": "flow-fade140b77f66b58:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fade140b77f66b58:e9",
+          "source": "flow-fade140b77f66b58:n8",
+          "target": "flow-fade140b77f66b58:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fade140b77f66b58:e10",
+          "source": "flow-fade140b77f66b58:n9",
+          "target": "flow-fade140b77f66b58:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fade140b77f66b58:e11",
+          "source": "flow-fade140b77f66b58:n6",
+          "target": "flow-fade140b77f66b58:n11",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fade140b77f66b58:e12",
+          "source": "flow-fade140b77f66b58:n11",
+          "target": "flow-fade140b77f66b58:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fade140b77f66b58:e13",
+          "source": "flow-fade140b77f66b58:n12",
+          "target": "flow-fade140b77f66b58:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false,
+        "parse_error": {
+          "language": "rust",
+          "path": "bytescape-server/src/appview/embed_backfill.rs",
+          "line": 106,
+          "kind": "ERROR",
+          "reason": "rust parse error in bytescape-server/src/appview/embed_backfill.rs:106 near ERROR"
+        }
+      }
+    },
+    {
+      "id": "flow-6282d8ea51a3099c",
+      "name": "run",
+      "symbol": "bytescape-server.src.appview:run",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/appview/embed_backfill.rs",
+        "start_line": 96,
+        "end_line": 202
+      },
+      "nodes": [
+        {
+          "id": "flow-6282d8ea51a3099c:n1",
+          "kind": "entry",
+          "label": "run",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 96,
+            "end_line": 202
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.appview:run",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n2",
+          "kind": "call",
+          "label": "Call env_i64()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 97,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "let days = env_i64(\"EMBED_BACKFILL_DAYS\", DEFAULT_DAYS);",
+          "metadata": {
+            "calls": [
+              "env_i64"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:env_i64"
+            ]
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n3",
+          "kind": "call",
+          "label": "Call env_i64()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 98,
+            "end_line": 98
+          },
+          "evidence": "VERIFIED",
+          "detail": "let limit = env_i64(\"EMBED_BACKFILL_LIMIT\", DEFAULT_LIMIT);",
+          "metadata": {
+            "calls": [
+              "env_i64"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:env_i64"
+            ]
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n4",
+          "kind": "call",
+          "label": "Call std::env::var(\"EMBED_BACKFILL_OFFSET\") .ok() .and_then(|v| v.trim().parse::<i64>().ok()) .filter(|v| *v >= 0) .unw...",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 99,
+            "end_line": 103
+          },
+          "evidence": "VERIFIED",
+          "detail": "let offset = std::env::var(\"EMBED_BACKFILL_OFFSET\") .ok() .and_then(|v| v.trim().parse::<i64>().ok()) .filter(|v| *v >= 0) .unwrap_or(0);",
+          "metadata": {
+            "calls": [
+              "std::env::var(\"EMBED_BACKFILL_OFFSET\") .ok() .and_then(|v| v.trim().parse::<i64>().ok()) .filter(|v| *v >= 0) .unwrap_or",
+              "std::env::var(\"EMBED_BACKFILL_OFFSET\") .ok() .and_then(|v| v.trim().parse::<i64>().ok()) .filter",
+              "std::env::var(\"EMBED_BACKFILL_OFFSET\") .ok() .and_then",
+              "std::env::var(\"EMBED_BACKFILL_OFFSET\") .ok",
+              "std::env::var"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:std::env::var(\"EMBED_BACKFILL_OFFSET\") .ok() .and_then(|v| v.trim().parse::<i64>().ok()) .filter(|v| *v >= 0) .unwrap_or",
+              "bytescape-server.src.appview:std::env::var(\"EMBED_BACKFILL_OFFSET\") .ok() .and_then(|v| v.trim().parse::<i64>().ok()) .filter",
+              "bytescape-server.src.appview:std::env::var(\"EMBED_BACKFILL_OFFSET\") .ok() .and_then",
+              "bytescape-server.src.appview:std::env::var(\"EMBED_BACKFILL_OFFSET\") .ok",
+              "bytescape-server.src.appview:std::env::var"
+            ]
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n5",
+          "kind": "call",
+          "label": "Call std::env::var(\"EMBED_BACKFILL_URIS\") .map(|raw| parse_uris(&raw)) .unwrap_or_default()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 105,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "let explicit: Vec<String> = std::env::var(\"EMBED_BACKFILL_URIS\") .map(|raw| parse_uris(&raw)) .unwrap_or_default();",
+          "metadata": {
+            "calls": [
+              "std::env::var(\"EMBED_BACKFILL_URIS\") .map(|raw| parse_uris(&raw)) .unwrap_or_default",
+              "std::env::var(\"EMBED_BACKFILL_URIS\") .map",
+              "std::env::var"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:std::env::var(\"EMBED_BACKFILL_URIS\") .map(|raw| parse_uris(&raw)) .unwrap_or_default",
+              "bytescape-server.src.appview:std::env::var(\"EMBED_BACKFILL_URIS\") .map",
+              "bytescape-server.src.appview:std::env::var"
+            ]
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n6",
+          "kind": "call",
+          "label": "Call sqlx::query_scalar( // at:// only: the table also holds ActivityPub rows, and one // https:// uri in the batch fai...",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 109,
+            "end_line": 130
+          },
+          "evidence": "VERIFIED",
+          "detail": "let candidates: Vec<String> = if explicit.is_empty() { sqlx::query_scalar( // at:// only: the table also holds ActivityPub rows, and one // https:// uri in the batch fails the whole getPosts call with // \"Invalid at-uri\". r#\"SELECT uri FROM appview_posts WHERE created_at > now() - make_interval(days => $1) AND uri LIKE 'at://did:%/app.bsky.feed.post/%' AND reply_parent IS NULL AND (embeds IS NULL OR has_media = false) ORDER BY created_at DESC LIMIT $2 OFFSET $3\"#, ) .bind(days as i32) .bind(lim...",
+          "metadata": {
+            "calls": [
+              "explicit.is_empty",
+              "sqlx::query_scalar( // at:// only: the table also holds ActivityPub rows, and one // https:// uri in the batch fails the whole getPosts call with // \"Invalid at-uri\". r#\"SELECT uri FROM appview_posts WHERE created_at > now() - make_interval(days => $1) AND uri LIKE 'at://did:%/app.bsky.feed.post/%' AND reply_parent IS NULL AND (embeds IS NULL OR has_media = false) ORDER BY created_at DESC LIMIT $2 OFFSET $3\"#, ) .bind(days as i32) .bind(limit) .bind(offset) .fetch_all(pool) .await .map_err",
+              "sqlx::query_scalar( // at:// only: the table also holds ActivityPub rows, and one // https:// uri in the batch fails the whole getPosts call with // \"Invalid at-uri\". r#\"SELECT uri FROM appview_posts WHERE created_at > now() - make_interval(days => $1) AND uri LIKE 'at://did:%/app.bsky.feed.post/%' AND reply_parent IS NULL AND (embeds IS NULL OR has_media = false) ORDER BY created_at DESC LIMIT $2 OFFSET $3\"#, ) .bind(days as i32) .bind(limit) .bind(offset) .fetch_all",
+              "sqlx::query_scalar( // at:// only: the table also holds ActivityPub rows, and one // https:// uri in the batch fails the whole getPosts call with // \"Invalid at-uri\". r#\"SELECT uri FROM appview_posts WHERE created_at > now() - make_interval(days => $1) AND uri LIKE 'at://did:%/app.bsky.feed.post/%' AND reply_parent IS NULL AND (embeds IS NULL OR has_media = false) ORDER BY created_at DESC LIMIT $2 OFFSET $3\"#, ) .bind(days as i32) .bind(limit) .bind",
+              "sqlx::query_scalar( // at:// only: the table also holds ActivityPub rows, and one // https:// uri in the batch fails the whole getPosts call with // \"Invalid at-uri\". r#\"SELECT uri FROM appview_posts WHERE created_at > now() - make_interval(days => $1) AND uri LIKE 'at://did:%/app.bsky.feed.post/%' AND reply_parent IS NULL AND (embeds IS NULL OR has_media = false) ORDER BY created_at DESC LIMIT $2 OFFSET $3\"#, ) .bind(days as i32) .bind",
+              "sqlx::query_scalar( // at:// only: the table also holds ActivityPub rows, and one // https:// uri in the batch fails the whole getPosts call with // \"Invalid at-uri\". r#\"SELECT uri FROM appview_posts WHERE created_at > now() - make_interval(days => $1) AND uri LIKE 'at://did:%/app.bsky.feed.post/%' AND reply_parent IS NULL AND (embeds IS NULL OR has_media = false) ORDER BY created_at DESC LIMIT $2 OFFSET $3\"#, ) .bind",
+              "sqlx::query_scalar"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.appview:explicit.is_empty",
+              "bytescape-server.src.appview:sqlx::query_scalar( // at:// only: the table also holds ActivityPub rows, and one // https:// uri in the batch fails the whole getPosts call with // \"Invalid at-uri\". r#\"SELECT uri FROM appview_posts WHERE created_at > now() - make_interval(days => $1) AND uri LIKE 'at://did:%/app.bsky.feed.post/%' AND reply_parent IS NULL AND (embeds IS NULL OR has_media = false) ORDER BY created_at DESC LIMIT $2 OFFSET $3\"#, ) .bind(days as i32) .bind(limit) .bind(offset) .fetch_all(pool) .await .map_err",
+              "bytescape-server.src.appview:sqlx::query_scalar( // at:// only: the table also holds ActivityPub rows, and one // https:// uri in the batch fails the whole getPosts call with // \"Invalid at-uri\". r#\"SELECT uri FROM appview_posts WHERE created_at > now() - make_interval(days => $1) AND uri LIKE 'at://did:%/app.bsky.feed.post/%' AND reply_parent IS NULL AND (embeds IS NULL OR has_media = false) ORDER BY created_at DESC LIMIT $2 OFFSET $3\"#, ) .bind(days as i32) .bind(limit) .bind(offset) .fetch_all",
+              "bytescape-server.src.appview:sqlx::query_scalar( // at:// only: the table also holds ActivityPub rows, and one // https:// uri in the batch fails the whole getPosts call with // \"Invalid at-uri\". r#\"SELECT uri FROM appview_posts WHERE created_at > now() - make_interval(days => $1) AND uri LIKE 'at://did:%/app.bsky.feed.post/%' AND reply_parent IS NULL AND (embeds IS NULL OR has_media = false) ORDER BY created_at DESC LIMIT $2 OFFSET $3\"#, ) .bind(days as i32) .bind(limit) .bind",
+              "bytescape-server.src.appview:sqlx::query_scalar( // at:// only: the table also holds ActivityPub rows, and one // https:// uri in the batch fails the whole getPosts call with // \"Invalid at-uri\". r#\"SELECT uri FROM appview_posts WHERE created_at > now() - make_interval(days => $1) AND uri LIKE 'at://did:%/app.bsky.feed.post/%' AND reply_parent IS NULL AND (embeds IS NULL OR has_media = false) ORDER BY created_at DESC LIMIT $2 OFFSET $3\"#, ) .bind(days as i32) .bind",
+              "bytescape-server.src.appview:sqlx::query_scalar( // at:// only: the table also holds ActivityPub rows, and one // https:// uri in the batch fails the whole getPosts call with // \"Invalid at-uri\". r#\"SELECT uri FROM appview_posts WHERE created_at > now() - make_interval(days => $1) AND uri LIKE 'at://did:%/app.bsky.feed.post/%' AND reply_parent IS NULL AND (embeds IS NULL OR has_media = false) ORDER BY created_at DESC LIMIT $2 OFFSET $3\"#, ) .bind",
+              "bytescape-server.src.appview:sqlx::query_scalar"
+            ]
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n7",
+          "kind": "call",
+          "label": "Call candidates.len()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 132,
+            "end_line": 132
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut stats = Stats { candidates: candidates.len(), ..Default::default() };",
+          "metadata": {
+            "calls": [
+              "candidates.len",
+              "Default::default"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:candidates.len",
+              "bytescape-server.src.appview:Default::default"
+            ]
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n8",
+          "kind": "action",
+          "label": "info!( \"[embed-backfill] {} run: {} candidate(s) ({})\", if apply { \"apply\" } else { \"dry-...",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 133,
+            "end_line": 142
+          },
+          "evidence": "VERIFIED",
+          "detail": "info!( \"[embed-backfill] {} run: {} candidate(s) ({})\", if apply { \"apply\" } else { \"dry-run\" }, stats.candidates, if std::env::var(\"EMBED_BACKFILL_URIS\").is_ok() { \"EMBED_BACKFILL_URIS\".to_string() } else { format!(\"days={days} limit={limit} offset={offset}\") } )",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n9",
+          "kind": "call",
+          "label": "Call reqwest::Client::builder() .timeout(std::time::Duration::from_secs(15)) .build() .map_err()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 144,
+            "end_line": 147
+          },
+          "evidence": "VERIFIED",
+          "detail": "let http = reqwest::Client::builder() .timeout(std::time::Duration::from_secs(15)) .build() .map_err(|e| format!(\"http client: {e}\"))?;",
+          "metadata": {
+            "calls": [
+              "reqwest::Client::builder() .timeout(std::time::Duration::from_secs(15)) .build() .map_err",
+              "reqwest::Client::builder() .timeout(std::time::Duration::from_secs(15)) .build",
+              "reqwest::Client::builder() .timeout",
+              "reqwest::Client::builder",
+              "std::time::Duration::from_secs"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:reqwest::Client::builder() .timeout(std::time::Duration::from_secs(15)) .build() .map_err",
+              "bytescape-server.src.appview:reqwest::Client::builder() .timeout(std::time::Duration::from_secs(15)) .build",
+              "bytescape-server.src.appview:reqwest::Client::builder() .timeout",
+              "bytescape-server.src.appview:reqwest::Client::builder",
+              "bytescape-server.src.appview:std::time::Duration::from_secs"
+            ]
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n10",
+          "kind": "action",
+          "label": "Repeat: for (page, batch) in candidates.chunks(BATCH).enumerate()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 149,
+            "end_line": 196
+          },
+          "evidence": "INFERRED",
+          "detail": "for (page, batch) in candidates.chunks(BATCH).enumerate() { let failed_before = stats.failed; let views = match fetch_views(&http, batch).await { Ok(v) => v, Err(e) => { // One unusable uri (an unknown repo on the AppView, a did:web // account it never indexed) fails the whole call, so retry the // batch one uri at a time rather than dropping 25 posts. warn!(\"[embed-backfill] batch {page}: {e} — retrying per-uri\"); let mut out = Vec::new(); for uri in batch { match fetch_views(&http, std::slice...",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n11",
+          "kind": "action",
+          "label": "let failed_before = stats.failed",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 150,
+            "end_line": 150
+          },
+          "evidence": "VERIFIED",
+          "detail": "let failed_before = stats.failed;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n12",
+          "kind": "call",
+          "label": "Call fetch_views()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 151,
+            "end_line": 170
+          },
+          "evidence": "VERIFIED",
+          "detail": "let views = match fetch_views(&http, batch).await { Ok(v) => v, Err(e) => { // One unusable uri (an unknown repo on the AppView, a did:web // account it never indexed) fails the whole call, so retry the // batch one uri at a time rather than dropping 25 posts. warn!(\"[embed-backfill] batch {page}: {e} — retrying per-uri\"); let mut out = Vec::new(); for uri in batch { match fetch_views(&http, std::slice::from_ref(uri)).await { Ok(mut v) => out.append(&mut v), Err(e) => { warn!(\"[embed-backfill]....",
+          "metadata": {
+            "calls": [
+              "fetch_views",
+              "Vec::new",
+              "fetch_views",
+              "std::slice::from_ref",
+              "out.append"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.appview:fetch_views",
+              "bytescape-server.src.appview:Vec::new",
+              "bytescape-server.src.appview:fetch_views",
+              "bytescape-server.src.appview:std::slice::from_ref",
+              "bytescape-server.src.appview:out.append"
+            ]
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n13",
+          "kind": "action",
+          "label": "let failed_here = stats.failed - failed_before",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 171,
+            "end_line": 171
+          },
+          "evidence": "VERIFIED",
+          "detail": "let failed_here = stats.failed - failed_before;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n14",
+          "kind": "call",
+          "label": "Call batch.len().saturating_sub()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 172,
+            "end_line": 172
+          },
+          "evidence": "VERIFIED",
+          "detail": "stats.unavailable += batch.len().saturating_sub(views.len() + failed_here)",
+          "metadata": {
+            "calls": [
+              "batch.len().saturating_sub",
+              "batch.len",
+              "views.len"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:batch.len().saturating_sub",
+              "bytescape-server.src.appview:batch.len",
+              "bytescape-server.src.appview:views.len"
+            ]
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n15",
+          "kind": "action",
+          "label": "Repeat: for view in views",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 174,
+            "end_line": 191
+          },
+          "evidence": "INFERRED",
+          "detail": "for view in views { stats.fetched += 1; if view.get(\"embed\").map(|e| !e.is_null()).unwrap_or(false) { if apply { match crate::api::feed::sources::upsert_network_item(pool, &view).await { Ok(()) => stats.repaired += 1, Err(e) => { warn!(\"[embed-backfill] upsert failed for {}: {e}\", view[\"uri\"]); stats.failed += 1; } } } else { stats.repaired += 1; } } else { stats.no_embed += 1; } }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n16",
+          "kind": "action",
+          "label": "stats.fetched += 1",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 175,
+            "end_line": 175
+          },
+          "evidence": "VERIFIED",
+          "detail": "stats.fetched += 1",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n17",
+          "kind": "decision",
+          "label": "view.get(\"embed\").map(|e| !e.is_null()).unwrap_or(false)",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 176,
+            "end_line": 176
+          },
+          "evidence": "VERIFIED",
+          "detail": "view.get(\"embed\").map(|e| !e.is_null()).unwrap_or(false)",
+          "metadata": {
+            "condition": "view.get(\"embed\").map(|e| !e.is_null()).unwrap_or(false)",
+            "domain": "",
+            "values": [],
+            "subject": "view.get(\"embed\").map(|e| !e.is_null()).unwrap_or(false)",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n18",
+          "kind": "decision",
+          "label": "apply",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 177,
+            "end_line": 177
+          },
+          "evidence": "VERIFIED",
+          "detail": "apply",
+          "metadata": {
+            "condition": "apply",
+            "domain": "",
+            "values": [],
+            "subject": "apply",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n19",
+          "kind": "decision",
+          "label": "Switch on crate::api::feed::sources::upsert_network_item(pool, &view).await",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 178,
+            "end_line": 184
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "crate::api::feed::sources::upsert_network_item(pool, &view).await",
+            "domain": "",
+            "values": [
+              "Err(e)",
+              "Ok(())"
+            ],
+            "subject": "crate::api::feed::sources::upsert_network_item(pool, &view).await",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Ok(())",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Err(e)",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n20",
+          "kind": "action",
+          "label": "stats.repaired += 1",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 179,
+            "end_line": 179
+          },
+          "evidence": "VERIFIED",
+          "detail": "stats.repaired += 1",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n21",
+          "kind": "action",
+          "label": "warn!(\"[embed-backfill] upsert failed for {}: {e}\", view[\"uri\"])",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 181,
+            "end_line": 181
+          },
+          "evidence": "VERIFIED",
+          "detail": "warn!(\"[embed-backfill] upsert failed for {}: {e}\", view[\"uri\"])",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n22",
+          "kind": "action",
+          "label": "stats.failed += 1",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 182,
+            "end_line": 182
+          },
+          "evidence": "VERIFIED",
+          "detail": "stats.failed += 1",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n23",
+          "kind": "action",
+          "label": "stats.repaired += 1",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 186,
+            "end_line": 186
+          },
+          "evidence": "VERIFIED",
+          "detail": "stats.repaired += 1",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n24",
+          "kind": "action",
+          "label": "stats.no_embed += 1",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 189,
+            "end_line": 189
+          },
+          "evidence": "VERIFIED",
+          "detail": "stats.no_embed += 1",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n25",
+          "kind": "action",
+          "label": "info!( \"[embed-backfill] batch {page} done: fetched={} repaired={} no_embed={} unavailabl...",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 192,
+            "end_line": 195
+          },
+          "evidence": "VERIFIED",
+          "detail": "info!( \"[embed-backfill] batch {page} done: fetched={} repaired={} no_embed={} unavailable={} failed={}\", stats.fetched, stats.repaired, stats.no_embed, stats.unavailable, stats.failed )",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n26",
+          "kind": "action",
+          "label": "// Recovered embeds are only visible once the affected feed/seed snapshots",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 198,
+            "end_line": 198
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Recovered embeds are only visible once the affected feed/seed snapshots",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n27",
+          "kind": "action",
+          "label": "// rebuild (2-minute staleness ladder), so nothing else is needed here.",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 199,
+            "end_line": 199
+          },
+          "evidence": "VERIFIED",
+          "detail": "// rebuild (2-minute staleness ladder), so nothing else is needed here.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n28",
+          "kind": "action",
+          "label": "info!(\"[embed-backfill] finished: {stats:?}\")",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 200,
+            "end_line": 200
+          },
+          "evidence": "VERIFIED",
+          "detail": "info!(\"[embed-backfill] finished: {stats:?}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n29",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 201,
+            "end_line": 201
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(stats)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:n30",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 96,
+            "end_line": 202
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-6282d8ea51a3099c:e1",
+          "source": "flow-6282d8ea51a3099c:n1",
+          "target": "flow-6282d8ea51a3099c:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e2",
+          "source": "flow-6282d8ea51a3099c:n2",
+          "target": "flow-6282d8ea51a3099c:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e3",
+          "source": "flow-6282d8ea51a3099c:n3",
+          "target": "flow-6282d8ea51a3099c:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e4",
+          "source": "flow-6282d8ea51a3099c:n4",
+          "target": "flow-6282d8ea51a3099c:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e5",
+          "source": "flow-6282d8ea51a3099c:n5",
+          "target": "flow-6282d8ea51a3099c:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e6",
+          "source": "flow-6282d8ea51a3099c:n6",
+          "target": "flow-6282d8ea51a3099c:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e7",
+          "source": "flow-6282d8ea51a3099c:n7",
+          "target": "flow-6282d8ea51a3099c:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e8",
+          "source": "flow-6282d8ea51a3099c:n8",
+          "target": "flow-6282d8ea51a3099c:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e9",
+          "source": "flow-6282d8ea51a3099c:n9",
+          "target": "flow-6282d8ea51a3099c:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e10",
+          "source": "flow-6282d8ea51a3099c:n10",
+          "target": "flow-6282d8ea51a3099c:n11",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e11",
+          "source": "flow-6282d8ea51a3099c:n11",
+          "target": "flow-6282d8ea51a3099c:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e12",
+          "source": "flow-6282d8ea51a3099c:n12",
+          "target": "flow-6282d8ea51a3099c:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e13",
+          "source": "flow-6282d8ea51a3099c:n13",
+          "target": "flow-6282d8ea51a3099c:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e14",
+          "source": "flow-6282d8ea51a3099c:n14",
+          "target": "flow-6282d8ea51a3099c:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e15",
+          "source": "flow-6282d8ea51a3099c:n15",
+          "target": "flow-6282d8ea51a3099c:n16",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e16",
+          "source": "flow-6282d8ea51a3099c:n16",
+          "target": "flow-6282d8ea51a3099c:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e17",
+          "source": "flow-6282d8ea51a3099c:n17",
+          "target": "flow-6282d8ea51a3099c:n18",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e18",
+          "source": "flow-6282d8ea51a3099c:n18",
+          "target": "flow-6282d8ea51a3099c:n19",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e19",
+          "source": "flow-6282d8ea51a3099c:n19",
+          "target": "flow-6282d8ea51a3099c:n20",
+          "label": "Ok(())",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e20",
+          "source": "flow-6282d8ea51a3099c:n19",
+          "target": "flow-6282d8ea51a3099c:n21",
+          "label": "Err(e)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e21",
+          "source": "flow-6282d8ea51a3099c:n21",
+          "target": "flow-6282d8ea51a3099c:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e22",
+          "source": "flow-6282d8ea51a3099c:n18",
+          "target": "flow-6282d8ea51a3099c:n23",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e23",
+          "source": "flow-6282d8ea51a3099c:n17",
+          "target": "flow-6282d8ea51a3099c:n24",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e24",
+          "source": "flow-6282d8ea51a3099c:n15",
+          "target": "flow-6282d8ea51a3099c:n25",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e25",
+          "source": "flow-6282d8ea51a3099c:n20",
+          "target": "flow-6282d8ea51a3099c:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e26",
+          "source": "flow-6282d8ea51a3099c:n22",
+          "target": "flow-6282d8ea51a3099c:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e27",
+          "source": "flow-6282d8ea51a3099c:n23",
+          "target": "flow-6282d8ea51a3099c:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e28",
+          "source": "flow-6282d8ea51a3099c:n24",
+          "target": "flow-6282d8ea51a3099c:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e29",
+          "source": "flow-6282d8ea51a3099c:n10",
+          "target": "flow-6282d8ea51a3099c:n26",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e30",
+          "source": "flow-6282d8ea51a3099c:n25",
+          "target": "flow-6282d8ea51a3099c:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e31",
+          "source": "flow-6282d8ea51a3099c:n26",
+          "target": "flow-6282d8ea51a3099c:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e32",
+          "source": "flow-6282d8ea51a3099c:n27",
+          "target": "flow-6282d8ea51a3099c:n28",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e33",
+          "source": "flow-6282d8ea51a3099c:n28",
+          "target": "flow-6282d8ea51a3099c:n29",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6282d8ea51a3099c:e34",
+          "source": "flow-6282d8ea51a3099c:n29",
+          "target": "flow-6282d8ea51a3099c:n30",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false,
+        "parse_error": {
+          "language": "rust",
+          "path": "bytescape-server/src/appview/embed_backfill.rs",
+          "line": 106,
+          "kind": "ERROR",
+          "reason": "rust parse error in bytescape-server/src/appview/embed_backfill.rs:106 near ERROR"
+        }
+      }
+    },
+    {
+      "id": "flow-f7adf73e8fc8c1fe",
+      "name": "record_with_media_view_maps_to_quote_and_images",
+      "symbol": "bytescape-server.src.appview:record_with_media_view_maps_to_quote_and_images",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/appview/embed_backfill.rs",
+        "start_line": 214,
+        "end_line": 252
+      },
+      "nodes": [
+        {
+          "id": "flow-f7adf73e8fc8c1fe:n1",
+          "kind": "entry",
+          "label": "record_with_media_view_maps_to_quote_and_images",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 214,
+            "end_line": 252
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.appview:record_with_media_view_maps_to_quote_and_images",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:n2",
+          "kind": "action",
+          "label": "let view = json!({ \"$type\": \"app.bsky.embed.recordWithMedia#view\", \"media\": { \"$type\": \"a...",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 215,
+            "end_line": 236
+          },
+          "evidence": "VERIFIED",
+          "detail": "let view = json!({ \"$type\": \"app.bsky.embed.recordWithMedia#view\", \"media\": { \"$type\": \"app.bsky.embed.images#view\", \"images\": [ { \"thumb\": \"https://cdn.bsky.app/img/feed_thumbnail/plain/did:plc:a/bafkrei1@jpeg\", \"fullsize\": \"https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:a/bafkrei1@jpeg\", \"alt\": \"\", \"aspectRatio\": { \"width\": 1280, \"height\": 719 } }, { \"thumb\": \"https://cdn.bsky.app/img/feed_thumbnail/plain/did:plc:a/bafkrei2@jpeg\", \"fullsize\": \"https://cdn.bsky.app/img/feed_fullsize/plai...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:n3",
+          "kind": "call",
+          "label": "Call crate::api::feed::sources::view_embed_to_db_json(&view) .expect()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 238,
+            "end_line": 239
+          },
+          "evidence": "VERIFIED",
+          "detail": "let stored = crate::api::feed::sources::view_embed_to_db_json(&view) .expect(\"recordWithMedia must produce db embeds\");",
+          "metadata": {
+            "calls": [
+              "crate::api::feed::sources::view_embed_to_db_json(&view) .expect",
+              "crate::api::feed::sources::view_embed_to_db_json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:crate::api::feed::sources::view_embed_to_db_json(&view) .expect",
+              "bytescape-server.src.appview:crate::api::feed::sources::view_embed_to_db_json"
+            ]
+          }
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:n4",
+          "kind": "call",
+          "label": "Call stored.as_array().expect()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 240,
+            "end_line": 240
+          },
+          "evidence": "VERIFIED",
+          "detail": "let entries = stored.as_array().expect(\"array shape\");",
+          "metadata": {
+            "calls": [
+              "stored.as_array().expect",
+              "stored.as_array"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:stored.as_array().expect",
+              "bytescape-server.src.appview:stored.as_array"
+            ]
+          }
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:n5",
+          "kind": "action",
+          "label": "assert_eq!(entries.len(), 3, \"quote + two images: {stored}\")",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 241,
+            "end_line": 241
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(entries.len(), 3, \"quote + two images: {stored}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:n6",
+          "kind": "action",
+          "label": "assert!(entries.iter().any(|e| e[\"type\"] == \"quote\" && e[\"uri\"] == \"at://did:plc:b/app.bs...",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 242,
+            "end_line": 243
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(entries.iter().any(|e| e[\"type\"] == \"quote\" && e[\"uri\"] == \"at://did:plc:b/app.bsky.feed.post/3n2daoaunss2i\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:n7",
+          "kind": "action",
+          "label": "assert_eq!(entries.iter().filter(|e| e[\"type\"] == \"image\").count(), 2)",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 244,
+            "end_line": 244
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(entries.iter().filter(|e| e[\"type\"] == \"image\").count(), 2)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:n8",
+          "kind": "call",
+          "label": "Call parse_bluesky_embeds()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 246,
+            "end_line": 246
+          },
+          "evidence": "VERIFIED",
+          "detail": "let (media, embeds) = parse_bluesky_embeds(&stored, \"did:plc:a\");",
+          "metadata": {
+            "calls": [
+              "parse_bluesky_embeds"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:parse_bluesky_embeds"
+            ]
+          }
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:n9",
+          "kind": "action",
+          "label": "assert_eq!(media.len(), 2, \"both images reach FeedPost.media\")",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 247,
+            "end_line": 247
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(media.len(), 2, \"both images reach FeedPost.media\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:n10",
+          "kind": "action",
+          "label": "assert!(media[0].url.contains(\"bafkrei1\"))",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 248,
+            "end_line": 248
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(media[0].url.contains(\"bafkrei1\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:n11",
+          "kind": "action",
+          "label": "assert_eq!(embeds.len(), 1)",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 249,
+            "end_line": 249
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(embeds.len(), 1)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:n12",
+          "kind": "action",
+          "label": "assert_eq!(embeds[0].kind, \"quote\")",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 250,
+            "end_line": 250
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(embeds[0].kind, \"quote\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:n13",
+          "kind": "action",
+          "label": "assert_eq!(embeds[0].url, \"at://did:plc:b/app.bsky.feed.post/3n2daoaunss2i\")",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 251,
+            "end_line": 251
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(embeds[0].url, \"at://did:plc:b/app.bsky.feed.post/3n2daoaunss2i\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:n14",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 214,
+            "end_line": 252
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f7adf73e8fc8c1fe:e1",
+          "source": "flow-f7adf73e8fc8c1fe:n1",
+          "target": "flow-f7adf73e8fc8c1fe:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:e2",
+          "source": "flow-f7adf73e8fc8c1fe:n2",
+          "target": "flow-f7adf73e8fc8c1fe:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:e3",
+          "source": "flow-f7adf73e8fc8c1fe:n3",
+          "target": "flow-f7adf73e8fc8c1fe:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:e4",
+          "source": "flow-f7adf73e8fc8c1fe:n4",
+          "target": "flow-f7adf73e8fc8c1fe:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:e5",
+          "source": "flow-f7adf73e8fc8c1fe:n5",
+          "target": "flow-f7adf73e8fc8c1fe:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:e6",
+          "source": "flow-f7adf73e8fc8c1fe:n6",
+          "target": "flow-f7adf73e8fc8c1fe:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:e7",
+          "source": "flow-f7adf73e8fc8c1fe:n7",
+          "target": "flow-f7adf73e8fc8c1fe:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:e8",
+          "source": "flow-f7adf73e8fc8c1fe:n8",
+          "target": "flow-f7adf73e8fc8c1fe:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:e9",
+          "source": "flow-f7adf73e8fc8c1fe:n9",
+          "target": "flow-f7adf73e8fc8c1fe:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:e10",
+          "source": "flow-f7adf73e8fc8c1fe:n10",
+          "target": "flow-f7adf73e8fc8c1fe:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:e11",
+          "source": "flow-f7adf73e8fc8c1fe:n11",
+          "target": "flow-f7adf73e8fc8c1fe:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:e12",
+          "source": "flow-f7adf73e8fc8c1fe:n12",
+          "target": "flow-f7adf73e8fc8c1fe:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f7adf73e8fc8c1fe:e13",
+          "source": "flow-f7adf73e8fc8c1fe:n13",
+          "target": "flow-f7adf73e8fc8c1fe:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false,
+        "parse_error": {
+          "language": "rust",
+          "path": "bytescape-server/src/appview/embed_backfill.rs",
+          "line": 106,
+          "kind": "ERROR",
+          "reason": "rust parse error in bytescape-server/src/appview/embed_backfill.rs:106 near ERROR"
+        }
+      }
+    },
+    {
+      "id": "flow-c8d4401acdae6533",
+      "name": "parse_uris_trims_and_drops_non_at_uris",
+      "symbol": "bytescape-server.src.appview:parse_uris_trims_and_drops_non_at_uris",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/appview/embed_backfill.rs",
+        "start_line": 255,
+        "end_line": 264
+      },
+      "nodes": [
+        {
+          "id": "flow-c8d4401acdae6533:n1",
+          "kind": "entry",
+          "label": "parse_uris_trims_and_drops_non_at_uris",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 255,
+            "end_line": 264
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.appview:parse_uris_trims_and_drops_non_at_uris",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c8d4401acdae6533:n2",
+          "kind": "action",
+          "label": "assert_eq!( parse_uris(\" at://did:plc:a/app.bsky.feed.post/1 , https://x, at://did:plc:b/...",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 256,
+            "end_line": 262
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!( parse_uris(\" at://did:plc:a/app.bsky.feed.post/1 , https://x, at://did:plc:b/app.bsky.feed.post/2,,\"), vec![ \"at://did:plc:a/app.bsky.feed.post/1\".to_string(), \"at://did:plc:b/app.bsky.feed.post/2\".to_string() ] )",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c8d4401acdae6533:n3",
+          "kind": "action",
+          "label": "assert!(parse_uris(\"\").is_empty())",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 263,
+            "end_line": 263
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(parse_uris(\"\").is_empty())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c8d4401acdae6533:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 255,
+            "end_line": 264
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c8d4401acdae6533:e1",
+          "source": "flow-c8d4401acdae6533:n1",
+          "target": "flow-c8d4401acdae6533:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c8d4401acdae6533:e2",
+          "source": "flow-c8d4401acdae6533:n2",
+          "target": "flow-c8d4401acdae6533:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c8d4401acdae6533:e3",
+          "source": "flow-c8d4401acdae6533:n3",
+          "target": "flow-c8d4401acdae6533:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false,
+        "parse_error": {
+          "language": "rust",
+          "path": "bytescape-server/src/appview/embed_backfill.rs",
+          "line": 106,
+          "kind": "ERROR",
+          "reason": "rust parse error in bytescape-server/src/appview/embed_backfill.rs:106 near ERROR"
+        }
+      }
+    },
+    {
+      "id": "flow-2eff8f50340141be",
+      "name": "record_with_media_view_maps_external_media",
+      "symbol": "bytescape-server.src.appview:record_with_media_view_maps_external_media",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/appview/embed_backfill.rs",
+        "start_line": 268,
+        "end_line": 281
+      },
+      "nodes": [
+        {
+          "id": "flow-2eff8f50340141be:n1",
+          "kind": "entry",
+          "label": "record_with_media_view_maps_external_media",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 268,
+            "end_line": 281
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.appview:record_with_media_view_maps_external_media",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2eff8f50340141be:n2",
+          "kind": "action",
+          "label": "let view = json!({ \"$type\": \"app.bsky.embed.recordWithMedia#view\", \"media\": { \"$type\": \"a...",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 269,
+            "end_line": 276
+          },
+          "evidence": "VERIFIED",
+          "detail": "let view = json!({ \"$type\": \"app.bsky.embed.recordWithMedia#view\", \"media\": { \"$type\": \"app.bsky.embed.external#view\", \"external\": { \"uri\": \"https://example.com/x\", \"title\": \"T\", \"description\": \"D\", \"thumb\": \"https://cdn/t.jpg\" } }, \"record\": { \"$type\": \"app.bsky.embed.record#view\", \"record\": { \"uri\": \"at://did:plc:b/app.bsky.feed.post/q\" } } });",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2eff8f50340141be:n3",
+          "kind": "call",
+          "label": "Call crate::api::feed::sources::view_embed_to_db_json(&view).unwrap()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 277,
+            "end_line": 277
+          },
+          "evidence": "VERIFIED",
+          "detail": "let stored = crate::api::feed::sources::view_embed_to_db_json(&view).unwrap();",
+          "metadata": {
+            "calls": [
+              "crate::api::feed::sources::view_embed_to_db_json(&view).unwrap",
+              "crate::api::feed::sources::view_embed_to_db_json"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:crate::api::feed::sources::view_embed_to_db_json(&view).unwrap",
+              "bytescape-server.src.appview:crate::api::feed::sources::view_embed_to_db_json"
+            ]
+          }
+        },
+        {
+          "id": "flow-2eff8f50340141be:n4",
+          "kind": "call",
+          "label": "Call stored.as_array().unwrap()",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 278,
+            "end_line": 278
+          },
+          "evidence": "VERIFIED",
+          "detail": "let entries = stored.as_array().unwrap();",
+          "metadata": {
+            "calls": [
+              "stored.as_array().unwrap",
+              "stored.as_array"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.appview:stored.as_array().unwrap",
+              "bytescape-server.src.appview:stored.as_array"
+            ]
+          }
+        },
+        {
+          "id": "flow-2eff8f50340141be:n5",
+          "kind": "action",
+          "label": "assert!(entries.iter().any(|e| e[\"type\"] == \"quote\"))",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 279,
+            "end_line": 279
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(entries.iter().any(|e| e[\"type\"] == \"quote\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2eff8f50340141be:n6",
+          "kind": "action",
+          "label": "assert!(entries.iter().any(|e| e[\"type\"] == \"link\" && e[\"url\"] == \"https://example.com/x\"...",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 280,
+            "end_line": 280
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(entries.iter().any(|e| e[\"type\"] == \"link\" && e[\"url\"] == \"https://example.com/x\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2eff8f50340141be:n7",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/appview/embed_backfill.rs",
+            "start_line": 268,
+            "end_line": 281
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2eff8f50340141be:e1",
+          "source": "flow-2eff8f50340141be:n1",
+          "target": "flow-2eff8f50340141be:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2eff8f50340141be:e2",
+          "source": "flow-2eff8f50340141be:n2",
+          "target": "flow-2eff8f50340141be:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2eff8f50340141be:e3",
+          "source": "flow-2eff8f50340141be:n3",
+          "target": "flow-2eff8f50340141be:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2eff8f50340141be:e4",
+          "source": "flow-2eff8f50340141be:n4",
+          "target": "flow-2eff8f50340141be:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2eff8f50340141be:e5",
+          "source": "flow-2eff8f50340141be:n5",
+          "target": "flow-2eff8f50340141be:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2eff8f50340141be:e6",
+          "source": "flow-2eff8f50340141be:n6",
+          "target": "flow-2eff8f50340141be:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false,
+        "parse_error": {
+          "language": "rust",
+          "path": "bytescape-server/src/appview/embed_backfill.rs",
+          "line": 106,
+          "kind": "ERROR",
+          "reason": "rust parse error in bytescape-server/src/appview/embed_backfill.rs:106 near ERROR"
+        }
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

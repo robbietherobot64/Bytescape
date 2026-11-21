@@ -1,7 +1,7 @@
 {
   "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
   "language": "typescript",
-  "sha256": "37e40791a9d6f91bad9b0d033d1092c82c057ffac92ba3397a93cb6f9eb18590",
+  "sha256": "3903b68f7f126d396d4f809462950bd365f9038f4a8de781d2c70428e337f2d7",
   "flows": [
     {
       "id": "flow-3a8440e739b921f7",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
-        "start_line": 9,
-        "end_line": 48
+        "start_line": 11,
+        "end_line": 67
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "Component: StoryPreviewCard",
           "location": {
             "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
-            "start_line": 9,
-            "end_line": 48
+            "start_line": 11,
+            "end_line": 67
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "Call embeds.find()",
           "location": {
             "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
-            "start_line": 16,
-            "end_line": 16
+            "start_line": 18,
+            "end_line": 18
           },
           "evidence": "VERIFIED",
           "detail": "const quote = embeds.find((e) => e.kind === 'quote' && isStoryQuoteUri(e.url));",
@@ -65,8 +65,8 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
-            "start_line": 17,
-            "end_line": 17
+            "start_line": 19,
+            "end_line": 19
           },
           "evidence": "VERIFIED",
           "detail": "const [item, setItem] = useState<StoryItem | null>(null);",
@@ -87,8 +87,8 @@
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
-            "start_line": 19,
-            "end_line": 22
+            "start_line": 21,
+            "end_line": 24
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { if (!quote) return; storiesApi.item(quote.url).then(setItem).catch(() => setItem(null)); }, [quote?.url]);",
@@ -109,8 +109,8 @@
           "label": "!quote",
           "location": {
             "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
-            "start_line": 24,
-            "end_line": 24
+            "start_line": 26,
+            "end_line": 26
           },
           "evidence": "VERIFIED",
           "detail": "!quote",
@@ -144,8 +144,8 @@
           "label": "Return null",
           "location": {
             "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
-            "start_line": 24,
-            "end_line": 24
+            "start_line": 26,
+            "end_line": 26
           },
           "evidence": "VERIFIED",
           "detail": "return null;",
@@ -157,28 +157,32 @@
         {
           "id": "flow-3a8440e739b921f7:n7",
           "kind": "call",
-          "label": "Call (item.text || '').slice()",
+          "label": "Call formatSourceBadgeLabel()",
           "location": {
             "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
-            "start_line": 26,
-            "end_line": 47
+            "start_line": 28,
+            "end_line": 66
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <button className=\"story-preview-card\" onClick={() => onOpenStory(quote.url)}> <span className=\"story-preview-label\">📷 shared a story</span> {item?.kind === 'status' ? ( <span className=\"story-preview-text\" style={{ background: item.style?.bg?.color || '#0a2a0a' }} > {(item.text || '').slice(0, 80)} </span> ) : item?.media?.[0] ? ( item.media[0].type === 'video' ? ( <video src={storyMediaUrl(item.author_did, item.media[0])} className=\"story-preview-media\" muted /> ) : ( <img src={story...",
+          "detail": "return ( <button className=\"story-preview-card\" onClick={() => onOpenStory(quote.url)}> <span className=\"story-preview-label\"> 📷 shared a story {item && ( <span className=\"story-card-badge\"> {formatSourceBadgeLabel(item.post?.source ?? (item.author_did.startsWith('did:') ? 'bluesky' : 'bytescape'))} </span> )} </span> {item?.kind === 'status' ? ( <span className=\"story-preview-text\" style={{ background: item.style?.bg?.color || '#0a2a0a' }} > {truncateToBudget(item.text, 80)} </span> ) : item?....",
           "metadata": {
             "calls": [
-              "(item.text || '').slice",
+              "formatSourceBadgeLabel",
+              "item.author_did.startsWith",
+              "truncateToBudget",
               "storyMediaUrl",
               "storyMediaUrl",
-              "item.text.slice"
+              "truncateToBudget"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "apps.web.src.components.stories.StoryPreviewCard:(item.text || '').slice",
+              "apps.web.src.utils.formatSource:formatSourceBadgeLabel",
+              "apps.web.src.components.stories.StoryPreviewCard:item.author_did.startsWith",
+              "apps.web.src.components.stories.storyItems:truncateToBudget",
               "apps.web.src.utils.api:storyMediaUrl",
               "apps.web.src.utils.api:storyMediaUrl",
-              "apps.web.src.components.stories.StoryPreviewCard:item.text.slice"
+              "apps.web.src.components.stories.storyItems:truncateToBudget"
             ]
           }
         },
@@ -188,11 +192,11 @@
           "label": "Return ( <button className=\"story-preview-card\" onClick={() => onOpenStory(quote.url)}> <span className=\"story-preview-...",
           "location": {
             "path": "apps/web/src/components/stories/StoryPreviewCard.tsx",
-            "start_line": 26,
-            "end_line": 47
+            "start_line": 28,
+            "end_line": 66
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <button className=\"story-preview-card\" onClick={() => onOpenStory(quote.url)}> <span className=\"story-preview-label\">📷 shared a story</span> {item?.kind === 'status' ? ( <span className=\"story-preview-text\" style={{ background: item.style?.bg?.color || '#0a2a0a' }} > {(item.text || '').slice(0, 80)} </span> ) : item?.media?.[0] ? ( item.media[0].type === 'video' ? ( <video src={storyMediaUrl(item.author_did, item.media[0])} className=\"story-preview-media\" muted /> ) : ( <img src={story...",
+          "detail": "return ( <button className=\"story-preview-card\" onClick={() => onOpenStory(quote.url)}> <span className=\"story-preview-label\"> 📷 shared a story {item && ( <span className=\"story-card-badge\"> {formatSourceBadgeLabel(item.post?.source ?? (item.author_did.startsWith('did:') ? 'bluesky' : 'bytescape'))} </span> )} </span> {item?.kind === 'status' ? ( <span className=\"story-preview-text\" style={{ background: item.style?.bg?.color || '#0a2a0a' }} > {truncateToBudget(item.text, 80)} </span> ) : item?....",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -264,6 +268,8 @@
   "enums": {},
   "constants": {},
   "dependencies": [
-    "apps/web/src/utils/api.ts"
+    "apps/web/src/utils/api.ts",
+    "apps/web/src/utils/formatSource.ts",
+    "apps/web/src/components/stories/storyItems.ts"
   ]
 }

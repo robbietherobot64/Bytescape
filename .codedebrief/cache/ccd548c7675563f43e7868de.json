@@ -1,7 +1,7 @@
 {
   "path": "apps/web/src/components/TerminalBoot.tsx",
   "language": "typescript",
-  "sha256": "aedaa0889fa688bce147538cdbb72a93eab5b377f9286597afa7efc803e59098",
+  "sha256": "c8e7e2df51a2786ab4eae7d9c92f1e603789c9c7769a8fbe33ff996e453382de",
   "flows": [
     {
       "id": "flow-90a5dd9bf0cbae06",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "apps/web/src/components/TerminalBoot.tsx",
-        "start_line": 17,
-        "end_line": 61
+        "start_line": 18,
+        "end_line": 64
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "Component: TerminalBoot",
           "location": {
             "path": "apps/web/src/components/TerminalBoot.tsx",
-            "start_line": 17,
-            "end_line": 61
+            "start_line": 18,
+            "end_line": 64
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/TerminalBoot.tsx",
-            "start_line": 18,
-            "end_line": 18
+            "start_line": 19,
+            "end_line": 19
           },
           "evidence": "VERIFIED",
           "detail": "const [lines, setLines] = useState<Line[]>([]);",
@@ -62,8 +62,8 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/TerminalBoot.tsx",
-            "start_line": 19,
-            "end_line": 19
+            "start_line": 20,
+            "end_line": 20
           },
           "evidence": "VERIFIED",
           "detail": "const [done, setDone] = useState(false);",
@@ -84,8 +84,8 @@
           "label": "Call useRef()",
           "location": {
             "path": "apps/web/src/components/TerminalBoot.tsx",
-            "start_line": 20,
-            "end_line": 20
+            "start_line": 21,
+            "end_line": 21
           },
           "evidence": "VERIFIED",
           "detail": "const started = useRef(false);",
@@ -106,8 +106,8 @@
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/components/TerminalBoot.tsx",
-            "start_line": 22,
-            "end_line": 37
+            "start_line": 23,
+            "end_line": 38
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { if (started.current) return; started.current = true; let i = 0; const next = () => { if (i < LINES.length) { setLines(prev => [...prev, LINES[i]]); i++; setTimeout(next, LINES[i - 1].delay); } else { setDone(true); } }; next(); }, []);",
@@ -128,8 +128,8 @@
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/components/TerminalBoot.tsx",
-            "start_line": 39,
-            "end_line": 44
+            "start_line": 40,
+            "end_line": 45
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { if (done) { const t = setTimeout(() => onComplete(), 1200); return () => clearTimeout(t); } }, [done, onComplete]);",
@@ -150,11 +150,11 @@
           "label": "Call lines.filter(l => l).map()",
           "location": {
             "path": "apps/web/src/components/TerminalBoot.tsx",
-            "start_line": 46,
-            "end_line": 60
+            "start_line": 47,
+            "end_line": 63
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"fullscreen\"> <div className=\"terminal-title\">BYTESCAPE</div> {lines.filter(l => l).map((l, i) => ( <div key={i} className=\"line\"> {l.text}{i === lines.length - 1 && !done && <span className=\"cursor\">▌</span>} </div> ))} {done && ( <div className=\"line\" style={{ marginTop: 8 }}> <span className=\"cursor\">▌</span> </div> )} </div> );",
+          "detail": "return ( <div className=\"fullscreen\"> <div className=\"terminal-title\" style={{ marginBottom: 32 }}> <BrandLockup markSize={28} wordmarkHeight={22} /> </div> {lines.filter(l => l).map((l, i) => ( <div key={i} className=\"line\"> {l.text}{i === lines.length - 1 && !done && <span className=\"cursor\">▌</span>} </div> ))} {done && ( <div className=\"line\" style={{ marginTop: 8 }}> <span className=\"cursor\">▌</span> </div> )} </div> );",
           "metadata": {
             "calls": [
               "lines.filter(l => l).map",
@@ -171,14 +171,14 @@
         {
           "id": "flow-90a5dd9bf0cbae06:n8",
           "kind": "terminal",
-          "label": "Return ( <div className=\"fullscreen\"> <div className=\"terminal-title\">BYTESCAPE</div> {lines.filter(l => l).map((l, i)...",
+          "label": "Return ( <div className=\"fullscreen\"> <div className=\"terminal-title\" style={{ marginBottom: 32 }}> <BrandLockup markSi...",
           "location": {
             "path": "apps/web/src/components/TerminalBoot.tsx",
-            "start_line": 46,
-            "end_line": 60
+            "start_line": 47,
+            "end_line": 63
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"fullscreen\"> <div className=\"terminal-title\">BYTESCAPE</div> {lines.filter(l => l).map((l, i) => ( <div key={i} className=\"line\"> {l.text}{i === lines.length - 1 && !done && <span className=\"cursor\">▌</span>} </div> ))} {done && ( <div className=\"line\" style={{ marginTop: 8 }}> <span className=\"cursor\">▌</span> </div> )} </div> );",
+          "detail": "return ( <div className=\"fullscreen\"> <div className=\"terminal-title\" style={{ marginBottom: 32 }}> <BrandLockup markSize={28} wordmarkHeight={22} /> </div> {lines.filter(l => l).map((l, i) => ( <div key={i} className=\"line\"> {l.text}{i === lines.length - 1 && !done && <span className=\"cursor\">▌</span>} </div> ))} {done && ( <div className=\"line\" style={{ marginTop: 8 }}> <span className=\"cursor\">▌</span> </div> )} </div> );",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -249,5 +249,7 @@
   ],
   "enums": {},
   "constants": {},
-  "dependencies": []
+  "dependencies": [
+    "apps/web/src/components/brand/BrandArt.tsx"
+  ]
 }

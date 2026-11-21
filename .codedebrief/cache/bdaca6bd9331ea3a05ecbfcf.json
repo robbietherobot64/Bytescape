@@ -1,7 +1,7 @@
 {
   "path": "apps/web/src/screens/UsernameComplete.tsx",
   "language": "typescript",
-  "sha256": "cd335aa3e8dd69fa1f1d97e92a8785aec39b75b5dcafe6a9e247cd1b98ebc3cf",
+  "sha256": "58a4a2586329acc68b12e38ece67d4a4844d19cb4e4e9ef0d356364242509193",
   "flows": [
     {
       "id": "flow-6faeff008c8b6596",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "apps/web/src/screens/UsernameComplete.tsx",
-        "start_line": 19,
-        "end_line": 106
+        "start_line": 20,
+        "end_line": 107
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "Component: UsernameComplete",
           "location": {
             "path": "apps/web/src/screens/UsernameComplete.tsx",
-            "start_line": 19,
-            "end_line": 106
+            "start_line": 20,
+            "end_line": 107
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/screens/UsernameComplete.tsx",
-            "start_line": 20,
-            "end_line": 20
+            "start_line": 21,
+            "end_line": 21
           },
           "evidence": "VERIFIED",
           "detail": "const [username, setUsername] = useState('');",
@@ -62,8 +62,8 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/screens/UsernameComplete.tsx",
-            "start_line": 21,
-            "end_line": 21
+            "start_line": 22,
+            "end_line": 22
           },
           "evidence": "VERIFIED",
           "detail": "const [localError, setLocalError] = useState('');",
@@ -84,8 +84,8 @@
           "label": "Set submit",
           "location": {
             "path": "apps/web/src/screens/UsernameComplete.tsx",
-            "start_line": 23,
-            "end_line": 48
+            "start_line": 24,
+            "end_line": 49
           },
           "evidence": "VERIFIED",
           "detail": "const submit = async (e: React.FormEvent) => { e.preventDefault(); setLocalError(''); const name = username.trim(); if (name.length < 2 || name.length > 32) { setLocalError('Username must be 2-32 characters'); return; } setLoading(true); try { // oauth-complete requires a public_key (64-hex). Generate an Ed25519 // signing key; the encrypted private key stays in client custody. const { publicKeyHex, encryptedPrivateKey } = await generateSigningKey(crypto.randomUUID()); // The invite code is per...",
@@ -100,8 +100,8 @@
           "label": "Set shown",
           "location": {
             "path": "apps/web/src/screens/UsernameComplete.tsx",
-            "start_line": 50,
-            "end_line": 50
+            "start_line": 51,
+            "end_line": 51
           },
           "evidence": "VERIFIED",
           "detail": "const shown = localError || error || '';",
@@ -116,11 +116,11 @@
           "label": "Return ( <div className=\"fullscreen\" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDire...",
           "location": {
             "path": "apps/web/src/screens/UsernameComplete.tsx",
-            "start_line": 52,
-            "end_line": 105
+            "start_line": 53,
+            "end_line": 106
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"fullscreen\" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', padding: 24 }} > <div className=\"terminal-title\" style={{ marginBottom: 4 }}>BYTESCAPE</div> <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 24, fontFamily: 'var(--font-mono)' }}> {provider ? `connected via ${provider} — ` : ''}pick your username </p> <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 12, width:....",
+          "detail": "return ( <div className=\"fullscreen\" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', padding: 24 }} > <div className=\"terminal-title\" style={{ marginBottom: 4 }}><BrandLockup markSize={18} wordmarkHeight={13} /></div> <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 24, fontFamily: 'var(--font-mono)' }}> {provider ? `connected via ${provider} — ` : ''}pick your username </p> <form onSubmit={submit} style={{ display: 'flex', f...",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -179,6 +179,7 @@
   "constants": {},
   "dependencies": [
     "apps/web/src/utils/api.ts",
-    "apps/web/src/utils/crypto.ts"
+    "apps/web/src/utils/crypto.ts",
+    "apps/web/src/components/brand/BrandArt.tsx"
   ]
 }

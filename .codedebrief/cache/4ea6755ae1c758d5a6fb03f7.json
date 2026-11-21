@@ -1,0 +1,371 @@
+{
+  "path": "apps/web/src/components/profile/widgets/WidgetFollowers.tsx",
+  "language": "typescript",
+  "sha256": "4f6d3538c34196182da01c7e6dd10452254faa2360e09c39ff79622261d72672",
+  "flows": [
+    {
+      "id": "flow-3e1b15d7d9727099",
+      "name": "WidgetFollowers",
+      "symbol": "apps.web.src.components.profile.widgets.WidgetFollowers:WidgetFollowers",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/profile/widgets/WidgetFollowers.tsx",
+        "start_line": 25,
+        "end_line": 248
+      },
+      "nodes": [
+        {
+          "id": "flow-3e1b15d7d9727099:n1",
+          "kind": "entry",
+          "label": "Component: WidgetFollowers",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 25,
+            "end_line": 248
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.profile.widgets.WidgetFollowers:WidgetFollowers",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 26,
+            "end_line": 26
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [rows, setRows] = useState<FollowingView[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetFollowers:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 27,
+            "end_line": 27
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [shown, setShown] = useState(PAGE_SIZE);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetFollowers:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 28,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [busy, setBusy] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetFollowers:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 29,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [hidden, setHidden] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetFollowers:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 30,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [homeHidden, setHomeHidden] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetFollowers:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:n7",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 31,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [homeInstance, setHomeInstance] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetFollowers:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:n8",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 33,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { setShown(PAGE_SIZE); profileApi .followers(username) .then((r) => { setRows(r.rows); setHidden(r.hidden); setHomeHidden(r.home_graph_hidden); setHomeInstance(r.home_instance); }) .catch(() => setRows([])); }, [username]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetFollowers:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:n9",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 46,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "const toggleFollow = useCallback( async (row: FollowingView) => { setBusy(row.handle); const wasFollowing = row.following; try { setRows(rs => rs.map(r => r.handle === row.handle ? { ...r, following: !wasFollowing, follow_pending: !wasFollowing } : r, ), ); const source = row.network === 'atproto' ? 'bluesky' : row.network === 'activitypub' ? 'mastodon' : 'local'; // Unfollowing a pending request is the cancel — the undo withdraws // the Follow on-network. await api(wasFollowing ? '/api/feed/un...",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetFollowers:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:n10",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 81,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "const removeFollower = useCallback( async (row: FollowingView) => { if (!window.confirm(`Remove ${row.username} from your followers?`)) return; setBusy(row.handle); try { await profileApi.removeFollower(username, row.handle); setRows(rs => rs.filter(r => r.handle !== row.handle)); } catch { // Keep the row: removal failed and nothing changed. } finally { setBusy(null); } }, [username], );",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetFollowers:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:n11",
+          "kind": "call",
+          "label": "Call rows.slice(0, shown).map()",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 97,
+            "end_line": 247
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"widget-followers\" style={{ padding: 'var(--widget-padding, 12px)' }}> <h3 style={{ margin: '0 0 10px', color: 'var(--widget-text, inherit)', fontFamily: 'var(--font-retro)' }}> Followers ({rows.length}) </h3> {hidden && ( <div style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 8 }}> This user's follow lists are hidden. </div> )} {!hidden && homeHidden && ( <div style={{ color: 'var(--text-muted)', fontSize: 12, marginBottom: 8 }}> Follow lists are hidden o...",
+          "metadata": {
+            "calls": [
+              "rows.slice(0, shown).map",
+              "rows.slice"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.profile.widgets.WidgetFollowers:rows.slice(0, shown).map",
+              "apps.web.src.components.profile.widgets.WidgetFollowers:rows.slice"
+            ]
+          }
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:n12",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"widget-followers\" style={{ padding: 'var(--widget-padding, 12px)' }}> <h3 style={{ margin: '0...",
+          "location": {
+            "path": "apps/web/src/components/profile/widgets/WidgetFollowers.tsx",
+            "start_line": 97,
+            "end_line": 247
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"widget-followers\" style={{ padding: 'var(--widget-padding, 12px)' }}> <h3 style={{ margin: '0 0 10px', color: 'var(--widget-text, inherit)', fontFamily: 'var(--font-retro)' }}> Followers ({rows.length}) </h3> {hidden && ( <div style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 8 }}> This user's follow lists are hidden. </div> )} {!hidden && homeHidden && ( <div style={{ color: 'var(--text-muted)', fontSize: 12, marginBottom: 8 }}> Follow lists are hidden o...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-3e1b15d7d9727099:e1",
+          "source": "flow-3e1b15d7d9727099:n1",
+          "target": "flow-3e1b15d7d9727099:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:e2",
+          "source": "flow-3e1b15d7d9727099:n2",
+          "target": "flow-3e1b15d7d9727099:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:e3",
+          "source": "flow-3e1b15d7d9727099:n3",
+          "target": "flow-3e1b15d7d9727099:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:e4",
+          "source": "flow-3e1b15d7d9727099:n4",
+          "target": "flow-3e1b15d7d9727099:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:e5",
+          "source": "flow-3e1b15d7d9727099:n5",
+          "target": "flow-3e1b15d7d9727099:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:e6",
+          "source": "flow-3e1b15d7d9727099:n6",
+          "target": "flow-3e1b15d7d9727099:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:e7",
+          "source": "flow-3e1b15d7d9727099:n7",
+          "target": "flow-3e1b15d7d9727099:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:e8",
+          "source": "flow-3e1b15d7d9727099:n8",
+          "target": "flow-3e1b15d7d9727099:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:e9",
+          "source": "flow-3e1b15d7d9727099:n9",
+          "target": "flow-3e1b15d7d9727099:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:e10",
+          "source": "flow-3e1b15d7d9727099:n10",
+          "target": "flow-3e1b15d7d9727099:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-3e1b15d7d9727099:e11",
+          "source": "flow-3e1b15d7d9727099:n11",
+          "target": "flow-3e1b15d7d9727099:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts"
+  ]
+}

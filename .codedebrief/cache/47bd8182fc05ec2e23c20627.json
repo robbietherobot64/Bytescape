@@ -1,7 +1,7 @@
 {
   "path": "apps/web/src/components/stories/StoryArchiveList.tsx",
   "language": "typescript",
-  "sha256": "eb04d4a929c111848234028a416bcd6af747bda008d50f3b913427a875ec230e",
+  "sha256": "24d6c87ec1ad299609a8afffa8bb4e31382d2994850e3fd2c9fa27b3a3a5f56e",
   "flows": [
     {
       "id": "flow-71edfb8f87e72f9a",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "apps/web/src/components/stories/StoryArchiveList.tsx",
-        "start_line": 10,
-        "end_line": 154
+        "start_line": 12,
+        "end_line": 163
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "Component: StoryArchiveList",
           "location": {
             "path": "apps/web/src/components/stories/StoryArchiveList.tsx",
-            "start_line": 10,
-            "end_line": 154
+            "start_line": 12,
+            "end_line": 163
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/stories/StoryArchiveList.tsx",
-            "start_line": 11,
-            "end_line": 11
+            "start_line": 13,
+            "end_line": 13
           },
           "evidence": "VERIFIED",
           "detail": "const [items, setItems] = useState<StoryItem[] | null>(null);",
@@ -62,8 +62,8 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/stories/StoryArchiveList.tsx",
-            "start_line": 12,
-            "end_line": 12
+            "start_line": 14,
+            "end_line": 14
           },
           "evidence": "VERIFIED",
           "detail": "const [busyUri, setBusyUri] = useState('');",
@@ -84,8 +84,8 @@
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/components/stories/StoryArchiveList.tsx",
-            "start_line": 14,
-            "end_line": 16
+            "start_line": 16,
+            "end_line": 18
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { storiesApi.mine().then((r) => setItems(r.items)).catch(() => setItems([])); }, []);",
@@ -106,8 +106,8 @@
           "label": "Set deleteStory",
           "location": {
             "path": "apps/web/src/components/stories/StoryArchiveList.tsx",
-            "start_line": 18,
-            "end_line": 35
+            "start_line": 20,
+            "end_line": 37
           },
           "evidence": "VERIFIED",
           "detail": "const deleteStory = async (uri: string, archived: boolean) => { const ok = window.confirm( archived ? 'Delete this story permanently? Its media will be removed from the archive.' : 'Delete this story? It will be removed from your story and your Bluesky repo.' ); if (!ok) return; setBusyUri(uri); try { if (archived) await storiesApi.archiveDelete(uri); else await storiesApi.remove(uri); setItems((list) => (list || []).filter((i) => i.uri !== uri)); } catch { /* keep listing */ } finally { setBus...",
@@ -122,8 +122,8 @@
           "label": "Set reshareAsStory",
           "location": {
             "path": "apps/web/src/components/stories/StoryArchiveList.tsx",
-            "start_line": 37,
-            "end_line": 53
+            "start_line": 39,
+            "end_line": 55
           },
           "evidence": "VERIFIED",
           "detail": "const reshareAsStory = async (item: StoryItem) => { setBusyUri(item.uri); try { const media_urls = (item.media || []).map((m) => item.state === 'archived' ? storiesApi.archiveMediaUrl(item.uri, m.cid) : storyMediaUrl(item.author_did, m) ); await storiesApi.create({ media_urls, text: item.text, expires_at: new Date(Date.now() + 24 * 3600e3).toISOString(), }); } catch { /* keep listing */ } finally { setBusyUri(''); } };",
@@ -138,8 +138,8 @@
           "label": "Set reshareAsPost",
           "location": {
             "path": "apps/web/src/components/stories/StoryArchiveList.tsx",
-            "start_line": 55,
-            "end_line": 75
+            "start_line": 57,
+            "end_line": 77
           },
           "evidence": "VERIFIED",
           "detail": "const reshareAsPost = async (item: StoryItem) => { setBusyUri(item.uri); try { const media_urls = (item.media || []).map((m) => item.state === 'archived' ? storiesApi.archiveMediaUrl(item.uri, m.cid) : storyMediaUrl(item.author_did, m) ); await api('/api/posts/create', { method: 'POST', body: JSON.stringify({ content: item.text || 'From my story archive', visibility: 'public', platforms: [], media_urls, }), }); } catch { /* keep listing */ } finally { setBusyUri(''); } };",
@@ -154,8 +154,8 @@
           "label": "items === null",
           "location": {
             "path": "apps/web/src/components/stories/StoryArchiveList.tsx",
-            "start_line": 77,
-            "end_line": 77
+            "start_line": 79,
+            "end_line": 79
           },
           "evidence": "VERIFIED",
           "detail": "items === null",
@@ -191,8 +191,8 @@
           "label": "Return <div className=\"story-comments-empty\">Loading stories…</div>",
           "location": {
             "path": "apps/web/src/components/stories/StoryArchiveList.tsx",
-            "start_line": 77,
-            "end_line": 77
+            "start_line": 79,
+            "end_line": 79
           },
           "evidence": "VERIFIED",
           "detail": "return <div className=\"story-comments-empty\">Loading stories…</div>;",
@@ -207,8 +207,8 @@
           "label": "items.length === 0",
           "location": {
             "path": "apps/web/src/components/stories/StoryArchiveList.tsx",
-            "start_line": 78,
-            "end_line": 78
+            "start_line": 80,
+            "end_line": 80
           },
           "evidence": "VERIFIED",
           "detail": "items.length === 0",
@@ -242,8 +242,8 @@
           "label": "Return <div className=\"story-comments-empty\">No stories yet.</div>",
           "location": {
             "path": "apps/web/src/components/stories/StoryArchiveList.tsx",
-            "start_line": 78,
-            "end_line": 78
+            "start_line": 80,
+            "end_line": 80
           },
           "evidence": "VERIFIED",
           "detail": "return <div className=\"story-comments-empty\">No stories yet.</div>;",
@@ -258,11 +258,11 @@
           "label": "Call items.map()",
           "location": {
             "path": "apps/web/src/components/stories/StoryArchiveList.tsx",
-            "start_line": 80,
-            "end_line": 153
+            "start_line": 82,
+            "end_line": 162
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"stories-explorer-grid\"> {items.map((item) => ( <div key={item.uri} className=\"story-mine-card\"> {item.kind === 'status' ? ( <div className=\"story-mine-thumb story-mine-thumb-text\" style={{ background: item.style?.bg?.image || item.style?.bg?.color || '#0a2a0a' }} > {(item.text || '…').slice(0, 40)} </div> ) : item.media?.[0] ? ( item.state === 'archived' ? ( <img src={storiesApi.archiveMediaUrl(item.uri, item.media[0].cid)} alt=\"\" className=\"story-mine-thumb\" /> ) : ite...",
+          "detail": "return ( <div className=\"stories-explorer-grid\"> {items.map((item) => ( <div key={item.uri} className=\"story-mine-card\"> {item.kind === 'status' ? ( <div className=\"story-mine-thumb story-mine-thumb-text\" style={{ background: item.style?.bg?.image || item.style?.bg?.color || '#0a2a0a' }} > {truncateToBudget(item.text, 40)} </div> ) : item.media?.[0] ? ( item.state === 'archived' ? ( <img src={storiesApi.archiveMediaUrl(item.uri, item.media[0].cid)} alt=\"\" className=\"story-mine-thumb\" /> ) : ite...",
           "metadata": {
             "calls": [
               "items.map"
@@ -280,11 +280,11 @@
           "label": "Return ( <div className=\"stories-explorer-grid\"> {items.map((item) => ( <div key={item.uri} className=\"story-mine-card\"...",
           "location": {
             "path": "apps/web/src/components/stories/StoryArchiveList.tsx",
-            "start_line": 80,
-            "end_line": 153
+            "start_line": 82,
+            "end_line": 162
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"stories-explorer-grid\"> {items.map((item) => ( <div key={item.uri} className=\"story-mine-card\"> {item.kind === 'status' ? ( <div className=\"story-mine-thumb story-mine-thumb-text\" style={{ background: item.style?.bg?.image || item.style?.bg?.color || '#0a2a0a' }} > {(item.text || '…').slice(0, 40)} </div> ) : item.media?.[0] ? ( item.state === 'archived' ? ( <img src={storiesApi.archiveMediaUrl(item.uri, item.media[0].cid)} alt=\"\" className=\"story-mine-thumb\" /> ) : ite...",
+          "detail": "return ( <div className=\"stories-explorer-grid\"> {items.map((item) => ( <div key={item.uri} className=\"story-mine-card\"> {item.kind === 'status' ? ( <div className=\"story-mine-thumb story-mine-thumb-text\" style={{ background: item.style?.bg?.image || item.style?.bg?.color || '#0a2a0a' }} > {truncateToBudget(item.text, 40)} </div> ) : item.media?.[0] ? ( item.state === 'archived' ? ( <img src={storiesApi.archiveMediaUrl(item.uri, item.media[0].cid)} alt=\"\" className=\"story-mine-thumb\" /> ) : ite...",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -391,6 +391,8 @@
   "enums": {},
   "constants": {},
   "dependencies": [
-    "apps/web/src/utils/api.ts"
+    "apps/web/src/utils/api.ts",
+    "apps/web/src/utils/formatSource.ts",
+    "apps/web/src/components/stories/storyItems.ts"
   ]
 }

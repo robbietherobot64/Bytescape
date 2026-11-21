@@ -1,7 +1,7 @@
 {
   "path": "apps/web/src/App.tsx",
   "language": "typescript",
-  "sha256": "7546d4bcc88559cb037ebc7d22ce4896a3f16db66f20e7e5be28d7917f43dd8d",
+  "sha256": "6d7e320f5d2fd9f350727f852030b4d45585c5eaf4b6e6421adbed803cc3236a",
   "flows": [
     {
       "id": "flow-b26d399a5a58310d",
@@ -13,8 +13,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/App.tsx",
-        "start_line": 27,
-        "end_line": 33
+        "start_line": 33,
+        "end_line": 40
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "Component: LoadingSpinner",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 27,
-            "end_line": 33
+            "start_line": 33,
+            "end_line": 40
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -37,14 +37,14 @@
         {
           "id": "flow-b26d399a5a58310d:n2",
           "kind": "terminal",
-          "label": "Return ( <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 40 }}> <div style={{ c...",
+          "label": "Return ( <div className=\"brand-loading\"> <BrandMark size={16} /> <span>loading<span className=\"brand-caret\"> █</span></...",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 28,
-            "end_line": 32
+            "start_line": 34,
+            "end_line": 39
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 40 }}> <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>Loading...</div> </div> );",
+          "detail": "return ( <div className=\"brand-loading\"> <BrandMark size={16} /> <span>loading<span className=\"brand-caret\"> █</span></span> </div> );",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -80,8 +80,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/App.tsx",
-        "start_line": 38,
-        "end_line": 38
+        "start_line": 45,
+        "end_line": 45
       },
       "nodes": [
         {
@@ -90,8 +90,8 @@
           "label": "ErrorBoundary.constructor",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 38,
-            "end_line": 38
+            "start_line": 45,
+            "end_line": 45
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -107,8 +107,8 @@
           "label": "Call super()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 38,
-            "end_line": 38
+            "start_line": 45,
+            "end_line": 45
           },
           "evidence": "VERIFIED",
           "detail": "super(props);",
@@ -129,8 +129,8 @@
           "label": "this.state = { error: null }",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 38,
-            "end_line": 38
+            "start_line": 45,
+            "end_line": 45
           },
           "evidence": "VERIFIED",
           "detail": "this.state = { error: null };",
@@ -145,8 +145,8 @@
           "label": "Complete",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 38,
-            "end_line": 38
+            "start_line": 45,
+            "end_line": 45
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -199,8 +199,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/App.tsx",
-        "start_line": 39,
-        "end_line": 39
+        "start_line": 46,
+        "end_line": 46
       },
       "nodes": [
         {
@@ -209,8 +209,8 @@
           "label": "ErrorBoundary.getDerivedStateFromError",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 39,
-            "end_line": 39
+            "start_line": 46,
+            "end_line": 46
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -226,8 +226,8 @@
           "label": "Return { error }",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 39,
-            "end_line": 39
+            "start_line": 46,
+            "end_line": 46
           },
           "evidence": "VERIFIED",
           "detail": "return { error };",
@@ -266,8 +266,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/App.tsx",
-        "start_line": 40,
-        "end_line": 48
+        "start_line": 47,
+        "end_line": 55
       },
       "nodes": [
         {
@@ -276,8 +276,8 @@
           "label": "ErrorBoundary.render",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 40,
-            "end_line": 48
+            "start_line": 47,
+            "end_line": 55
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -293,8 +293,8 @@
           "label": "this.state.error",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 41,
-            "end_line": 41
+            "start_line": 48,
+            "end_line": 48
           },
           "evidence": "VERIFIED",
           "detail": "this.state.error",
@@ -328,8 +328,8 @@
           "label": "Return ( <div style={{ padding: 20, color: '#ff3333', background: '#111', height: '100%', fontFamily: 'monospace' }}> <...",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 41,
-            "end_line": 46
+            "start_line": 48,
+            "end_line": 53
           },
           "evidence": "VERIFIED",
           "detail": "return ( <div style={{ padding: 20, color: '#ff3333', background: '#111', height: '100%', fontFamily: 'monospace' }}> <h2>Component Crash</h2> <pre>{this.state.error.stack || this.state.error.message}</pre> </div> );",
@@ -344,8 +344,8 @@
           "label": "Return this.props.children",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 47,
-            "end_line": 47
+            "start_line": 54,
+            "end_line": 54
           },
           "evidence": "VERIFIED",
           "detail": "return this.props.children;",
@@ -398,8 +398,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "apps/web/src/App.tsx",
-        "start_line": 58,
-        "end_line": 64
+        "start_line": 65,
+        "end_line": 71
       },
       "nodes": [
         {
@@ -408,8 +408,8 @@
           "label": "getInitialPhase",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 58,
-            "end_line": 64
+            "start_line": 65,
+            "end_line": 71
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -425,8 +425,8 @@
           "label": "Call localStorage.getItem()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 59,
-            "end_line": 59
+            "start_line": 66,
+            "end_line": 66
           },
           "evidence": "VERIFIED",
           "detail": "const token = localStorage.getItem('bytescape_token');",
@@ -447,8 +447,8 @@
           "label": "token",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 60,
-            "end_line": 60
+            "start_line": 67,
+            "end_line": 67
           },
           "evidence": "VERIFIED",
           "detail": "token",
@@ -482,8 +482,8 @@
           "label": "Return 'app'",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 60,
-            "end_line": 60
+            "start_line": 67,
+            "end_line": 67
           },
           "evidence": "VERIFIED",
           "detail": "return 'app';",
@@ -498,8 +498,8 @@
           "label": "Call localStorage.getItem()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 61,
-            "end_line": 61
+            "start_line": 68,
+            "end_line": 68
           },
           "evidence": "VERIFIED",
           "detail": "const refresh = localStorage.getItem('bytescape_refresh_token');",
@@ -520,8 +520,8 @@
           "label": "refresh",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 62,
-            "end_line": 62
+            "start_line": 69,
+            "end_line": 69
           },
           "evidence": "VERIFIED",
           "detail": "refresh",
@@ -555,8 +555,8 @@
           "label": "Return 'checking'",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 62,
-            "end_line": 62
+            "start_line": 69,
+            "end_line": 69
           },
           "evidence": "VERIFIED",
           "detail": "return 'checking';",
@@ -571,8 +571,8 @@
           "label": "Return 'login'",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 63,
-            "end_line": 63
+            "start_line": 70,
+            "end_line": 70
           },
           "evidence": "VERIFIED",
           "detail": "return 'login';",
@@ -653,8 +653,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "apps/web/src/App.tsx",
-        "start_line": 66,
-        "end_line": 471
+        "start_line": 83,
+        "end_line": 615
       },
       "nodes": [
         {
@@ -663,8 +663,8 @@
           "label": "Component: App",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 66,
-            "end_line": 471
+            "start_line": 83,
+            "end_line": 615
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -680,8 +680,8 @@
           "label": "Call React.useState()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 67,
-            "end_line": 67
+            "start_line": 84,
+            "end_line": 84
           },
           "evidence": "VERIFIED",
           "detail": "const [phase, setPhase] = React.useState<AppPhase>(getInitialPhase);",
@@ -698,12 +698,234 @@
         },
         {
           "id": "flow-b8e9947042a9bc9d:n3",
+          "kind": "action",
+          "label": "// Landing gate (see shouldShowLanding): anonymous `/` shows the landing",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 85,
+            "end_line": 85
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Landing gate (see shouldShowLanding): anonymous `/` shows the landing;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n4",
+          "kind": "action",
+          "label": "// the Join/Sign-in doors push `?join=1` and force the auth flow on. The",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 86,
+            "end_line": 86
+          },
+          "evidence": "VERIFIED",
+          "detail": "// the Join/Sign-in doors push `?join=1` and force the auth flow on. The",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n5",
+          "kind": "action",
+          "label": "// query is what keeps a mid-flow reload on the auth flow (non-empty search",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 87,
+            "end_line": 87
+          },
+          "evidence": "VERIFIED",
+          "detail": "// query is what keeps a mid-flow reload on the auth flow (non-empty search",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n6",
+          "kind": "action",
+          "label": "// → gate off) while a bare `/` reload lands back on the landing.",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 88,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "// → gate off) while a bare `/` reload lands back on the landing.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n7",
           "kind": "call",
           "label": "Call React.useState()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 68,
-            "end_line": 68
+            "start_line": 89,
+            "end_line": 91
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [landingForLogin, setLandingForLogin] = React.useState( () => window.location.pathname === '/' && !window.location.search && !window.location.hash, );",
+          "metadata": {
+            "calls": [
+              "React.useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:React.useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n8",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 92,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const onPop = () => setLandingForLogin(window.location.pathname === '/' && !window.location.search && !window.location.hash); window.addEventListener('popstate', onPop); return () => window.removeEventListener('popstate', onPop); }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n9",
+          "kind": "call",
+          "label": "Call React.useCallback()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 98,
+            "end_line": 103
+          },
+          "evidence": "VERIFIED",
+          "detail": "const enterLoginFlow = React.useCallback(() => { if (!new URLSearchParams(window.location.search).has('join')) { window.history.pushState({}, '', '/?join=1'); } setLandingForLogin(false); }, []);",
+          "metadata": {
+            "calls": [
+              "React.useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:React.useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n10",
+          "kind": "action",
+          "label": "// Terminal auth state (expired-token fix): the api layer announces an",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 104,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Terminal auth state (expired-token fix): the api layer announces an",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n11",
+          "kind": "action",
+          "label": "// unrecoverable session once — the app shows an honest interstitial and",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 105,
+            "end_line": 105
+          },
+          "evidence": "VERIFIED",
+          "detail": "// unrecoverable session once — the app shows an honest interstitial and",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n12",
+          "kind": "action",
+          "label": "// every automatic fetch stays off (no silent refetch loop).",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 106,
+            "end_line": 106
+          },
+          "evidence": "VERIFIED",
+          "detail": "// every automatic fetch stays off (no silent refetch loop).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n13",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 107,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [sessionExpired, setSessionExpired] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n14",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 108,
+            "end_line": 108
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => subscribeSessionExpired(() => setSessionExpired(true)), []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n15",
+          "kind": "call",
+          "label": "Call React.useState()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 109,
+            "end_line": 109
           },
           "evidence": "VERIFIED",
           "detail": "const [openTabs, setOpenTabs] = React.useState<TabName[]>(['Feed']);",
@@ -719,13 +941,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n4",
+          "id": "flow-b8e9947042a9bc9d:n16",
           "kind": "call",
           "label": "Call React.useState()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 69,
-            "end_line": 69
+            "start_line": 110,
+            "end_line": 110
           },
           "evidence": "VERIFIED",
           "detail": "const [activeTab, setActiveTab] = React.useState<TabName>('Feed');",
@@ -741,13 +963,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n5",
+          "id": "flow-b8e9947042a9bc9d:n17",
           "kind": "call",
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 70,
-            "end_line": 70
+            "start_line": 111,
+            "end_line": 111
           },
           "evidence": "VERIFIED",
           "detail": "const [notification, setNotification] = useState<string | null>(null);",
@@ -763,13 +985,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n6",
+          "id": "flow-b8e9947042a9bc9d:n18",
           "kind": "call",
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 71,
-            "end_line": 71
+            "start_line": 112,
+            "end_line": 112
           },
           "evidence": "VERIFIED",
           "detail": "const [toast, setToast] = useState<{ message: string; type: string } | null>(null);",
@@ -785,13 +1007,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n7",
+          "id": "flow-b8e9947042a9bc9d:n19",
           "kind": "call",
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 72,
-            "end_line": 72
+            "start_line": 113,
+            "end_line": 113
           },
           "evidence": "VERIFIED",
           "detail": "const [eventCount, setEventCount] = useState(0);",
@@ -807,13 +1029,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n8",
+          "id": "flow-b8e9947042a9bc9d:n20",
           "kind": "call",
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 73,
-            "end_line": 73
+            "start_line": 114,
+            "end_line": 114
           },
           "evidence": "VERIFIED",
           "detail": "const [viewedProfile, setViewedProfile] = useState<string | null>(null);",
@@ -829,13 +1051,57 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n9",
+          "id": "flow-b8e9947042a9bc9d:n21",
           "kind": "call",
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 74,
-            "end_line": 74
+            "start_line": 115,
+            "end_line": 115
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [viewedCommunity, setViewedCommunity] = useState<string | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n22",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 116,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [appTheme, setAppTheme] = useState<string>('default');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n23",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 117,
+            "end_line": 117
           },
           "evidence": "VERIFIED",
           "detail": "const [mobileMoreOpen, setMobileMoreOpen] = useState(false);",
@@ -851,13 +1117,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n10",
+          "id": "flow-b8e9947042a9bc9d:n24",
           "kind": "call",
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 75,
-            "end_line": 75
+            "start_line": 118,
+            "end_line": 118
           },
           "evidence": "VERIFIED",
           "detail": "const [eventsViewer, setEventsViewer] = useState<EventsViewer | null>(null);",
@@ -873,13 +1139,201 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n11",
+          "id": "flow-b8e9947042a9bc9d:n25",
+          "kind": "action",
+          "label": "// User theme-override classes MUST be React state: the `.app` div's",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 119,
+            "end_line": 119
+          },
+          "evidence": "VERIFIED",
+          "detail": "// User theme-override classes MUST be React state: the `.app` div's",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n26",
+          "kind": "action",
+          "label": "// className is React-controlled, so imperatively-added classes are wiped on",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 120,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "// className is React-controlled, so imperatively-added classes are wiped on",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n27",
+          "kind": "action",
+          "label": "// every re-render. Derive the flags from the stored overrides and render",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 121,
+            "end_line": 121
+          },
+          "evidence": "VERIFIED",
+          "detail": "// every re-render. Derive the flags from the stored overrides and render",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n28",
+          "kind": "action",
+          "label": "// them in the className so they survive.",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 122,
+            "end_line": 122
+          },
+          "evidence": "VERIFIED",
+          "detail": "// them in the className so they survive.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n29",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 123,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [overrideClasses, setOverrideClasses] = useState<string>(() => userOverrideClassNames(loadThemeOverrides()));",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n30",
+          "kind": "action",
+          "label": "// App-chrome theme (app-themes spec): the stored theme loads once on boot",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 125,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "// App-chrome theme (app-themes spec): the stored theme loads once on boot",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n31",
+          "kind": "action",
+          "label": "// and drives the root `app-theme-<id>` class. The Settings screen posts a",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 126,
+            "end_line": 126
+          },
+          "evidence": "VERIFIED",
+          "detail": "// and drives the root `app-theme-<id>` class. The Settings screen posts a",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n32",
+          "kind": "action",
+          "label": "// `bytescape:appThemeChanged` event after a successful save so the chrome",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 127,
+            "end_line": 127
+          },
+          "evidence": "VERIFIED",
+          "detail": "// `bytescape:appThemeChanged` event after a successful save so the chrome",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n33",
+          "kind": "action",
+          "label": "// restyles live without a reload. User customization overrides apply on",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 128,
+            "end_line": 128
+          },
+          "evidence": "VERIFIED",
+          "detail": "// restyles live without a reload. User customization overrides apply on",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n34",
+          "kind": "action",
+          "label": "// boot too (they persist across reload, not just while Settings is open).",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 129,
+            "end_line": 129
+          },
+          "evidence": "VERIFIED",
+          "detail": "// boot too (they persist across reload, not just while Settings is open).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n35",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 130,
+            "end_line": 148
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { if (phase !== 'app') return; applyThemeOverrides(loadThemeOverrides()); setOverrideClasses(userOverrideClassNames(loadThemeOverrides())); const apply = (raw: unknown) => { const id = normalizeAppTheme(raw); setAppTheme(id); applyAppTheme(id); }; settingsApi.get().then((s) => apply(s.theme)).catch(() => apply('default')); const onChanged = (e: Event) => apply((e as CustomEvent).detail?.theme); const onOverrides = () => setOverrideClasses(userOverrideClassNames(loadThemeOverride...",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n36",
           "kind": "action",
           "label": "// Events tab identity: session fetch keyed on phase — runs on boot with a",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 77,
-            "end_line": 77
+            "start_line": 150,
+            "end_line": 150
           },
           "evidence": "VERIFIED",
           "detail": "// Events tab identity: session fetch keyed on phase — runs on boot with a",
@@ -889,13 +1343,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n12",
+          "id": "flow-b8e9947042a9bc9d:n37",
           "kind": "action",
           "label": "// live token and again after an in-place login (no remount happens then).",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 78,
-            "end_line": 78
+            "start_line": 151,
+            "end_line": 151
           },
           "evidence": "VERIFIED",
           "detail": "// live token and again after an in-place login (no remount happens then).",
@@ -905,13 +1359,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n13",
+          "id": "flow-b8e9947042a9bc9d:n38",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 79,
-            "end_line": 97
+            "start_line": 152,
+            "end_line": 170
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { if (phase !== 'app') return; if (!localStorage.getItem('bytescape_token')) { setEventsViewer(null); return; } let alive = true; eventsApi .session() .then((s) => { if (alive) setEventsViewer({ username: s.username, dids: s.dids }); }) .catch(() => { if (alive) setEventsViewer(null); }); return () => { alive = false; }; }, [phase]);",
@@ -927,13 +1381,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n14",
+          "id": "flow-b8e9947042a9bc9d:n39",
           "kind": "action",
           "label": "// On mount: if no token but refresh token exists, try to auto-refresh",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 99,
-            "end_line": 99
+            "start_line": 172,
+            "end_line": 172
           },
           "evidence": "VERIFIED",
           "detail": "// On mount: if no token but refresh token exists, try to auto-refresh",
@@ -943,13 +1397,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n15",
+          "id": "flow-b8e9947042a9bc9d:n40",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 100,
-            "end_line": 110
+            "start_line": 173,
+            "end_line": 183
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { if (phase === 'checking') { refreshAccessToken().then((newToken) => { if (newToken) { setPhase('app'); } else { setPhase('login'); } }); } }, []);",
@@ -965,13 +1419,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n16",
+          "id": "flow-b8e9947042a9bc9d:n41",
           "kind": "action",
           "label": "// Capture `next` before any login round trip. The Bluesky OAuth return",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 112,
-            "end_line": 112
+            "start_line": 185,
+            "end_line": 185
           },
           "evidence": "VERIFIED",
           "detail": "// Capture `next` before any login round trip. The Bluesky OAuth return",
@@ -981,13 +1435,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n17",
+          "id": "flow-b8e9947042a9bc9d:n42",
           "kind": "action",
           "label": "// URL is built server-side (`/?oauth_complete=…`) and drops query params,",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 113,
-            "end_line": 113
+            "start_line": 186,
+            "end_line": 186
           },
           "evidence": "VERIFIED",
           "detail": "// URL is built server-side (`/?oauth_complete=…`) and drops query params,",
@@ -997,13 +1451,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n18",
+          "id": "flow-b8e9947042a9bc9d:n43",
           "kind": "action",
           "label": "// so sessionStorage is what carries the destination across the hop.",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 114,
-            "end_line": 114
+            "start_line": 187,
+            "end_line": 187
           },
           "evidence": "VERIFIED",
           "detail": "// so sessionStorage is what carries the destination across the hop.",
@@ -1013,13 +1467,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n19",
+          "id": "flow-b8e9947042a9bc9d:n44",
           "kind": "action",
           "label": "// Declaration order matters: stash runs before the redirect effect below.",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 115,
-            "end_line": 115
+            "start_line": 188,
+            "end_line": 188
           },
           "evidence": "VERIFIED",
           "detail": "// Declaration order matters: stash runs before the redirect effect below.",
@@ -1029,13 +1483,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n20",
+          "id": "flow-b8e9947042a9bc9d:n45",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 116,
-            "end_line": 121
+            "start_line": 189,
+            "end_line": 194
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { const raw = new URLSearchParams(window.location.search).get('next'); if (!raw) return; sessionStorage.setItem(SSO_NEXT_KEY, raw); window.history.replaceState({}, '', window.location.pathname); }, []);",
@@ -1051,13 +1505,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n21",
+          "id": "flow-b8e9947042a9bc9d:n46",
           "kind": "action",
           "label": "// Once a session exists — on arrival or after any completed login — hop",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 123,
-            "end_line": 123
+            "start_line": 196,
+            "end_line": 196
           },
           "evidence": "VERIFIED",
           "detail": "// Once a session exists — on arrival or after any completed login — hop",
@@ -1067,13 +1521,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n22",
+          "id": "flow-b8e9947042a9bc9d:n47",
           "kind": "action",
           "label": "// back to the stashed destination. Validated at read time: only",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 124,
-            "end_line": 124
+            "start_line": 197,
+            "end_line": 197
           },
           "evidence": "VERIFIED",
           "detail": "// back to the stashed destination. Validated at read time: only",
@@ -1083,13 +1537,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n23",
+          "id": "flow-b8e9947042a9bc9d:n48",
           "kind": "action",
           "label": "// bytescape.social (+ subdomains) or loopback; external origins ignored",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 125,
-            "end_line": 125
+            "start_line": 198,
+            "end_line": 198
           },
           "evidence": "VERIFIED",
           "detail": "// bytescape.social (+ subdomains) or loopback; external origins ignored",
@@ -1099,13 +1553,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n24",
+          "id": "flow-b8e9947042a9bc9d:n49",
           "kind": "action",
           "label": "// (spec: events/session), including values written same-origin into",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 126,
-            "end_line": 126
+            "start_line": 199,
+            "end_line": 199
           },
           "evidence": "VERIFIED",
           "detail": "// (spec: events/session), including values written same-origin into",
@@ -1115,13 +1569,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n25",
+          "id": "flow-b8e9947042a9bc9d:n50",
           "kind": "action",
           "label": "// sessionStorage after the stash ran.",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 127,
-            "end_line": 127
+            "start_line": 200,
+            "end_line": 200
           },
           "evidence": "VERIFIED",
           "detail": "// sessionStorage after the stash ran.",
@@ -1131,13 +1585,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n26",
+          "id": "flow-b8e9947042a9bc9d:n51",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 128,
-            "end_line": 165
+            "start_line": 201,
+            "end_line": 238
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { if (phase !== 'app') return; const next = sessionStorage.getItem(SSO_NEXT_KEY); if (!next) return; sessionStorage.removeItem(SSO_NEXT_KEY); try { const u = new URL(next, window.location.origin); const host = u.hostname; if ( host === 'localhost' || host === '127.0.0.1' || host === 'bytescape.social' || host.endsWith('.bytescape.social') ) { // Re-mint family cookies before leaving (spec: idle origin resumes): // the destination rides the cookie, and its own refresh may be idle...",
@@ -1153,13 +1607,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n27",
+          "id": "flow-b8e9947042a9bc9d:n52",
           "kind": "action",
           "label": "// On mount: check for redirect flags set by Welcome/first-session screen",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 167,
-            "end_line": 167
+            "start_line": 240,
+            "end_line": 240
           },
           "evidence": "VERIFIED",
           "detail": "// On mount: check for redirect flags set by Welcome/first-session screen",
@@ -1169,13 +1623,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n28",
+          "id": "flow-b8e9947042a9bc9d:n53",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 168,
-            "end_line": 207
+            "start_line": 241,
+            "end_line": 280
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { if (phase === 'app') { const redirectTab = localStorage.getItem('bytescape_redirect_tab'); if (redirectTab) { localStorage.removeItem('bytescape_redirect_tab'); if (!openTabs.includes(redirectTab as TabName)) { setOpenTabs(prev => [...prev, redirectTab as TabName]); } setActiveTab(redirectTab as TabName); } else { // Onboarding entry: route to the Import screen for accounts that have // not completed onboarding. The AUTHORITATIVE signal is the server // `users.onboarded` flag....",
@@ -1191,16 +1645,16 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n29",
+          "id": "flow-b8e9947042a9bc9d:n54",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 209,
-            "end_line": 233
+            "start_line": 282,
+            "end_line": 306
           },
           "evidence": "VERIFIED",
-          "detail": "useEffect(() => { const params = new URLSearchParams(window.location.search); const provider = params.get('provider'); const success = params.get('success'); const error = params.get('error'); if (provider && success === 'true') { window.history.replaceState({}, '', '/app'); const pName = provider.charAt(0).toUpperCase() + provider.slice(1); setNotification(`${pName} account linked successfully!`); if (!openTabs.includes('Accounts')) { setOpenTabs(prev => [...prev, 'Accounts']); } setActiveTab(...",
+          "detail": "useEffect(() => { const params = new URLSearchParams(window.location.search); const provider = params.get('provider'); const success = params.get('success'); const error = params.get('error'); if (provider && success === 'true') { window.history.replaceState({}, '', '/app'); const pName = provider.charAt(0).toUpperCase() + provider.slice(1); setNotification(`${pName} account linked successfully!`); if (!openTabs.includes('Account')) { setOpenTabs(prev => [...prev, 'Account']); } setActiveTab('A...",
           "metadata": {
             "calls": [
               "useEffect"
@@ -1213,13 +1667,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n30",
+          "id": "flow-b8e9947042a9bc9d:n55",
           "kind": "action",
           "label": "// Situational badge: events notifications (RSVPs, event updates) on the",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 235,
-            "end_line": 235
+            "start_line": 308,
+            "end_line": 308
           },
           "evidence": "VERIFIED",
           "detail": "// Situational badge: events notifications (RSVPs, event updates) on the",
@@ -1229,13 +1683,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n31",
+          "id": "flow-b8e9947042a9bc9d:n56",
           "kind": "action",
           "label": "// Events nav item. Message unread counts badge the chat launcher itself.",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 236,
-            "end_line": 236
+            "start_line": 309,
+            "end_line": 309
           },
           "evidence": "VERIFIED",
           "detail": "// Events nav item. Message unread counts badge the chat launcher itself.",
@@ -1245,13 +1699,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n32",
+          "id": "flow-b8e9947042a9bc9d:n57",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 237,
-            "end_line": 258
+            "start_line": 310,
+            "end_line": 331
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { let alive = true; const poll = () => { api<Array<{ type?: string; read?: boolean }>>('/api/notifications') .then((list) => { if (!alive) return; const events = (Array.isArray(list) ? list : []).filter( (n) => !n.read && /event|rsvp|invite/i.test(n.type || ''), ); setEventCount(events.length); }) .catch(() => {}); }; poll(); const interval = setInterval(poll, 60000); window.addEventListener('bytescape:notificationsChanged', poll); return () => { alive = false; clearInterval(int...",
@@ -1267,13 +1721,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n33",
+          "id": "flow-b8e9947042a9bc9d:n58",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 260,
-            "end_line": 268
+            "start_line": 333,
+            "end_line": 341
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { const handler = () => { const provider = localStorage.getItem('last_linked_provider') || 'Account'; setNotification(`${provider} linked successfully!`); setTimeout(() => setNotification(null), 5000); }; window.addEventListener('bytescape:accountLinked', handler); return () => window.removeEventListener('bytescape:accountLinked', handler); }, []);",
@@ -1289,13 +1743,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n34",
+          "id": "flow-b8e9947042a9bc9d:n59",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 270,
-            "end_line": 274
+            "start_line": 343,
+            "end_line": 347
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { const handler = () => setViewedProfile(null); window.addEventListener('bytescape:viewOwnProfile', handler); return () => window.removeEventListener('bytescape:viewOwnProfile', handler); }, []);",
@@ -1311,13 +1765,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n35",
+          "id": "flow-b8e9947042a9bc9d:n60",
           "kind": "action",
           "label": "// Interaction-failure toasts must work on every tab — this listener lives",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 276,
-            "end_line": 276
+            "start_line": 349,
+            "end_line": 349
           },
           "evidence": "VERIFIED",
           "detail": "// Interaction-failure toasts must work on every tab — this listener lives",
@@ -1327,13 +1781,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n36",
+          "id": "flow-b8e9947042a9bc9d:n61",
           "kind": "action",
           "label": "// on the always-mounted App root (it was FeedLayout-only, which unmounts",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 277,
-            "end_line": 277
+            "start_line": 350,
+            "end_line": 350
           },
           "evidence": "VERIFIED",
           "detail": "// on the always-mounted App root (it was FeedLayout-only, which unmounts",
@@ -1343,13 +1797,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n37",
+          "id": "flow-b8e9947042a9bc9d:n62",
           "kind": "action",
           "label": "// away from the Feed tab and silently dropped the errors).",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 278,
-            "end_line": 278
+            "start_line": 351,
+            "end_line": 351
           },
           "evidence": "VERIFIED",
           "detail": "// away from the Feed tab and silently dropped the errors).",
@@ -1359,13 +1813,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n38",
+          "id": "flow-b8e9947042a9bc9d:n63",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 279,
-            "end_line": 287
+            "start_line": 352,
+            "end_line": 360
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { const handler = (e: Event) => { const detail = (e as CustomEvent).detail; setToast(detail); setTimeout(() => setToast(null), 3000); }; window.addEventListener('bytescape:toast', handler); return () => window.removeEventListener('bytescape:toast', handler); }, []);",
@@ -1381,13 +1835,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n39",
+          "id": "flow-b8e9947042a9bc9d:n64",
           "kind": "action",
           "label": "// Handle tour navigation to feed",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 289,
-            "end_line": 289
+            "start_line": 362,
+            "end_line": 362
           },
           "evidence": "VERIFIED",
           "detail": "// Handle tour navigation to feed",
@@ -1397,13 +1851,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n40",
+          "id": "flow-b8e9947042a9bc9d:n65",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 290,
-            "end_line": 299
+            "start_line": 363,
+            "end_line": 372
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { const handler = () => { if (!openTabs.includes('Feed')) { setOpenTabs(prev => [...prev, 'Feed']); } setActiveTab('Feed'); }; window.addEventListener('bytescape:navigateToFeed', handler); return () => window.removeEventListener('bytescape:navigateToFeed', handler); }, [openTabs]);",
@@ -1419,13 +1873,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n41",
+          "id": "flow-b8e9947042a9bc9d:n66",
           "kind": "call",
           "label": "Call React.useCallback()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 301,
-            "end_line": 305
+            "start_line": 374,
+            "end_line": 378
           },
           "evidence": "VERIFIED",
           "detail": "const openTab = React.useCallback((tab: TabName) => { setOpenTabs(prev => prev.includes(tab) ? prev : [...prev, tab]); setActiveTab(tab); if (tab === 'Profile') setViewedProfile(null); }, []);",
@@ -1441,13 +1895,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n42",
+          "id": "flow-b8e9947042a9bc9d:n67",
           "kind": "call",
           "label": "Call React.useCallback()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 307,
-            "end_line": 312
+            "start_line": 380,
+            "end_line": 385
           },
           "evidence": "VERIFIED",
           "detail": "const selectTab = React.useCallback((tab: TabName) => { setActiveTab(tab); if (!openTabs.includes(tab)) { setOpenTabs(prev => [...prev, tab]); } }, [openTabs]);",
@@ -1463,13 +1917,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n43",
+          "id": "flow-b8e9947042a9bc9d:n68",
           "kind": "call",
           "label": "Call React.useState()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 314,
-            "end_line": 314
+            "start_line": 387,
+            "end_line": 387
           },
           "evidence": "VERIFIED",
           "detail": "const [interestsRequest, setInterestsRequest] = React.useState(0);",
@@ -1485,13 +1939,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n44",
+          "id": "flow-b8e9947042a9bc9d:n69",
           "kind": "call",
           "label": "Call React.useCallback()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 315,
-            "end_line": 323
+            "start_line": 388,
+            "end_line": 396
           },
           "evidence": "VERIFIED",
           "detail": "const handleInterests = React.useCallback(() => { if (!openTabs.includes('Feed')) openTab('Feed'); setActiveTab('Feed'); // Prop signal, not a window event: FeedScreen unmounts away from the // Feed tab, so a synchronous event fired here could land before the // listener existed and silently open nothing (the \"Edit interests // shows the feed\" bug). A prop arrives with the first render. setInterestsRequest(n => n + 1); }, [openTabs, openTab]);",
@@ -1507,13 +1961,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n45",
+          "id": "flow-b8e9947042a9bc9d:n70",
           "kind": "call",
           "label": "Call React.useCallback()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 325,
-            "end_line": 330
+            "start_line": 398,
+            "end_line": 403
           },
           "evidence": "VERIFIED",
           "detail": "const handleLogout = React.useCallback(async () => { const { disposeMatrixClient } = await import('./utils/matrix'); disposeMatrixClient(); localStorage.clear(); window.location.reload(); }, []);",
@@ -1529,13 +1983,13 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n46",
+          "id": "flow-b8e9947042a9bc9d:n71",
           "kind": "call",
           "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 332,
-            "end_line": 350
+            "start_line": 405,
+            "end_line": 423
           },
           "evidence": "VERIFIED",
           "detail": "useEffect(() => { const handler = (e: Event) => { const { handle, source } = (e as CustomEvent).detail; const cleanHandle = (handle || '').replace(/^@+/, '').trim(); if (!cleanHandle) return; const parts = cleanHandle.split('@').filter(Boolean); if (parts.length >= 2) { const username = parts[0]; const domain = parts[parts.length - 1]; window.open(`https://${domain}/@${username}`, '_blank'); } else { setViewedProfile(cleanHandle); setOpenTabs(prev => prev.includes('Profile') ? prev : [...prev,....",
@@ -1551,13 +2005,67 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n47",
+          "id": "flow-b8e9947042a9bc9d:n72",
+          "kind": "action",
+          "label": "// Community page: a group post card's community name opens the Bytescape-",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 425,
+            "end_line": 425
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Community page: a group post card's community name opens the Bytescape-",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n73",
+          "kind": "action",
+          "label": "// native community page (design: interactive post).",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 426,
+            "end_line": 426
+          },
+          "evidence": "VERIFIED",
+          "detail": "// native community page (design: interactive post).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n74",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 427,
+            "end_line": 438
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { const handler = (e: Event) => { const detail = (e as CustomEvent).detail; const actorId = detail?.actorId; if (!actorId) return; setViewedCommunity(actorId); setOpenTabs(prev => (prev.includes('Groups') ? prev : [...prev, 'Groups'])); setActiveTab('Groups'); }; window.addEventListener('bytescape:viewCommunity', handler); return () => window.removeEventListener('bytescape:viewCommunity', handler); }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.App:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n75",
           "kind": "decision",
           "label": "phase === 'login'",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 352,
-            "end_line": 352
+            "start_line": 440,
+            "end_line": 440
           },
           "evidence": "VERIFIED",
           "detail": "phase === 'login'",
@@ -1588,13 +2096,64 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n48",
+          "id": "flow-b8e9947042a9bc9d:n76",
+          "kind": "decision",
+          "label": "landingForLogin",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 441,
+            "end_line": 441
+          },
+          "evidence": "VERIFIED",
+          "detail": "landingForLogin",
+          "metadata": {
+            "condition": "landingForLogin",
+            "domain": "",
+            "values": [],
+            "subject": "landingForLogin",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n77",
+          "kind": "terminal",
+          "label": "Return ( <ErrorBoundary> <LandingPage onJoin={enterLoginFlow} /> </ErrorBoundary> )",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 442,
+            "end_line": 446
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <ErrorBoundary> <LandingPage onJoin={enterLoginFlow} /> </ErrorBoundary> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n78",
           "kind": "terminal",
           "label": "Return ( <ErrorBoundary> <LoginFlow onComplete={() => setPhase('app')} /> </ErrorBoundary> )",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 353,
-            "end_line": 357
+            "start_line": 448,
+            "end_line": 452
           },
           "evidence": "VERIFIED",
           "detail": "return ( <ErrorBoundary> <LoginFlow onComplete={() => setPhase('app')} /> </ErrorBoundary> );",
@@ -1604,13 +2163,96 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n49",
+          "id": "flow-b8e9947042a9bc9d:n79",
+          "kind": "decision",
+          "label": "sessionExpired",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 455,
+            "end_line": 455
+          },
+          "evidence": "VERIFIED",
+          "detail": "sessionExpired",
+          "metadata": {
+            "condition": "sessionExpired",
+            "domain": "",
+            "values": [],
+            "subject": "sessionExpired",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n80",
+          "kind": "action",
+          "label": "// Honest interstitial (loading-state pattern): the session is gone and",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 456,
+            "end_line": 456
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Honest interstitial (loading-state pattern): the session is gone and",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n81",
+          "kind": "action",
+          "label": "// nothing retries behind the user's back.",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 457,
+            "end_line": 457
+          },
+          "evidence": "VERIFIED",
+          "detail": "// nothing retries behind the user's back.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n82",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"fullscreen\" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDire...",
+          "location": {
+            "path": "apps/web/src/App.tsx",
+            "start_line": 458,
+            "end_line": 479
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"fullscreen\" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}> <div className=\"terminal-title\" style={{ marginBottom: 16 }}>SESSION EXPIRED</div> <div style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 20, maxWidth: 420, textAlign: 'center' }}> Your session has expired — please sign in again. </div> <button className=\"btn\" onClick={() => { clearToken(); setSessionExpired(false); // The interstitial's \"Sign...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:n83",
           "kind": "decision",
           "label": "phase === 'checking'",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 360,
-            "end_line": 360
+            "start_line": 482,
+            "end_line": 482
           },
           "evidence": "VERIFIED",
           "detail": "phase === 'checking'",
@@ -1641,32 +2283,32 @@
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n50",
+          "id": "flow-b8e9947042a9bc9d:n84",
           "kind": "terminal",
           "label": "Return ( <div className=\"fullscreen\" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDire...",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 361,
-            "end_line": 366
+            "start_line": 483,
+            "end_line": 491
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"fullscreen\" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}> <div className=\"terminal-title\" style={{ marginBottom: 16 }}>RESTORING SESSION</div> <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>Checking credentials...</div> </div> );",
+          "detail": "return ( <div className=\"fullscreen\" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}> <div className=\"terminal-title\" style={{ marginBottom: 16 }}> <BrandLockup markSize={20} wordmarkHeight={14} /> </div> <div className=\"terminal-title\" style={{ marginBottom: 16, fontSize: 22 }}>RESTORING SESSION</div> <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>Checking credentials...</div> </div> );",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
           }
         },
         {
-          "id": "flow-b8e9947042a9bc9d:n51",
+          "id": "flow-b8e9947042a9bc9d:n85",
           "kind": "terminal",
-          "label": "Return ( <div className=\"app\"> {notification && ( <div className=\"notification\" style={{ position: 'fixed', top: 60, le...",
+          "label": "Return ( <div className={`app app-theme-${appTheme}${overrideClasses ? ' ' + overrideClasses : ''}`}> {notification &&...",
           "location": {
             "path": "apps/web/src/App.tsx",
-            "start_line": 369,
-            "end_line": 470
+            "start_line": 494,
+            "end_line": 614
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"app\"> {notification && ( <div className=\"notification\" style={{ position: 'fixed', top: 60, left: '50%', transform: 'translateX(-50%)', background: '#2d5a2d', color: '#fff', padding: '8px 16px', borderRadius: 8, zIndex: 1000, fontSize: 14, }}> {notification} </div> )} {toast && ( <div className={`toast toast-${toast.type}`}> {toast.message} </div> )} <SidebarNav activeTab={activeTab} onNavigate={selectTab} eventCount={eventCount} onLogout={handleLogout} /> <ChatDock />....",
+          "detail": "return ( <div className={`app app-theme-${appTheme}${overrideClasses ? ' ' + overrideClasses : ''}`}> {notification && ( <div className=\"notification\" style={{ position: 'fixed', top: 60, left: '50%', transform: 'translateX(-50%)', background: '#2d5a2d', color: '#fff', padding: '8px 16px', borderRadius: 8, zIndex: 1000, fontSize: 14, }}> {notification} </div> )} {toast && ( <div className={`toast toast-${toast.type}`}> {toast.message} </div> )} <SidebarNav activeTab={activeTab} onNavigate={sele...",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -2000,27 +2642,265 @@
           "id": "flow-b8e9947042a9bc9d:e47",
           "source": "flow-b8e9947042a9bc9d:n47",
           "target": "flow-b8e9947042a9bc9d:n48",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-b8e9947042a9bc9d:e48",
-          "source": "flow-b8e9947042a9bc9d:n47",
+          "source": "flow-b8e9947042a9bc9d:n48",
           "target": "flow-b8e9947042a9bc9d:n49",
-          "label": "No",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-b8e9947042a9bc9d:e49",
           "source": "flow-b8e9947042a9bc9d:n49",
           "target": "flow-b8e9947042a9bc9d:n50",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-b8e9947042a9bc9d:e50",
-          "source": "flow-b8e9947042a9bc9d:n49",
+          "source": "flow-b8e9947042a9bc9d:n50",
           "target": "flow-b8e9947042a9bc9d:n51",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e51",
+          "source": "flow-b8e9947042a9bc9d:n51",
+          "target": "flow-b8e9947042a9bc9d:n52",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e52",
+          "source": "flow-b8e9947042a9bc9d:n52",
+          "target": "flow-b8e9947042a9bc9d:n53",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e53",
+          "source": "flow-b8e9947042a9bc9d:n53",
+          "target": "flow-b8e9947042a9bc9d:n54",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e54",
+          "source": "flow-b8e9947042a9bc9d:n54",
+          "target": "flow-b8e9947042a9bc9d:n55",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e55",
+          "source": "flow-b8e9947042a9bc9d:n55",
+          "target": "flow-b8e9947042a9bc9d:n56",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e56",
+          "source": "flow-b8e9947042a9bc9d:n56",
+          "target": "flow-b8e9947042a9bc9d:n57",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e57",
+          "source": "flow-b8e9947042a9bc9d:n57",
+          "target": "flow-b8e9947042a9bc9d:n58",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e58",
+          "source": "flow-b8e9947042a9bc9d:n58",
+          "target": "flow-b8e9947042a9bc9d:n59",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e59",
+          "source": "flow-b8e9947042a9bc9d:n59",
+          "target": "flow-b8e9947042a9bc9d:n60",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e60",
+          "source": "flow-b8e9947042a9bc9d:n60",
+          "target": "flow-b8e9947042a9bc9d:n61",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e61",
+          "source": "flow-b8e9947042a9bc9d:n61",
+          "target": "flow-b8e9947042a9bc9d:n62",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e62",
+          "source": "flow-b8e9947042a9bc9d:n62",
+          "target": "flow-b8e9947042a9bc9d:n63",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e63",
+          "source": "flow-b8e9947042a9bc9d:n63",
+          "target": "flow-b8e9947042a9bc9d:n64",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e64",
+          "source": "flow-b8e9947042a9bc9d:n64",
+          "target": "flow-b8e9947042a9bc9d:n65",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e65",
+          "source": "flow-b8e9947042a9bc9d:n65",
+          "target": "flow-b8e9947042a9bc9d:n66",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e66",
+          "source": "flow-b8e9947042a9bc9d:n66",
+          "target": "flow-b8e9947042a9bc9d:n67",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e67",
+          "source": "flow-b8e9947042a9bc9d:n67",
+          "target": "flow-b8e9947042a9bc9d:n68",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e68",
+          "source": "flow-b8e9947042a9bc9d:n68",
+          "target": "flow-b8e9947042a9bc9d:n69",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e69",
+          "source": "flow-b8e9947042a9bc9d:n69",
+          "target": "flow-b8e9947042a9bc9d:n70",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e70",
+          "source": "flow-b8e9947042a9bc9d:n70",
+          "target": "flow-b8e9947042a9bc9d:n71",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e71",
+          "source": "flow-b8e9947042a9bc9d:n71",
+          "target": "flow-b8e9947042a9bc9d:n72",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e72",
+          "source": "flow-b8e9947042a9bc9d:n72",
+          "target": "flow-b8e9947042a9bc9d:n73",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e73",
+          "source": "flow-b8e9947042a9bc9d:n73",
+          "target": "flow-b8e9947042a9bc9d:n74",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e74",
+          "source": "flow-b8e9947042a9bc9d:n74",
+          "target": "flow-b8e9947042a9bc9d:n75",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e75",
+          "source": "flow-b8e9947042a9bc9d:n75",
+          "target": "flow-b8e9947042a9bc9d:n76",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e76",
+          "source": "flow-b8e9947042a9bc9d:n76",
+          "target": "flow-b8e9947042a9bc9d:n77",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e77",
+          "source": "flow-b8e9947042a9bc9d:n76",
+          "target": "flow-b8e9947042a9bc9d:n78",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e78",
+          "source": "flow-b8e9947042a9bc9d:n75",
+          "target": "flow-b8e9947042a9bc9d:n79",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e79",
+          "source": "flow-b8e9947042a9bc9d:n79",
+          "target": "flow-b8e9947042a9bc9d:n80",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e80",
+          "source": "flow-b8e9947042a9bc9d:n80",
+          "target": "flow-b8e9947042a9bc9d:n81",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e81",
+          "source": "flow-b8e9947042a9bc9d:n81",
+          "target": "flow-b8e9947042a9bc9d:n82",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e82",
+          "source": "flow-b8e9947042a9bc9d:n79",
+          "target": "flow-b8e9947042a9bc9d:n83",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e83",
+          "source": "flow-b8e9947042a9bc9d:n83",
+          "target": "flow-b8e9947042a9bc9d:n84",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b8e9947042a9bc9d:e84",
+          "source": "flow-b8e9947042a9bc9d:n83",
+          "target": "flow-b8e9947042a9bc9d:n85",
           "label": "No",
           "evidence": "VERIFIED"
         }
@@ -2046,11 +2926,13 @@
   "constants": {},
   "dependencies": [
     "apps/web/src/screens/LoginFlow.tsx",
+    "apps/web/src/screens/LandingPage.tsx",
     "apps/web/src/screens/FeedScreen.tsx",
     "apps/web/src/utils/api.ts",
     "apps/web/src/components/SidebarNav.tsx",
     "apps/web/src/components/ChatDock.tsx",
     "apps/web/src/components/tabs.ts",
-    "apps/web/src/components/MobileNav.tsx"
+    "apps/web/src/components/MobileNav.tsx",
+    "apps/web/src/components/brand/BrandArt.tsx"
   ]
 }

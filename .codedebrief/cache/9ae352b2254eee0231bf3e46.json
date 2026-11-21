@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/db/reactions.rs",
   "language": "rust",
-  "sha256": "39a9037352dc42f4d95be92517076ff25a43ad7842bf8d84d9fe470758611363",
+  "sha256": "6f00976677347a4795acc065a57e56ed9781b73dcbe90aae665eedbcd6e2c537",
   "flows": [
     {
       "id": "flow-a464aa2e9da7155d",
@@ -44,13 +44,13 @@
             "end_line": 37
           },
           "evidence": "VERIFIED",
-          "detail": "sqlx::query_as( r#\" INSERT INTO reactions (post_id, user_id, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji, updated_at = NOW() RETURNING * \"#, ) .bind(post_id) .bind(user_id) .bind(emoji) .fetch_one(pool) .await",
+          "detail": "sqlx::query_as( r#\" INSERT INTO reactions (post_id, user_id, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji, retracted_at = NULL, updated_at = NOW() RETURNING * \"#, ) .bind(post_id) .bind(user_id) .bind(emoji) .fetch_one(pool) .await",
           "metadata": {
             "calls": [
-              "sqlx::query_as( r#\" INSERT INTO reactions (post_id, user_id, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji, updated_at = NOW() RETURNING * \"#, ) .bind(post_id) .bind(user_id) .bind(emoji) .fetch_one",
-              "sqlx::query_as( r#\" INSERT INTO reactions (post_id, user_id, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji, updated_at = NOW() RETURNING * \"#, ) .bind(post_id) .bind(user_id) .bind",
-              "sqlx::query_as( r#\" INSERT INTO reactions (post_id, user_id, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji, updated_at = NOW() RETURNING * \"#, ) .bind(post_id) .bind",
-              "sqlx::query_as( r#\" INSERT INTO reactions (post_id, user_id, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji, updated_at = NOW() RETURNING * \"#, ) .bind",
+              "sqlx::query_as( r#\" INSERT INTO reactions (post_id, user_id, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji, retracted_at = NULL, updated_at = NOW() RETURNING * \"#, ) .bind(post_id) .bind(user_id) .bind(emoji) .fetch_one",
+              "sqlx::query_as( r#\" INSERT INTO reactions (post_id, user_id, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji, retracted_at = NULL, updated_at = NOW() RETURNING * \"#, ) .bind(post_id) .bind(user_id) .bind",
+              "sqlx::query_as( r#\" INSERT INTO reactions (post_id, user_id, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji, retracted_at = NULL, updated_at = NOW() RETURNING * \"#, ) .bind(post_id) .bind",
+              "sqlx::query_as( r#\" INSERT INTO reactions (post_id, user_id, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji, retracted_at = NULL, updated_at = NOW() RETURNING * \"#, ) .bind",
               "sqlx::query_as"
             ],
             "reachable_from_entry": true,
@@ -59,10 +59,10 @@
               "db_read"
             ],
             "qualified_calls": [
-              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO reactions (post_id, user_id, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji, updated_at = NOW() RETURNING * \"#, ) .bind(post_id) .bind(user_id) .bind(emoji) .fetch_one",
-              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO reactions (post_id, user_id, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji, updated_at = NOW() RETURNING * \"#, ) .bind(post_id) .bind(user_id) .bind",
-              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO reactions (post_id, user_id, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji, updated_at = NOW() RETURNING * \"#, ) .bind(post_id) .bind",
-              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO reactions (post_id, user_id, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji, updated_at = NOW() RETURNING * \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO reactions (post_id, user_id, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji, retracted_at = NULL, updated_at = NOW() RETURNING * \"#, ) .bind(post_id) .bind(user_id) .bind(emoji) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO reactions (post_id, user_id, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji, retracted_at = NULL, updated_at = NOW() RETURNING * \"#, ) .bind(post_id) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO reactions (post_id, user_id, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji, retracted_at = NULL, updated_at = NOW() RETURNING * \"#, ) .bind(post_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" INSERT INTO reactions (post_id, user_id, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, user_id) DO UPDATE SET emoji = EXCLUDED.emoji, retracted_at = NULL, updated_at = NOW() RETURNING * \"#, ) .bind",
               "bytescape-server.src.db:sqlx::query_as"
             ]
           }
@@ -142,18 +142,18 @@
         {
           "id": "flow-97e59802bfbe6ae8:n2",
           "kind": "call",
-          "label": "Call sqlx::query_as( r#\" SELECT post_id, emoji, COUNT(*) as cnt FROM reactions WHERE post_id = ANY($1) GROUP BY post_id...",
+          "label": "Call sqlx::query_as( r#\" SELECT post_id, emoji, COUNT(*) as cnt FROM reactions WHERE post_id = ANY($1) AND retracted_at...",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
             "start_line": 45,
             "end_line": 55
           },
           "evidence": "VERIFIED",
-          "detail": "let rows: Vec<(String, String, i64)> = sqlx::query_as( r#\" SELECT post_id, emoji, COUNT(*) as cnt FROM reactions WHERE post_id = ANY($1) GROUP BY post_id, emoji \"#, ) .bind(post_ids) .fetch_all(pool) .await?;",
+          "detail": "let rows: Vec<(String, String, i64)> = sqlx::query_as( r#\" SELECT post_id, emoji, COUNT(*) as cnt FROM reactions WHERE post_id = ANY($1) AND retracted_at IS NULL GROUP BY post_id, emoji \"#, ) .bind(post_ids) .fetch_all(pool) .await?;",
           "metadata": {
             "calls": [
-              "sqlx::query_as( r#\" SELECT post_id, emoji, COUNT(*) as cnt FROM reactions WHERE post_id = ANY($1) GROUP BY post_id, emoji \"#, ) .bind(post_ids) .fetch_all",
-              "sqlx::query_as( r#\" SELECT post_id, emoji, COUNT(*) as cnt FROM reactions WHERE post_id = ANY($1) GROUP BY post_id, emoji \"#, ) .bind",
+              "sqlx::query_as( r#\" SELECT post_id, emoji, COUNT(*) as cnt FROM reactions WHERE post_id = ANY($1) AND retracted_at IS NULL GROUP BY post_id, emoji \"#, ) .bind(post_ids) .fetch_all",
+              "sqlx::query_as( r#\" SELECT post_id, emoji, COUNT(*) as cnt FROM reactions WHERE post_id = ANY($1) AND retracted_at IS NULL GROUP BY post_id, emoji \"#, ) .bind",
               "sqlx::query_as"
             ],
             "reachable_from_entry": true,
@@ -162,8 +162,8 @@
               "db_read"
             ],
             "qualified_calls": [
-              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT post_id, emoji, COUNT(*) as cnt FROM reactions WHERE post_id = ANY($1) GROUP BY post_id, emoji \"#, ) .bind(post_ids) .fetch_all",
-              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT post_id, emoji, COUNT(*) as cnt FROM reactions WHERE post_id = ANY($1) GROUP BY post_id, emoji \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT post_id, emoji, COUNT(*) as cnt FROM reactions WHERE post_id = ANY($1) AND retracted_at IS NULL GROUP BY post_id, emoji \"#, ) .bind(post_ids) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT post_id, emoji, COUNT(*) as cnt FROM reactions WHERE post_id = ANY($1) AND retracted_at IS NULL GROUP BY post_id, emoji \"#, ) .bind",
               "bytescape-server.src.db:sqlx::query_as"
             ]
           }
@@ -370,19 +370,19 @@
         {
           "id": "flow-93e522155cba9d17:n2",
           "kind": "call",
-          "label": "Call sqlx::query_as( r#\" SELECT * FROM reactions WHERE post_id = $1 AND user_id = $2 \"#, ) .bind(post_id) .bind(user_id...",
+          "label": "Call sqlx::query_as( r#\" SELECT * FROM reactions WHERE post_id = $1 AND user_id = $2 AND retracted_at IS NULL \"#, ) .bi...",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
             "start_line": 73,
             "end_line": 81
           },
           "evidence": "VERIFIED",
-          "detail": "sqlx::query_as( r#\" SELECT * FROM reactions WHERE post_id = $1 AND user_id = $2 \"#, ) .bind(post_id) .bind(user_id) .fetch_optional(pool) .await",
+          "detail": "sqlx::query_as( r#\" SELECT * FROM reactions WHERE post_id = $1 AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind(post_id) .bind(user_id) .fetch_optional(pool) .await",
           "metadata": {
             "calls": [
-              "sqlx::query_as( r#\" SELECT * FROM reactions WHERE post_id = $1 AND user_id = $2 \"#, ) .bind(post_id) .bind(user_id) .fetch_optional",
-              "sqlx::query_as( r#\" SELECT * FROM reactions WHERE post_id = $1 AND user_id = $2 \"#, ) .bind(post_id) .bind",
-              "sqlx::query_as( r#\" SELECT * FROM reactions WHERE post_id = $1 AND user_id = $2 \"#, ) .bind",
+              "sqlx::query_as( r#\" SELECT * FROM reactions WHERE post_id = $1 AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind(post_id) .bind(user_id) .fetch_optional",
+              "sqlx::query_as( r#\" SELECT * FROM reactions WHERE post_id = $1 AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind(post_id) .bind",
+              "sqlx::query_as( r#\" SELECT * FROM reactions WHERE post_id = $1 AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind",
               "sqlx::query_as"
             ],
             "reachable_from_entry": true,
@@ -391,9 +391,9 @@
               "db_read"
             ],
             "qualified_calls": [
-              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM reactions WHERE post_id = $1 AND user_id = $2 \"#, ) .bind(post_id) .bind(user_id) .fetch_optional",
-              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM reactions WHERE post_id = $1 AND user_id = $2 \"#, ) .bind(post_id) .bind",
-              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM reactions WHERE post_id = $1 AND user_id = $2 \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM reactions WHERE post_id = $1 AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind(post_id) .bind(user_id) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM reactions WHERE post_id = $1 AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind(post_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM reactions WHERE post_id = $1 AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind",
               "bytescape-server.src.db:sqlx::query_as"
             ]
           }
@@ -449,8 +449,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/reactions.rs",
-        "start_line": 85,
-        "end_line": 100
+        "start_line": 91,
+        "end_line": 111
       },
       "nodes": [
         {
@@ -459,8 +459,8 @@
           "label": "ReactionRow.delete",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 85,
-            "end_line": 100
+            "start_line": 91,
+            "end_line": 111
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -473,41 +473,87 @@
         {
           "id": "flow-51ca95d6e487f79c:n2",
           "kind": "call",
-          "label": "Call sqlx::query( r#\" DELETE FROM reactions WHERE post_id = $1 AND user_id = $2 \"#, ) .bind(post_id) .bind(user_id) .ex...",
+          "label": "Call sqlx::query( r#\" UPDATE reactions SET retracted_at = now(), emoji = '', updated_at = now() WHERE post_id = $1 AND...",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 90,
-            "end_line": 99
+            "start_line": 96,
+            "end_line": 106
           },
           "evidence": "VERIFIED",
-          "detail": "sqlx::query( r#\" DELETE FROM reactions WHERE post_id = $1 AND user_id = $2 \"#, ) .bind(post_id) .bind(user_id) .execute(pool) .await .map(|r| r.rows_affected())",
+          "detail": "let n = sqlx::query( r#\" UPDATE reactions SET retracted_at = now(), emoji = '', updated_at = now() WHERE post_id = $1 AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind(post_id) .bind(user_id) .execute(pool) .await? .rows_affected();",
           "metadata": {
             "calls": [
-              "sqlx::query( r#\" DELETE FROM reactions WHERE post_id = $1 AND user_id = $2 \"#, ) .bind(post_id) .bind(user_id) .execute(pool) .await .map",
-              "sqlx::query( r#\" DELETE FROM reactions WHERE post_id = $1 AND user_id = $2 \"#, ) .bind(post_id) .bind(user_id) .execute",
-              "sqlx::query( r#\" DELETE FROM reactions WHERE post_id = $1 AND user_id = $2 \"#, ) .bind(post_id) .bind",
-              "sqlx::query( r#\" DELETE FROM reactions WHERE post_id = $1 AND user_id = $2 \"#, ) .bind",
+              "sqlx::query( r#\" UPDATE reactions SET retracted_at = now(), emoji = '', updated_at = now() WHERE post_id = $1 AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind(post_id) .bind(user_id) .execute(pool) .await? .rows_affected",
+              "sqlx::query( r#\" UPDATE reactions SET retracted_at = now(), emoji = '', updated_at = now() WHERE post_id = $1 AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind(post_id) .bind(user_id) .execute",
+              "sqlx::query( r#\" UPDATE reactions SET retracted_at = now(), emoji = '', updated_at = now() WHERE post_id = $1 AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind(post_id) .bind",
+              "sqlx::query( r#\" UPDATE reactions SET retracted_at = now(), emoji = '', updated_at = now() WHERE post_id = $1 AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind",
               "sqlx::query"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.db:sqlx::query( r#\" DELETE FROM reactions WHERE post_id = $1 AND user_id = $2 \"#, ) .bind(post_id) .bind(user_id) .execute(pool) .await .map",
-              "bytescape-server.src.db:sqlx::query( r#\" DELETE FROM reactions WHERE post_id = $1 AND user_id = $2 \"#, ) .bind(post_id) .bind(user_id) .execute",
-              "bytescape-server.src.db:sqlx::query( r#\" DELETE FROM reactions WHERE post_id = $1 AND user_id = $2 \"#, ) .bind(post_id) .bind",
-              "bytescape-server.src.db:sqlx::query( r#\" DELETE FROM reactions WHERE post_id = $1 AND user_id = $2 \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" UPDATE reactions SET retracted_at = now(), emoji = '', updated_at = now() WHERE post_id = $1 AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind(post_id) .bind(user_id) .execute(pool) .await? .rows_affected",
+              "bytescape-server.src.db:sqlx::query( r#\" UPDATE reactions SET retracted_at = now(), emoji = '', updated_at = now() WHERE post_id = $1 AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind(post_id) .bind(user_id) .execute",
+              "bytescape-server.src.db:sqlx::query( r#\" UPDATE reactions SET retracted_at = now(), emoji = '', updated_at = now() WHERE post_id = $1 AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind(post_id) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" UPDATE reactions SET retracted_at = now(), emoji = '', updated_at = now() WHERE post_id = $1 AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind",
               "bytescape-server.src.db:sqlx::query"
             ]
           }
         },
         {
           "id": "flow-51ca95d6e487f79c:n3",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM reactions WHERE retracted_at < now() - interval '1 day'\") .execute()",
+          "location": {
+            "path": "bytescape-server/src/db/reactions.rs",
+            "start_line": 107,
+            "end_line": 109
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM reactions WHERE retracted_at < now() - interval '1 day'\") .execute(pool) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM reactions WHERE retracted_at < now() - interval '1 day'\") .execute",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM reactions WHERE retracted_at < now() - interval '1 day'\") .execute",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-51ca95d6e487f79c:n4",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/db/reactions.rs",
+            "start_line": 110,
+            "end_line": 110
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(n)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-51ca95d6e487f79c:n5",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 85,
-            "end_line": 100
+            "start_line": 91,
+            "end_line": 111
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -531,6 +577,123 @@
           "target": "flow-51ca95d6e487f79c:n3",
           "label": "",
           "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-51ca95d6e487f79c:e3",
+          "source": "flow-51ca95d6e487f79c:n3",
+          "target": "flow-51ca95d6e487f79c:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-51ca95d6e487f79c:e4",
+          "source": "flow-51ca95d6e487f79c:n4",
+          "target": "flow-51ca95d6e487f79c:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-58cbe1d1f07dff26",
+      "name": "ReactionRow.recently_retracted",
+      "symbol": "bytescape-server.src.db:ReactionRow.recently_retracted",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/db/reactions.rs",
+        "start_line": 117,
+        "end_line": 131
+      },
+      "nodes": [
+        {
+          "id": "flow-58cbe1d1f07dff26:n1",
+          "kind": "entry",
+          "label": "ReactionRow.recently_retracted",
+          "location": {
+            "path": "bytescape-server/src/db/reactions.rs",
+            "start_line": 117,
+            "end_line": 131
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:ReactionRow.recently_retracted",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-58cbe1d1f07dff26:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_scalar::<_, bool>( \"SELECT EXISTS(SELECT 1 FROM reactions \\ WHERE user_id = $1 AND post_id = $2 \\ AND...",
+          "location": {
+            "path": "bytescape-server/src/db/reactions.rs",
+            "start_line": 122,
+            "end_line": 130
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_scalar::<_, bool>( \"SELECT EXISTS(SELECT 1 FROM reactions \\ WHERE user_id = $1 AND post_id = $2 \\ AND retracted_at > now() - interval '30 seconds')\", ) .bind(user_id) .bind(post_id) .fetch_one(pool) .await",
+          "metadata": {
+            "calls": [
+              "sqlx::query_scalar::<_, bool>( \"SELECT EXISTS(SELECT 1 FROM reactions \\ WHERE user_id = $1 AND post_id = $2 \\ AND retracted_at > now() - interval '30 seconds')\", ) .bind(user_id) .bind(post_id) .fetch_one",
+              "sqlx::query_scalar::<_, bool>( \"SELECT EXISTS(SELECT 1 FROM reactions \\ WHERE user_id = $1 AND post_id = $2 \\ AND retracted_at > now() - interval '30 seconds')\", ) .bind(user_id) .bind",
+              "sqlx::query_scalar::<_, bool>( \"SELECT EXISTS(SELECT 1 FROM reactions \\ WHERE user_id = $1 AND post_id = $2 \\ AND retracted_at > now() - interval '30 seconds')\", ) .bind",
+              "sqlx::query_scalar::<_, bool>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_scalar::<_, bool>( \"SELECT EXISTS(SELECT 1 FROM reactions \\ WHERE user_id = $1 AND post_id = $2 \\ AND retracted_at > now() - interval '30 seconds')\", ) .bind(user_id) .bind(post_id) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_scalar::<_, bool>( \"SELECT EXISTS(SELECT 1 FROM reactions \\ WHERE user_id = $1 AND post_id = $2 \\ AND retracted_at > now() - interval '30 seconds')\", ) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_scalar::<_, bool>( \"SELECT EXISTS(SELECT 1 FROM reactions \\ WHERE user_id = $1 AND post_id = $2 \\ AND retracted_at > now() - interval '30 seconds')\", ) .bind",
+              "bytescape-server.src.db:sqlx::query_scalar::<_, bool>"
+            ]
+          }
+        },
+        {
+          "id": "flow-58cbe1d1f07dff26:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/reactions.rs",
+            "start_line": 117,
+            "end_line": 131
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-58cbe1d1f07dff26:e1",
+          "source": "flow-58cbe1d1f07dff26:n1",
+          "target": "flow-58cbe1d1f07dff26:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-58cbe1d1f07dff26:e2",
+          "source": "flow-58cbe1d1f07dff26:n2",
+          "target": "flow-58cbe1d1f07dff26:n3",
+          "label": "",
+          "evidence": "VERIFIED"
         }
       ],
       "calls": [],
@@ -551,8 +714,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/reactions.rs",
-        "start_line": 103,
-        "end_line": 121
+        "start_line": 134,
+        "end_line": 152
       },
       "nodes": [
         {
@@ -561,8 +724,8 @@
           "label": "ReactionRow.user_reactions_for_posts",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 103,
-            "end_line": 121
+            "start_line": 134,
+            "end_line": 152
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -575,19 +738,19 @@
         {
           "id": "flow-f383c0d4921fc81d:n2",
           "kind": "call",
-          "label": "Call sqlx::query_as( r#\" SELECT post_id, emoji FROM reactions WHERE post_id = ANY($1) AND user_id = $2 \"#, ) .bind(post...",
+          "label": "Call sqlx::query_as( r#\" SELECT post_id, emoji FROM reactions WHERE post_id = ANY($1) AND user_id = $2 AND retracted_at...",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 108,
-            "end_line": 118
+            "start_line": 139,
+            "end_line": 149
           },
           "evidence": "VERIFIED",
-          "detail": "let rows: Vec<(String, String)> = sqlx::query_as( r#\" SELECT post_id, emoji FROM reactions WHERE post_id = ANY($1) AND user_id = $2 \"#, ) .bind(post_ids) .bind(user_id) .fetch_all(pool) .await?;",
+          "detail": "let rows: Vec<(String, String)> = sqlx::query_as( r#\" SELECT post_id, emoji FROM reactions WHERE post_id = ANY($1) AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind(post_ids) .bind(user_id) .fetch_all(pool) .await?;",
           "metadata": {
             "calls": [
-              "sqlx::query_as( r#\" SELECT post_id, emoji FROM reactions WHERE post_id = ANY($1) AND user_id = $2 \"#, ) .bind(post_ids) .bind(user_id) .fetch_all",
-              "sqlx::query_as( r#\" SELECT post_id, emoji FROM reactions WHERE post_id = ANY($1) AND user_id = $2 \"#, ) .bind(post_ids) .bind",
-              "sqlx::query_as( r#\" SELECT post_id, emoji FROM reactions WHERE post_id = ANY($1) AND user_id = $2 \"#, ) .bind",
+              "sqlx::query_as( r#\" SELECT post_id, emoji FROM reactions WHERE post_id = ANY($1) AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind(post_ids) .bind(user_id) .fetch_all",
+              "sqlx::query_as( r#\" SELECT post_id, emoji FROM reactions WHERE post_id = ANY($1) AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind(post_ids) .bind",
+              "sqlx::query_as( r#\" SELECT post_id, emoji FROM reactions WHERE post_id = ANY($1) AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind",
               "sqlx::query_as"
             ],
             "reachable_from_entry": true,
@@ -596,9 +759,9 @@
               "db_read"
             ],
             "qualified_calls": [
-              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT post_id, emoji FROM reactions WHERE post_id = ANY($1) AND user_id = $2 \"#, ) .bind(post_ids) .bind(user_id) .fetch_all",
-              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT post_id, emoji FROM reactions WHERE post_id = ANY($1) AND user_id = $2 \"#, ) .bind(post_ids) .bind",
-              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT post_id, emoji FROM reactions WHERE post_id = ANY($1) AND user_id = $2 \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT post_id, emoji FROM reactions WHERE post_id = ANY($1) AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind(post_ids) .bind(user_id) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT post_id, emoji FROM reactions WHERE post_id = ANY($1) AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind(post_ids) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT post_id, emoji FROM reactions WHERE post_id = ANY($1) AND user_id = $2 AND retracted_at IS NULL \"#, ) .bind",
               "bytescape-server.src.db:sqlx::query_as"
             ]
           }
@@ -609,8 +772,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 120,
-            "end_line": 120
+            "start_line": 151,
+            "end_line": 151
           },
           "evidence": "VERIFIED",
           "detail": "Ok(rows.into_iter().collect())",
@@ -635,8 +798,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 103,
-            "end_line": 121
+            "start_line": 134,
+            "end_line": 152
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -687,8 +850,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/reactions.rs",
-        "start_line": 125,
-        "end_line": 134
+        "start_line": 157,
+        "end_line": 166
       },
       "nodes": [
         {
@@ -697,8 +860,8 @@
           "label": "ReactionRow.all_for_user",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 125,
-            "end_line": 134
+            "start_line": 157,
+            "end_line": 166
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -711,18 +874,18 @@
         {
           "id": "flow-5e7cd704399eebc3:n2",
           "kind": "call",
-          "label": "Call sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 \"#, ) .bind(user_id) .fetch_all()",
+          "label": "Call sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND retracted_at IS NULL \"#, ) .bind(user_id) .fetc...",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 126,
-            "end_line": 133
+            "start_line": 158,
+            "end_line": 165
           },
           "evidence": "VERIFIED",
-          "detail": "sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 \"#, ) .bind(user_id) .fetch_all(pool) .await",
+          "detail": "sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND retracted_at IS NULL \"#, ) .bind(user_id) .fetch_all(pool) .await",
           "metadata": {
             "calls": [
-              "sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 \"#, ) .bind(user_id) .fetch_all",
-              "sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 \"#, ) .bind",
+              "sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND retracted_at IS NULL \"#, ) .bind(user_id) .fetch_all",
+              "sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND retracted_at IS NULL \"#, ) .bind",
               "sqlx::query_as"
             ],
             "reachable_from_entry": true,
@@ -731,8 +894,8 @@
               "db_read"
             ],
             "qualified_calls": [
-              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 \"#, ) .bind(user_id) .fetch_all",
-              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND retracted_at IS NULL \"#, ) .bind(user_id) .fetch_all",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND retracted_at IS NULL \"#, ) .bind",
               "bytescape-server.src.db:sqlx::query_as"
             ]
           }
@@ -743,8 +906,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 125,
-            "end_line": 134
+            "start_line": 157,
+            "end_line": 166
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -788,8 +951,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/reactions.rs",
-        "start_line": 137,
-        "end_line": 152
+        "start_line": 169,
+        "end_line": 184
       },
       "nodes": [
         {
@@ -798,8 +961,8 @@
           "label": "ReactionRow.find_by_user_post_platform",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 137,
-            "end_line": 152
+            "start_line": 169,
+            "end_line": 184
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -812,19 +975,19 @@
         {
           "id": "flow-38c69da9a4c6bff8:n2",
           "kind": "call",
-          "label": "Call sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2 \"#, ) .bind(user_id) .bind(post_id...",
+          "label": "Call sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2 AND retracted_at IS NULL \"#, ) .bi...",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 143,
-            "end_line": 151
+            "start_line": 175,
+            "end_line": 183
           },
           "evidence": "VERIFIED",
-          "detail": "sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2 \"#, ) .bind(user_id) .bind(post_id) .fetch_optional(pool) .await",
+          "detail": "sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2 AND retracted_at IS NULL \"#, ) .bind(user_id) .bind(post_id) .fetch_optional(pool) .await",
           "metadata": {
             "calls": [
-              "sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2 \"#, ) .bind(user_id) .bind(post_id) .fetch_optional",
-              "sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2 \"#, ) .bind(user_id) .bind",
-              "sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2 \"#, ) .bind",
+              "sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2 AND retracted_at IS NULL \"#, ) .bind(user_id) .bind(post_id) .fetch_optional",
+              "sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2 AND retracted_at IS NULL \"#, ) .bind(user_id) .bind",
+              "sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2 AND retracted_at IS NULL \"#, ) .bind",
               "sqlx::query_as"
             ],
             "reachable_from_entry": true,
@@ -833,9 +996,9 @@
               "db_read"
             ],
             "qualified_calls": [
-              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2 \"#, ) .bind(user_id) .bind(post_id) .fetch_optional",
-              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2 \"#, ) .bind(user_id) .bind",
-              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2 \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2 AND retracted_at IS NULL \"#, ) .bind(user_id) .bind(post_id) .fetch_optional",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2 AND retracted_at IS NULL \"#, ) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query_as( r#\" SELECT * FROM reactions WHERE user_id = $1 AND post_id = $2 AND retracted_at IS NULL \"#, ) .bind",
               "bytescape-server.src.db:sqlx::query_as"
             ]
           }
@@ -846,8 +1009,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 137,
-            "end_line": 152
+            "start_line": 169,
+            "end_line": 184
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -891,8 +1054,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/reactions.rs",
-        "start_line": 156,
-        "end_line": 175
+        "start_line": 188,
+        "end_line": 207
       },
       "nodes": [
         {
@@ -901,8 +1064,8 @@
           "label": "update_metadata",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 156,
-            "end_line": 175
+            "start_line": 188,
+            "end_line": 207
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -918,26 +1081,26 @@
           "label": "Call sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND...",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 163,
-            "end_line": 173
+            "start_line": 195,
+            "end_line": 205
           },
           "evidence": "VERIFIED",
-          "detail": "sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND post_id = $3 \"#, ) .bind(metadata) .bind(user_id) .bind(post_id) .execute(pool) .await?",
+          "detail": "sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND post_id = $3 AND retracted_at IS NULL \"#, ) .bind(metadata) .bind(user_id) .bind(post_id) .execute(pool) .await?",
           "metadata": {
             "calls": [
-              "sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND post_id = $3 \"#, ) .bind(metadata) .bind(user_id) .bind(post_id) .execute",
-              "sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND post_id = $3 \"#, ) .bind(metadata) .bind(user_id) .bind",
-              "sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND post_id = $3 \"#, ) .bind(metadata) .bind",
-              "sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND post_id = $3 \"#, ) .bind",
+              "sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND post_id = $3 AND retracted_at IS NULL \"#, ) .bind(metadata) .bind(user_id) .bind(post_id) .execute",
+              "sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND post_id = $3 AND retracted_at IS NULL \"#, ) .bind(metadata) .bind(user_id) .bind",
+              "sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND post_id = $3 AND retracted_at IS NULL \"#, ) .bind(metadata) .bind",
+              "sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND post_id = $3 AND retracted_at IS NULL \"#, ) .bind",
               "sqlx::query"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.db:sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND post_id = $3 \"#, ) .bind(metadata) .bind(user_id) .bind(post_id) .execute",
-              "bytescape-server.src.db:sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND post_id = $3 \"#, ) .bind(metadata) .bind(user_id) .bind",
-              "bytescape-server.src.db:sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND post_id = $3 \"#, ) .bind(metadata) .bind",
-              "bytescape-server.src.db:sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND post_id = $3 \"#, ) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND post_id = $3 AND retracted_at IS NULL \"#, ) .bind(metadata) .bind(user_id) .bind(post_id) .execute",
+              "bytescape-server.src.db:sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND post_id = $3 AND retracted_at IS NULL \"#, ) .bind(metadata) .bind(user_id) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND post_id = $3 AND retracted_at IS NULL \"#, ) .bind(metadata) .bind",
+              "bytescape-server.src.db:sqlx::query( r#\" UPDATE reactions SET metadata = metadata || $1::jsonb, updated_at = NOW() WHERE user_id = $2 AND post_id = $3 AND retracted_at IS NULL \"#, ) .bind",
               "bytescape-server.src.db:sqlx::query"
             ]
           }
@@ -948,8 +1111,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 174,
-            "end_line": 174
+            "start_line": 206,
+            "end_line": 206
           },
           "evidence": "VERIFIED",
           "detail": "Ok(())",
@@ -970,8 +1133,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/reactions.rs",
-            "start_line": 156,
-            "end_line": 175
+            "start_line": 188,
+            "end_line": 207
           },
           "evidence": "INFERRED",
           "detail": "",

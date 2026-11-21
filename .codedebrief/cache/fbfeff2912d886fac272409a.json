@@ -1,0 +1,112 @@
+{
+  "path": "bytescape-server/src/worker.rs",
+  "language": "rust",
+  "sha256": "bf04503d18f3834462ee2919e65bf143e6909f675ee59b5c585a531d6f9aceeb",
+  "flows": [
+    {
+      "id": "flow-c0584dcf0a363d4f",
+      "name": "spawn_supervised",
+      "symbol": "bytescape-server.src:spawn_supervised",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/worker.rs",
+        "start_line": 17,
+        "end_line": 31
+      },
+      "nodes": [
+        {
+          "id": "flow-c0584dcf0a363d4f:n1",
+          "kind": "entry",
+          "label": "spawn_supervised",
+          "location": {
+            "path": "bytescape-server/src/worker.rs",
+            "start_line": 17,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src:spawn_supervised",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c0584dcf0a363d4f:n2",
+          "kind": "call",
+          "label": "Call tokio::spawn()",
+          "location": {
+            "path": "bytescape-server/src/worker.rs",
+            "start_line": 22,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "tokio::spawn(async move { loop { match AssertUnwindSafe(run()).catch_unwind().await { Ok(()) => tracing::warn!(\"[worker] {name} returned; restarting\"), Err(_) => tracing::error!(\"[worker] {name} panicked; restarting\"), } tokio::time::sleep(RESTART_DELAY).await; } })",
+          "metadata": {
+            "calls": [
+              "tokio::spawn",
+              "AssertUnwindSafe(run()).catch_unwind",
+              "AssertUnwindSafe",
+              "run",
+              "tokio::time::sleep"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src:tokio::spawn",
+              "bytescape-server.src:AssertUnwindSafe(run()).catch_unwind",
+              "bytescape-server.src:AssertUnwindSafe",
+              "bytescape-server.src:run",
+              "bytescape-server.src:tokio::time::sleep"
+            ]
+          }
+        },
+        {
+          "id": "flow-c0584dcf0a363d4f:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/worker.rs",
+            "start_line": 17,
+            "end_line": 31
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c0584dcf0a363d4f:e1",
+          "source": "flow-c0584dcf0a363d4f:n1",
+          "target": "flow-c0584dcf0a363d4f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c0584dcf0a363d4f:e2",
+          "source": "flow-c0584dcf0a363d4f:n2",
+          "target": "flow-c0584dcf0a363d4f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

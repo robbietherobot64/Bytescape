@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/ap/mod.rs",
   "language": "rust",
-  "sha256": "6d70560f081383f0614f24b4f31e60be00be46bdf0bb3dcdb6aadce59a89ca22",
+  "sha256": "22b963e274fc37f26fe78bb50bdf006f635caa607a2ff36caaa57ced4f6cf52c",
   "flows": [
     {
       "id": "flow-97eb7f194ddb2aff",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/mod.rs",
-        "start_line": 59,
-        "end_line": 86
+        "start_line": 63,
+        "end_line": 128
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "routes",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 59,
-            "end_line": 86
+            "start_line": 63,
+            "end_line": 128
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "// Inbox endpoints get their own bounded-body sub-router: unauthenticated",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 60,
-            "end_line": 60
+            "start_line": 64,
+            "end_line": 64
           },
           "evidence": "VERIFIED",
           "detail": "// Inbox endpoints get their own bounded-body sub-router: unauthenticated",
@@ -56,8 +56,8 @@
           "label": "// remote input must never buffer unbounded bytes.",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 61,
-            "end_line": 61
+            "start_line": 65,
+            "end_line": 65
           },
           "evidence": "VERIFIED",
           "detail": "// remote input must never buffer unbounded bytes.",
@@ -69,20 +69,24 @@
         {
           "id": "flow-97eb7f194ddb2aff:n4",
           "kind": "call",
-          "label": "Call Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) .route(\"/inbox\", post(inbox::shared_inbox_h...",
+          "label": "Call Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) // Alias actor forms (webfinger `aliases` +...",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 62,
-            "end_line": 65
+            "start_line": 66,
+            "end_line": 78
           },
           "evidence": "VERIFIED",
-          "detail": "let inbox_routes = Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) .route(\"/inbox\", post(inbox::shared_inbox_handler)) .layer(DefaultBodyLimit::max(inbox::MAX_BODY_BYTES));",
+          "detail": "let inbox_routes = Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) // Alias actor forms (webfinger `aliases` + actor `alsoKnownAs`): // remotes that cached a /users/ or /actors/ actor id deliver Follows // to the alias-form inbox URL. That POST must land exactly like the // canonical one — the dispatch resolves the target from the activity // object, which already reconciles alias forms. Owner QA 2026-11-17: // a Mastodon follow addressed to /users/{u}/inbox was silently....",
           "metadata": {
             "calls": [
-              "Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) .route(\"/inbox\", post(inbox::shared_inbox_handler)) .layer",
-              "Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) .route",
+              "Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) // Alias actor forms (webfinger `aliases` + actor `alsoKnownAs`): // remotes that cached a /users/ or /actors/ actor id deliver Follows // to the alias-form inbox URL. That POST must land exactly like the // canonical one — the dispatch resolves the target from the activity // object, which already reconciles alias forms. Owner QA 2026-11-17: // a Mastodon follow addressed to /users/{u}/inbox was silently 404'd // here and v...",
+              "Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) // Alias actor forms (webfinger `aliases` + actor `alsoKnownAs`): // remotes that cached a /users/ or /actors/ actor id deliver Follows // to the alias-form inbox URL. That POST must land exactly like the // canonical one — the dispatch resolves the target from the activity // object, which already reconciles alias forms. Owner QA 2026-11-17: // a Mastodon follow addressed to /users/{u}/inbox was silently 404'd // here and v...",
+              "Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) // Alias actor forms (webfinger `aliases` + actor `alsoKnownAs`): // remotes that cached a /users/ or /actors/ actor id deliver Follows // to the alias-form inbox URL. That POST must land exactly like the // canonical one — the dispatch resolves the target from the activity // object, which already reconciles alias forms. Owner QA 2026-11-17: // a Mastodon follow addressed to /users/{u}/inbox was silently 404'd // here and v...",
+              "Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) // Alias actor forms (webfinger `aliases` + actor `alsoKnownAs`): // remotes that cached a /users/ or /actors/ actor id deliver Follows // to the alias-form inbox URL. That POST must land exactly like the // canonical one — the dispatch resolves the target from the activity // object, which already reconciles alias forms. Owner QA 2026-11-17: // a Mastodon follow addressed to /users/{u}/inbox was silently 404'd // here and v...",
               "Router::new() .route",
               "Router::new",
+              "post",
+              "post",
               "post",
               "post",
               "DefaultBodyLimit::max"
@@ -90,10 +94,14 @@
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.ap:Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) .route(\"/inbox\", post(inbox::shared_inbox_handler)) .layer",
-              "bytescape-server.src.ap:Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) .route",
+              "bytescape-server.src.ap:Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) // Alias actor forms (webfinger `aliases` + actor `alsoKnownAs`): // remotes that cached a /users/ or /actors/ actor id deliver Follows // to the alias-form inbox URL. That POST must land exactly like the // canonical one — the dispatch resolves the target from the activity // object, which already reconciles alias forms. Owner QA 2026-11-17: // a Mastodon follow addressed to /users/{u}/inbox was silently 404'd // here and v...",
+              "bytescape-server.src.ap:Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) // Alias actor forms (webfinger `aliases` + actor `alsoKnownAs`): // remotes that cached a /users/ or /actors/ actor id deliver Follows // to the alias-form inbox URL. That POST must land exactly like the // canonical one — the dispatch resolves the target from the activity // object, which already reconciles alias forms. Owner QA 2026-11-17: // a Mastodon follow addressed to /users/{u}/inbox was silently 404'd // here and v...",
+              "bytescape-server.src.ap:Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) // Alias actor forms (webfinger `aliases` + actor `alsoKnownAs`): // remotes that cached a /users/ or /actors/ actor id deliver Follows // to the alias-form inbox URL. That POST must land exactly like the // canonical one — the dispatch resolves the target from the activity // object, which already reconciles alias forms. Owner QA 2026-11-17: // a Mastodon follow addressed to /users/{u}/inbox was silently 404'd // here and v...",
+              "bytescape-server.src.ap:Router::new() .route(\"/@{username}/inbox\", post(inbox::inbox_handler)) // Alias actor forms (webfinger `aliases` + actor `alsoKnownAs`): // remotes that cached a /users/ or /actors/ actor id deliver Follows // to the alias-form inbox URL. That POST must land exactly like the // canonical one — the dispatch resolves the target from the activity // object, which already reconciles alias forms. Owner QA 2026-11-17: // a Mastodon follow addressed to /users/{u}/inbox was silently 404'd // here and v...",
               "bytescape-server.src.ap:Router::new() .route",
               "bytescape-server.src.ap:Router::new",
+              "bytescape-server.src.ap:post",
+              "bytescape-server.src.ap:post",
               "bytescape-server.src.ap:post",
               "bytescape-server.src.ap:post",
               "bytescape-server.src.ap:DefaultBodyLimit::max"
@@ -106,24 +114,40 @@
           "label": "Call Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::acto...",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 67,
-            "end_line": 85
+            "start_line": 80,
+            "end_line": 127
           },
           "evidence": "VERIFIED",
-          "detail": "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Dereferenceable activity ids (Undo originals resolve through here). .route( \"/@{username}/activities/{*rest}\", get(actor::activity_document), ) .merge(inbox_routes...",
+          "detail": "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
           "metadata": {
             "calls": [
-              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Dereferenceable activity ids (Undo originals resolve through here). .route( \"/@{username}/activities/{*rest}\", get(actor::activity_document), ) .merge(inbox_routes...",
-              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Dereferenceable activity ids (Undo originals resolve through here). .route( \"/@{username}/activities/{*rest}\", get(actor::activity_document), ) .merge(inbox_routes...",
-              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Dereferenceable activity ids (Undo originals resolve through here). .route( \"/@{username}/activities/{*rest}\", get(actor::activity_document), ) .merge(inbox_routes...",
-              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Dereferenceable activity ids (Undo originals resolve through here). .route( \"/@{username}/activities/{*rest}\", get(actor::activity_document), ) .merge(inbox_routes...",
-              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Dereferenceable activity ids (Undo originals resolve through here). .route( \"/@{username}/activities/{*rest}\", get(actor::activity_document), ) .merge",
-              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Dereferenceable activity ids (Undo originals resolve through here). .route",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
               "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route",
               "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route",
               "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route",
               "Router::new() // Canonical actor document + alias reconciliation (reclaim). .route",
               "Router::new",
+              "get",
+              "get",
+              "get",
+              "get",
+              "get",
+              "get",
+              "get",
+              "get",
               "get",
               "get",
               "get",
@@ -138,17 +162,33 @@
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Dereferenceable activity ids (Undo originals resolve through here). .route( \"/@{username}/activities/{*rest}\", get(actor::activity_document), ) .merge(inbox_routes...",
-              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Dereferenceable activity ids (Undo originals resolve through here). .route( \"/@{username}/activities/{*rest}\", get(actor::activity_document), ) .merge(inbox_routes...",
-              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Dereferenceable activity ids (Undo originals resolve through here). .route( \"/@{username}/activities/{*rest}\", get(actor::activity_document), ) .merge(inbox_routes...",
-              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Dereferenceable activity ids (Undo originals resolve through here). .route( \"/@{username}/activities/{*rest}\", get(actor::activity_document), ) .merge(inbox_routes...",
-              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Dereferenceable activity ids (Undo originals resolve through here). .route( \"/@{username}/activities/{*rest}\", get(actor::activity_document), ) .merge",
-              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Dereferenceable activity ids (Undo originals resolve through here). .route",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
+              "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route(\"/@{username}/outbox\", get(outbox::outbox_handler)) // Alias outbox forms: cached alias actor ids derive collection URLs // the same way they derive inbox URLs — serve them identically // (owner QA follow-up, same defe...",
               "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route(\"/actors/{username}\", get(actor::alias_redirect)) // Interaction surface (Phase C). .route",
               "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route(\"/users/{username}\", get(actor::alias_redirect)) .route",
               "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route(\"/@{username}\", get(actor::actor_document)) .route",
               "bytescape-server.src.ap:Router::new() // Canonical actor document + alias reconciliation (reclaim). .route",
               "bytescape-server.src.ap:Router::new",
+              "bytescape-server.src.ap:get",
+              "bytescape-server.src.ap:get",
+              "bytescape-server.src.ap:get",
+              "bytescape-server.src.ap:get",
+              "bytescape-server.src.ap:get",
+              "bytescape-server.src.ap:get",
+              "bytescape-server.src.ap:get",
+              "bytescape-server.src.ap:get",
               "bytescape-server.src.ap:get",
               "bytescape-server.src.ap:get",
               "bytescape-server.src.ap:get",
@@ -168,8 +208,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 59,
-            "end_line": 86
+            "start_line": 63,
+            "end_line": 128
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -234,8 +274,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/mod.rs",
-        "start_line": 90,
-        "end_line": 92
+        "start_line": 132,
+        "end_line": 134
       },
       "nodes": [
         {
@@ -244,8 +284,8 @@
           "label": "ap_actors_enabled",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 90,
-            "end_line": 92
+            "start_line": 132,
+            "end_line": 134
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -261,8 +301,8 @@
           "label": "Call std::env::var(\"AP_ACTORS_ENABLED\").map()",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 91,
-            "end_line": 91
+            "start_line": 133,
+            "end_line": 133
           },
           "evidence": "VERIFIED",
           "detail": "std::env::var(\"AP_ACTORS_ENABLED\").map(|v| v.eq_ignore_ascii_case(\"true\")) == Ok(true)",
@@ -287,8 +327,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 90,
-            "end_line": 92
+            "start_line": 132,
+            "end_line": 134
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -332,8 +372,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/mod.rs",
-        "start_line": 98,
-        "end_line": 100
+        "start_line": 140,
+        "end_line": 142
       },
       "nodes": [
         {
@@ -342,8 +382,8 @@
           "label": "ap_ingest_enabled",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 98,
-            "end_line": 100
+            "start_line": 140,
+            "end_line": 142
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -359,8 +399,8 @@
           "label": "Call std::env::var(\"AP_INGEST_ENABLED\").map()",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 99,
-            "end_line": 99
+            "start_line": 141,
+            "end_line": 141
           },
           "evidence": "VERIFIED",
           "detail": "std::env::var(\"AP_INGEST_ENABLED\").map(|v| v.eq_ignore_ascii_case(\"true\")) == Ok(true)",
@@ -385,8 +425,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/mod.rs",
-            "start_line": 98,
-            "end_line": 100
+            "start_line": 140,
+            "end_line": 142
           },
           "evidence": "INFERRED",
           "detail": "",

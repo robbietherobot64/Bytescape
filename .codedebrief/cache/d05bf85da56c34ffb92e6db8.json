@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/pds/storage.rs",
   "language": "rust",
-  "sha256": "70446fc987844db87632f37cbece1a7edae8e28d3012a394ee00f0495f8cf899",
+  "sha256": "59c53bac167cf37a445c23751a3c924139eb19793f65aaf5481eaecb8692e125",
   "flows": [
     {
       "id": "flow-124be22cf44cb603",
@@ -1309,7 +1309,7 @@
       "location": {
         "path": "bytescape-server/src/pds/storage.rs",
         "start_line": 186,
-        "end_line": 232
+        "end_line": 237
       },
       "nodes": [
         {
@@ -1319,7 +1319,7 @@
           "location": {
             "path": "bytescape-server/src/pds/storage.rs",
             "start_line": 186,
-            "end_line": 232
+            "end_line": 237
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1380,10 +1380,10 @@
           "location": {
             "path": "bytescape-server/src/pds/storage.rs",
             "start_line": 193,
-            "end_line": 231
+            "end_line": 236
           },
           "evidence": "VERIFIED",
-          "detail": "Box::pin(async move { let mut tx = pool.begin().await?; for (cid_str, bytes) in commit.new_blocks.map.iter() { sqlx::query( \"INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT (cid) DO NOTHING\", ) .bind(cid_str) .bind(&did) .bind(&bytes.0) .bind(&commit.rev) .execute(&mut *tx) .await?; } for removed_cid in commit.removed_cids.to_list() { let cid_str = removed_cid.to_string(); sqlx::query(\"DELETE FROM pds_ipld_blocks WHERE cid = $1\") .bind(&cid_str) .execute(&m...",
+          "detail": "Box::pin(async move { let mut tx = pool.begin().await?; for (cid_str, bytes) in commit.new_blocks.map.iter() { sqlx::query( \"INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT (cid) DO NOTHING\", ) .bind(cid_str) .bind(&did) .bind(&bytes.0) .bind(&commit.rev) .execute(&mut *tx) .await?; } // `commit.removed_cids` (nodes this commit supersedes) is // deliberately NOT deleted: blocks are content-addressed and // SHARED across every repo in this store (inserted ON...",
           "metadata": {
             "calls": [
               "Box::pin",
@@ -1394,11 +1394,6 @@
               "sqlx::query( \"INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT (cid) DO NOTHING\", ) .bind(cid_str) .bind(&did) .bind",
               "sqlx::query( \"INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT (cid) DO NOTHING\", ) .bind(cid_str) .bind",
               "sqlx::query( \"INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT (cid) DO NOTHING\", ) .bind",
-              "sqlx::query",
-              "commit.removed_cids.to_list",
-              "removed_cid.to_string",
-              "sqlx::query(\"DELETE FROM pds_ipld_blocks WHERE cid = $1\") .bind(&cid_str) .execute",
-              "sqlx::query(\"DELETE FROM pds_ipld_blocks WHERE cid = $1\") .bind",
               "sqlx::query",
               "commit.cid.to_string",
               "sqlx::query( \"INSERT INTO pds_repo_roots (did, root_cid, rev, updated_at) VALUES ($1, $2, $3, NOW()) ON CONFLICT (did) DO UPDATE SET root_cid = $2, rev = $3, updated_at = NOW()\", ) .bind(&did) .bind(&cid_str) .bind(&commit.rev) .execute",
@@ -1424,11 +1419,6 @@
               "bytescape-server.src.pds:sqlx::query( \"INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT (cid) DO NOTHING\", ) .bind(cid_str) .bind",
               "bytescape-server.src.pds:sqlx::query( \"INSERT INTO pds_ipld_blocks (cid, did, data, rev) VALUES ($1, $2, $3, $4) ON CONFLICT (cid) DO NOTHING\", ) .bind",
               "bytescape-server.src.pds:sqlx::query",
-              "bytescape-server.src.pds:commit.removed_cids.to_list",
-              "bytescape-server.src.pds:removed_cid.to_string",
-              "bytescape-server.src.pds:sqlx::query(\"DELETE FROM pds_ipld_blocks WHERE cid = $1\") .bind(&cid_str) .execute",
-              "bytescape-server.src.pds:sqlx::query(\"DELETE FROM pds_ipld_blocks WHERE cid = $1\") .bind",
-              "bytescape-server.src.pds:sqlx::query",
               "bytescape-server.src.pds:commit.cid.to_string",
               "bytescape-server.src.pds:sqlx::query( \"INSERT INTO pds_repo_roots (did, root_cid, rev, updated_at) VALUES ($1, $2, $3, NOW()) ON CONFLICT (did) DO UPDATE SET root_cid = $2, rev = $3, updated_at = NOW()\", ) .bind(&did) .bind(&cid_str) .bind(&commit.rev) .execute",
               "bytescape-server.src.pds:sqlx::query( \"INSERT INTO pds_repo_roots (did, root_cid, rev, updated_at) VALUES ($1, $2, $3, NOW()) ON CONFLICT (did) DO UPDATE SET root_cid = $2, rev = $3, updated_at = NOW()\", ) .bind(&did) .bind(&cid_str) .bind",
@@ -1447,7 +1437,7 @@
           "location": {
             "path": "bytescape-server/src/pds/storage.rs",
             "start_line": 186,
-            "end_line": 232
+            "end_line": 237
           },
           "evidence": "INFERRED",
           "detail": "",

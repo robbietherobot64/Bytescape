@@ -1,0 +1,400 @@
+{
+  "path": "apps/web/src/screens/CommunityScreen.tsx",
+  "language": "typescript",
+  "sha256": "10764b9451ef2d0fa08c294ca2fc60a8424555abe010591b037ddc54ff48155b",
+  "flows": [
+    {
+      "id": "flow-2562d4b9ef874ee2",
+      "name": "CommunityScreen",
+      "symbol": "apps.web.src.screens.CommunityScreen:CommunityScreen",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/screens/CommunityScreen.tsx",
+        "start_line": 18,
+        "end_line": 135
+      },
+      "nodes": [
+        {
+          "id": "flow-2562d4b9ef874ee2:n1",
+          "kind": "entry",
+          "label": "Component: CommunityScreen",
+          "location": {
+            "path": "apps/web/src/screens/CommunityScreen.tsx",
+            "start_line": 18,
+            "end_line": 135
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.screens.CommunityScreen:CommunityScreen",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/CommunityScreen.tsx",
+            "start_line": 27,
+            "end_line": 27
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [group, setGroup] = useState<GroupView | null>(null);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.CommunityScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/CommunityScreen.tsx",
+            "start_line": 28,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [posts, setPosts] = useState<FeedPost[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.CommunityScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/CommunityScreen.tsx",
+            "start_line": 29,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loading, setLoading] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.CommunityScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/CommunityScreen.tsx",
+            "start_line": 30,
+            "end_line": 30
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [following, setFollowing] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.CommunityScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/CommunityScreen.tsx",
+            "start_line": 31,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [followBusy, setFollowBusy] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.CommunityScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:n7",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "apps/web/src/screens/CommunityScreen.tsx",
+            "start_line": 33,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "const load = useCallback(async () => { setLoading(true); try { const [g, p] = await Promise.all([ groupsApi.get(actorId), groupsApi.posts(actorId, 50), ]); setGroup(g); setFollowing(g.following); setPosts(p.items); } catch { setGroup(null); setPosts([]); } finally { setLoading(false); } }, [actorId]);",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.CommunityScreen:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:n8",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/screens/CommunityScreen.tsx",
+            "start_line": 51,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { load(); }, [load]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.CommunityScreen:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:n9",
+          "kind": "action",
+          "label": "Set toggleFollow",
+          "location": {
+            "path": "apps/web/src/screens/CommunityScreen.tsx",
+            "start_line": 55,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "const toggleFollow = async () => { if (followBusy || !group) return; setFollowBusy(true); try { const resp = following ? await groupsApi.unfollow(group.actor_id) : await groupsApi.follow(group.actor_id, group.title || group.name); setFollowing(resp.following); } catch { /* best-effort */ } finally { setFollowBusy(false); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:n10",
+          "kind": "decision",
+          "label": "!group",
+          "location": {
+            "path": "apps/web/src/screens/CommunityScreen.tsx",
+            "start_line": 70,
+            "end_line": 70
+          },
+          "evidence": "VERIFIED",
+          "detail": "!group",
+          "metadata": {
+            "condition": "!group",
+            "domain": "",
+            "values": [],
+            "subject": "group",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:n11",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"feed-column\"> <div className=\"feed-column-header\"> <button className=\"btn\" onClick={onBack}>←...",
+          "location": {
+            "path": "apps/web/src/screens/CommunityScreen.tsx",
+            "start_line": 71,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"feed-column\"> <div className=\"feed-column-header\"> <button className=\"btn\" onClick={onBack}>← Back</button> <h1>COMMUNITY</h1> <p>{loading ? 'Loading…' : 'Community not found.'}</p> </div> </div> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:n12",
+          "kind": "call",
+          "label": "Call posts.map()",
+          "location": {
+            "path": "apps/web/src/screens/CommunityScreen.tsx",
+            "start_line": 82,
+            "end_line": 134
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"feed-layout\"> <div className=\"feed-main\" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}> <div className=\"feed-tabstrip\"> <button className=\"btn feed-tab\" onClick={onBack}>← Back</button> <button className=\"btn feed-tab active\">🏘️ {group.title || group.name}</button> </div> {/* Community header — identity + stats + Follow. */} <div className=\"community-header\"> <div className=\"community-header-main\"> <h2 class...",
+          "metadata": {
+            "calls": [
+              "posts.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.CommunityScreen:posts.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:n13",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"feed-layout\"> <div className=\"feed-main\" style={{ flex: 1, minWidth: 0, display: 'flex', flexD...",
+          "location": {
+            "path": "apps/web/src/screens/CommunityScreen.tsx",
+            "start_line": 82,
+            "end_line": 134
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"feed-layout\"> <div className=\"feed-main\" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}> <div className=\"feed-tabstrip\"> <button className=\"btn feed-tab\" onClick={onBack}>← Back</button> <button className=\"btn feed-tab active\">🏘️ {group.title || group.name}</button> </div> {/* Community header — identity + stats + Follow. */} <div className=\"community-header\"> <div className=\"community-header-main\"> <h2 class...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2562d4b9ef874ee2:e1",
+          "source": "flow-2562d4b9ef874ee2:n1",
+          "target": "flow-2562d4b9ef874ee2:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:e2",
+          "source": "flow-2562d4b9ef874ee2:n2",
+          "target": "flow-2562d4b9ef874ee2:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:e3",
+          "source": "flow-2562d4b9ef874ee2:n3",
+          "target": "flow-2562d4b9ef874ee2:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:e4",
+          "source": "flow-2562d4b9ef874ee2:n4",
+          "target": "flow-2562d4b9ef874ee2:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:e5",
+          "source": "flow-2562d4b9ef874ee2:n5",
+          "target": "flow-2562d4b9ef874ee2:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:e6",
+          "source": "flow-2562d4b9ef874ee2:n6",
+          "target": "flow-2562d4b9ef874ee2:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:e7",
+          "source": "flow-2562d4b9ef874ee2:n7",
+          "target": "flow-2562d4b9ef874ee2:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:e8",
+          "source": "flow-2562d4b9ef874ee2:n8",
+          "target": "flow-2562d4b9ef874ee2:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:e9",
+          "source": "flow-2562d4b9ef874ee2:n9",
+          "target": "flow-2562d4b9ef874ee2:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:e10",
+          "source": "flow-2562d4b9ef874ee2:n10",
+          "target": "flow-2562d4b9ef874ee2:n11",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:e11",
+          "source": "flow-2562d4b9ef874ee2:n10",
+          "target": "flow-2562d4b9ef874ee2:n12",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2562d4b9ef874ee2:e12",
+          "source": "flow-2562d4b9ef874ee2:n12",
+          "target": "flow-2562d4b9ef874ee2:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/components/PostCard.tsx",
+    "apps/web/src/utils/api.ts"
+  ]
+}

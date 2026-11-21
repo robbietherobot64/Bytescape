@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/pds/plc.rs",
   "language": "rust",
-  "sha256": "d2a5f69933553bd6a1b21b9e94404cd6835fb9a3b75571f85ac2c6f3326f99d4",
+  "sha256": "953af56e337ce6f55c0aa8de00391e8244f11078c76bc1747e664cf83d37a0d9",
   "flows": [
     {
       "id": "flow-040d0b3f1baaba8a",
@@ -13,8 +13,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/plc.rs",
-        "start_line": 24,
-        "end_line": 31
+        "start_line": 27,
+        "end_line": 34
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "did_key_from_pubkey",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 24,
-            "end_line": 31
+            "start_line": 27,
+            "end_line": 34
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "Call pubkey.serialize()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 25,
-            "end_line": 25
+            "start_line": 28,
+            "end_line": 28
           },
           "evidence": "VERIFIED",
           "detail": "let serialized = pubkey.serialize();",
@@ -62,8 +62,8 @@
           "label": "Call Vec::with_capacity()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 26,
-            "end_line": 26
+            "start_line": 29,
+            "end_line": 29
           },
           "evidence": "VERIFIED",
           "detail": "let mut multicodec = Vec::with_capacity(2 + serialized.len());",
@@ -86,8 +86,8 @@
           "label": "Call multicodec.push()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 27,
-            "end_line": 27
+            "start_line": 30,
+            "end_line": 30
           },
           "evidence": "VERIFIED",
           "detail": "multicodec.push(0xe7)",
@@ -108,8 +108,8 @@
           "label": "Call multicodec.push()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 28,
-            "end_line": 28
+            "start_line": 31,
+            "end_line": 31
           },
           "evidence": "VERIFIED",
           "detail": "multicodec.push(0x01)",
@@ -130,8 +130,8 @@
           "label": "Call multicodec.extend_from_slice()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 29,
-            "end_line": 29
+            "start_line": 32,
+            "end_line": 32
           },
           "evidence": "VERIFIED",
           "detail": "multicodec.extend_from_slice(&serialized)",
@@ -152,8 +152,8 @@
           "label": "format!(\"did:key:z{}\", bs58::encode(&multicodec).into_string())",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 30,
-            "end_line": 30
+            "start_line": 33,
+            "end_line": 33
           },
           "evidence": "VERIFIED",
           "detail": "format!(\"did:key:z{}\", bs58::encode(&multicodec).into_string())",
@@ -168,8 +168,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 24,
-            "end_line": 31
+            "start_line": 27,
+            "end_line": 34
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -248,8 +248,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/plc.rs",
-        "start_line": 37,
-        "end_line": 51
+        "start_line": 40,
+        "end_line": 54
       },
       "nodes": [
         {
@@ -258,8 +258,8 @@
           "label": "decode_did_key_pubkey",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 37,
-            "end_line": 51
+            "start_line": 40,
+            "end_line": 54
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -275,8 +275,8 @@
           "label": "Call did_key .strip_prefix(\"did:key:\") .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 38,
-            "end_line": 40
+            "start_line": 41,
+            "end_line": 43
           },
           "evidence": "VERIFIED",
           "detail": "let hex_str = did_key .strip_prefix(\"did:key:\") .ok_or_else(|| format!(\"not a did:key: {did_key}\"))?;",
@@ -299,8 +299,8 @@
           "label": "Call hex_str .strip_prefix('z') .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 41,
-            "end_line": 43
+            "start_line": 44,
+            "end_line": 46
           },
           "evidence": "VERIFIED",
           "detail": "let z_str = hex_str .strip_prefix('z') .ok_or_else(|| format!(\"did:key must be multibase base58btc (z prefix): {did_key}\"))?;",
@@ -323,8 +323,8 @@
           "label": "Call bs58::decode(z_str) .into_vec() .map_err()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 44,
-            "end_line": 46
+            "start_line": 47,
+            "end_line": 49
           },
           "evidence": "VERIFIED",
           "detail": "let decoded = bs58::decode(z_str) .into_vec() .map_err(|e| format!(\"base58 decode failed: {e}\"))?;",
@@ -349,8 +349,8 @@
           "label": "decoded.len() != 35 || decoded[0] != 0xe7 || decoded[1] != 0x01",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 47,
-            "end_line": 47
+            "start_line": 50,
+            "end_line": 50
           },
           "evidence": "VERIFIED",
           "detail": "decoded.len() != 35 || decoded[0] != 0xe7 || decoded[1] != 0x01",
@@ -384,8 +384,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 48,
-            "end_line": 48
+            "start_line": 51,
+            "end_line": 51
           },
           "evidence": "VERIFIED",
           "detail": "return Err(format!(\"unexpected multicodec prefix or length: {did_key}\"))",
@@ -406,8 +406,8 @@
           "label": "Return Err(format!(\"unexpected multicodec prefix or length: {did_key}\"))",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 48,
-            "end_line": 48
+            "start_line": 51,
+            "end_line": 51
           },
           "evidence": "VERIFIED",
           "detail": "return Err(format!(\"unexpected multicodec prefix or length: {did_key}\"))",
@@ -422,8 +422,8 @@
           "label": "Call PublicKey::from_slice(&decoded[2..]).map_err()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 50,
-            "end_line": 50
+            "start_line": 53,
+            "end_line": 53
           },
           "evidence": "VERIFIED",
           "detail": "PublicKey::from_slice(&decoded[2..]).map_err(|e| format!(\"invalid pubkey bytes: {e}\"))",
@@ -446,8 +446,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 37,
-            "end_line": 51
+            "start_line": 40,
+            "end_line": 54
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -533,8 +533,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/plc.rs",
-        "start_line": 59,
-        "end_line": 64
+        "start_line": 62,
+        "end_line": 67
       },
       "nodes": [
         {
@@ -543,8 +543,8 @@
           "label": "dag_cbor_canonical",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 59,
-            "end_line": 64
+            "start_line": 62,
+            "end_line": 67
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -560,8 +560,8 @@
           "label": "Call serde_json::to_string(value).map_err()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 60,
-            "end_line": 60
+            "start_line": 63,
+            "end_line": 63
           },
           "evidence": "VERIFIED",
           "detail": "let json_str = serde_json::to_string(value).map_err(|e| format!(\"json serialize: {e}\"))?;",
@@ -584,8 +584,8 @@
           "label": "Call serde_json::from_str(&json_str).map_err()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 61,
-            "end_line": 62
+            "start_line": 64,
+            "end_line": 65
           },
           "evidence": "VERIFIED",
           "detail": "let ordered: IndexMap<String, Value> = serde_json::from_str(&json_str).map_err(|e| format!(\"indexmap roundtrip: {e}\"))?;",
@@ -608,8 +608,8 @@
           "label": "Call serde_ipld_dagcbor::to_vec(&ordered).map_err()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 63,
-            "end_line": 63
+            "start_line": 66,
+            "end_line": 66
           },
           "evidence": "VERIFIED",
           "detail": "serde_ipld_dagcbor::to_vec(&ordered).map_err(|e| format!(\"dag-cbor encode: {e}\"))",
@@ -632,8 +632,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 59,
-            "end_line": 64
+            "start_line": 62,
+            "end_line": 67
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -691,8 +691,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/plc.rs",
-        "start_line": 70,
-        "end_line": 79
+        "start_line": 73,
+        "end_line": 82
       },
       "nodes": [
         {
@@ -701,8 +701,8 @@
           "label": "signable_form",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 70,
-            "end_line": 79
+            "start_line": 73,
+            "end_line": 82
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -718,8 +718,8 @@
           "label": "Call op.clone()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 71,
-            "end_line": 71
+            "start_line": 74,
+            "end_line": 74
           },
           "evidence": "VERIFIED",
           "detail": "let mut unsigned = op.clone();",
@@ -740,8 +740,8 @@
           "label": "Handle internal condition: let Some(obj) = unsigned.as_object_mut()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 72,
-            "end_line": 76
+            "start_line": 75,
+            "end_line": 79
           },
           "evidence": "INFERRED",
           "detail": "if let Some(obj) = unsigned.as_object_mut() { obj.remove(\"sig\"); } else { return Err(\"operation is not a JSON object\".into()); }",
@@ -756,8 +756,8 @@
           "label": "Call dag_cbor_canonical()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 77,
-            "end_line": 77
+            "start_line": 80,
+            "end_line": 80
           },
           "evidence": "VERIFIED",
           "detail": "let bytes = dag_cbor_canonical(&unsigned)?;",
@@ -778,8 +778,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 78,
-            "end_line": 78
+            "start_line": 81,
+            "end_line": 81
           },
           "evidence": "VERIFIED",
           "detail": "Ok((unsigned, bytes))",
@@ -800,8 +800,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 70,
-            "end_line": 79
+            "start_line": 73,
+            "end_line": 82
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -866,8 +866,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/pds/plc.rs",
-        "start_line": 86,
-        "end_line": 94
+        "start_line": 89,
+        "end_line": 97
       },
       "nodes": [
         {
@@ -876,8 +876,8 @@
           "label": "derive_did",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 86,
-            "end_line": 94
+            "start_line": 89,
+            "end_line": 97
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -893,8 +893,8 @@
           "label": "Call dag_cbor_canonical()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 87,
-            "end_line": 87
+            "start_line": 90,
+            "end_line": 90
           },
           "evidence": "VERIFIED",
           "detail": "let bytes = dag_cbor_canonical(op)?;",
@@ -915,8 +915,8 @@
           "label": "Call Sha256::digest()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 88,
-            "end_line": 88
+            "start_line": 91,
+            "end_line": 91
           },
           "evidence": "VERIFIED",
           "detail": "let digest = Sha256::digest(&bytes);",
@@ -937,8 +937,8 @@
           "label": "Call base32_nopad_lower()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 89,
-            "end_line": 89
+            "start_line": 92,
+            "end_line": 92
           },
           "evidence": "VERIFIED",
           "detail": "let b32 = base32_nopad_lower(&digest);",
@@ -959,8 +959,8 @@
           "label": "b32.len() < 24",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 90,
-            "end_line": 90
+            "start_line": 93,
+            "end_line": 93
           },
           "evidence": "VERIFIED",
           "detail": "b32.len() < 24",
@@ -994,8 +994,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 91,
-            "end_line": 91
+            "start_line": 94,
+            "end_line": 94
           },
           "evidence": "VERIFIED",
           "detail": "return Err(\"base32 digest shorter than 24 chars\".into())",
@@ -1018,8 +1018,8 @@
           "label": "Return Err(\"base32 digest shorter than 24 chars\".into())",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 91,
-            "end_line": 91
+            "start_line": 94,
+            "end_line": 94
           },
           "evidence": "VERIFIED",
           "detail": "return Err(\"base32 digest shorter than 24 chars\".into())",
@@ -1034,8 +1034,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 93,
-            "end_line": 93
+            "start_line": 96,
+            "end_line": 96
           },
           "evidence": "VERIFIED",
           "detail": "Ok(format!(\"did:plc:{}\", &b32[..24]))",
@@ -1056,8 +1056,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 86,
-            "end_line": 94
+            "start_line": 89,
+            "end_line": 97
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1143,8 +1143,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/plc.rs",
-        "start_line": 97,
-        "end_line": 114
+        "start_line": 100,
+        "end_line": 117
       },
       "nodes": [
         {
@@ -1153,8 +1153,8 @@
           "label": "base32_nopad_lower",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 97,
-            "end_line": 114
+            "start_line": 100,
+            "end_line": 117
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1170,8 +1170,8 @@
           "label": "const ALPHABET: &[u8; 32] = b\"abcdefghijklmnopqrstuvwxyz234567\"",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 98,
-            "end_line": 98
+            "start_line": 101,
+            "end_line": 101
           },
           "evidence": "VERIFIED",
           "detail": "const ALPHABET: &[u8; 32] = b\"abcdefghijklmnopqrstuvwxyz234567\";",
@@ -1186,8 +1186,8 @@
           "label": "Call String::with_capacity()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 99,
-            "end_line": 99
+            "start_line": 102,
+            "end_line": 102
           },
           "evidence": "VERIFIED",
           "detail": "let mut out = String::with_capacity((bytes.len() * 8 + 4) / 5);",
@@ -1210,8 +1210,8 @@
           "label": "let mut acc: u32 = 0",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 100,
-            "end_line": 100
+            "start_line": 103,
+            "end_line": 103
           },
           "evidence": "VERIFIED",
           "detail": "let mut acc: u32 = 0;",
@@ -1226,8 +1226,8 @@
           "label": "let mut bits = 0u32",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 101,
-            "end_line": 101
+            "start_line": 104,
+            "end_line": 104
           },
           "evidence": "VERIFIED",
           "detail": "let mut bits = 0u32;",
@@ -1242,8 +1242,8 @@
           "label": "Repeat: for &b in bytes",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 102,
-            "end_line": 109
+            "start_line": 105,
+            "end_line": 112
           },
           "evidence": "INFERRED",
           "detail": "for &b in bytes { acc = (acc << 8) | u32::from(b); bits += 8; while bits >= 5 { bits -= 5; out.push(ALPHABET[((acc >> bits) & 0x1f) as usize] as char); } }",
@@ -1261,8 +1261,8 @@
           "label": "Call u32::from()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 103,
-            "end_line": 103
+            "start_line": 106,
+            "end_line": 106
           },
           "evidence": "VERIFIED",
           "detail": "acc = (acc << 8) | u32::from(b)",
@@ -1283,8 +1283,8 @@
           "label": "bits += 8",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 104,
-            "end_line": 104
+            "start_line": 107,
+            "end_line": 107
           },
           "evidence": "VERIFIED",
           "detail": "bits += 8",
@@ -1299,8 +1299,8 @@
           "label": "Repeat: while bits >= 5",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 105,
-            "end_line": 108
+            "start_line": 108,
+            "end_line": 111
           },
           "evidence": "INFERRED",
           "detail": "while bits >= 5 { bits -= 5; out.push(ALPHABET[((acc >> bits) & 0x1f) as usize] as char); }",
@@ -1318,8 +1318,8 @@
           "label": "bits -= 5",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 106,
-            "end_line": 106
+            "start_line": 109,
+            "end_line": 109
           },
           "evidence": "VERIFIED",
           "detail": "bits -= 5",
@@ -1334,8 +1334,8 @@
           "label": "Call out.push()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 107,
-            "end_line": 107
+            "start_line": 110,
+            "end_line": 110
           },
           "evidence": "VERIFIED",
           "detail": "out.push(ALPHABET[((acc >> bits) & 0x1f) as usize] as char)",
@@ -1356,8 +1356,8 @@
           "label": "Handle internal condition: bits > 0",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 110,
-            "end_line": 112
+            "start_line": 113,
+            "end_line": 115
           },
           "evidence": "INFERRED",
           "detail": "if bits > 0 { out.push(ALPHABET[((acc << (5 - bits)) & 0x1f) as usize] as char); }",
@@ -1372,8 +1372,8 @@
           "label": "out",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 113,
-            "end_line": 113
+            "start_line": 116,
+            "end_line": 116
           },
           "evidence": "VERIFIED",
           "detail": "out",
@@ -1388,8 +1388,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 97,
-            "end_line": 114
+            "start_line": 100,
+            "end_line": 117
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1524,8 +1524,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/pds/plc.rs",
-        "start_line": 125,
-        "end_line": 160
+        "start_line": 128,
+        "end_line": 163
       },
       "nodes": [
         {
@@ -1534,8 +1534,8 @@
           "label": "build_genesis_op",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 125,
-            "end_line": 160
+            "start_line": 128,
+            "end_line": 163
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1551,8 +1551,8 @@
           "label": "Call did_key_from_pubkey()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 130,
-            "end_line": 130
+            "start_line": 133,
+            "end_line": 133
           },
           "evidence": "VERIFIED",
           "detail": "let did_key = did_key_from_pubkey(&signing.public_key());",
@@ -1575,8 +1575,8 @@
           "label": "let unsigned = json!({ \"type\": \"plc_operation\", \"rotationKeys\": [did_key.clone()], \"verif...",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 131,
-            "end_line": 143
+            "start_line": 134,
+            "end_line": 146
           },
           "evidence": "VERIFIED",
           "detail": "let unsigned = json!({ \"type\": \"plc_operation\", \"rotationKeys\": [did_key.clone()], \"verificationMethods\": { \"atproto\": did_key.clone() }, \"alsoKnownAs\": [format!(\"at://{handle}\")], \"services\": { \"atproto_pds\": { \"type\": \"AtprotoPersonalDataServer\", \"endpoint\": pds_endpoint, } }, \"prev\": Value::Null, });",
@@ -1591,8 +1591,8 @@
           "label": "Call signable_form()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 145,
-            "end_line": 145
+            "start_line": 148,
+            "end_line": 148
           },
           "evidence": "VERIFIED",
           "detail": "let (_unsigned, signable_bytes) = signable_form(&unsigned)?;",
@@ -1613,8 +1613,8 @@
           "label": "Call Sha256::digest()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 146,
-            "end_line": 146
+            "start_line": 149,
+            "end_line": 149
           },
           "evidence": "VERIFIED",
           "detail": "let digest = Sha256::digest(&signable_bytes);",
@@ -1635,8 +1635,8 @@
           "label": "Call Message::from_digest_slice(&digest) .map_err()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 147,
-            "end_line": 148
+            "start_line": 150,
+            "end_line": 151
           },
           "evidence": "VERIFIED",
           "detail": "let message = Message::from_digest_slice(&digest) .map_err(|e| format!(\"message from digest: {e}\"))?;",
@@ -1659,8 +1659,8 @@
           "label": "Call signing.secret_key().sign_ecdsa()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 149,
-            "end_line": 149
+            "start_line": 152,
+            "end_line": 152
           },
           "evidence": "VERIFIED",
           "detail": "let mut sig: ecdsa::Signature = signing.secret_key().sign_ecdsa(message);",
@@ -1683,8 +1683,8 @@
           "label": "Call sig.normalize_s()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 150,
-            "end_line": 150
+            "start_line": 153,
+            "end_line": 153
           },
           "evidence": "VERIFIED",
           "detail": "sig.normalize_s()",
@@ -1705,8 +1705,8 @@
           "label": "Call sig.serialize_compact()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 151,
-            "end_line": 151
+            "start_line": 154,
+            "end_line": 154
           },
           "evidence": "VERIFIED",
           "detail": "let compact = sig.serialize_compact();",
@@ -1727,8 +1727,8 @@
           "label": "Call base64::engine::general_purpose::URL_SAFE_NO_PAD.encode()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 152,
-            "end_line": 152
+            "start_line": 155,
+            "end_line": 155
           },
           "evidence": "VERIFIED",
           "detail": "let sig_b64 = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(compact);",
@@ -1749,8 +1749,8 @@
           "label": "Call unsigned.clone()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 154,
-            "end_line": 154
+            "start_line": 157,
+            "end_line": 157
           },
           "evidence": "VERIFIED",
           "detail": "let mut signed = unsigned.clone();",
@@ -1771,8 +1771,8 @@
           "label": "Call signed .as_object_mut() .ok_or_else(|| \"unsigned op is not an object\".to_string())? .insert()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 155,
-            "end_line": 158
+            "start_line": 158,
+            "end_line": 161
           },
           "evidence": "VERIFIED",
           "detail": "signed .as_object_mut() .ok_or_else(|| \"unsigned op is not an object\".to_string())? .insert(\"sig\".to_string(), Value::String(sig_b64))",
@@ -1804,8 +1804,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 159,
-            "end_line": 159
+            "start_line": 162,
+            "end_line": 162
           },
           "evidence": "VERIFIED",
           "detail": "Ok(signed)",
@@ -1826,8 +1826,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 125,
-            "end_line": 160
+            "start_line": 128,
+            "end_line": 163
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1948,8 +1948,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/pds/plc.rs",
-        "start_line": 169,
-        "end_line": 197
+        "start_line": 172,
+        "end_line": 200
       },
       "nodes": [
         {
@@ -1958,8 +1958,8 @@
           "label": "create_did",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 169,
-            "end_line": 197
+            "start_line": 172,
+            "end_line": 200
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1975,8 +1975,8 @@
           "label": "Call build_genesis_op()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 176,
-            "end_line": 176
+            "start_line": 179,
+            "end_line": 179
           },
           "evidence": "VERIFIED",
           "detail": "let op = build_genesis_op(signing, handle, pds_endpoint)?;",
@@ -1997,8 +1997,8 @@
           "label": "Call derive_did()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 177,
-            "end_line": 177
+            "start_line": 180,
+            "end_line": 180
           },
           "evidence": "VERIFIED",
           "detail": "let did = derive_did(&op)?;",
@@ -2019,8 +2019,8 @@
           "label": "let url = format!(\"{}/{did}\", plc_base.trim_end_matches('/'))",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 179,
-            "end_line": 179
+            "start_line": 182,
+            "end_line": 182
           },
           "evidence": "VERIFIED",
           "detail": "let url = format!(\"{}/{did}\", plc_base.trim_end_matches('/'));",
@@ -2035,8 +2035,8 @@
           "label": "Call http .post(&url) .header(reqwest::header::CONTENT_TYPE, \"application/json\") .header(reqwest::header::USER_AGENT, \"...",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 180,
-            "end_line": 187
+            "start_line": 183,
+            "end_line": 190
           },
           "evidence": "VERIFIED",
           "detail": "let resp = http .post(&url) .header(reqwest::header::CONTENT_TYPE, \"application/json\") .header(reqwest::header::USER_AGENT, \"Bytescape/1.0\") .body(op.to_string()) .send() .await .map_err(|e| format!(\"PLC directory request failed: {e}\"))?;",
@@ -2072,8 +2072,8 @@
           "label": "Call resp.status()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 189,
-            "end_line": 189
+            "start_line": 192,
+            "end_line": 192
           },
           "evidence": "VERIFIED",
           "detail": "let status = resp.status();",
@@ -2094,8 +2094,8 @@
           "label": "!status.is_success()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 190,
-            "end_line": 190
+            "start_line": 193,
+            "end_line": 193
           },
           "evidence": "VERIFIED",
           "detail": "!status.is_success()",
@@ -2129,8 +2129,8 @@
           "label": "Call resp.text().await.unwrap_or_default()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 191,
-            "end_line": 191
+            "start_line": 194,
+            "end_line": 194
           },
           "evidence": "VERIFIED",
           "detail": "let body = resp.text().await.unwrap_or_default();",
@@ -2153,8 +2153,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 192,
-            "end_line": 194
+            "start_line": 195,
+            "end_line": 197
           },
           "evidence": "VERIFIED",
           "detail": "return Err(format!( \"PLC directory rejected operation: HTTP {status} body: {body}\" ))",
@@ -2175,8 +2175,8 @@
           "label": "Return Err(format!( \"PLC directory rejected operation: HTTP {status} body: {body}\" ))",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 192,
-            "end_line": 194
+            "start_line": 195,
+            "end_line": 197
           },
           "evidence": "VERIFIED",
           "detail": "return Err(format!( \"PLC directory rejected operation: HTTP {status} body: {body}\" ))",
@@ -2191,8 +2191,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 196,
-            "end_line": 196
+            "start_line": 199,
+            "end_line": 199
           },
           "evidence": "VERIFIED",
           "detail": "Ok(did)",
@@ -2213,8 +2213,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 169,
-            "end_line": 197
+            "start_line": 172,
+            "end_line": 200
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2321,8 +2321,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/plc.rs",
-        "start_line": 213,
-        "end_line": 219
+        "start_line": 216,
+        "end_line": 222
       },
       "nodes": [
         {
@@ -2331,8 +2331,8 @@
           "label": "fixed_test_keypair",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 213,
-            "end_line": 219
+            "start_line": 216,
+            "end_line": 222
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2348,8 +2348,8 @@
           "label": "Call Secp256k1::new()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 214,
-            "end_line": 214
+            "start_line": 217,
+            "end_line": 217
           },
           "evidence": "VERIFIED",
           "detail": "let secp = Secp256k1::new();",
@@ -2370,8 +2370,8 @@
           "label": "let secret_bytes = [0x11u8; 32]",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 215,
-            "end_line": 215
+            "start_line": 218,
+            "end_line": 218
           },
           "evidence": "VERIFIED",
           "detail": "let secret_bytes = [0x11u8; 32];",
@@ -2386,8 +2386,8 @@
           "label": "Call secp256k1::SecretKey::from_slice(&secret_bytes) .expect()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 216,
-            "end_line": 217
+            "start_line": 219,
+            "end_line": 220
           },
           "evidence": "VERIFIED",
           "detail": "let secret_key = secp256k1::SecretKey::from_slice(&secret_bytes) .expect(\"fixed test secret key\");",
@@ -2410,8 +2410,8 @@
           "label": "Call secp256k1::Keypair::from_secret_key()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 218,
-            "end_line": 218
+            "start_line": 221,
+            "end_line": 221
           },
           "evidence": "VERIFIED",
           "detail": "secp256k1::Keypair::from_secret_key(&secp, &secret_key)",
@@ -2432,8 +2432,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 213,
-            "end_line": 219
+            "start_line": 216,
+            "end_line": 222
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2498,8 +2498,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/plc.rs",
-        "start_line": 222,
-        "end_line": 226
+        "start_line": 225,
+        "end_line": 229
       },
       "nodes": [
         {
@@ -2508,8 +2508,8 @@
           "label": "derive_did_reproduces_real_public_fixture",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 222,
-            "end_line": 226
+            "start_line": 225,
+            "end_line": 229
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2525,8 +2525,8 @@
           "label": "Call serde_json::from_str(FIXTURE_OP).expect()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 223,
-            "end_line": 223
+            "start_line": 226,
+            "end_line": 226
           },
           "evidence": "VERIFIED",
           "detail": "let op: Value = serde_json::from_str(FIXTURE_OP).expect(\"fixture parses\");",
@@ -2549,8 +2549,8 @@
           "label": "Call derive_did(&op).expect()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 224,
-            "end_line": 224
+            "start_line": 227,
+            "end_line": 227
           },
           "evidence": "VERIFIED",
           "detail": "let did = derive_did(&op).expect(\"derive_did\");",
@@ -2573,8 +2573,8 @@
           "label": "assert_eq!(did, FIXTURE_DID)",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 225,
-            "end_line": 225
+            "start_line": 228,
+            "end_line": 228
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(did, FIXTURE_DID)",
@@ -2589,8 +2589,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 222,
-            "end_line": 226
+            "start_line": 225,
+            "end_line": 229
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2648,8 +2648,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/plc.rs",
-        "start_line": 229,
-        "end_line": 265
+        "start_line": 232,
+        "end_line": 268
       },
       "nodes": [
         {
@@ -2658,8 +2658,8 @@
           "label": "build_genesis_op_shape_and_pinned_did",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 229,
-            "end_line": 265
+            "start_line": 232,
+            "end_line": 268
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2675,8 +2675,8 @@
           "label": "Call fixed_test_keypair()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 230,
-            "end_line": 230
+            "start_line": 233,
+            "end_line": 233
           },
           "evidence": "VERIFIED",
           "detail": "let keypair = fixed_test_keypair();",
@@ -2697,8 +2697,8 @@
           "label": "Call build_genesis_op(&keypair, \"testuser\", \"https://pds.example.com\") .expect()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 231,
-            "end_line": 232
+            "start_line": 234,
+            "end_line": 235
           },
           "evidence": "VERIFIED",
           "detail": "let op = build_genesis_op(&keypair, \"testuser\", \"https://pds.example.com\") .expect(\"build_genesis_op\");",
@@ -2721,8 +2721,8 @@
           "label": "assert_eq!(op[\"type\"], json!(\"plc_operation\"))",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 234,
-            "end_line": 234
+            "start_line": 237,
+            "end_line": 237
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(op[\"type\"], json!(\"plc_operation\"))",
@@ -2737,8 +2737,8 @@
           "label": "assert_eq!(op[\"prev\"], Value::Null)",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 235,
-            "end_line": 235
+            "start_line": 238,
+            "end_line": 238
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(op[\"prev\"], Value::Null)",
@@ -2753,8 +2753,8 @@
           "label": "Call did_key_from_pubkey()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 237,
-            "end_line": 237
+            "start_line": 240,
+            "end_line": 240
           },
           "evidence": "VERIFIED",
           "detail": "let expected_did_key = did_key_from_pubkey(&keypair.public_key());",
@@ -2777,8 +2777,8 @@
           "label": "// The full method-prefixed `did:key:z…` form — the bare multibase is",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 238,
-            "end_line": 238
+            "start_line": 241,
+            "end_line": 241
           },
           "evidence": "VERIFIED",
           "detail": "// The full method-prefixed `did:key:z…` form — the bare multibase is",
@@ -2793,8 +2793,8 @@
           "label": "// not a did:key (the directory rejects it) — and it round-trips through",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 239,
-            "end_line": 239
+            "start_line": 242,
+            "end_line": 242
           },
           "evidence": "VERIFIED",
           "detail": "// not a did:key (the directory rejects it) — and it round-trips through",
@@ -2809,8 +2809,8 @@
           "label": "// this module's own decoder (build → decode self-consistency).",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 240,
-            "end_line": 240
+            "start_line": 243,
+            "end_line": 243
           },
           "evidence": "VERIFIED",
           "detail": "// this module's own decoder (build → decode self-consistency).",
@@ -2825,8 +2825,8 @@
           "label": "assert!(expected_did_key.starts_with(\"did:key:z\"), \"{expected_did_key}\")",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 241,
-            "end_line": 241
+            "start_line": 244,
+            "end_line": 244
           },
           "evidence": "VERIFIED",
           "detail": "assert!(expected_did_key.starts_with(\"did:key:z\"), \"{expected_did_key}\")",
@@ -2841,8 +2841,8 @@
           "label": "Call decode_did_key_pubkey(&expected_did_key).expect()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 242,
-            "end_line": 242
+            "start_line": 245,
+            "end_line": 245
           },
           "evidence": "VERIFIED",
           "detail": "decode_did_key_pubkey(&expected_did_key).expect(\"build output decodes\")",
@@ -2865,8 +2865,8 @@
           "label": "assert_eq!(op[\"rotationKeys\"], json!([expected_did_key]))",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 243,
-            "end_line": 243
+            "start_line": 246,
+            "end_line": 246
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(op[\"rotationKeys\"], json!([expected_did_key]))",
@@ -2881,8 +2881,8 @@
           "label": "assert_eq!(op[\"verificationMethods\"][\"atproto\"], json!(expected_did_key))",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 244,
-            "end_line": 244
+            "start_line": 247,
+            "end_line": 247
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(op[\"verificationMethods\"][\"atproto\"], json!(expected_did_key))",
@@ -2897,8 +2897,8 @@
           "label": "assert_eq!(op[\"alsoKnownAs\"], json!([\"at://testuser\"]))",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 245,
-            "end_line": 245
+            "start_line": 248,
+            "end_line": 248
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(op[\"alsoKnownAs\"], json!([\"at://testuser\"]))",
@@ -2913,8 +2913,8 @@
           "label": "assert_eq!( op[\"services\"][\"atproto_pds\"], json!({\"type\": \"AtprotoPersonalDataServer\", \"e...",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 246,
-            "end_line": 249
+            "start_line": 249,
+            "end_line": 252
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( op[\"services\"][\"atproto_pds\"], json!({\"type\": \"AtprotoPersonalDataServer\", \"endpoint\": \"https://pds.example.com\"}) )",
@@ -2929,8 +2929,8 @@
           "label": "assert!(op[\"sig\"].is_string(), \"op must carry a base64url signature\")",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 250,
-            "end_line": 250
+            "start_line": 253,
+            "end_line": 253
           },
           "evidence": "VERIFIED",
           "detail": "assert!(op[\"sig\"].is_string(), \"op must carry a base64url signature\")",
@@ -2945,8 +2945,8 @@
           "label": "Call derive_did(&op).expect()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 252,
-            "end_line": 252
+            "start_line": 255,
+            "end_line": 255
           },
           "evidence": "VERIFIED",
           "detail": "let did = derive_did(&op).expect(\"derive_did\");",
@@ -2969,8 +2969,8 @@
           "label": "// Golden value — computed once by running this exact path with the",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 253,
-            "end_line": 253
+            "start_line": 256,
+            "end_line": 256
           },
           "evidence": "VERIFIED",
           "detail": "// Golden value — computed once by running this exact path with the",
@@ -2985,8 +2985,8 @@
           "label": "// fixed key above, then pinned. Changing it means the signing or",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 254,
-            "end_line": 254
+            "start_line": 257,
+            "end_line": 257
           },
           "evidence": "VERIFIED",
           "detail": "// fixed key above, then pinned. Changing it means the signing or",
@@ -3001,8 +3001,8 @@
           "label": "// encoding path changed and needs re-verification, not silent update.",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 255,
-            "end_line": 255
+            "start_line": 258,
+            "end_line": 258
           },
           "evidence": "VERIFIED",
           "detail": "// encoding path changed and needs re-verification, not silent update.",
@@ -3017,8 +3017,8 @@
           "label": "// Re-pinned 2026-11-14 with the did:key method-prefix fix (the old pin",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 256,
-            "end_line": 256
+            "start_line": 259,
+            "end_line": 259
           },
           "evidence": "VERIFIED",
           "detail": "// Re-pinned 2026-11-14 with the did:key method-prefix fix (the old pin",
@@ -3033,8 +3033,8 @@
           "label": "// derived from wrong bare-multibase key content). Re-verified, not",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 257,
-            "end_line": 257
+            "start_line": 260,
+            "end_line": 260
           },
           "evidence": "VERIFIED",
           "detail": "// derived from wrong bare-multibase key content). Re-verified, not",
@@ -3049,8 +3049,8 @@
           "label": "// silently updated: `derive_did_reproduces_real_public_fixture` still",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 258,
-            "end_line": 258
+            "start_line": 261,
+            "end_line": 261
           },
           "evidence": "VERIFIED",
           "detail": "// silently updated: `derive_did_reproduces_real_public_fixture` still",
@@ -3065,8 +3065,8 @@
           "label": "// reproduces a REAL directory DID byte-exact (derivation path unchanged",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 259,
-            "end_line": 259
+            "start_line": 262,
+            "end_line": 262
           },
           "evidence": "VERIFIED",
           "detail": "// reproduces a REAL directory DID byte-exact (derivation path unchanged",
@@ -3081,8 +3081,8 @@
           "label": "// and grounded on real bytes) and `fixture_signature_verifies…` pins the",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 260,
-            "end_line": 260
+            "start_line": 263,
+            "end_line": 263
           },
           "evidence": "VERIFIED",
           "detail": "// and grounded on real bytes) and `fixture_signature_verifies…` pins the",
@@ -3097,8 +3097,8 @@
           "label": "// encoder to the directory's own `did:key` string byte-for-byte — only",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 261,
-            "end_line": 261
+            "start_line": 264,
+            "end_line": 264
           },
           "evidence": "VERIFIED",
           "detail": "// encoder to the directory's own `did:key` string byte-for-byte — only",
@@ -3113,8 +3113,8 @@
           "label": "// the key string inside the built op changed, so this DID necessarily",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 262,
-            "end_line": 262
+            "start_line": 265,
+            "end_line": 265
           },
           "evidence": "VERIFIED",
           "detail": "// the key string inside the built op changed, so this DID necessarily",
@@ -3129,8 +3129,8 @@
           "label": "// changed with it.",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 263,
-            "end_line": 263
+            "start_line": 266,
+            "end_line": 266
           },
           "evidence": "VERIFIED",
           "detail": "// changed with it.",
@@ -3145,8 +3145,8 @@
           "label": "assert_eq!(did, \"did:plc:2r6omgho6wlo2ioss4pwrquj\")",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 264,
-            "end_line": 264
+            "start_line": 267,
+            "end_line": 267
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(did, \"did:plc:2r6omgho6wlo2ioss4pwrquj\")",
@@ -3161,8 +3161,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 229,
-            "end_line": 265
+            "start_line": 232,
+            "end_line": 268
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3395,8 +3395,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/plc.rs",
-        "start_line": 268,
-        "end_line": 298
+        "start_line": 271,
+        "end_line": 301
       },
       "nodes": [
         {
@@ -3405,8 +3405,8 @@
           "label": "fixture_signature_verifies_over_spec_signable_form",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 268,
-            "end_line": 298
+            "start_line": 271,
+            "end_line": 301
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3422,8 +3422,8 @@
           "label": "Call serde_json::from_str(FIXTURE_OP).expect()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 269,
-            "end_line": 269
+            "start_line": 272,
+            "end_line": 272
           },
           "evidence": "VERIFIED",
           "detail": "let op: Value = serde_json::from_str(FIXTURE_OP).expect(\"fixture parses\");",
@@ -3446,8 +3446,8 @@
           "label": "Call op[\"rotationKeys\"][0] .as_str() .expect()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 270,
-            "end_line": 272
+            "start_line": 273,
+            "end_line": 275
           },
           "evidence": "VERIFIED",
           "detail": "let rotation_key = op[\"rotationKeys\"][0] .as_str() .expect(\"rotationKeys[0] is a string\");",
@@ -3470,8 +3470,8 @@
           "label": "Call decode_did_key_pubkey(rotation_key).expect()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 273,
-            "end_line": 273
+            "start_line": 276,
+            "end_line": 276
           },
           "evidence": "VERIFIED",
           "detail": "let pubkey = decode_did_key_pubkey(rotation_key).expect(\"decode rotation key\");",
@@ -3494,8 +3494,8 @@
           "label": "Call op[\"sig\"].as_str().expect()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 275,
-            "end_line": 275
+            "start_line": 278,
+            "end_line": 278
           },
           "evidence": "VERIFIED",
           "detail": "let sig_str = op[\"sig\"].as_str().expect(\"sig is a string\");",
@@ -3518,8 +3518,8 @@
           "label": "Call base64::engine::general_purpose::URL_SAFE_NO_PAD .decode(sig_str) .expect()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 276,
-            "end_line": 278
+            "start_line": 279,
+            "end_line": 281
           },
           "evidence": "VERIFIED",
           "detail": "let sig_bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD .decode(sig_str) .expect(\"base64url sig decodes\");",
@@ -3542,8 +3542,8 @@
           "label": "assert_eq!(sig_bytes.len(), 64, \"compact sig is 64 bytes\")",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 279,
-            "end_line": 279
+            "start_line": 282,
+            "end_line": 282
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(sig_bytes.len(), 64, \"compact sig is 64 bytes\")",
@@ -3558,8 +3558,8 @@
           "label": "Call ecdsa::Signature::from_compact(&sig_bytes).expect()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 280,
-            "end_line": 280
+            "start_line": 283,
+            "end_line": 283
           },
           "evidence": "VERIFIED",
           "detail": "let sig = ecdsa::Signature::from_compact(&sig_bytes).expect(\"valid compact sig\");",
@@ -3582,8 +3582,8 @@
           "label": "// Encode/decode round-trip against the directory's OWN bytes: our",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 282,
-            "end_line": 282
+            "start_line": 285,
+            "end_line": 285
           },
           "evidence": "VERIFIED",
           "detail": "// Encode/decode round-trip against the directory's OWN bytes: our",
@@ -3598,8 +3598,8 @@
           "label": "// encoder must reproduce a real `did:key` string byte-for-byte — the",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 283,
-            "end_line": 283
+            "start_line": 286,
+            "end_line": 286
           },
           "evidence": "VERIFIED",
           "detail": "// encoder must reproduce a real `did:key` string byte-for-byte — the",
@@ -3614,8 +3614,8 @@
           "label": "// decisive grounding for the method-prefix form.",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 284,
-            "end_line": 284
+            "start_line": 287,
+            "end_line": 287
           },
           "evidence": "VERIFIED",
           "detail": "// decisive grounding for the method-prefix form.",
@@ -3630,8 +3630,8 @@
           "label": "assert_eq!( did_key_from_pubkey(&pubkey), rotation_key, \"encoder must reproduce the real...",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 285,
-            "end_line": 289
+            "start_line": 288,
+            "end_line": 292
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( did_key_from_pubkey(&pubkey), rotation_key, \"encoder must reproduce the real directory did:key form\" )",
@@ -3646,8 +3646,8 @@
           "label": "Call signable_form(&op).expect()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 291,
-            "end_line": 291
+            "start_line": 294,
+            "end_line": 294
           },
           "evidence": "VERIFIED",
           "detail": "let (_unsigned, signable_bytes) = signable_form(&op).expect(\"signable form\");",
@@ -3670,8 +3670,8 @@
           "label": "Call Sha256::digest()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 292,
-            "end_line": 292
+            "start_line": 295,
+            "end_line": 295
           },
           "evidence": "VERIFIED",
           "detail": "let digest = Sha256::digest(&signable_bytes);",
@@ -3692,8 +3692,8 @@
           "label": "Call Message::from_digest_slice(&digest).expect()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 293,
-            "end_line": 293
+            "start_line": 296,
+            "end_line": 296
           },
           "evidence": "VERIFIED",
           "detail": "let message = Message::from_digest_slice(&digest).expect(\"message from digest\");",
@@ -3716,8 +3716,8 @@
           "label": "Call Secp256k1::verification_only() .verify_ecdsa(&message, &sig, &pubkey) .expect()",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 295,
-            "end_line": 297
+            "start_line": 298,
+            "end_line": 300
           },
           "evidence": "VERIFIED",
           "detail": "Secp256k1::verification_only() .verify_ecdsa(&message, &sig, &pubkey) .expect(\"fixture sig must verify over the spec's signable form\")",
@@ -3742,8 +3742,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/plc.rs",
-            "start_line": 268,
-            "end_line": 298
+            "start_line": 271,
+            "end_line": 301
           },
           "evidence": "INFERRED",
           "detail": "",

@@ -1,0 +1,11 @@
+{
+  "path": "apps/web/src/utils/replyPrefill.test.ts",
+  "language": "typescript",
+  "sha256": "c8708eb839edf2d3a501057310c30e0697535ad291e3b53ea5c938a13c74d825",
+  "flows": [],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/replyPrefill.ts"
+  ]
+}

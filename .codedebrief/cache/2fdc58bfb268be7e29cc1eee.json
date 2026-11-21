@@ -1,0 +1,80 @@
+{
+  "path": "apps/web/src/components/newPostsChip.test.tsx",
+  "language": "typescript",
+  "sha256": "11b6b92051d71261b5c9f7a0650f6ec8bb80b35f9b03134fba903559caaa25e8",
+  "flows": [
+    {
+      "id": "flow-2fe7d724bf8fb72e",
+      "name": "post",
+      "symbol": "apps.web.src.components.newPostsChip.test:post",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "test",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/newPostsChip.test.tsx",
+        "start_line": 110,
+        "end_line": 112
+      },
+      "nodes": [
+        {
+          "id": "flow-2fe7d724bf8fb72e:n1",
+          "kind": "entry",
+          "label": "Test: post",
+          "location": {
+            "path": "apps/web/src/components/newPostsChip.test.tsx",
+            "start_line": 110,
+            "end_line": 112
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.newPostsChip.test:post",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2fe7d724bf8fb72e:n2",
+          "kind": "terminal",
+          "label": "Return { id, created_at } as FeedPost",
+          "location": {
+            "path": "apps/web/src/components/newPostsChip.test.tsx",
+            "start_line": 111,
+            "end_line": 111
+          },
+          "evidence": "VERIFIED",
+          "detail": "return { id, created_at } as FeedPost;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2fe7d724bf8fb72e:e1",
+          "source": "flow-2fe7d724bf8fb72e:n1",
+          "target": "flow-2fe7d724bf8fb72e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": true,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts",
+    "apps/web/src/utils/feedMerge.ts"
+  ]
+}

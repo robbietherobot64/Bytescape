@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/tags.rs",
   "language": "rust",
-  "sha256": "d2a4fec92ed4111538072f0ec4af92f85f4eece249491c462104b2e6306c9037",
+  "sha256": "76eb8ecbc360587a43f0baa68588a52a114a4a0ccc8155d77e1ae1ba6921d332",
   "flows": [
     {
       "id": "flow-e80df24514e07538",
@@ -984,44 +984,44 @@
       }
     },
     {
-      "id": "flow-76d766387a0f9439",
-      "name": "sql_tag_pattern",
-      "symbol": "bytescape-server.src:sql_tag_pattern",
+      "id": "flow-afd3aea3adb2ffae",
+      "name": "sql_hashtag_pattern",
+      "symbol": "bytescape-server.src:sql_hashtag_pattern",
       "language": "rust",
       "framework": "generic",
       "entry_kind": "function",
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/tags.rs",
-        "start_line": 94,
-        "end_line": 97
+        "start_line": 97,
+        "end_line": 100
       },
       "nodes": [
         {
-          "id": "flow-76d766387a0f9439:n1",
+          "id": "flow-afd3aea3adb2ffae:n1",
           "kind": "entry",
-          "label": "sql_tag_pattern",
+          "label": "sql_hashtag_pattern",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 94,
-            "end_line": 97
+            "start_line": 97,
+            "end_line": 100
           },
           "evidence": "VERIFIED",
           "detail": "",
           "metadata": {
-            "symbol": "bytescape-server.src:sql_tag_pattern",
+            "symbol": "bytescape-server.src:sql_hashtag_pattern",
             "reachable_from_entry": true,
             "reaches_terminal": true
           }
         },
         {
-          "id": "flow-76d766387a0f9439:n2",
+          "id": "flow-afd3aea3adb2ffae:n2",
           "kind": "call",
           "label": "Call tag.trim().trim_start_matches('#').to_lowercase()",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 95,
-            "end_line": 95
+            "start_line": 98,
+            "end_line": 98
           },
           "evidence": "VERIFIED",
           "detail": "let tag = tag.trim().trim_start_matches('#').to_lowercase();",
@@ -1041,29 +1041,29 @@
           }
         },
         {
-          "id": "flow-76d766387a0f9439:n3",
+          "id": "flow-afd3aea3adb2ffae:n3",
           "kind": "action",
-          "label": "format!(\"(^|[^[:alnum:]_])#?{}([^[:alnum:]_]|$)\", regex_escape(&tag))",
+          "label": "format!(\"(^|[^[:alnum:]_])#{}([^[:alnum:]_]|$)\", regex_escape(&tag))",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 96,
-            "end_line": 96
+            "start_line": 99,
+            "end_line": 99
           },
           "evidence": "VERIFIED",
-          "detail": "format!(\"(^|[^[:alnum:]_])#?{}([^[:alnum:]_]|$)\", regex_escape(&tag))",
+          "detail": "format!(\"(^|[^[:alnum:]_])#{}([^[:alnum:]_]|$)\", regex_escape(&tag))",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
           }
         },
         {
-          "id": "flow-76d766387a0f9439:n4",
+          "id": "flow-afd3aea3adb2ffae:n4",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 94,
-            "end_line": 97
+            "start_line": 97,
+            "end_line": 100
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1075,23 +1075,23 @@
       ],
       "edges": [
         {
-          "id": "flow-76d766387a0f9439:e1",
-          "source": "flow-76d766387a0f9439:n1",
-          "target": "flow-76d766387a0f9439:n2",
+          "id": "flow-afd3aea3adb2ffae:e1",
+          "source": "flow-afd3aea3adb2ffae:n1",
+          "target": "flow-afd3aea3adb2ffae:n2",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-76d766387a0f9439:e2",
-          "source": "flow-76d766387a0f9439:n2",
-          "target": "flow-76d766387a0f9439:n3",
+          "id": "flow-afd3aea3adb2ffae:e2",
+          "source": "flow-afd3aea3adb2ffae:n2",
+          "target": "flow-afd3aea3adb2ffae:n3",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-76d766387a0f9439:e3",
-          "source": "flow-76d766387a0f9439:n3",
-          "target": "flow-76d766387a0f9439:n4",
+          "id": "flow-afd3aea3adb2ffae:e3",
+          "source": "flow-afd3aea3adb2ffae:n3",
+          "target": "flow-afd3aea3adb2ffae:n4",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -1114,8 +1114,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/tags.rs",
-        "start_line": 99,
-        "end_line": 108
+        "start_line": 102,
+        "end_line": 111
       },
       "nodes": [
         {
@@ -1124,8 +1124,8 @@
           "label": "regex_escape",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 99,
-            "end_line": 108
+            "start_line": 102,
+            "end_line": 111
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1141,8 +1141,8 @@
           "label": "Call String::with_capacity()",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 100,
-            "end_line": 100
+            "start_line": 103,
+            "end_line": 103
           },
           "evidence": "VERIFIED",
           "detail": "let mut out = String::with_capacity(s.len());",
@@ -1165,8 +1165,8 @@
           "label": "Repeat: for c in s.chars()",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 101,
-            "end_line": 106
+            "start_line": 104,
+            "end_line": 109
           },
           "evidence": "INFERRED",
           "detail": "for c in s.chars() { if r\"\\.+*?()|[]{}^$\".contains(c) { out.push('\\\\'); } out.push(c); }",
@@ -1184,8 +1184,8 @@
           "label": "Handle internal condition: r\"\\.+*?()|[]{}^$\".contains(c)",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 102,
-            "end_line": 104
+            "start_line": 105,
+            "end_line": 107
           },
           "evidence": "INFERRED",
           "detail": "if r\"\\.+*?()|[]{}^$\".contains(c) { out.push('\\\\'); }",
@@ -1200,8 +1200,8 @@
           "label": "Call out.push()",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 105,
-            "end_line": 105
+            "start_line": 108,
+            "end_line": 108
           },
           "evidence": "VERIFIED",
           "detail": "out.push(c)",
@@ -1222,8 +1222,8 @@
           "label": "out",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 107,
-            "end_line": 107
+            "start_line": 110,
+            "end_line": 110
           },
           "evidence": "VERIFIED",
           "detail": "out",
@@ -1238,8 +1238,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 99,
-            "end_line": 108
+            "start_line": 102,
+            "end_line": 111
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1318,8 +1318,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/tags.rs",
-        "start_line": 117,
-        "end_line": 121
+        "start_line": 120,
+        "end_line": 124
       },
       "nodes": [
         {
@@ -1328,8 +1328,8 @@
           "label": "hashtag_is_token_exact",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 117,
-            "end_line": 121
+            "start_line": 120,
+            "end_line": 124
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1345,8 +1345,8 @@
           "label": "assert!(text_has_hashtag(\"I love #tech today\", \"tech\"))",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 118,
-            "end_line": 118
+            "start_line": 121,
+            "end_line": 121
           },
           "evidence": "VERIFIED",
           "detail": "assert!(text_has_hashtag(\"I love #tech today\", \"tech\"))",
@@ -1361,8 +1361,8 @@
           "label": "assert!(!text_has_hashtag(\"dancing to #techno all night\", \"tech\"))",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 119,
-            "end_line": 119
+            "start_line": 122,
+            "end_line": 122
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!text_has_hashtag(\"dancing to #techno all night\", \"tech\"))",
@@ -1377,8 +1377,8 @@
           "label": "assert!(!text_has_hashtag(\"see #tech_x posts\", \"tech\"))",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 120,
-            "end_line": 120
+            "start_line": 123,
+            "end_line": 123
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!text_has_hashtag(\"see #tech_x posts\", \"tech\"))",
@@ -1393,8 +1393,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 117,
-            "end_line": 121
+            "start_line": 120,
+            "end_line": 124
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1452,8 +1452,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/tags.rs",
-        "start_line": 126,
-        "end_line": 130
+        "start_line": 129,
+        "end_line": 133
       },
       "nodes": [
         {
@@ -1462,8 +1462,8 @@
           "label": "word_is_token_exact",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 126,
-            "end_line": 130
+            "start_line": 129,
+            "end_line": 133
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1479,8 +1479,8 @@
           "label": "assert!(text_has_word(\"CLIMATE report for the region\", \"climate\"))",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 127,
-            "end_line": 127
+            "start_line": 130,
+            "end_line": 130
           },
           "evidence": "VERIFIED",
           "detail": "assert!(text_has_word(\"CLIMATE report for the region\", \"climate\"))",
@@ -1495,8 +1495,8 @@
           "label": "assert!(!text_has_word(\"the climateaction march\", \"climate\"))",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 128,
-            "end_line": 128
+            "start_line": 131,
+            "end_line": 131
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!text_has_word(\"the climateaction march\", \"climate\"))",
@@ -1511,8 +1511,8 @@
           "label": "assert!(!text_matches_tag(\"Senate approves fiscal package\", \"activitypub\"))",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 129,
-            "end_line": 129
+            "start_line": 132,
+            "end_line": 132
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!text_matches_tag(\"Senate approves fiscal package\", \"activitypub\"))",
@@ -1527,8 +1527,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 126,
-            "end_line": 130
+            "start_line": 129,
+            "end_line": 133
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1586,8 +1586,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/tags.rs",
-        "start_line": 135,
-        "end_line": 140
+        "start_line": 138,
+        "end_line": 143
       },
       "nodes": [
         {
@@ -1596,8 +1596,8 @@
           "label": "tag_never_expands_to_family",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 135,
-            "end_line": 140
+            "start_line": 138,
+            "end_line": 143
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1613,8 +1613,8 @@
           "label": "assert!(!text_matches_tag(\"Join our #astronomy night\", \"astrophotography\"))",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 136,
-            "end_line": 136
+            "start_line": 139,
+            "end_line": 139
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!text_matches_tag(\"Join our #astronomy night\", \"astrophotography\"))",
@@ -1629,8 +1629,8 @@
           "label": "assert!(!text_matches_tag(\"#astrophotography workshop tonight\", \"astronomy\"))",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 137,
-            "end_line": 137
+            "start_line": 140,
+            "end_line": 140
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!text_matches_tag(\"#astrophotography workshop tonight\", \"astronomy\"))",
@@ -1645,8 +1645,8 @@
           "label": "assert!(!text_matches_tag(\"The #activitypub meetup\", \"atproto\"))",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 138,
-            "end_line": 138
+            "start_line": 141,
+            "end_line": 141
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!text_matches_tag(\"The #activitypub meetup\", \"atproto\"))",
@@ -1661,8 +1661,8 @@
           "label": "assert!(!text_matches_tag(\"#atproto builders call\", \"activitypub\"))",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 139,
-            "end_line": 139
+            "start_line": 142,
+            "end_line": 142
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!text_matches_tag(\"#atproto builders call\", \"activitypub\"))",
@@ -1677,8 +1677,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 135,
-            "end_line": 140
+            "start_line": 138,
+            "end_line": 143
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1743,8 +1743,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/tags.rs",
-        "start_line": 144,
-        "end_line": 147
+        "start_line": 147,
+        "end_line": 150
       },
       "nodes": [
         {
@@ -1753,8 +1753,8 @@
           "label": "exact_tag_still_matches",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 144,
-            "end_line": 147
+            "start_line": 147,
+            "end_line": 150
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1770,8 +1770,8 @@
           "label": "assert!(text_matches_tag(\"Best #astrophotography shots\", \"astrophotography\"))",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 145,
-            "end_line": 145
+            "start_line": 148,
+            "end_line": 148
           },
           "evidence": "VERIFIED",
           "detail": "assert!(text_matches_tag(\"Best #astrophotography shots\", \"astrophotography\"))",
@@ -1786,8 +1786,8 @@
           "label": "assert!(text_matches_tag(\"an astrophotography workshop\", \"astrophotography\"))",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 146,
-            "end_line": 146
+            "start_line": 149,
+            "end_line": 149
           },
           "evidence": "VERIFIED",
           "detail": "assert!(text_matches_tag(\"an astrophotography workshop\", \"astrophotography\"))",
@@ -1802,8 +1802,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 144,
-            "end_line": 147
+            "start_line": 147,
+            "end_line": 150
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1854,8 +1854,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/tags.rs",
-        "start_line": 153,
-        "end_line": 159
+        "start_line": 156,
+        "end_line": 162
       },
       "nodes": [
         {
@@ -1864,8 +1864,8 @@
           "label": "chip_claim_is_literal",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 153,
-            "end_line": 159
+            "start_line": 156,
+            "end_line": 162
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1881,8 +1881,8 @@
           "label": "assert!(matches!(chip_claim(\"I love #climate talk\", \"climate\"), Some(ChipClaim::Hashtag)))",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 154,
-            "end_line": 154
+            "start_line": 157,
+            "end_line": 157
           },
           "evidence": "VERIFIED",
           "detail": "assert!(matches!(chip_claim(\"I love #climate talk\", \"climate\"), Some(ChipClaim::Hashtag)))",
@@ -1897,8 +1897,8 @@
           "label": "assert!(matches!(chip_claim(\"CLIMATE report for the region\", \"climate\"), Some(ChipClaim::...",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 155,
-            "end_line": 155
+            "start_line": 158,
+            "end_line": 158
           },
           "evidence": "VERIFIED",
           "detail": "assert!(matches!(chip_claim(\"CLIMATE report for the region\", \"climate\"), Some(ChipClaim::Word)))",
@@ -1913,8 +1913,8 @@
           "label": "assert!(chip_claim(\"a #climatechange march\", \"climate\").is_none())",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 156,
-            "end_line": 156
+            "start_line": 159,
+            "end_line": 159
           },
           "evidence": "VERIFIED",
           "detail": "assert!(chip_claim(\"a #climatechange march\", \"climate\").is_none())",
@@ -1929,8 +1929,8 @@
           "label": "assert!(chip_claim(\"dancing to #techno\", \"tech\").is_none())",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 157,
-            "end_line": 157
+            "start_line": 160,
+            "end_line": 160
           },
           "evidence": "VERIFIED",
           "detail": "assert!(chip_claim(\"dancing to #techno\", \"tech\").is_none())",
@@ -1945,8 +1945,8 @@
           "label": "assert!(chip_claim(\"Senate approves fiscal package\", \"activitypub\").is_none())",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 158,
-            "end_line": 158
+            "start_line": 161,
+            "end_line": 161
           },
           "evidence": "VERIFIED",
           "detail": "assert!(chip_claim(\"Senate approves fiscal package\", \"activitypub\").is_none())",
@@ -1961,8 +1961,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/tags.rs",
-            "start_line": 153,
-            "end_line": 159
+            "start_line": 156,
+            "end_line": 162
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2012,6 +2012,263 @@
           "id": "flow-97ea79ad305c52a0:e6",
           "source": "flow-97ea79ad305c52a0:n6",
           "target": "flow-97ea79ad305c52a0:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-7ee193560a849653",
+      "name": "event_sql_pattern_requires_literal_hashtag",
+      "symbol": "bytescape-server.src:event_sql_pattern_requires_literal_hashtag",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/tags.rs",
+        "start_line": 168,
+        "end_line": 177
+      },
+      "nodes": [
+        {
+          "id": "flow-7ee193560a849653:n1",
+          "kind": "entry",
+          "label": "event_sql_pattern_requires_literal_hashtag",
+          "location": {
+            "path": "bytescape-server/src/tags.rs",
+            "start_line": 168,
+            "end_line": 177
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src:event_sql_pattern_requires_literal_hashtag",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7ee193560a849653:n2",
+          "kind": "call",
+          "label": "Call regex::Regex::new(&format!(\"(?i){}\", sql_hashtag_pattern(\"space\"))).unwrap()",
+          "location": {
+            "path": "bytescape-server/src/tags.rs",
+            "start_line": 169,
+            "end_line": 169
+          },
+          "evidence": "VERIFIED",
+          "detail": "let re = regex::Regex::new(&format!(\"(?i){}\", sql_hashtag_pattern(\"space\"))).unwrap();",
+          "metadata": {
+            "calls": [
+              "regex::Regex::new(&format!(\"(?i){}\", sql_hashtag_pattern(\"space\"))).unwrap",
+              "regex::Regex::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src:regex::Regex::new(&format!(\"(?i){}\", sql_hashtag_pattern(\"space\"))).unwrap",
+              "bytescape-server.src:regex::Regex::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-7ee193560a849653:n3",
+          "kind": "action",
+          "label": "assert!(re.is_match(\"join us for #space tonight\"))",
+          "location": {
+            "path": "bytescape-server/src/tags.rs",
+            "start_line": 170,
+            "end_line": 170
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(re.is_match(\"join us for #space tonight\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7ee193560a849653:n4",
+          "kind": "action",
+          "label": "assert!(re.is_match(\"#Space\"))",
+          "location": {
+            "path": "bytescape-server/src/tags.rs",
+            "start_line": 171,
+            "end_line": 171
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(re.is_match(\"#Space\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7ee193560a849653:n5",
+          "kind": "action",
+          "label": "assert!(re.is_match(\"ends with #space\"))",
+          "location": {
+            "path": "bytescape-server/src/tags.rs",
+            "start_line": 172,
+            "end_line": 172
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(re.is_match(\"ends with #space\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7ee193560a849653:n6",
+          "kind": "action",
+          "label": "assert!(!re.is_match(\"a weekly practice space for everyone\"))",
+          "location": {
+            "path": "bytescape-server/src/tags.rs",
+            "start_line": 173,
+            "end_line": 173
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(!re.is_match(\"a weekly practice space for everyone\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7ee193560a849653:n7",
+          "kind": "action",
+          "label": "assert!(!re.is_match(\"finding space for practice\"))",
+          "location": {
+            "path": "bytescape-server/src/tags.rs",
+            "start_line": 174,
+            "end_line": 174
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(!re.is_match(\"finding space for practice\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7ee193560a849653:n8",
+          "kind": "action",
+          "label": "assert!(!re.is_match(\"#spaceship launch\"))",
+          "location": {
+            "path": "bytescape-server/src/tags.rs",
+            "start_line": 175,
+            "end_line": 175
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(!re.is_match(\"#spaceship launch\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7ee193560a849653:n9",
+          "kind": "action",
+          "label": "assert!(!re.is_match(\"#space_x\"))",
+          "location": {
+            "path": "bytescape-server/src/tags.rs",
+            "start_line": 176,
+            "end_line": 176
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(!re.is_match(\"#space_x\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7ee193560a849653:n10",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/tags.rs",
+            "start_line": 168,
+            "end_line": 177
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7ee193560a849653:e1",
+          "source": "flow-7ee193560a849653:n1",
+          "target": "flow-7ee193560a849653:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ee193560a849653:e2",
+          "source": "flow-7ee193560a849653:n2",
+          "target": "flow-7ee193560a849653:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ee193560a849653:e3",
+          "source": "flow-7ee193560a849653:n3",
+          "target": "flow-7ee193560a849653:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ee193560a849653:e4",
+          "source": "flow-7ee193560a849653:n4",
+          "target": "flow-7ee193560a849653:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ee193560a849653:e5",
+          "source": "flow-7ee193560a849653:n5",
+          "target": "flow-7ee193560a849653:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ee193560a849653:e6",
+          "source": "flow-7ee193560a849653:n6",
+          "target": "flow-7ee193560a849653:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ee193560a849653:e7",
+          "source": "flow-7ee193560a849653:n7",
+          "target": "flow-7ee193560a849653:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ee193560a849653:e8",
+          "source": "flow-7ee193560a849653:n8",
+          "target": "flow-7ee193560a849653:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7ee193560a849653:e9",
+          "source": "flow-7ee193560a849653:n9",
+          "target": "flow-7ee193560a849653:n10",
           "label": "",
           "evidence": "VERIFIED"
         }

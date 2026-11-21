@@ -1,7 +1,7 @@
 {
   "path": "apps/web/src/components/ImportStep.tsx",
   "language": "typescript",
-  "sha256": "5164938ed78c088efa773b5b724dae9ea08308c4b366e2587c473cfb9949799c",
+  "sha256": "61b6283a9b8bfaddee392006911642a9c6d1d29b78ba47114b891f0f89066d0c",
   "flows": [
     {
       "id": "flow-eb3e8d60f41d1529",
@@ -110,7 +110,7 @@
       "location": {
         "path": "apps/web/src/components/ImportStep.tsx",
         "start_line": 116,
-        "end_line": 538
+        "end_line": 567
       },
       "nodes": [
         {
@@ -120,7 +120,7 @@
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
             "start_line": 116,
-            "end_line": 538
+            "end_line": 567
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -309,14 +309,14 @@
         {
           "id": "flow-eb865be4d9c8acc3:n10",
           "kind": "action",
-          "label": "// Import processing terminal state",
+          "label": "// Mastodon users arrive with their follow graph already mirrored into the",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
             "start_line": 126,
             "end_line": 126
           },
           "evidence": "VERIFIED",
-          "detail": "// Import processing terminal state",
+          "detail": "// Mastodon users arrive with their follow graph already mirrored into the",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -324,68 +324,50 @@
         },
         {
           "id": "flow-eb865be4d9c8acc3:n11",
-          "kind": "call",
-          "label": "Call useState()",
+          "kind": "action",
+          "label": "// following list (live home-instance import at link/sign-up time). Say so",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
             "start_line": 127,
             "end_line": 127
           },
           "evidence": "VERIFIED",
-          "detail": "const [importPhase, setImportPhase] = useState('');",
+          "detail": "// following list (live home-instance import at link/sign-up time). Say so",
           "metadata": {
-            "calls": [
-              "useState"
-            ],
             "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "apps.web.src.components.ImportStep:useState"
-            ]
+            "reaches_terminal": true
           }
         },
         {
           "id": "flow-eb865be4d9c8acc3:n12",
-          "kind": "call",
-          "label": "Call useState()",
+          "kind": "action",
+          "label": "// here — this screen was the first thing a fresh sign-up saw while the",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
             "start_line": 128,
             "end_line": 128
           },
           "evidence": "VERIFIED",
-          "detail": "const [terminalPosts, setTerminalPosts] = useState<string[]>([]);",
+          "detail": "// here — this screen was the first thing a fresh sign-up saw while the",
           "metadata": {
-            "calls": [
-              "useState"
-            ],
             "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "apps.web.src.components.ImportStep:useState"
-            ]
+            "reaches_terminal": true
           }
         },
         {
           "id": "flow-eb865be4d9c8acc3:n13",
-          "kind": "call",
-          "label": "Call useState()",
+          "kind": "action",
+          "label": "// following list was empty and unexplained.",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
             "start_line": 129,
             "end_line": 129
           },
           "evidence": "VERIFIED",
-          "detail": "const [terminalImages, setTerminalImages] = useState<string[]>([]);",
+          "detail": "// following list was empty and unexplained.",
           "metadata": {
-            "calls": [
-              "useState"
-            ],
             "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "apps.web.src.components.ImportStep:useState"
-            ]
+            "reaches_terminal": true
           }
         },
         {
@@ -398,7 +380,7 @@
             "end_line": 130
           },
           "evidence": "VERIFIED",
-          "detail": "const [terminalVideos, setTerminalVideos] = useState<string[]>([]);",
+          "detail": "const [importedFollows, setImportedFollows] = useState(0);",
           "metadata": {
             "calls": [
               "useState"
@@ -413,45 +395,39 @@
         {
           "id": "flow-eb865be4d9c8acc3:n15",
           "kind": "call",
-          "label": "Call useState()",
+          "label": "Call useEffect()",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
             "start_line": 131,
-            "end_line": 131
+            "end_line": 147
           },
           "evidence": "VERIFIED",
-          "detail": "const [terminalTrackers, setTerminalTrackers] = useState<string[]>([]);",
+          "detail": "useEffect(() => { let alive = true; accountApi .list() .then((accounts) => { if (!alive) return; setImportedFollows( accounts .filter((a) => a.provider === 'mastodon') .reduce((sum, a) => sum + (a.imported_follows || 0), 0), ); }) .catch(() => {}); return () => { alive = false; }; }, []);",
           "metadata": {
             "calls": [
-              "useState"
+              "useEffect"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "apps.web.src.components.ImportStep:useState"
+              "apps.web.src.components.ImportStep:useEffect"
             ]
           }
         },
         {
           "id": "flow-eb865be4d9c8acc3:n16",
-          "kind": "call",
-          "label": "Call useState()",
+          "kind": "action",
+          "label": "// Import processing terminal state",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 132,
-            "end_line": 132
+            "start_line": 149,
+            "end_line": 149
           },
           "evidence": "VERIFIED",
-          "detail": "const [terminalContacts, setTerminalContacts] = useState<string[]>([]);",
+          "detail": "// Import processing terminal state",
           "metadata": {
-            "calls": [
-              "useState"
-            ],
             "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "apps.web.src.components.ImportStep:useState"
-            ]
+            "reaches_terminal": true
           }
         },
         {
@@ -460,11 +436,11 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 133,
-            "end_line": 133
+            "start_line": 150,
+            "end_line": 150
           },
           "evidence": "VERIFIED",
-          "detail": "const [postCount, setPostCount] = useState(0);",
+          "detail": "const [importPhase, setImportPhase] = useState('');",
           "metadata": {
             "calls": [
               "useState"
@@ -482,11 +458,11 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 134,
-            "end_line": 134
+            "start_line": 151,
+            "end_line": 151
           },
           "evidence": "VERIFIED",
-          "detail": "const [imageCount, setImageCount] = useState(0);",
+          "detail": "const [terminalPosts, setTerminalPosts] = useState<string[]>([]);",
           "metadata": {
             "calls": [
               "useState"
@@ -504,11 +480,11 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 135,
-            "end_line": 135
+            "start_line": 152,
+            "end_line": 152
           },
           "evidence": "VERIFIED",
-          "detail": "const [videoCount, setVideoCount] = useState(0);",
+          "detail": "const [terminalImages, setTerminalImages] = useState<string[]>([]);",
           "metadata": {
             "calls": [
               "useState"
@@ -526,11 +502,11 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 136,
-            "end_line": 136
+            "start_line": 153,
+            "end_line": 153
           },
           "evidence": "VERIFIED",
-          "detail": "const [trackerCount, setTrackerCount] = useState(0);",
+          "detail": "const [terminalVideos, setTerminalVideos] = useState<string[]>([]);",
           "metadata": {
             "calls": [
               "useState"
@@ -548,11 +524,11 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 137,
-            "end_line": 137
+            "start_line": 154,
+            "end_line": 154
           },
           "evidence": "VERIFIED",
-          "detail": "const [contactCount, setContactCount] = useState(0);",
+          "detail": "const [terminalTrackers, setTerminalTrackers] = useState<string[]>([]);",
           "metadata": {
             "calls": [
               "useState"
@@ -570,8 +546,140 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 138,
-            "end_line": 138
+            "start_line": 155,
+            "end_line": 155
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [terminalContacts, setTerminalContacts] = useState<string[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.ImportStep:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-eb865be4d9c8acc3:n23",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/ImportStep.tsx",
+            "start_line": 156,
+            "end_line": 156
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [postCount, setPostCount] = useState(0);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.ImportStep:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-eb865be4d9c8acc3:n24",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/ImportStep.tsx",
+            "start_line": 157,
+            "end_line": 157
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [imageCount, setImageCount] = useState(0);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.ImportStep:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-eb865be4d9c8acc3:n25",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/ImportStep.tsx",
+            "start_line": 158,
+            "end_line": 158
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [videoCount, setVideoCount] = useState(0);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.ImportStep:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-eb865be4d9c8acc3:n26",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/ImportStep.tsx",
+            "start_line": 159,
+            "end_line": 159
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [trackerCount, setTrackerCount] = useState(0);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.ImportStep:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-eb865be4d9c8acc3:n27",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/ImportStep.tsx",
+            "start_line": 160,
+            "end_line": 160
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [contactCount, setContactCount] = useState(0);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.ImportStep:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-eb865be4d9c8acc3:n28",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/ImportStep.tsx",
+            "start_line": 161,
+            "end_line": 161
           },
           "evidence": "VERIFIED",
           "detail": "const [matchedCount, setMatchedCount] = useState(0);",
@@ -587,13 +695,13 @@
           }
         },
         {
-          "id": "flow-eb865be4d9c8acc3:n23",
+          "id": "flow-eb865be4d9c8acc3:n29",
           "kind": "action",
           "label": "// Archive scan summary (files detected) — populated from the archive_scanned",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 140,
-            "end_line": 140
+            "start_line": 163,
+            "end_line": 163
           },
           "evidence": "VERIFIED",
           "detail": "// Archive scan summary (files detected) — populated from the archive_scanned",
@@ -603,13 +711,13 @@
           }
         },
         {
-          "id": "flow-eb865be4d9c8acc3:n24",
+          "id": "flow-eb865be4d9c8acc3:n30",
           "kind": "action",
           "label": "// phase so the user sees what was found before parsing begins.",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 141,
-            "end_line": 141
+            "start_line": 164,
+            "end_line": 164
           },
           "evidence": "VERIFIED",
           "detail": "// phase so the user sees what was found before parsing begins.",
@@ -619,13 +727,13 @@
           }
         },
         {
-          "id": "flow-eb865be4d9c8acc3:n25",
+          "id": "flow-eb865be4d9c8acc3:n31",
           "kind": "call",
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 142,
-            "end_line": 142
+            "start_line": 165,
+            "end_line": 165
           },
           "evidence": "VERIFIED",
           "detail": "const [scanSummary, setScanSummary] = useState<{ media: number; html: number; json: number } | null>(null);",
@@ -641,13 +749,13 @@
           }
         },
         {
-          "id": "flow-eb865be4d9c8acc3:n26",
+          "id": "flow-eb865be4d9c8acc3:n32",
           "kind": "action",
           "label": "Set handleDrop",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 144,
-            "end_line": 151
+            "start_line": 167,
+            "end_line": 174
           },
           "evidence": "VERIFIED",
           "detail": "const handleDrop = (e: React.DragEvent) => { e.preventDefault(); setDragOver(false); const file = e.dataTransfer.files?.[0]; if (file && file.name.endsWith('.zip')) { setImportFile(file); } };",
@@ -657,13 +765,13 @@
           }
         },
         {
-          "id": "flow-eb865be4d9c8acc3:n27",
+          "id": "flow-eb865be4d9c8acc3:n33",
           "kind": "action",
           "label": "Set handleImportUpload",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 153,
-            "end_line": 229
+            "start_line": 176,
+            "end_line": 252
           },
           "evidence": "VERIFIED",
           "detail": "const handleImportUpload = async () => { if (!importFile) return; setPhase('processing'); setImportPhase('Starting...'); setTerminalPosts([]); setTerminalImages([]); setTerminalVideos([]); setTerminalTrackers([]); setTerminalContacts([]); setPostCount(0); setImageCount(0); setVideoCount(0); setTrackerCount(0); setContactCount(0); setMatchedCount(0); setScanSummary(null); setImportResult(null); setImporting(true); try { const result = await importApi.uploadStream(importFile, (event) => { if (eve...",
@@ -673,13 +781,13 @@
           }
         },
         {
-          "id": "flow-eb865be4d9c8acc3:n28",
+          "id": "flow-eb865be4d9c8acc3:n34",
           "kind": "action",
           "label": "Set uploadArea",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 231,
-            "end_line": 255
+            "start_line": 254,
+            "end_line": 278
           },
           "evidence": "VERIFIED",
           "detail": "const uploadArea = ( <div style={{ border: dragOver ? '2px solid var(--accent)' : '2px dashed var(--border-color)', borderRadius: 8, padding: 20, textAlign: 'center', marginBottom: 12, transition: 'border-color 0.2s', background: dragOver ? 'rgba(0,255,65,0.05)' : 'transparent', }} onDragOver={(e) => { e.preventDefault(); setDragOver(true); }} onDragLeave={() => setDragOver(false)} onDrop={handleDrop} > <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 10 }}> Drag your ZIP fil...",
@@ -689,13 +797,13 @@
           }
         },
         {
-          "id": "flow-eb865be4d9c8acc3:n29",
+          "id": "flow-eb865be4d9c8acc3:n35",
           "kind": "call",
           "label": "Call importResult.errors.slice(0, 3).map()",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 257,
-            "end_line": 269
+            "start_line": 280,
+            "end_line": 292
           },
           "evidence": "VERIFIED",
           "detail": "const resultArea = importResult && ( <div style={{ border: '1px solid var(--accent)', borderRadius: 8, padding: 12, marginBottom: 12, background: 'var(--surface-secondary)' }}> {importResult.imported > 0 ? <p style={{ color: '#4caf50', fontSize: 13, margin: 0 }}>✅ Imported {importResult.imported} items!</p> : <p style={{ color: 'var(--danger)', fontSize: 13, margin: 0 }}>❌ Import failed</p> } {importResult.errors.length > 0 && ( <ul style={{ color: 'var(--danger)', fontSize: 11, paddingLeft: 16...",
@@ -713,13 +821,13 @@
           }
         },
         {
-          "id": "flow-eb865be4d9c8acc3:n30",
+          "id": "flow-eb865be4d9c8acc3:n36",
           "kind": "action",
           "label": "// After a successful import with a session, show the friend-matching",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 271,
-            "end_line": 271
+            "start_line": 294,
+            "end_line": 294
           },
           "evidence": "VERIFIED",
           "detail": "// After a successful import with a session, show the friend-matching",
@@ -729,13 +837,13 @@
           }
         },
         {
-          "id": "flow-eb865be4d9c8acc3:n31",
+          "id": "flow-eb865be4d9c8acc3:n37",
           "kind": "action",
           "label": "// results (ImportResults) before completing; otherwise complete directly.",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 272,
-            "end_line": 272
+            "start_line": 295,
+            "end_line": 295
           },
           "evidence": "VERIFIED",
           "detail": "// results (ImportResults) before completing; otherwise complete directly.",
@@ -745,13 +853,13 @@
           }
         },
         {
-          "id": "flow-eb865be4d9c8acc3:n32",
+          "id": "flow-eb865be4d9c8acc3:n38",
           "kind": "action",
           "label": "Set finishImport",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 273,
-            "end_line": 279
+            "start_line": 296,
+            "end_line": 302
           },
           "evidence": "VERIFIED",
           "detail": "const finishImport = () => { if (importResult && importResult.imported > 0 && importResult.session_id) { setShowResults(true); } else { onComplete(); } };",
@@ -761,13 +869,13 @@
           }
         },
         {
-          "id": "flow-eb865be4d9c8acc3:n33",
+          "id": "flow-eb865be4d9c8acc3:n39",
           "kind": "action",
           "label": "// Shell: modal overlay by default, or an embedded full-screen panel when",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 281,
-            "end_line": 281
+            "start_line": 304,
+            "end_line": 304
           },
           "evidence": "VERIFIED",
           "detail": "// Shell: modal overlay by default, or an embedded full-screen panel when",
@@ -777,13 +885,13 @@
           }
         },
         {
-          "id": "flow-eb865be4d9c8acc3:n34",
+          "id": "flow-eb865be4d9c8acc3:n40",
           "kind": "action",
           "label": "// rendered inside the dedicated Import screen (no dim/centering).",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 282,
-            "end_line": 282
+            "start_line": 305,
+            "end_line": 305
           },
           "evidence": "VERIFIED",
           "detail": "// rendered inside the dedicated Import screen (no dim/centering).",
@@ -793,13 +901,13 @@
           }
         },
         {
-          "id": "flow-eb865be4d9c8acc3:n35",
+          "id": "flow-eb865be4d9c8acc3:n41",
           "kind": "action",
           "label": "Set shell",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 283,
-            "end_line": 300
+            "start_line": 306,
+            "end_line": 323
           },
           "evidence": "VERIFIED",
           "detail": "const shell = (children: ReactNode) => { if (embedded) { return ( <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 24, display: 'flex', justifyContent: 'center' }}> <div style={{ background: 'var(--bg-secondary, #1a1a2e)', border: '1px solid var(--border-color)', borderRadius: 8, padding: 24, width: '100%', maxWidth: 760, height: 'fit-content' }}> {children} </div> </div> ); } return ( <div style={{ position: 'fixed', inset: 0, zIndex: 10003, display: 'flex', alignItems: 'center'...",
@@ -809,13 +917,13 @@
           }
         },
         {
-          "id": "flow-eb865be4d9c8acc3:n36",
+          "id": "flow-eb865be4d9c8acc3:n42",
           "kind": "decision",
           "label": "showResults && importResult?.session_id",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 302,
-            "end_line": 302
+            "start_line": 325,
+            "end_line": 325
           },
           "evidence": "VERIFIED",
           "detail": "showResults && importResult?.session_id",
@@ -844,13 +952,13 @@
           }
         },
         {
-          "id": "flow-eb865be4d9c8acc3:n37",
+          "id": "flow-eb865be4d9c8acc3:n43",
           "kind": "call",
           "label": "Call shell()",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 303,
-            "end_line": 310
+            "start_line": 326,
+            "end_line": 333
           },
           "evidence": "VERIFIED",
           "detail": "return shell( <ImportResults sessionId={importResult.session_id} importedCount={importResult.imported} source={importResult.source || 'imported'} onContinue={onComplete} /> );",
@@ -866,13 +974,13 @@
           }
         },
         {
-          "id": "flow-eb865be4d9c8acc3:n38",
+          "id": "flow-eb865be4d9c8acc3:n44",
           "kind": "terminal",
           "label": "Return shell( <ImportResults sessionId={importResult.session_id} importedCount={importResult.imported} source={importRe...",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 303,
-            "end_line": 310
+            "start_line": 326,
+            "end_line": 333
           },
           "evidence": "VERIFIED",
           "detail": "return shell( <ImportResults sessionId={importResult.session_id} importedCount={importResult.imported} source={importResult.source || 'imported'} onContinue={onComplete} /> );",
@@ -882,16 +990,16 @@
           }
         },
         {
-          "id": "flow-eb865be4d9c8acc3:n39",
+          "id": "flow-eb865be4d9c8acc3:n45",
           "kind": "call",
           "label": "Call shell()",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 313,
-            "end_line": 537
+            "start_line": 336,
+            "end_line": 566
           },
           "evidence": "VERIFIED",
-          "detail": "return shell( <> <div style={{ fontFamily: 'var(--font-retro)', fontSize: 20, color: 'var(--accent)', marginBottom: 8 }}> Import your archive </div> <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 16 }}> Choose where your archive comes from and we'll walk you through getting and uploading it. </p> {/* ── Entry: equal source picker + quick actions ── */} {phase === 'entry' && ( <div> <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>....",
+          "detail": "return shell( <> <div style={{ fontFamily: 'var(--font-retro)', fontSize: 20, color: 'var(--accent)', marginBottom: 8 }}> Import your archive </div> <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 16 }}> Choose where your archive comes from and we'll walk you through getting and uploading it. </p> {/* ── Entry: equal source picker + quick actions ── */} {phase === 'entry' && ( <div> {importedFollows > 0 && ( <p style={{ color: '#4caf50', fontSize: 12, marginBottom: 12, margi...",
           "metadata": {
             "calls": [
               "shell",
@@ -908,16 +1016,16 @@
           }
         },
         {
-          "id": "flow-eb865be4d9c8acc3:n40",
+          "id": "flow-eb865be4d9c8acc3:n46",
           "kind": "terminal",
           "label": "Return shell( <> <div style={{ fontFamily: 'var(--font-retro)', fontSize: 20, color: 'var(--accent)', marginBottom: 8 }...",
           "location": {
             "path": "apps/web/src/components/ImportStep.tsx",
-            "start_line": 313,
-            "end_line": 537
+            "start_line": 336,
+            "end_line": 566
           },
           "evidence": "VERIFIED",
-          "detail": "return shell( <> <div style={{ fontFamily: 'var(--font-retro)', fontSize: 20, color: 'var(--accent)', marginBottom: 8 }}> Import your archive </div> <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 16 }}> Choose where your archive comes from and we'll walk you through getting and uploading it. </p> {/* ── Entry: equal source picker + quick actions ── */} {phase === 'entry' && ( <div> <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>....",
+          "detail": "return shell( <> <div style={{ fontFamily: 'var(--font-retro)', fontSize: 20, color: 'var(--accent)', marginBottom: 8 }}> Import your archive </div> <p style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 16 }}> Choose where your archive comes from and we'll walk you through getting and uploading it. </p> {/* ── Entry: equal source picker + quick actions ── */} {phase === 'entry' && ( <div> {importedFollows > 0 && ( <p style={{ color: '#4caf50', fontSize: 12, marginBottom: 12, margi...",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -1174,7 +1282,7 @@
           "id": "flow-eb865be4d9c8acc3:e36",
           "source": "flow-eb865be4d9c8acc3:n36",
           "target": "flow-eb865be4d9c8acc3:n37",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
@@ -1186,15 +1294,57 @@
         },
         {
           "id": "flow-eb865be4d9c8acc3:e38",
-          "source": "flow-eb865be4d9c8acc3:n36",
+          "source": "flow-eb865be4d9c8acc3:n38",
           "target": "flow-eb865be4d9c8acc3:n39",
-          "label": "No",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-eb865be4d9c8acc3:e39",
           "source": "flow-eb865be4d9c8acc3:n39",
           "target": "flow-eb865be4d9c8acc3:n40",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eb865be4d9c8acc3:e40",
+          "source": "flow-eb865be4d9c8acc3:n40",
+          "target": "flow-eb865be4d9c8acc3:n41",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eb865be4d9c8acc3:e41",
+          "source": "flow-eb865be4d9c8acc3:n41",
+          "target": "flow-eb865be4d9c8acc3:n42",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eb865be4d9c8acc3:e42",
+          "source": "flow-eb865be4d9c8acc3:n42",
+          "target": "flow-eb865be4d9c8acc3:n43",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eb865be4d9c8acc3:e43",
+          "source": "flow-eb865be4d9c8acc3:n43",
+          "target": "flow-eb865be4d9c8acc3:n44",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eb865be4d9c8acc3:e44",
+          "source": "flow-eb865be4d9c8acc3:n42",
+          "target": "flow-eb865be4d9c8acc3:n45",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-eb865be4d9c8acc3:e45",
+          "source": "flow-eb865be4d9c8acc3:n45",
+          "target": "flow-eb865be4d9c8acc3:n46",
           "label": "",
           "evidence": "VERIFIED"
         }

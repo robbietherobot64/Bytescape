@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/api/import_mastodon.rs",
   "language": "rust",
-  "sha256": "ea27fd3bc9f44c843b8582e996ea8a93d88e7075cd04076ded699577ed014b91",
+  "sha256": "95f1305bbd1334967eb27b84224f706c09fcdd3dc19f30b497347c2f05a21f0e",
   "flows": [
     {
       "id": "flow-7db0ca1057fc0305",
@@ -8233,7 +8233,7 @@
       "location": {
         "path": "bytescape-server/src/api/import_mastodon.rs",
         "start_line": 792,
-        "end_line": 900
+        "end_line": 916
       },
       "nodes": [
         {
@@ -8243,7 +8243,7 @@
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
             "start_line": 792,
-            "end_line": 900
+            "end_line": 916
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -8345,7 +8345,7 @@
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
             "start_line": 821,
-            "end_line": 883
+            "end_line": 899
           },
           "evidence": "INFERRED",
           "detail": "for (remote, fallback) in rows { let Some(raw) = remote.or(fallback) else { continue; }; let Some(norm) = normalize_remote_handle(&raw) else { continue; }; let inner = norm.trim_start_matches('@').to_string(); let Some((user, instance)) = inner.split_once('@') else { continue; }; // 1) exact archive-identity handle (certain). let exact: Vec<(Uuid,)> = sqlx::query_as( r#\" SELECT DISTINCT u.id FROM users u JOIN archive_identities ai ON ai.user_id = u.id WHERE u.id <> $1 AND u.deleted_at IS NULL A...",
@@ -8626,11 +8626,126 @@
         {
           "id": "flow-f0d09421eafb64be:n19",
           "kind": "action",
-          "label": "// 3) some archive identity lives on the same instance (likely).",
+          "label": "// 2b) the handle IS a Bytescape account's canonical AP actor: the",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
             "start_line": 866,
             "end_line": 866
+          },
+          "evidence": "VERIFIED",
+          "detail": "// 2b) the handle IS a Bytescape account's canonical AP actor: the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f0d09421eafb64be:n20",
+          "kind": "action",
+          "label": "// archive stores `@user@host`, and a minted actor is",
+          "location": {
+            "path": "bytescape-server/src/api/import_mastodon.rs",
+            "start_line": 867,
+            "end_line": 867
+          },
+          "evidence": "VERIFIED",
+          "detail": "// archive stores `@user@host`, and a minted actor is",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f0d09421eafb64be:n21",
+          "kind": "action",
+          "label": "// `https://{host}/@{user}` (alias form `…/users/{user}`). Resolved",
+          "location": {
+            "path": "bytescape-server/src/api/import_mastodon.rs",
+            "start_line": 868,
+            "end_line": 868
+          },
+          "evidence": "VERIFIED",
+          "detail": "// `https://{host}/@{user}` (alias form `…/users/{user}`). Resolved",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f0d09421eafb64be:n22",
+          "kind": "action",
+          "label": "// offline via `users.ap_actor_id` — this matcher never touches the",
+          "location": {
+            "path": "bytescape-server/src/api/import_mastodon.rs",
+            "start_line": 869,
+            "end_line": 869
+          },
+          "evidence": "VERIFIED",
+          "detail": "// offline via `users.ap_actor_id` — this matcher never touches the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f0d09421eafb64be:n23",
+          "kind": "action",
+          "label": "// network (spec R6: ZIP only), so only locally stored ids are compared.",
+          "location": {
+            "path": "bytescape-server/src/api/import_mastodon.rs",
+            "start_line": 870,
+            "end_line": 870
+          },
+          "evidence": "VERIFIED",
+          "detail": "// network (spec R6: ZIP only), so only locally stored ids are compared.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f0d09421eafb64be:n24",
+          "kind": "action",
+          "label": "Repeat: for candidate in [ format!(\"https://",
+          "location": {
+            "path": "bytescape-server/src/api/import_mastodon.rs",
+            "start_line": 871,
+            "end_line": 880
+          },
+          "evidence": "INFERRED",
+          "detail": "for candidate in [ format!(\"https://{instance}/@{user}\"), format!(\"https://{instance}/users/{user}\"), ] { if let Ok(Some(target)) = db::users::UserRow::find_by_ap_actor_id(pool, &candidate).await { consider(target.id, 1, \"handle_match\", \"certain\"); } }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f0d09421eafb64be:n25",
+          "kind": "action",
+          "label": "Handle internal condition: let Ok(Some(target)) = db::users::UserRow::find_by_ap_actor_id(pool, &candidate).await",
+          "location": {
+            "path": "bytescape-server/src/api/import_mastodon.rs",
+            "start_line": 875,
+            "end_line": 879
+          },
+          "evidence": "INFERRED",
+          "detail": "if let Ok(Some(target)) = db::users::UserRow::find_by_ap_actor_id(pool, &candidate).await { consider(target.id, 1, \"handle_match\", \"certain\"); }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f0d09421eafb64be:n26",
+          "kind": "action",
+          "label": "// 3) some archive identity lives on the same instance (likely).",
+          "location": {
+            "path": "bytescape-server/src/api/import_mastodon.rs",
+            "start_line": 882,
+            "end_line": 882
           },
           "evidence": "VERIFIED",
           "detail": "// 3) some archive identity lives on the same instance (likely).",
@@ -8640,13 +8755,13 @@
           }
         },
         {
-          "id": "flow-f0d09421eafb64be:n20",
+          "id": "flow-f0d09421eafb64be:n27",
           "kind": "call",
           "label": "Call sqlx::query_as( r#\" SELECT DISTINCT u.id FROM users u JOIN archive_identities ai ON ai.user_id = u.id WHERE u.id <...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 867,
-            "end_line": 879
+            "start_line": 883,
+            "end_line": 895
           },
           "evidence": "VERIFIED",
           "detail": "let by_instance: Vec<(Uuid,)> = sqlx::query_as( r#\" SELECT DISTINCT u.id FROM users u JOIN archive_identities ai ON ai.user_id = u.id WHERE u.id <> $1 AND u.deleted_at IS NULL AND LOWER(ai.handle) LIKE '%@' || LOWER($2) \"#, ) .bind(user_id) .bind(instance) .fetch_all(pool) .await?;",
@@ -8671,13 +8786,13 @@
           }
         },
         {
-          "id": "flow-f0d09421eafb64be:n21",
+          "id": "flow-f0d09421eafb64be:n28",
           "kind": "action",
           "label": "Repeat: for (id,) in by_instance",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 880,
-            "end_line": 882
+            "start_line": 896,
+            "end_line": 898
           },
           "evidence": "INFERRED",
           "detail": "for (id,) in by_instance { consider(id, 3, \"instance_match\", \"likely\"); }",
@@ -8690,13 +8805,13 @@
           }
         },
         {
-          "id": "flow-f0d09421eafb64be:n22",
+          "id": "flow-f0d09421eafb64be:n29",
           "kind": "call",
           "label": "Call consider()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 881,
-            "end_line": 881
+            "start_line": 897,
+            "end_line": 897
           },
           "evidence": "VERIFIED",
           "detail": "consider(id, 3, \"instance_match\", \"likely\")",
@@ -8712,13 +8827,13 @@
           }
         },
         {
-          "id": "flow-f0d09421eafb64be:n23",
+          "id": "flow-f0d09421eafb64be:n30",
           "kind": "action",
           "label": "let mut matched = 0usize",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 885,
-            "end_line": 885
+            "start_line": 901,
+            "end_line": 901
           },
           "evidence": "VERIFIED",
           "detail": "let mut matched = 0usize;",
@@ -8728,13 +8843,13 @@
           }
         },
         {
-          "id": "flow-f0d09421eafb64be:n24",
+          "id": "flow-f0d09421eafb64be:n31",
           "kind": "action",
           "label": "Repeat: for (id, (_, mt, conf)) in candidates",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 886,
-            "end_line": 898
+            "start_line": 902,
+            "end_line": 914
           },
           "evidence": "INFERRED",
           "detail": "for (id, (_, mt, conf)) in candidates { // RowNotFound from ON CONFLICT DO NOTHING means the pair already // existed — either way the users are linked, so count it. let _ = db::social_graph_matches::SocialGraphMatchRow::create( pool, user_id, id, mt, \"mastodon\", conf, ) .await; let _ = db::social_graph_matches::SocialGraphMatchRow::create( pool, id, user_id, mt, \"mastodon\", conf, ) .await; matched += 1; }",
@@ -8747,13 +8862,13 @@
           }
         },
         {
-          "id": "flow-f0d09421eafb64be:n25",
+          "id": "flow-f0d09421eafb64be:n32",
           "kind": "action",
           "label": "// RowNotFound from ON CONFLICT DO NOTHING means the pair already",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 887,
-            "end_line": 887
+            "start_line": 903,
+            "end_line": 903
           },
           "evidence": "VERIFIED",
           "detail": "// RowNotFound from ON CONFLICT DO NOTHING means the pair already",
@@ -8763,13 +8878,13 @@
           }
         },
         {
-          "id": "flow-f0d09421eafb64be:n26",
+          "id": "flow-f0d09421eafb64be:n33",
           "kind": "action",
           "label": "// existed — either way the users are linked, so count it.",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 888,
-            "end_line": 888
+            "start_line": 904,
+            "end_line": 904
           },
           "evidence": "VERIFIED",
           "detail": "// existed — either way the users are linked, so count it.",
@@ -8779,13 +8894,13 @@
           }
         },
         {
-          "id": "flow-f0d09421eafb64be:n27",
+          "id": "flow-f0d09421eafb64be:n34",
           "kind": "call",
           "label": "Call db::social_graph_matches::SocialGraphMatchRow::create()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 889,
-            "end_line": 892
+            "start_line": 905,
+            "end_line": 908
           },
           "evidence": "VERIFIED",
           "detail": "let _ = db::social_graph_matches::SocialGraphMatchRow::create( pool, user_id, id, mt, \"mastodon\", conf, ) .await;",
@@ -8801,13 +8916,13 @@
           }
         },
         {
-          "id": "flow-f0d09421eafb64be:n28",
+          "id": "flow-f0d09421eafb64be:n35",
           "kind": "call",
           "label": "Call db::social_graph_matches::SocialGraphMatchRow::create()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 893,
-            "end_line": 896
+            "start_line": 909,
+            "end_line": 912
           },
           "evidence": "VERIFIED",
           "detail": "let _ = db::social_graph_matches::SocialGraphMatchRow::create( pool, id, user_id, mt, \"mastodon\", conf, ) .await;",
@@ -8823,13 +8938,13 @@
           }
         },
         {
-          "id": "flow-f0d09421eafb64be:n29",
+          "id": "flow-f0d09421eafb64be:n36",
           "kind": "action",
           "label": "matched += 1",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 897,
-            "end_line": 897
+            "start_line": 913,
+            "end_line": 913
           },
           "evidence": "VERIFIED",
           "detail": "matched += 1",
@@ -8839,13 +8954,13 @@
           }
         },
         {
-          "id": "flow-f0d09421eafb64be:n30",
+          "id": "flow-f0d09421eafb64be:n37",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 899,
-            "end_line": 899
+            "start_line": 915,
+            "end_line": 915
           },
           "evidence": "VERIFIED",
           "detail": "Ok(matched)",
@@ -8861,13 +8976,13 @@
           }
         },
         {
-          "id": "flow-f0d09421eafb64be:n31",
+          "id": "flow-f0d09421eafb64be:n38",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
             "start_line": 792,
-            "end_line": 900
+            "end_line": 916
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -9036,75 +9151,75 @@
           "id": "flow-f0d09421eafb64be:e23",
           "source": "flow-f0d09421eafb64be:n21",
           "target": "flow-f0d09421eafb64be:n22",
-          "label": "Iteration",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-f0d09421eafb64be:e24",
-          "source": "flow-f0d09421eafb64be:n6",
-          "target": "flow-f0d09421eafb64be:n23",
-          "label": "Done",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-f0d09421eafb64be:e25",
-          "source": "flow-f0d09421eafb64be:n21",
-          "target": "flow-f0d09421eafb64be:n23",
-          "label": "Done",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-f0d09421eafb64be:e26",
           "source": "flow-f0d09421eafb64be:n22",
           "target": "flow-f0d09421eafb64be:n23",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-f0d09421eafb64be:e27",
+          "id": "flow-f0d09421eafb64be:e25",
           "source": "flow-f0d09421eafb64be:n23",
           "target": "flow-f0d09421eafb64be:n24",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-f0d09421eafb64be:e28",
+          "id": "flow-f0d09421eafb64be:e26",
           "source": "flow-f0d09421eafb64be:n24",
           "target": "flow-f0d09421eafb64be:n25",
           "label": "Iteration",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-f0d09421eafb64be:e29",
+          "id": "flow-f0d09421eafb64be:e27",
+          "source": "flow-f0d09421eafb64be:n24",
+          "target": "flow-f0d09421eafb64be:n26",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f0d09421eafb64be:e28",
           "source": "flow-f0d09421eafb64be:n25",
           "target": "flow-f0d09421eafb64be:n26",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-f0d09421eafb64be:e30",
+          "id": "flow-f0d09421eafb64be:e29",
           "source": "flow-f0d09421eafb64be:n26",
           "target": "flow-f0d09421eafb64be:n27",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-f0d09421eafb64be:e31",
+          "id": "flow-f0d09421eafb64be:e30",
           "source": "flow-f0d09421eafb64be:n27",
           "target": "flow-f0d09421eafb64be:n28",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-f0d09421eafb64be:e32",
+          "id": "flow-f0d09421eafb64be:e31",
           "source": "flow-f0d09421eafb64be:n28",
           "target": "flow-f0d09421eafb64be:n29",
-          "label": "",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f0d09421eafb64be:e32",
+          "source": "flow-f0d09421eafb64be:n6",
+          "target": "flow-f0d09421eafb64be:n30",
+          "label": "Done",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-f0d09421eafb64be:e33",
-          "source": "flow-f0d09421eafb64be:n24",
+          "source": "flow-f0d09421eafb64be:n28",
           "target": "flow-f0d09421eafb64be:n30",
           "label": "Done",
           "evidence": "VERIFIED"
@@ -9120,6 +9235,62 @@
           "id": "flow-f0d09421eafb64be:e35",
           "source": "flow-f0d09421eafb64be:n30",
           "target": "flow-f0d09421eafb64be:n31",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f0d09421eafb64be:e36",
+          "source": "flow-f0d09421eafb64be:n31",
+          "target": "flow-f0d09421eafb64be:n32",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f0d09421eafb64be:e37",
+          "source": "flow-f0d09421eafb64be:n32",
+          "target": "flow-f0d09421eafb64be:n33",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f0d09421eafb64be:e38",
+          "source": "flow-f0d09421eafb64be:n33",
+          "target": "flow-f0d09421eafb64be:n34",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f0d09421eafb64be:e39",
+          "source": "flow-f0d09421eafb64be:n34",
+          "target": "flow-f0d09421eafb64be:n35",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f0d09421eafb64be:e40",
+          "source": "flow-f0d09421eafb64be:n35",
+          "target": "flow-f0d09421eafb64be:n36",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f0d09421eafb64be:e41",
+          "source": "flow-f0d09421eafb64be:n31",
+          "target": "flow-f0d09421eafb64be:n37",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f0d09421eafb64be:e42",
+          "source": "flow-f0d09421eafb64be:n36",
+          "target": "flow-f0d09421eafb64be:n37",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f0d09421eafb64be:e43",
+          "source": "flow-f0d09421eafb64be:n37",
+          "target": "flow-f0d09421eafb64be:n38",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -9149,8 +9320,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/import_mastodon.rs",
-        "start_line": 906,
-        "end_line": 1047
+        "start_line": 922,
+        "end_line": 1063
       },
       "nodes": [
         {
@@ -9159,8 +9330,8 @@
           "label": "import_mastodon_archive_from_path",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 906,
-            "end_line": 1047
+            "start_line": 922,
+            "end_line": 1063
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -9176,8 +9347,8 @@
           "label": "Call db::imports::ImportRow::create(&state.db, user_id, \"mastodon\") .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 911,
-            "end_line": 913
+            "start_line": 927,
+            "end_line": 929
           },
           "evidence": "VERIFIED",
           "detail": "let session = db::imports::ImportRow::create(&state.db, user_id, \"mastodon\") .await .map_err(AppError::Database)?;",
@@ -9200,8 +9371,8 @@
           "label": "Call db::imports::ImportRow::start(&state.db, session.id).await.ok()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 914,
-            "end_line": 914
+            "start_line": 930,
+            "end_line": 930
           },
           "evidence": "VERIFIED",
           "detail": "db::imports::ImportRow::start(&state.db, session.id).await.ok()",
@@ -9224,8 +9395,8 @@
           "label": "// Phase 1: synchronous parse (spec R6 — no network, ZIP only).",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 916,
-            "end_line": 916
+            "start_line": 932,
+            "end_line": 932
           },
           "evidence": "VERIFIED",
           "detail": "// Phase 1: synchronous parse (spec R6 — no network, ZIP only).",
@@ -9240,8 +9411,8 @@
           "label": "Call parse_mastodon_archive()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 917,
-            "end_line": 923
+            "start_line": 933,
+            "end_line": 939
           },
           "evidence": "VERIFIED",
           "detail": "let parsed = match parse_mastodon_archive(temp_path) { Ok(p) => p, Err(e) => { let _ = db::imports::ImportRow::fail(&state.db, session.id, &e.to_string()).await; return Err(e); } };",
@@ -9268,8 +9439,8 @@
           "label": "let mut errors = parsed.errors",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 924,
-            "end_line": 924
+            "start_line": 940,
+            "end_line": 940
           },
           "evidence": "VERIFIED",
           "detail": "let mut errors = parsed.errors;",
@@ -9284,8 +9455,8 @@
           "label": "// Phase 2: DB inserts.",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 926,
-            "end_line": 926
+            "start_line": 942,
+            "end_line": 942
           },
           "evidence": "VERIFIED",
           "detail": "// Phase 2: DB inserts.",
@@ -9300,8 +9471,8 @@
           "label": "Call parsed.posts.iter().map(|p| p.media_urls.len()).sum::<usize>()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 927,
-            "end_line": 927
+            "start_line": 943,
+            "end_line": 943
           },
           "evidence": "VERIFIED",
           "detail": "let total_media: i32 = parsed.posts.iter().map(|p| p.media_urls.len()).sum::<usize>() as i32;",
@@ -9326,8 +9497,8 @@
           "label": "let mut imported: i32 = 0",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 928,
-            "end_line": 928
+            "start_line": 944,
+            "end_line": 944
           },
           "evidence": "VERIFIED",
           "detail": "let mut imported: i32 = 0;",
@@ -9342,8 +9513,8 @@
           "label": "let mut imported_media: i32 = 0",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 929,
-            "end_line": 929
+            "start_line": 945,
+            "end_line": 945
           },
           "evidence": "VERIFIED",
           "detail": "let mut imported_media: i32 = 0;",
@@ -9358,8 +9529,8 @@
           "label": "Repeat: for post in &parsed.posts",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 930,
-            "end_line": 964
+            "start_line": 946,
+            "end_line": 980
           },
           "evidence": "INFERRED",
           "detail": "for post in &parsed.posts { let content_obj = serde_json::json!({ \"text\": post.content_text, \"display_name\": post.display_name, \"action_text\": post.action_text, \"group_name\": post.group_name, \"link_url\": post.link_url, \"link_title\": post.link_title, \"media_urls\": post.media_urls, }); match db::posts::PostRow::create( &state.db, user_id, \"mastodon\", None, None, &content_obj, \"short\", None, None, None, post.original_ts, true, Some(session.id), \"public\", ) .await { Ok(_) => { imported += 1; import...",
@@ -9377,8 +9548,8 @@
           "label": "let content_obj = serde_json::json!({ \"text\": post.content_text, \"display_name\": post.dis...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 931,
-            "end_line": 939
+            "start_line": 947,
+            "end_line": 955
           },
           "evidence": "VERIFIED",
           "detail": "let content_obj = serde_json::json!({ \"text\": post.content_text, \"display_name\": post.display_name, \"action_text\": post.action_text, \"group_name\": post.group_name, \"link_url\": post.link_url, \"link_title\": post.link_title, \"media_urls\": post.media_urls, });",
@@ -9393,8 +9564,8 @@
           "label": "Switch on db::posts::PostRow::create( &state.db, user_id, \"mastodon\", None, None, &content_obj, \"short\", None, None, No...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 940,
-            "end_line": 963
+            "start_line": 956,
+            "end_line": 979
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -9431,8 +9602,8 @@
           "label": "imported += 1",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 959,
-            "end_line": 959
+            "start_line": 975,
+            "end_line": 975
           },
           "evidence": "VERIFIED",
           "detail": "imported += 1",
@@ -9447,8 +9618,8 @@
           "label": "Call post.media_urls.len()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 960,
-            "end_line": 960
+            "start_line": 976,
+            "end_line": 976
           },
           "evidence": "VERIFIED",
           "detail": "imported_media += post.media_urls.len() as i32",
@@ -9469,8 +9640,8 @@
           "label": "Call errors.push()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 962,
-            "end_line": 962
+            "start_line": 978,
+            "end_line": 978
           },
           "evidence": "VERIFIED",
           "detail": "errors.push(format!(\"DB insert error: {}\", e))",
@@ -9491,8 +9662,8 @@
           "label": "// Store the owner identity so other users' imports can match against it.",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 966,
-            "end_line": 966
+            "start_line": 982,
+            "end_line": 982
           },
           "evidence": "VERIFIED",
           "detail": "// Store the owner identity so other users' imports can match against it.",
@@ -9507,8 +9678,8 @@
           "label": "let Some(owner) = &parsed.owner",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 967,
-            "end_line": 967
+            "start_line": 983,
+            "end_line": 983
           },
           "evidence": "VERIFIED",
           "detail": "let Some(owner) = &parsed.owner",
@@ -9542,8 +9713,8 @@
           "label": "Call db::archive_identities::ArchiveIdentityRow::create()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 968,
-            "end_line": 979
+            "start_line": 984,
+            "end_line": 995
           },
           "evidence": "VERIFIED",
           "detail": "let _ = db::archive_identities::ArchiveIdentityRow::create( &state.db, &db::archive_identities::NewArchiveIdentity { user_id, platform: \"mastodon\".to_string(), handle: Some(owner.handle.clone()), display_name: owner.display_name.clone(), profile_url: owner.profile_url.clone(), import_session_id: Some(session.id), }, ) .await;",
@@ -9576,8 +9747,8 @@
           "label": "// Store contacts (spec R1/R2), then match them (spec R3) and categorize.",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 982,
-            "end_line": 982
+            "start_line": 998,
+            "end_line": 998
           },
           "evidence": "VERIFIED",
           "detail": "// Store contacts (spec R1/R2), then match them (spec R3) and categorize.",
@@ -9592,8 +9763,8 @@
           "label": "!parsed.contacts.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 983,
-            "end_line": 983
+            "start_line": 999,
+            "end_line": 999
           },
           "evidence": "VERIFIED",
           "detail": "!parsed.contacts.is_empty()",
@@ -9627,8 +9798,8 @@
           "label": "Call parsed .contacts .iter() .map(|c| db::imported_contacts::NewContact { user_id, contact_name: c.contact_name.clone(...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 984,
-            "end_line": 997
+            "start_line": 1000,
+            "end_line": 1013
           },
           "evidence": "VERIFIED",
           "detail": "let new_contacts: Vec<db::imported_contacts::NewContact> = parsed .contacts .iter() .map(|c| db::imported_contacts::NewContact { user_id, contact_name: c.contact_name.clone(), contact_handle: c.contact_handle.clone(), contact_platform_url: c.contact_platform_url.clone(), source: c.source.clone(), remote_handle: c.remote_handle.clone(), direction: c.direction.clone(), import_session_id: Some(session.id), }) .collect();",
@@ -9653,8 +9824,8 @@
           "label": "let Err(e) = db::imported_contacts::ImportedContactRow::create_batch(&state.db, &new_contacts).await",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 998,
-            "end_line": 999
+            "start_line": 1014,
+            "end_line": 1015
           },
           "evidence": "VERIFIED",
           "detail": "let Err(e) = db::imported_contacts::ImportedContactRow::create_batch(&state.db, &new_contacts).await",
@@ -9688,8 +9859,8 @@
           "label": "Call errors.push()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1001,
-            "end_line": 1001
+            "start_line": 1017,
+            "end_line": 1017
           },
           "evidence": "VERIFIED",
           "detail": "errors.push(format!(\"contact insert error: {}\", e))",
@@ -9710,8 +9881,8 @@
           "label": "let Err(e) = match_mastodon_contacts(&state.db, user_id, session.id).await",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1003,
-            "end_line": 1003
+            "start_line": 1019,
+            "end_line": 1019
           },
           "evidence": "VERIFIED",
           "detail": "let Err(e) = match_mastodon_contacts(&state.db, user_id, session.id).await",
@@ -9745,8 +9916,8 @@
           "label": "Call errors.push()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1004,
-            "end_line": 1004
+            "start_line": 1020,
+            "end_line": 1020
           },
           "evidence": "VERIFIED",
           "detail": "errors.push(format!(\"contact matching error: {}\", e))",
@@ -9767,8 +9938,8 @@
           "label": "let Err(e) = db::imported_contacts::ImportedContactRow::categorize_contacts( &state.db, session.id, user_id, ) .await",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1006,
-            "end_line": 1011
+            "start_line": 1022,
+            "end_line": 1027
           },
           "evidence": "VERIFIED",
           "detail": "let Err(e) = db::imported_contacts::ImportedContactRow::categorize_contacts( &state.db, session.id, user_id, ) .await",
@@ -9802,8 +9973,8 @@
           "label": "eprintln!(\"[mastodon import] Warning: failed to categorize contacts: {}\", e)",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1013,
-            "end_line": 1013
+            "start_line": 1029,
+            "end_line": 1029
           },
           "evidence": "VERIFIED",
           "detail": "eprintln!(\"[mastodon import] Warning: failed to categorize contacts: {}\", e)",
@@ -9818,8 +9989,8 @@
           "label": "// Phase 3: session completion (spec R4 — completed even with skips).",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1017,
-            "end_line": 1017
+            "start_line": 1033,
+            "end_line": 1033
           },
           "evidence": "VERIFIED",
           "detail": "// Phase 3: session completion (spec R4 — completed even with skips).",
@@ -9834,8 +10005,8 @@
           "label": "let total = parsed.entries_seen as i32",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1018,
-            "end_line": 1018
+            "start_line": 1034,
+            "end_line": 1034
           },
           "evidence": "VERIFIED",
           "detail": "let total = parsed.entries_seen as i32;",
@@ -9850,8 +10021,8 @@
           "label": "total > 0",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1019,
-            "end_line": 1019
+            "start_line": 1035,
+            "end_line": 1035
           },
           "evidence": "VERIFIED",
           "detail": "total > 0",
@@ -9885,8 +10056,8 @@
           "label": "errors.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1020,
-            "end_line": 1020
+            "start_line": 1036,
+            "end_line": 1036
           },
           "evidence": "VERIFIED",
           "detail": "errors.is_empty()",
@@ -9920,8 +10091,8 @@
           "label": "Call db::imports::ImportRow::complete(&state.db, session.id, total, total_media) .await .ok()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1021,
-            "end_line": 1023
+            "start_line": 1037,
+            "end_line": 1039
           },
           "evidence": "VERIFIED",
           "detail": "db::imports::ImportRow::complete(&state.db, session.id, total, total_media) .await .ok()",
@@ -9944,8 +10115,8 @@
           "label": "Call db::imports::ImportRow::complete_with_errors( &state.db, session.id, total, imported, total_media, imported_media,...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1025,
-            "end_line": 1035
+            "start_line": 1041,
+            "end_line": 1051
           },
           "evidence": "VERIFIED",
           "detail": "db::imports::ImportRow::complete_with_errors( &state.db, session.id, total, imported, total_media, imported_media, &errors, ) .await .ok()",
@@ -9968,8 +10139,8 @@
           "label": "Call errors.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1038,
-            "end_line": 1042
+            "start_line": 1054,
+            "end_line": 1058
           },
           "evidence": "VERIFIED",
           "detail": "let msg = if errors.is_empty() { \"No posts found in archive.\".to_string() } else { format!(\"No posts found in archive. Errors: {}\", errors.join(\"; \")) };",
@@ -9992,8 +10163,8 @@
           "label": "Call db::imports::ImportRow::fail(&state.db, session.id, &msg).await.ok()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1043,
-            "end_line": 1043
+            "start_line": 1059,
+            "end_line": 1059
           },
           "evidence": "VERIFIED",
           "detail": "db::imports::ImportRow::fail(&state.db, session.id, &msg).await.ok()",
@@ -10016,8 +10187,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1046,
-            "end_line": 1046
+            "start_line": 1062,
+            "end_line": 1062
           },
           "evidence": "VERIFIED",
           "detail": "Ok((imported as usize, session.id.to_string(), errors))",
@@ -10040,8 +10211,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 906,
-            "end_line": 1047
+            "start_line": 922,
+            "end_line": 1063
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -10400,8 +10571,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/import_mastodon.rs",
-        "start_line": 1051,
-        "end_line": 1055
+        "start_line": 1067,
+        "end_line": 1071
       },
       "nodes": [
         {
@@ -10410,8 +10581,8 @@
           "label": "routes",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1051,
-            "end_line": 1055
+            "start_line": 1067,
+            "end_line": 1071
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -10427,18 +10598,19 @@
           "label": "Call Router::new() .route(\"/api/import/mastodon\", post(import_mastodon_archive)) .layer()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1052,
-            "end_line": 1054
+            "start_line": 1068,
+            "end_line": 1070
           },
           "evidence": "VERIFIED",
-          "detail": "Router::new() .route(\"/api/import/mastodon\", post(import_mastodon_archive)) .layer(DefaultBodyLimit::disable())",
+          "detail": "Router::new() .route(\"/api/import/mastodon\", post(import_mastodon_archive)) .layer(DefaultBodyLimit::max(crate::api::import::import_body_limit()))",
           "metadata": {
             "calls": [
               "Router::new() .route(\"/api/import/mastodon\", post(import_mastodon_archive)) .layer",
               "Router::new() .route",
               "Router::new",
               "post",
-              "DefaultBodyLimit::disable"
+              "DefaultBodyLimit::max",
+              "crate::api::import::import_body_limit"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
@@ -10447,7 +10619,8 @@
               "bytescape-server.src.api:Router::new() .route",
               "bytescape-server.src.api:Router::new",
               "bytescape-server.src.api:post",
-              "bytescape-server.src.api:DefaultBodyLimit::disable"
+              "bytescape-server.src.api:DefaultBodyLimit::max",
+              "bytescape-server.src.api:crate::api::import::import_body_limit"
             ]
           }
         },
@@ -10457,8 +10630,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1051,
-            "end_line": 1055
+            "start_line": 1067,
+            "end_line": 1071
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -10509,8 +10682,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/import_mastodon.rs",
-        "start_line": 1057,
-        "end_line": 1065
+        "start_line": 1073,
+        "end_line": 1081
       },
       "nodes": [
         {
@@ -10519,8 +10692,8 @@
           "label": "extract_user_id",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1057,
-            "end_line": 1065
+            "start_line": 1073,
+            "end_line": 1081
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -10536,8 +10709,8 @@
           "label": "Call headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1058,
-            "end_line": 1062
+            "start_line": 1074,
+            "end_line": 1078
           },
           "evidence": "VERIFIED",
           "detail": "let auth = headers .get(\"Authorization\") .and_then(|v| v.to_str().ok()) .and_then(|v| v.strip_prefix(\"Bearer \")) .ok_or_else(|| AppError::Auth(\"Missing or invalid Authorization header\".into()))?;",
@@ -10564,8 +10737,8 @@
           "label": "Call auth::validate_token()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1063,
-            "end_line": 1063
+            "start_line": 1079,
+            "end_line": 1079
           },
           "evidence": "VERIFIED",
           "detail": "let claims = auth::validate_token(auth, secret)?;",
@@ -10586,8 +10759,8 @@
           "label": "Call Uuid::parse_str(&claims.sub).map_err()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1064,
-            "end_line": 1064
+            "start_line": 1080,
+            "end_line": 1080
           },
           "evidence": "VERIFIED",
           "detail": "Uuid::parse_str(&claims.sub).map_err(|_| AppError::Auth(\"Invalid user ID in token\".into()))",
@@ -10610,8 +10783,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1057,
-            "end_line": 1065
+            "start_line": 1073,
+            "end_line": 1081
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -10676,8 +10849,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/import_mastodon.rs",
-        "start_line": 1074,
-        "end_line": 1126
+        "start_line": 1090,
+        "end_line": 1142
       },
       "nodes": [
         {
@@ -10686,8 +10859,8 @@
           "label": "import_mastodon_archive",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1074,
-            "end_line": 1126
+            "start_line": 1090,
+            "end_line": 1142
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -10703,8 +10876,8 @@
           "label": "Call extract_user_id()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1079,
-            "end_line": 1079
+            "start_line": 1095,
+            "end_line": 1095
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
@@ -10725,8 +10898,8 @@
           "label": "let temp_path = format!(\"/tmp/bytescape_mastodon_{}.zip\", Uuid::new_v4())",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1081,
-            "end_line": 1081
+            "start_line": 1097,
+            "end_line": 1097
           },
           "evidence": "VERIFIED",
           "detail": "let temp_path = format!(\"/tmp/bytescape_mastodon_{}.zip\", Uuid::new_v4());",
@@ -10741,8 +10914,8 @@
           "label": "Call tokio::fs::File::create(&temp_path) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1082,
-            "end_line": 1084
+            "start_line": 1098,
+            "end_line": 1100
           },
           "evidence": "VERIFIED",
           "detail": "let mut temp_file = tokio::fs::File::create(&temp_path) .await .map_err(|e| AppError::Internal(format!(\"Failed to create temp file: {}\", e)))?;",
@@ -10765,8 +10938,8 @@
           "label": "let mut found_field = false",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1086,
-            "end_line": 1086
+            "start_line": 1102,
+            "end_line": 1102
           },
           "evidence": "VERIFIED",
           "detail": "let mut found_field = false;",
@@ -10781,8 +10954,8 @@
           "label": "Repeat: while let Some(mut field) = multipart .next_field() .await .map_err(|e| AppError::BadReques...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1087,
-            "end_line": 1106
+            "start_line": 1103,
+            "end_line": 1122
           },
           "evidence": "INFERRED",
           "detail": "while let Some(mut field) = multipart .next_field() .await .map_err(|e| AppError::BadRequest(format!(\"Multipart error: {}\", e)))? { if field.name() == Some(\"file\") { found_field = true; while let Some(chunk) = field .chunk() .await .map_err(|e| AppError::BadRequest(format!(\"Stream error: {}\", e)))? { temp_file .write_all(&chunk) .await .map_err(|e| AppError::Internal(format!(\"Write error: {}\", e)))?; } break; } }",
@@ -10800,8 +10973,8 @@
           "label": "field.name() == Some(\"file\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1092,
-            "end_line": 1092
+            "start_line": 1108,
+            "end_line": 1108
           },
           "evidence": "VERIFIED",
           "detail": "field.name() == Some(\"file\")",
@@ -10837,8 +11010,8 @@
           "label": "found_field = true",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1093,
-            "end_line": 1093
+            "start_line": 1109,
+            "end_line": 1109
           },
           "evidence": "VERIFIED",
           "detail": "found_field = true",
@@ -10853,8 +11026,8 @@
           "label": "Repeat: while let Some(chunk) = field .chunk() .await .map_err(|e| AppError::BadRequest(format!(\"St...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1094,
-            "end_line": 1103
+            "start_line": 1110,
+            "end_line": 1119
           },
           "evidence": "INFERRED",
           "detail": "while let Some(chunk) = field .chunk() .await .map_err(|e| AppError::BadRequest(format!(\"Stream error: {}\", e)))? { temp_file .write_all(&chunk) .await .map_err(|e| AppError::Internal(format!(\"Write error: {}\", e)))?; }",
@@ -10872,8 +11045,8 @@
           "label": "Call temp_file .write_all(&chunk) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1099,
-            "end_line": 1102
+            "start_line": 1115,
+            "end_line": 1118
           },
           "evidence": "VERIFIED",
           "detail": "temp_file .write_all(&chunk) .await .map_err(|e| AppError::Internal(format!(\"Write error: {}\", e)))?",
@@ -10896,8 +11069,8 @@
           "label": "break",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1104,
-            "end_line": 1104
+            "start_line": 1120,
+            "end_line": 1120
           },
           "evidence": "VERIFIED",
           "detail": "break",
@@ -10912,8 +11085,8 @@
           "label": "!found_field",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1108,
-            "end_line": 1108
+            "start_line": 1124,
+            "end_line": 1124
           },
           "evidence": "VERIFIED",
           "detail": "!found_field",
@@ -10947,8 +11120,8 @@
           "label": "Call tokio::fs::remove_file(&temp_path).await.ok()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1109,
-            "end_line": 1109
+            "start_line": 1125,
+            "end_line": 1125
           },
           "evidence": "VERIFIED",
           "detail": "tokio::fs::remove_file(&temp_path).await.ok()",
@@ -10971,8 +11144,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1110,
-            "end_line": 1110
+            "start_line": 1126,
+            "end_line": 1126
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"No file provided\".into()))",
@@ -11000,8 +11173,8 @@
           "label": "Return Err(AppError::BadRequest(\"No file provided\".into()))",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1110,
-            "end_line": 1110
+            "start_line": 1126,
+            "end_line": 1126
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"No file provided\".into()))",
@@ -11016,8 +11189,8 @@
           "label": "Call temp_file .sync_all() .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1112,
-            "end_line": 1115
+            "start_line": 1128,
+            "end_line": 1131
           },
           "evidence": "VERIFIED",
           "detail": "temp_file .sync_all() .await .map_err(|e| AppError::Internal(format!(\"Failed to flush temp file: {}\", e)))?",
@@ -11040,8 +11213,8 @@
           "label": "Call import_mastodon_archive_from_path()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1117,
-            "end_line": 1117
+            "start_line": 1133,
+            "end_line": 1133
           },
           "evidence": "VERIFIED",
           "detail": "let result = import_mastodon_archive_from_path(&state, user_id, &temp_path).await;",
@@ -11062,8 +11235,8 @@
           "label": "Call tokio::fs::remove_file(&temp_path).await.ok()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1118,
-            "end_line": 1118
+            "start_line": 1134,
+            "end_line": 1134
           },
           "evidence": "VERIFIED",
           "detail": "tokio::fs::remove_file(&temp_path).await.ok()",
@@ -11086,8 +11259,8 @@
           "label": "let (imported, session_id, errors) = result?",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1120,
-            "end_line": 1120
+            "start_line": 1136,
+            "end_line": 1136
           },
           "evidence": "VERIFIED",
           "detail": "let (imported, session_id, errors) = result?;",
@@ -11102,8 +11275,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1121,
-            "end_line": 1125
+            "start_line": 1137,
+            "end_line": 1141
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(ImportResponse { imported, session_id, errors, }))",
@@ -11126,8 +11299,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1074,
-            "end_line": 1126
+            "start_line": 1090,
+            "end_line": 1142
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -11325,8 +11498,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/import_mastodon.rs",
-        "start_line": 1143,
-        "end_line": 1233
+        "start_line": 1159,
+        "end_line": 1249
       },
       "nodes": [
         {
@@ -11335,8 +11508,8 @@
           "label": "mastodon_fixture",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1143,
-            "end_line": 1233
+            "start_line": 1159,
+            "end_line": 1249
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -11352,8 +11525,8 @@
           "label": "let alice = \"https://mastodon.example/users/alice\"",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1144,
-            "end_line": 1144
+            "start_line": 1160,
+            "end_line": 1160
           },
           "evidence": "VERIFIED",
           "detail": "let alice = \"https://mastodon.example/users/alice\";",
@@ -11368,8 +11541,8 @@
           "label": "let create_post = serde_json::json!({ \"type\": \"Create\", \"actor\": alice, \"published\": \"202...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1146,
-            "end_line": 1161
+            "start_line": 1162,
+            "end_line": 1177
           },
           "evidence": "VERIFIED",
           "detail": "let create_post = serde_json::json!({ \"type\": \"Create\", \"actor\": alice, \"published\": \"2025-01-10T12:00:00.000Z\", \"object\": { \"id\": \"https://mastodon.example/users/alice/statuses/1\", \"type\": \"Note\", \"content\": \"<p>Hello world</p>\", \"published\": \"2025-01-10T12:00:00.000Z\", \"inReplyTo\": Value::Null, \"attachment\": [{ \"type\": \"Image\", \"url\": \"https://files.mastodon.example/pic.png\", }], }, });",
@@ -11384,8 +11557,8 @@
           "label": "let reply = serde_json::json!({ \"type\": \"Create\", \"actor\": alice, \"published\": \"2025-01-1...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1162,
-            "end_line": 1174
+            "start_line": 1178,
+            "end_line": 1190
           },
           "evidence": "VERIFIED",
           "detail": "let reply = serde_json::json!({ \"type\": \"Create\", \"actor\": alice, \"published\": \"2025-01-11T09:30:00.000Z\", \"object\": { \"id\": \"https://mastodon.example/users/alice/statuses/2\", \"type\": \"Note\", \"content\": \"<p>@ghost_dave_zx9 nice thread</p>\", \"published\": \"2025-01-11T09:30:00.000Z\", \"inReplyTo\": format!(\"https://{}/users/ghost_dave_zx9/statuses/9\", INST), \"attachment\": [], }, });",
@@ -11400,8 +11573,8 @@
           "label": "let malformed = serde_json::json!({ \"type\": \"Create\" })",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1175,
-            "end_line": 1175
+            "start_line": 1191,
+            "end_line": 1191
           },
           "evidence": "VERIFIED",
           "detail": "let malformed = serde_json::json!({ \"type\": \"Create\" });",
@@ -11416,8 +11589,8 @@
           "label": "// R5: no object",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1175,
-            "end_line": 1175
+            "start_line": 1191,
+            "end_line": 1191
           },
           "evidence": "VERIFIED",
           "detail": "// R5: no object",
@@ -11432,8 +11605,8 @@
           "label": "let announce = serde_json::json!({ \"type\": \"Announce\", \"actor\": alice, \"published\": \"2025...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1176,
-            "end_line": 1187
+            "start_line": 1192,
+            "end_line": 1203
           },
           "evidence": "VERIFIED",
           "detail": "let announce = serde_json::json!({ \"type\": \"Announce\", \"actor\": alice, \"published\": \"2025-01-12T18:45:00.000Z\", \"object\": { \"id\": \"https://mastodon.example/users/alice/statuses/3/activity\", \"type\": \"Note\", \"content\": \"<p>Boosted original text</p>\", \"published\": \"2025-01-09T07:00:00.000Z\", \"attachment\": [], }, });",
@@ -11448,8 +11621,8 @@
           "label": "let outbox = if with_malformed { serde_json::json!([create_post, malformed, announce]) }...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1189,
-            "end_line": 1193
+            "start_line": 1205,
+            "end_line": 1209
           },
           "evidence": "VERIFIED",
           "detail": "let outbox = if with_malformed { serde_json::json!([create_post, malformed, announce]) } else { serde_json::json!([create_post, reply, announce]) };",
@@ -11464,8 +11637,8 @@
           "label": "// One Follow activity (object = target URL) and one bare actor object —",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1195,
-            "end_line": 1195
+            "start_line": 1211,
+            "end_line": 1211
           },
           "evidence": "VERIFIED",
           "detail": "// One Follow activity (object = target URL) and one bare actor object —",
@@ -11480,8 +11653,8 @@
           "label": "// both shapes appear in real exports.",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1196,
-            "end_line": 1196
+            "start_line": 1212,
+            "end_line": 1212
           },
           "evidence": "VERIFIED",
           "detail": "// both shapes appear in real exports.",
@@ -11496,8 +11669,8 @@
           "label": "let following = serde_json::json!([ { \"type\": \"Follow\", \"actor\": alice, \"object\": format!...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1197,
-            "end_line": 1210
+            "start_line": 1213,
+            "end_line": 1226
           },
           "evidence": "VERIFIED",
           "detail": "let following = serde_json::json!([ { \"type\": \"Follow\", \"actor\": alice, \"object\": format!(\"https://{}/users/{}\", INST, match_user), \"published\": \"2025-01-05T00:00:00.000Z\", }, { \"id\": \"https://nowhere-fixture.test/users/ghost_nobody_zx9\", \"preferredUsername\": \"ghost_nobody_zx9\", \"name\": \"Ghost Nobody\", \"url\": \"https://nowhere-fixture.test/@ghost_nobody_zx9\", }, ]);",
@@ -11512,8 +11685,8 @@
           "label": "let followers = serde_json::json!([{ \"type\": \"Follow\", \"actor\": format!(\"https://{}/users...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1211,
-            "end_line": 1215
+            "start_line": 1227,
+            "end_line": 1231
           },
           "evidence": "VERIFIED",
           "detail": "let followers = serde_json::json!([{ \"type\": \"Follow\", \"actor\": format!(\"https://{}/users/ghost_dave_zx9\", INST), \"object\": alice, }]);",
@@ -11528,8 +11701,8 @@
           "label": "let actor = serde_json::json!({ \"id\": \"https://mastodon.example/users/alice\", \"type\": \"Pe...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1216,
-            "end_line": 1222
+            "start_line": 1232,
+            "end_line": 1238
           },
           "evidence": "VERIFIED",
           "detail": "let actor = serde_json::json!({ \"id\": \"https://mastodon.example/users/alice\", \"type\": \"Person\", \"preferredUsername\": \"alice\", \"name\": \"Alice Fixture\", \"url\": \"https://mastodon.example/@alice\", });",
@@ -11544,8 +11717,8 @@
           "label": "Call build_zip()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1224,
-            "end_line": 1232
+            "start_line": 1240,
+            "end_line": 1248
           },
           "evidence": "VERIFIED",
           "detail": "build_zip( \"mastodon\", vec![ (\"outbox.json\".to_string(), outbox.to_string().into_bytes()), (\"following.json\".to_string(), following.to_string().into_bytes()), (\"followers.json\".to_string(), followers.to_string().into_bytes()), (\"actor.json\".to_string(), actor.to_string().into_bytes()), ], )",
@@ -11566,8 +11739,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1143,
-            "end_line": 1233
+            "start_line": 1159,
+            "end_line": 1249
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -11702,8 +11875,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/import_mastodon.rs",
-        "start_line": 1235,
-        "end_line": 1237
+        "start_line": 1251,
+        "end_line": 1253
       },
       "nodes": [
         {
@@ -11712,8 +11885,8 @@
           "label": "ts",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1235,
-            "end_line": 1237
+            "start_line": 1251,
+            "end_line": 1253
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -11729,8 +11902,8 @@
           "label": "Call chrono::DateTime::parse_from_rfc3339(s).unwrap().timestamp()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1236,
-            "end_line": 1236
+            "start_line": 1252,
+            "end_line": 1252
           },
           "evidence": "VERIFIED",
           "detail": "chrono::DateTime::parse_from_rfc3339(s).unwrap().timestamp()",
@@ -11755,8 +11928,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1235,
-            "end_line": 1237
+            "start_line": 1251,
+            "end_line": 1253
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -11807,8 +11980,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/import_mastodon.rs",
-        "start_line": 1243,
-        "end_line": 1317
+        "start_line": 1259,
+        "end_line": 1333
       },
       "nodes": [
         {
@@ -11817,8 +11990,8 @@
           "label": "mastodon_fixture_parses_posts_replies_boosts_and_contacts",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1243,
-            "end_line": 1317
+            "start_line": 1259,
+            "end_line": 1333
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -11834,8 +12007,8 @@
           "label": "Call mastodon_fixture()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1244,
-            "end_line": 1244
+            "start_line": 1260,
+            "end_line": 1260
           },
           "evidence": "VERIFIED",
           "detail": "let fixture = mastodon_fixture(\"alice_local\", false);",
@@ -11856,8 +12029,8 @@
           "label": "Call parse_mastodon_archive(fixture.path().to_str().unwrap()).expect()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1245,
-            "end_line": 1246
+            "start_line": 1261,
+            "end_line": 1262
           },
           "evidence": "VERIFIED",
           "detail": "let parsed = parse_mastodon_archive(fixture.path().to_str().unwrap()).expect(\"parse fixture\");",
@@ -11886,8 +12059,8 @@
           "label": "assert!(parsed.errors.is_empty(), \"errors: {:?}\", parsed.errors)",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1248,
-            "end_line": 1248
+            "start_line": 1264,
+            "end_line": 1264
           },
           "evidence": "VERIFIED",
           "detail": "assert!(parsed.errors.is_empty(), \"errors: {:?}\", parsed.errors)",
@@ -11902,8 +12075,8 @@
           "label": "assert_eq!(parsed.entries_seen, 3, \"3 post-like activities\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1249,
-            "end_line": 1249
+            "start_line": 1265,
+            "end_line": 1265
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.entries_seen, 3, \"3 post-like activities\")",
@@ -11918,8 +12091,8 @@
           "label": "assert_eq!(parsed.posts.len(), 3, \"all 3 activities become posts\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1250,
-            "end_line": 1250
+            "start_line": 1266,
+            "end_line": 1266
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.posts.len(), 3, \"all 3 activities become posts\")",
@@ -11934,8 +12107,8 @@
           "label": "Call parsed .posts .iter() .map(|p| p.action_text.as_deref().unwrap_or(\"\")) .collect()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1252,
-            "end_line": 1256
+            "start_line": 1268,
+            "end_line": 1272
           },
           "evidence": "VERIFIED",
           "detail": "let actions: Vec<&str> = parsed .posts .iter() .map(|p| p.action_text.as_deref().unwrap_or(\"\")) .collect();",
@@ -11960,8 +12133,8 @@
           "label": "assert_eq!(actions, vec![\"posted\", \"replied\", \"boosted\"])",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1257,
-            "end_line": 1257
+            "start_line": 1273,
+            "end_line": 1273
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(actions, vec![\"posted\", \"replied\", \"boosted\"])",
@@ -11976,8 +12149,8 @@
           "label": "assert_eq!(parsed.posts[0].content_text, \"Hello world\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1259,
-            "end_line": 1259
+            "start_line": 1275,
+            "end_line": 1275
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.posts[0].content_text, \"Hello world\")",
@@ -11992,8 +12165,8 @@
           "label": "assert_eq!(parsed.posts[0].original_ts.timestamp(), ts(\"2025-01-10T12:00:00Z\"))",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1260,
-            "end_line": 1260
+            "start_line": 1276,
+            "end_line": 1276
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.posts[0].original_ts.timestamp(), ts(\"2025-01-10T12:00:00Z\"))",
@@ -12008,8 +12181,8 @@
           "label": "assert_eq!( parsed.posts[0].media_urls, vec![\"https://files.mastodon.example/pic.png\"], \"...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1261,
-            "end_line": 1265
+            "start_line": 1277,
+            "end_line": 1281
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( parsed.posts[0].media_urls, vec![\"https://files.mastodon.example/pic.png\"], \"attachment URL recorded as a reference (R6: not fetched)\" )",
@@ -12024,8 +12197,8 @@
           "label": "assert_eq!(parsed.posts[1].original_ts.timestamp(), ts(\"2025-01-11T09:30:00Z\"))",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1267,
-            "end_line": 1267
+            "start_line": 1283,
+            "end_line": 1283
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.posts[1].original_ts.timestamp(), ts(\"2025-01-11T09:30:00Z\"))",
@@ -12040,8 +12213,8 @@
           "label": "// Boost timestamp is the Announce time, not the original post time.",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1268,
-            "end_line": 1268
+            "start_line": 1284,
+            "end_line": 1284
           },
           "evidence": "VERIFIED",
           "detail": "// Boost timestamp is the Announce time, not the original post time.",
@@ -12056,8 +12229,8 @@
           "label": "assert_eq!(parsed.posts[2].original_ts.timestamp(), ts(\"2025-01-12T18:45:00Z\"))",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1269,
-            "end_line": 1269
+            "start_line": 1285,
+            "end_line": 1285
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.posts[2].original_ts.timestamp(), ts(\"2025-01-12T18:45:00Z\"))",
@@ -12072,8 +12245,8 @@
           "label": "assert_eq!(parsed.posts[2].content_text, \"Boosted original text\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1270,
-            "end_line": 1270
+            "start_line": 1286,
+            "end_line": 1286
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.posts[2].content_text, \"Boosted original text\")",
@@ -12088,8 +12261,8 @@
           "label": "// Owner identity from actor.json.",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1272,
-            "end_line": 1272
+            "start_line": 1288,
+            "end_line": 1288
           },
           "evidence": "VERIFIED",
           "detail": "// Owner identity from actor.json.",
@@ -12104,8 +12277,8 @@
           "label": "Call parsed.owner.as_ref().expect()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1273,
-            "end_line": 1273
+            "start_line": 1289,
+            "end_line": 1289
           },
           "evidence": "VERIFIED",
           "detail": "let owner = parsed.owner.as_ref().expect(\"actor.json parsed\");",
@@ -12128,8 +12301,8 @@
           "label": "assert_eq!(owner.handle, \"@alice@mastodon.example\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1274,
-            "end_line": 1274
+            "start_line": 1290,
+            "end_line": 1290
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(owner.handle, \"@alice@mastodon.example\")",
@@ -12144,8 +12317,8 @@
           "label": "assert_eq!(owner.display_name.as_deref(), Some(\"Alice Fixture\"))",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1275,
-            "end_line": 1275
+            "start_line": 1291,
+            "end_line": 1291
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(owner.display_name.as_deref(), Some(\"Alice Fixture\"))",
@@ -12160,8 +12333,8 @@
           "label": "// Contacts: 2 following + 1 follower, remote_handle populated (R1).",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1277,
-            "end_line": 1277
+            "start_line": 1293,
+            "end_line": 1293
           },
           "evidence": "VERIFIED",
           "detail": "// Contacts: 2 following + 1 follower, remote_handle populated (R1).",
@@ -12176,8 +12349,8 @@
           "label": "assert_eq!(parsed.contacts.len(), 3, \"contacts: {:?}\", parsed.contacts)",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1278,
-            "end_line": 1278
+            "start_line": 1294,
+            "end_line": 1294
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.contacts.len(), 3, \"contacts: {:?}\", parsed.contacts)",
@@ -12192,8 +12365,8 @@
           "label": "Call parsed .contacts .iter() .map(|c| c.direction.as_deref().unwrap_or(\"\")) .collect()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1279,
-            "end_line": 1283
+            "start_line": 1295,
+            "end_line": 1299
           },
           "evidence": "VERIFIED",
           "detail": "let directions: Vec<&str> = parsed .contacts .iter() .map(|c| c.direction.as_deref().unwrap_or(\"\")) .collect();",
@@ -12218,8 +12391,8 @@
           "label": "assert_eq!(directions, vec![\"following\", \"following\", \"follower\"])",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1284,
-            "end_line": 1284
+            "start_line": 1300,
+            "end_line": 1300
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(directions, vec![\"following\", \"following\", \"follower\"])",
@@ -12234,8 +12407,8 @@
           "label": "Call parsed .contacts .iter() .map(|c| c.remote_handle.as_deref().unwrap_or(\"\")) .collect()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1286,
-            "end_line": 1290
+            "start_line": 1302,
+            "end_line": 1306
           },
           "evidence": "VERIFIED",
           "detail": "let handles: HashSet<&str> = parsed .contacts .iter() .map(|c| c.remote_handle.as_deref().unwrap_or(\"\")) .collect();",
@@ -12260,8 +12433,8 @@
           "label": "assert_eq!( handles, [ format!(\"@alice_local@{}\", INST), \"@ghost_nobody_zx9@nowhere-fixtu...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1291,
-            "end_line": 1303
+            "start_line": 1307,
+            "end_line": 1319
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( handles, [ format!(\"@alice_local@{}\", INST), \"@ghost_nobody_zx9@nowhere-fixture.test\".to_string(), format!(\"@ghost_dave_zx9@{}\", INST), ] .iter() .map(|s| s.as_str()) .collect::<HashSet<&str>>(), \"remote_handle carries @user@instance: {:?}\", parsed.contacts )",
@@ -12276,8 +12449,8 @@
           "label": "// contact_handle mirrors remote_handle so RSS derivation (R2) and the",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1304,
-            "end_line": 1304
+            "start_line": 1320,
+            "end_line": 1320
           },
           "evidence": "VERIFIED",
           "detail": "// contact_handle mirrors remote_handle so RSS derivation (R2) and the",
@@ -12292,8 +12465,8 @@
           "label": "// unmatched-contact list (R3) work exactly like other sources.",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1305,
-            "end_line": 1305
+            "start_line": 1321,
+            "end_line": 1321
           },
           "evidence": "VERIFIED",
           "detail": "// unmatched-contact list (R3) work exactly like other sources.",
@@ -12308,8 +12481,8 @@
           "label": "Repeat: for c in &parsed.contacts",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1306,
-            "end_line": 1309
+            "start_line": 1322,
+            "end_line": 1325
           },
           "evidence": "INFERRED",
           "detail": "for c in &parsed.contacts { assert_eq!(c.contact_handle, c.remote_handle); assert_eq!(c.source, \"mastodon\"); }",
@@ -12327,8 +12500,8 @@
           "label": "assert_eq!(c.contact_handle, c.remote_handle)",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1307,
-            "end_line": 1307
+            "start_line": 1323,
+            "end_line": 1323
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(c.contact_handle, c.remote_handle)",
@@ -12343,8 +12516,8 @@
           "label": "assert_eq!(c.source, \"mastodon\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1308,
-            "end_line": 1308
+            "start_line": 1324,
+            "end_line": 1324
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(c.source, \"mastodon\")",
@@ -12359,8 +12532,8 @@
           "label": "// Bare actor object keeps its display name.",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1310,
-            "end_line": 1310
+            "start_line": 1326,
+            "end_line": 1326
           },
           "evidence": "VERIFIED",
           "detail": "// Bare actor object keeps its display name.",
@@ -12375,8 +12548,8 @@
           "label": "Call parsed .contacts .iter() .find(|c| c.remote_handle.as_deref() == Some(\"@ghost_nobody_zx9@nowhere-fixture.test\")) ....",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1311,
-            "end_line": 1315
+            "start_line": 1327,
+            "end_line": 1331
           },
           "evidence": "VERIFIED",
           "detail": "let nobody = parsed .contacts .iter() .find(|c| c.remote_handle.as_deref() == Some(\"@ghost_nobody_zx9@nowhere-fixture.test\")) .expect(\"bare actor contact\");",
@@ -12404,8 +12577,8 @@
           "label": "assert_eq!(nobody.contact_name, \"Ghost Nobody\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1316,
-            "end_line": 1316
+            "start_line": 1332,
+            "end_line": 1332
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(nobody.contact_name, \"Ghost Nobody\")",
@@ -12420,8 +12593,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1243,
-            "end_line": 1317
+            "start_line": 1259,
+            "end_line": 1333
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -12696,8 +12869,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/import_mastodon.rs",
-        "start_line": 1322,
-        "end_line": 1339
+        "start_line": 1338,
+        "end_line": 1355
       },
       "nodes": [
         {
@@ -12706,8 +12879,8 @@
           "label": "invalid_json_entry_is_skipped_and_neighbors_recovered",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1322,
-            "end_line": 1339
+            "start_line": 1338,
+            "end_line": 1355
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -12723,8 +12896,8 @@
           "label": "let raw = format!( r#\"[{{\"type\":\"Create\",\"actor\":\"https://mastodon.example/users/alice\",\"...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1323,
-            "end_line": 1325
+            "start_line": 1339,
+            "end_line": 1341
           },
           "evidence": "VERIFIED",
           "detail": "let raw = format!( r#\"[{{\"type\":\"Create\",\"actor\":\"https://mastodon.example/users/alice\",\"published\":\"2025-01-10T12:00:00.000Z\",\"object\":{{\"type\":\"Note\",\"content\":\"<p>First post</p>\",\"published\":\"2025-01-10T12:00:00.000Z\"}}}}, {{\"type\": \"Create\", \"object\": {{\"content\": }}}}, {{\"type\":\"Create\",\"actor\":\"https://mastodon.example/users/alice\",\"published\":\"2025-01-11T12:00:00.000Z\",\"object\":{{\"type\":\"Note\",\"content\":\"<p>Third post</p>\",\"published\":\"2025-01-11T12:00:00.000Z\"}}}}]\"# );",
@@ -12739,8 +12912,8 @@
           "label": "Call parse_mastodon_activities()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1326,
-            "end_line": 1326
+            "start_line": 1342,
+            "end_line": 1342
           },
           "evidence": "VERIFIED",
           "detail": "let parsed = parse_mastodon_activities(raw.as_bytes(), true, \"outbox.json\");",
@@ -12763,8 +12936,8 @@
           "label": "assert_eq!( parsed.posts.len(), 2, \"entries around the corrupt one survive: {:?}\", parsed...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1328,
-            "end_line": 1333
+            "start_line": 1344,
+            "end_line": 1349
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( parsed.posts.len(), 2, \"entries around the corrupt one survive: {:?}\", parsed.errors )",
@@ -12779,8 +12952,8 @@
           "label": "assert_eq!(parsed.entries_seen, 3, \"malformed entry counts toward total (R4)\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1334,
-            "end_line": 1334
+            "start_line": 1350,
+            "end_line": 1350
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.entries_seen, 3, \"malformed entry counts toward total (R4)\")",
@@ -12795,8 +12968,8 @@
           "label": "assert_eq!(parsed.errors.len(), 1, \"one skipped-entry error: {:?}\", parsed.errors)",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1335,
-            "end_line": 1335
+            "start_line": 1351,
+            "end_line": 1351
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.errors.len(), 1, \"one skipped-entry error: {:?}\", parsed.errors)",
@@ -12811,8 +12984,8 @@
           "label": "assert!(parsed.errors[0].contains(\"outbox.json entry 2\"))",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1336,
-            "end_line": 1336
+            "start_line": 1352,
+            "end_line": 1352
           },
           "evidence": "VERIFIED",
           "detail": "assert!(parsed.errors[0].contains(\"outbox.json entry 2\"))",
@@ -12827,8 +13000,8 @@
           "label": "assert_eq!(parsed.posts[0].content_text, \"First post\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1337,
-            "end_line": 1337
+            "start_line": 1353,
+            "end_line": 1353
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.posts[0].content_text, \"First post\")",
@@ -12843,8 +13016,8 @@
           "label": "assert_eq!(parsed.posts[1].content_text, \"Third post\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1338,
-            "end_line": 1338
+            "start_line": 1354,
+            "end_line": 1354
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.posts[1].content_text, \"Third post\")",
@@ -12859,8 +13032,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1322,
-            "end_line": 1339
+            "start_line": 1338,
+            "end_line": 1355
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -12960,8 +13133,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/import_mastodon.rs",
-        "start_line": 1344,
-        "end_line": 1358
+        "start_line": 1360,
+        "end_line": 1374
       },
       "nodes": [
         {
@@ -12970,8 +13143,8 @@
           "label": "malformed_create_entry_is_skipped_and_counted",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1344,
-            "end_line": 1358
+            "start_line": 1360,
+            "end_line": 1374
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -12987,8 +13160,8 @@
           "label": "let raw = serde_json::json!([ { \"type\": \"Create\", \"published\": \"2025-01-10T12:00:00.000Z\"...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1345,
-            "end_line": 1352
+            "start_line": 1361,
+            "end_line": 1368
           },
           "evidence": "VERIFIED",
           "detail": "let raw = serde_json::json!([ { \"type\": \"Create\", \"published\": \"2025-01-10T12:00:00.000Z\", \"object\": { \"type\": \"Note\", \"content\": \"<p>ok</p>\", \"published\": \"2025-01-10T12:00:00.000Z\" } }, { \"type\": \"Create\" } ]);",
@@ -13003,8 +13176,8 @@
           "label": "Call parse_mastodon_activities()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1353,
-            "end_line": 1353
+            "start_line": 1369,
+            "end_line": 1369
           },
           "evidence": "VERIFIED",
           "detail": "let parsed = parse_mastodon_activities(raw.to_string().as_bytes(), true, \"outbox.json\");",
@@ -13029,8 +13202,8 @@
           "label": "assert_eq!(parsed.posts.len(), 1)",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1354,
-            "end_line": 1354
+            "start_line": 1370,
+            "end_line": 1370
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.posts.len(), 1)",
@@ -13045,8 +13218,8 @@
           "label": "assert_eq!(parsed.entries_seen, 2)",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1355,
-            "end_line": 1355
+            "start_line": 1371,
+            "end_line": 1371
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.entries_seen, 2)",
@@ -13061,8 +13234,8 @@
           "label": "assert_eq!(parsed.errors.len(), 1)",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1356,
-            "end_line": 1356
+            "start_line": 1372,
+            "end_line": 1372
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.errors.len(), 1)",
@@ -13077,8 +13250,8 @@
           "label": "assert!(parsed.errors[0].contains(\"no object\"))",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1357,
-            "end_line": 1357
+            "start_line": 1373,
+            "end_line": 1373
           },
           "evidence": "VERIFIED",
           "detail": "assert!(parsed.errors[0].contains(\"no object\"))",
@@ -13093,8 +13266,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1344,
-            "end_line": 1358
+            "start_line": 1360,
+            "end_line": 1374
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -13180,8 +13353,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/import_mastodon.rs",
-        "start_line": 1364,
-        "end_line": 1377
+        "start_line": 1380,
+        "end_line": 1393
       },
       "nodes": [
         {
@@ -13190,8 +13363,8 @@
           "label": "likes_file_never_imports_foreign_bare_notes",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1364,
-            "end_line": 1377
+            "start_line": 1380,
+            "end_line": 1393
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -13207,8 +13380,8 @@
           "label": "let raw = serde_json::json!([ { \"type\": \"Like\", \"actor\": \"https://mastodon.example/users/...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1365,
-            "end_line": 1372
+            "start_line": 1381,
+            "end_line": 1388
           },
           "evidence": "VERIFIED",
           "detail": "let raw = serde_json::json!([ { \"type\": \"Like\", \"actor\": \"https://mastodon.example/users/alice\", \"object\": { \"type\": \"Note\", \"content\": \"<p>Someone else's post</p>\", \"published\": \"2025-01-10T12:00:00.000Z\" } }, { \"type\": \"Note\", \"content\": \"<p>Foreign bare status</p>\", \"published\": \"2025-01-10T12:00:00.000Z\" } ]);",
@@ -13223,8 +13396,8 @@
           "label": "Call parse_mastodon_activities()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1373,
-            "end_line": 1373
+            "start_line": 1389,
+            "end_line": 1389
           },
           "evidence": "VERIFIED",
           "detail": "let parsed = parse_mastodon_activities(raw.to_string().as_bytes(), false, \"likes.json\");",
@@ -13249,8 +13422,8 @@
           "label": "assert_eq!(parsed.posts.len(), 0, \"no foreign posts imported\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1374,
-            "end_line": 1374
+            "start_line": 1390,
+            "end_line": 1390
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.posts.len(), 0, \"no foreign posts imported\")",
@@ -13265,8 +13438,8 @@
           "label": "assert_eq!(parsed.entries_seen, 0, \"likes are not post attempts\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1375,
-            "end_line": 1375
+            "start_line": 1391,
+            "end_line": 1391
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.entries_seen, 0, \"likes are not post attempts\")",
@@ -13281,8 +13454,8 @@
           "label": "assert!(parsed.errors.is_empty())",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1376,
-            "end_line": 1376
+            "start_line": 1392,
+            "end_line": 1392
           },
           "evidence": "VERIFIED",
           "detail": "assert!(parsed.errors.is_empty())",
@@ -13297,8 +13470,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1364,
-            "end_line": 1377
+            "start_line": 1380,
+            "end_line": 1393
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -13377,8 +13550,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/import_mastodon.rs",
-        "start_line": 1384,
-        "end_line": 1412
+        "start_line": 1400,
+        "end_line": 1428
       },
       "nodes": [
         {
@@ -13387,8 +13560,8 @@
           "label": "ordered_collection_outbox_is_unwrapped_to_posts",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1384,
-            "end_line": 1412
+            "start_line": 1400,
+            "end_line": 1428
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -13404,8 +13577,8 @@
           "label": "let inner = serde_json::json!([ { \"type\": \"Create\", \"object\": { \"type\": \"Note\", \"content\"...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1385,
-            "end_line": 1394
+            "start_line": 1401,
+            "end_line": 1410
           },
           "evidence": "VERIFIED",
           "detail": "let inner = serde_json::json!([ { \"type\": \"Create\", \"object\": { \"type\": \"Note\", \"content\": \"<p>Hello</p>\", \"published\": \"2025-01-10T12:00:00.000Z\" } }, { \"type\": \"Announce\", \"object\": { \"type\": \"Note\", \"content\": \"<p>Boosted</p>\", \"published\": \"2025-01-11T09:30:00.000Z\" } } ]);",
@@ -13420,8 +13593,8 @@
           "label": "let wrapped = serde_json::json!({ \"type\": \"OrderedCollection\", \"id\": \"https://mastodon.ex...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1395,
-            "end_line": 1400
+            "start_line": 1411,
+            "end_line": 1416
           },
           "evidence": "VERIFIED",
           "detail": "let wrapped = serde_json::json!({ \"type\": \"OrderedCollection\", \"id\": \"https://mastodon.example/users/alice/outbox\", \"totalItems\": 2, \"orderedItems\": inner, });",
@@ -13436,8 +13609,8 @@
           "label": "Call parse_mastodon_activities()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1401,
-            "end_line": 1401
+            "start_line": 1417,
+            "end_line": 1417
           },
           "evidence": "VERIFIED",
           "detail": "let parsed = parse_mastodon_activities(wrapped.to_string().as_bytes(), true, \"outbox.json\");",
@@ -13462,8 +13635,8 @@
           "label": "assert_eq!(parsed.posts.len(), 2, \"OrderedCollection unwrapped: {:?}\", parsed.errors)",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1402,
-            "end_line": 1402
+            "start_line": 1418,
+            "end_line": 1418
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed.posts.len(), 2, \"OrderedCollection unwrapped: {:?}\", parsed.errors)",
@@ -13478,8 +13651,8 @@
           "label": "assert!(parsed.errors.is_empty(), \"errors: {:?}\", parsed.errors)",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1403,
-            "end_line": 1403
+            "start_line": 1419,
+            "end_line": 1419
           },
           "evidence": "VERIFIED",
           "detail": "assert!(parsed.errors.is_empty(), \"errors: {:?}\", parsed.errors)",
@@ -13494,8 +13667,8 @@
           "label": "// `items` (plain Collection) is also unwrapped.",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1405,
-            "end_line": 1405
+            "start_line": 1421,
+            "end_line": 1421
           },
           "evidence": "VERIFIED",
           "detail": "// `items` (plain Collection) is also unwrapped.",
@@ -13510,8 +13683,8 @@
           "label": "let coll = serde_json::json!({ \"type\": \"Collection\", \"items\": [ { \"type\": \"Note\", \"conten...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1406,
-            "end_line": 1409
+            "start_line": 1422,
+            "end_line": 1425
           },
           "evidence": "VERIFIED",
           "detail": "let coll = serde_json::json!({ \"type\": \"Collection\", \"items\": [ { \"type\": \"Note\", \"content\": \"<p>Bare</p>\", \"published\": \"2025-01-12T12:00:00.000Z\" } ], });",
@@ -13526,8 +13699,8 @@
           "label": "Call parse_mastodon_activities()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1410,
-            "end_line": 1410
+            "start_line": 1426,
+            "end_line": 1426
           },
           "evidence": "VERIFIED",
           "detail": "let parsed2 = parse_mastodon_activities(coll.to_string().as_bytes(), true, \"outbox.json\");",
@@ -13552,8 +13725,8 @@
           "label": "assert_eq!(parsed2.posts.len(), 1, \"Collection unwrapped\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1411,
-            "end_line": 1411
+            "start_line": 1427,
+            "end_line": 1427
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(parsed2.posts.len(), 1, \"Collection unwrapped\")",
@@ -13568,8 +13741,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1384,
-            "end_line": 1412
+            "start_line": 1400,
+            "end_line": 1428
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -13676,8 +13849,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/import_mastodon.rs",
-        "start_line": 1414,
-        "end_line": 1416
+        "start_line": 1430,
+        "end_line": 1432
       },
       "nodes": [
         {
@@ -13686,8 +13859,8 @@
           "label": "unique_suffix",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1414,
-            "end_line": 1416
+            "start_line": 1430,
+            "end_line": 1432
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -13703,8 +13876,8 @@
           "label": "Call Uuid::new_v4().simple().to_string()[..12].to_string()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1415,
-            "end_line": 1415
+            "start_line": 1431,
+            "end_line": 1431
           },
           "evidence": "VERIFIED",
           "detail": "Uuid::new_v4().simple().to_string()[..12].to_string()",
@@ -13731,8 +13904,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1414,
-            "end_line": 1416
+            "start_line": 1430,
+            "end_line": 1432
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -13783,8 +13956,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/import_mastodon.rs",
-        "start_line": 1418,
-        "end_line": 1430
+        "start_line": 1434,
+        "end_line": 1446
       },
       "nodes": [
         {
@@ -13793,8 +13966,8 @@
           "label": "connect_pool",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1418,
-            "end_line": 1430
+            "start_line": 1434,
+            "end_line": 1446
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -13810,8 +13983,8 @@
           "label": "Handle internal condition: std::env::var(\"DATABASE_URL\").is_err()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1419,
-            "end_line": 1422
+            "start_line": 1435,
+            "end_line": 1438
           },
           "evidence": "INFERRED",
           "detail": "if std::env::var(\"DATABASE_URL\").is_err() { let _ = dotenvy::dotenv(); let _ = dotenvy::from_filename(\"bytescape-server/.env\"); }",
@@ -13826,8 +13999,8 @@
           "label": "Switch on std::env::var(\"DATABASE_URL\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1423,
-            "end_line": 1429
+            "start_line": 1439,
+            "end_line": 1445
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -13864,8 +14037,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1424,
-            "end_line": 1424
+            "start_line": 1440,
+            "end_line": 1440
           },
           "evidence": "VERIFIED",
           "detail": "Some(sqlx::PgPool::connect(&url).await.expect(\"db connect\"))",
@@ -13890,8 +14063,8 @@
           "label": "eprintln!(\"DATABASE_URL unset — skipping DB integration test\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1426,
-            "end_line": 1426
+            "start_line": 1442,
+            "end_line": 1442
           },
           "evidence": "VERIFIED",
           "detail": "eprintln!(\"DATABASE_URL unset — skipping DB integration test\")",
@@ -13906,8 +14079,8 @@
           "label": "None",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1427,
-            "end_line": 1427
+            "start_line": 1443,
+            "end_line": 1443
           },
           "evidence": "VERIFIED",
           "detail": "None",
@@ -13922,8 +14095,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1418,
-            "end_line": 1430
+            "start_line": 1434,
+            "end_line": 1446
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -14009,8 +14182,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/import_mastodon.rs",
-        "start_line": 1432,
-        "end_line": 1457
+        "start_line": 1448,
+        "end_line": 1473
       },
       "nodes": [
         {
@@ -14019,8 +14192,8 @@
           "label": "cleanup_user",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1432,
-            "end_line": 1457
+            "start_line": 1448,
+            "end_line": 1473
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -14036,8 +14209,8 @@
           "label": "Call sqlx::query(\"DELETE FROM social_graph_matches WHERE user_a_id = $1 OR user_b_id = $1\") .bind(user_id) .execute()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1433,
-            "end_line": 1436
+            "start_line": 1449,
+            "end_line": 1452
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query(\"DELETE FROM social_graph_matches WHERE user_a_id = $1 OR user_b_id = $1\") .bind(user_id) .execute(pool) .await;",
@@ -14062,8 +14235,8 @@
           "label": "Call sqlx::query(\"DELETE FROM imported_contacts WHERE user_id = $1\") .bind(user_id) .execute()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1437,
-            "end_line": 1440
+            "start_line": 1453,
+            "end_line": 1456
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query(\"DELETE FROM imported_contacts WHERE user_id = $1\") .bind(user_id) .execute(pool) .await;",
@@ -14088,8 +14261,8 @@
           "label": "Call sqlx::query(\"DELETE FROM archive_identities WHERE user_id = $1\") .bind(user_id) .execute()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1441,
-            "end_line": 1444
+            "start_line": 1457,
+            "end_line": 1460
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query(\"DELETE FROM archive_identities WHERE user_id = $1\") .bind(user_id) .execute(pool) .await;",
@@ -14114,8 +14287,8 @@
           "label": "Call sqlx::query(\"DELETE FROM posts WHERE user_id = $1\") .bind(user_id) .execute()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1445,
-            "end_line": 1448
+            "start_line": 1461,
+            "end_line": 1464
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query(\"DELETE FROM posts WHERE user_id = $1\") .bind(user_id) .execute(pool) .await;",
@@ -14140,8 +14313,8 @@
           "label": "Call sqlx::query(\"DELETE FROM import_sessions WHERE user_id = $1\") .bind(user_id) .execute()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1449,
-            "end_line": 1452
+            "start_line": 1465,
+            "end_line": 1468
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query(\"DELETE FROM import_sessions WHERE user_id = $1\") .bind(user_id) .execute(pool) .await;",
@@ -14166,8 +14339,8 @@
           "label": "Call sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user_id) .execute()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1453,
-            "end_line": 1456
+            "start_line": 1469,
+            "end_line": 1472
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user_id) .execute(pool) .await;",
@@ -14192,8 +14365,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1432,
-            "end_line": 1457
+            "start_line": 1448,
+            "end_line": 1473
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -14279,8 +14452,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/import_mastodon.rs",
-        "start_line": 1465,
-        "end_line": 1609
+        "start_line": 1481,
+        "end_line": 1625
       },
       "nodes": [
         {
@@ -14289,8 +14462,8 @@
           "label": "mastodon_import_ingests_session_contacts_and_matching",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1465,
-            "end_line": 1609
+            "start_line": 1481,
+            "end_line": 1625
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -14306,8 +14479,8 @@
           "label": "Call connect_pool()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1466,
-            "end_line": 1466
+            "start_line": 1482,
+            "end_line": 1482
           },
           "evidence": "VERIFIED",
           "detail": "let Some(pool) = connect_pool().await else { return };",
@@ -14328,8 +14501,8 @@
           "label": "Call crate::config::AppConfig::from_env()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1467,
-            "end_line": 1470
+            "start_line": 1483,
+            "end_line": 1486
           },
           "evidence": "VERIFIED",
           "detail": "let Ok(config) = crate::config::AppConfig::from_env() else { eprintln!(\"config incomplete — skipping mastodon DB test\"); return; };",
@@ -14350,18 +14523,18 @@
           "label": "Call std::sync::Arc::new()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1471,
-            "end_line": 1475
+            "start_line": 1487,
+            "end_line": 1491
           },
           "evidence": "VERIFIED",
-          "detail": "let state = AppState { config: std::sync::Arc::new(config), db: pool.clone(), og_cache: std::sync::Arc::new(std::sync::Mutex::new(HashMap::new())), };",
+          "detail": "let state = AppState { config: std::sync::Arc::new(config), db: pool.clone(), og_cache: std::sync::Arc::new(std::sync::Mutex::new(crate::api::og::OgCache::default())), };",
           "metadata": {
             "calls": [
               "std::sync::Arc::new",
               "pool.clone",
               "std::sync::Arc::new",
               "std::sync::Mutex::new",
-              "HashMap::new"
+              "crate::api::og::OgCache::default"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
@@ -14370,7 +14543,7 @@
               "bytescape-server.src.api:pool.clone",
               "bytescape-server.src.api:std::sync::Arc::new",
               "bytescape-server.src.api:std::sync::Mutex::new",
-              "bytescape-server.src.api:HashMap::new"
+              "bytescape-server.src.api:crate::api::og::OgCache::default"
             ]
           }
         },
@@ -14380,8 +14553,8 @@
           "label": "Call unique_suffix()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1477,
-            "end_line": 1477
+            "start_line": 1493,
+            "end_line": 1493
           },
           "evidence": "VERIFIED",
           "detail": "let imp_suffix = unique_suffix();",
@@ -14402,8 +14575,8 @@
           "label": "let username = format!(\"mstdnimp_{}\", imp_suffix)",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1478,
-            "end_line": 1478
+            "start_line": 1494,
+            "end_line": 1494
           },
           "evidence": "VERIFIED",
           "detail": "let username = format!(\"mstdnimp_{}\", imp_suffix);",
@@ -14418,8 +14591,8 @@
           "label": "let match_user = format!(\"mstdn_{}\", unique_suffix())",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1479,
-            "end_line": 1479
+            "start_line": 1495,
+            "end_line": 1495
           },
           "evidence": "VERIFIED",
           "detail": "let match_user = format!(\"mstdn_{}\", unique_suffix());",
@@ -14434,8 +14607,8 @@
           "label": "Call db::users::UserRow::create_active( &pool, &username, &format!(\"{}@test.local\", username), \"x\", \"x\", ) .await .expe...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1480,
-            "end_line": 1488
+            "start_line": 1496,
+            "end_line": 1504
           },
           "evidence": "VERIFIED",
           "detail": "let importer = db::users::UserRow::create_active( &pool, &username, &format!(\"{}@test.local\", username), \"x\", \"x\", ) .await .expect(\"create importer\");",
@@ -14458,8 +14631,8 @@
           "label": "Call db::users::UserRow::create_active( &pool, &match_user, &format!(\"{}@test.local\", match_user), \"x\", \"x\", ) .await ....",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1489,
-            "end_line": 1497
+            "start_line": 1505,
+            "end_line": 1513
           },
           "evidence": "VERIFIED",
           "detail": "let matched = db::users::UserRow::create_active( &pool, &match_user, &format!(\"{}@test.local\", match_user), \"x\", \"x\", ) .await .expect(\"create match user\");",
@@ -14482,8 +14655,8 @@
           "label": "Call mastodon_fixture()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1499,
-            "end_line": 1499
+            "start_line": 1515,
+            "end_line": 1515
           },
           "evidence": "VERIFIED",
           "detail": "let fixture = mastodon_fixture(&match_user, false);",
@@ -14504,8 +14677,8 @@
           "label": "Call import_mastodon_archive_from_path( &state, importer.id, fixture.path().to_str().unwrap(), ) .await .expect()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1500,
-            "end_line": 1506
+            "start_line": 1516,
+            "end_line": 1522
           },
           "evidence": "VERIFIED",
           "detail": "let (imported, session_id, errors) = import_mastodon_archive_from_path( &state, importer.id, fixture.path().to_str().unwrap(), ) .await .expect(\"import should succeed\");",
@@ -14534,8 +14707,8 @@
           "label": "assert!(errors.is_empty(), \"import errors: {errors:?}\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1507,
-            "end_line": 1507
+            "start_line": 1523,
+            "end_line": 1523
           },
           "evidence": "VERIFIED",
           "detail": "assert!(errors.is_empty(), \"import errors: {errors:?}\")",
@@ -14550,8 +14723,8 @@
           "label": "assert_eq!(imported, 3, \"all fixture posts imported\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1508,
-            "end_line": 1508
+            "start_line": 1524,
+            "end_line": 1524
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(imported, 3, \"all fixture posts imported\")",
@@ -14566,8 +14739,8 @@
           "label": "// R4: session records accurate counts and completes.",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1510,
-            "end_line": 1510
+            "start_line": 1526,
+            "end_line": 1526
           },
           "evidence": "VERIFIED",
           "detail": "// R4: session records accurate counts and completes.",
@@ -14582,8 +14755,8 @@
           "label": "Call db::imports::ImportRow::find_by_id(&pool, session_id.parse().unwrap()) .await .expect(\"session query\") .expect()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1511,
-            "end_line": 1514
+            "start_line": 1527,
+            "end_line": 1530
           },
           "evidence": "VERIFIED",
           "detail": "let session = db::imports::ImportRow::find_by_id(&pool, session_id.parse().unwrap()) .await .expect(\"session query\") .expect(\"session row exists\");",
@@ -14612,8 +14785,8 @@
           "label": "assert_eq!(session.source, \"mastodon\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1515,
-            "end_line": 1515
+            "start_line": 1531,
+            "end_line": 1531
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(session.source, \"mastodon\")",
@@ -14628,8 +14801,8 @@
           "label": "assert_eq!(session.status, \"completed\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1516,
-            "end_line": 1516
+            "start_line": 1532,
+            "end_line": 1532
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(session.status, \"completed\")",
@@ -14644,8 +14817,8 @@
           "label": "assert_eq!(session.total_posts, 3)",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1517,
-            "end_line": 1517
+            "start_line": 1533,
+            "end_line": 1533
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(session.total_posts, 3)",
@@ -14660,8 +14833,8 @@
           "label": "assert_eq!(session.imported_posts, 3)",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1518,
-            "end_line": 1518
+            "start_line": 1534,
+            "end_line": 1534
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(session.imported_posts, 3)",
@@ -14676,8 +14849,8 @@
           "label": "assert_eq!(session.total_media, 1)",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1519,
-            "end_line": 1519
+            "start_line": 1535,
+            "end_line": 1535
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(session.total_media, 1)",
@@ -14692,8 +14865,8 @@
           "label": "assert!(session.completed_at.is_some())",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1520,
-            "end_line": 1520
+            "start_line": 1536,
+            "end_line": 1536
           },
           "evidence": "VERIFIED",
           "detail": "assert!(session.completed_at.is_some())",
@@ -14708,8 +14881,8 @@
           "label": "// R2: posts in the shared table with source mastodon + action_text.",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1522,
-            "end_line": 1522
+            "start_line": 1538,
+            "end_line": 1538
           },
           "evidence": "VERIFIED",
           "detail": "// R2: posts in the shared table with source mastodon + action_text.",
@@ -14724,8 +14897,8 @@
           "label": "Call sqlx::query_as( r#\"SELECT source, content->>'action_text', import_session_id FROM posts WHERE user_id = $1 AND is_...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1523,
-            "end_line": 1530
+            "start_line": 1539,
+            "end_line": 1546
           },
           "evidence": "VERIFIED",
           "detail": "let rows: Vec<(String, String, Option<Uuid>)> = sqlx::query_as( r#\"SELECT source, content->>'action_text', import_session_id FROM posts WHERE user_id = $1 AND is_imported = true\"#, ) .bind(importer.id) .fetch_all(&pool) .await .unwrap();",
@@ -14755,8 +14928,8 @@
           "label": "assert_eq!(rows.len(), 3)",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1531,
-            "end_line": 1531
+            "start_line": 1547,
+            "end_line": 1547
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(rows.len(), 3)",
@@ -14771,8 +14944,8 @@
           "label": "Call rows.iter().map(|r| r.1.as_str()).collect()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1532,
-            "end_line": 1532
+            "start_line": 1548,
+            "end_line": 1548
           },
           "evidence": "VERIFIED",
           "detail": "let mut actions: Vec<&str> = rows.iter().map(|r| r.1.as_str()).collect();",
@@ -14797,8 +14970,8 @@
           "label": "Call actions.sort()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1533,
-            "end_line": 1533
+            "start_line": 1549,
+            "end_line": 1549
           },
           "evidence": "VERIFIED",
           "detail": "actions.sort()",
@@ -14819,8 +14992,8 @@
           "label": "assert_eq!(actions, [\"boosted\", \"posted\", \"replied\"])",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1534,
-            "end_line": 1534
+            "start_line": 1550,
+            "end_line": 1550
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(actions, [\"boosted\", \"posted\", \"replied\"])",
@@ -14835,8 +15008,8 @@
           "label": "Repeat: for (source, _, sid) in &rows",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1535,
-            "end_line": 1538
+            "start_line": 1551,
+            "end_line": 1554
           },
           "evidence": "INFERRED",
           "detail": "for (source, _, sid) in &rows { assert_eq!(source, \"mastodon\"); assert_eq!(sid.unwrap().to_string(), session_id); }",
@@ -14854,8 +15027,8 @@
           "label": "assert_eq!(source, \"mastodon\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1536,
-            "end_line": 1536
+            "start_line": 1552,
+            "end_line": 1552
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(source, \"mastodon\")",
@@ -14870,8 +15043,8 @@
           "label": "assert_eq!(sid.unwrap().to_string(), session_id)",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1537,
-            "end_line": 1537
+            "start_line": 1553,
+            "end_line": 1553
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(sid.unwrap().to_string(), session_id)",
@@ -14886,8 +15059,8 @@
           "label": "// R1/R2: contacts stored with remote_handle + direction.",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1540,
-            "end_line": 1540
+            "start_line": 1556,
+            "end_line": 1556
           },
           "evidence": "VERIFIED",
           "detail": "// R1/R2: contacts stored with remote_handle + direction.",
@@ -14902,8 +15075,8 @@
           "label": "Call sqlx::query_as( r#\"SELECT remote_handle::text, direction::text FROM imported_contacts WHERE user_id = $1 AND impor...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1541,
-            "end_line": 1549
+            "start_line": 1557,
+            "end_line": 1565
           },
           "evidence": "VERIFIED",
           "detail": "let stored: Vec<(String, String)> = sqlx::query_as( r#\"SELECT remote_handle::text, direction::text FROM imported_contacts WHERE user_id = $1 AND import_session_id = $2\"#, ) .bind(importer.id) .bind(session.id) .fetch_all(&pool) .await .unwrap();",
@@ -14935,8 +15108,8 @@
           "label": "assert_eq!(stored.len(), 3, \"contacts stored: {stored:?}\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1550,
-            "end_line": 1550
+            "start_line": 1566,
+            "end_line": 1566
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(stored.len(), 3, \"contacts stored: {stored:?}\")",
@@ -14951,8 +15124,8 @@
           "label": "Call stored.iter().map(|(h, _)| h.clone()).collect()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1551,
-            "end_line": 1551
+            "start_line": 1567,
+            "end_line": 1567
           },
           "evidence": "VERIFIED",
           "detail": "let handles: HashSet<String> = stored.iter().map(|(h, _)| h.clone()).collect();",
@@ -14977,8 +15150,8 @@
           "label": "assert!(handles.contains(&format!(\"@{}@{}\", match_user, INST)))",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1552,
-            "end_line": 1552
+            "start_line": 1568,
+            "end_line": 1568
           },
           "evidence": "VERIFIED",
           "detail": "assert!(handles.contains(&format!(\"@{}@{}\", match_user, INST)))",
@@ -14993,8 +15166,8 @@
           "label": "assert!(handles.contains(\"@ghost_nobody_zx9@nowhere-fixture.test\"))",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1553,
-            "end_line": 1553
+            "start_line": 1569,
+            "end_line": 1569
           },
           "evidence": "VERIFIED",
           "detail": "assert!(handles.contains(\"@ghost_nobody_zx9@nowhere-fixture.test\"))",
@@ -15009,8 +15182,8 @@
           "label": "assert!(handles.contains(&format!(\"@ghost_dave_zx9@{}\", INST)))",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1554,
-            "end_line": 1554
+            "start_line": 1570,
+            "end_line": 1570
           },
           "evidence": "VERIFIED",
           "detail": "assert!(handles.contains(&format!(\"@ghost_dave_zx9@{}\", INST)))",
@@ -15025,8 +15198,8 @@
           "label": "Call stored.iter().filter(|(_, d)| d == \"following\").count()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1555,
-            "end_line": 1555
+            "start_line": 1571,
+            "end_line": 1571
           },
           "evidence": "VERIFIED",
           "detail": "let following = stored.iter().filter(|(_, d)| d == \"following\").count();",
@@ -15051,8 +15224,8 @@
           "label": "Call stored.iter().filter(|(_, d)| d == \"follower\").count()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1556,
-            "end_line": 1556
+            "start_line": 1572,
+            "end_line": 1572
           },
           "evidence": "VERIFIED",
           "detail": "let follower = stored.iter().filter(|(_, d)| d == \"follower\").count();",
@@ -15077,8 +15250,8 @@
           "label": "assert_eq!((following, follower), (2, 1))",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1557,
-            "end_line": 1557
+            "start_line": 1573,
+            "end_line": 1573
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!((following, follower), (2, 1))",
@@ -15093,8 +15266,8 @@
           "label": "// R3: exactly the username-aligned local user is matched; the",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1559,
-            "end_line": 1559
+            "start_line": 1575,
+            "end_line": 1575
           },
           "evidence": "VERIFIED",
           "detail": "// R3: exactly the username-aligned local user is matched; the",
@@ -15109,8 +15282,8 @@
           "label": "// unmatched contact has no match row and keeps its handle (so it",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1560,
-            "end_line": 1560
+            "start_line": 1576,
+            "end_line": 1576
           },
           "evidence": "VERIFIED",
           "detail": "// unmatched contact has no match row and keeps its handle (so it",
@@ -15125,8 +15298,8 @@
           "label": "// surfaces in the \"may be on the network\" list).",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1561,
-            "end_line": 1561
+            "start_line": 1577,
+            "end_line": 1577
           },
           "evidence": "VERIFIED",
           "detail": "// surfaces in the \"may be on the network\" list).",
@@ -15141,8 +15314,8 @@
           "label": "Call sqlx::query_scalar( r#\"SELECT DISTINCT CASE WHEN user_a_id = $1 THEN user_b_id ELSE user_a_id END FROM social_grap...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1562,
-            "end_line": 1570
+            "start_line": 1578,
+            "end_line": 1586
           },
           "evidence": "VERIFIED",
           "detail": "let others: Vec<Uuid> = sqlx::query_scalar( r#\"SELECT DISTINCT CASE WHEN user_a_id = $1 THEN user_b_id ELSE user_a_id END FROM social_graph_matches WHERE (user_a_id = $1 OR user_b_id = $1) AND source = 'mastodon'\"#, ) .bind(importer.id) .fetch_all(&pool) .await .unwrap();",
@@ -15172,8 +15345,8 @@
           "label": "assert_eq!(others, vec![matched.id], \"only the aligned user matches\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1571,
-            "end_line": 1571
+            "start_line": 1587,
+            "end_line": 1587
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(others, vec![matched.id], \"only the aligned user matches\")",
@@ -15188,8 +15361,8 @@
           "label": "// Wall render: newest-first with original timestamps. Generic stored",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1573,
-            "end_line": 1573
+            "start_line": 1589,
+            "end_line": 1589
           },
           "evidence": "VERIFIED",
           "detail": "// Wall render: newest-first with original timestamps. Generic stored",
@@ -15204,8 +15377,8 @@
           "label": "// actions are rendered as the archive-origin label on walls (see the",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1574,
-            "end_line": 1574
+            "start_line": 1590,
+            "end_line": 1590
           },
           "evidence": "VERIFIED",
           "detail": "// actions are rendered as the archive-origin label on walls (see the",
@@ -15220,8 +15393,8 @@
           "label": "// Instagram wall test for that pinned display behavior).",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1575,
-            "end_line": 1575
+            "start_line": 1591,
+            "end_line": 1591
           },
           "evidence": "VERIFIED",
           "detail": "// Instagram wall test for that pinned display behavior).",
@@ -15236,8 +15409,8 @@
           "label": "Call axum::Router::new() .merge(crate::api::profile::routes()) .with_state()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1576,
-            "end_line": 1578
+            "start_line": 1592,
+            "end_line": 1594
           },
           "evidence": "VERIFIED",
           "detail": "let app = axum::Router::new() .merge(crate::api::profile::routes()) .with_state(state.clone());",
@@ -15266,8 +15439,8 @@
           "label": "Call axum::http::Request::builder() .uri(format!(\"/api/profile/{}/feed\", username)) .body(axum::body::Body::empty()) .u...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1579,
-            "end_line": 1582
+            "start_line": 1595,
+            "end_line": 1598
           },
           "evidence": "VERIFIED",
           "detail": "let request = axum::http::Request::builder() .uri(format!(\"/api/profile/{}/feed\", username)) .body(axum::body::Body::empty()) .unwrap();",
@@ -15296,8 +15469,8 @@
           "label": "Call tower::ServiceExt::oneshot(app, request) .await .expect()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1583,
-            "end_line": 1585
+            "start_line": 1599,
+            "end_line": 1601
           },
           "evidence": "VERIFIED",
           "detail": "let response = tower::ServiceExt::oneshot(app, request) .await .expect(\"feed request\");",
@@ -15320,8 +15493,8 @@
           "label": "assert_eq!(response.status(), axum::http::StatusCode::OK)",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1586,
-            "end_line": 1586
+            "start_line": 1602,
+            "end_line": 1602
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(response.status(), axum::http::StatusCode::OK)",
@@ -15336,8 +15509,8 @@
           "label": "Call axum::body::to_bytes(response.into_body(), usize::MAX) .await .expect()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1587,
-            "end_line": 1589
+            "start_line": 1603,
+            "end_line": 1605
           },
           "evidence": "VERIFIED",
           "detail": "let body = axum::body::to_bytes(response.into_body(), usize::MAX) .await .expect(\"body\");",
@@ -15362,8 +15535,8 @@
           "label": "Call serde_json::from_slice(&body).expect()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1590,
-            "end_line": 1590
+            "start_line": 1606,
+            "end_line": 1606
           },
           "evidence": "VERIFIED",
           "detail": "let feed: FeedResponse = serde_json::from_slice(&body).expect(\"feed JSON\");",
@@ -15386,8 +15559,8 @@
           "label": "assert_eq!(feed.items.len(), 3, \"wall shows all imported posts\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1591,
-            "end_line": 1591
+            "start_line": 1607,
+            "end_line": 1607
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(feed.items.len(), 3, \"wall shows all imported posts\")",
@@ -15402,8 +15575,8 @@
           "label": "Call [\"2025-01-12T18:45:00Z\", \"2025-01-11T09:30:00Z\", \"2025-01-10T12:00:00Z\"] .iter() .map(|s| chrono::DateTime::parse_...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1592,
-            "end_line": 1598
+            "start_line": 1608,
+            "end_line": 1614
           },
           "evidence": "VERIFIED",
           "detail": "let expected: Vec<String> = [\"2025-01-12T18:45:00Z\", \"2025-01-11T09:30:00Z\", \"2025-01-10T12:00:00Z\"] .iter() .map(|s| chrono::DateTime::parse_from_rfc3339(s) .unwrap() .with_timezone(&Utc) .to_rfc3339()) .collect();",
@@ -15428,8 +15601,8 @@
           "label": "Repeat: for (i, item) in feed.items.iter().enumerate()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1599,
-            "end_line": 1602
+            "start_line": 1615,
+            "end_line": 1618
           },
           "evidence": "INFERRED",
           "detail": "for (i, item) in feed.items.iter().enumerate() { assert_eq!(item.created_at, expected[i], \"item {i} timestamp\"); assert_eq!(item.source, \"mastodon\"); }",
@@ -15447,8 +15620,8 @@
           "label": "assert_eq!(item.created_at, expected[i], \"item {i} timestamp\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1600,
-            "end_line": 1600
+            "start_line": 1616,
+            "end_line": 1616
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(item.created_at, expected[i], \"item {i} timestamp\")",
@@ -15463,8 +15636,8 @@
           "label": "assert_eq!(item.source, \"mastodon\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1601,
-            "end_line": 1601
+            "start_line": 1617,
+            "end_line": 1617
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(item.source, \"mastodon\")",
@@ -15479,8 +15652,8 @@
           "label": "let media = &feed.items[2].media",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1603,
-            "end_line": 1603
+            "start_line": 1619,
+            "end_line": 1619
           },
           "evidence": "VERIFIED",
           "detail": "let media = &feed.items[2].media;",
@@ -15495,8 +15668,8 @@
           "label": "assert_eq!(media.len(), 1, \"attachment reference renders as media\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1604,
-            "end_line": 1604
+            "start_line": 1620,
+            "end_line": 1620
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(media.len(), 1, \"attachment reference renders as media\")",
@@ -15511,8 +15684,8 @@
           "label": "assert_eq!(media[0].url, \"https://files.mastodon.example/pic.png\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1605,
-            "end_line": 1605
+            "start_line": 1621,
+            "end_line": 1621
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(media[0].url, \"https://files.mastodon.example/pic.png\")",
@@ -15527,8 +15700,8 @@
           "label": "Call cleanup_user()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1607,
-            "end_line": 1607
+            "start_line": 1623,
+            "end_line": 1623
           },
           "evidence": "VERIFIED",
           "detail": "cleanup_user(&pool, importer.id).await",
@@ -15549,8 +15722,8 @@
           "label": "Call cleanup_user()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1608,
-            "end_line": 1608
+            "start_line": 1624,
+            "end_line": 1624
           },
           "evidence": "VERIFIED",
           "detail": "cleanup_user(&pool, matched.id).await",
@@ -15571,8 +15744,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1465,
-            "end_line": 1609
+            "start_line": 1481,
+            "end_line": 1625
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -16071,8 +16244,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/import_mastodon.rs",
-        "start_line": 1615,
-        "end_line": 1678
+        "start_line": 1631,
+        "end_line": 1694
       },
       "nodes": [
         {
@@ -16081,8 +16254,8 @@
           "label": "mastodon_partial_import_completes_with_skipped_in_metadata",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1615,
-            "end_line": 1678
+            "start_line": 1631,
+            "end_line": 1694
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -16098,8 +16271,8 @@
           "label": "Call connect_pool()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1616,
-            "end_line": 1616
+            "start_line": 1632,
+            "end_line": 1632
           },
           "evidence": "VERIFIED",
           "detail": "let Some(pool) = connect_pool().await else { return };",
@@ -16120,8 +16293,8 @@
           "label": "Call crate::config::AppConfig::from_env()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1617,
-            "end_line": 1620
+            "start_line": 1633,
+            "end_line": 1636
           },
           "evidence": "VERIFIED",
           "detail": "let Ok(config) = crate::config::AppConfig::from_env() else { eprintln!(\"config incomplete — skipping mastodon DB test\"); return; };",
@@ -16142,18 +16315,18 @@
           "label": "Call std::sync::Arc::new()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1621,
-            "end_line": 1625
+            "start_line": 1637,
+            "end_line": 1641
           },
           "evidence": "VERIFIED",
-          "detail": "let state = AppState { config: std::sync::Arc::new(config), db: pool.clone(), og_cache: std::sync::Arc::new(std::sync::Mutex::new(HashMap::new())), };",
+          "detail": "let state = AppState { config: std::sync::Arc::new(config), db: pool.clone(), og_cache: std::sync::Arc::new(std::sync::Mutex::new(crate::api::og::OgCache::default())), };",
           "metadata": {
             "calls": [
               "std::sync::Arc::new",
               "pool.clone",
               "std::sync::Arc::new",
               "std::sync::Mutex::new",
-              "HashMap::new"
+              "crate::api::og::OgCache::default"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
@@ -16162,7 +16335,7 @@
               "bytescape-server.src.api:pool.clone",
               "bytescape-server.src.api:std::sync::Arc::new",
               "bytescape-server.src.api:std::sync::Mutex::new",
-              "bytescape-server.src.api:HashMap::new"
+              "bytescape-server.src.api:crate::api::og::OgCache::default"
             ]
           }
         },
@@ -16172,8 +16345,8 @@
           "label": "let username = format!(\"mstdnfail_{}\", unique_suffix())",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1627,
-            "end_line": 1627
+            "start_line": 1643,
+            "end_line": 1643
           },
           "evidence": "VERIFIED",
           "detail": "let username = format!(\"mstdnfail_{}\", unique_suffix());",
@@ -16188,8 +16361,8 @@
           "label": "Call db::users::UserRow::create_active( &pool, &username, &format!(\"{}@test.local\", username), \"x\", \"x\", ) .await .expe...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1628,
-            "end_line": 1636
+            "start_line": 1644,
+            "end_line": 1652
           },
           "evidence": "VERIFIED",
           "detail": "let importer = db::users::UserRow::create_active( &pool, &username, &format!(\"{}@test.local\", username), \"x\", \"x\", ) .await .expect(\"create importer\");",
@@ -16212,8 +16385,8 @@
           "label": "Call mastodon_fixture()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1638,
-            "end_line": 1638
+            "start_line": 1654,
+            "end_line": 1654
           },
           "evidence": "VERIFIED",
           "detail": "let fixture = mastodon_fixture(\"unused_local\", true);",
@@ -16234,8 +16407,8 @@
           "label": "Call import_mastodon_archive_from_path( &state, importer.id, fixture.path().to_str().unwrap(), ) .await .expect()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1639,
-            "end_line": 1645
+            "start_line": 1655,
+            "end_line": 1661
           },
           "evidence": "VERIFIED",
           "detail": "let (imported, session_id, errors) = import_mastodon_archive_from_path( &state, importer.id, fixture.path().to_str().unwrap(), ) .await .expect(\"import should succeed\");",
@@ -16264,8 +16437,8 @@
           "label": "assert_eq!(imported, 2, \"malformed entry skipped: {errors:?}\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1646,
-            "end_line": 1646
+            "start_line": 1662,
+            "end_line": 1662
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(imported, 2, \"malformed entry skipped: {errors:?}\")",
@@ -16280,8 +16453,8 @@
           "label": "assert_eq!(errors.len(), 1, \"one skip error: {errors:?}\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1647,
-            "end_line": 1647
+            "start_line": 1663,
+            "end_line": 1663
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(errors.len(), 1, \"one skip error: {errors:?}\")",
@@ -16296,8 +16469,8 @@
           "label": "assert!(errors[0].contains(\"outbox.json entry 2\"))",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1648,
-            "end_line": 1648
+            "start_line": 1664,
+            "end_line": 1664
           },
           "evidence": "VERIFIED",
           "detail": "assert!(errors[0].contains(\"outbox.json entry 2\"))",
@@ -16312,8 +16485,8 @@
           "label": "Call db::imports::ImportRow::find_by_id(&pool, session_id.parse().unwrap()) .await .expect(\"session query\") .expect()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1650,
-            "end_line": 1653
+            "start_line": 1666,
+            "end_line": 1669
           },
           "evidence": "VERIFIED",
           "detail": "let session = db::imports::ImportRow::find_by_id(&pool, session_id.parse().unwrap()) .await .expect(\"session query\") .expect(\"session row exists\");",
@@ -16342,8 +16515,8 @@
           "label": "assert_eq!(session.source, \"mastodon\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1654,
-            "end_line": 1654
+            "start_line": 1670,
+            "end_line": 1670
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(session.source, \"mastodon\")",
@@ -16358,8 +16531,8 @@
           "label": "assert_eq!(session.status, \"completed\", \"does not stay in started/failed\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1655,
-            "end_line": 1655
+            "start_line": 1671,
+            "end_line": 1671
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(session.status, \"completed\", \"does not stay in started/failed\")",
@@ -16374,8 +16547,8 @@
           "label": "assert_eq!(session.total_posts, 3, \"malformed entry counts toward total\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1656,
-            "end_line": 1656
+            "start_line": 1672,
+            "end_line": 1672
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(session.total_posts, 3, \"malformed entry counts toward total\")",
@@ -16390,8 +16563,8 @@
           "label": "assert_eq!(session.imported_posts, 2)",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1657,
-            "end_line": 1657
+            "start_line": 1673,
+            "end_line": 1673
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(session.imported_posts, 2)",
@@ -16406,8 +16579,8 @@
           "label": "assert!(session.error_message.is_some(), \"error carried on the session\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1658,
-            "end_line": 1658
+            "start_line": 1674,
+            "end_line": 1674
           },
           "evidence": "VERIFIED",
           "detail": "assert!(session.error_message.is_some(), \"error carried on the session\")",
@@ -16422,8 +16595,8 @@
           "label": "Call sqlx::query_scalar( \"SELECT metadata FROM import_sessions WHERE id = $1\", ) .bind(session.id) .fetch_one(&pool) .a...",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1660,
-            "end_line": 1666
+            "start_line": 1676,
+            "end_line": 1682
           },
           "evidence": "VERIFIED",
           "detail": "let metadata: serde_json::Value = sqlx::query_scalar( \"SELECT metadata FROM import_sessions WHERE id = $1\", ) .bind(session.id) .fetch_one(&pool) .await .unwrap();",
@@ -16453,8 +16626,8 @@
           "label": "Call metadata .get(\"skipped\") .and_then(|v| v.as_array()) .expect()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1667,
-            "end_line": 1670
+            "start_line": 1683,
+            "end_line": 1686
           },
           "evidence": "VERIFIED",
           "detail": "let skipped = metadata .get(\"skipped\") .and_then(|v| v.as_array()) .expect(\"metadata.skipped array\");",
@@ -16479,8 +16652,8 @@
           "label": "assert_eq!(skipped.len(), 1, \"skipped entry recorded: {metadata}\")",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1671,
-            "end_line": 1671
+            "start_line": 1687,
+            "end_line": 1687
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(skipped.len(), 1, \"skipped entry recorded: {metadata}\")",
@@ -16495,8 +16668,8 @@
           "label": "assert_eq!( metadata.get(\"error_count\").and_then(|v| v.as_u64()), Some(1) )",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1672,
-            "end_line": 1675
+            "start_line": 1688,
+            "end_line": 1691
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( metadata.get(\"error_count\").and_then(|v| v.as_u64()), Some(1) )",
@@ -16511,8 +16684,8 @@
           "label": "Call cleanup_user()",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1677,
-            "end_line": 1677
+            "start_line": 1693,
+            "end_line": 1693
           },
           "evidence": "VERIFIED",
           "detail": "cleanup_user(&pool, importer.id).await",
@@ -16533,8 +16706,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/import_mastodon.rs",
-            "start_line": 1615,
-            "end_line": 1678
+            "start_line": 1631,
+            "end_line": 1694
           },
           "evidence": "INFERRED",
           "detail": "",

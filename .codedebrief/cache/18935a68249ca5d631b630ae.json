@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/appview/handle_resolver.rs",
   "language": "rust",
-  "sha256": "316c5c4aaf42bd16a02adb394e4bbf518e8109ba3f36f687976830bd87e7bb21",
+  "sha256": "285e8b4ec09432598b8db07f97122e9e4f39c0b20ad54e33b4ab386a36e7d88f",
   "flows": [
     {
       "id": "flow-0b519fd1f1315133",
@@ -14,7 +14,7 @@
       "location": {
         "path": "bytescape-server/src/appview/handle_resolver.rs",
         "start_line": 10,
-        "end_line": 183
+        "end_line": 206
       },
       "nodes": [
         {
@@ -24,7 +24,7 @@
           "location": {
             "path": "bytescape-server/src/appview/handle_resolver.rs",
             "start_line": 10,
-            "end_line": 183
+            "end_line": 206
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -37,19 +37,19 @@
         {
           "id": "flow-0b519fd1f1315133:n2",
           "kind": "call",
-          "label": "Call sqlx::query_scalar( \"SELECT DISTINCT author_did FROM ( \\ SELECT author_did FROM appview_posts \\ WHERE author_handl...",
+          "label": "Call sqlx::query_scalar( \"SELECT DISTINCT author_did FROM ( \\ (SELECT author_did FROM appview_posts \\ WHERE author_hand...",
           "location": {
             "path": "bytescape-server/src/appview/handle_resolver.rs",
             "start_line": 11,
-            "end_line": 182
+            "end_line": 205
           },
           "evidence": "VERIFIED",
-          "detail": "tokio::spawn(async move { tracing::info!(\"[HandleResolver] background worker started\"); loop { // 1. Fetch up to 5 distinct DIDs whose posts or events still lack // a handle. Events indexed from the firehose rarely have posts, // so without the calendar_events arm their authors never resolve // and the UI falls back to raw DIDs. let dids: Vec<String> = sqlx::query_scalar( \"SELECT DISTINCT author_did FROM ( \\ SELECT author_did FROM appview_posts \\ WHERE author_handle IS NULL AND author_did IS NO...",
+          "detail": "tokio::spawn(async move { tracing::info!(\"[HandleResolver] background worker started\"); loop { // 1. Fetch up to 5 distinct DIDs whose posts or events still lack // a handle. Events indexed from the firehose rarely have posts, // so without the calendar_events arm their authors never resolve // and the UI falls back to raw DIDs. // // Each arm is LIMIT-bounded before the UNION: the outer // DISTINCT-over-the-union forced Postgres to aggregate every // unresolved row first (2.8M rows, a 28s scan...",
           "metadata": {
             "calls": [
               "tokio::spawn",
-              "sqlx::query_scalar( \"SELECT DISTINCT author_did FROM ( \\ SELECT author_did FROM appview_posts \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ UNION ALL \\ SELECT author_did FROM calendar_events \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ ) missing \\ LIMIT 5\", ) .fetch_all(&db) .await .unwrap_or_default",
-              "sqlx::query_scalar( \"SELECT DISTINCT author_did FROM ( \\ SELECT author_did FROM appview_posts \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ UNION ALL \\ SELECT author_did FROM calendar_events \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ ) missing \\ LIMIT 5\", ) .fetch_all",
+              "sqlx::query_scalar( \"SELECT DISTINCT author_did FROM ( \\ (SELECT author_did FROM appview_posts \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ UNION ALL \\ (SELECT author_did FROM calendar_events \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ UNION ALL \\ (SELECT author_did FROM classified_listings \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ ) missing \\ LIMIT 5\", ) .fetch_all(&db) .await .unwrap_or_default",
+              "sqlx::query_scalar( \"SELECT DISTINCT author_did FROM ( \\ (SELECT author_did FROM appview_posts \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ UNION ALL \\ (SELECT author_did FROM calendar_events \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ UNION ALL \\ (SELECT author_did FROM classified_listings \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ ) missing \\ LIMIT 5\", ) .fetch_all",
               "sqlx::query_scalar",
               "dids.is_empty",
               "tokio::time::sleep",
@@ -93,6 +93,10 @@
               "sqlx::query( \"UPDATE calendar_events \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind(handle) .bind",
               "sqlx::query( \"UPDATE calendar_events \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind",
               "sqlx::query",
+              "sqlx::query( \"UPDATE classified_listings \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind(handle) .bind(did) .execute",
+              "sqlx::query( \"UPDATE classified_listings \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind(handle) .bind",
+              "sqlx::query( \"UPDATE classified_listings \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind",
+              "sqlx::query",
               "tx.commit",
               "tokio::time::sleep",
               "std::time::Duration::from_secs"
@@ -106,8 +110,8 @@
             ],
             "qualified_calls": [
               "bytescape-server.src.appview:tokio::spawn",
-              "bytescape-server.src.appview:sqlx::query_scalar( \"SELECT DISTINCT author_did FROM ( \\ SELECT author_did FROM appview_posts \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ UNION ALL \\ SELECT author_did FROM calendar_events \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ ) missing \\ LIMIT 5\", ) .fetch_all(&db) .await .unwrap_or_default",
-              "bytescape-server.src.appview:sqlx::query_scalar( \"SELECT DISTINCT author_did FROM ( \\ SELECT author_did FROM appview_posts \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ UNION ALL \\ SELECT author_did FROM calendar_events \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ ) missing \\ LIMIT 5\", ) .fetch_all",
+              "bytescape-server.src.appview:sqlx::query_scalar( \"SELECT DISTINCT author_did FROM ( \\ (SELECT author_did FROM appview_posts \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ UNION ALL \\ (SELECT author_did FROM calendar_events \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ UNION ALL \\ (SELECT author_did FROM classified_listings \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ ) missing \\ LIMIT 5\", ) .fetch_all(&db) .await .unwrap_or_default",
+              "bytescape-server.src.appview:sqlx::query_scalar( \"SELECT DISTINCT author_did FROM ( \\ (SELECT author_did FROM appview_posts \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ UNION ALL \\ (SELECT author_did FROM calendar_events \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ UNION ALL \\ (SELECT author_did FROM classified_listings \\ WHERE author_handle IS NULL AND author_did IS NOT NULL \\ LIMIT 5) \\ ) missing \\ LIMIT 5\", ) .fetch_all",
               "bytescape-server.src.appview:sqlx::query_scalar",
               "bytescape-server.src.appview:dids.is_empty",
               "bytescape-server.src.appview:tokio::time::sleep",
@@ -151,6 +155,10 @@
               "bytescape-server.src.appview:sqlx::query( \"UPDATE calendar_events \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind(handle) .bind",
               "bytescape-server.src.appview:sqlx::query( \"UPDATE calendar_events \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind",
               "bytescape-server.src.appview:sqlx::query",
+              "bytescape-server.src.appview:sqlx::query( \"UPDATE classified_listings \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind(handle) .bind(did) .execute",
+              "bytescape-server.src.appview:sqlx::query( \"UPDATE classified_listings \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind(handle) .bind",
+              "bytescape-server.src.appview:sqlx::query( \"UPDATE classified_listings \\ SET author_handle = COALESCE(author_handle, $1) \\ WHERE author_did = $2\", ) .bind",
+              "bytescape-server.src.appview:sqlx::query",
               "bytescape-server.src.appview:tx.commit",
               "bytescape-server.src.appview:tokio::time::sleep",
               "bytescape-server.src.appview:std::time::Duration::from_secs"
@@ -164,7 +172,7 @@
           "location": {
             "path": "bytescape-server/src/appview/handle_resolver.rs",
             "start_line": 10,
-            "end_line": 183
+            "end_line": 206
           },
           "evidence": "INFERRED",
           "detail": "",

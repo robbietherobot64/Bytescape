@@ -1,0 +1,531 @@
+{
+  "path": "apps/web/src/components/GroupPostCard.tsx",
+  "language": "typescript",
+  "sha256": "c774ea1db90200b395e45cde34c6ebdc65975c36300f5c8654cec073a67bf86e",
+  "flows": [
+    {
+      "id": "flow-527dffd44f251e33",
+      "name": "canonicalHandle",
+      "symbol": "apps.web.src.components.GroupPostCard:canonicalHandle",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/GroupPostCard.tsx",
+        "start_line": 23,
+        "end_line": 33
+      },
+      "nodes": [
+        {
+          "id": "flow-527dffd44f251e33:n1",
+          "kind": "entry",
+          "label": "canonicalHandle",
+          "location": {
+            "path": "apps/web/src/components/GroupPostCard.tsx",
+            "start_line": 23,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.GroupPostCard:canonicalHandle",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-527dffd44f251e33:n2",
+          "kind": "decision",
+          "label": "Operation succeeds?",
+          "location": {
+            "path": "apps/web/src/components/GroupPostCard.tsx",
+            "start_line": 24,
+            "end_line": 32
+          },
+          "evidence": "INFERRED",
+          "detail": "try { const u = new URL(actorId); const instance = u.host; const m = u.pathname.match(/\\/[cm]\\/([^/]+)/); const name = m ? m[1] : u.pathname.split('/').filter(Boolean).pop() || ''; return `c/${name}@${instance}`; } catch { return actorId; }",
+          "metadata": {
+            "condition": "exception boundary",
+            "domain": "error",
+            "values": [],
+            "subject": "exception",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Success",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "Error",
+                "outcome": "returns",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-527dffd44f251e33:n3",
+          "kind": "action",
+          "label": "Set u",
+          "location": {
+            "path": "apps/web/src/components/GroupPostCard.tsx",
+            "start_line": 25,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "const u = new URL(actorId);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-527dffd44f251e33:n4",
+          "kind": "action",
+          "label": "Set instance",
+          "location": {
+            "path": "apps/web/src/components/GroupPostCard.tsx",
+            "start_line": 26,
+            "end_line": 26
+          },
+          "evidence": "VERIFIED",
+          "detail": "const instance = u.host;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-527dffd44f251e33:n5",
+          "kind": "call",
+          "label": "Call u.pathname.match()",
+          "location": {
+            "path": "apps/web/src/components/GroupPostCard.tsx",
+            "start_line": 27,
+            "end_line": 27
+          },
+          "evidence": "VERIFIED",
+          "detail": "const m = u.pathname.match(/\\/[cm]\\/([^/]+)/);",
+          "metadata": {
+            "calls": [
+              "u.pathname.match"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.GroupPostCard:u.pathname.match"
+            ]
+          }
+        },
+        {
+          "id": "flow-527dffd44f251e33:n6",
+          "kind": "call",
+          "label": "Call u.pathname.split('/').filter(Boolean).pop()",
+          "location": {
+            "path": "apps/web/src/components/GroupPostCard.tsx",
+            "start_line": 28,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "const name = m ? m[1] : u.pathname.split('/').filter(Boolean).pop() || '';",
+          "metadata": {
+            "calls": [
+              "u.pathname.split('/').filter(Boolean).pop",
+              "u.pathname.split('/').filter",
+              "u.pathname.split"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.GroupPostCard:u.pathname.split('/').filter(Boolean).pop",
+              "apps.web.src.components.GroupPostCard:u.pathname.split('/').filter",
+              "apps.web.src.components.GroupPostCard:u.pathname.split"
+            ]
+          }
+        },
+        {
+          "id": "flow-527dffd44f251e33:n7",
+          "kind": "terminal",
+          "label": "Return `c/${name}@${instance}`",
+          "location": {
+            "path": "apps/web/src/components/GroupPostCard.tsx",
+            "start_line": 29,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `c/${name}@${instance}`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-527dffd44f251e33:n8",
+          "kind": "terminal",
+          "label": "Return actorId",
+          "location": {
+            "path": "apps/web/src/components/GroupPostCard.tsx",
+            "start_line": 31,
+            "end_line": 31
+          },
+          "evidence": "VERIFIED",
+          "detail": "return actorId;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-527dffd44f251e33:e1",
+          "source": "flow-527dffd44f251e33:n1",
+          "target": "flow-527dffd44f251e33:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-527dffd44f251e33:e2",
+          "source": "flow-527dffd44f251e33:n2",
+          "target": "flow-527dffd44f251e33:n3",
+          "label": "Success",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-527dffd44f251e33:e3",
+          "source": "flow-527dffd44f251e33:n3",
+          "target": "flow-527dffd44f251e33:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-527dffd44f251e33:e4",
+          "source": "flow-527dffd44f251e33:n4",
+          "target": "flow-527dffd44f251e33:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-527dffd44f251e33:e5",
+          "source": "flow-527dffd44f251e33:n5",
+          "target": "flow-527dffd44f251e33:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-527dffd44f251e33:e6",
+          "source": "flow-527dffd44f251e33:n6",
+          "target": "flow-527dffd44f251e33:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-527dffd44f251e33:e7",
+          "source": "flow-527dffd44f251e33:n2",
+          "target": "flow-527dffd44f251e33:n8",
+          "label": "Error",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ceaf3fa018699cdd",
+      "name": "GroupPostCard",
+      "symbol": "apps.web.src.components.GroupPostCard:GroupPostCard",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/GroupPostCard.tsx",
+        "start_line": 35,
+        "end_line": 120
+      },
+      "nodes": [
+        {
+          "id": "flow-ceaf3fa018699cdd:n1",
+          "kind": "entry",
+          "label": "Component: GroupPostCard",
+          "location": {
+            "path": "apps/web/src/components/GroupPostCard.tsx",
+            "start_line": 35,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.GroupPostCard:GroupPostCard",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ceaf3fa018699cdd:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/GroupPostCard.tsx",
+            "start_line": 46,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [following, setFollowing] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.GroupPostCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ceaf3fa018699cdd:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/components/GroupPostCard.tsx",
+            "start_line": 47,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [followBusy, setFollowBusy] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.GroupPostCard:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ceaf3fa018699cdd:n4",
+          "kind": "action",
+          "label": "// Post title = first content line (Lemmy/PieFed title+body join). Falls back",
+          "location": {
+            "path": "apps/web/src/components/GroupPostCard.tsx",
+            "start_line": 49,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Post title = first content line (Lemmy/PieFed title+body join). Falls back",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ceaf3fa018699cdd:n5",
+          "kind": "action",
+          "label": "// to the community title/name when the post has no title line.",
+          "location": {
+            "path": "apps/web/src/components/GroupPostCard.tsx",
+            "start_line": 50,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "// to the community title/name when the post has no title line.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ceaf3fa018699cdd:n6",
+          "kind": "call",
+          "label": "Call post.content.split('\\n')[0].trim()",
+          "location": {
+            "path": "apps/web/src/components/GroupPostCard.tsx",
+            "start_line": 51,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "const title = post.content.split('\\n')[0].trim() || group.title || group.name;",
+          "metadata": {
+            "calls": [
+              "post.content.split('\\n')[0].trim",
+              "post.content.split"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.GroupPostCard:post.content.split('\\n')[0].trim",
+              "apps.web.src.components.GroupPostCard:post.content.split"
+            ]
+          }
+        },
+        {
+          "id": "flow-ceaf3fa018699cdd:n7",
+          "kind": "action",
+          "label": "Set toggleFollow",
+          "location": {
+            "path": "apps/web/src/components/GroupPostCard.tsx",
+            "start_line": 53,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "const toggleFollow = async (e: React.MouseEvent) => { e.stopPropagation(); if (followBusy) return; setFollowBusy(true); try { const resp = following ? await groupsApi.unfollow(group.actor_id) : await groupsApi.follow(group.actor_id, group.title || group.name); setFollowing(resp.following); onFollowChange?.(resp.following); } catch { /* best-effort follow */ } finally { setFollowBusy(false); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ceaf3fa018699cdd:n8",
+          "kind": "action",
+          "label": "Set openCommunity",
+          "location": {
+            "path": "apps/web/src/components/GroupPostCard.tsx",
+            "start_line": 70,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "const openCommunity = (e: React.MouseEvent) => { e.stopPropagation(); window.dispatchEvent( new CustomEvent('bytescape:viewCommunity', { detail: { actorId: group.actor_id } }), ); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ceaf3fa018699cdd:n9",
+          "kind": "call",
+          "label": "Call canonicalHandle()",
+          "location": {
+            "path": "apps/web/src/components/GroupPostCard.tsx",
+            "start_line": 77,
+            "end_line": 119
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"group-post-card\"> {/* Header inside the post: title on top; community handle + follow right-aligned directly under it. */} <div className=\"group-post-header\"> <a className=\"group-post-title group-link\" href={post.url || '#'} target=\"_blank\" rel=\"noopener noreferrer\" onClick={(e) => e.stopPropagation()} title=\"Open the post on its home instance\" > {title} </a> {/* Provenance chips — where this group post came from (following / feeds / hashtags / subscriptions), computed....",
+          "metadata": {
+            "calls": [
+              "canonicalHandle"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.GroupPostCard:canonicalHandle"
+            ]
+          }
+        },
+        {
+          "id": "flow-ceaf3fa018699cdd:n10",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"group-post-card\"> {/* Header inside the post: title on top; community handle + follow right-al...",
+          "location": {
+            "path": "apps/web/src/components/GroupPostCard.tsx",
+            "start_line": 77,
+            "end_line": 119
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"group-post-card\"> {/* Header inside the post: title on top; community handle + follow right-aligned directly under it. */} <div className=\"group-post-header\"> <a className=\"group-post-title group-link\" href={post.url || '#'} target=\"_blank\" rel=\"noopener noreferrer\" onClick={(e) => e.stopPropagation()} title=\"Open the post on its home instance\" > {title} </a> {/* Provenance chips — where this group post came from (following / feeds / hashtags / subscriptions), computed....",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ceaf3fa018699cdd:e1",
+          "source": "flow-ceaf3fa018699cdd:n1",
+          "target": "flow-ceaf3fa018699cdd:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ceaf3fa018699cdd:e2",
+          "source": "flow-ceaf3fa018699cdd:n2",
+          "target": "flow-ceaf3fa018699cdd:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ceaf3fa018699cdd:e3",
+          "source": "flow-ceaf3fa018699cdd:n3",
+          "target": "flow-ceaf3fa018699cdd:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ceaf3fa018699cdd:e4",
+          "source": "flow-ceaf3fa018699cdd:n4",
+          "target": "flow-ceaf3fa018699cdd:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ceaf3fa018699cdd:e5",
+          "source": "flow-ceaf3fa018699cdd:n5",
+          "target": "flow-ceaf3fa018699cdd:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ceaf3fa018699cdd:e6",
+          "source": "flow-ceaf3fa018699cdd:n6",
+          "target": "flow-ceaf3fa018699cdd:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ceaf3fa018699cdd:e7",
+          "source": "flow-ceaf3fa018699cdd:n7",
+          "target": "flow-ceaf3fa018699cdd:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ceaf3fa018699cdd:e8",
+          "source": "flow-ceaf3fa018699cdd:n8",
+          "target": "flow-ceaf3fa018699cdd:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ceaf3fa018699cdd:e9",
+          "source": "flow-ceaf3fa018699cdd:n9",
+          "target": "flow-ceaf3fa018699cdd:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/components/PostCard.tsx",
+    "apps/web/src/components/PostChips.tsx",
+    "apps/web/src/utils/api.ts"
+  ]
+}

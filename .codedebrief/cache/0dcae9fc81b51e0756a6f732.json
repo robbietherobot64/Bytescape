@@ -1,0 +1,1331 @@
+{
+  "path": "apps/web/src/utils/markdown.ts",
+  "language": "typescript",
+  "sha256": "da7b3708392a30607fe6376497b3227a58386945ec9661d9e201f6b79d7ee104",
+  "flows": [
+    {
+      "id": "flow-4597aa4fa5759a8c",
+      "name": "stripHtml",
+      "symbol": "apps.web.src.utils.markdown:stripHtml",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/markdown.ts",
+        "start_line": 24,
+        "end_line": 29
+      },
+      "nodes": [
+        {
+          "id": "flow-4597aa4fa5759a8c:n1",
+          "kind": "entry",
+          "label": "stripHtml",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 24,
+            "end_line": 29
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.markdown:stripHtml",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4597aa4fa5759a8c:n2",
+          "kind": "call",
+          "label": "Call input .replace(/<script\\b[^<]*(?:(?!<\\/script>)<[^<]*)*<\\/script>/gi, '') .replace(/<style\\b[^<]*(?:(?!<\\/style>)<...",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 25,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "return input .replace(/<script\\b[^<]*(?:(?!<\\/script>)<[^<]*)*<\\/script>/gi, '') .replace(/<style\\b[^<]*(?:(?!<\\/style>)<[^<]*)*<\\/style>/gi, '') .replace(/<[^>]*>/g, '');",
+          "metadata": {
+            "calls": [
+              "input .replace(/<script\\b[^<]*(?:(?!<\\/script>)<[^<]*)*<\\/script>/gi, '') .replace(/<style\\b[^<]*(?:(?!<\\/style>)<[^<]*)*<\\/style>/gi, '') .replace",
+              "input .replace(/<script\\b[^<]*(?:(?!<\\/script>)<[^<]*)*<\\/script>/gi, '') .replace",
+              "input .replace"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.markdown:input .replace(/<script\\b[^<]*(?:(?!<\\/script>)<[^<]*)*<\\/script>/gi, '') .replace(/<style\\b[^<]*(?:(?!<\\/style>)<[^<]*)*<\\/style>/gi, '') .replace",
+              "apps.web.src.utils.markdown:input .replace(/<script\\b[^<]*(?:(?!<\\/script>)<[^<]*)*<\\/script>/gi, '') .replace",
+              "apps.web.src.utils.markdown:input .replace"
+            ]
+          }
+        },
+        {
+          "id": "flow-4597aa4fa5759a8c:n3",
+          "kind": "terminal",
+          "label": "Return input .replace(/<script\\b[^<]*(?:(?!<\\/script>)<[^<]*)*<\\/script>/gi, '') .replace(/<style\\b[^<]*(?:(?!<\\/style>...",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 25,
+            "end_line": 28
+          },
+          "evidence": "VERIFIED",
+          "detail": "return input .replace(/<script\\b[^<]*(?:(?!<\\/script>)<[^<]*)*<\\/script>/gi, '') .replace(/<style\\b[^<]*(?:(?!<\\/style>)<[^<]*)*<\\/style>/gi, '') .replace(/<[^>]*>/g, '');",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4597aa4fa5759a8c:e1",
+          "source": "flow-4597aa4fa5759a8c:n1",
+          "target": "flow-4597aa4fa5759a8c:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4597aa4fa5759a8c:e2",
+          "source": "flow-4597aa4fa5759a8c:n2",
+          "target": "flow-4597aa4fa5759a8c:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-9d36a87bf0a8484a",
+      "name": "hasControlOrSpace",
+      "symbol": "apps.web.src.utils.markdown:hasControlOrSpace",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/utils/markdown.ts",
+        "start_line": 32,
+        "end_line": 38
+      },
+      "nodes": [
+        {
+          "id": "flow-9d36a87bf0a8484a:n1",
+          "kind": "entry",
+          "label": "hasControlOrSpace",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 32,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.markdown:hasControlOrSpace",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9d36a87bf0a8484a:n2",
+          "kind": "action",
+          "label": "Repeat: for (const ch of u)",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 33,
+            "end_line": 36
+          },
+          "evidence": "INFERRED",
+          "detail": "for (const ch of u) { const c = ch.codePointAt(0)!; if (c <= 0x20 || c === 0x7f) return true; }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9d36a87bf0a8484a:n3",
+          "kind": "call",
+          "label": "Call ch.codePointAt()",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 34,
+            "end_line": 34
+          },
+          "evidence": "VERIFIED",
+          "detail": "const c = ch.codePointAt(0)!;",
+          "metadata": {
+            "calls": [
+              "ch.codePointAt"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.markdown:ch.codePointAt"
+            ]
+          }
+        },
+        {
+          "id": "flow-9d36a87bf0a8484a:n4",
+          "kind": "decision",
+          "label": "c <= 0x20 || c === 0x7f",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 35,
+            "end_line": 35
+          },
+          "evidence": "VERIFIED",
+          "detail": "c <= 0x20 || c === 0x7f",
+          "metadata": {
+            "condition": "c <= 0x20 || c === 0x7f",
+            "domain": "",
+            "values": [],
+            "subject": "c <= 0x20 || c",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9d36a87bf0a8484a:n5",
+          "kind": "terminal",
+          "label": "Return true",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 35,
+            "end_line": 35
+          },
+          "evidence": "VERIFIED",
+          "detail": "return true;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9d36a87bf0a8484a:n6",
+          "kind": "terminal",
+          "label": "Return false",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 37,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "return false;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9d36a87bf0a8484a:e1",
+          "source": "flow-9d36a87bf0a8484a:n1",
+          "target": "flow-9d36a87bf0a8484a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9d36a87bf0a8484a:e2",
+          "source": "flow-9d36a87bf0a8484a:n2",
+          "target": "flow-9d36a87bf0a8484a:n3",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9d36a87bf0a8484a:e3",
+          "source": "flow-9d36a87bf0a8484a:n3",
+          "target": "flow-9d36a87bf0a8484a:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9d36a87bf0a8484a:e4",
+          "source": "flow-9d36a87bf0a8484a:n4",
+          "target": "flow-9d36a87bf0a8484a:n5",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9d36a87bf0a8484a:e5",
+          "source": "flow-9d36a87bf0a8484a:n2",
+          "target": "flow-9d36a87bf0a8484a:n6",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9d36a87bf0a8484a:e6",
+          "source": "flow-9d36a87bf0a8484a:n4",
+          "target": "flow-9d36a87bf0a8484a:n6",
+          "label": "No",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-e8e361bcae93f8e1",
+      "name": "sanitizeUrl",
+      "symbol": "apps.web.src.utils.markdown:sanitizeUrl",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/markdown.ts",
+        "start_line": 41,
+        "end_line": 46
+      },
+      "nodes": [
+        {
+          "id": "flow-e8e361bcae93f8e1:n1",
+          "kind": "entry",
+          "label": "sanitizeUrl",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 41,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.markdown:sanitizeUrl",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e8e361bcae93f8e1:n2",
+          "kind": "call",
+          "label": "Call raw.trim()",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 42,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "const u = raw.trim();",
+          "metadata": {
+            "calls": [
+              "raw.trim"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.markdown:raw.trim"
+            ]
+          }
+        },
+        {
+          "id": "flow-e8e361bcae93f8e1:n3",
+          "kind": "decision",
+          "label": "hasControlOrSpace(u)",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "hasControlOrSpace(u)",
+          "metadata": {
+            "condition": "hasControlOrSpace(u)",
+            "domain": "",
+            "values": [],
+            "subject": "hasControlOrSpace(u)",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e8e361bcae93f8e1:n4",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e8e361bcae93f8e1:n5",
+          "kind": "decision",
+          "label": "/^(https?:\\/\\/|mailto:)/i.test(u)",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 44,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "/^(https?:\\/\\/|mailto:)/i.test(u)",
+          "metadata": {
+            "condition": "/^(https?:\\/\\/|mailto:)/i.test(u)",
+            "domain": "",
+            "values": [],
+            "subject": "/^(https?:\\/\\/|mailto:)/i.test(u)",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e8e361bcae93f8e1:n6",
+          "kind": "terminal",
+          "label": "Return u",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 44,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "return u;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e8e361bcae93f8e1:n7",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 45,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e8e361bcae93f8e1:e1",
+          "source": "flow-e8e361bcae93f8e1:n1",
+          "target": "flow-e8e361bcae93f8e1:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e8e361bcae93f8e1:e2",
+          "source": "flow-e8e361bcae93f8e1:n2",
+          "target": "flow-e8e361bcae93f8e1:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e8e361bcae93f8e1:e3",
+          "source": "flow-e8e361bcae93f8e1:n3",
+          "target": "flow-e8e361bcae93f8e1:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e8e361bcae93f8e1:e4",
+          "source": "flow-e8e361bcae93f8e1:n3",
+          "target": "flow-e8e361bcae93f8e1:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e8e361bcae93f8e1:e5",
+          "source": "flow-e8e361bcae93f8e1:n5",
+          "target": "flow-e8e361bcae93f8e1:n6",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e8e361bcae93f8e1:e6",
+          "source": "flow-e8e361bcae93f8e1:n5",
+          "target": "flow-e8e361bcae93f8e1:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-4a7c6b362c950342",
+      "name": "unescapeMd",
+      "symbol": "apps.web.src.utils.markdown:unescapeMd",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/utils/markdown.ts",
+        "start_line": 49,
+        "end_line": 51
+      },
+      "nodes": [
+        {
+          "id": "flow-4a7c6b362c950342:n1",
+          "kind": "entry",
+          "label": "unescapeMd",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 49,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.markdown:unescapeMd",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4a7c6b362c950342:n2",
+          "kind": "call",
+          "label": "Call s.replace()",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 50,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "return s.replace(/\\\\([\\\\`*_{}[\\]()#+\\-.!>])/g, '$1');",
+          "metadata": {
+            "calls": [
+              "s.replace"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.markdown:s.replace"
+            ]
+          }
+        },
+        {
+          "id": "flow-4a7c6b362c950342:n3",
+          "kind": "terminal",
+          "label": "Return s.replace(/\\\\([\\\\`*_{}[\\]()#+\\-.!>])/g, '$1')",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 50,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "return s.replace(/\\\\([\\\\`*_{}[\\]()#+\\-.!>])/g, '$1');",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4a7c6b362c950342:e1",
+          "source": "flow-4a7c6b362c950342:n1",
+          "target": "flow-4a7c6b362c950342:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4a7c6b362c950342:e2",
+          "source": "flow-4a7c6b362c950342:n2",
+          "target": "flow-4a7c6b362c950342:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-a4d0db4c35c701e1",
+      "name": "parseMarkdown",
+      "symbol": "apps.web.src.utils.markdown:parseMarkdown",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/markdown.ts",
+        "start_line": 64,
+        "end_line": 103
+      },
+      "nodes": [
+        {
+          "id": "flow-a4d0db4c35c701e1:n1",
+          "kind": "entry",
+          "label": "parseMarkdown",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 64,
+            "end_line": 103
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.markdown:parseMarkdown",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:n2",
+          "kind": "call",
+          "label": "Call stripHtml()",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 65,
+            "end_line": 65
+          },
+          "evidence": "VERIFIED",
+          "detail": "const clean = stripHtml(src);",
+          "metadata": {
+            "calls": [
+              "stripHtml"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.markdown:stripHtml"
+            ]
+          }
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:n3",
+          "kind": "action",
+          "label": "Set segs",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 66,
+            "end_line": 66
+          },
+          "evidence": "VERIFIED",
+          "detail": "const segs: Seg[] = [];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:n4",
+          "kind": "action",
+          "label": "Set pos",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 67,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "let pos = 0;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:n5",
+          "kind": "action",
+          "label": "Set match",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 68,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "let match: RegExpExecArray | null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:n6",
+          "kind": "action",
+          "label": "INLINE_RE.lastIndex = 0",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 69,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "INLINE_RE.lastIndex = 0;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:n7",
+          "kind": "action",
+          "label": "Repeat: while ((match = INLINE_RE.exec(clean)) !== null)",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 70,
+            "end_line": 98
+          },
+          "evidence": "INFERRED",
+          "detail": "while ((match = INLINE_RE.exec(clean)) !== null) { if (match.index > pos) { segs.push(...splitHeading(clean.slice(pos, match.index))); } const [full, code, link, strong, emStar, emUnder, bareUrl] = match; const em = emStar ?? emUnder; if (code) { segs.push({ t: 'code', v: code.slice(1, -1) }); } else if (link) { const m = link.match(/^\\[([^\\]]*)\\]\\(([^()]*(?:\\([^()]*\\)[^()]*)*)\\)$/); if (m) { const text = unescapeMd(m[1]); const href = sanitizeUrl(m[2]); if (href) segs.push({ t: 'link', text, h...",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:n8",
+          "kind": "action",
+          "label": "Handle internal condition: match.index > pos",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 71,
+            "end_line": 73
+          },
+          "evidence": "INFERRED",
+          "detail": "if (match.index > pos) { segs.push(...splitHeading(clean.slice(pos, match.index))); }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:n9",
+          "kind": "action",
+          "label": "Set [full, code, link, strong, emStar, emUnder, bareUrl]",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 74,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [full, code, link, strong, emStar, emUnder, bareUrl] = match;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:n10",
+          "kind": "action",
+          "label": "Set em",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 75,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "const em = emStar ?? emUnder;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:n11",
+          "kind": "action",
+          "label": "Handle internal condition: code",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 76,
+            "end_line": 96
+          },
+          "evidence": "INFERRED",
+          "detail": "if (code) { segs.push({ t: 'code', v: code.slice(1, -1) }); } else if (link) { const m = link.match(/^\\[([^\\]]*)\\]\\(([^()]*(?:\\([^()]*\\)[^()]*)*)\\)$/); if (m) { const text = unescapeMd(m[1]); const href = sanitizeUrl(m[2]); if (href) segs.push({ t: 'link', text, href }); else segs.push({ t: 'text', v: text }); } else { segs.push({ t: 'text', v: link }); } } else if (strong) { segs.push({ t: 'strong', v: unescapeMd(strong.slice(2, -2)) }); } else if (em) { segs.push({ t: 'em', v: unescapeMd(em.s...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:n12",
+          "kind": "action",
+          "label": "pos = match.index + full.length",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 97,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "pos = match.index + full.length;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:n13",
+          "kind": "action",
+          "label": "Handle internal condition: pos < clean.length",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 99,
+            "end_line": 101
+          },
+          "evidence": "INFERRED",
+          "detail": "if (pos < clean.length) { segs.push(...splitHeading(clean.slice(pos))); }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:n14",
+          "kind": "call",
+          "label": "Call mergeText()",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 102,
+            "end_line": 102
+          },
+          "evidence": "VERIFIED",
+          "detail": "return mergeText(segs);",
+          "metadata": {
+            "calls": [
+              "mergeText"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.markdown:mergeText"
+            ]
+          }
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:n15",
+          "kind": "terminal",
+          "label": "Return mergeText(segs)",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 102,
+            "end_line": 102
+          },
+          "evidence": "VERIFIED",
+          "detail": "return mergeText(segs);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-a4d0db4c35c701e1:e1",
+          "source": "flow-a4d0db4c35c701e1:n1",
+          "target": "flow-a4d0db4c35c701e1:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:e2",
+          "source": "flow-a4d0db4c35c701e1:n2",
+          "target": "flow-a4d0db4c35c701e1:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:e3",
+          "source": "flow-a4d0db4c35c701e1:n3",
+          "target": "flow-a4d0db4c35c701e1:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:e4",
+          "source": "flow-a4d0db4c35c701e1:n4",
+          "target": "flow-a4d0db4c35c701e1:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:e5",
+          "source": "flow-a4d0db4c35c701e1:n5",
+          "target": "flow-a4d0db4c35c701e1:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:e6",
+          "source": "flow-a4d0db4c35c701e1:n6",
+          "target": "flow-a4d0db4c35c701e1:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:e7",
+          "source": "flow-a4d0db4c35c701e1:n7",
+          "target": "flow-a4d0db4c35c701e1:n8",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:e8",
+          "source": "flow-a4d0db4c35c701e1:n8",
+          "target": "flow-a4d0db4c35c701e1:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:e9",
+          "source": "flow-a4d0db4c35c701e1:n9",
+          "target": "flow-a4d0db4c35c701e1:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:e10",
+          "source": "flow-a4d0db4c35c701e1:n10",
+          "target": "flow-a4d0db4c35c701e1:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:e11",
+          "source": "flow-a4d0db4c35c701e1:n11",
+          "target": "flow-a4d0db4c35c701e1:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:e12",
+          "source": "flow-a4d0db4c35c701e1:n7",
+          "target": "flow-a4d0db4c35c701e1:n13",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:e13",
+          "source": "flow-a4d0db4c35c701e1:n12",
+          "target": "flow-a4d0db4c35c701e1:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:e14",
+          "source": "flow-a4d0db4c35c701e1:n13",
+          "target": "flow-a4d0db4c35c701e1:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a4d0db4c35c701e1:e15",
+          "source": "flow-a4d0db4c35c701e1:n14",
+          "target": "flow-a4d0db4c35c701e1:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-e861fafbd02ae89f",
+      "name": "splitHeading",
+      "symbol": "apps.web.src.utils.markdown:splitHeading",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/utils/markdown.ts",
+        "start_line": 106,
+        "end_line": 119
+      },
+      "nodes": [
+        {
+          "id": "flow-e861fafbd02ae89f:n1",
+          "kind": "entry",
+          "label": "splitHeading",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 106,
+            "end_line": 119
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.markdown:splitHeading",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e861fafbd02ae89f:n2",
+          "kind": "action",
+          "label": "Set out",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 107,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "const out: Seg[] = [];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e861fafbd02ae89f:n3",
+          "kind": "call",
+          "label": "Call s.split()",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 108,
+            "end_line": 108
+          },
+          "evidence": "VERIFIED",
+          "detail": "const lines = s.split('\\n');",
+          "metadata": {
+            "calls": [
+              "s.split"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.markdown:s.split"
+            ]
+          }
+        },
+        {
+          "id": "flow-e861fafbd02ae89f:n4",
+          "kind": "call",
+          "label": "Call lines.forEach()",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 109,
+            "end_line": 117
+          },
+          "evidence": "VERIFIED",
+          "detail": "lines.forEach((line, i) => { const m = line.match(/^(#{1,3})\\s+(.*)$/); if (m) { out.push({ t: 'heading', level: m[1].length, v: unescapeMd(m[2]) }); } else { out.push({ t: 'text', v: unescapeMd(line) }); } if (i < lines.length - 1) out.push({ t: 'text', v: '\\n' }); });",
+          "metadata": {
+            "calls": [
+              "lines.forEach"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.markdown:lines.forEach"
+            ]
+          }
+        },
+        {
+          "id": "flow-e861fafbd02ae89f:n5",
+          "kind": "terminal",
+          "label": "Return out",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 118,
+            "end_line": 118
+          },
+          "evidence": "VERIFIED",
+          "detail": "return out;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e861fafbd02ae89f:e1",
+          "source": "flow-e861fafbd02ae89f:n1",
+          "target": "flow-e861fafbd02ae89f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e861fafbd02ae89f:e2",
+          "source": "flow-e861fafbd02ae89f:n2",
+          "target": "flow-e861fafbd02ae89f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e861fafbd02ae89f:e3",
+          "source": "flow-e861fafbd02ae89f:n3",
+          "target": "flow-e861fafbd02ae89f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-e861fafbd02ae89f:e4",
+          "source": "flow-e861fafbd02ae89f:n4",
+          "target": "flow-e861fafbd02ae89f:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-f635ce2b3558000e",
+      "name": "mergeText",
+      "symbol": "apps.web.src.utils.markdown:mergeText",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/utils/markdown.ts",
+        "start_line": 122,
+        "end_line": 133
+      },
+      "nodes": [
+        {
+          "id": "flow-f635ce2b3558000e:n1",
+          "kind": "entry",
+          "label": "mergeText",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 122,
+            "end_line": 133
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.markdown:mergeText",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f635ce2b3558000e:n2",
+          "kind": "action",
+          "label": "Set out",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 123,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "const out: Seg[] = [];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f635ce2b3558000e:n3",
+          "kind": "action",
+          "label": "Repeat: for (const s of segs)",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 124,
+            "end_line": 131
+          },
+          "evidence": "INFERRED",
+          "detail": "for (const s of segs) { const last = out[out.length - 1]; if (s.t === 'text' && last && last.t === 'text') { last.v += s.v; } else { out.push(s); } }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f635ce2b3558000e:n4",
+          "kind": "action",
+          "label": "Set last",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 125,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "const last = out[out.length - 1];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f635ce2b3558000e:n5",
+          "kind": "action",
+          "label": "Handle internal condition: s.t === 'text' && last && last.t === 'text'",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 126,
+            "end_line": 130
+          },
+          "evidence": "INFERRED",
+          "detail": "if (s.t === 'text' && last && last.t === 'text') { last.v += s.v; } else { out.push(s); }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-f635ce2b3558000e:n6",
+          "kind": "terminal",
+          "label": "Return out",
+          "location": {
+            "path": "apps/web/src/utils/markdown.ts",
+            "start_line": 132,
+            "end_line": 132
+          },
+          "evidence": "VERIFIED",
+          "detail": "return out;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-f635ce2b3558000e:e1",
+          "source": "flow-f635ce2b3558000e:n1",
+          "target": "flow-f635ce2b3558000e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f635ce2b3558000e:e2",
+          "source": "flow-f635ce2b3558000e:n2",
+          "target": "flow-f635ce2b3558000e:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f635ce2b3558000e:e3",
+          "source": "flow-f635ce2b3558000e:n3",
+          "target": "flow-f635ce2b3558000e:n4",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f635ce2b3558000e:e4",
+          "source": "flow-f635ce2b3558000e:n4",
+          "target": "flow-f635ce2b3558000e:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f635ce2b3558000e:e5",
+          "source": "flow-f635ce2b3558000e:n3",
+          "target": "flow-f635ce2b3558000e:n6",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-f635ce2b3558000e:e6",
+          "source": "flow-f635ce2b3558000e:n5",
+          "target": "flow-f635ce2b3558000e:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

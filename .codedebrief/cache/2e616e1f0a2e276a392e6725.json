@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/ap/sources.rs",
   "language": "rust",
-  "sha256": "a4b0d244bea54d92e4cf70ac1e7700a6cc54c478e73e85c2a4fd8347e31198fd",
+  "sha256": "8a22445553ce8dabd6429268bbfa546441ae9108b5c409f3050cb3f8a5c3d092",
   "flows": [
     {
       "id": "flow-a3f292ed97c2b716",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/sources.rs",
-        "start_line": 39,
-        "end_line": 74
+        "start_line": 45,
+        "end_line": 94
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "seed_defaults",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 39,
-            "end_line": 74
+            "start_line": 45,
+            "end_line": 94
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "let defaults: &[(&str, &str)] = &[ // Mastodon (and Mastodon-compatible) (\"mastodon.socia...",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 40,
-            "end_line": 61
+            "start_line": 46,
+            "end_line": 75
           },
           "evidence": "VERIFIED",
           "detail": "let defaults: &[(&str, &str)] = &[ // Mastodon (and Mastodon-compatible) (\"mastodon.social\", \"mastodon\"), (\"mstdn.social\", \"mastodon\"), (\"fosstodon.org\", \"mastodon\"), (\"hachyderm.io\", \"mastodon\"), (\"mastodon.online\", \"mastodon\"), (\"mas.to\", \"mastodon\"), (\"techhub.social\", \"mastodon\"), (\"geneseo.social\", \"mastodon\"), // Pixelfed (\"pixelfed.social\", \"pixelfed\"), (\"pixelfed.net\", \"pixelfed\"), (\"pixey.org\", \"pixelfed\"), // Lemmy (\"lemmy.world\", \"lemmy\"), (\"lemmy.ml\", \"lemmy\"), (\"sh.itjust.works\", \"...",
@@ -56,8 +56,8 @@
           "label": "let mut n = 0usize",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 62,
-            "end_line": 62
+            "start_line": 76,
+            "end_line": 76
           },
           "evidence": "VERIFIED",
           "detail": "let mut n = 0usize;",
@@ -72,11 +72,11 @@
           "label": "Repeat: for (host, kind) in defaults",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 63,
-            "end_line": 72
+            "start_line": 77,
+            "end_line": 92
           },
           "evidence": "INFERRED",
-          "detail": "for (host, kind) in defaults { let r = sqlx::query( \"INSERT INTO ap_sources (host, kind) VALUES ($1, $2) ON CONFLICT (host) DO NOTHING\", ) .bind(host) .bind(kind) .execute(pool) .await?; n += r.rows_affected() as usize; }",
+          "detail": "for (host, kind) in defaults { // `priority = 1` pins the curated set: the probe lane verifies deliberate // sources before the discovery backlog, which is what makes a freshly // added kind (PieFed, Mobilizon) observable instead of buried behind // 1,500 never-probed hosts. The WHERE clause keeps the count honest — // only rows that actually gained priority are reported. let r = sqlx::query( \"INSERT INTO ap_sources (host, kind, priority) VALUES ($1, $2, 1) \\ ON CONFLICT (host) DO UPDATE SET pr...",
           "metadata": {
             "loop": true,
             "body_outcome": "falls_through",
@@ -87,40 +87,120 @@
         },
         {
           "id": "flow-a3f292ed97c2b716:n5",
-          "kind": "call",
-          "label": "Call sqlx::query( \"INSERT INTO ap_sources (host, kind) VALUES ($1, $2) ON CONFLICT (host) DO NOTHING\", ) .bind(host) .b...",
+          "kind": "action",
+          "label": "// `priority = 1` pins the curated set: the probe lane verifies deliberate",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 64,
-            "end_line": 70
+            "start_line": 78,
+            "end_line": 78
           },
           "evidence": "VERIFIED",
-          "detail": "let r = sqlx::query( \"INSERT INTO ap_sources (host, kind) VALUES ($1, $2) ON CONFLICT (host) DO NOTHING\", ) .bind(host) .bind(kind) .execute(pool) .await?;",
+          "detail": "// `priority = 1` pins the curated set: the probe lane verifies deliberate",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a3f292ed97c2b716:n6",
+          "kind": "action",
+          "label": "// sources before the discovery backlog, which is what makes a freshly",
+          "location": {
+            "path": "bytescape-server/src/ap/sources.rs",
+            "start_line": 79,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "// sources before the discovery backlog, which is what makes a freshly",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a3f292ed97c2b716:n7",
+          "kind": "action",
+          "label": "// added kind (PieFed, Mobilizon) observable instead of buried behind",
+          "location": {
+            "path": "bytescape-server/src/ap/sources.rs",
+            "start_line": 80,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "// added kind (PieFed, Mobilizon) observable instead of buried behind",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a3f292ed97c2b716:n8",
+          "kind": "action",
+          "label": "// 1,500 never-probed hosts. The WHERE clause keeps the count honest —",
+          "location": {
+            "path": "bytescape-server/src/ap/sources.rs",
+            "start_line": 81,
+            "end_line": 81
+          },
+          "evidence": "VERIFIED",
+          "detail": "// 1,500 never-probed hosts. The WHERE clause keeps the count honest —",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a3f292ed97c2b716:n9",
+          "kind": "action",
+          "label": "// only rows that actually gained priority are reported.",
+          "location": {
+            "path": "bytescape-server/src/ap/sources.rs",
+            "start_line": 82,
+            "end_line": 82
+          },
+          "evidence": "VERIFIED",
+          "detail": "// only rows that actually gained priority are reported.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-a3f292ed97c2b716:n10",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO ap_sources (host, kind, priority) VALUES ($1, $2, 1) \\ ON CONFLICT (host) DO UPDATE SET...",
+          "location": {
+            "path": "bytescape-server/src/ap/sources.rs",
+            "start_line": 83,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "let r = sqlx::query( \"INSERT INTO ap_sources (host, kind, priority) VALUES ($1, $2, 1) \\ ON CONFLICT (host) DO UPDATE SET priority = 1 WHERE ap_sources.priority < 1\", ) .bind(host) .bind(kind) .execute(pool) .await?;",
           "metadata": {
             "calls": [
-              "sqlx::query( \"INSERT INTO ap_sources (host, kind) VALUES ($1, $2) ON CONFLICT (host) DO NOTHING\", ) .bind(host) .bind(kind) .execute",
-              "sqlx::query( \"INSERT INTO ap_sources (host, kind) VALUES ($1, $2) ON CONFLICT (host) DO NOTHING\", ) .bind(host) .bind",
-              "sqlx::query( \"INSERT INTO ap_sources (host, kind) VALUES ($1, $2) ON CONFLICT (host) DO NOTHING\", ) .bind",
+              "sqlx::query( \"INSERT INTO ap_sources (host, kind, priority) VALUES ($1, $2, 1) \\ ON CONFLICT (host) DO UPDATE SET priority = 1 WHERE ap_sources.priority < 1\", ) .bind(host) .bind(kind) .execute",
+              "sqlx::query( \"INSERT INTO ap_sources (host, kind, priority) VALUES ($1, $2, 1) \\ ON CONFLICT (host) DO UPDATE SET priority = 1 WHERE ap_sources.priority < 1\", ) .bind(host) .bind",
+              "sqlx::query( \"INSERT INTO ap_sources (host, kind, priority) VALUES ($1, $2, 1) \\ ON CONFLICT (host) DO UPDATE SET priority = 1 WHERE ap_sources.priority < 1\", ) .bind",
               "sqlx::query"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_sources (host, kind) VALUES ($1, $2) ON CONFLICT (host) DO NOTHING\", ) .bind(host) .bind(kind) .execute",
-              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_sources (host, kind) VALUES ($1, $2) ON CONFLICT (host) DO NOTHING\", ) .bind(host) .bind",
-              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_sources (host, kind) VALUES ($1, $2) ON CONFLICT (host) DO NOTHING\", ) .bind",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_sources (host, kind, priority) VALUES ($1, $2, 1) \\ ON CONFLICT (host) DO UPDATE SET priority = 1 WHERE ap_sources.priority < 1\", ) .bind(host) .bind(kind) .execute",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_sources (host, kind, priority) VALUES ($1, $2, 1) \\ ON CONFLICT (host) DO UPDATE SET priority = 1 WHERE ap_sources.priority < 1\", ) .bind(host) .bind",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_sources (host, kind, priority) VALUES ($1, $2, 1) \\ ON CONFLICT (host) DO UPDATE SET priority = 1 WHERE ap_sources.priority < 1\", ) .bind",
               "bytescape-server.src.ap:sqlx::query"
             ]
           }
         },
         {
-          "id": "flow-a3f292ed97c2b716:n6",
+          "id": "flow-a3f292ed97c2b716:n11",
           "kind": "call",
           "label": "Call r.rows_affected()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 71,
-            "end_line": 71
+            "start_line": 91,
+            "end_line": 91
           },
           "evidence": "VERIFIED",
           "detail": "n += r.rows_affected() as usize",
@@ -136,13 +216,13 @@
           }
         },
         {
-          "id": "flow-a3f292ed97c2b716:n7",
+          "id": "flow-a3f292ed97c2b716:n12",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 73,
-            "end_line": 73
+            "start_line": 93,
+            "end_line": 93
           },
           "evidence": "VERIFIED",
           "detail": "Ok(n)",
@@ -158,13 +238,13 @@
           }
         },
         {
-          "id": "flow-a3f292ed97c2b716:n8",
+          "id": "flow-a3f292ed97c2b716:n13",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 39,
-            "end_line": 74
+            "start_line": 45,
+            "end_line": 94
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -212,22 +292,57 @@
         },
         {
           "id": "flow-a3f292ed97c2b716:e6",
-          "source": "flow-a3f292ed97c2b716:n4",
-          "target": "flow-a3f292ed97c2b716:n7",
-          "label": "Done",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-a3f292ed97c2b716:e7",
           "source": "flow-a3f292ed97c2b716:n6",
           "target": "flow-a3f292ed97c2b716:n7",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-a3f292ed97c2b716:e8",
+          "id": "flow-a3f292ed97c2b716:e7",
           "source": "flow-a3f292ed97c2b716:n7",
           "target": "flow-a3f292ed97c2b716:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a3f292ed97c2b716:e8",
+          "source": "flow-a3f292ed97c2b716:n8",
+          "target": "flow-a3f292ed97c2b716:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a3f292ed97c2b716:e9",
+          "source": "flow-a3f292ed97c2b716:n9",
+          "target": "flow-a3f292ed97c2b716:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a3f292ed97c2b716:e10",
+          "source": "flow-a3f292ed97c2b716:n10",
+          "target": "flow-a3f292ed97c2b716:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a3f292ed97c2b716:e11",
+          "source": "flow-a3f292ed97c2b716:n4",
+          "target": "flow-a3f292ed97c2b716:n12",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a3f292ed97c2b716:e12",
+          "source": "flow-a3f292ed97c2b716:n11",
+          "target": "flow-a3f292ed97c2b716:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-a3f292ed97c2b716:e13",
+          "source": "flow-a3f292ed97c2b716:n12",
+          "target": "flow-a3f292ed97c2b716:n13",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -250,8 +365,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/sources.rs",
-        "start_line": 78,
-        "end_line": 97
+        "start_line": 104,
+        "end_line": 131
       },
       "nodes": [
         {
@@ -260,8 +375,8 @@
           "label": "infer_kind",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 78,
-            "end_line": 97
+            "start_line": 104,
+            "end_line": 131
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -277,8 +392,8 @@
           "label": "Call url_or_host.to_ascii_lowercase()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 79,
-            "end_line": 79
+            "start_line": 105,
+            "end_line": 105
           },
           "evidence": "VERIFIED",
           "detail": "let lower = url_or_host.to_ascii_lowercase();",
@@ -296,11 +411,189 @@
         {
           "id": "flow-5537dc145037bb1a:n3",
           "kind": "action",
+          "label": "// Mobilizon: event objects under /events/<uuid> and \"mobilizon\" hosts.",
+          "location": {
+            "path": "bytescape-server/src/ap/sources.rs",
+            "start_line": 106,
+            "end_line": 106
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Mobilizon: event objects under /events/<uuid> and \"mobilizon\" hosts.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5537dc145037bb1a:n4",
+          "kind": "decision",
+          "label": "lower.contains(\"mobilizon\") || lower.contains(\"/events/\")",
+          "location": {
+            "path": "bytescape-server/src/ap/sources.rs",
+            "start_line": 107,
+            "end_line": 107
+          },
+          "evidence": "VERIFIED",
+          "detail": "lower.contains(\"mobilizon\") || lower.contains(\"/events/\")",
+          "metadata": {
+            "condition": "lower.contains(\"mobilizon\") || lower.contains(\"/events/\")",
+            "domain": "",
+            "values": [],
+            "subject": "lower.contains(\"mobilizon\") || lower.contains(\"/events/\")",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5537dc145037bb1a:n5",
+          "kind": "call",
+          "label": "Call \"mobilizon\".to_string()",
+          "location": {
+            "path": "bytescape-server/src/ap/sources.rs",
+            "start_line": 108,
+            "end_line": 108
+          },
+          "evidence": "VERIFIED",
+          "detail": "return \"mobilizon\".to_string()",
+          "metadata": {
+            "calls": [
+              "\"mobilizon\".to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:\"mobilizon\".to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-5537dc145037bb1a:n6",
+          "kind": "terminal",
+          "label": "Return \"mobilizon\".to_string()",
+          "location": {
+            "path": "bytescape-server/src/ap/sources.rs",
+            "start_line": 108,
+            "end_line": 108
+          },
+          "evidence": "VERIFIED",
+          "detail": "return \"mobilizon\".to_string()",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5537dc145037bb1a:n7",
+          "kind": "action",
+          "label": "// PieFed: its own hostnames; object paths mirror Lemmy's.",
+          "location": {
+            "path": "bytescape-server/src/ap/sources.rs",
+            "start_line": 110,
+            "end_line": 110
+          },
+          "evidence": "VERIFIED",
+          "detail": "// PieFed: its own hostnames; object paths mirror Lemmy's.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5537dc145037bb1a:n8",
+          "kind": "decision",
+          "label": "lower.contains(\"piefed\")",
+          "location": {
+            "path": "bytescape-server/src/ap/sources.rs",
+            "start_line": 111,
+            "end_line": 111
+          },
+          "evidence": "VERIFIED",
+          "detail": "lower.contains(\"piefed\")",
+          "metadata": {
+            "condition": "lower.contains(\"piefed\")",
+            "domain": "",
+            "values": [],
+            "subject": "lower.contains(\"piefed\")",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5537dc145037bb1a:n9",
+          "kind": "call",
+          "label": "Call \"piefed\".to_string()",
+          "location": {
+            "path": "bytescape-server/src/ap/sources.rs",
+            "start_line": 112,
+            "end_line": 112
+          },
+          "evidence": "VERIFIED",
+          "detail": "return \"piefed\".to_string()",
+          "metadata": {
+            "calls": [
+              "\"piefed\".to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:\"piefed\".to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-5537dc145037bb1a:n10",
+          "kind": "terminal",
+          "label": "Return \"piefed\".to_string()",
+          "location": {
+            "path": "bytescape-server/src/ap/sources.rs",
+            "start_line": 112,
+            "end_line": 112
+          },
+          "evidence": "VERIFIED",
+          "detail": "return \"piefed\".to_string()",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5537dc145037bb1a:n11",
+          "kind": "action",
           "label": "// Lemmy actor/object paths: /post/, /comment/, /c/, /u/, /m/.",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 80,
-            "end_line": 80
+            "start_line": 114,
+            "end_line": 114
           },
           "evidence": "VERIFIED",
           "detail": "// Lemmy actor/object paths: /post/, /comment/, /c/, /u/, /m/.",
@@ -310,13 +603,13 @@
           }
         },
         {
-          "id": "flow-5537dc145037bb1a:n4",
+          "id": "flow-5537dc145037bb1a:n12",
           "kind": "decision",
           "label": "lower.contains(\"/post/\") || lower.contains(\"/comment/\") || lower.contains(\"/c/\") || lower.contains(\"/u/\") || lower.cont...",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 81,
-            "end_line": 86
+            "start_line": 115,
+            "end_line": 120
           },
           "evidence": "VERIFIED",
           "detail": "lower.contains(\"/post/\") || lower.contains(\"/comment/\") || lower.contains(\"/c/\") || lower.contains(\"/u/\") || lower.contains(\"/m/\") || lower.contains(\"lemmy\")",
@@ -345,13 +638,13 @@
           }
         },
         {
-          "id": "flow-5537dc145037bb1a:n5",
+          "id": "flow-5537dc145037bb1a:n13",
           "kind": "call",
           "label": "Call \"lemmy\".to_string()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 88,
-            "end_line": 88
+            "start_line": 122,
+            "end_line": 122
           },
           "evidence": "VERIFIED",
           "detail": "return \"lemmy\".to_string()",
@@ -367,13 +660,13 @@
           }
         },
         {
-          "id": "flow-5537dc145037bb1a:n6",
+          "id": "flow-5537dc145037bb1a:n14",
           "kind": "terminal",
           "label": "Return \"lemmy\".to_string()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 88,
-            "end_line": 88
+            "start_line": 122,
+            "end_line": 122
           },
           "evidence": "VERIFIED",
           "detail": "return \"lemmy\".to_string()",
@@ -383,13 +676,13 @@
           }
         },
         {
-          "id": "flow-5537dc145037bb1a:n7",
+          "id": "flow-5537dc145037bb1a:n15",
           "kind": "decision",
           "label": "lower.contains(\"pixelfed\") || lower.contains(\"/p/\") || lower.contains(\"/stories/\")",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 90,
-            "end_line": 90
+            "start_line": 124,
+            "end_line": 124
           },
           "evidence": "VERIFIED",
           "detail": "lower.contains(\"pixelfed\") || lower.contains(\"/p/\") || lower.contains(\"/stories/\")",
@@ -418,13 +711,13 @@
           }
         },
         {
-          "id": "flow-5537dc145037bb1a:n8",
+          "id": "flow-5537dc145037bb1a:n16",
           "kind": "call",
           "label": "Call \"pixelfed\".to_string()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 91,
-            "end_line": 91
+            "start_line": 125,
+            "end_line": 125
           },
           "evidence": "VERIFIED",
           "detail": "return \"pixelfed\".to_string()",
@@ -440,13 +733,13 @@
           }
         },
         {
-          "id": "flow-5537dc145037bb1a:n9",
+          "id": "flow-5537dc145037bb1a:n17",
           "kind": "terminal",
           "label": "Return \"pixelfed\".to_string()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 91,
-            "end_line": 91
+            "start_line": 125,
+            "end_line": 125
           },
           "evidence": "VERIFIED",
           "detail": "return \"pixelfed\".to_string()",
@@ -456,13 +749,13 @@
           }
         },
         {
-          "id": "flow-5537dc145037bb1a:n10",
+          "id": "flow-5537dc145037bb1a:n18",
           "kind": "decision",
           "label": "lower.contains(\"mastodon\") || lower.contains(\"/users/\") || lower.contains(\"/statuses/\")",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 93,
-            "end_line": 93
+            "start_line": 127,
+            "end_line": 127
           },
           "evidence": "VERIFIED",
           "detail": "lower.contains(\"mastodon\") || lower.contains(\"/users/\") || lower.contains(\"/statuses/\")",
@@ -491,13 +784,13 @@
           }
         },
         {
-          "id": "flow-5537dc145037bb1a:n11",
+          "id": "flow-5537dc145037bb1a:n19",
           "kind": "call",
           "label": "Call \"mastodon\".to_string()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 94,
-            "end_line": 94
+            "start_line": 128,
+            "end_line": 128
           },
           "evidence": "VERIFIED",
           "detail": "return \"mastodon\".to_string()",
@@ -513,13 +806,13 @@
           }
         },
         {
-          "id": "flow-5537dc145037bb1a:n12",
+          "id": "flow-5537dc145037bb1a:n20",
           "kind": "terminal",
           "label": "Return \"mastodon\".to_string()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 94,
-            "end_line": 94
+            "start_line": 128,
+            "end_line": 128
           },
           "evidence": "VERIFIED",
           "detail": "return \"mastodon\".to_string()",
@@ -529,13 +822,13 @@
           }
         },
         {
-          "id": "flow-5537dc145037bb1a:n13",
+          "id": "flow-5537dc145037bb1a:n21",
           "kind": "call",
           "label": "Call \"generic\".to_string()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 96,
-            "end_line": 96
+            "start_line": 130,
+            "end_line": 130
           },
           "evidence": "VERIFIED",
           "detail": "\"generic\".to_string()",
@@ -551,13 +844,13 @@
           }
         },
         {
-          "id": "flow-5537dc145037bb1a:n14",
+          "id": "flow-5537dc145037bb1a:n22",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 78,
-            "end_line": 97
+            "start_line": 104,
+            "end_line": 131
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -614,28 +907,28 @@
           "id": "flow-5537dc145037bb1a:e7",
           "source": "flow-5537dc145037bb1a:n7",
           "target": "flow-5537dc145037bb1a:n8",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-5537dc145037bb1a:e8",
           "source": "flow-5537dc145037bb1a:n8",
           "target": "flow-5537dc145037bb1a:n9",
-          "label": "",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-5537dc145037bb1a:e9",
-          "source": "flow-5537dc145037bb1a:n7",
+          "source": "flow-5537dc145037bb1a:n9",
           "target": "flow-5537dc145037bb1a:n10",
-          "label": "No",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-5537dc145037bb1a:e10",
-          "source": "flow-5537dc145037bb1a:n10",
+          "source": "flow-5537dc145037bb1a:n8",
           "target": "flow-5537dc145037bb1a:n11",
-          "label": "Yes",
+          "label": "No",
           "evidence": "VERIFIED"
         },
         {
@@ -647,15 +940,71 @@
         },
         {
           "id": "flow-5537dc145037bb1a:e12",
-          "source": "flow-5537dc145037bb1a:n10",
+          "source": "flow-5537dc145037bb1a:n12",
           "target": "flow-5537dc145037bb1a:n13",
-          "label": "No",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-5537dc145037bb1a:e13",
           "source": "flow-5537dc145037bb1a:n13",
           "target": "flow-5537dc145037bb1a:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5537dc145037bb1a:e14",
+          "source": "flow-5537dc145037bb1a:n12",
+          "target": "flow-5537dc145037bb1a:n15",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5537dc145037bb1a:e15",
+          "source": "flow-5537dc145037bb1a:n15",
+          "target": "flow-5537dc145037bb1a:n16",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5537dc145037bb1a:e16",
+          "source": "flow-5537dc145037bb1a:n16",
+          "target": "flow-5537dc145037bb1a:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5537dc145037bb1a:e17",
+          "source": "flow-5537dc145037bb1a:n15",
+          "target": "flow-5537dc145037bb1a:n18",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5537dc145037bb1a:e18",
+          "source": "flow-5537dc145037bb1a:n18",
+          "target": "flow-5537dc145037bb1a:n19",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5537dc145037bb1a:e19",
+          "source": "flow-5537dc145037bb1a:n19",
+          "target": "flow-5537dc145037bb1a:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5537dc145037bb1a:e20",
+          "source": "flow-5537dc145037bb1a:n18",
+          "target": "flow-5537dc145037bb1a:n21",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5537dc145037bb1a:e21",
+          "source": "flow-5537dc145037bb1a:n21",
+          "target": "flow-5537dc145037bb1a:n22",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -678,8 +1027,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/sources.rs",
-        "start_line": 101,
-        "end_line": 117
+        "start_line": 135,
+        "end_line": 151
       },
       "nodes": [
         {
@@ -688,8 +1037,8 @@
           "label": "upsert_discovered",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 101,
-            "end_line": 117
+            "start_line": 135,
+            "end_line": 151
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -705,8 +1054,8 @@
           "label": "Call host_of()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 102,
-            "end_line": 104
+            "start_line": 136,
+            "end_line": 138
           },
           "evidence": "VERIFIED",
           "detail": "let Some(host) = host_of(url_or_host) else { return Ok(()); };",
@@ -729,8 +1078,8 @@
           "label": "Call infer_kind()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 105,
-            "end_line": 105
+            "start_line": 139,
+            "end_line": 139
           },
           "evidence": "VERIFIED",
           "detail": "let kind = infer_kind(url_or_host);",
@@ -751,8 +1100,8 @@
           "label": "Call sqlx::query( \"INSERT INTO ap_sources (host, kind) VALUES ($1, $2) \\ ON CONFLICT (host) DO UPDATE SET \\ kind = CASE...",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 106,
-            "end_line": 115
+            "start_line": 140,
+            "end_line": 149
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"INSERT INTO ap_sources (host, kind) VALUES ($1, $2) \\ ON CONFLICT (host) DO UPDATE SET \\ kind = CASE WHEN ap_sources.kind = 'generic' THEN EXCLUDED.kind ELSE ap_sources.kind END, \\ updated_at = now()\", ) .bind(host) .bind(kind) .execute(pool) .await?",
@@ -779,8 +1128,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 116,
-            "end_line": 116
+            "start_line": 150,
+            "end_line": 150
           },
           "evidence": "VERIFIED",
           "detail": "Ok(())",
@@ -801,8 +1150,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 101,
-            "end_line": 117
+            "start_line": 135,
+            "end_line": 151
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -867,8 +1216,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/sources.rs",
-        "start_line": 121,
-        "end_line": 138
+        "start_line": 174,
+        "end_line": 204
       },
       "nodes": [
         {
@@ -877,8 +1226,8 @@
           "label": "next_due",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 121,
-            "end_line": 138
+            "start_line": 174,
+            "end_line": 204
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -891,28 +1240,27 @@
         {
           "id": "flow-b663d86f3afcc592:n2",
           "kind": "call",
-          "label": "Call sqlx::query( \"SELECT host, kind FROM ap_sources \\ WHERE enabled = TRUE \\ ORDER BY fetched_at NULLS FIRST, last_ite...",
+          "label": "Call sqlx::query( \"SELECT host, kind FROM ( \\ (SELECT host, kind, 0 AS lane, fetched_at FROM ap_sources \\ WHERE enabled...",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 122,
-            "end_line": 130
+            "start_line": 179,
+            "end_line": 196
           },
           "evidence": "VERIFIED",
-          "detail": "let rows = sqlx::query( \"SELECT host, kind FROM ap_sources \\ WHERE enabled = TRUE \\ ORDER BY fetched_at NULLS FIRST, last_items ASC \\ LIMIT $1\", ) .bind(limit) .fetch_all(pool) .await?;",
+          "detail": "let rows = sqlx::query( \"SELECT host, kind FROM ( \\ (SELECT host, kind, 0 AS lane, fetched_at FROM ap_sources \\ WHERE enabled = TRUE AND last_ok_at IS NOT NULL \\ ORDER BY fetched_at NULLS FIRST, last_items ASC, host ASC \\ LIMIT $1) \\ UNION ALL \\ (SELECT host, kind, 1 AS lane, fetched_at FROM ap_sources \\ WHERE enabled = TRUE AND last_ok_at IS NULL \\ ORDER BY fetched_at NULLS FIRST, priority DESC, host ASC \\ LIMIT $2) \\ ) lanes \\ ORDER BY lane, fetched_at NULLS FIRST\", ) .bind(limit) .bind(probe...",
           "metadata": {
             "calls": [
-              "sqlx::query( \"SELECT host, kind FROM ap_sources \\ WHERE enabled = TRUE \\ ORDER BY fetched_at NULLS FIRST, last_items ASC \\ LIMIT $1\", ) .bind(limit) .fetch_all",
-              "sqlx::query( \"SELECT host, kind FROM ap_sources \\ WHERE enabled = TRUE \\ ORDER BY fetched_at NULLS FIRST, last_items ASC \\ LIMIT $1\", ) .bind",
+              "sqlx::query( \"SELECT host, kind FROM ( \\ (SELECT host, kind, 0 AS lane, fetched_at FROM ap_sources \\ WHERE enabled = TRUE AND last_ok_at IS NOT NULL \\ ORDER BY fetched_at NULLS FIRST, last_items ASC, host ASC \\ LIMIT $1) \\ UNION ALL \\ (SELECT host, kind, 1 AS lane, fetched_at FROM ap_sources \\ WHERE enabled = TRUE AND last_ok_at IS NULL \\ ORDER BY fetched_at NULLS FIRST, priority DESC, host ASC \\ LIMIT $2) \\ ) lanes \\ ORDER BY lane, fetched_at NULLS FIRST\", ) .bind(limit) .bind(probe_limit) .fe...",
+              "sqlx::query( \"SELECT host, kind FROM ( \\ (SELECT host, kind, 0 AS lane, fetched_at FROM ap_sources \\ WHERE enabled = TRUE AND last_ok_at IS NOT NULL \\ ORDER BY fetched_at NULLS FIRST, last_items ASC, host ASC \\ LIMIT $1) \\ UNION ALL \\ (SELECT host, kind, 1 AS lane, fetched_at FROM ap_sources \\ WHERE enabled = TRUE AND last_ok_at IS NULL \\ ORDER BY fetched_at NULLS FIRST, priority DESC, host ASC \\ LIMIT $2) \\ ) lanes \\ ORDER BY lane, fetched_at NULLS FIRST\", ) .bind(limit) .bind",
+              "sqlx::query( \"SELECT host, kind FROM ( \\ (SELECT host, kind, 0 AS lane, fetched_at FROM ap_sources \\ WHERE enabled = TRUE AND last_ok_at IS NOT NULL \\ ORDER BY fetched_at NULLS FIRST, last_items ASC, host ASC \\ LIMIT $1) \\ UNION ALL \\ (SELECT host, kind, 1 AS lane, fetched_at FROM ap_sources \\ WHERE enabled = TRUE AND last_ok_at IS NULL \\ ORDER BY fetched_at NULLS FIRST, priority DESC, host ASC \\ LIMIT $2) \\ ) lanes \\ ORDER BY lane, fetched_at NULLS FIRST\", ) .bind",
               "sqlx::query"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
-            "effects": [
-              "db_read"
-            ],
             "qualified_calls": [
-              "bytescape-server.src.ap:sqlx::query( \"SELECT host, kind FROM ap_sources \\ WHERE enabled = TRUE \\ ORDER BY fetched_at NULLS FIRST, last_items ASC \\ LIMIT $1\", ) .bind(limit) .fetch_all",
-              "bytescape-server.src.ap:sqlx::query( \"SELECT host, kind FROM ap_sources \\ WHERE enabled = TRUE \\ ORDER BY fetched_at NULLS FIRST, last_items ASC \\ LIMIT $1\", ) .bind",
+              "bytescape-server.src.ap:sqlx::query( \"SELECT host, kind FROM ( \\ (SELECT host, kind, 0 AS lane, fetched_at FROM ap_sources \\ WHERE enabled = TRUE AND last_ok_at IS NOT NULL \\ ORDER BY fetched_at NULLS FIRST, last_items ASC, host ASC \\ LIMIT $1) \\ UNION ALL \\ (SELECT host, kind, 1 AS lane, fetched_at FROM ap_sources \\ WHERE enabled = TRUE AND last_ok_at IS NULL \\ ORDER BY fetched_at NULLS FIRST, priority DESC, host ASC \\ LIMIT $2) \\ ) lanes \\ ORDER BY lane, fetched_at NULLS FIRST\", ) .bind(limit) .bind(probe_limit) .fe...",
+              "bytescape-server.src.ap:sqlx::query( \"SELECT host, kind FROM ( \\ (SELECT host, kind, 0 AS lane, fetched_at FROM ap_sources \\ WHERE enabled = TRUE AND last_ok_at IS NOT NULL \\ ORDER BY fetched_at NULLS FIRST, last_items ASC, host ASC \\ LIMIT $1) \\ UNION ALL \\ (SELECT host, kind, 1 AS lane, fetched_at FROM ap_sources \\ WHERE enabled = TRUE AND last_ok_at IS NULL \\ ORDER BY fetched_at NULLS FIRST, priority DESC, host ASC \\ LIMIT $2) \\ ) lanes \\ ORDER BY lane, fetched_at NULLS FIRST\", ) .bind(limit) .bind",
+              "bytescape-server.src.ap:sqlx::query( \"SELECT host, kind FROM ( \\ (SELECT host, kind, 0 AS lane, fetched_at FROM ap_sources \\ WHERE enabled = TRUE AND last_ok_at IS NOT NULL \\ ORDER BY fetched_at NULLS FIRST, last_items ASC, host ASC \\ LIMIT $1) \\ UNION ALL \\ (SELECT host, kind, 1 AS lane, fetched_at FROM ap_sources \\ WHERE enabled = TRUE AND last_ok_at IS NULL \\ ORDER BY fetched_at NULLS FIRST, priority DESC, host ASC \\ LIMIT $2) \\ ) lanes \\ ORDER BY lane, fetched_at NULLS FIRST\", ) .bind",
               "bytescape-server.src.ap:sqlx::query"
             ]
           }
@@ -923,8 +1271,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 131,
-            "end_line": 137
+            "start_line": 197,
+            "end_line": 203
           },
           "evidence": "VERIFIED",
           "detail": "Ok(rows .into_iter() .map(|r| ApSource { host: r.get(\"host\"), kind: r.get(\"kind\"), }) .collect())",
@@ -951,8 +1299,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 121,
-            "end_line": 138
+            "start_line": 174,
+            "end_line": 204
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1003,8 +1351,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/sources.rs",
-        "start_line": 141,
-        "end_line": 151
+        "start_line": 207,
+        "end_line": 217
       },
       "nodes": [
         {
@@ -1013,8 +1361,8 @@
           "label": "record_ok",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 141,
-            "end_line": 151
+            "start_line": 207,
+            "end_line": 217
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1030,8 +1378,8 @@
           "label": "Call sqlx::query( \"UPDATE ap_sources SET failures = 0, last_ok_at = now(), last_items = $2, \\ fetched_at = now(), enabl...",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 142,
-            "end_line": 149
+            "start_line": 208,
+            "end_line": 215
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"UPDATE ap_sources SET failures = 0, last_ok_at = now(), last_items = $2, \\ fetched_at = now(), enabled = TRUE, updated_at = now() WHERE host = $1\", ) .bind(host) .bind(items) .execute(pool) .await?",
@@ -1058,8 +1406,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 150,
-            "end_line": 150
+            "start_line": 216,
+            "end_line": 216
           },
           "evidence": "VERIFIED",
           "detail": "Ok(())",
@@ -1080,8 +1428,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 141,
-            "end_line": 151
+            "start_line": 207,
+            "end_line": 217
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1132,8 +1480,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/sources.rs",
-        "start_line": 155,
-        "end_line": 165
+        "start_line": 221,
+        "end_line": 231
       },
       "nodes": [
         {
@@ -1142,8 +1490,8 @@
           "label": "record_fail",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 155,
-            "end_line": 165
+            "start_line": 221,
+            "end_line": 231
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1159,8 +1507,8 @@
           "label": "Call sqlx::query( \"UPDATE ap_sources SET failures = failures + 1, fetched_at = now(), \\ enabled = (failures + 1 < $2),...",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 156,
-            "end_line": 163
+            "start_line": 222,
+            "end_line": 229
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"UPDATE ap_sources SET failures = failures + 1, fetched_at = now(), \\ enabled = (failures + 1 < $2), updated_at = now() WHERE host = $1\", ) .bind(host) .bind(COOLDOWN_AFTER) .execute(pool) .await?",
@@ -1187,8 +1535,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 164,
-            "end_line": 164
+            "start_line": 230,
+            "end_line": 230
           },
           "evidence": "VERIFIED",
           "detail": "Ok(())",
@@ -1209,8 +1557,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 155,
-            "end_line": 165
+            "start_line": 221,
+            "end_line": 231
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1261,8 +1609,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/sources.rs",
-        "start_line": 170,
-        "end_line": 180
+        "start_line": 236,
+        "end_line": 246
       },
       "nodes": [
         {
@@ -1271,8 +1619,8 @@
           "label": "reprobe",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 170,
-            "end_line": 180
+            "start_line": 236,
+            "end_line": 246
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1288,8 +1636,8 @@
           "label": "Call sqlx::query( \"WITH cooled AS (SELECT host FROM ap_sources WHERE enabled = FALSE LIMIT $1) \\ UPDATE ap_sources SET...",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 171,
-            "end_line": 178
+            "start_line": 237,
+            "end_line": 244
           },
           "evidence": "VERIFIED",
           "detail": "let r = sqlx::query( \"WITH cooled AS (SELECT host FROM ap_sources WHERE enabled = FALSE LIMIT $1) \\ UPDATE ap_sources SET enabled = TRUE, failures = 0, updated_at = now() \\ WHERE host IN (SELECT host FROM cooled)\", ) .bind(REPROBE_BATCH) .execute(pool) .await?;",
@@ -1314,8 +1662,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 179,
-            "end_line": 179
+            "start_line": 245,
+            "end_line": 245
           },
           "evidence": "VERIFIED",
           "detail": "Ok(r.rows_affected() as usize)",
@@ -1338,8 +1686,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 170,
-            "end_line": 180
+            "start_line": 236,
+            "end_line": 246
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1390,8 +1738,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/sources.rs",
-        "start_line": 183,
-        "end_line": 194
+        "start_line": 249,
+        "end_line": 260
       },
       "nodes": [
         {
@@ -1400,8 +1748,8 @@
           "label": "host_of",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 183,
-            "end_line": 194
+            "start_line": 249,
+            "end_line": 260
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1417,8 +1765,8 @@
           "label": "Call url_or_host.trim()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 184,
-            "end_line": 184
+            "start_line": 250,
+            "end_line": 250
           },
           "evidence": "VERIFIED",
           "detail": "let s = url_or_host.trim();",
@@ -1439,8 +1787,8 @@
           "label": "let Some(rest) = s.strip_prefix(\"https://\").or_else(|| s.strip_prefix(\"http://\"))",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 185,
-            "end_line": 185
+            "start_line": 251,
+            "end_line": 251
           },
           "evidence": "VERIFIED",
           "detail": "let Some(rest) = s.strip_prefix(\"https://\").or_else(|| s.strip_prefix(\"http://\"))",
@@ -1474,8 +1822,8 @@
           "label": "Call rest.split(['/', '?', '#']).next()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 186,
-            "end_line": 186
+            "start_line": 252,
+            "end_line": 252
           },
           "evidence": "VERIFIED",
           "detail": "let host = rest.split(['/', '?', '#']).next()?;",
@@ -1498,8 +1846,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 187,
-            "end_line": 187
+            "start_line": 253,
+            "end_line": 253
           },
           "evidence": "VERIFIED",
           "detail": "return Some(host.to_ascii_lowercase())",
@@ -1522,8 +1870,8 @@
           "label": "Return Some(host.to_ascii_lowercase())",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 187,
-            "end_line": 187
+            "start_line": 253,
+            "end_line": 253
           },
           "evidence": "VERIFIED",
           "detail": "return Some(host.to_ascii_lowercase())",
@@ -1538,8 +1886,8 @@
           "label": "// Bare host (no scheme, no path).",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 189,
-            "end_line": 189
+            "start_line": 255,
+            "end_line": 255
           },
           "evidence": "VERIFIED",
           "detail": "// Bare host (no scheme, no path).",
@@ -1554,8 +1902,8 @@
           "label": "!s.is_empty() && !s.contains('/')",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 190,
-            "end_line": 190
+            "start_line": 256,
+            "end_line": 256
           },
           "evidence": "VERIFIED",
           "detail": "!s.is_empty() && !s.contains('/')",
@@ -1589,8 +1937,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 191,
-            "end_line": 191
+            "start_line": 257,
+            "end_line": 257
           },
           "evidence": "VERIFIED",
           "detail": "return Some(s.to_ascii_lowercase())",
@@ -1613,8 +1961,8 @@
           "label": "Return Some(s.to_ascii_lowercase())",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 191,
-            "end_line": 191
+            "start_line": 257,
+            "end_line": 257
           },
           "evidence": "VERIFIED",
           "detail": "return Some(s.to_ascii_lowercase())",
@@ -1629,8 +1977,8 @@
           "label": "None",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 193,
-            "end_line": 193
+            "start_line": 259,
+            "end_line": 259
           },
           "evidence": "VERIFIED",
           "detail": "None",
@@ -1645,8 +1993,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/sources.rs",
-            "start_line": 183,
-            "end_line": 194
+            "start_line": 249,
+            "end_line": 260
           },
           "evidence": "INFERRED",
           "detail": "",
