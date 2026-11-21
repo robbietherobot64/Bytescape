@@ -1,19 +1,54 @@
 ---
-updated: 2026-11-12
+updated: 2026-11-21
 ---
 
 # Status
 
 **In one line:** Bytescape works — sign in with Bluesky, see your feed, like and share,
 follow people, chat (DMs and groups), and browse a growing catalog of real topic feeds.
-The basics are solid; testing is the biggest gap.
+The basics are solid; automated coverage of the interaction flows is the biggest gap.
+
+## Current phase (2026-11-19)
+
+Implementation of the 2026-11-17 build wave is in progress (task counts live in
+`openspec/changes/*/tasks.md` and `ROADMAP.md`).
+
+- **Public alpha is gate-driven, no date.** Opens when `harden-for-public-alpha` gates 1–7 are
+  verified. Overview: `ROADMAP.md`.
+- **Sprint H1 (containment) underway:** SSRF guard, body/upload limits, CORS allowlist, secret/invite
+  hygiene, graceful shutdown + worker supervision — `openspec/changes/harden-for-public-alpha` 1.1–1.7.
+- **Sprint C1 (classifieds foundation) landed:** lexicon, migration, dual write path, validation,
+  and category/fee config are live — `openspec/changes/add-classifieds` 1.x, 2b.1 (rest continues).
+- **Classifieds shape confirmed:** nine categories, flat posting fee on paid categories, adaptive
+  offer/request composer, FEP-0837 + ATProto read adapters, feed-shell UI.
+- **License:** AGPL-3.0-only; `LICENSE` added.
+- **Location/maps:** shipped 2026-11-19 via `add-map-view` (geocoding at create time,
+  Leaflet/OSM map on Events + Exchange, "View on map"). `add-location-maps` is archived as
+  superseded (`openspec/changes/archive/2026-11-19-add-location-maps/DISPOSITION.md`).
+- **Identity restore for re-used handles (2026-11-21):** deleting an account left its
+  `retired_ap_actors` registry row alive forever, and the AP serving paths check that registry
+  *before* live users — so signing up again with the same handle produced an actor that answered
+  a Tombstone and a WebFinger 404, killing the account's fediverse identity (root cause of the
+  QA "no identity after signup" observations). Fix: re-minting an actor id whose owning user is
+  gone releases the stale registry row (`ap/issue.rs`, regression test
+  `remint_same_username_releases_stale_retirement_registry`), and Bluesky OAuth signups no longer
+  mint a second native AT identity — their identity is their linked did:plc (`auth/oauth_signup.rs`
+  per-provider mint gate + unit test).
+- **Bandcamp embeds fixed (2026-11-20):** `BandcampEmbed` resolves the real track/album id via
+  `/api/og` (`og.rs` extracts `bandcamp_id`/`bandcamp_kind` from the page's og:video/data-id)
+  before building the `EmbeddedPlayer` iframe — no more "track not available" error page; a plain
+  anchor renders until the id resolves. Bandcamp URLs are excluded from link-preview cards (no
+  duplicate), content-URL Bandcamp links render the embed block like content-YouTube, and card
+  order is media -> text -> reactions (interaction row always trailing). Tests:
+  `apps/web/src/components/bandcampEmbed.test.tsx` + 4 `og.rs` unit tests.
+
 
 ## What Bytescape is
 
 An open social app built on the AT Protocol (the tech behind Bluesky). The idea: people
 leaving Facebook and Instagram get a home where they keep their history, find their
 friends, and control their feed. It connects to the whole Bluesky network — over 40
-million people.
+million people (external network figure, not our measurement).
 
 ## Where it runs
 
@@ -21,7 +56,7 @@ million people.
   date with the latest code.
 - **Topic feed service:** feeds.bytescape.social — publishes real, followable feeds.
 - **Local development:** run the Rust backend (`cargo run`) and the React frontend
-  (`npm run dev`), then open localhost:1420.
+  (`npm run dev:web`), then open localhost:1420.
 
 ## What works today
 
@@ -30,7 +65,8 @@ million people.
 - **Home feed** — a mix of posts from people you follow, your topic feeds, hashtags you
   subscribed to, and discovery. Loads in a few seconds (was 23 seconds a week ago).
 - **Topic feeds done right.** "Feeds" are now real AT Protocol feeds — anything from
-  punk and ska to hockey and curling to photography and cats (about 113 topics). Anyone
+  punk and ska to hockey and curling to photography and cats (about 240 topics in
+  the `feedgen.rs` vocabulary). Anyone
   on any Bluesky app can look them up and follow them. You can also combine topics into
   your own custom feed and share it.
 - **Interactions** — likes (the heart), emoji reactions, reposts/shares, comments, and
@@ -255,8 +291,9 @@ erasure: media copies to private storage, the public record is deleted, and the
 story lives on in the owner-only Vault archive — reshareable (as story or
 post) or permanently deletable. Post-parity interactions (emoji reactions,
 comments, reshare) ride the existing post machinery against story URIs.
-Pixelfed/AP compatibility documented in
-`wiki/architecture/stories-cross-protocol.md`.
+Pixelfed/AP compatibility is described in the stories entry of
+`wiki/architecture/decisions.md` (the stories-cross-protocol page was removed
+in the 2026-11-19 wiki refresh).
 
 ## What we just fixed (2026-11-06) — story sync across instances
 
@@ -471,12 +508,16 @@ Deployed to test.bytescape.social (binary + web static). 81 server tests pass.
 
 ## What's missing (honest gaps)
 
-- **No automated tests for the interface.** Nothing catches regressions in the like /
-  share / hover logic. Standing up a test setup is the top quality task.
+- **Automated coverage of the interaction flows.** The server carries 420 tests and the
+  web app has a vitest suite (feed merge/window, comment-count labels, markdown/XSS
+  sanitizing, token-refresh handling, community context, stories, suggested groups,
+  sources panel), but nothing exercises the like / share / hover-card interaction flows.
+  Extending that coverage is the top quality task.
 - **Topic feed records aren't published yet.** The service works and serves the feeds,
   but the "business card" records that make feeds discoverable in Bluesky's own UI are
   one step away — the plumbing is built and waiting (your account is now authorized for
-  it after the last re-link). Shelved with the feed freeze (2026-11-06).
+  it after the last re-link; `POST /api/feedgen/publish` writes `app.bsky.feed.generator`
+  records and tracks them in `published_feeds`). Shelved with the feed freeze (2026-11-06).
 - Small cleanups remain from the review (a shared emoji constant, a couple of
   duplicated code spots). None affect users.
 
@@ -564,9 +605,13 @@ bytescape.social:
 
 - **Software Factory** (session-tracking tooling) — decommissioned 2026-10-16. It never
   touched the Bytescape app itself.
-- **ActivityPub / Mastodon support** — removed 2026-10-11 on purpose. The app is
-  AT-Protocol only. (Posts from Mastodon users can still appear via the official
-  bridge — that's normal AT Protocol traffic.)
+- **ActivityPub / Mastodon support** — removed 2026-10-11 on purpose, then re-added
+  2026-11-02 as the dual-protocol pivot: ActivityPub is a native second protocol behind
+  `AP_ACTORS_ENABLED` / `AP_INGEST_ENABLED` (actor documents, WebFinger, shared inbox,
+  Mastodon follows/likes/comments/reposts, fediverse ingest). See `DECISIONS.md`
+  2026-11-02 and `wiki/architecture/decisions.md`. (Before the re-add, posts from
+  Mastodon users could still appear via the official bridge — normal AT Protocol
+  traffic.)
 
 ## Next actions
 
@@ -580,16 +625,16 @@ development; reopening it is a deliberate call. The remaining work is elsewhere:
    site** (owner: apply the `deploy/Caddyfile` block on the shared box, rsync
    `npm run build:events` output to `/srv/bytescape/events`, ship the server
    binary, run `ops/backfill-*` against the prod DB) and the AP leg
-   (Mobilizon/Gancio → index `source` column) per
-   `wiki/architecture/ap-pivot-plan.md`.
+   (Mobilizon/Gancio → index `source` column) per the dual-protocol model in
+   `wiki/architecture/decisions.md`.
 2. **Import pipeline (partially verified).** Instagram fully verified (photos +
    videos + origin badge). Facebook and Threads archives still unverified
    against real exports — test with a real Facebook export end to end.
-3. Stand up the test setup; add tests for likes, shares, and the hover card.
+3. Extend the web test suite to the like / share / hover-card interaction flows.
 4. Backlog from earlier planning: cut dead code (~6.5k lines), tighten security
    stubs, real migration tooling.
-5. Stories/federation continues (the dual-protocol plan in
-   `wiki/architecture/ap-pivot-plan.md` is still a plan).
+5. Federation expansion continues (outbound AP delivery keeps broadening —
+   see `DECISIONS.md` 2026-11-12/13 and `wiki/architecture/decisions.md`).
 
 ## Open forks
 
