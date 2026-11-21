@@ -137,6 +137,127 @@ fn index_purge_candidate(
     uris.push(uri.to_string());
 }
 
+/// Resolve which repo record a local `posts` delete must remove, plus any
+/// derived-index twins worth purging alongside it.
+///
+/// The record key can live in several places (board chain): `posts.ap_object_id`
+/// first, then the derived index ([`find_artifact_index_row`] — the
+/// `appview_posts` twin), then the bridge's stored original
+/// (`ap_activities.local_uri`, scoped to this user's rows). The first
+/// candidate that is an `at://` URI yields BOTH the DID and the key: the
+/// record's actual repo, which is not necessarily the caller's PDS account
+/// (dual-identity teardowns park `ap_object_id` on the other repo). When no
+/// candidate names a repo (legacy `https://` mirrors or nothing at all) the
+/// key falls back to the legacy chain (first candidate's tail, else the post
+/// UUID) under the caller's PDS account — the behavior this endpoint had
+/// before the chain existed.
+///
+/// Returns `(did, rkey, extra_purge_uris)`: `extra_purge_uris` are the
+/// resolved candidates besides `ap_object_id` (the caller already purges
+/// that one) plus — for legacy rows without `ap_object_id` — the synthetic
+/// `at://{did}/app.bsky.feed.post/{uuid}` twin. `None` when no candidate
+/// resolves and the caller has no PDS account: nothing to attempt, and the
+/// local delete proceeds regardless.
+async fn resolve_record_target(
+    db: &sqlx::PgPool,
+    user_id: Uuid,
+    post_id: &str,
+    ap_object_id: Option<&str>,
+    post_uuid: Uuid,
+) -> Result<Option<(String, String, Vec<String>)>, sqlx::Error> {
+    // Ordered per the board: ap_object_id, derived index, stored original.
+    let mut candidates: Vec<String> = Vec::new();
+    if let Some(a) = ap_object_id.filter(|a| !a.is_empty()) {
+        candidates.push(a.to_string());
+    }
+    if let Some((uri, _, _)) = find_artifact_index_row(db, user_id, post_id).await? {
+        if !uri.is_empty() && !candidates.contains(&uri) {
+            candidates.push(uri);
+        }
+    }
+    // The bridge stores its record as `ap_activities.local_uri`; rows are
+    // stamped with the owning user (`store::insert_activity` derives
+    // `user_id` from the actor), and only feed-post Creates are candidates
+    // (this endpoint deletes nothing else). Match the exact URI or the
+    // record-key tail — the same twin rule as `find_local_post`.
+    let tail = post_id.rsplit('/').next().unwrap_or("");
+    let stored: Option<String> = sqlx::query_scalar(
+        "SELECT local_uri FROM ap_activities
+          WHERE activity_type = 'Create'
+            AND user_id = $3
+            AND local_uri LIKE 'at://%/app.bsky.feed.post/%'
+            AND (local_uri = $1 OR substring(local_uri from '[^/]+$') = $2)
+          ORDER BY (local_uri = $1) DESC, created_at DESC
+          LIMIT 1",
+    )
+    .bind(post_id)
+    .bind(tail)
+    .bind(user_id)
+    .fetch_optional(db)
+    .await?;
+    if let Some(s) = stored.filter(|s| !s.is_empty() && !candidates.contains(s)) {
+        candidates.push(s);
+    }
+
+    // Purge candidates: every resolved source except `ap_object_id` (the
+    // caller already added it) — they are this post's derived-index twins.
+    let extras_of = |candidates: &[String]| -> Vec<String> {
+        candidates
+            .iter()
+            .filter(|c| ap_object_id != Some(c.as_str()))
+            .cloned()
+            .collect()
+    };
+
+    // First candidate naming a repo wins both halves: an `at://` URI is
+    // self-consistent (DID + key of the record's actual repo), unlike a
+    // legacy `https://` mirror.
+    if let Some((did, rkey)) = candidates.iter().find_map(|c| {
+        let mut segs = c.strip_prefix("at://")?.splitn(3, '/');
+        let did = segs.next()?;
+        let _coll = segs.next()?;
+        let rkey = segs.next()?;
+        if did.is_empty() || rkey.is_empty() {
+            None
+        } else {
+            Some((did.to_string(), rkey.to_string()))
+        }
+    }) {
+        let mut extras = extras_of(&candidates);
+        // Legacy rows predate `ap_object_id` — their index twin is keyed by
+        // the post UUID as the record key.
+        if ap_object_id.is_none() {
+            let synthetic = format!("at://{did}/app.bsky.feed.post/{post_uuid}");
+            if !extras.contains(&synthetic) {
+                extras.push(synthetic);
+            }
+        }
+        return Ok(Some((did, rkey, extras)));
+    }
+
+    // No candidate names a repo: the caller's PDS account, legacy key chain.
+    let Some(did) = sqlx::query_scalar::<_, String>(
+        "SELECT did FROM pds_accounts WHERE user_id = $1",
+    )
+    .bind(user_id)
+    .fetch_optional(db)
+    .await?
+    else {
+        return Ok(None);
+    };
+    let rkey = candidates
+        .first()
+        .and_then(|c| c.rsplit('/').next())
+        .filter(|k| !k.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| post_uuid.to_string());
+    let mut extras = extras_of(&candidates);
+    if ap_object_id.is_none() {
+        extras.push(format!("at://{did}/app.bsky.feed.post/{post_uuid}"));
+    }
+    Ok(Some((did, rkey, extras)))
+}
+
 /// Drop the derived-index (`appview_posts`) rows for deleted records.
 ///
 /// `create.rs` self-indexes own PDS writes (`upsert_appview_post`) because
@@ -314,42 +435,25 @@ pub(super) async fn delete_post_handler(
         // AP Delete delivery (Phase C): delete the native PDS record so
         // the bridge emits an Undo of the stored AP original. Log and
         // continue — the local delete proceeds regardless (the record may
-        // never have been written, e.g. non-public posts).
-        if let Some((did,)) = sqlx::query_as::<_, (String,)>(
-            "SELECT did FROM pds_accounts WHERE user_id = $1",
+        // never have been written, e.g. non-public posts). The DID/key
+        // resolve from the board chain (`ap_object_id`, then the derived
+        // index, then the bridge's stored original): the record's actual
+        // repo, not this user's PDS account — a dual-identity user's record
+        // can live under a DID their `pds_accounts` row doesn't carry, and
+        // the legacy UUID fallback silently missed it (record survives →
+        // card survives → "delete fails").
+        if let Some((did, rkey, extra_purges)) = resolve_record_target(
+            &state.db,
+            user_id,
+            &post_id,
+            post.ap_object_id.as_deref(),
+            uuid,
         )
-        .bind(user_id)
-        .fetch_optional(&state.db)
         .await
-        .ok()
-        .flatten()
+        .map_err(AppError::Database)?
         {
-            // The repo record key is the TID recorded in
-            // `posts.ap_object_id`; legacy rows wrote the post UUID as
-            // the key (pre-TID fix), so fall back to it.
-            let rkey: String = match sqlx::query_as::<_, (Option<String>,)>(
-                "SELECT ap_object_id FROM posts WHERE id = $1",
-            )
-            .bind(uuid)
-            .fetch_optional(&state.db)
-            .await
-            {
-                Ok(Some((Some(uri),))) => uri
-                    .rsplit('/')
-                    .next()
-                    .map(|k| k.to_string())
-                    .unwrap_or_else(|| uuid.to_string()),
-                _ => uuid.to_string(),
-            };
-            // Legacy rows predate `ap_object_id` — their index twin is keyed
-            // by the post UUID as the record key.
-            if post.ap_object_id.is_none() {
-                index_purge_candidate(
-                    &mut idx_uris,
-                    &mut idx_dids,
-                    &mut idx_keys,
-                    &format!("at://{did}/app.bsky.feed.post/{uuid}"),
-                );
+            for u in &extra_purges {
+                index_purge_candidate(&mut idx_uris, &mut idx_dids, &mut idx_keys, u);
             }
             if let Err(e) = crate::pds::delete_record_internal(
                 &state.db,
@@ -793,6 +897,264 @@ mod tests {
             .await;
         let _ = sqlx::query("DELETE FROM users WHERE id = ANY($1)")
             .bind(&[user.id, foreign_user.id][..])
+            .execute(&pool)
+            .await;
+    }
+
+    /// Seed the email-native PDS binding a real signup leaves behind
+    /// (`pds_accounts.user_id`, migration 052). Key bytes are inert fixtures.
+    async fn seed_pds_account(pool: &sqlx::PgPool, user_id: Uuid, suffix: &str) -> String {
+        let did = format!("did:plc:own_{suffix}");
+        sqlx::query(
+            "INSERT INTO pds_accounts \
+             (did, handle, signing_key_private, signing_key_public, user_id) \
+             VALUES ($1, $2, $3, $4, $5)",
+        )
+        .bind(&did)
+        .bind(format!("native_{suffix}"))
+        .bind(vec![0u8; 8])
+        .bind("test-public-key")
+        .bind(user_id)
+        .execute(pool)
+        .await
+        .expect("seed pds account");
+        did
+    }
+
+    /// Insert a derived-index row attributed to `handle` (the wall renders
+    /// these through `identity_forms` — the bare username always matches).
+    async fn insert_index_twin(
+        pool: &sqlx::PgPool,
+        uri: &str,
+        author_did: &str,
+        handle: &str,
+        suffix: &str,
+    ) {
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, author_handle, text) \
+             VALUES ($1, $2, $3, $4, 'delete regression twin')",
+        )
+        .bind(uri)
+        .bind(format!("cid_{suffix}"))
+        .bind(author_did)
+        .bind(handle)
+        .execute(pool)
+        .await
+        .expect("insert index twin");
+    }
+
+    /// Handler-level regression for b6cbb3e's wrong-(did, rkey) divergence:
+    /// a legacy `posts` row (no `ap_object_id`) whose derived-index twin
+    /// lives under ANOTHER repo's DID — the dual-identity/bridged shape the
+    /// live test instance hit (`PDS record delete failed …/uuid` WARNs, yet
+    /// HTTP 200 and the card stays). The pre-chain code deleted under the
+    /// caller's own PDS DID with the UUID key (record never found) and
+    /// purged only `at://{own_did}/…/{uuid}`, so the twin survived and kept
+    /// rendering. The board chain resolves the record's actual repo from the
+    /// index twin, and the twin becomes an exact-URI purge candidate.
+    #[tokio::test]
+    async fn delete_resolves_record_repo_and_purges_foreign_index_twin() {
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = crate::ap::testutil::test_state(&pool) else { return };
+
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let username = format!("delrepo_{suffix}");
+        let pw = crate::auth::hash_password("x").expect("hash");
+        let user = crate::db::users::UserRow::create_active(&pool, &username, "", &pw, "pk")
+            .await
+            .expect("create user");
+        // The caller's own PDS binding exists — the pre-chain code used THIS
+        // DID with the UUID key, which is exactly the wrong-(did, rkey) pair.
+        seed_pds_account(&pool, user.id, &suffix).await;
+
+        // Legacy row: no ap_object_id (the class b6cbb3e's uuid fallback
+        // got wrong), so the record key can only come from the chain.
+        let post = crate::db::posts::PostRow::create(
+            &pool, user.id, "bluesky", None, None,
+            &serde_json::json!("repo twin post"), "short", None, None, None,
+            chrono::Utc::now(), false, None, "public",
+        )
+        .await
+        .expect("insert post");
+
+        // The index twin: a record parked under a DIFFERENT repo, attributed
+        // to this user by handle — exactly what the profile wall renders.
+        let other_did = format!("did:plc:other_{suffix}");
+        let twin_uri = format!("at://{other_did}/app.bsky.feed.post/{}", post.id);
+        insert_index_twin(&pool, &twin_uri, &other_did, &username, &suffix).await;
+
+        // Delete through the real router.
+        let jwt = crate::auth::create_token(user.id, &username, &state.config.jwt_secret)
+            .expect("jwt");
+        let app = crate::api::routes().with_state(state.clone());
+        let req = axum::http::Request::builder()
+            .method("DELETE")
+            .uri(format!("/api/posts/{}", post.id))
+            .header("authorization", format!("Bearer {jwt}"))
+            .body(axum::body::Body::empty())
+            .expect("delete request");
+        let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 200, "the local delete reports success");
+        let bytes = axum::body::to_bytes(resp.into_body(), 64 * 1024).await.expect("body");
+        let doc: serde_json::Value = serde_json::from_slice(&bytes).expect("JSON");
+        assert_eq!(doc["deleted"], serde_json::json!(true));
+
+        // Sanity (true before AND after the fix): the local row goes.
+        let posts_left = sqlx::query_scalar::<_, i64>("SELECT count(*) FROM posts WHERE id = $1")
+            .bind(post.id)
+            .fetch_one(&pool)
+            .await
+            .expect("count posts");
+        assert_eq!(posts_left, 0, "the local row is deleted");
+        // THE regression: the twin under the other repo must be purged with
+        // the post. Pre-chain it survived (purged only own-DID synthetic),
+        // leaving the card on the wall despite HTTP 200.
+        let twin_left = sqlx::query_scalar::<_, i64>("SELECT count(*) FROM appview_posts WHERE uri = $1")
+            .bind(&twin_uri)
+            .fetch_one(&pool)
+            .await
+            .expect("count twin");
+        assert_eq!(
+            twin_left,
+            0,
+            "the record's index twin under the other repo must be purged",
+        );
+
+        // Cleanup (best-effort).
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1").bind(&twin_uri).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM posts WHERE id = $1").bind(post.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM pds_accounts WHERE user_id = $1").bind(user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(user.id).execute(&pool).await;
+    }
+
+    /// Source precedence of the board chain (`ap_object_id`, derived index,
+    /// bridge's stored original, then the caller's PDS account) and the
+    /// extra-purge set handed to the caller: an `at://` candidate yields
+    /// BOTH halves — DID and key of the record's actual repo.
+    #[tokio::test]
+    async fn resolve_record_target_follows_board_chain() {
+        let Some(pool) = connect_pool().await else { return };
+
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let username = format!("resolvetest_{suffix}");
+        let pw = crate::auth::hash_password("x").expect("hash");
+        let user = crate::db::users::UserRow::create_active(&pool, &username, "", &pw, "pk")
+            .await
+            .expect("create user");
+        let own_did = seed_pds_account(&pool, user.id, &suffix).await;
+        let now = chrono::Utc::now();
+
+        // (1) ap_object_id first: its at:// wins DID AND key, even with a
+        // derived-index twin pointing at another repo for the same record.
+        let ap_key = format!("3napof{suffix}");
+        let ap_uri = format!("at://did:plc:apof_{suffix}/app.bsky.feed.post/{ap_key}");
+        let post_ap = crate::db::posts::PostRow::create(
+            &pool, user.id, "bluesky", None, Some(&ap_uri),
+            &serde_json::json!("ap-first"), "short", None, None, None, now, false, None, "public",
+        )
+        .await
+        .expect("insert ap row");
+        let art_uri = format!("at://did:plc:art_{suffix}/app.bsky.feed.post/{}", post_ap.id);
+        insert_index_twin(&pool, &art_uri, &format!("did:plc:art_{suffix}"), &username, &suffix).await;
+
+        let resolve = |id: String, ap: Option<String>, u: Uuid| {
+            let pool = pool.clone();
+            async move {
+                resolve_record_target(&pool, user.id, &id, ap.as_deref(), u)
+                    .await
+                    .expect("query")
+                    .expect("target")
+            }
+        };
+        let (did, rkey, extras) =
+            resolve(post_ap.id.to_string(), Some(ap_uri.clone()), post_ap.id).await;
+        assert_eq!(did, format!("did:plc:apof_{suffix}"), "ap_object_id's repo wins");
+        assert_eq!(rkey, ap_key, "ap_object_id's key wins");
+        assert_eq!(extras, vec![art_uri.clone()], "caller purges ap_object_id; only the twin is extra");
+
+        // (2) No ap_object_id: the derived index names the repo — DID and
+        // key from its at:// URI (the pre-chain code used own DID + UUID).
+        let post_art = crate::db::posts::PostRow::create(
+            &pool, user.id, "bluesky", None, None,
+            &serde_json::json!("index source"), "short", None, None, None, now, false, None, "public",
+        )
+        .await
+        .expect("insert index row post");
+        let art2_did = format!("did:plc:art2_{suffix}");
+        let art2_uri = format!("at://{art2_did}/app.bsky.feed.post/{}", post_art.id);
+        insert_index_twin(&pool, &art2_uri, &art2_did, &username, &suffix).await;
+
+        let (did, rkey, extras) = resolve(post_art.id.to_string(), None, post_art.id).await;
+        assert_eq!(did, art2_did, "the twin's repo, not the caller's PDS DID");
+        assert_eq!(rkey, post_art.id.to_string(), "the twin's key");
+        assert_eq!(extras, vec![art2_uri.clone()], "the twin purges by exact URI; synthetic dedups onto it");
+
+        // (3) No ap_object_id, no index row: the bridge's stored original
+        // (`ap_activities.local_uri`, scoped to this user's Creates).
+        let post_act = crate::db::posts::PostRow::create(
+            &pool, user.id, "bluesky", None, None,
+            &serde_json::json!("bridge source"), "short", None, None, None, now, false, None, "public",
+        )
+        .await
+        .expect("insert activity post");
+        let br_did = format!("did:plc:br_{suffix}");
+        let local_uri = format!("at://{br_did}/app.bsky.feed.post/{}", post_act.id);
+        sqlx::query(
+            "INSERT INTO ap_activities \
+             (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id) \
+             VALUES ($1, 'https://bridge.test/@br', 'Create', 'https://bridge.test/o', $2, 'out', '{}', $3)",
+        )
+        .bind(format!("https://bridge.test/acts/{suffix}"))
+        .bind(&local_uri)
+        .bind(user.id)
+        .execute(&pool)
+        .await
+        .expect("seed activity");
+
+        let (did, rkey, extras) = resolve(post_act.id.to_string(), None, post_act.id).await;
+        assert_eq!(did, br_did, "the stored original's repo");
+        assert_eq!(rkey, post_act.id.to_string(), "the stored original's key");
+        assert_eq!(extras, vec![local_uri.clone()], "the stored original purges; synthetic dedups onto it");
+
+        // (4) No candidate names a repo (legacy https mirror): the legacy
+        // chain — mirror key tail under the caller's own PDS account.
+        let legacy_key = format!("legacy{suffix}");
+        let mirror_uri = format!("https://legacy.test/users/x/statuses/{legacy_key}");
+        let post_leg = crate::db::posts::PostRow::create(
+            &pool, user.id, "bluesky", None, Some(&mirror_uri),
+            &serde_json::json!("mirror"), "short", None, None, None, now, false, None, "public",
+        )
+        .await
+        .expect("insert mirror row");
+
+        let (did, rkey, extras) =
+            resolve(post_leg.id.to_string(), Some(mirror_uri.clone()), post_leg.id).await;
+        assert_eq!(did, own_did, "falls back to the caller's PDS account");
+        assert_eq!(rkey, legacy_key, "mirror key tail");
+        assert!(extras.is_empty(), "ap_object_id is caller-purged; ap present → no synthetic");
+
+        // (5) Nothing resolves and no PDS account: no target at all.
+        let lonely_name = format!("resolvenone_{suffix}");
+        let lonely = crate::db::users::UserRow::create_active(&pool, &lonely_name, "", &pw, "pk")
+            .await
+            .expect("create lonely user");
+        let none = resolve_record_target(&pool, lonely.id, "unknown-id", None, Uuid::new_v4())
+            .await
+            .expect("query");
+        assert!(none.is_none(), "no candidate + no PDS account → no target");
+
+        // Cleanup (best-effort).
+        let _ = sqlx::query("DELETE FROM posts WHERE id = ANY($1)")
+            .bind(&[post_ap.id, post_art.id, post_act.id, post_leg.id][..])
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = ANY($1)")
+            .bind(&[art_uri, art2_uri][..])
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM pds_accounts WHERE user_id = $1").bind(user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = ANY($1)")
+            .bind(&[user.id, lonely.id][..])
             .execute(&pool)
             .await;
     }
