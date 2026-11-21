@@ -15,17 +15,17 @@
 # overwrite / delete records in ANY repo. So block ALL write methods
 # (POST/PUT/DELETE) to /xrpc/com.atproto.repo* with NO Authorization exception:
 # a header-presence check is meaningless when the backend does no auth. The
-# leading-glob `com.atproto.repo*` matches the real DOT-form NSIDs
-# (/xrpc/com.atproto.repo.createRecord etc.) AND slash-form variants (the prior
-# `com.atproto.repo/*` glob only matched slash-form and let every real endpoint
-# through). Reads (getRecord / listRecords / describeRepo = GET) pass. Internal
+# v2: the matcher is now an EXPLICIT exact-path list (no globbing): each write
+# method is enumerated in its real DOT-form NSID plus the slash-separator
+# variants, so the block is precise rather than prefix-matching. Reads
+# (getRecord / listRecords / describeRepo = GET) pass. Internal
 # callers (app post-create, bridge, consumer) hit the backend on localhost and
 # BYPASS Caddy; the web app writes via /api sessions. Stage 2 restores a
 # properly authenticated PDS write surface if a need appears.
 (repo_write_guard) {
 	@repo_write_block {
 		method POST PUT DELETE
-		path /xrpc/com.atproto.repo*
+		path /xrpc/com.atproto.repo.createRecord /xrpc/com.atproto.repo/createRecord /xrpc/com/atproto/repo/createRecord /xrpc/com.atproto.repo.putRecord /xrpc/com.atproto.repo/putRecord /xrpc/com/atproto/repo/putRecord /xrpc/com.atproto.repo.deleteRecord /xrpc/com.atproto.repo/deleteRecord /xrpc/com/atproto/repo/deleteRecord /xrpc/com.atproto.repo.applyWrites /xrpc/com.atproto.repo/applyWrites /xrpc/com/atproto/repo/applyWrites /xrpc/com.atproto.repo.uploadBlob /xrpc/com.atproto.repo/uploadBlob /xrpc/com/atproto/repo/uploadBlob
 	}
 	handle @repo_write_block {
 		respond 403
