@@ -344,6 +344,172 @@ pub fn extract_post_labels(post: &serde_json::Value) -> Vec<String> {
     out
 }
 
+/// Convert a `appview_posts.embeds` compact array into the AppView "view"-form
+/// embed the frontend `QuotePostCard` consumes (its `$type` string selects the
+/// render branch). A single dominant embed is returned — media (images over
+/// video) > external link card > quote — matching what the card renders. When a
+/// media embed coexists with a quote it is wrapped as `recordWithMedia` so the
+/// card's `quotedMediaEmbed` unwraps the media half. cid-based media resolves to
+/// the cdn.bsky.app / video.bsky.app URLs; url-based (ActivityPub) media keeps
+/// the direct `url`/`thumbnail`. Returns `None` when the row carries no
+/// representable embed, letting the card fall back to extracting URLs from the
+/// record text.
+pub fn appview_embeds_to_view(
+    embeds: &Option<serde_json::Value>,
+    author_did: &str,
+) -> Option<serde_json::Value> {
+    let arr = embeds.as_ref()?.as_array()?;
+    if arr.is_empty() {
+        return None;
+    }
+
+    let mut images: Vec<serde_json::Value> = Vec::new();
+    let mut video: Option<serde_json::Value> = None;
+    let mut external: Option<serde_json::Value> = None;
+    let mut quote_uri: Option<String> = None;
+
+    for e in arr {
+        match e.get("type").and_then(|v| v.as_str()).unwrap_or("") {
+            "image" => {
+                let alt = e.get("alt").and_then(|v| v.as_str()).unwrap_or("");
+                let (fullsize, thumb, link) = match (
+                    e.get("cid").and_then(|v| v.as_str()).filter(|s| !s.is_empty()),
+                    e.get("url").and_then(|v| v.as_str()).filter(|s| !s.is_empty()),
+                ) {
+                    (Some(cid), _) => (
+                        format!("https://cdn.bsky.app/img/feed_fullsize/plain/{author_did}/{cid}@jpeg"),
+                        format!("https://cdn.bsky.app/img/feed_thumbnail/plain/{author_did}/{cid}@jpeg"),
+                        Some(cid.to_string()),
+                    ),
+                    (None, Some(url)) => {
+                        let thumb = e
+                            .get("thumbnail")
+                            .or_else(|| e.get("icon"))
+                            .and_then(|v| v.as_str())
+                            .filter(|s| !s.is_empty())
+                            .map(|s| s.to_string())
+                            .unwrap_or_else(|| url.to_string());
+                        (url.to_string(), thumb, None)
+                    }
+                    _ => continue,
+                };
+                let mut img = serde_json::json!({ "fullsize": fullsize, "thumb": thumb, "alt": alt });
+                if let Some(l) = link {
+                    img["image"] = serde_json::json!({ "ref": { "$link": l } });
+                }
+                images.push(img);
+            }
+            "video" => {
+                if video.is_some() {
+                    continue;
+                }
+                let (playlist, thumb, link) = match (
+                    e.get("cid").and_then(|v| v.as_str()).filter(|s| !s.is_empty()),
+                    e.get("url").and_then(|v| v.as_str()).filter(|s| !s.is_empty()),
+                ) {
+                    (Some(cid), _) => {
+                        let direct_thumb = e
+                            .get("thumbnail")
+                            .and_then(|v| v.as_str())
+                            .filter(|s| !s.is_empty())
+                            .map(|s| s.to_string());
+                        let thumb_cid = e
+                            .get("thumbnail_cid")
+                            .and_then(|v| v.as_str())
+                            .filter(|t| t.starts_with("ba") && t.len() >= 20 && !t.contains('.'));
+                        let thumb_url = direct_thumb.or_else(|| {
+                            thumb_cid
+                                .map(|t| format!("https://cdn.bsky.app/img/feed_thumbnail/plain/{author_did}/{t}@jpeg"))
+                        });
+                        (
+                            format!("https://video.bsky.app/watch/{author_did}/{cid}/playlist.m3u8"),
+                            thumb_url,
+                            Some(cid.to_string()),
+                        )
+                    }
+                    (None, Some(url)) => {
+                        let thumb = e
+                            .get("thumbnail")
+                            .or_else(|| e.get("icon"))
+                            .and_then(|v| v.as_str())
+                            .filter(|s| !s.is_empty())
+                            .map(|s| s.to_string());
+                        (url.to_string(), thumb, None)
+                    }
+                    _ => continue,
+                };
+                let mut v = serde_json::json!({ "$type": "app.bsky.embed.video#view", "playlist": playlist });
+                if let Some(t) = thumb {
+                    v["thumbnail"] = serde_json::json!(t);
+                }
+                if let Some(l) = link {
+                    v["video"] = serde_json::json!({ "ref": { "$link": l } });
+                }
+                video = Some(v);
+            }
+            "link" => {
+                if external.is_some() {
+                    continue;
+                }
+                let url = e.get("url").and_then(|v| v.as_str()).unwrap_or("");
+                if url.is_empty() {
+                    continue;
+                }
+                let mut ext = serde_json::json!({ "uri": url });
+                if let Some(t) = e.get("title").and_then(|v| v.as_str()) {
+                    ext["title"] = serde_json::json!(t);
+                }
+                if let Some(d) = e.get("description").and_then(|v| v.as_str()) {
+                    ext["description"] = serde_json::json!(d);
+                }
+                if let Some(t) = e
+                    .get("thumbnail")
+                    .and_then(|v| v.as_str())
+                    .filter(|s| !s.is_empty())
+                {
+                    ext["thumb"] = serde_json::json!(t);
+                }
+                external =
+                    Some(serde_json::json!({ "$type": "app.bsky.embed.external#view", "external": ext }));
+            }
+            "quote" => {
+                if quote_uri.is_none() {
+                    quote_uri = e
+                        .get("uri")
+                        .and_then(|v| v.as_str())
+                        .filter(|s| !s.is_empty())
+                        .map(|s| s.to_string());
+                }
+            }
+            _ => {}
+        }
+    }
+
+    // Dominant media half: a populated images vector wins over video.
+    let media = if !images.is_empty() {
+        Some(serde_json::json!({ "$type": "app.bsky.embed.images#view", "images": images }))
+    } else {
+        video
+    };
+
+    if let Some(media) = media {
+        return Some(match quote_uri {
+            Some(uri) => serde_json::json!({
+                "$type": "app.bsky.embed.recordWithMedia#view",
+                "media": media,
+                "record": { "uri": uri },
+            }),
+            None => media,
+        });
+    }
+    if let Some(ext) = external {
+        return Some(ext);
+    }
+    quote_uri.map(|uri| {
+        serde_json::json!({ "$type": "app.bsky.embed.record#view", "record": { "uri": uri } })
+    })
+}
+
 /// Parse the `appview_posts.labels` column (JSON array of strings) into the
 /// label list the feed policy consumes. Lowercased and deduped so the SQL,
 /// ingest and in-memory checks agree even for records that self-label `NSFW`.
@@ -844,6 +1010,51 @@ mod tests {
         crate::api::feed::filter::apply_nsfw_policy(&mut kept, crate::db::users::NsfwPref::Blur);
         assert_eq!(kept.len(), 1);
         assert!(kept[0].nsfw, "blur viewer keeps it, marked for blur");
+    }
+
+    /// The 2026-11-20 #tattoo repro (post 3n2qkyeyroojl): `record.labels` is
+    /// null and the embed carries no self-labels — the ONLY signal is the
+    /// view-level `porn` label Bluesky's moderation service applied minutes
+    /// after creation. The live-search endpoints (`/api/feed/hashtag`,
+    /// `/api/feed/search`) normalize this shape, so the flag must come from
+    /// `post.labels` alone for `apply_nsfw_policy` to reach it.
+    #[test]
+    fn view_level_moderation_labels_flag_posts_without_record_self_labels() {
+        let item = serde_json::json!({
+            "uri": "at://did:plc:wkn2q4uoar3jowbz55lkzmmq/app.bsky.feed.post/3n2qkyeyroojl",
+            "cid": "bafyreirepro",
+            "author": { "did": "did:plc:wkn2q4uoar3jowbz55lkzmmq", "handle": "sreyess.bsky.social" },
+            "record": {
+                "$type": "app.bsky.feed.post",
+                "text": "Window light hitting my ink in all the right places. #tattoo #stockings #lingerie #pawg #solo",
+                "createdAt": "2026-11-20T12:18:08.769658Z",
+                "embed": {
+                    "$type": "app.bsky.embed.video",
+                    "aspectRatio": { "width": 1080, "height": 1920 },
+                    "video": { "$type": "blob", "ref": { "$link": "bafyreivideo" }, "mimeType": "video/mp4", "size": 1234 }
+                }
+            },
+            "labels": [{ "val": "porn", "src": "did:plc:ar7c4by46qjdydhdevvrndac" }],
+            "likeCount": 3, "repostCount": 0, "replyCount": 1
+        });
+
+        let post = normalize_bluesky_api_post(&item).expect("normalizes");
+        assert_eq!(post.labels, vec!["porn".to_string()], "view labels reach the post");
+        assert!(post.nsfw, "moderation label alone must flag it — no text/tag signal exists");
+
+        let mut hidden = vec![post.clone()];
+        crate::api::feed::filter::apply_nsfw_policy(&mut hidden, crate::db::users::NsfwPref::Exclude);
+        assert!(hidden.is_empty(), "exclude viewer must not receive it");
+
+        let mut blurred = vec![post.clone()];
+        crate::api::feed::filter::apply_nsfw_policy(&mut blurred, crate::db::users::NsfwPref::Blur);
+        assert_eq!(blurred.len(), 1, "blur viewer keeps it");
+        assert!(blurred[0].nsfw, "blur keeps it marked");
+
+        let mut shown = vec![post];
+        crate::api::feed::filter::apply_nsfw_policy(&mut shown, crate::db::users::NsfwPref::Show);
+        assert_eq!(shown.len(), 1, "show viewer keeps it");
+        assert!(!shown[0].nsfw, "show unmarks it");
     }
 
     /// The DB (AppView) path used to discard `appview_posts.labels` entirely.

@@ -177,6 +177,46 @@ impl FeedFilters {
     }
 }
 
+/// Burst ceiling for [`apply_burst_gate`]: more than this many posts from one
+/// author inside the trailing window marks the author as bursting.
+const BURST_LIMIT: i64 = 10;
+
+/// Discovery burst gate: drop posts whose author indexed more than
+/// [`BURST_LIMIT`] posts inside the trailing 2 minutes.
+///
+/// Counted from `appview_posts.indexed_at` (ingestion time), not
+/// `created_at`, so a spammer cannot dodge the gate by backdating posts.
+/// Applied only on the discovery surfaces (`discover_feed`,
+/// `interest_feed`); the combined feed keeps its curated scope ungated.
+pub async fn apply_burst_gate(db: &sqlx::PgPool, posts: &mut Vec<FeedPost>) {
+    let hot: Vec<String> = match sqlx::query_scalar(
+        "SELECT author_did FROM appview_posts
+         WHERE indexed_at > now() - interval '2 minutes'
+         GROUP BY author_did
+         HAVING count(*) > $1",
+    )
+    .bind(BURST_LIMIT)
+    .fetch_all(db)
+    .await
+    {
+        Ok(dids) => dids,
+        Err(e) => {
+            // Never fail the feed over the gate; serve ungated on DB error.
+            tracing::warn!("[FEED] burst gate query failed: {}", e);
+            return;
+        }
+    };
+    if hot.is_empty() {
+        return;
+    }
+    let hot: HashSet<String> = hot.into_iter().collect();
+    posts.retain(|p| {
+        !p.author_external_id
+            .as_ref()
+            .is_some_and(|did| hot.contains(did))
+    });
+}
+
 /// Extract user ID from Authorization header.
 fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, crate::error::AppError> {
     let auth_header = headers
@@ -658,6 +698,71 @@ mod tests {
         apply_nsfw_policy(&mut shown, NsfwPref::Show);
         assert_eq!(shown.len(), 1, "show keeps the post");
         assert!(!shown[0].nsfw, "show unmarks the post");
+    }
+
+    /// Three-state SQL pre-filter: only `exclude` restricts the result set —
+    /// `blur`/`show` must fetch labeled rows so the in-memory policy can mark
+    /// or unmark them. The exclude predicate keeps NULL-label rows (unlabeled
+    /// content stays visible) and drops rows carrying any NSFW label.
+    #[test]
+    fn sql_labels_filter_honors_three_state_pref() {
+        assert_eq!(sql_labels_filter("labels", NsfwPref::Blur), "TRUE");
+        assert_eq!(sql_labels_filter("labels", NsfwPref::Show), "TRUE");
+
+        let exclude = sql_labels_filter("labels", NsfwPref::Exclude);
+        assert!(
+            exclude.starts_with("(labels IS NULL OR NOT ("),
+            "exclude must keep unlabeled rows: {exclude}"
+        );
+        for label in NSFW_LABELS {
+            assert!(
+                exclude.contains(&format!("labels::text ILIKE '%{label}%'")),
+                "exclude predicate missing {label}: {exclude}"
+            );
+        }
+    }
+
+    /// Repro guard for "NSFW shows in the hashtag feed with exclude on"
+    /// (2026-11-20, post 3n2qkyeyroojl via #tattoo): the stored row carried
+    /// no labels and its hashtags matched no NSFW_TAGS entry, so the policy
+    /// passed it under every pref — the gap was data (Bluesky's external
+    /// `porn` label is never ingested), not a pref bypass. The moment a
+    /// label reaches the row, exclude must drop it while blur/show serve it
+    /// marked/unmarked.
+    #[test]
+    fn unlabeled_repro_post_passes_all_prefs_until_a_label_arrives() {
+        let text = "Window light hitting my ink in all the right places. \
+             #bigass #tattoo #stockings #lingerie #curvy #brunette #thick #pawg #solo #amateur";
+        assert!(
+            !is_nsfw_content(text, &[]),
+            "no stored label and no NSFW_TAGS match — case-(iii) data gap"
+        );
+
+        for pref in [NsfwPref::Exclude, NsfwPref::Blur, NsfwPref::Show] {
+            let mut posts = vec![sample_post(text)];
+            apply_nsfw_policy(&mut posts, pref);
+            assert_eq!(posts.len(), 1, "unlabeled row passes {pref:?}");
+        }
+
+        let labeled = || {
+            let mut p = sample_post(text);
+            p.labels = vec!["porn".to_string()];
+            p
+        };
+
+        let mut excluded = vec![labeled()];
+        apply_nsfw_policy(&mut excluded, NsfwPref::Exclude);
+        assert!(excluded.is_empty(), "exclude drops the labeled row");
+
+        let mut blurred = vec![labeled()];
+        apply_nsfw_policy(&mut blurred, NsfwPref::Blur);
+        assert_eq!(blurred.len(), 1, "blur keeps the labeled row");
+        assert!(blurred[0].nsfw, "blur keeps it marked");
+
+        let mut shown = vec![labeled()];
+        apply_nsfw_policy(&mut shown, NsfwPref::Show);
+        assert_eq!(shown.len(), 1, "show keeps the labeled row");
+        assert!(!shown[0].nsfw, "show unmarks it");
     }
 
     /// Source-mix network filter: "bluesky" keeps only AT-origin items,
