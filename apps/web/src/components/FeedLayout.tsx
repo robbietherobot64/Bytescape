@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo, type ReactNode } from 'react';
 import FeedColumn, { loadSavedInterests, loadCachedInterests, saveInterests, isOnboarded } from './FeedColumn';
+import { ModuleIcon } from './brand/BrandArt';
 import FeedCatalog from './FeedCatalog';
-import { SourceSearch, SourcesPanel } from '@bytescape/events-ui';
+import NewPostsPill from './NewPostsPill';
+import { SourceSearch, SourcesPanel, type SuggestedCommunityItem } from '@bytescape/events-ui';
 import OAuthCallback from './OAuthCallback';
-import NotificationBell from './NotificationBell';
 import { feedApi, storiesApi, subscriptionApi, rssApi, profileApi, feedgenApi, settingsApi, groupsApi, suggestedGroupHandle, formatSubscriberCount, api as authedFetch, type FeedPost, type StoryGroup, type Subscription, type RssSubscription, type SuggestedGroup } from '../utils/api';
 import StoriesRail from './stories/StoriesRail';
 import StoryViewer from './stories/StoryViewer';
@@ -20,7 +21,61 @@ import {
   loadWindowPref, saveWindowPref, windowQuery, WINDOW_OPTIONS,
   type WindowPref,
 } from '../utils/feedWindow';
-import { maxCreatedAtMs, planFeedMerge } from '../utils/feedMerge';
+import { advanceWatermark, maxCreatedAtMs, planFeedMerge } from '../utils/feedMerge';
+
+// ── Story viewer position persistence (round-11 item 3) ──
+// Reopening a story group resumes where the reader left off: each viewed item
+// is mirrored as {group,item} under the group's first-item uri (LRU-capped).
+const STORY_POS_KEY = 'bytescape:storyPos';
+const STORY_POS_CAP = 30;
+type StoryPos = { group: number; item: number };
+
+function readStoryPos(): Record<string, StoryPos> {
+  try {
+    const raw = localStorage.getItem(STORY_POS_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, StoryPos>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeStoryPos(key: string, pos: StoryPos): void {
+  try {
+    const map = readStoryPos();
+    delete map[key];
+    map[key] = pos; // re-insertion puts the most recent entry last (LRU order)
+    const keys = Object.keys(map);
+    for (let i = 0; i < keys.length - STORY_POS_CAP; i++) delete map[keys[i]];
+    localStorage.setItem(STORY_POS_KEY, JSON.stringify(map));
+  } catch {
+    /* storage unavailable — position simply won't persist */
+  }
+}
+
+/** Saved position for `groups[index]` when it still validates against the
+    freshly fetched groups; otherwise the caller's own index/item. */
+function restoredStoryPos(
+  groups: StoryGroup[],
+  index: number,
+  item: number | undefined,
+): { index: number; item: number | undefined } {
+  const key = groups[index]?.items[0]?.uri;
+  const pos = key !== undefined ? readStoryPos()[key] : undefined;
+  const savedGroup = pos ? groups[pos.group] : undefined;
+  if (
+    pos &&
+    typeof pos.group === 'number' &&
+    typeof pos.item === 'number' &&
+    savedGroup &&
+    savedGroup.items[0]?.uri === key &&
+    pos.item >= 0 &&
+    pos.item < savedGroup.items.length
+  ) {
+    return { index: pos.group, item: pos.item };
+  }
+  return { index, item };
+}
 
 type FeedPhase = 'loading' | 'callback' | 'feed';
 type ViewMode = 'feed' | 'interests';
@@ -36,11 +91,14 @@ interface NativeFollow {
   avatar?: string;
 }
 
-const CATEGORY_TABS: { id: 'following' | 'groups' | 'feeds' | 'hashtags'; icon: string; label: string }[] = [
-  { id: 'following', icon: '👥', label: 'Following' },
-  { id: 'groups', icon: '🏘️', label: 'Groups' },
+// Tab order: Home (rendered separately, first) / Following / Feeds / Hashtags /
+// Groups. BrandArt has no Feeds/Hashtags module icon, so those keep their
+// emoji; Following and Groups use the brand glyphs.
+const CATEGORY_TABS: { id: 'following' | 'groups' | 'feeds' | 'hashtags'; icon: ReactNode; label: string }[] = [
+  { id: 'following', icon: <ModuleIcon name="Profile" />, label: 'Following' },
   { id: 'feeds', icon: '📡', label: 'Feeds' },
   { id: 'hashtags', icon: '#️⃣', label: 'Hashtags' },
+  { id: 'groups', icon: <ModuleIcon name="Groups" />, label: 'Groups' },
 ];
 const CATEGORY_KINDS: Record<string, string[]> = {
   following: ['following', 'follows'],
@@ -55,6 +113,39 @@ interface Props {
   onInterests?: () => void;
   activeTab?: string;
   interestsRequest?: number;
+}
+
+/**
+ * The pill's activation path, kept at module scope so tests exercise the REAL
+ * handler (not a mock) without mounting the layout.
+ *
+ * In order: (1) scroll the feed column to the top — the window never scrolls,
+ * so the container is threaded in; (2) commit the baseline past everything
+ * the reader just acknowledged, so those posts can never re-derive as "new"
+ * on a later merge; (3) clear the buffers; (4) apply by sort — New inserts
+ * the deferred arrivals at the top, any ranked sort refreshes/re-ranks.
+ */
+export function activateNewPosts(deps: {
+  scrollContainer: Pick<HTMLElement, 'scrollTo'> | null;
+  held: FeedPost[];
+  pending: FeedPost[];
+  watermarkRef: { current: number | null };
+  sortMode: string;
+  clearBuffers: () => void;
+  insertAtTop: (posts: FeedPost[]) => void;
+  refresh: () => void;
+}): void {
+  const { scrollContainer, held, pending, watermarkRef, sortMode, clearBuffers, insertAtTop, refresh } = deps;
+  scrollContainer?.scrollTo({ top: 0, behavior: 'smooth' });
+  watermarkRef.current = advanceWatermark(watermarkRef.current, [...held, ...pending]);
+  clearBuffers();
+  if (sortMode === 'new') {
+    // Chronological: the deferred arrivals belong above the loaded list.
+    insertAtTop(pending);
+  } else {
+    // Ranked: never reshuffle in place — reload so every post re-sorts.
+    refresh();
+  }
 }
 
 export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTab, interestsRequest }: Props) {
@@ -201,6 +292,9 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   // ── Stories: rail + viewer/composer/explorer overlays ──
   const [railKey, setRailKey] = useState(0);
   const [storyViewer, setStoryViewer] = useState<{ groups: StoryGroup[]; index: number; item?: number } | null>(null);
+  // Live mirror for the position-persistence listener below (postsRef pattern).
+  const storyViewerRef = useRef(storyViewer);
+  useEffect(() => { storyViewerRef.current = storyViewer; }, [storyViewer]);
   const [storyComposerOpen, setStoryComposerOpen] = useState(false);
   const [storyExplorerOpen, setStoryExplorerOpen] = useState(false);
 
@@ -212,7 +306,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         for (let gi = 0; gi < r.groups.length; gi++) {
           const ii = r.groups[gi].items.findIndex((i) => i.uri === uri);
           if (ii >= 0) {
-            setStoryViewer({ groups: r.groups, index: gi, item: ii });
+            setStoryViewer({ groups: r.groups, ...restoredStoryPos(r.groups, gi, ii) });
             return;
           }
         }
@@ -234,6 +328,27 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     };
     window.addEventListener('bytescape:openStory', openStory);
     return () => window.removeEventListener('bytescape:openStory', openStory);
+  }, []);
+
+  // Persist the reader's position within the open group (round-11 item 3):
+  // StoryViewer reports every viewed item; mirror {group,item} under the
+  // group's first-item uri so reopening resumes where they left off.
+  useEffect(() => {
+    const onStoryViewed = (e: Event) => {
+      const uri = (e as CustomEvent<string>).detail;
+      const sv = storyViewerRef.current;
+      if (!sv) return;
+      for (let gi = 0; gi < sv.groups.length; gi++) {
+        const ii = sv.groups[gi].items.findIndex((i) => i.uri === uri);
+        if (ii >= 0) {
+          const key = sv.groups[gi].items[0]?.uri;
+          if (key !== undefined) writeStoryPos(key, { group: gi, item: ii });
+          return;
+        }
+      }
+    };
+    window.addEventListener('bytescape:storyViewed', onStoryViewed);
+    return () => window.removeEventListener('bytescape:storyViewed', onStoryViewed);
   }, []);
 
   const goHome = () => setActiveView({ kind: 'home' });
@@ -353,6 +468,16 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   const cursorRef = useRef<string | undefined>(undefined);
   useEffect(() => { cursorRef.current = cursor; }, [cursor]);
 
+  // The REAL scroller. `html, body, #root` are overflow:hidden, so the window
+  // never scrolls — every scroll guard/listener must target this element
+  // (threaded into FeedColumn's `.feed-column-scroll`), never window.scrollY.
+  const feedScrollRef = useRef<HTMLDivElement | null>(null);
+  // Reader baseline: newest `created_at` loaded-or-acked. Null until the
+  // first live batch commits it. Advanced ONLY by that commit and by acking
+  // the pill — background refreshes never move it, so unacked arrivals keep
+  // counting until the reader explicitly acknowledges them.
+  const watermarkMsRef = useRef<number | null>(null);
+
   // Live mirror of the visible list for async batch classification: a batch
   // arriving after another merge must dedupe against the LATEST list, not the
   // one captured when its fetch started.
@@ -381,8 +506,10 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   const [heldNew, setHeldNew] = useState<FeedPost[]>([]);
   useEffect(() => {
     if (pendingNew.length === 0) return;
+    const el = feedScrollRef.current;
+    if (!el) return;
     const onScroll = () => {
-      if (window.scrollY < 50) {
+      if (el.scrollTop < 50) {
         setPosts(prev => {
           const have = new Set(prev.map((p) => p.id));
           return [...pendingNew.filter((p) => !have.has(p.id)), ...prev];
@@ -390,19 +517,20 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         setPendingNew([]);
       }
     };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
   }, [pendingNew]);
 
   // Route one fetched batch into the list or the buffers per the active sort
   // and fetch kind. Live-refresh batches (the two-phase loader's "full"
-  // fetch): arrivals insert at the top under New; under Popular the whole
-  // unseen batch goes to the held "N new posts" counter — the ranked list is
-  // never reshuffled in place. Cursor pages are pagination continuation and
-  // append below under either sort. Id-dedup happens inside every state
-  // updater so racing batches can never render a post twice. With
-  // `deferAppend`, the continuation is NOT applied — the caller parks the
-  // returned plan.append as the pre-fetched next page instead.
+  // fetch): arrivals insert at the top under New; under Popular only posts
+  // newer than the reader's baseline are held for the "N new posts" counter —
+  // the ranked list is never reshuffled in place, and at/below-baseline posts
+  // become the parked next page instead of chip noise. Cursor pages are
+  // pagination continuation and append below under either sort. Id-dedup
+  // happens inside every state updater so racing batches can never render a
+  // post twice. With `deferAppend`, the continuation is NOT applied — the
+  // caller parks the returned plan.append as the pre-fetched next page instead.
   const mergeBatch = useCallback((items: FeedPost[], opts: { mode: 'live' | 'page'; deferAppend?: boolean }) => {
     const plan = planFeedMerge(
       items,
@@ -410,10 +538,20 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
       maxCreatedAtMs(postsRef.current),
       sortMode,
       opts.mode,
+      watermarkMsRef.current,
     );
+    if (opts.mode === 'live' && watermarkMsRef.current === null) {
+      // First live batch establishes the reader's baseline. The plan above
+      // was computed with a null watermark, so nothing could count as "new"
+      // — the chip starts empty on first load. The batch spans the seed's
+      // top page AND the full batch, so commit both; only genuinely-later
+      // arrivals count as new posts afterwards.
+      watermarkMsRef.current = advanceWatermark(null, [...items, ...postsRef.current]);
+    }
     if (plan.atTop.length > 0) {
       const arriving = plan.atTop;
-      if (window.scrollY < 50) {
+      const el = feedScrollRef.current;
+      if (el == null || el.scrollTop < 50) {
         setPosts((prev) => {
           const have = new Set(prev.map((p) => p.id));
           return [...arriving.filter((p) => !have.has(p.id)), ...prev];
@@ -588,6 +726,9 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     if (rssSubs) setRssSubscriptions(rssSubs);
     if (follows) setNativeFollows(follows.follows || []);
   }, []);
+
+  // Interest-driven community suggestions for the panel's Groups section.
+  const { suggested, followSuggested, openSuggested } = useSuggestedGroups(loadSubscriptions);
 
   const loadFeed = useCallback(async () => {
     setLoading(true);
@@ -1088,23 +1229,21 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     setWindowPref(next);
   };
 
-  // "N new posts" affordance. New sort: insert the deferred arrivals at the
-  // top now. Popular sort: the ranked list is never reshuffled in place —
-  // reload so every post re-sorts into its true rank.
-  const showNewPosts = () => {
-    if (sortMode === 'new') {
-      const arriving = pendingNew;
-      setPendingNew([]);
-      setPosts((prev) => {
-        const have = new Set(prev.map((p) => p.id));
-        return [...arriving.filter((p) => !have.has(p.id)), ...prev];
-      });
-    } else {
-      setHeldNew([]);
-      setPendingNew([]);
-      loadFeed();
-    }
-  };
+  // "N new posts" affordance — wires the shared activateNewPosts handler to
+  // this instance's real seams (scroller, buffers, baseline, reload).
+  const showNewPosts = () => activateNewPosts({
+    scrollContainer: feedScrollRef.current,
+    held: heldNew,
+    pending: pendingNew,
+    watermarkRef: watermarkMsRef,
+    sortMode,
+    clearBuffers: () => { setHeldNew([]); setPendingNew([]); },
+    insertAtTop: (arriving) => setPosts((prev) => {
+      const have = new Set(prev.map((p) => p.id));
+      return [...arriving.filter((p) => !have.has(p.id)), ...prev];
+    }),
+    refresh: loadFeed,
+  });
 
   // Type filter (dropdown next to sort): one bucket or all content.
   const changeType = (v: string) => {
@@ -1123,13 +1262,23 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     if (categoryTab !== 'groups') return;
     let alive = true;
     setGroupsTabLoading(true);
+    // Thread the main feed's active filters (neutral values encode as no-ops)
+    // so the tab reflects the same type/platform/time/sort selection.
+    const wq = windowQuery(windowPref);
     feedApi
-      .groupScope('home', 50)
+      .groupScope('home', 50, {
+        sort: sortMode,
+        types: contentTypes.join(',') || undefined,
+        platform: platformFilter,
+        window: wq.window,
+        from: wq.from,
+        to: wq.to,
+      })
       .then((res) => { if (alive) setGroupsTabPosts(res.items || []); })
       .catch(() => { if (alive) setGroupsTabPosts([]); })
       .finally(() => { if (alive) setGroupsTabLoading(false); });
     return () => { alive = false; };
-  }, [categoryTab]);
+  }, [categoryTab, sortMode, contentTypes, platformFilter, windowPref]);
 
   // Posts for the current category tab — hoisted so the empty feeds tab can
   // swap in the generated feeds catalog.
@@ -1263,7 +1412,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
 
         <StoriesRail
           key={railKey}
-          onOpenGroup={(groups, index, item) => setStoryViewer({ groups, index, item })}
+          onOpenGroup={(groups, index, item) => setStoryViewer({ groups, ...restoredStoryPos(groups, index, item) })}
           onOpenComposer={() => setStoryComposerOpen(true)}
           onExplore={() => setStoryExplorerOpen(true)}
         />
@@ -1283,7 +1432,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         )}
         {storyExplorerOpen && (
           <StoriesExplorer
-            onOpenGroup={(groups, index) => setStoryViewer({ groups, index })}
+            onOpenGroup={(groups, index) => setStoryViewer({ groups, ...restoredStoryPos(groups, index, undefined) })}
             onClose={() => setStoryExplorerOpen(false)}
           />
         )}
@@ -1319,7 +1468,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
             <option value="video">▶️ Videos</option>
             <option value="link">🔗 Links</option>
             <option value="event">📅 Events</option>
-            <option value="market">🛒 Marketplace</option>
+            <option value="market">🛒 Classifieds</option>
             <option value="live">📡 Live streams</option>
             <option value="audio">🎙️ Audio</option>
             <option value="poll">🗳️ Polls</option>
@@ -1377,15 +1526,11 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           </button>
         </div>
 
-      {(heldNew.length > 0 || pendingNew.length > 0) && (
-        <button
-          className="feed-new-posts-pill"
-          onClick={showNewPosts}
-          title={sortMode === 'new' ? 'Insert the new posts at the top' : 'Refresh and re-rank the feed'}
-        >
-          ⬆ {heldNew.length + pendingNew.length} new post{heldNew.length + pendingNew.length === 1 ? '' : 's'}
-        </button>
-      )}
+      <NewPostsPill
+        count={heldNew.length + pendingNew.length}
+        sortMode={sortMode}
+        onActivate={showNewPosts}
+      />
 
       {showFeedCatalog && inFeedsView && !error && tabPosts.length === 0 ? (
         <FeedCatalog onSubscribed={refreshFeedgen} />
@@ -1399,6 +1544,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           loadingMore={activeView.kind === 'home' ? loadingMore : false}
           hasMore={activeView.kind === 'home' ? hasMore : false}
           sentinelRef={sentinelRef}
+          scrollRef={feedScrollRef}
           onRetry={loadFeed}
           onInterestsSelected={handleInterestsSelected}
           onCloseInterests={() => setViewMode('feed')}
@@ -1412,7 +1558,6 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           onPlatformChange={changePlatform}
           windowPref={windowPref}
           onWindowChange={changeWindow}
-          onNotifications={() => onNavigate?.('Notifications')}
         />
       )}
       </div>
@@ -1441,9 +1586,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
               });
             }}
           />
-          {/* Owner QA 2026-11-17: the bell lives at the right end of the
-              search row (top-right cluster over "Your sources"). */}
-          <NotificationBell onOpenAll={() => onNavigate?.('Notifications')} />
+          {/* Notifications live in the left nav item now (badge + preview). */}
         </div>
         <SourcesPanel
           categories={categories}
@@ -1451,24 +1594,24 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           onDelete={handleDeleteItem}
           onFeedgenSubscribed={refreshFeedgen}
           onInterests={onInterests}
+          suggested={suggested}
+          onFollowSuggested={followSuggested}
+          onOpenSuggested={openSuggested}
         />
-        <SuggestedGroupsPanel onChanged={loadSubscriptions} />
       </div>
     </div>
   );
 }
 
 /**
- * "Suggested for you" — interest-based community recommendations
- * (GET /api/groups/suggested). RECOMMENDATIONS ONLY: following is always an
- * explicit click, never automatic. Hidden entirely when the viewer has no
- * interests or nothing matched, so the panel around it keeps its default
- * behavior. Shared by FeedLayout and GroupsScreen.
+ * Interest-driven community suggestions (GET /api/groups/suggested) for the
+ * right panel's Groups section. RECOMMENDATIONS ONLY: following is always an
+ * explicit one-click follow, never automatic. Empty when the viewer has no
+ * interests or nothing matched — the section keeps its default behavior.
+ * Shared by FeedLayout and GroupsScreen.
  */
-export function SuggestedGroupsPanel({ onChanged }: { onChanged?: () => void }) {
+export function useSuggestedGroups(onChanged?: () => void) {
   const [items, setItems] = useState<SuggestedGroup[]>([]);
-  const [following, setFollowing] = useState<Record<string, boolean>>({});
-  const [busy, setBusy] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     let alive = true;
@@ -1479,107 +1622,38 @@ export function SuggestedGroupsPanel({ onChanged }: { onChanged?: () => void }) 
     return () => { alive = false; };
   }, []);
 
-  // Explicit one-click follow/unfollow: optimistic toggle, reverted on
-  // failure. The button state starts "not following" for every suggestion —
-  // the endpoint never returns already-followed groups.
-  const toggleFollow = async (g: SuggestedGroup) => {
-    if (busy[g.actor_id]) return;
-    const wasFollowing = !!following[g.actor_id];
-    setBusy((b) => ({ ...b, [g.actor_id]: true }));
-    setFollowing((f) => ({ ...f, [g.actor_id]: !wasFollowing }));
-    try {
-      if (wasFollowing) {
-        await groupsApi.unfollow(g.actor_id);
-      } else {
-        await groupsApi.follow(g.actor_id, g.title || g.name);
-      }
+  // One-click follow: drop the row on success (the endpoint never returns
+  // already-followed groups) and refresh the panel's subscriptions. Failures
+  // reject — the row stays so the click is never silently lost.
+  const followSuggested = useCallback(
+    async (row: SuggestedCommunityItem) => {
+      const g = items.find((x) => x.actor_id === row.id);
+      if (!g) return;
+      await groupsApi.follow(g.actor_id, g.title || g.name);
+      setItems((cur) => cur.filter((x) => x.actor_id !== g.actor_id));
       onChanged?.();
-    } catch {
-      setFollowing((f) => ({ ...f, [g.actor_id]: wasFollowing }));
-    } finally {
-      setBusy((b) => ({ ...b, [g.actor_id]: false }));
-    }
-  };
-
-  if (items.length === 0) return null;
-
-  return (
-    <div
-      style={{
-        marginTop: 12,
-        padding: '10px 12px',
-        border: '1px solid var(--border, #2a2a2a)',
-        borderRadius: 10,
-      }}
-    >
-      <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}>✨ Suggested for you</div>
-      {items.map((g) => {
-        const isFollowing = !!following[g.actor_id];
-        return (
-          <div
-            key={g.actor_id}
-            style={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: 8,
-              padding: '6px 0',
-              borderTop: '1px solid var(--border, #222)',
-            }}
-          >
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div
-                title={`${g.title || g.name} — ${suggestedGroupHandle(g)}`}
-                onClick={() =>
-                  window.dispatchEvent(
-                    new CustomEvent('bytescape:viewCommunity', { detail: { actorId: g.actor_id } }),
-                  )
-                }
-                style={{
-                  cursor: 'pointer',
-                  fontWeight: 600,
-                  fontSize: 13,
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {g.name}
-              </div>
-              {g.title && (
-                <div
-                  title={g.title}
-                  style={{
-                    fontSize: 11,
-                    color: 'var(--text-muted, #888)',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {g.title}
-                </div>
-              )}
-              <div style={{ fontSize: 11, color: 'var(--text-muted, #888)' }}>
-                {suggestedGroupHandle(g)} · {formatSubscriberCount(g.subscribers)} subscribers
-              </div>
-            </div>
-            <button
-              className="btn"
-              disabled={!!busy[g.actor_id]}
-              onClick={() => toggleFollow(g)}
-              title={isFollowing ? 'Unfollow this community' : 'Follow this community'}
-              style={{
-                fontSize: 11,
-                padding: '3px 8px',
-                flexShrink: 0,
-                opacity: busy[g.actor_id] ? 0.6 : 1,
-              }}
-            >
-              {isFollowing ? '✓ Following' : '+ Follow'}
-            </button>
-          </div>
-        );
-      })}
-    </div>
+    },
+    [items, onChanged],
   );
+
+  // Open the community page for a suggestion (same event as post cards).
+  const openSuggested = useCallback((row: SuggestedCommunityItem) => {
+    window.dispatchEvent(
+      new CustomEvent('bytescape:viewCommunity', { detail: { actorId: row.id } }),
+    );
+  }, []);
+
+  // Panel rows: community name + compact identity line; full detail on hover.
+  const suggested: SuggestedCommunityItem[] = useMemo(
+    () =>
+      items.map((g) => ({
+        id: g.actor_id,
+        label: g.name,
+        sublabel: `@${g.instance} · ${formatSubscriberCount(g.subscribers)}`,
+        tooltip: `${g.title || g.name} — ${suggestedGroupHandle(g)} · ${formatSubscriberCount(g.subscribers)} subscribers`,
+      })),
+    [items],
+  );
+
+  return { suggested, followSuggested, openSuggested };
 }
