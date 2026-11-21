@@ -49,11 +49,19 @@ the account's AT slot.
   migration
 - **THEN** both resolve to the one person (the native actor carries the home actor as alias)
 
-### Requirement: Migration is opt-in and slot-preserving
-Migration SHALL happen only on explicit user action. A migration SHALL convert only the slot
-it migrates — Linked to Native in place — SHALL NOT mint or remove any identity in the other
-slot, and SHALL NOT create a third identity: the person always holds exactly their two slot
-identities (one AT, one AP).
+### Requirement: Migration is opt-in, manual-only, and slot-preserving
+Migration SHALL happen only on explicit user action and SHALL be **manual only** (owner
+decision, 2026-11-21): no automatic migration runs under any circumstance, and a bare native
+AT posting-identity upsert for an account whose AT slot is Linked SHALL be rejected with a
+4xx pointing at the manual migration flow. Migration SHALL convert only the slot it migrates
+(Linked → Native in place), SHALL NOT mint or remove any identity in the other slot, and
+SHALL NOT create a third identity.
+
+#### Scenario: No automatic migration via posting upsert
+- **WHEN** a user whose AT slot is Linked attempts a bare native AT posting-identity upsert
+  (no linked account id supplied)
+- **THEN** it is rejected with a 4xx pointing at the manual migration flow, and no
+  automatic migration or identity swap occurs
 
 #### Scenario: No silent migration
 - **WHEN** a Bluesky- or fediverse-signed-up user never opts into migration

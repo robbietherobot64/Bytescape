@@ -29,7 +29,10 @@ See proposal.md for the owner's final model (2026-11-21) and the audited current
   linked ids.
 - No switcher/identity-menu component exists yet: `apps/web/src/` has
   `screens/AccountScreen.tsx` and no `AccountSwitcher`/identity-menu code (grepped
-  2026-11-21). The switcher is net-new UI.
+  2026-11-21). The switcher is net-new UI. Its placement is decided (owner, 2026-11-21):
+  bottom right-hand corner — logout relocated there, Switch Accounts button popping up the
+  device's saved sessions directly above it, Add account alongside; the top-bar
+  identity-menu dropdown proposal is superseded.
 - `openspec/changes/settings-account-ia/specs/account/connections/spec.md` exists and
   specifies only the Connections list, unlink, and one-per-network — no card format, no
   Bound/Primary vocabulary — so the 2026-11-21 card-format decision does not conflict with
@@ -45,7 +48,8 @@ See proposal.md for the owner's final model (2026-11-21) and the audited current
 - Same-protocol identity replacement (swap a Linked identity) without destroying account
   content.
 - Native migration via each protocol's established pathway (kept from the earlier draft).
-- Multi-account switching with strictly separate accounts (placement proposed, not decided).
+- Multi-account switching with strictly separate accounts (placement decided 2026-11-21:
+  bottom-right corner — see decision 8).
 - Existing cohorts realigned with established runner machinery; teardown always via the
   deletion path.
 
@@ -87,12 +91,13 @@ See proposal.md for the owner's final model (2026-11-21) and the audited current
    governs, and later linking does not re-run provisioning. `ap_identity_for_user` keeps
    resolving Mastodon-linked users to their home actor (Linked slot) and others to
    `user.ap_actor_id`.
-5. **Native handle rules (with OQ defaults).** AT: existing numeric-suffix uniqueness loop
-   (observed in `bluesky_callback` base-username derivation) reused for native minting.
-   AP: desired local part = provider-derived (Bluesky: local part of the Bluesky handle;
-   fediverse-linked paths don't mint AP) with deterministic numeric-increment fallback on
-   collision. Both defaults are recorded as open questions for the owner (proposal.md Q1/Q2)
-   and are isolated in one handle-derivation helper so a verdict only changes that helper.
+5. **Native handle rules (owner-answered 2026-11-21 defaults).** AT: existing
+   numeric-suffix uniqueness loop (observed in `bluesky_callback` base-username derivation)
+   reused for native minting. AP: desired local part = provider-derived (Bluesky: local part
+   of the Bluesky handle; fediverse-linked paths don't mint AP) with deterministic
+   numeric-increment fallback on collision (`name2`, `name3`, …). Both rules are decided
+   answers (proposal.md OQ 1–2) and are isolated in one handle-derivation helper so a
+   future change only touches that helper.
 6. **Replacement = unlink + link in one slot, content preserved.** A replace flow fills a
    slot with a new identity of the SAME network: delete the old `linked_accounts` row,
    insert the new one, keep the one-per-network invariant. Two separations from raw unlink
@@ -100,8 +105,10 @@ See proposal.md for the owner's final model (2026-11-21) and the audited current
    `bluesky_import`-follows cleanup (that cleanup belongs to genuine unlink); (b) replace
    revokes the stored OAuth authorization for the old identity (token revocation on
    unlink/replace), and the new link goes through the normal OAuth authorization. What
-   happens to posts authored through the old linked identity is an open question
-   (proposal.md Q4) — the design does not guess; no content deletion happens implicitly.
+   happens to posts authored through the old linked identity is decided (owner, OQ-4 closed
+   2026-11-21): authored content stays bound to the identity that authored it, never
+   rewritten — replacement affects future posting only; no content deletion happens
+   implicitly.
    Alternative — allow cross-network slot swaps — rejected: violates one-per-network and
    the slot's protocol identity.
 7. **Migration = each protocol's established pathway (unchanged from the earlier draft).**
@@ -112,14 +119,20 @@ See proposal.md for the owner's final model (2026-11-21) and the audited current
    home-instance alias registration + `Move` issuance via the stored OAuth token, manual
    fallback retained; inbound `Move`/`Follow` ingestion so moved followers land. Migration
    converts a Linked slot to Native — it never mints the other slot and never creates a
-   second live person.
+   second live person. Migration is **manual only** (owner decision 2026-11-21): no
+   automatic migration; the bare native AT posting upsert path in `update_posting_identity`
+   is guarded (OQ-5) — it rejects with a 4xx pointing at the manual migration flow when the
+   account's AT slot is Linked.
 8. **Multi-account switching: accounts are isolated units.** Saved accounts per device
-   (session tokens per account, device-local list), quick-switch dropdown, add-account flow
+   (session tokens per account, device-local list), quick-switch list, add-account flow
    (routes through any of the three sign-in paths onto a separate account). NEVER
    cross-linked: switching changes which account the session acts as; no shared state,
-   follows, or identity references between accounts. Placement (top-bar identity-menu
-   dropdown; Accounts screen as management surface; mobile top bar persists) is PROPOSED
-   only — see proposal.md Q3.
+   follows, or identity references between accounts. Placement is decided (owner,
+   2026-11-21): the bottom right-hand corner of the screen — logout relocated there, a
+   Switch Accounts button directly above it popping up the device's saved sessions, Add
+   account alongside (this supersedes the top-bar identity-menu dropdown proposal; the
+   Accounts screen remains the management surface; mobile keeps its top bar with no new
+   bottom-nav item); remaining design details are delegated (best practices).
 9. **Cohort realignment = one-shot gated runners, repurposed to the final end-state.**
    - Bluesky cohort (provisioned with the extra native AT identity): deprovision runner
      removes the shadow native AT identity (`purge_native_repo` + repo-root tombstone +
@@ -144,9 +157,11 @@ See proposal.md for the owner's final model (2026-11-21) and the audited current
 ## Risks / Trade-offs
 
 - [Owner OQ defaults (AP handle collision form; Bluesky-derived AP handle; switcher
-  placement; linked-AT-replacement content disposition)] → all recorded as open questions
-  in proposal.md; each is isolated (handle derivation in one helper; placement is UI-only;
-  Q4 gates only the replace flow's content behavior) so a verdict changes one seam.
+  placement; linked-AT-replacement content disposition)] → all closed 2026-11-21 with the
+  recorded answers (numeric increment; Bluesky-derived local part; bottom-right corner;
+  content stays bound to the authoring identity); each is isolated (handle derivation in
+  one helper; placement is UI-only; OQ-4 gates only the replace flow's content behavior) so
+  a verdict changes one seam.
 - [Bluesky cohort AP actor double-count during realignment] → the deprovision runner must
   NOT touch AP rows; dry-run output lists affected tables explicitly so a reviewer can
   confirm AP retention before apply.
@@ -181,21 +196,29 @@ See proposal.md for the owner's final model (2026-11-21) and the audited current
    on test; prod after review. AP rows retained for the Bluesky cohort; AT rows retained for
    the Mastodon cohort.
 3. **Replacement + migration + switcher** behind `MIGRATION_ENABLED` (and their own UI
-   gates); AT migration path first, then AP `Move` destination, then switcher (once its
-   placement is confirmed).
+   gates); AT migration path first, then AP `Move` destination, then switcher (placement
+   decided 2026-11-21: bottom-right corner; migration itself is manual-only).
 4. **Rollback**: revert the binary for step 1 (new signups already provisioned stay valid);
    runner effects are idempotent, audit-logged, and the retirement registry is append-safe.
 
 ## Open Questions
 
-For the owner (also listed in proposal.md):
-1. Native fediverse handle collision default (proposal: numeric increment suffix).
-2. Bluesky sign-up's native fediverse handle local part (proposal: local part of the
-   Bluesky handle, falling back to Q1's rule).
-3. Account switcher placement (PROPOSED: top-bar identity-menu dropdown; Accounts screen =
-   management surface; mobile top bar persists, no new bottom-nav item).
-4. Content disposition for a replaced Linked AT identity (posts authored through the old
-   identity / in-flight interactions).
+All owner questions are RESOLVED (2026-11-21):
+1. Native fediverse handle collision default → **numeric increment suffix** (`name2`,
+   `name3`, …).
+2. Bluesky sign-up's native fediverse handle local part → **local part of the Bluesky
+   handle**, falling back to Q1's rule.
+3. Account switcher placement → **bottom-right corner of the screen**: logout relocated
+   there, Switch Accounts button popping up the device's saved sessions directly above it,
+   Add account alongside (supersedes the top-bar identity-menu dropdown proposal; Accounts
+   screen remains the management surface; mobile top bar persists, no new bottom-nav item).
+4. Content disposition for a replaced Linked AT identity → **authored content stays bound
+   to the identity that authored it, never rewritten**; replacement affects future posting
+   only; in-flight interactions stay keyed to the original identity; migration moves
+   history via protocol-native pathways.
+5. (OQ-5) **Migration is manual only** — no automatic migration; the bare native AT posting
+   upsert in `update_posting_identity` rejects with a 4xx pointing at the manual migration
+   flow when the account's AT slot is Linked (see risks below).
 
 Defer-safe (UI/spec-level, not blocking): exact display formatting of `user@instance`
 usernames in the frontend; whether migrated Bluesky accounts keep a secondary alias on their

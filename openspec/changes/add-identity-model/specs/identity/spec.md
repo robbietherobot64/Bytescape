@@ -63,6 +63,38 @@ slot's network.
 - **THEN** that is a migration path (`identity/account-migration`) or remains as-is — the
   replacement flow applies only to Linked identities
 
+### Requirement: Content disposition of a replaced Linked identity
+Authored content SHALL stay bound to the identity that authored it and SHALL never be
+rewritten when a linked identity is replaced (owner decision, OQ-4 closed 2026-11-21).
+Replacement affects future posting only; in-flight interactions that were created under the
+original identity remain keyed to that identity; migration moves history via protocol-native
+pathways.
+
+#### Scenario: Replace does not rewrite authored content
+- **WHEN** a user replaces a linked Bluesky identity in their AT slot with a different
+  Bluesky identity
+- **THEN** posts authored through the old identity remain attributed to it unchanged, new
+  posting uses the new identity, and no content is rewritten or deleted
+
+#### Scenario: In-flight interactions keep their identity
+- **WHEN** a follow or other interaction is in flight at the moment of replacement
+- **THEN** it remains keyed to the original identity that created it
+
+### Requirement: Native AP handle derivation
+A native fediverse (ActivityPub) handle SHALL be derived from the owner's resolved defaults
+(2026-11-21): the local part is provider-derived — for a Bluesky sign-up the local part is
+the local part of their Bluesky handle (e.g. `alice.bsky.social` → `alice@…`) — and
+collisions SHALL fall back to a numeric increment suffix (`name2`, `name3`, …).
+Derivation SHALL be deterministic.
+
+#### Scenario: Bluesky sign-up native AP handle
+- **WHEN** a Bluesky sign-up mints its native fediverse actor
+- **THEN** the actor's handle local part is the local part of their Bluesky handle
+
+#### Scenario: Handle collision fallback
+- **WHEN** the desired native AP handle is already taken
+- **THEN** provisioning falls back to a numeric increment (`name2`, `name3`, …)
+
 ## MODIFIED Requirements
 
 ### Requirement: Dual-protocol account
@@ -168,3 +200,9 @@ fediverse actor is a slot identity, not superseded).
   apportioning is email-only"; OQ-A/OQ-B): superseded 2026-11-21 by the two-slot model —
   OQ-A resolved (fediverse sign-ups mint a native AT identity), OQ-B resolved (Bluesky
   sign-ups mint a native fediverse actor).
+- **This change's proposed account-switcher placement** ("top-bar identity-menu dropdown")
+  and provisional open questions 1–4: superseded 2026-11-21 by the owner's bottom-right
+  switcher placement (logout in the bottom-right corner, Switch Accounts popup above it,
+  Add account alongside) and the resolved delegated answers — numeric-increment native AP
+  handle fallback, Bluesky-local-part native AP handle, authored content stays bound to the
+  identity that authored it. Migration is manual only (no automatic migration).
