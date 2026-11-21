@@ -1,0 +1,510 @@
+{
+  "path": "bytescape-server/src/pds/test_support.rs",
+  "language": "rust",
+  "sha256": "c9ee025cfbb89d19b18202784686c8da68939d1de352bceabf79aa28e68dc7c1",
+  "flows": [
+    {
+      "id": "flow-fd657b20cc47e8cc",
+      "name": "stub_http_seq",
+      "symbol": "bytescape-server.src.pds:stub_http_seq",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/test_support.rs",
+        "start_line": 35,
+        "end_line": 122
+      },
+      "nodes": [
+        {
+          "id": "flow-fd657b20cc47e8cc:n1",
+          "kind": "entry",
+          "label": "stub_http_seq",
+          "location": {
+            "path": "bytescape-server/src/pds/test_support.rs",
+            "start_line": 35,
+            "end_line": 122
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:stub_http_seq",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:n2",
+          "kind": "call",
+          "label": "Call std::net::TcpListener::bind(\"127.0.0.1:0\").expect()",
+          "location": {
+            "path": "bytescape-server/src/pds/test_support.rs",
+            "start_line": 38,
+            "end_line": 38
+          },
+          "evidence": "VERIFIED",
+          "detail": "let listener = std::net::TcpListener::bind(\"127.0.0.1:0\").expect(\"bind stub listener\");",
+          "metadata": {
+            "calls": [
+              "std::net::TcpListener::bind(\"127.0.0.1:0\").expect",
+              "std::net::TcpListener::bind"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:std::net::TcpListener::bind(\"127.0.0.1:0\").expect",
+              "bytescape-server.src.pds:std::net::TcpListener::bind"
+            ]
+          }
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:n3",
+          "kind": "action",
+          "label": "let base = format!(\"http://{}\", listener.local_addr().expect(\"stub addr\"))",
+          "location": {
+            "path": "bytescape-server/src/pds/test_support.rs",
+            "start_line": 39,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "let base = format!(\"http://{}\", listener.local_addr().expect(\"stub addr\"));",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:n4",
+          "kind": "call",
+          "label": "Call Arc::new()",
+          "location": {
+            "path": "bytescape-server/src/pds/test_support.rs",
+            "start_line": 40,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "let captured = Arc::new(Mutex::new(String::new()));",
+          "metadata": {
+            "calls": [
+              "Arc::new",
+              "Mutex::new",
+              "String::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:Arc::new",
+              "bytescape-server.src.pds:Mutex::new",
+              "bytescape-server.src.pds:String::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:n5",
+          "kind": "call",
+          "label": "Call Arc::clone()",
+          "location": {
+            "path": "bytescape-server/src/pds/test_support.rs",
+            "start_line": 41,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "let cap = Arc::clone(&captured);",
+          "metadata": {
+            "calls": [
+              "Arc::clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:Arc::clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:n6",
+          "kind": "action",
+          "label": "// Bounded accept (8s per step): a call-count regression must fail the",
+          "location": {
+            "path": "bytescape-server/src/pds/test_support.rs",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Bounded accept (8s per step): a call-count regression must fail the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:n7",
+          "kind": "action",
+          "label": "// test's assertions, not hang the join.",
+          "location": {
+            "path": "bytescape-server/src/pds/test_support.rs",
+            "start_line": 44,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "// test's assertions, not hang the join.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:n8",
+          "kind": "decision",
+          "label": "listener.set_nonblocking(true).is_err()",
+          "location": {
+            "path": "bytescape-server/src/pds/test_support.rs",
+            "start_line": 45,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "listener.set_nonblocking(true).is_err()",
+          "metadata": {
+            "condition": "listener.set_nonblocking(true).is_err()",
+            "domain": "",
+            "values": [],
+            "subject": "listener.set_nonblocking(true).is_err()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:n9",
+          "kind": "call",
+          "label": "Call std::thread::spawn()",
+          "location": {
+            "path": "bytescape-server/src/pds/test_support.rs",
+            "start_line": 46,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "return (base, captured, std::thread::spawn(|| {}))",
+          "metadata": {
+            "calls": [
+              "std::thread::spawn"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:std::thread::spawn"
+            ]
+          }
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:n10",
+          "kind": "terminal",
+          "label": "Return (base, captured, std::thread::spawn(|| {}))",
+          "location": {
+            "path": "bytescape-server/src/pds/test_support.rs",
+            "start_line": 46,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "return (base, captured, std::thread::spawn(|| {}))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:n11",
+          "kind": "call",
+          "label": "Call std::thread::spawn()",
+          "location": {
+            "path": "bytescape-server/src/pds/test_support.rs",
+            "start_line": 48,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "let thread = std::thread::spawn(move || { for step in &steps { let mut accepted = None; let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8); loop { match listener.accept() { Ok(pair) => { accepted = Some(pair); break; } Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => { if std::time::Instant::now() >= deadline { break; } std::thread::sleep(std::time::Duration::from_millis(25)); } Err(_) => break, } } let Some((mut stream, _)) = accepted else { return }; let _ = s...",
+          "metadata": {
+            "calls": [
+              "std::thread::spawn"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:std::thread::spawn"
+            ]
+          }
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:n12",
+          "kind": "action",
+          "label": "(base, captured, thread)",
+          "location": {
+            "path": "bytescape-server/src/pds/test_support.rs",
+            "start_line": 121,
+            "end_line": 121
+          },
+          "evidence": "VERIFIED",
+          "detail": "(base, captured, thread)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:n13",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/test_support.rs",
+            "start_line": 35,
+            "end_line": 122
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-fd657b20cc47e8cc:e1",
+          "source": "flow-fd657b20cc47e8cc:n1",
+          "target": "flow-fd657b20cc47e8cc:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:e2",
+          "source": "flow-fd657b20cc47e8cc:n2",
+          "target": "flow-fd657b20cc47e8cc:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:e3",
+          "source": "flow-fd657b20cc47e8cc:n3",
+          "target": "flow-fd657b20cc47e8cc:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:e4",
+          "source": "flow-fd657b20cc47e8cc:n4",
+          "target": "flow-fd657b20cc47e8cc:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:e5",
+          "source": "flow-fd657b20cc47e8cc:n5",
+          "target": "flow-fd657b20cc47e8cc:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:e6",
+          "source": "flow-fd657b20cc47e8cc:n6",
+          "target": "flow-fd657b20cc47e8cc:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:e7",
+          "source": "flow-fd657b20cc47e8cc:n7",
+          "target": "flow-fd657b20cc47e8cc:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:e8",
+          "source": "flow-fd657b20cc47e8cc:n8",
+          "target": "flow-fd657b20cc47e8cc:n9",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:e9",
+          "source": "flow-fd657b20cc47e8cc:n9",
+          "target": "flow-fd657b20cc47e8cc:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:e10",
+          "source": "flow-fd657b20cc47e8cc:n8",
+          "target": "flow-fd657b20cc47e8cc:n11",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:e11",
+          "source": "flow-fd657b20cc47e8cc:n11",
+          "target": "flow-fd657b20cc47e8cc:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fd657b20cc47e8cc:e12",
+          "source": "flow-fd657b20cc47e8cc:n12",
+          "target": "flow-fd657b20cc47e8cc:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-5ef2875d51224ff4",
+      "name": "stub_http",
+      "symbol": "bytescape-server.src.pds:stub_http",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/pds/test_support.rs",
+        "start_line": 129,
+        "end_line": 138
+      },
+      "nodes": [
+        {
+          "id": "flow-5ef2875d51224ff4:n1",
+          "kind": "entry",
+          "label": "stub_http",
+          "location": {
+            "path": "bytescape-server/src/pds/test_support.rs",
+            "start_line": 129,
+            "end_line": 138
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.pds:stub_http",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5ef2875d51224ff4:n2",
+          "kind": "call",
+          "label": "Call (0..calls.max(1)) .map(|_| StubReply::Respond(status_line.to_string(), body.to_string())) .collect()",
+          "location": {
+            "path": "bytescape-server/src/pds/test_support.rs",
+            "start_line": 134,
+            "end_line": 136
+          },
+          "evidence": "VERIFIED",
+          "detail": "let steps = (0..calls.max(1)) .map(|_| StubReply::Respond(status_line.to_string(), body.to_string())) .collect();",
+          "metadata": {
+            "calls": [
+              "(0..calls.max(1)) .map(|_| StubReply::Respond(status_line.to_string(), body.to_string())) .collect",
+              "(0..calls.max(1)) .map",
+              "calls.max"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:(0..calls.max(1)) .map(|_| StubReply::Respond(status_line.to_string(), body.to_string())) .collect",
+              "bytescape-server.src.pds:(0..calls.max(1)) .map",
+              "bytescape-server.src.pds:calls.max"
+            ]
+          }
+        },
+        {
+          "id": "flow-5ef2875d51224ff4:n3",
+          "kind": "call",
+          "label": "Call stub_http_seq()",
+          "location": {
+            "path": "bytescape-server/src/pds/test_support.rs",
+            "start_line": 137,
+            "end_line": 137
+          },
+          "evidence": "VERIFIED",
+          "detail": "stub_http_seq(steps)",
+          "metadata": {
+            "calls": [
+              "stub_http_seq"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.pds:stub_http_seq"
+            ]
+          }
+        },
+        {
+          "id": "flow-5ef2875d51224ff4:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/pds/test_support.rs",
+            "start_line": 129,
+            "end_line": 138
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5ef2875d51224ff4:e1",
+          "source": "flow-5ef2875d51224ff4:n1",
+          "target": "flow-5ef2875d51224ff4:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5ef2875d51224ff4:e2",
+          "source": "flow-5ef2875d51224ff4:n2",
+          "target": "flow-5ef2875d51224ff4:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5ef2875d51224ff4:e3",
+          "source": "flow-5ef2875d51224ff4:n3",
+          "target": "flow-5ef2875d51224ff4:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

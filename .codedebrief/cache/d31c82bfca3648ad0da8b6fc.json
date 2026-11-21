@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/api/feedgen.rs",
   "language": "rust",
-  "sha256": "5dd7d25161da353c24f82d822de206fdfed206aafb5e4d8eadd8c98dcb5704e5",
+  "sha256": "55cf384a4e45bb9d8ed9609b32dce4ed77b0bdfb23278a58900b42213791b6ab",
   "flows": [
     {
       "id": "flow-06d24b1ee668f176",
@@ -3381,8 +3381,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
-        "start_line": 647,
-        "end_line": 656
+        "start_line": 648,
+        "end_line": 657
       },
       "nodes": [
         {
@@ -3391,8 +3391,8 @@
           "label": "describe_feed_generator",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 647,
-            "end_line": 656
+            "start_line": 648,
+            "end_line": 657
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3408,8 +3408,8 @@
           "label": "Call TOPICS .iter() .map(|t| json!({ \"uri\": topic_feed_uri(t), \"name\": t.name })) .collect()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 648,
-            "end_line": 651
+            "start_line": 649,
+            "end_line": 652
           },
           "evidence": "VERIFIED",
           "detail": "let feeds: Vec<Value> = TOPICS .iter() .map(|t| json!({ \"uri\": topic_feed_uri(t), \"name\": t.name })) .collect();",
@@ -3434,8 +3434,8 @@
           "label": "Call Json()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 652,
-            "end_line": 655
+            "start_line": 653,
+            "end_line": 656
           },
           "evidence": "VERIFIED",
           "detail": "Json(json!({ \"did\": service_did(&state), \"feeds\": feeds, }))",
@@ -3456,8 +3456,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 647,
-            "end_line": 656
+            "start_line": 648,
+            "end_line": 657
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3508,8 +3508,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
-        "start_line": 659,
-        "end_line": 670
+        "start_line": 660,
+        "end_line": 671
       },
       "nodes": [
         {
@@ -3518,8 +3518,8 @@
           "label": "get_feed_generator",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 659,
-            "end_line": 670
+            "start_line": 660,
+            "end_line": 671
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3535,8 +3535,8 @@
           "label": "Call parse_rkey(&q.feed).unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 663,
-            "end_line": 663
+            "start_line": 664,
+            "end_line": 664
           },
           "evidence": "VERIFIED",
           "detail": "let rkey = parse_rkey(&q.feed).unwrap_or(\"\");",
@@ -3559,8 +3559,8 @@
           "label": "Call find_topic(rkey).is_some()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 664,
-            "end_line": 664
+            "start_line": 665,
+            "end_line": 665
           },
           "evidence": "VERIFIED",
           "detail": "let known = find_topic(rkey).is_some();",
@@ -3586,8 +3586,8 @@
           "label": "Call Json()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 665,
-            "end_line": 669
+            "start_line": 666,
+            "end_line": 670
           },
           "evidence": "VERIFIED",
           "detail": "Json(json!({ \"isOnline\": true, \"isValid\": known, \"did\": service_did(&state), }))",
@@ -3608,8 +3608,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 659,
-            "end_line": 670
+            "start_line": 660,
+            "end_line": 671
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3667,8 +3667,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
-        "start_line": 673,
-        "end_line": 707
+        "start_line": 674,
+        "end_line": 708
       },
       "nodes": [
         {
@@ -3677,8 +3677,8 @@
           "label": "get_feed",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 673,
-            "end_line": 707
+            "start_line": 674,
+            "end_line": 708
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3694,8 +3694,8 @@
           "label": "Call parse_rkey(&q.feed).unwrap_or()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 677,
-            "end_line": 677
+            "start_line": 678,
+            "end_line": 678
           },
           "evidence": "VERIFIED",
           "detail": "let rkey = parse_rkey(&q.feed).unwrap_or(\"\");",
@@ -3718,8 +3718,8 @@
           "label": "Call topics_for_rkey(&state.db, rkey).await.ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 678,
-            "end_line": 683
+            "start_line": 679,
+            "end_line": 684
           },
           "evidence": "VERIFIED",
           "detail": "let topics = topics_for_rkey(&state.db, rkey).await.ok_or_else(|| { ( axum::http::StatusCode::NOT_FOUND, Json(json!({ \"error\": \"UnknownFeed\", \"message\": format!(\"Unknown feed: {}\", rkey) })), ) })?;",
@@ -3742,8 +3742,8 @@
           "label": "Call q.limit.unwrap_or(50).clamp()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 685,
-            "end_line": 685
+            "start_line": 686,
+            "end_line": 686
           },
           "evidence": "VERIFIED",
           "detail": "let limit = q.limit.unwrap_or(50).clamp(1, 100) as i64;",
@@ -3766,8 +3766,8 @@
           "label": "Call decode_cursor()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 686,
-            "end_line": 686
+            "start_line": 687,
+            "end_line": 687
           },
           "evidence": "VERIFIED",
           "detail": "let offset = decode_cursor(q.cursor.as_deref().unwrap_or(\"\")) as i64;",
@@ -3792,8 +3792,8 @@
           "label": "Call query_feed_rows(&state.db, &topic_terms(&topics), limit, offset) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 687,
-            "end_line": 694
+            "start_line": 688,
+            "end_line": 695
           },
           "evidence": "VERIFIED",
           "detail": "let rows = query_feed_rows(&state.db, &topic_terms(&topics), limit, offset) .await .map_err(|e| { ( axum::http::StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ \"error\": \"InternalError\", \"message\": e.to_string() })), ) })?;",
@@ -3821,8 +3821,8 @@
           "label": "Call rows.iter().map(|r| json!({ \"post\": post_view(r) })).collect()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 696,
-            "end_line": 696
+            "start_line": 697,
+            "end_line": 697
           },
           "evidence": "VERIFIED",
           "detail": "let feed: Vec<Value> = rows.iter().map(|r| json!({ \"post\": post_view(r) })).collect();",
@@ -3847,8 +3847,8 @@
           "label": "Call rows.len()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 697,
-            "end_line": 701
+            "start_line": 698,
+            "end_line": 702
           },
           "evidence": "VERIFIED",
           "detail": "let cursor = if rows.len() as i64 == limit { Some(encode_cursor((offset + limit) as usize)) } else { None };",
@@ -3873,8 +3873,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 703,
-            "end_line": 706
+            "start_line": 704,
+            "end_line": 707
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(json!({ \"feed\": feed, \"cursor\": cursor, })))",
@@ -3897,8 +3897,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 673,
-            "end_line": 707
+            "start_line": 674,
+            "end_line": 708
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3991,8 +3991,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
-        "start_line": 718,
-        "end_line": 725
+        "start_line": 719,
+        "end_line": 726
       },
       "nodes": [
         {
@@ -4001,8 +4001,8 @@
           "label": "combo_by_rkey",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 718,
-            "end_line": 725
+            "start_line": 719,
+            "end_line": 726
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4018,8 +4018,8 @@
           "label": "Call sqlx::query_as::<_, ComboRow>(\"SELECT rkey, name, topics FROM feed_combos WHERE rkey = $1\") .bind(rkey) .fetch_opt...",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 719,
-            "end_line": 724
+            "start_line": 720,
+            "end_line": 725
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_as::<_, ComboRow>(\"SELECT rkey, name, topics FROM feed_combos WHERE rkey = $1\") .bind(rkey) .fetch_optional(db) .await .ok() .flatten()",
@@ -4051,8 +4051,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 718,
-            "end_line": 725
+            "start_line": 719,
+            "end_line": 726
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4096,8 +4096,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
-        "start_line": 728,
-        "end_line": 730
+        "start_line": 729,
+        "end_line": 731
       },
       "nodes": [
         {
@@ -4106,8 +4106,8 @@
           "label": "is_our_feed",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 728,
-            "end_line": 730
+            "start_line": 729,
+            "end_line": 731
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4123,8 +4123,8 @@
           "label": "Call find_topic(rkey).is_some()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 729,
-            "end_line": 729
+            "start_line": 730,
+            "end_line": 730
           },
           "evidence": "VERIFIED",
           "detail": "find_topic(rkey).is_some() || combo_by_rkey(db, rkey).await.is_some()",
@@ -4154,8 +4154,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 728,
-            "end_line": 730
+            "start_line": 729,
+            "end_line": 731
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4199,8 +4199,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
-        "start_line": 733,
-        "end_line": 744
+        "start_line": 734,
+        "end_line": 745
       },
       "nodes": [
         {
@@ -4209,8 +4209,8 @@
           "label": "topics_for_rkey",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 733,
-            "end_line": 744
+            "start_line": 734,
+            "end_line": 745
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4226,8 +4226,8 @@
           "label": "let Some(t) = find_topic(rkey)",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 734,
-            "end_line": 734
+            "start_line": 735,
+            "end_line": 735
           },
           "evidence": "VERIFIED",
           "detail": "let Some(t) = find_topic(rkey)",
@@ -4261,8 +4261,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 735,
-            "end_line": 735
+            "start_line": 736,
+            "end_line": 736
           },
           "evidence": "VERIFIED",
           "detail": "return Some(vec![t])",
@@ -4283,8 +4283,8 @@
           "label": "Return Some(vec![t])",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 735,
-            "end_line": 735
+            "start_line": 736,
+            "end_line": 736
           },
           "evidence": "VERIFIED",
           "detail": "return Some(vec![t])",
@@ -4299,8 +4299,8 @@
           "label": "Call combo_by_rkey()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 737,
-            "end_line": 737
+            "start_line": 738,
+            "end_line": 738
           },
           "evidence": "VERIFIED",
           "detail": "let combo = combo_by_rkey(db, rkey).await?;",
@@ -4321,8 +4321,8 @@
           "label": "Call combo.topics.iter().filter_map(|k| find_topic(k)).collect()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 738,
-            "end_line": 738
+            "start_line": 739,
+            "end_line": 739
           },
           "evidence": "VERIFIED",
           "detail": "let list: Vec<&'static TopicDef> = combo.topics.iter().filter_map(|k| find_topic(k)).collect();",
@@ -4347,8 +4347,8 @@
           "label": "list.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 739,
-            "end_line": 739
+            "start_line": 740,
+            "end_line": 740
           },
           "evidence": "VERIFIED",
           "detail": "list.is_empty()",
@@ -4382,8 +4382,8 @@
           "label": "None",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 740,
-            "end_line": 740
+            "start_line": 741,
+            "end_line": 741
           },
           "evidence": "VERIFIED",
           "detail": "None",
@@ -4398,8 +4398,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 742,
-            "end_line": 742
+            "start_line": 743,
+            "end_line": 743
           },
           "evidence": "VERIFIED",
           "detail": "Some(list)",
@@ -4420,8 +4420,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 733,
-            "end_line": 744
+            "start_line": 734,
+            "end_line": 745
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4521,7 +4521,7 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
-        "start_line": 753,
+        "start_line": 754,
         "end_line": 821
       },
       "nodes": [
@@ -4531,7 +4531,7 @@
           "label": "query_feed_rows",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 753,
+            "start_line": 754,
             "end_line": 821
           },
           "evidence": "VERIFIED",
@@ -4548,8 +4548,8 @@
           "label": "// Per-key lookup on the extracted tag table (tag, created_at DESC) —",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 759,
-            "end_line": 759
+            "start_line": 760,
+            "end_line": 760
           },
           "evidence": "VERIFIED",
           "detail": "// Per-key lookup on the extracted tag table (tag, created_at DESC) —",
@@ -4564,8 +4564,8 @@
           "label": "// the old shape matched a regex against post text and its candidate",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 760,
-            "end_line": 760
+            "start_line": 761,
+            "end_line": 761
           },
           "evidence": "VERIFIED",
           "detail": "// the old shape matched a regex against post text and its candidate",
@@ -4580,8 +4580,8 @@
           "label": "// set was every matching row in history (12-60s). A post matching",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 761,
-            "end_line": 761
+            "start_line": 762,
+            "end_line": 762
           },
           "evidence": "VERIFIED",
           "detail": "// set was every matching row in history (12-60s). A post matching",
@@ -4596,8 +4596,8 @@
           "label": "// several terms appears once (DISTINCT ON uri). And `tag = ANY(...)`",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 762,
-            "end_line": 762
+            "start_line": 763,
+            "end_line": 763
           },
           "evidence": "VERIFIED",
           "detail": "// several terms appears once (DISTINCT ON uri). And `tag = ANY(...)`",
@@ -4612,8 +4612,8 @@
           "label": "// across many terms materializes millions of tag rows before the LIMIT",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 763,
-            "end_line": 763
+            "start_line": 764,
+            "end_line": 764
           },
           "evidence": "VERIFIED",
           "detail": "// across many terms materializes millions of tag rows before the LIMIT",
@@ -4628,8 +4628,8 @@
           "label": "// (measured 21s+ on the 11M-row table), so walk each key's index with",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 764,
-            "end_line": 764
+            "start_line": 765,
+            "end_line": 765
           },
           "evidence": "VERIFIED",
           "detail": "// (measured 21s+ on the 11M-row table), so walk each key's index with",
@@ -4644,8 +4644,8 @@
           "label": "// its own LIMIT and merge — same pattern as feed::sources.",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 765,
-            "end_line": 765
+            "start_line": 766,
+            "end_line": 766
           },
           "evidence": "VERIFIED",
           "detail": "// its own LIMIT and merge — same pattern as feed::sources.",
@@ -4660,8 +4660,8 @@
           "label": "Call (limit.max(0) + offset.max(0)).max()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 766,
-            "end_line": 766
+            "start_line": 767,
+            "end_line": 767
           },
           "evidence": "VERIFIED",
           "detail": "let window = (limit.max(0) + offset.max(0)).max(8) as i64;",
@@ -4686,8 +4686,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 767,
-            "end_line": 767
+            "start_line": 768,
+            "end_line": 768
           },
           "evidence": "VERIFIED",
           "detail": "let mut candidates: Vec<(String, Option<chrono::DateTime<chrono::Utc>>)> = Vec::new();",
@@ -4708,8 +4708,8 @@
           "label": "let mut first_err: Option<sqlx::Error> = None",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 768,
-            "end_line": 768
+            "start_line": 769,
+            "end_line": 769
           },
           "evidence": "VERIFIED",
           "detail": "let mut first_err: Option<sqlx::Error> = None;",
@@ -4724,8 +4724,8 @@
           "label": "Repeat: for batch in terms.chunks(32)",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 769,
-            "end_line": 788
+            "start_line": 770,
+            "end_line": 789
           },
           "evidence": "INFERRED",
           "detail": "for batch in terms.chunks(32) { let futs = batch.iter().map(|tag| async move { sqlx::query_as::<_, (String, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, created_at FROM appview_post_tags WHERE tag = $1 AND created_at > now() - interval '7 days' ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind(tag) .bind(window) .fetch_all(db) .await }); for rows in futures::future::join_all(futs).await { match rows { Ok(rows) => candidates.extend(rows), Err(e) => first_err = Some(e), } } }",
@@ -4743,8 +4743,8 @@
           "label": "Call batch.iter().map()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 770,
-            "end_line": 781
+            "start_line": 771,
+            "end_line": 782
           },
           "evidence": "VERIFIED",
           "detail": "let futs = batch.iter().map(|tag| async move { sqlx::query_as::<_, (String, Option<chrono::DateTime<chrono::Utc>>)>( r#\"SELECT uri, created_at FROM appview_post_tags WHERE tag = $1 AND created_at > now() - interval '7 days' ORDER BY created_at DESC NULLS LAST LIMIT $2\"#, ) .bind(tag) .bind(window) .fetch_all(db) .await });",
@@ -4767,8 +4767,8 @@
           "label": "Repeat: for rows in futures::future::join_all(futs).await",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 782,
-            "end_line": 787
+            "start_line": 783,
+            "end_line": 788
           },
           "evidence": "INFERRED",
           "detail": "for rows in futures::future::join_all(futs).await { match rows { Ok(rows) => candidates.extend(rows), Err(e) => first_err = Some(e), } }",
@@ -4786,8 +4786,8 @@
           "label": "Switch on rows",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 783,
-            "end_line": 786
+            "start_line": 784,
+            "end_line": 787
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4824,8 +4824,8 @@
           "label": "Call candidates.extend()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 784,
-            "end_line": 784
+            "start_line": 785,
+            "end_line": 785
           },
           "evidence": "VERIFIED",
           "detail": "candidates.extend(rows)",
@@ -4846,8 +4846,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 785,
-            "end_line": 785
+            "start_line": 786,
+            "end_line": 786
           },
           "evidence": "VERIFIED",
           "detail": "first_err = Some(e)",
@@ -4868,8 +4868,8 @@
           "label": "let Some(e) = first_err",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 789,
-            "end_line": 789
+            "start_line": 790,
+            "end_line": 790
           },
           "evidence": "VERIFIED",
           "detail": "let Some(e) = first_err",
@@ -4903,8 +4903,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 790,
-            "end_line": 790
+            "start_line": 791,
+            "end_line": 791
           },
           "evidence": "VERIFIED",
           "detail": "return Err(e)",
@@ -4925,8 +4925,8 @@
           "label": "Return Err(e)",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 790,
-            "end_line": 790
+            "start_line": 791,
+            "end_line": 791
           },
           "evidence": "VERIFIED",
           "detail": "return Err(e)",
@@ -4941,8 +4941,8 @@
           "label": "// One row per uri, keeping the newest match; then the requested page.",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 792,
-            "end_line": 792
+            "start_line": 793,
+            "end_line": 793
           },
           "evidence": "VERIFIED",
           "detail": "// One row per uri, keeping the newest match; then the requested page.",
@@ -4957,8 +4957,8 @@
           "label": "Call candidates.sort_by()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 793,
-            "end_line": 793
+            "start_line": 794,
+            "end_line": 794
           },
           "evidence": "VERIFIED",
           "detail": "candidates.sort_by(|a, b| b.1.cmp(&a.1))",
@@ -4979,8 +4979,8 @@
           "label": "Call candidates.dedup_by()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 794,
-            "end_line": 794
+            "start_line": 795,
+            "end_line": 795
           },
           "evidence": "VERIFIED",
           "detail": "candidates.dedup_by(|a, b| a.0 == b.0)",
@@ -5001,8 +5001,8 @@
           "label": "Call candidates .into_iter() .skip(offset.max(0) as usize) .take(limit.max(0) as usize) .map(|(uri, _)| uri) .collect()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 795,
-            "end_line": 800
+            "start_line": 796,
+            "end_line": 801
           },
           "evidence": "VERIFIED",
           "detail": "let page: Vec<String> = candidates .into_iter() .skip(offset.max(0) as usize) .take(limit.max(0) as usize) .map(|(uri, _)| uri) .collect();",
@@ -5035,8 +5035,8 @@
           "label": "page.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 801,
-            "end_line": 801
+            "start_line": 802,
+            "end_line": 802
           },
           "evidence": "VERIFIED",
           "detail": "page.is_empty()",
@@ -5070,8 +5070,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 802,
-            "end_line": 802
+            "start_line": 803,
+            "end_line": 803
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(Vec::new())",
@@ -5094,8 +5094,8 @@
           "label": "Return Ok(Vec::new())",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 802,
-            "end_line": 802
+            "start_line": 803,
+            "end_line": 803
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(Vec::new())",
@@ -5106,32 +5106,51 @@
         },
         {
           "id": "flow-78976a1882815281:n28",
-          "kind": "call",
-          "label": "Call sqlx::query_as::<_, AppviewRow>( r#\"SELECT p.uri, p.cid, p.author_did, p.author_handle, p.author_avatar, p.author_...",
+          "kind": "action",
+          "label": "let sql = format!( r#\"SELECT p.uri, p.cid, p.author_did, p.author_handle, p.author_avatar...",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 804,
+            "start_line": 805,
+            "end_line": 813
+          },
+          "evidence": "VERIFIED",
+          "detail": "let sql = format!( r#\"SELECT p.uri, p.cid, p.author_did, p.author_handle, p.author_avatar, p.author_display_name, p.text, p.created_at, p.embeds, p.labels, p.like_count::bigint, p.repost_count::bigint, p.reply_count::bigint FROM appview_posts p WHERE p.uri = ANY($1::text[]) AND p.reply_parent IS NULL AND p.text IS NOT NULL AND p.text != '' AND {}\"#, crate::api::feed::filter::sql_labels_clean(\"p.labels\"), );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-78976a1882815281:n29",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, AppviewRow>(&sql) .bind(&page) .fetch_all()",
+          "location": {
+            "path": "bytescape-server/src/api/feedgen.rs",
+            "start_line": 814,
             "end_line": 817
           },
           "evidence": "VERIFIED",
-          "detail": "let mut rows = sqlx::query_as::<_, AppviewRow>( r#\"SELECT p.uri, p.cid, p.author_did, p.author_handle, p.author_avatar, p.author_display_name, p.text, p.created_at, p.embeds, p.like_count::bigint, p.repost_count::bigint, p.reply_count::bigint FROM appview_posts p WHERE p.uri = ANY($1::text[]) AND p.reply_parent IS NULL AND p.text IS NOT NULL AND p.text != '' AND (p.labels IS NULL OR (p.labels::text NOT LIKE '%porn%' AND p.labels::text NOT LIKE '%nsfw%' AND p.labels::text NOT LIKE '%sexual%' AND...",
+          "detail": "let mut rows = sqlx::query_as::<_, AppviewRow>(&sql) .bind(&page) .fetch_all(db) .await?;",
           "metadata": {
             "calls": [
-              "sqlx::query_as::<_, AppviewRow>( r#\"SELECT p.uri, p.cid, p.author_did, p.author_handle, p.author_avatar, p.author_display_name, p.text, p.created_at, p.embeds, p.like_count::bigint, p.repost_count::bigint, p.reply_count::bigint FROM appview_posts p WHERE p.uri = ANY($1::text[]) AND p.reply_parent IS NULL AND p.text IS NOT NULL AND p.text != '' AND (p.labels IS NULL OR (p.labels::text NOT LIKE '%porn%' AND p.labels::text NOT LIKE '%nsfw%' AND p.labels::text NOT LIKE '%sexual%' AND p.labels::text...",
-              "sqlx::query_as::<_, AppviewRow>( r#\"SELECT p.uri, p.cid, p.author_did, p.author_handle, p.author_avatar, p.author_display_name, p.text, p.created_at, p.embeds, p.like_count::bigint, p.repost_count::bigint, p.reply_count::bigint FROM appview_posts p WHERE p.uri = ANY($1::text[]) AND p.reply_parent IS NULL AND p.text IS NOT NULL AND p.text != '' AND (p.labels IS NULL OR (p.labels::text NOT LIKE '%porn%' AND p.labels::text NOT LIKE '%nsfw%' AND p.labels::text NOT LIKE '%sexual%' AND p.labels::text...",
+              "sqlx::query_as::<_, AppviewRow>(&sql) .bind(&page) .fetch_all",
+              "sqlx::query_as::<_, AppviewRow>(&sql) .bind",
               "sqlx::query_as::<_, AppviewRow>"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
             "qualified_calls": [
-              "bytescape-server.src.api:sqlx::query_as::<_, AppviewRow>( r#\"SELECT p.uri, p.cid, p.author_did, p.author_handle, p.author_avatar, p.author_display_name, p.text, p.created_at, p.embeds, p.like_count::bigint, p.repost_count::bigint, p.reply_count::bigint FROM appview_posts p WHERE p.uri = ANY($1::text[]) AND p.reply_parent IS NULL AND p.text IS NOT NULL AND p.text != '' AND (p.labels IS NULL OR (p.labels::text NOT LIKE '%porn%' AND p.labels::text NOT LIKE '%nsfw%' AND p.labels::text NOT LIKE '%sexual%' AND p.labels::text...",
-              "bytescape-server.src.api:sqlx::query_as::<_, AppviewRow>( r#\"SELECT p.uri, p.cid, p.author_did, p.author_handle, p.author_avatar, p.author_display_name, p.text, p.created_at, p.embeds, p.like_count::bigint, p.repost_count::bigint, p.reply_count::bigint FROM appview_posts p WHERE p.uri = ANY($1::text[]) AND p.reply_parent IS NULL AND p.text IS NOT NULL AND p.text != '' AND (p.labels IS NULL OR (p.labels::text NOT LIKE '%porn%' AND p.labels::text NOT LIKE '%nsfw%' AND p.labels::text NOT LIKE '%sexual%' AND p.labels::text...",
+              "bytescape-server.src.api:sqlx::query_as::<_, AppviewRow>(&sql) .bind(&page) .fetch_all",
+              "bytescape-server.src.api:sqlx::query_as::<_, AppviewRow>(&sql) .bind",
               "bytescape-server.src.api:sqlx::query_as::<_, AppviewRow>"
             ]
           }
         },
         {
-          "id": "flow-78976a1882815281:n29",
+          "id": "flow-78976a1882815281:n30",
           "kind": "action",
           "label": "// Hydration may drop filtered rows; keep the newest-first page order.",
           "location": {
@@ -5147,7 +5166,7 @@
           }
         },
         {
-          "id": "flow-78976a1882815281:n30",
+          "id": "flow-78976a1882815281:n31",
           "kind": "call",
           "label": "Call rows.sort_by()",
           "location": {
@@ -5169,7 +5188,7 @@
           }
         },
         {
-          "id": "flow-78976a1882815281:n31",
+          "id": "flow-78976a1882815281:n32",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
@@ -5191,12 +5210,12 @@
           }
         },
         {
-          "id": "flow-78976a1882815281:n32",
+          "id": "flow-78976a1882815281:n33",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 753,
+            "start_line": 754,
             "end_line": 821
           },
           "evidence": "INFERRED",
@@ -5445,6 +5464,13 @@
           "target": "flow-78976a1882815281:n32",
           "label": "",
           "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-78976a1882815281:e35",
+          "source": "flow-78976a1882815281:n32",
+          "target": "flow-78976a1882815281:n33",
+          "label": "",
+          "evidence": "VERIFIED"
         }
       ],
       "calls": [],
@@ -5466,7 +5492,7 @@
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
         "start_line": 824,
-        "end_line": 843
+        "end_line": 844
       },
       "nodes": [
         {
@@ -5476,7 +5502,7 @@
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
             "start_line": 824,
-            "end_line": 843
+            "end_line": 844
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5493,20 +5519,20 @@
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
             "start_line": 825,
-            "end_line": 842
+            "end_line": 843
           },
           "evidence": "VERIFIED",
-          "detail": "rows.into_iter() .filter_map(|r| { crate::api::feed::normalize::normalize_appview_post( r.uri, r.cid, r.author_did, r.author_handle, r.author_avatar, r.author_display_name, r.text, r.created_at, r.embeds, r.like_count.unwrap_or(0) as i32, r.repost_count.unwrap_or(0) as i32, r.reply_count.unwrap_or(0) as i32, ) }) .collect()",
+          "detail": "rows.into_iter() .filter_map(|r| { crate::api::feed::normalize::normalize_appview_post( r.uri, r.cid, r.author_did, r.author_handle, r.author_avatar, r.author_display_name, r.text, r.created_at, r.embeds, crate::api::feed::normalize::labels_from_json(&r.labels), r.like_count.unwrap_or(0) as i32, r.repost_count.unwrap_or(0) as i32, r.reply_count.unwrap_or(0) as i32, ) }) .collect()",
           "metadata": {
             "calls": [
-              "rows.into_iter() .filter_map(|r| { crate::api::feed::normalize::normalize_appview_post( r.uri, r.cid, r.author_did, r.author_handle, r.author_avatar, r.author_display_name, r.text, r.created_at, r.embeds, r.like_count.unwrap_or(0) as i32, r.repost_count.unwrap_or(0) as i32, r.reply_count.unwrap_or(0) as i32, ) }) .collect",
+              "rows.into_iter() .filter_map(|r| { crate::api::feed::normalize::normalize_appview_post( r.uri, r.cid, r.author_did, r.author_handle, r.author_avatar, r.author_display_name, r.text, r.created_at, r.embeds, crate::api::feed::normalize::labels_from_json(&r.labels), r.like_count.unwrap_or(0) as i32, r.repost_count.unwrap_or(0) as i32, r.reply_count.unwrap_or(0) as i32, ) }) .collect",
               "rows.into_iter() .filter_map",
               "rows.into_iter"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.api:rows.into_iter() .filter_map(|r| { crate::api::feed::normalize::normalize_appview_post( r.uri, r.cid, r.author_did, r.author_handle, r.author_avatar, r.author_display_name, r.text, r.created_at, r.embeds, r.like_count.unwrap_or(0) as i32, r.repost_count.unwrap_or(0) as i32, r.reply_count.unwrap_or(0) as i32, ) }) .collect",
+              "bytescape-server.src.api:rows.into_iter() .filter_map(|r| { crate::api::feed::normalize::normalize_appview_post( r.uri, r.cid, r.author_did, r.author_handle, r.author_avatar, r.author_display_name, r.text, r.created_at, r.embeds, crate::api::feed::normalize::labels_from_json(&r.labels), r.like_count.unwrap_or(0) as i32, r.repost_count.unwrap_or(0) as i32, r.reply_count.unwrap_or(0) as i32, ) }) .collect",
               "bytescape-server.src.api:rows.into_iter() .filter_map",
               "bytescape-server.src.api:rows.into_iter"
             ]
@@ -5519,7 +5545,7 @@
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
             "start_line": 824,
-            "end_line": 843
+            "end_line": 844
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5563,8 +5589,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
-        "start_line": 845,
-        "end_line": 855
+        "start_line": 846,
+        "end_line": 856
       },
       "nodes": [
         {
@@ -5573,8 +5599,8 @@
           "label": "slugify",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 845,
-            "end_line": 855
+            "start_line": 846,
+            "end_line": 856
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5590,8 +5616,8 @@
           "label": "Call name .to_lowercase() .chars() .map(|c| if c.is_alphanumeric() { c } else { '-' }) .collect()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 846,
-            "end_line": 850
+            "start_line": 847,
+            "end_line": 851
           },
           "evidence": "VERIFIED",
           "detail": "let mut s: String = name .to_lowercase() .chars() .map(|c| if c.is_alphanumeric() { c } else { '-' }) .collect();",
@@ -5618,8 +5644,8 @@
           "label": "Repeat: while s.contains(\"--\")",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 851,
-            "end_line": 853
+            "start_line": 852,
+            "end_line": 854
           },
           "evidence": "INFERRED",
           "detail": "while s.contains(\"--\") { s = s.replace(\"--\", \"-\"); }",
@@ -5637,8 +5663,8 @@
           "label": "Call s.replace()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 852,
-            "end_line": 852
+            "start_line": 853,
+            "end_line": 853
           },
           "evidence": "VERIFIED",
           "detail": "s = s.replace(\"--\", \"-\")",
@@ -5659,8 +5685,8 @@
           "label": "Call s.trim_matches('-').chars().take(24).collect()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 854,
-            "end_line": 854
+            "start_line": 855,
+            "end_line": 855
           },
           "evidence": "VERIFIED",
           "detail": "s.trim_matches('-').chars().take(24).collect()",
@@ -5687,8 +5713,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 845,
-            "end_line": 855
+            "start_line": 846,
+            "end_line": 856
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5760,8 +5786,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
-        "start_line": 860,
-        "end_line": 913
+        "start_line": 861,
+        "end_line": 914
       },
       "nodes": [
         {
@@ -5770,8 +5796,8 @@
           "label": "publish_record",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 860,
-            "end_line": 913
+            "start_line": 861,
+            "end_line": 914
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5787,8 +5813,8 @@
           "label": "use crate::db::accounts::LinkedAccountRow",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 867,
-            "end_line": 867
+            "start_line": 868,
+            "end_line": 868
           },
           "evidence": "VERIFIED",
           "detail": "use crate::db::accounts::LinkedAccountRow;",
@@ -5803,8 +5829,8 @@
           "label": "Call LinkedAccountRow::find_by_provider(db, user_id, \"bluesky\") .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 869,
-            "end_line": 871
+            "start_line": 870,
+            "end_line": 872
           },
           "evidence": "VERIFIED",
           "detail": "let accounts = LinkedAccountRow::find_by_provider(db, user_id, \"bluesky\") .await .map_err(|e| e.to_string())?;",
@@ -5827,8 +5853,8 @@
           "label": "Call accounts.first().ok_or()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 872,
-            "end_line": 872
+            "start_line": 873,
+            "end_line": 873
           },
           "evidence": "VERIFIED",
           "detail": "let acct = accounts.first().ok_or(\"Link a Bluesky account to publish feeds\")?;",
@@ -5851,8 +5877,8 @@
           "label": "let at_uri = format!(\"at://{}/app.bsky.feed.generator/{}\", acct.external_id, rkey)",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 874,
-            "end_line": 874
+            "start_line": 875,
+            "end_line": 875
           },
           "evidence": "VERIFIED",
           "detail": "let at_uri = format!(\"at://{}/app.bsky.feed.generator/{}\", acct.external_id, rkey);",
@@ -5867,8 +5893,8 @@
           "label": "let record = json!({ \"$type\": \"app.bsky.feed.generator\", \"did\": SERVICE_DID, \"displayName...",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 875,
-            "end_line": 882
+            "start_line": 876,
+            "end_line": 883
           },
           "evidence": "VERIFIED",
           "detail": "let record = json!({ \"$type\": \"app.bsky.feed.generator\", \"did\": SERVICE_DID, \"displayName\": display_name, \"description\": description, \"createdAt\": chrono::Utc::now().to_rfc3339(), \"acceptsInteractions\": false, });",
@@ -5883,8 +5909,8 @@
           "label": "let body = json!({ \"repo\": acct.external_id, \"collection\": \"app.bsky.feed.generator\", \"rk...",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 883,
-            "end_line": 888
+            "start_line": 884,
+            "end_line": 889
           },
           "evidence": "VERIFIED",
           "detail": "let body = json!({ \"repo\": acct.external_id, \"collection\": \"app.bsky.feed.generator\", \"rkey\": rkey, \"record\": record, });",
@@ -5899,8 +5925,8 @@
           "label": "Call at_uri.clone()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 890,
-            "end_line": 890
+            "start_line": 891,
+            "end_line": 891
           },
           "evidence": "VERIFIED",
           "detail": "let recorded = at_uri.clone();",
@@ -5921,8 +5947,8 @@
           "label": "// putRecord: re-publishing a topic updates its record in place (and the",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 891,
-            "end_line": 891
+            "start_line": 892,
+            "end_line": 892
           },
           "evidence": "VERIFIED",
           "detail": "// putRecord: re-publishing a topic updates its record in place (and the",
@@ -5937,8 +5963,8 @@
           "label": "// #update event makes the AppView re-resolve the feed service details).",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 892,
-            "end_line": 892
+            "start_line": 893,
+            "end_line": 893
           },
           "evidence": "VERIFIED",
           "detail": "// #update event makes the AppView re-resolve the feed service details).",
@@ -5953,8 +5979,8 @@
           "label": "Call crate::oauth::bluesky::repo_write()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 893,
-            "end_line": 897
+            "start_line": 894,
+            "end_line": 898
           },
           "evidence": "VERIFIED",
           "detail": "let result = match crate::oauth::bluesky::repo_write(db, acct, \"com.atproto.repo.putRecord\", &body).await { Ok(_) => Ok(at_uri), Err(e) if e.contains(\"RecordAlreadyExists\") => Ok(at_uri), Err(e) => Err(format!(\"Publish failed: {}\", e)), };",
@@ -5983,8 +6009,8 @@
           "label": "// Record the real record URI (publisher repo) — the resolvable form for",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 899,
-            "end_line": 899
+            "start_line": 900,
+            "end_line": 900
           },
           "evidence": "VERIFIED",
           "detail": "// Record the real record URI (publisher repo) — the resolvable form for",
@@ -5999,8 +6025,8 @@
           "label": "// savedFeedsPrefV2 exports. Re-publishing is idempotent and backfills.",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 900,
-            "end_line": 900
+            "start_line": 901,
+            "end_line": 901
           },
           "evidence": "VERIFIED",
           "detail": "// savedFeedsPrefV2 exports. Re-publishing is idempotent and backfills.",
@@ -6015,8 +6041,8 @@
           "label": "result.is_ok()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 901,
-            "end_line": 901
+            "start_line": 902,
+            "end_line": 902
           },
           "evidence": "VERIFIED",
           "detail": "result.is_ok()",
@@ -6050,8 +6076,8 @@
           "label": "Call sqlx::query( \"INSERT INTO published_feeds (rkey, at_uri) VALUES ($1, $2) \\ ON CONFLICT (rkey) DO UPDATE SET at_uri...",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 902,
-            "end_line": 909
+            "start_line": 903,
+            "end_line": 910
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query( \"INSERT INTO published_feeds (rkey, at_uri) VALUES ($1, $2) \\ ON CONFLICT (rkey) DO UPDATE SET at_uri = EXCLUDED.at_uri, published_at = now()\", ) .bind(rkey) .bind(&recorded) .execute(db) .await;",
@@ -6078,8 +6104,8 @@
           "label": "result",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 912,
-            "end_line": 912
+            "start_line": 913,
+            "end_line": 913
           },
           "evidence": "VERIFIED",
           "detail": "result",
@@ -6094,8 +6120,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 860,
-            "end_line": 913
+            "start_line": 861,
+            "end_line": 914
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -6244,8 +6270,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
-        "start_line": 917,
-        "end_line": 924
+        "start_line": 918,
+        "end_line": 925
       },
       "nodes": [
         {
@@ -6254,8 +6280,8 @@
           "label": "published_uri",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 917,
-            "end_line": 924
+            "start_line": 918,
+            "end_line": 925
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -6271,8 +6297,8 @@
           "label": "Call sqlx::query_scalar::<_, String>(\"SELECT at_uri FROM published_feeds WHERE rkey = $1\") .bind(rkey) .fetch_optional(...",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 918,
-            "end_line": 923
+            "start_line": 919,
+            "end_line": 924
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_scalar::<_, String>(\"SELECT at_uri FROM published_feeds WHERE rkey = $1\") .bind(rkey) .fetch_optional(db) .await .ok() .flatten()",
@@ -6304,8 +6330,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 917,
-            "end_line": 924
+            "start_line": 918,
+            "end_line": 925
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -6349,8 +6375,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
-        "start_line": 938,
-        "end_line": 951
+        "start_line": 939,
+        "end_line": 952
       },
       "nodes": [
         {
@@ -6359,8 +6385,8 @@
           "label": "list_topics",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 938,
-            "end_line": 951
+            "start_line": 939,
+            "end_line": 952
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -6376,8 +6402,8 @@
           "label": "Call TOPICS .iter() .map(|t| { json!({ \"rkey\": t.rkey, \"name\": t.name, \"description\": t.description, \"tags\": t.tags, })...",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 939,
-            "end_line": 949
+            "start_line": 940,
+            "end_line": 950
           },
           "evidence": "VERIFIED",
           "detail": "let topics: Vec<Value> = TOPICS .iter() .map(|t| { json!({ \"rkey\": t.rkey, \"name\": t.name, \"description\": t.description, \"tags\": t.tags, }) }) .collect();",
@@ -6402,8 +6428,8 @@
           "label": "Call Json()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 950,
-            "end_line": 950
+            "start_line": 951,
+            "end_line": 951
           },
           "evidence": "VERIFIED",
           "detail": "Json(json!({ \"topics\": topics }))",
@@ -6424,8 +6450,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 938,
-            "end_line": 951
+            "start_line": 939,
+            "end_line": 952
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -6476,8 +6502,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
-        "start_line": 954,
-        "end_line": 981
+        "start_line": 955,
+        "end_line": 982
       },
       "nodes": [
         {
@@ -6486,8 +6512,8 @@
           "label": "publish_topic",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 954,
-            "end_line": 981
+            "start_line": 955,
+            "end_line": 982
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -6503,8 +6529,8 @@
           "label": "Call crate::api::feed::extract_user_id(&headers, &state.config.jwt_secret).map_err()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 959,
-            "end_line": 965
+            "start_line": 960,
+            "end_line": 966
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = crate::api::feed::extract_user_id(&headers, &state.config.jwt_secret).map_err(|e| { ( axum::http::StatusCode::UNAUTHORIZED, Json(json!({ \"error\": \"AuthRequired\", \"message\": e.to_string() })), ) })?;",
@@ -6527,8 +6553,8 @@
           "label": "Call find_topic(&req.rkey).ok_or_else()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 966,
-            "end_line": 971
+            "start_line": 967,
+            "end_line": 972
           },
           "evidence": "VERIFIED",
           "detail": "let topic = find_topic(&req.rkey).ok_or_else(|| { ( axum::http::StatusCode::NOT_FOUND, Json(json!({ \"error\": \"UnknownFeed\", \"message\": format!(\"Unknown topic: {}\", req.rkey) })), ) })?;",
@@ -6554,8 +6580,8 @@
           "label": "Call publish_record(&state.db, user_id, topic.rkey, topic.name, topic.description) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 972,
-            "end_line": 979
+            "start_line": 973,
+            "end_line": 980
           },
           "evidence": "VERIFIED",
           "detail": "let at_uri = publish_record(&state.db, user_id, topic.rkey, topic.name, topic.description) .await .map_err(|e| { ( axum::http::StatusCode::BAD_GATEWAY, Json(json!({ \"error\": \"PublishFailed\", \"message\": e })), ) })?;",
@@ -6581,8 +6607,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 980,
-            "end_line": 980
+            "start_line": 981,
+            "end_line": 981
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(json!({ \"at_uri\": at_uri, \"rkey\": topic.rkey })))",
@@ -6605,8 +6631,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 954,
-            "end_line": 981
+            "start_line": 955,
+            "end_line": 982
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -6671,8 +6697,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
-        "start_line": 984,
-        "end_line": 1052
+        "start_line": 985,
+        "end_line": 1053
       },
       "nodes": [
         {
@@ -6681,8 +6707,8 @@
           "label": "create_combo",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 984,
-            "end_line": 1052
+            "start_line": 985,
+            "end_line": 1053
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -6698,8 +6724,8 @@
           "label": "Call crate::api::feed::extract_user_id(&headers, &state.config.jwt_secret).map_err()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 989,
-            "end_line": 995
+            "start_line": 990,
+            "end_line": 996
           },
           "evidence": "VERIFIED",
           "detail": "let user_id = crate::api::feed::extract_user_id(&headers, &state.config.jwt_secret).map_err(|e| { ( axum::http::StatusCode::UNAUTHORIZED, Json(json!({ \"error\": \"AuthRequired\", \"message\": e.to_string() })), ) })?;",
@@ -6722,8 +6748,8 @@
           "label": "!(2..=20).contains(&req.topics.len())",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 996,
-            "end_line": 996
+            "start_line": 997,
+            "end_line": 997
           },
           "evidence": "VERIFIED",
           "detail": "!(2..=20).contains(&req.topics.len())",
@@ -6757,8 +6783,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 997,
-            "end_line": 1000
+            "start_line": 998,
+            "end_line": 1001
           },
           "evidence": "VERIFIED",
           "detail": "return Err(( axum::http::StatusCode::BAD_REQUEST, Json(json!({ \"error\": \"BadCombo\", \"message\": \"Pick between 2 and 20 topics\" })), ))",
@@ -6781,8 +6807,8 @@
           "label": "Return Err(( axum::http::StatusCode::BAD_REQUEST, Json(json!({ \"error\": \"BadCombo\", \"message\": \"Pick between 2 and 20 t...",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 997,
-            "end_line": 1000
+            "start_line": 998,
+            "end_line": 1001
           },
           "evidence": "VERIFIED",
           "detail": "return Err(( axum::http::StatusCode::BAD_REQUEST, Json(json!({ \"error\": \"BadCombo\", \"message\": \"Pick between 2 and 20 topics\" })), ))",
@@ -6797,8 +6823,8 @@
           "label": "req.topics.iter().any(|t| find_topic(t).is_none())",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1002,
-            "end_line": 1002
+            "start_line": 1003,
+            "end_line": 1003
           },
           "evidence": "VERIFIED",
           "detail": "req.topics.iter().any(|t| find_topic(t).is_none())",
@@ -6832,8 +6858,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1003,
-            "end_line": 1006
+            "start_line": 1004,
+            "end_line": 1007
           },
           "evidence": "VERIFIED",
           "detail": "return Err(( axum::http::StatusCode::BAD_REQUEST, Json(json!({ \"error\": \"BadCombo\", \"message\": \"Unknown topic in selection\" })), ))",
@@ -6856,8 +6882,8 @@
           "label": "Return Err(( axum::http::StatusCode::BAD_REQUEST, Json(json!({ \"error\": \"BadCombo\", \"message\": \"Unknown topic in select...",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1003,
-            "end_line": 1006
+            "start_line": 1004,
+            "end_line": 1007
           },
           "evidence": "VERIFIED",
           "detail": "return Err(( axum::http::StatusCode::BAD_REQUEST, Json(json!({ \"error\": \"BadCombo\", \"message\": \"Unknown topic in selection\" })), ))",
@@ -6872,8 +6898,8 @@
           "label": "Call req.name.trim().chars().take(60).collect::<String>()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1008,
-            "end_line": 1008
+            "start_line": 1009,
+            "end_line": 1009
           },
           "evidence": "VERIFIED",
           "detail": "let name = req.name.trim().chars().take(60).collect::<String>();",
@@ -6900,8 +6926,8 @@
           "label": "name.is_empty()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1009,
-            "end_line": 1009
+            "start_line": 1010,
+            "end_line": 1010
           },
           "evidence": "VERIFIED",
           "detail": "name.is_empty()",
@@ -6935,8 +6961,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1010,
-            "end_line": 1013
+            "start_line": 1011,
+            "end_line": 1014
           },
           "evidence": "VERIFIED",
           "detail": "return Err(( axum::http::StatusCode::BAD_REQUEST, Json(json!({ \"error\": \"BadCombo\", \"message\": \"Name required\" })), ))",
@@ -6959,8 +6985,8 @@
           "label": "Return Err(( axum::http::StatusCode::BAD_REQUEST, Json(json!({ \"error\": \"BadCombo\", \"message\": \"Name required\" })), ))",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1010,
-            "end_line": 1013
+            "start_line": 1011,
+            "end_line": 1014
           },
           "evidence": "VERIFIED",
           "detail": "return Err(( axum::http::StatusCode::BAD_REQUEST, Json(json!({ \"error\": \"BadCombo\", \"message\": \"Name required\" })), ))",
@@ -6975,8 +7001,8 @@
           "label": "Call uuid::Uuid::new_v4().simple().to_string()[..6].to_string()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1016,
-            "end_line": 1016
+            "start_line": 1017,
+            "end_line": 1017
           },
           "evidence": "VERIFIED",
           "detail": "let suffix = uuid::Uuid::new_v4().simple().to_string()[..6].to_string();",
@@ -7003,8 +7029,8 @@
           "label": "let rkey = format!(\"{}-{}\", slugify(&name), suffix)",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1017,
-            "end_line": 1017
+            "start_line": 1018,
+            "end_line": 1018
           },
           "evidence": "VERIFIED",
           "detail": "let rkey = format!(\"{}-{}\", slugify(&name), suffix);",
@@ -7019,8 +7045,8 @@
           "label": "Call req .topics .iter() .filter_map(|k| find_topic(k).map(|t| t.name)) .collect()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1018,
-            "end_line": 1022
+            "start_line": 1019,
+            "end_line": 1023
           },
           "evidence": "VERIFIED",
           "detail": "let topic_names: Vec<&str> = req .topics .iter() .filter_map(|k| find_topic(k).map(|t| t.name)) .collect();",
@@ -7045,8 +7071,8 @@
           "label": "let description = format!(\"A combined Bytescape feed: {}\", topic_names.join(\", \"))",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1023,
-            "end_line": 1023
+            "start_line": 1024,
+            "end_line": 1024
           },
           "evidence": "VERIFIED",
           "detail": "let description = format!(\"A combined Bytescape feed: {}\", topic_names.join(\", \"));",
@@ -7061,8 +7087,8 @@
           "label": "Call publish_record(&state.db, user_id, &rkey, &name, &description) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1025,
-            "end_line": 1032
+            "start_line": 1026,
+            "end_line": 1033
           },
           "evidence": "VERIFIED",
           "detail": "let at_uri = publish_record(&state.db, user_id, &rkey, &name, &description) .await .map_err(|e| { ( axum::http::StatusCode::BAD_GATEWAY, Json(json!({ \"error\": \"PublishFailed\", \"message\": e })), ) })?;",
@@ -7088,8 +7114,8 @@
           "label": "Call sqlx::query( \"INSERT INTO feed_combos (user_id, rkey, name, topics, at_uri) VALUES ($1, $2, $3, $4, $5)\", ) .bind(...",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1034,
-            "end_line": 1049
+            "start_line": 1035,
+            "end_line": 1050
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"INSERT INTO feed_combos (user_id, rkey, name, topics, at_uri) VALUES ($1, $2, $3, $4, $5)\", ) .bind(user_id) .bind(&rkey) .bind(&name) .bind(&req.topics) .bind(&at_uri) .execute(&state.db) .await .map_err(|e| { ( axum::http::StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ \"error\": \"DbError\", \"message\": e.to_string() })), ) })?",
@@ -7124,8 +7150,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1051,
-            "end_line": 1051
+            "start_line": 1052,
+            "end_line": 1052
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(json!({ \"at_uri\": at_uri, \"rkey\": rkey, \"name\": name })))",
@@ -7148,8 +7174,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 984,
-            "end_line": 1052
+            "start_line": 985,
+            "end_line": 1053
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -7312,8 +7338,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
-        "start_line": 1056,
-        "end_line": 1064
+        "start_line": 1057,
+        "end_line": 1065
       },
       "nodes": [
         {
@@ -7322,8 +7348,8 @@
           "label": "routes",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1056,
-            "end_line": 1064
+            "start_line": 1057,
+            "end_line": 1065
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -7339,8 +7365,8 @@
           "label": "Call Router::new() .route(\"/xrpc/app.bsky.feed.describeFeedGenerator\", get(describe_feed_generator)) .route(\"/xrpc/app....",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1057,
-            "end_line": 1063
+            "start_line": 1058,
+            "end_line": 1064
           },
           "evidence": "VERIFIED",
           "detail": "Router::new() .route(\"/xrpc/app.bsky.feed.describeFeedGenerator\", get(describe_feed_generator)) .route(\"/xrpc/app.bsky.feed.getFeedGenerator\", get(get_feed_generator)) .route(\"/xrpc/app.bsky.feed.getFeed\", get(get_feed)) .route(\"/api/feedgen/topics\", get(list_topics)) .route(\"/api/feedgen/publish\", post(publish_topic)) .route(\"/api/feedgen/combos\", post(create_combo))",
@@ -7385,8 +7411,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1056,
-            "end_line": 1064
+            "start_line": 1057,
+            "end_line": 1065
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -7430,8 +7456,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
-        "start_line": 1071,
-        "end_line": 1075
+        "start_line": 1072,
+        "end_line": 1076
       },
       "nodes": [
         {
@@ -7440,8 +7466,8 @@
           "label": "topic_lookup_by_rkey",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1071,
-            "end_line": 1075
+            "start_line": 1072,
+            "end_line": 1076
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -7457,8 +7483,8 @@
           "label": "assert!(find_topic(\"punk\").is_some())",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1072,
-            "end_line": 1072
+            "start_line": 1073,
+            "end_line": 1073
           },
           "evidence": "VERIFIED",
           "detail": "assert!(find_topic(\"punk\").is_some())",
@@ -7473,8 +7499,8 @@
           "label": "assert!(find_topic(\"disc-golf\").is_some())",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1073,
-            "end_line": 1073
+            "start_line": 1074,
+            "end_line": 1074
           },
           "evidence": "VERIFIED",
           "detail": "assert!(find_topic(\"disc-golf\").is_some())",
@@ -7489,8 +7515,8 @@
           "label": "assert!(find_topic(\"does-not-exist\").is_none())",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1074,
-            "end_line": 1074
+            "start_line": 1075,
+            "end_line": 1075
           },
           "evidence": "VERIFIED",
           "detail": "assert!(find_topic(\"does-not-exist\").is_none())",
@@ -7505,8 +7531,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1071,
-            "end_line": 1075
+            "start_line": 1072,
+            "end_line": 1076
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -7564,8 +7590,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
-        "start_line": 1078,
-        "end_line": 1084
+        "start_line": 1079,
+        "end_line": 1085
       },
       "nodes": [
         {
@@ -7574,8 +7600,8 @@
           "label": "regex_matches_tags_and_keywords",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1078,
-            "end_line": 1084
+            "start_line": 1079,
+            "end_line": 1085
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -7591,8 +7617,8 @@
           "label": "Call regex::Regex::new(&topic_regex(find_topic(\"ska\").unwrap())).unwrap()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1079,
-            "end_line": 1079
+            "start_line": 1080,
+            "end_line": 1080
           },
           "evidence": "VERIFIED",
           "detail": "let re = regex::Regex::new(&topic_regex(find_topic(\"ska\").unwrap())).unwrap();",
@@ -7624,8 +7650,8 @@
           "label": "assert!(re.is_match(\"#ska tonight\"))",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1080,
-            "end_line": 1080
+            "start_line": 1081,
+            "end_line": 1081
           },
           "evidence": "VERIFIED",
           "detail": "assert!(re.is_match(\"#ska tonight\"))",
@@ -7640,8 +7666,8 @@
           "label": "assert!(re.is_match(\"SKA-PUNK forever\"))",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1081,
-            "end_line": 1081
+            "start_line": 1082,
+            "end_line": 1082
           },
           "evidence": "VERIFIED",
           "detail": "assert!(re.is_match(\"SKA-PUNK forever\"))",
@@ -7656,8 +7682,8 @@
           "label": "assert!(re.is_match(\"a ska show\"))",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1082,
-            "end_line": 1082
+            "start_line": 1083,
+            "end_line": 1083
           },
           "evidence": "VERIFIED",
           "detail": "assert!(re.is_match(\"a ska show\"))",
@@ -7672,8 +7698,8 @@
           "label": "assert!(!re.is_match(\"the skater landed it\"))",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1083,
-            "end_line": 1083
+            "start_line": 1084,
+            "end_line": 1084
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!re.is_match(\"the skater landed it\"))",
@@ -7688,8 +7714,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1078,
-            "end_line": 1084
+            "start_line": 1079,
+            "end_line": 1085
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -7761,8 +7787,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
-        "start_line": 1090,
-        "end_line": 1099
+        "start_line": 1091,
+        "end_line": 1100
       },
       "nodes": [
         {
@@ -7771,8 +7797,8 @@
           "label": "kw_regex_captures_the_term",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1090,
-            "end_line": 1099
+            "start_line": 1091,
+            "end_line": 1100
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -7788,8 +7814,8 @@
           "label": "let terms: Vec<String> = vec![\"outer space\".to_string(), \"spaceflight\".to_string()]",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1091,
-            "end_line": 1091
+            "start_line": 1092,
+            "end_line": 1092
           },
           "evidence": "VERIFIED",
           "detail": "let terms: Vec<String> = vec![\"outer space\".to_string(), \"spaceflight\".to_string()];",
@@ -7804,8 +7830,8 @@
           "label": "Call regex::Regex::new(&kw_regex(&terms)).unwrap()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1092,
-            "end_line": 1092
+            "start_line": 1093,
+            "end_line": 1093
           },
           "evidence": "VERIFIED",
           "detail": "let re = regex::Regex::new(&kw_regex(&terms)).unwrap();",
@@ -7830,8 +7856,8 @@
           "label": "Call re.captures(\"we love outer space tonight\").unwrap()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1093,
-            "end_line": 1093
+            "start_line": 1094,
+            "end_line": 1094
           },
           "evidence": "VERIFIED",
           "detail": "let caps = re.captures(\"we love outer space tonight\").unwrap();",
@@ -7854,8 +7880,8 @@
           "label": "assert_eq!(caps.get(1).unwrap().as_str(), \"outer space\")",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1094,
-            "end_line": 1094
+            "start_line": 1095,
+            "end_line": 1095
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(caps.get(1).unwrap().as_str(), \"outer space\")",
@@ -7870,8 +7896,8 @@
           "label": "Call re.captures(\"a spaceflight launch\").unwrap()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1095,
-            "end_line": 1095
+            "start_line": 1096,
+            "end_line": 1096
           },
           "evidence": "VERIFIED",
           "detail": "let caps = re.captures(\"a spaceflight launch\").unwrap();",
@@ -7894,8 +7920,8 @@
           "label": "assert_eq!(caps.get(1).unwrap().as_str(), \"spaceflight\")",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1096,
-            "end_line": 1096
+            "start_line": 1097,
+            "end_line": 1097
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(caps.get(1).unwrap().as_str(), \"spaceflight\")",
@@ -7910,8 +7936,8 @@
           "label": "// whole-word only",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1097,
-            "end_line": 1097
+            "start_line": 1098,
+            "end_line": 1098
           },
           "evidence": "VERIFIED",
           "detail": "// whole-word only",
@@ -7926,8 +7952,8 @@
           "label": "assert!(!re.is_match(\"outer spaces\"))",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1098,
-            "end_line": 1098
+            "start_line": 1099,
+            "end_line": 1099
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!re.is_match(\"outer spaces\"))",
@@ -7942,8 +7968,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1090,
-            "end_line": 1099
+            "start_line": 1091,
+            "end_line": 1100
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -8036,8 +8062,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
-        "start_line": 1104,
-        "end_line": 1111
+        "start_line": 1105,
+        "end_line": 1112
       },
       "nodes": [
         {
@@ -8046,8 +8072,8 @@
           "label": "space_keyword_is_not_bare_space",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1104,
-            "end_line": 1111
+            "start_line": 1105,
+            "end_line": 1112
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -8063,8 +8089,8 @@
           "label": "Call find_topic(\"space\").unwrap()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1105,
-            "end_line": 1105
+            "start_line": 1106,
+            "end_line": 1106
           },
           "evidence": "VERIFIED",
           "detail": "let t = find_topic(\"space\").unwrap();",
@@ -8090,8 +8116,8 @@
           "label": "assert!(!t.keywords.contains(&\"space\"))",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1106,
-            "end_line": 1106
+            "start_line": 1107,
+            "end_line": 1107
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!t.keywords.contains(&\"space\"))",
@@ -8106,8 +8132,8 @@
           "label": "Call regex::Regex::new(&topic_regex(t)).unwrap()",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1107,
-            "end_line": 1107
+            "start_line": 1108,
+            "end_line": 1108
           },
           "evidence": "VERIFIED",
           "detail": "let re = regex::Regex::new(&topic_regex(t)).unwrap();",
@@ -8132,8 +8158,8 @@
           "label": "assert!(!re.is_match(\"adorn your space with art\"))",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1108,
-            "end_line": 1108
+            "start_line": 1109,
+            "end_line": 1109
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!re.is_match(\"adorn your space with art\"))",
@@ -8148,8 +8174,8 @@
           "label": "assert!(re.is_match(\"the outer space station\"))",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1109,
-            "end_line": 1109
+            "start_line": 1110,
+            "end_line": 1110
           },
           "evidence": "VERIFIED",
           "detail": "assert!(re.is_match(\"the outer space station\"))",
@@ -8164,8 +8190,8 @@
           "label": "assert!(re.is_match(\"#space\"))",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1110,
-            "end_line": 1110
+            "start_line": 1111,
+            "end_line": 1111
           },
           "evidence": "VERIFIED",
           "detail": "assert!(re.is_match(\"#space\"))",
@@ -8180,8 +8206,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1104,
-            "end_line": 1111
+            "start_line": 1105,
+            "end_line": 1112
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -8260,8 +8286,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/feedgen.rs",
-        "start_line": 1114,
-        "end_line": 1116
+        "start_line": 1115,
+        "end_line": 1117
       },
       "nodes": [
         {
@@ -8270,8 +8296,8 @@
           "label": "cursor_roundtrip",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1114,
-            "end_line": 1116
+            "start_line": 1115,
+            "end_line": 1117
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -8287,8 +8313,8 @@
           "label": "assert_eq!(decode_cursor(&encode_cursor(150)), 150)",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1115,
-            "end_line": 1115
+            "start_line": 1116,
+            "end_line": 1116
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(decode_cursor(&encode_cursor(150)), 150)",
@@ -8303,8 +8329,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/feedgen.rs",
-            "start_line": 1114,
-            "end_line": 1116
+            "start_line": 1115,
+            "end_line": 1117
           },
           "evidence": "INFERRED",
           "detail": "",

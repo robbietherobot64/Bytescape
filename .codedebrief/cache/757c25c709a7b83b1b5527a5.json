@@ -1,0 +1,926 @@
+{
+  "path": "apps/web/src/utils/feedMerge.ts",
+  "language": "typescript",
+  "sha256": "ba0e0380b21e4c5291d814eefd959123f4a0ad91cdd116fca2fb423afbb443ec",
+  "flows": [
+    {
+      "id": "flow-d65a512ef3d01515",
+      "name": "parseCreatedAt",
+      "symbol": "apps.web.src.utils.feedMerge:parseCreatedAt",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/feedMerge.ts",
+        "start_line": 45,
+        "end_line": 48
+      },
+      "nodes": [
+        {
+          "id": "flow-d65a512ef3d01515:n1",
+          "kind": "entry",
+          "label": "parseCreatedAt",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 45,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.feedMerge:parseCreatedAt",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d65a512ef3d01515:n2",
+          "kind": "call",
+          "label": "Call Date.parse()",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 46,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "const ms = Date.parse(iso);",
+          "metadata": {
+            "calls": [
+              "Date.parse"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.feedMerge:Date.parse"
+            ]
+          }
+        },
+        {
+          "id": "flow-d65a512ef3d01515:n3",
+          "kind": "call",
+          "label": "Call Number.isFinite()",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 47,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Number.isFinite(ms) ? ms : null;",
+          "metadata": {
+            "calls": [
+              "Number.isFinite"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.feedMerge:Number.isFinite"
+            ]
+          }
+        },
+        {
+          "id": "flow-d65a512ef3d01515:n4",
+          "kind": "terminal",
+          "label": "Return Number.isFinite(ms) ? ms : null",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 47,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Number.isFinite(ms) ? ms : null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-d65a512ef3d01515:e1",
+          "source": "flow-d65a512ef3d01515:n1",
+          "target": "flow-d65a512ef3d01515:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d65a512ef3d01515:e2",
+          "source": "flow-d65a512ef3d01515:n2",
+          "target": "flow-d65a512ef3d01515:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d65a512ef3d01515:e3",
+          "source": "flow-d65a512ef3d01515:n3",
+          "target": "flow-d65a512ef3d01515:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-aafc8e71cb44ccf0",
+      "name": "planFeedMerge",
+      "symbol": "apps.web.src.utils.feedMerge:planFeedMerge",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/feedMerge.ts",
+        "start_line": 65,
+        "end_line": 112
+      },
+      "nodes": [
+        {
+          "id": "flow-aafc8e71cb44ccf0:n1",
+          "kind": "entry",
+          "label": "planFeedMerge",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 65,
+            "end_line": 112
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.feedMerge:planFeedMerge",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:n2",
+          "kind": "action",
+          "label": "Set plan",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 73,
+            "end_line": 73
+          },
+          "evidence": "VERIFIED",
+          "detail": "const plan: FeedMergePlan = { atTop: [], append: [], held: [] };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:n3",
+          "kind": "action",
+          "label": "Set seen",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 74,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "const seen = new Set<string>();",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:n4",
+          "kind": "action",
+          "label": "Set atTopCapable",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 75,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "const atTopCapable = sortMode === 'new';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:n5",
+          "kind": "action",
+          "label": "// The \"newer than the current top\" baseline: the loaded top post, raised",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 77,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "// The \"newer than the current top\" baseline: the loaded top post, raised",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:n6",
+          "kind": "action",
+          "label": "// to the acked watermark whenever the reader has seen past it.",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 78,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "// to the acked watermark whenever the reader has seen past it.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:n7",
+          "kind": "action",
+          "label": "Set baselineMs",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 79,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "let baselineMs = maxLoadedMs;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:n8",
+          "kind": "action",
+          "label": "Handle internal condition: watermarkMs !== null && (baselineMs === null || watermarkMs > baselineMs)",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 80,
+            "end_line": 82
+          },
+          "evidence": "INFERRED",
+          "detail": "if (watermarkMs !== null && (baselineMs === null || watermarkMs > baselineMs)) { baselineMs = watermarkMs; }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:n9",
+          "kind": "action",
+          "label": "Repeat: for (const post of incoming)",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 84,
+            "end_line": 109
+          },
+          "evidence": "INFERRED",
+          "detail": "for (const post of incoming) { if (loadedIds.has(post.id) || seen.has(post.id)) continue; seen.add(post.id); const ts = parseCreatedAt(post.created_at); // Unparseable timestamps are treated as \"not newer\": they may never jump // to the top of the list on a guess. const isNewer = ts !== null && (baselineMs === null || ts > baselineMs); if (isNewer && atTopCapable) { plan.atTop.push(post); } else if (mode === 'live' && !atTopCapable) { // Popular sort: only posts newer than an ESTABLISHED baseli...",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:n10",
+          "kind": "action",
+          "label": "Handle internal condition: loadedIds.has(post.id) || seen.has(post.id)",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 85,
+            "end_line": 85
+          },
+          "evidence": "INFERRED",
+          "detail": "if (loadedIds.has(post.id) || seen.has(post.id)) continue;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:n11",
+          "kind": "call",
+          "label": "Call seen.add()",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 86,
+            "end_line": 86
+          },
+          "evidence": "VERIFIED",
+          "detail": "seen.add(post.id);",
+          "metadata": {
+            "calls": [
+              "seen.add"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.feedMerge:seen.add"
+            ]
+          }
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:n12",
+          "kind": "call",
+          "label": "Call parseCreatedAt()",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 88,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "const ts = parseCreatedAt(post.created_at);",
+          "metadata": {
+            "calls": [
+              "parseCreatedAt"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.feedMerge:parseCreatedAt"
+            ]
+          }
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:n13",
+          "kind": "action",
+          "label": "// Unparseable timestamps are treated as \"not newer\": they may never jump",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 89,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Unparseable timestamps are treated as \"not newer\": they may never jump",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:n14",
+          "kind": "action",
+          "label": "// to the top of the list on a guess.",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 90,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "// to the top of the list on a guess.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:n15",
+          "kind": "action",
+          "label": "Set isNewer",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 91,
+            "end_line": 91
+          },
+          "evidence": "VERIFIED",
+          "detail": "const isNewer = ts !== null && (baselineMs === null || ts > baselineMs);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:n16",
+          "kind": "action",
+          "label": "Handle internal condition: isNewer && atTopCapable",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 93,
+            "end_line": 108
+          },
+          "evidence": "INFERRED",
+          "detail": "if (isNewer && atTopCapable) { plan.atTop.push(post); } else if (mode === 'live' && !atTopCapable) { // Popular sort: only posts newer than an ESTABLISHED baseline are // \"new posts\". Held (never reshuffled in place); everything else is // the ranked continuation — parked by the live caller as the next page. // With no baseline yet (first live batch) nothing is \"new against // anything\": the batch becomes the baseline and appends. if (isNewer && watermarkMs !== null) { plan.held.push(post); } e...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:n17",
+          "kind": "terminal",
+          "label": "Return plan",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 111,
+            "end_line": 111
+          },
+          "evidence": "VERIFIED",
+          "detail": "return plan;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-aafc8e71cb44ccf0:e1",
+          "source": "flow-aafc8e71cb44ccf0:n1",
+          "target": "flow-aafc8e71cb44ccf0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:e2",
+          "source": "flow-aafc8e71cb44ccf0:n2",
+          "target": "flow-aafc8e71cb44ccf0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:e3",
+          "source": "flow-aafc8e71cb44ccf0:n3",
+          "target": "flow-aafc8e71cb44ccf0:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:e4",
+          "source": "flow-aafc8e71cb44ccf0:n4",
+          "target": "flow-aafc8e71cb44ccf0:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:e5",
+          "source": "flow-aafc8e71cb44ccf0:n5",
+          "target": "flow-aafc8e71cb44ccf0:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:e6",
+          "source": "flow-aafc8e71cb44ccf0:n6",
+          "target": "flow-aafc8e71cb44ccf0:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:e7",
+          "source": "flow-aafc8e71cb44ccf0:n7",
+          "target": "flow-aafc8e71cb44ccf0:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:e8",
+          "source": "flow-aafc8e71cb44ccf0:n8",
+          "target": "flow-aafc8e71cb44ccf0:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:e9",
+          "source": "flow-aafc8e71cb44ccf0:n9",
+          "target": "flow-aafc8e71cb44ccf0:n10",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:e10",
+          "source": "flow-aafc8e71cb44ccf0:n10",
+          "target": "flow-aafc8e71cb44ccf0:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:e11",
+          "source": "flow-aafc8e71cb44ccf0:n11",
+          "target": "flow-aafc8e71cb44ccf0:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:e12",
+          "source": "flow-aafc8e71cb44ccf0:n12",
+          "target": "flow-aafc8e71cb44ccf0:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:e13",
+          "source": "flow-aafc8e71cb44ccf0:n13",
+          "target": "flow-aafc8e71cb44ccf0:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:e14",
+          "source": "flow-aafc8e71cb44ccf0:n14",
+          "target": "flow-aafc8e71cb44ccf0:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:e15",
+          "source": "flow-aafc8e71cb44ccf0:n15",
+          "target": "flow-aafc8e71cb44ccf0:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:e16",
+          "source": "flow-aafc8e71cb44ccf0:n9",
+          "target": "flow-aafc8e71cb44ccf0:n17",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-aafc8e71cb44ccf0:e17",
+          "source": "flow-aafc8e71cb44ccf0:n16",
+          "target": "flow-aafc8e71cb44ccf0:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-bda96629713d174b",
+      "name": "maxCreatedAtMs",
+      "symbol": "apps.web.src.utils.feedMerge:maxCreatedAtMs",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/feedMerge.ts",
+        "start_line": 115,
+        "end_line": 122
+      },
+      "nodes": [
+        {
+          "id": "flow-bda96629713d174b:n1",
+          "kind": "entry",
+          "label": "maxCreatedAtMs",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 115,
+            "end_line": 122
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.feedMerge:maxCreatedAtMs",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bda96629713d174b:n2",
+          "kind": "action",
+          "label": "Set max",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 116,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "let max: number | null = null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bda96629713d174b:n3",
+          "kind": "action",
+          "label": "Repeat: for (const p of posts)",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 117,
+            "end_line": 120
+          },
+          "evidence": "INFERRED",
+          "detail": "for (const p of posts) { const ts = parseCreatedAt(p.created_at); if (ts !== null && (max === null || ts > max)) max = ts; }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bda96629713d174b:n4",
+          "kind": "call",
+          "label": "Call parseCreatedAt()",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 118,
+            "end_line": 118
+          },
+          "evidence": "VERIFIED",
+          "detail": "const ts = parseCreatedAt(p.created_at);",
+          "metadata": {
+            "calls": [
+              "parseCreatedAt"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.feedMerge:parseCreatedAt"
+            ]
+          }
+        },
+        {
+          "id": "flow-bda96629713d174b:n5",
+          "kind": "action",
+          "label": "Handle internal condition: ts !== null && (max === null || ts > max)",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 119,
+            "end_line": 119
+          },
+          "evidence": "INFERRED",
+          "detail": "if (ts !== null && (max === null || ts > max)) max = ts;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bda96629713d174b:n6",
+          "kind": "terminal",
+          "label": "Return max",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 121,
+            "end_line": 121
+          },
+          "evidence": "VERIFIED",
+          "detail": "return max;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-bda96629713d174b:e1",
+          "source": "flow-bda96629713d174b:n1",
+          "target": "flow-bda96629713d174b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bda96629713d174b:e2",
+          "source": "flow-bda96629713d174b:n2",
+          "target": "flow-bda96629713d174b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bda96629713d174b:e3",
+          "source": "flow-bda96629713d174b:n3",
+          "target": "flow-bda96629713d174b:n4",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bda96629713d174b:e4",
+          "source": "flow-bda96629713d174b:n4",
+          "target": "flow-bda96629713d174b:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bda96629713d174b:e5",
+          "source": "flow-bda96629713d174b:n3",
+          "target": "flow-bda96629713d174b:n6",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bda96629713d174b:e6",
+          "source": "flow-bda96629713d174b:n5",
+          "target": "flow-bda96629713d174b:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b3f6628e56958269",
+      "name": "advanceWatermark",
+      "symbol": "apps.web.src.utils.feedMerge:advanceWatermark",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/feedMerge.ts",
+        "start_line": 129,
+        "end_line": 136
+      },
+      "nodes": [
+        {
+          "id": "flow-b3f6628e56958269:n1",
+          "kind": "entry",
+          "label": "advanceWatermark",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 129,
+            "end_line": 136
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.feedMerge:advanceWatermark",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b3f6628e56958269:n2",
+          "kind": "action",
+          "label": "Set max",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 130,
+            "end_line": 130
+          },
+          "evidence": "VERIFIED",
+          "detail": "let max = current;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b3f6628e56958269:n3",
+          "kind": "action",
+          "label": "Repeat: for (const p of posts)",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 131,
+            "end_line": 134
+          },
+          "evidence": "INFERRED",
+          "detail": "for (const p of posts) { const ts = parseCreatedAt(p.created_at); if (ts !== null && (max === null || ts > max)) max = ts; }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b3f6628e56958269:n4",
+          "kind": "call",
+          "label": "Call parseCreatedAt()",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 132,
+            "end_line": 132
+          },
+          "evidence": "VERIFIED",
+          "detail": "const ts = parseCreatedAt(p.created_at);",
+          "metadata": {
+            "calls": [
+              "parseCreatedAt"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.feedMerge:parseCreatedAt"
+            ]
+          }
+        },
+        {
+          "id": "flow-b3f6628e56958269:n5",
+          "kind": "action",
+          "label": "Handle internal condition: ts !== null && (max === null || ts > max)",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 133,
+            "end_line": 133
+          },
+          "evidence": "INFERRED",
+          "detail": "if (ts !== null && (max === null || ts > max)) max = ts;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b3f6628e56958269:n6",
+          "kind": "terminal",
+          "label": "Return max",
+          "location": {
+            "path": "apps/web/src/utils/feedMerge.ts",
+            "start_line": 135,
+            "end_line": 135
+          },
+          "evidence": "VERIFIED",
+          "detail": "return max;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b3f6628e56958269:e1",
+          "source": "flow-b3f6628e56958269:n1",
+          "target": "flow-b3f6628e56958269:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b3f6628e56958269:e2",
+          "source": "flow-b3f6628e56958269:n2",
+          "target": "flow-b3f6628e56958269:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b3f6628e56958269:e3",
+          "source": "flow-b3f6628e56958269:n3",
+          "target": "flow-b3f6628e56958269:n4",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b3f6628e56958269:e4",
+          "source": "flow-b3f6628e56958269:n4",
+          "target": "flow-b3f6628e56958269:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b3f6628e56958269:e5",
+          "source": "flow-b3f6628e56958269:n3",
+          "target": "flow-b3f6628e56958269:n6",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b3f6628e56958269:e6",
+          "source": "flow-b3f6628e56958269:n5",
+          "target": "flow-b3f6628e56958269:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {
+    "FeedMergeMode": [
+      "live",
+      "page"
+    ]
+  },
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts"
+  ]
+}

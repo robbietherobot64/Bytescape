@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/ap/keys.rs",
   "language": "rust",
-  "sha256": "70489395ee4b57ac5dc41e557d8ac9685929b5bf24d36d21ed280ea56ac41793",
+  "sha256": "2ae41dc48401c3f2edcd11a5743813e32dd99e293e75d9a0613a0859464cefae",
   "flows": [
     {
       "id": "flow-1172d7af78846836",
@@ -1298,8 +1298,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/keys.rs",
-        "start_line": 105,
-        "end_line": 107
+        "start_line": 106,
+        "end_line": 118
       },
       "nodes": [
         {
@@ -1308,8 +1308,8 @@
           "label": "parse_public_key",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 105,
-            "end_line": 107
+            "start_line": 106,
+            "end_line": 118
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1321,36 +1321,192 @@
         },
         {
           "id": "flow-2e3cafd43bffda4b:n2",
-          "kind": "call",
-          "label": "Call RsaPublicKey::from_pkcs1_pem(pem).map_err()",
+          "kind": "action",
+          "label": "// Remote actors publish SPKI PEM (`BEGIN PUBLIC KEY` — Mastodon and",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 106,
-            "end_line": 106
+            "start_line": 107,
+            "end_line": 107
           },
           "evidence": "VERIFIED",
-          "detail": "RsaPublicKey::from_pkcs1_pem(pem).map_err(|e| format!(\"parse pubkey: {e}\"))",
+          "detail": "// Remote actors publish SPKI PEM (`BEGIN PUBLIC KEY` — Mastodon and",
           "metadata": {
-            "calls": [
-              "RsaPublicKey::from_pkcs1_pem(pem).map_err",
-              "RsaPublicKey::from_pkcs1_pem"
-            ],
             "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.ap:RsaPublicKey::from_pkcs1_pem(pem).map_err",
-              "bytescape-server.src.ap:RsaPublicKey::from_pkcs1_pem"
-            ]
+            "reaches_terminal": true
           }
         },
         {
           "id": "flow-2e3cafd43bffda4b:n3",
+          "kind": "action",
+          "label": "// virtually every AP implementation); our own minted keys are PKCS#1",
+          "location": {
+            "path": "bytescape-server/src/ap/keys.rs",
+            "start_line": 108,
+            "end_line": 108
+          },
+          "evidence": "VERIFIED",
+          "detail": "// virtually every AP implementation); our own minted keys are PKCS#1",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2e3cafd43bffda4b:n4",
+          "kind": "action",
+          "label": "// (`BEGIN RSA PUBLIC KEY`). Accept BOTH: a single-format parse made",
+          "location": {
+            "path": "bytescape-server/src/ap/keys.rs",
+            "start_line": 109,
+            "end_line": 109
+          },
+          "evidence": "VERIFIED",
+          "detail": "// (`BEGIN RSA PUBLIC KEY`). Accept BOTH: a single-format parse made",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2e3cafd43bffda4b:n5",
+          "kind": "action",
+          "label": "// every real remote delivery fail as the generic \"signature",
+          "location": {
+            "path": "bytescape-server/src/ap/keys.rs",
+            "start_line": 110,
+            "end_line": 110
+          },
+          "evidence": "VERIFIED",
+          "detail": "// every real remote delivery fail as the generic \"signature",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2e3cafd43bffda4b:n6",
+          "kind": "action",
+          "label": "// verification failed\" (parse failure is surfaced as BadSignature)",
+          "location": {
+            "path": "bytescape-server/src/ap/keys.rs",
+            "start_line": 111,
+            "end_line": 111
+          },
+          "evidence": "VERIFIED",
+          "detail": "// verification failed\" (parse failure is surfaced as BadSignature)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2e3cafd43bffda4b:n7",
+          "kind": "action",
+          "label": "// while self-keyed tests passed. Owner verdict 2026-11-18.",
+          "location": {
+            "path": "bytescape-server/src/ap/keys.rs",
+            "start_line": 112,
+            "end_line": 112
+          },
+          "evidence": "VERIFIED",
+          "detail": "// while self-keyed tests passed. Owner verdict 2026-11-18.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2e3cafd43bffda4b:n8",
+          "kind": "decision",
+          "label": "Switch on rsa::RsaPublicKey::from_pkcs1_pem(pem)",
+          "location": {
+            "path": "bytescape-server/src/ap/keys.rs",
+            "start_line": 113,
+            "end_line": 117
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "rsa::RsaPublicKey::from_pkcs1_pem(pem)",
+            "domain": "",
+            "values": [
+              "Err(_)",
+              "Ok(k)"
+            ],
+            "subject": "rsa::RsaPublicKey::from_pkcs1_pem(pem)",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Ok(k)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Err(_)",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2e3cafd43bffda4b:n9",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/ap/keys.rs",
+            "start_line": 114,
+            "end_line": 114
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(k)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-2e3cafd43bffda4b:n10",
+          "kind": "call",
+          "label": "Call rsa::RsaPublicKey::from_public_key_pem(pem) .map_err()",
+          "location": {
+            "path": "bytescape-server/src/ap/keys.rs",
+            "start_line": 115,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "rsa::RsaPublicKey::from_public_key_pem(pem) .map_err(|e| format!(\"parse pubkey: {e}\"))",
+          "metadata": {
+            "calls": [
+              "rsa::RsaPublicKey::from_public_key_pem(pem) .map_err",
+              "rsa::RsaPublicKey::from_public_key_pem"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:rsa::RsaPublicKey::from_public_key_pem(pem) .map_err",
+              "bytescape-server.src.ap:rsa::RsaPublicKey::from_public_key_pem"
+            ]
+          }
+        },
+        {
+          "id": "flow-2e3cafd43bffda4b:n11",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 105,
-            "end_line": 107
+            "start_line": 106,
+            "end_line": 118
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1374,6 +1530,69 @@
           "target": "flow-2e3cafd43bffda4b:n3",
           "label": "",
           "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e3cafd43bffda4b:e3",
+          "source": "flow-2e3cafd43bffda4b:n3",
+          "target": "flow-2e3cafd43bffda4b:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e3cafd43bffda4b:e4",
+          "source": "flow-2e3cafd43bffda4b:n4",
+          "target": "flow-2e3cafd43bffda4b:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e3cafd43bffda4b:e5",
+          "source": "flow-2e3cafd43bffda4b:n5",
+          "target": "flow-2e3cafd43bffda4b:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e3cafd43bffda4b:e6",
+          "source": "flow-2e3cafd43bffda4b:n6",
+          "target": "flow-2e3cafd43bffda4b:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e3cafd43bffda4b:e7",
+          "source": "flow-2e3cafd43bffda4b:n7",
+          "target": "flow-2e3cafd43bffda4b:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e3cafd43bffda4b:e8",
+          "source": "flow-2e3cafd43bffda4b:n8",
+          "target": "flow-2e3cafd43bffda4b:n9",
+          "label": "Ok(k)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e3cafd43bffda4b:e9",
+          "source": "flow-2e3cafd43bffda4b:n8",
+          "target": "flow-2e3cafd43bffda4b:n10",
+          "label": "Err(_)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e3cafd43bffda4b:e10",
+          "source": "flow-2e3cafd43bffda4b:n9",
+          "target": "flow-2e3cafd43bffda4b:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2e3cafd43bffda4b:e11",
+          "source": "flow-2e3cafd43bffda4b:n10",
+          "target": "flow-2e3cafd43bffda4b:n11",
+          "label": "",
+          "evidence": "VERIFIED"
         }
       ],
       "calls": [],
@@ -1394,8 +1613,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/keys.rs",
-        "start_line": 119,
-        "end_line": 150
+        "start_line": 130,
+        "end_line": 161
       },
       "nodes": [
         {
@@ -1404,8 +1623,8 @@
           "label": "load_fetch_signer",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 119,
-            "end_line": 150
+            "start_line": 130,
+            "end_line": 161
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1421,8 +1640,8 @@
           "label": "Call sqlx::query_as( \"SELECT ap_actor_id, ap_private_key_pem FROM users WHERE id = $1\", ) .bind(user_id) .fetch_optiona...",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 124,
-            "end_line": 131
+            "start_line": 135,
+            "end_line": 142
           },
           "evidence": "VERIFIED",
           "detail": "let row: Option<(Option<String>, Option<String>)> = sqlx::query_as( \"SELECT ap_actor_id, ap_private_key_pem FROM users WHERE id = $1\", ) .bind(user_id) .fetch_optional(pool) .await .map_err(|e| tracing::warn!(\"[AP] fetch signer load failed for {user_id}: {e}\")) .ok()?;",
@@ -1454,8 +1673,8 @@
           "label": "let (actor_id, enc_pem) = match row { Some((Some(actor_id), Some(enc_pem))) => (actor_id,...",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 133,
-            "end_line": 141
+            "start_line": 144,
+            "end_line": 152
           },
           "evidence": "VERIFIED",
           "detail": "let (actor_id, enc_pem) = match row { Some((Some(actor_id), Some(enc_pem))) => (actor_id, enc_pem), _ => { tracing::warn!( \"[AP] user {user_id} has no issued AP actor; AP fetches will be unsigned\" ); return None; } };",
@@ -1470,8 +1689,8 @@
           "label": "// The stored key may be plaintext PEM or encrypted; private_key_pem handles both.",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 142,
-            "end_line": 142
+            "start_line": 153,
+            "end_line": 153
           },
           "evidence": "VERIFIED",
           "detail": "// The stored key may be plaintext PEM or encrypted; private_key_pem handles both.",
@@ -1486,8 +1705,8 @@
           "label": "Switch on private_key_pem(&enc_pem, jwt_secret)",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 143,
-            "end_line": 149
+            "start_line": 154,
+            "end_line": 160
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1524,8 +1743,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 144,
-            "end_line": 144
+            "start_line": 155,
+            "end_line": 155
           },
           "evidence": "VERIFIED",
           "detail": "Some((format!(\"{actor_id}#main-key\"), privkey_pem))",
@@ -1546,8 +1765,8 @@
           "label": "tracing::warn!(\"[AP] fetch signer key load failed for {user_id}: {e}\")",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 146,
-            "end_line": 146
+            "start_line": 157,
+            "end_line": 157
           },
           "evidence": "VERIFIED",
           "detail": "tracing::warn!(\"[AP] fetch signer key load failed for {user_id}: {e}\")",
@@ -1562,8 +1781,8 @@
           "label": "None",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 147,
-            "end_line": 147
+            "start_line": 158,
+            "end_line": 158
           },
           "evidence": "VERIFIED",
           "detail": "None",
@@ -1578,8 +1797,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 119,
-            "end_line": 150
+            "start_line": 130,
+            "end_line": 161
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1672,8 +1891,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/keys.rs",
-        "start_line": 159,
-        "end_line": 176
+        "start_line": 170,
+        "end_line": 187
       },
       "nodes": [
         {
@@ -1682,8 +1901,8 @@
           "label": "actor_fetch_signer",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 159,
-            "end_line": 176
+            "start_line": 170,
+            "end_line": 187
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1699,8 +1918,8 @@
           "label": "Call std::env::var(\"JWT_SECRET\").ok()",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 163,
-            "end_line": 163
+            "start_line": 174,
+            "end_line": 174
           },
           "evidence": "VERIFIED",
           "detail": "let secret = std::env::var(\"JWT_SECRET\").ok()?;",
@@ -1723,8 +1942,8 @@
           "label": "Call sqlx::query_as(\"SELECT ap_private_key_pem FROM users WHERE ap_actor_id = $1\") .bind(actor_id) .fetch_optional(pool...",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 164,
-            "end_line": 171
+            "start_line": 175,
+            "end_line": 182
           },
           "evidence": "VERIFIED",
           "detail": "let row: (String,) = sqlx::query_as(\"SELECT ap_private_key_pem FROM users WHERE ap_actor_id = $1\") .bind(actor_id) .fetch_optional(pool) .await .map_err(|e| tracing::warn!(\"[AP] fetch signer load failed for {actor_id}: {e}\")) .ok() .flatten()?;",
@@ -1758,8 +1977,8 @@
           "label": "Call private_key_pem(&row.0, &secret).map_err()",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 172,
-            "end_line": 174
+            "start_line": 183,
+            "end_line": 185
           },
           "evidence": "VERIFIED",
           "detail": "let pem = private_key_pem(&row.0, &secret).map_err(|e| { tracing::warn!(\"[AP] fetch signer key load failed for {actor_id}: {e}\"); });",
@@ -1782,8 +2001,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 175,
-            "end_line": 175
+            "start_line": 186,
+            "end_line": 186
           },
           "evidence": "VERIFIED",
           "detail": "Some((format!(\"{actor_id}#main-key\"), pem.ok()?))",
@@ -1806,8 +2025,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 159,
-            "end_line": 176
+            "start_line": 170,
+            "end_line": 187
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1872,8 +2091,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/keys.rs",
-        "start_line": 183,
-        "end_line": 197
+        "start_line": 194,
+        "end_line": 208
       },
       "nodes": [
         {
@@ -1882,8 +2101,8 @@
           "label": "actor_fetch_signer_loads_the_actors_key",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 183,
-            "end_line": 197
+            "start_line": 194,
+            "end_line": 208
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1899,8 +2118,8 @@
           "label": "Call crate::ap::testutil::connect_pool()",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 184,
-            "end_line": 186
+            "start_line": 195,
+            "end_line": 197
           },
           "evidence": "VERIFIED",
           "detail": "let Some(pool) = crate::ap::testutil::connect_pool().await else { return; };",
@@ -1921,8 +2140,8 @@
           "label": "// `connect_pool` loads .env (JWT_SECRET) — the same secret",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 187,
-            "end_line": 187
+            "start_line": 198,
+            "end_line": 198
           },
           "evidence": "VERIFIED",
           "detail": "// `connect_pool` loads .env (JWT_SECRET) — the same secret",
@@ -1937,8 +2156,8 @@
           "label": "// `set_ap_actor` encrypts at rest with, so the key round-trips.",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 188,
-            "end_line": 188
+            "start_line": 199,
+            "end_line": 199
           },
           "evidence": "VERIFIED",
           "detail": "// `set_ap_actor` encrypts at rest with, so the key round-trips.",
@@ -1953,8 +2172,8 @@
           "label": "Call crate::ap::testutil::make_local_actor()",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 189,
-            "end_line": 189
+            "start_line": 200,
+            "end_line": 200
           },
           "evidence": "VERIFIED",
           "detail": "let la = crate::ap::testutil::make_local_actor(&pool, \"keys.test\").await;",
@@ -1975,8 +2194,8 @@
           "label": "Call actor_fetch_signer(&pool, &la.actor_id) .await .expect()",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 190,
-            "end_line": 192
+            "start_line": 201,
+            "end_line": 203
           },
           "evidence": "VERIFIED",
           "detail": "let signer = actor_fetch_signer(&pool, &la.actor_id) .await .expect(\"local actor must yield a fetch signer\");",
@@ -2002,8 +2221,8 @@
           "label": "assert_eq!(signer.0, format!(\"{}#main-key\", la.actor_id))",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 193,
-            "end_line": 193
+            "start_line": 204,
+            "end_line": 204
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(signer.0, format!(\"{}#main-key\", la.actor_id))",
@@ -2018,8 +2237,8 @@
           "label": "assert!(signer.1.contains(\"BEGIN RSA PRIVATE KEY\"))",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 194,
-            "end_line": 194
+            "start_line": 205,
+            "end_line": 205
           },
           "evidence": "VERIFIED",
           "detail": "assert!(signer.1.contains(\"BEGIN RSA PRIVATE KEY\"))",
@@ -2034,8 +2253,8 @@
           "label": "// Unknown actor → no signer (unsigned fallback, never fatal).",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 195,
-            "end_line": 195
+            "start_line": 206,
+            "end_line": 206
           },
           "evidence": "VERIFIED",
           "detail": "// Unknown actor → no signer (unsigned fallback, never fatal).",
@@ -2050,8 +2269,8 @@
           "label": "assert!(actor_fetch_signer(&pool, \"https://keys.test/@nobody\").await.is_none())",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 196,
-            "end_line": 196
+            "start_line": 207,
+            "end_line": 207
           },
           "evidence": "VERIFIED",
           "detail": "assert!(actor_fetch_signer(&pool, \"https://keys.test/@nobody\").await.is_none())",
@@ -2066,8 +2285,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 183,
-            "end_line": 197
+            "start_line": 194,
+            "end_line": 208
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2167,8 +2386,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/keys.rs",
-        "start_line": 200,
-        "end_line": 211
+        "start_line": 211,
+        "end_line": 222
       },
       "nodes": [
         {
@@ -2177,8 +2396,8 @@
           "label": "keypair_roundtrips_through_encryption",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 200,
-            "end_line": 211
+            "start_line": 211,
+            "end_line": 222
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2194,8 +2413,8 @@
           "label": "Call generate_keypair().expect()",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 201,
-            "end_line": 201
+            "start_line": 212,
+            "end_line": 212
           },
           "evidence": "VERIFIED",
           "detail": "let kp = generate_keypair().expect(\"keygen\");",
@@ -2218,8 +2437,8 @@
           "label": "assert!(kp.private_pem.contains(\"BEGIN RSA PRIVATE KEY\"))",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 202,
-            "end_line": 202
+            "start_line": 213,
+            "end_line": 213
           },
           "evidence": "VERIFIED",
           "detail": "assert!(kp.private_pem.contains(\"BEGIN RSA PRIVATE KEY\"))",
@@ -2234,8 +2453,8 @@
           "label": "assert!(kp.public_pem.contains(\"BEGIN RSA PUBLIC KEY\"))",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 203,
-            "end_line": 203
+            "start_line": 214,
+            "end_line": 214
           },
           "evidence": "VERIFIED",
           "detail": "assert!(kp.public_pem.contains(\"BEGIN RSA PUBLIC KEY\"))",
@@ -2250,8 +2469,8 @@
           "label": "Call encrypt_private_key(&kp.private_pem, \"secret\").expect()",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 205,
-            "end_line": 205
+            "start_line": 216,
+            "end_line": 216
           },
           "evidence": "VERIFIED",
           "detail": "let enc = encrypt_private_key(&kp.private_pem, \"secret\").expect(\"encrypt\");",
@@ -2274,8 +2493,8 @@
           "label": "Call decrypt_private_key(&enc, \"secret\").expect()",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 206,
-            "end_line": 206
+            "start_line": 217,
+            "end_line": 217
           },
           "evidence": "VERIFIED",
           "detail": "let dec = decrypt_private_key(&enc, \"secret\").expect(\"decrypt\");",
@@ -2298,8 +2517,8 @@
           "label": "assert_eq!(dec, kp.private_pem)",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 207,
-            "end_line": 207
+            "start_line": 218,
+            "end_line": 218
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(dec, kp.private_pem)",
@@ -2314,8 +2533,8 @@
           "label": "// Wrong secret must fail.",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 209,
-            "end_line": 209
+            "start_line": 220,
+            "end_line": 220
           },
           "evidence": "VERIFIED",
           "detail": "// Wrong secret must fail.",
@@ -2330,8 +2549,8 @@
           "label": "assert!(decrypt_private_key(&enc, \"other\").is_err())",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 210,
-            "end_line": 210
+            "start_line": 221,
+            "end_line": 221
           },
           "evidence": "VERIFIED",
           "detail": "assert!(decrypt_private_key(&enc, \"other\").is_err())",
@@ -2346,8 +2565,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 200,
-            "end_line": 211
+            "start_line": 211,
+            "end_line": 222
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2440,8 +2659,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/keys.rs",
-        "start_line": 214,
-        "end_line": 218
+        "start_line": 225,
+        "end_line": 229
       },
       "nodes": [
         {
@@ -2450,8 +2669,8 @@
           "label": "generated_keypair_parses",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 214,
-            "end_line": 218
+            "start_line": 225,
+            "end_line": 229
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2467,8 +2686,8 @@
           "label": "Call generate_keypair().expect()",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 215,
-            "end_line": 215
+            "start_line": 226,
+            "end_line": 226
           },
           "evidence": "VERIFIED",
           "detail": "let kp = generate_keypair().expect(\"keygen\");",
@@ -2491,8 +2710,8 @@
           "label": "assert!(parse_private_key(&kp.private_pem).is_ok())",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 216,
-            "end_line": 216
+            "start_line": 227,
+            "end_line": 227
           },
           "evidence": "VERIFIED",
           "detail": "assert!(parse_private_key(&kp.private_pem).is_ok())",
@@ -2507,8 +2726,8 @@
           "label": "assert!(parse_public_key(&kp.public_pem).is_ok())",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 217,
-            "end_line": 217
+            "start_line": 228,
+            "end_line": 228
           },
           "evidence": "VERIFIED",
           "detail": "assert!(parse_public_key(&kp.public_pem).is_ok())",
@@ -2523,8 +2742,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/keys.rs",
-            "start_line": 214,
-            "end_line": 218
+            "start_line": 225,
+            "end_line": 229
           },
           "evidence": "INFERRED",
           "detail": "",

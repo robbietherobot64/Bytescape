@@ -1,7 +1,7 @@
 {
   "path": "apps/web/src/screens/BlueskyLanding.tsx",
   "language": "typescript",
-  "sha256": "8ea9f6464295509efb5519bf31c07630b4fd96cabe762c0fa66d5b9f42e0cb0b",
+  "sha256": "d9a5e1f9bed972f1808d6694f0d5d92729de5bffe0492ecb5cb65faadb7f344e",
   "flows": [
     {
       "id": "flow-b40fa07fc0d5700d",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "apps/web/src/screens/BlueskyLanding.tsx",
-        "start_line": 8,
-        "end_line": 99
+        "start_line": 9,
+        "end_line": 100
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "Component: BlueskyLanding",
           "location": {
             "path": "apps/web/src/screens/BlueskyLanding.tsx",
-            "start_line": 8,
-            "end_line": 99
+            "start_line": 9,
+            "end_line": 100
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/screens/BlueskyLanding.tsx",
-            "start_line": 9,
-            "end_line": 9
+            "start_line": 10,
+            "end_line": 10
           },
           "evidence": "VERIFIED",
           "detail": "const [loading, setLoading] = useState(false);",
@@ -62,8 +62,8 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/screens/BlueskyLanding.tsx",
-            "start_line": 10,
-            "end_line": 10
+            "start_line": 11,
+            "end_line": 11
           },
           "evidence": "VERIFIED",
           "detail": "const [error, setError] = useState('');",
@@ -84,8 +84,8 @@
           "label": "Call useState()",
           "location": {
             "path": "apps/web/src/screens/BlueskyLanding.tsx",
-            "start_line": 11,
-            "end_line": 11
+            "start_line": 12,
+            "end_line": 12
           },
           "evidence": "VERIFIED",
           "detail": "const [invite, setInvite] = useState('');",
@@ -106,8 +106,8 @@
           "label": "Set handleSignIn",
           "location": {
             "path": "apps/web/src/screens/BlueskyLanding.tsx",
-            "start_line": 13,
-            "end_line": 30
+            "start_line": 14,
+            "end_line": 31
           },
           "evidence": "VERIFIED",
           "detail": "const handleSignIn = async () => { setLoading(true); setError(''); try { const code = invite.trim(); if (!code) { throw new Error('Invite code required'); } sessionStorage.setItem('oauth_signup_pending', 'true'); sessionStorage.setItem('oauth_method', 'bluesky'); // Use the signup flow (not the linking flow) — this is the sole auth method const result = await oauthApi.blueskySignup(code); window.location.href = result.url; } catch (e: any) { setError(apiErrorDisplay(e)); setLoading(false); } };",
@@ -122,8 +122,8 @@
           "label": "Set busy",
           "location": {
             "path": "apps/web/src/screens/BlueskyLanding.tsx",
-            "start_line": 32,
-            "end_line": 32
+            "start_line": 33,
+            "end_line": 33
           },
           "evidence": "VERIFIED",
           "detail": "const busy = loading || externalLoading;",
@@ -138,11 +138,11 @@
           "label": "Return ( <div className=\"fullscreen\" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDire...",
           "location": {
             "path": "apps/web/src/screens/BlueskyLanding.tsx",
-            "start_line": 34,
-            "end_line": 98
+            "start_line": 35,
+            "end_line": 99
           },
           "evidence": "VERIFIED",
-          "detail": "return ( <div className=\"fullscreen\" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}> <div className=\"terminal-title\" style={{ marginBottom: 4 }}>BYTESCAPE</div> <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 32, fontFamily: 'var(--font-mono)', }}> your home on the open web </p> <input value={invite} onChange={(e) => setInvite(e.target.value)} placeholder=\"invite code\" aria-label=\"Invite code\" style={{ background: 'rgba(0...",
+          "detail": "return ( <div className=\"fullscreen\" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}> <div className=\"terminal-title\" style={{ marginBottom: 4 }}><BrandLockup markSize={18} wordmarkHeight={13} /></div> <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 32, fontFamily: 'var(--font-mono)', }}> your home on the open web </p> <input value={invite} onChange={(e) => setInvite(e.target.value)} placeholder=\"invite code\" aria-label=\"I...",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -207,6 +207,7 @@
   "enums": {},
   "constants": {},
   "dependencies": [
-    "apps/web/src/utils/api.ts"
+    "apps/web/src/utils/api.ts",
+    "apps/web/src/components/brand/BrandArt.tsx"
   ]
 }

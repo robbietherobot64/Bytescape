@@ -1,303 +1,55 @@
 {
   "path": "bytescape-server/src/api/posts/media.rs",
   "language": "rust",
-  "sha256": "b37f6919caae00fdcfc9c716e4cd09b88f857698ff5268bea89cd8538b87db5f",
+  "sha256": "f56de0c8b30312a503c44e056b32a9eecfcf2d0b7280b44156caa25f828e693f",
   "flows": [
     {
-      "id": "flow-7b2fb175e03eef18",
-      "name": "media_upload_handler",
-      "symbol": "bytescape-server.src.api.posts:media_upload_handler",
+      "id": "flow-2a58efb3b7a90b34",
+      "name": "detect",
+      "symbol": "bytescape-server.src.api.posts:detect",
       "language": "rust",
       "framework": "generic",
       "entry_kind": "function",
-      "is_entrypoint": true,
+      "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/posts/media.rs",
-        "start_line": 23,
-        "end_line": 193
+        "start_line": 37,
+        "end_line": 65
       },
       "nodes": [
         {
-          "id": "flow-7b2fb175e03eef18:n1",
+          "id": "flow-2a58efb3b7a90b34:n1",
           "kind": "entry",
-          "label": "media_upload_handler",
+          "label": "detect",
           "location": {
             "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 23,
-            "end_line": 193
+            "start_line": 37,
+            "end_line": 65
           },
           "evidence": "VERIFIED",
           "detail": "",
           "metadata": {
-            "symbol": "bytescape-server.src.api.posts:media_upload_handler",
+            "symbol": "bytescape-server.src.api.posts:detect",
             "reachable_from_entry": true,
             "reaches_terminal": true
           }
         },
         {
-          "id": "flow-7b2fb175e03eef18:n2",
-          "kind": "call",
-          "label": "Call extract_user_id()",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 28,
-            "end_line": 28
-          },
-          "evidence": "VERIFIED",
-          "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
-          "metadata": {
-            "calls": [
-              "extract_user_id"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api.posts:extract_user_id"
-            ]
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n3",
-          "kind": "call",
-          "label": "Call Vec::new()",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 30,
-            "end_line": 30
-          },
-          "evidence": "VERIFIED",
-          "detail": "let mut file_bytes: Vec<u8> = Vec::new();",
-          "metadata": {
-            "calls": [
-              "Vec::new"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api.posts:Vec::new"
-            ]
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n4",
-          "kind": "action",
-          "label": "let mut filename: Option<String> = None",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 31,
-            "end_line": 31
-          },
-          "evidence": "VERIFIED",
-          "detail": "let mut filename: Option<String> = None;",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n5",
-          "kind": "action",
-          "label": "let mut content_type: Option<String> = None",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 32,
-            "end_line": 32
-          },
-          "evidence": "VERIFIED",
-          "detail": "let mut content_type: Option<String> = None;",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n6",
-          "kind": "action",
-          "label": "Repeat: while let Some(field) = multipart .next_field() .await .map_err(|e| AppError::BadRequest(fo...",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 34,
-            "end_line": 50
-          },
-          "evidence": "INFERRED",
-          "detail": "while let Some(field) = multipart .next_field() .await .map_err(|e| AppError::BadRequest(format!(\"Multipart error: {}\", e)))? { let name = field.name().unwrap_or(\"\").to_string(); if name == \"file\" { filename = field.file_name().map(|s| s.to_string()); content_type = field.content_type().map(|s| s.to_string()); file_bytes = field .bytes() .await .map_err(|e| AppError::BadRequest(format!(\"Read error: {}\", e)))? .to_vec(); break; } }",
-          "metadata": {
-            "loop": true,
-            "body_outcome": "falls_through",
-            "has_else": false,
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n7",
-          "kind": "call",
-          "label": "Call field.name().unwrap_or(\"\").to_string()",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 39,
-            "end_line": 39
-          },
-          "evidence": "VERIFIED",
-          "detail": "let name = field.name().unwrap_or(\"\").to_string();",
-          "metadata": {
-            "calls": [
-              "field.name().unwrap_or(\"\").to_string",
-              "field.name().unwrap_or",
-              "field.name"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api.posts:field.name().unwrap_or(\"\").to_string",
-              "bytescape-server.src.api.posts:field.name().unwrap_or",
-              "bytescape-server.src.api.posts:field.name"
-            ]
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n8",
+          "id": "flow-2a58efb3b7a90b34:n2",
           "kind": "decision",
-          "label": "name == \"file\"",
+          "label": "bytes.starts_with(&[0xFF, 0xD8, 0xFF])",
           "location": {
             "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 40,
-            "end_line": 40
+            "start_line": 38,
+            "end_line": 38
           },
           "evidence": "VERIFIED",
-          "detail": "name == \"file\"",
+          "detail": "bytes.starts_with(&[0xFF, 0xD8, 0xFF])",
           "metadata": {
-            "condition": "name == \"file\"",
-            "domain": "",
-            "values": [
-              "file"
-            ],
-            "subject": "name",
-            "operator": "==",
-            "negation": false,
-            "value_namespace": "",
-            "branches": [
-              {
-                "label": "Yes",
-                "outcome": "falls_through",
-                "implicit": false
-              },
-              {
-                "label": "No",
-                "outcome": "falls_through",
-                "implicit": true
-              }
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n9",
-          "kind": "call",
-          "label": "Call field.file_name().map()",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 41,
-            "end_line": 41
-          },
-          "evidence": "VERIFIED",
-          "detail": "filename = field.file_name().map(|s| s.to_string())",
-          "metadata": {
-            "calls": [
-              "field.file_name().map",
-              "field.file_name"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api.posts:field.file_name().map",
-              "bytescape-server.src.api.posts:field.file_name"
-            ]
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n10",
-          "kind": "call",
-          "label": "Call field.content_type().map()",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 42,
-            "end_line": 42
-          },
-          "evidence": "VERIFIED",
-          "detail": "content_type = field.content_type().map(|s| s.to_string())",
-          "metadata": {
-            "calls": [
-              "field.content_type().map",
-              "field.content_type"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api.posts:field.content_type().map",
-              "bytescape-server.src.api.posts:field.content_type"
-            ]
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n11",
-          "kind": "call",
-          "label": "Call field .bytes() .await .map_err(|e| AppError::BadRequest(format!(\"Read error: {}\", e)))? .to_vec()",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 43,
-            "end_line": 47
-          },
-          "evidence": "VERIFIED",
-          "detail": "file_bytes = field .bytes() .await .map_err(|e| AppError::BadRequest(format!(\"Read error: {}\", e)))? .to_vec()",
-          "metadata": {
-            "calls": [
-              "field .bytes() .await .map_err(|e| AppError::BadRequest(format!(\"Read error: {}\", e)))? .to_vec",
-              "field .bytes() .await .map_err",
-              "field .bytes"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api.posts:field .bytes() .await .map_err(|e| AppError::BadRequest(format!(\"Read error: {}\", e)))? .to_vec",
-              "bytescape-server.src.api.posts:field .bytes() .await .map_err",
-              "bytescape-server.src.api.posts:field .bytes"
-            ]
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n12",
-          "kind": "action",
-          "label": "break",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 48,
-            "end_line": 48
-          },
-          "evidence": "VERIFIED",
-          "detail": "break",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n13",
-          "kind": "decision",
-          "label": "file_bytes.is_empty()",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 52,
-            "end_line": 52
-          },
-          "evidence": "VERIFIED",
-          "detail": "file_bytes.is_empty()",
-          "metadata": {
-            "condition": "file_bytes.is_empty()",
+            "condition": "bytes.starts_with(&[0xFF, 0xD8, 0xFF])",
             "domain": "",
             "values": [],
-            "subject": "file_bytes.is_empty()",
+            "subject": "bytes.starts_with(&[0xFF, 0xD8, 0xFF])",
             "operator": "",
             "negation": false,
             "value_namespace": "",
@@ -318,13 +70,1703 @@
           }
         },
         {
+          "id": "flow-2a58efb3b7a90b34:n3",
+          "kind": "call",
+          "label": "Call Some()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 39,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(Detected::Image { mime: \"image/jpeg\", ext: \"jpg\" })",
+          "metadata": {
+            "calls": [
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n4",
+          "kind": "terminal",
+          "label": "Return Some(Detected::Image { mime: \"image/jpeg\", ext: \"jpg\" })",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 39,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(Detected::Image { mime: \"image/jpeg\", ext: \"jpg\" })",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n5",
+          "kind": "decision",
+          "label": "bytes.starts_with(b\"\\x89PNG\\r\\n\\x1a\\n\")",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 41,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "bytes.starts_with(b\"\\x89PNG\\r\\n\\x1a\\n\")",
+          "metadata": {
+            "condition": "bytes.starts_with(b\"\\x89PNG\\r\\n\\x1a\\n\")",
+            "domain": "",
+            "values": [],
+            "subject": "bytes.starts_with(b\"\\x89PNG\\r\\n\\x1a\\n\")",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n6",
+          "kind": "call",
+          "label": "Call Some()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 42,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(Detected::Image { mime: \"image/png\", ext: \"png\" })",
+          "metadata": {
+            "calls": [
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n7",
+          "kind": "terminal",
+          "label": "Return Some(Detected::Image { mime: \"image/png\", ext: \"png\" })",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 42,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(Detected::Image { mime: \"image/png\", ext: \"png\" })",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n8",
+          "kind": "decision",
+          "label": "bytes.starts_with(b\"GIF87a\") || bytes.starts_with(b\"GIF89a\")",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 44,
+            "end_line": 44
+          },
+          "evidence": "VERIFIED",
+          "detail": "bytes.starts_with(b\"GIF87a\") || bytes.starts_with(b\"GIF89a\")",
+          "metadata": {
+            "condition": "bytes.starts_with(b\"GIF87a\") || bytes.starts_with(b\"GIF89a\")",
+            "domain": "",
+            "values": [],
+            "subject": "bytes.starts_with(b\"GIF87a\") || bytes.starts_with(b\"GIF89a\")",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n9",
+          "kind": "call",
+          "label": "Call Some()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 45,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(Detected::Image { mime: \"image/gif\", ext: \"gif\" })",
+          "metadata": {
+            "calls": [
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n10",
+          "kind": "terminal",
+          "label": "Return Some(Detected::Image { mime: \"image/gif\", ext: \"gif\" })",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 45,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(Detected::Image { mime: \"image/gif\", ext: \"gif\" })",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n11",
+          "kind": "decision",
+          "label": "bytes.len() >= 12 && &bytes[0..4] == b\"RIFF\" && &bytes[8..12] == b\"WEBP\"",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 47,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "bytes.len() >= 12 && &bytes[0..4] == b\"RIFF\" && &bytes[8..12] == b\"WEBP\"",
+          "metadata": {
+            "condition": "bytes.len() >= 12 && &bytes[0..4] == b\"RIFF\" && &bytes[8..12] == b\"WEBP\"",
+            "domain": "",
+            "values": [
+              "b"
+            ],
+            "subject": "bytes.len() >= 12 && &bytes[0..4]",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n12",
+          "kind": "call",
+          "label": "Call Some()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 48,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(Detected::Image { mime: \"image/webp\", ext: \"webp\" })",
+          "metadata": {
+            "calls": [
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n13",
+          "kind": "terminal",
+          "label": "Return Some(Detected::Image { mime: \"image/webp\", ext: \"webp\" })",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 48,
+            "end_line": 48
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(Detected::Image { mime: \"image/webp\", ext: \"webp\" })",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n14",
+          "kind": "action",
+          "label": "// ISO base media (MP4/MOV): `ftyp` at offset 4.",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 50,
+            "end_line": 50
+          },
+          "evidence": "VERIFIED",
+          "detail": "// ISO base media (MP4/MOV): `ftyp` at offset 4.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n15",
+          "kind": "decision",
+          "label": "bytes.len() >= 12 && &bytes[4..8] == b\"ftyp\"",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 51,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "bytes.len() >= 12 && &bytes[4..8] == b\"ftyp\"",
+          "metadata": {
+            "condition": "bytes.len() >= 12 && &bytes[4..8] == b\"ftyp\"",
+            "domain": "",
+            "values": [
+              "b"
+            ],
+            "subject": "bytes.len() >= 12 && &bytes[4..8]",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n16",
+          "kind": "action",
+          "label": "let brand = &bytes[8..12]",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 52,
+            "end_line": 52
+          },
+          "evidence": "VERIFIED",
+          "detail": "let brand = &bytes[8..12];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n17",
+          "kind": "action",
+          "label": "let ext = if brand == b\"qt \" { \"mov\" } else { \"mp4\" }",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 53,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "let ext = if brand == b\"qt \" { \"mov\" } else { \"mp4\" };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n18",
+          "kind": "action",
+          "label": "let mime = if ext == \"mov\" { \"video/quicktime\" } else { \"video/mp4\" }",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 54,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mime = if ext == \"mov\" { \"video/quicktime\" } else { \"video/mp4\" };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n19",
+          "kind": "call",
+          "label": "Call Some()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 55,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(Detected::Video { mime, ext })",
+          "metadata": {
+            "calls": [
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n20",
+          "kind": "terminal",
+          "label": "Return Some(Detected::Video { mime, ext })",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 55,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(Detected::Video { mime, ext })",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n21",
+          "kind": "decision",
+          "label": "bytes.starts_with(&[0x1A, 0x45, 0xDF, 0xA3])",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 57,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "bytes.starts_with(&[0x1A, 0x45, 0xDF, 0xA3])",
+          "metadata": {
+            "condition": "bytes.starts_with(&[0x1A, 0x45, 0xDF, 0xA3])",
+            "domain": "",
+            "values": [],
+            "subject": "bytes.starts_with(&[0x1A, 0x45, 0xDF, 0xA3])",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n22",
+          "kind": "action",
+          "label": "// Matroska/WebM; webm is the browser-friendly container.",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 58,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Matroska/WebM; webm is the browser-friendly container.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n23",
+          "kind": "call",
+          "label": "Call Some()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 59,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(Detected::Video { mime: \"video/webm\", ext: \"webm\" })",
+          "metadata": {
+            "calls": [
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n24",
+          "kind": "terminal",
+          "label": "Return Some(Detected::Video { mime: \"video/webm\", ext: \"webm\" })",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 59,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(Detected::Video { mime: \"video/webm\", ext: \"webm\" })",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n25",
+          "kind": "decision",
+          "label": "bytes.starts_with(b\"OggS\")",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 61,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "bytes.starts_with(b\"OggS\")",
+          "metadata": {
+            "condition": "bytes.starts_with(b\"OggS\")",
+            "domain": "",
+            "values": [],
+            "subject": "bytes.starts_with(b\"OggS\")",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n26",
+          "kind": "call",
+          "label": "Call Some()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 62,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(Detected::Video { mime: \"video/ogg\", ext: \"ogg\" })",
+          "metadata": {
+            "calls": [
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n27",
+          "kind": "terminal",
+          "label": "Return Some(Detected::Video { mime: \"video/ogg\", ext: \"ogg\" })",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 62,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Some(Detected::Video { mime: \"video/ogg\", ext: \"ogg\" })",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n28",
+          "kind": "action",
+          "label": "None",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 64,
+            "end_line": 64
+          },
+          "evidence": "VERIFIED",
+          "detail": "None",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:n29",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 37,
+            "end_line": 65
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2a58efb3b7a90b34:e1",
+          "source": "flow-2a58efb3b7a90b34:n1",
+          "target": "flow-2a58efb3b7a90b34:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e2",
+          "source": "flow-2a58efb3b7a90b34:n2",
+          "target": "flow-2a58efb3b7a90b34:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e3",
+          "source": "flow-2a58efb3b7a90b34:n3",
+          "target": "flow-2a58efb3b7a90b34:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e4",
+          "source": "flow-2a58efb3b7a90b34:n2",
+          "target": "flow-2a58efb3b7a90b34:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e5",
+          "source": "flow-2a58efb3b7a90b34:n5",
+          "target": "flow-2a58efb3b7a90b34:n6",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e6",
+          "source": "flow-2a58efb3b7a90b34:n6",
+          "target": "flow-2a58efb3b7a90b34:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e7",
+          "source": "flow-2a58efb3b7a90b34:n5",
+          "target": "flow-2a58efb3b7a90b34:n8",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e8",
+          "source": "flow-2a58efb3b7a90b34:n8",
+          "target": "flow-2a58efb3b7a90b34:n9",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e9",
+          "source": "flow-2a58efb3b7a90b34:n9",
+          "target": "flow-2a58efb3b7a90b34:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e10",
+          "source": "flow-2a58efb3b7a90b34:n8",
+          "target": "flow-2a58efb3b7a90b34:n11",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e11",
+          "source": "flow-2a58efb3b7a90b34:n11",
+          "target": "flow-2a58efb3b7a90b34:n12",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e12",
+          "source": "flow-2a58efb3b7a90b34:n12",
+          "target": "flow-2a58efb3b7a90b34:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e13",
+          "source": "flow-2a58efb3b7a90b34:n11",
+          "target": "flow-2a58efb3b7a90b34:n14",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e14",
+          "source": "flow-2a58efb3b7a90b34:n14",
+          "target": "flow-2a58efb3b7a90b34:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e15",
+          "source": "flow-2a58efb3b7a90b34:n15",
+          "target": "flow-2a58efb3b7a90b34:n16",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e16",
+          "source": "flow-2a58efb3b7a90b34:n16",
+          "target": "flow-2a58efb3b7a90b34:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e17",
+          "source": "flow-2a58efb3b7a90b34:n17",
+          "target": "flow-2a58efb3b7a90b34:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e18",
+          "source": "flow-2a58efb3b7a90b34:n18",
+          "target": "flow-2a58efb3b7a90b34:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e19",
+          "source": "flow-2a58efb3b7a90b34:n19",
+          "target": "flow-2a58efb3b7a90b34:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e20",
+          "source": "flow-2a58efb3b7a90b34:n15",
+          "target": "flow-2a58efb3b7a90b34:n21",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e21",
+          "source": "flow-2a58efb3b7a90b34:n21",
+          "target": "flow-2a58efb3b7a90b34:n22",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e22",
+          "source": "flow-2a58efb3b7a90b34:n22",
+          "target": "flow-2a58efb3b7a90b34:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e23",
+          "source": "flow-2a58efb3b7a90b34:n23",
+          "target": "flow-2a58efb3b7a90b34:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e24",
+          "source": "flow-2a58efb3b7a90b34:n21",
+          "target": "flow-2a58efb3b7a90b34:n25",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e25",
+          "source": "flow-2a58efb3b7a90b34:n25",
+          "target": "flow-2a58efb3b7a90b34:n26",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e26",
+          "source": "flow-2a58efb3b7a90b34:n26",
+          "target": "flow-2a58efb3b7a90b34:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e27",
+          "source": "flow-2a58efb3b7a90b34:n25",
+          "target": "flow-2a58efb3b7a90b34:n28",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2a58efb3b7a90b34:e28",
+          "source": "flow-2a58efb3b7a90b34:n28",
+          "target": "flow-2a58efb3b7a90b34:n29",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-bf401e8c77a2b272",
+      "name": "image_dimensions",
+      "symbol": "bytescape-server.src.api.posts:image_dimensions",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/api/posts/media.rs",
+        "start_line": 67,
+        "end_line": 95
+      },
+      "nodes": [
+        {
+          "id": "flow-bf401e8c77a2b272:n1",
+          "kind": "entry",
+          "label": "image_dimensions",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 67,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api.posts:image_dimensions",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:n2",
+          "kind": "call",
+          "label": "Call image::ImageReader::open(path) .map_err(|e| AppError::BadRequest(format!(\"Unreadable image: {e}\")))? .with_guessed...",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 68,
+            "end_line": 71
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut reader = image::ImageReader::open(path) .map_err(|e| AppError::BadRequest(format!(\"Unreadable image: {e}\")))? .with_guessed_format() .map_err(|e| AppError::BadRequest(format!(\"Unreadable image: {e}\")))?;",
+          "metadata": {
+            "calls": [
+              "image::ImageReader::open(path) .map_err(|e| AppError::BadRequest(format!(\"Unreadable image: {e}\")))? .with_guessed_format() .map_err",
+              "image::ImageReader::open(path) .map_err(|e| AppError::BadRequest(format!(\"Unreadable image: {e}\")))? .with_guessed_format",
+              "image::ImageReader::open(path) .map_err",
+              "image::ImageReader::open"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:image::ImageReader::open(path) .map_err(|e| AppError::BadRequest(format!(\"Unreadable image: {e}\")))? .with_guessed_format() .map_err",
+              "bytescape-server.src.api.posts:image::ImageReader::open(path) .map_err(|e| AppError::BadRequest(format!(\"Unreadable image: {e}\")))? .with_guessed_format",
+              "bytescape-server.src.api.posts:image::ImageReader::open(path) .map_err",
+              "bytescape-server.src.api.posts:image::ImageReader::open"
+            ]
+          }
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:n3",
+          "kind": "call",
+          "label": "Call reader .format() .ok_or_else()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 72,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "let format = reader .format() .ok_or_else(|| AppError::BadRequest(\"Unrecognized image format\".into()))?;",
+          "metadata": {
+            "calls": [
+              "reader .format() .ok_or_else",
+              "reader .format"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:reader .format() .ok_or_else",
+              "bytescape-server.src.api.posts:reader .format"
+            ]
+          }
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:n4",
+          "kind": "decision",
+          "label": "!matches!( format, image::ImageFormat::Jpeg | image::ImageFormat::Png | image::ImageFormat::Gif | image::ImageFormat::W...",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 75,
+            "end_line": 81
+          },
+          "evidence": "VERIFIED",
+          "detail": "!matches!( format, image::ImageFormat::Jpeg | image::ImageFormat::Png | image::ImageFormat::Gif | image::ImageFormat::WebP )",
+          "metadata": {
+            "condition": "!matches!( format, image::ImageFormat::Jpeg | image::ImageFormat::Png | image::ImageFormat::Gif | image::ImageFormat::WebP )",
+            "domain": "",
+            "values": [],
+            "subject": "matches!( format, image::ImageFormat::Jpeg | image::ImageFormat::Png | image::ImageFormat::Gif | image::ImageFormat::WebP )",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:n5",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 82,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::BadRequest( \"Only JPEG, PNG, GIF and WebP images are allowed\".into(), ))",
+          "metadata": {
+            "calls": [
+              "Err",
+              "AppError::BadRequest",
+              "\"Only JPEG, PNG, GIF and WebP images are allowed\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Err",
+              "bytescape-server.src.api.posts:AppError::BadRequest",
+              "bytescape-server.src.api.posts:\"Only JPEG, PNG, GIF and WebP images are allowed\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:n6",
+          "kind": "terminal",
+          "label": "Return Err(AppError::BadRequest( \"Only JPEG, PNG, GIF and WebP images are allowed\".into(), ))",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 82,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::BadRequest( \"Only JPEG, PNG, GIF and WebP images are allowed\".into(), ))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:n7",
+          "kind": "call",
+          "label": "Call image::Limits::default()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 86,
+            "end_line": 86
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut limits = image::Limits::default();",
+          "metadata": {
+            "calls": [
+              "image::Limits::default"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:image::Limits::default"
+            ]
+          }
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:n8",
+          "kind": "call",
+          "label": "Call Some()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 87,
+            "end_line": 87
+          },
+          "evidence": "VERIFIED",
+          "detail": "limits.max_image_width = Some(MAX_IMAGE_DIMENSION)",
+          "metadata": {
+            "calls": [
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:n9",
+          "kind": "call",
+          "label": "Call Some()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 88,
+            "end_line": 88
+          },
+          "evidence": "VERIFIED",
+          "detail": "limits.max_image_height = Some(MAX_IMAGE_DIMENSION)",
+          "metadata": {
+            "calls": [
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:n10",
+          "kind": "call",
+          "label": "Call Some()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 89,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "limits.max_alloc = Some(256 * 1024 * 1024)",
+          "metadata": {
+            "calls": [
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:n11",
+          "kind": "call",
+          "label": "Call reader.limits()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 90,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "reader.limits(limits)",
+          "metadata": {
+            "calls": [
+              "reader.limits"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:reader.limits"
+            ]
+          }
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:n12",
+          "kind": "call",
+          "label": "Call reader .into_dimensions() .map_err()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 91,
+            "end_line": 93
+          },
+          "evidence": "VERIFIED",
+          "detail": "let (w, h) = reader .into_dimensions() .map_err(|e| AppError::BadRequest(format!(\"Invalid image: {e}\")))?;",
+          "metadata": {
+            "calls": [
+              "reader .into_dimensions() .map_err",
+              "reader .into_dimensions"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:reader .into_dimensions() .map_err",
+              "bytescape-server.src.api.posts:reader .into_dimensions"
+            ]
+          }
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:n13",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 94,
+            "end_line": 94
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok((Some(w as i32), Some(h as i32)))",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "Some",
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Ok",
+              "bytescape-server.src.api.posts:Some",
+              "bytescape-server.src.api.posts:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:n14",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 67,
+            "end_line": 95
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-bf401e8c77a2b272:e1",
+          "source": "flow-bf401e8c77a2b272:n1",
+          "target": "flow-bf401e8c77a2b272:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:e2",
+          "source": "flow-bf401e8c77a2b272:n2",
+          "target": "flow-bf401e8c77a2b272:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:e3",
+          "source": "flow-bf401e8c77a2b272:n3",
+          "target": "flow-bf401e8c77a2b272:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:e4",
+          "source": "flow-bf401e8c77a2b272:n4",
+          "target": "flow-bf401e8c77a2b272:n5",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:e5",
+          "source": "flow-bf401e8c77a2b272:n5",
+          "target": "flow-bf401e8c77a2b272:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:e6",
+          "source": "flow-bf401e8c77a2b272:n4",
+          "target": "flow-bf401e8c77a2b272:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:e7",
+          "source": "flow-bf401e8c77a2b272:n7",
+          "target": "flow-bf401e8c77a2b272:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:e8",
+          "source": "flow-bf401e8c77a2b272:n8",
+          "target": "flow-bf401e8c77a2b272:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:e9",
+          "source": "flow-bf401e8c77a2b272:n9",
+          "target": "flow-bf401e8c77a2b272:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:e10",
+          "source": "flow-bf401e8c77a2b272:n10",
+          "target": "flow-bf401e8c77a2b272:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:e11",
+          "source": "flow-bf401e8c77a2b272:n11",
+          "target": "flow-bf401e8c77a2b272:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:e12",
+          "source": "flow-bf401e8c77a2b272:n12",
+          "target": "flow-bf401e8c77a2b272:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bf401e8c77a2b272:e13",
+          "source": "flow-bf401e8c77a2b272:n13",
+          "target": "flow-bf401e8c77a2b272:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-7b2fb175e03eef18",
+      "name": "media_upload_handler",
+      "symbol": "bytescape-server.src.api.posts:media_upload_handler",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/api/posts/media.rs",
+        "start_line": 97,
+        "end_line": 278
+      },
+      "nodes": [
+        {
+          "id": "flow-7b2fb175e03eef18:n1",
+          "kind": "entry",
+          "label": "media_upload_handler",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 97,
+            "end_line": 278
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.api.posts:media_upload_handler",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n2",
+          "kind": "call",
+          "label": "Call extract_user_id()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 102,
+            "end_line": 102
+          },
+          "evidence": "VERIFIED",
+          "detail": "let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;",
+          "metadata": {
+            "calls": [
+              "extract_user_id"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:extract_user_id"
+            ]
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n3",
+          "kind": "call",
+          "label": "Call std::env::temp_dir().join()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 104,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "let temp_path = std::env::temp_dir().join(format!(\"bytescape_media_{}.tmp\", Uuid::new_v4()));",
+          "metadata": {
+            "calls": [
+              "std::env::temp_dir().join",
+              "std::env::temp_dir"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:std::env::temp_dir().join",
+              "bytescape-server.src.api.posts:std::env::temp_dir"
+            ]
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n4",
+          "kind": "action",
+          "label": "let mut file_size: u64 = 0",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 105,
+            "end_line": 105
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut file_size: u64 = 0;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n5",
+          "kind": "action",
+          "label": "let mut found = false",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 106,
+            "end_line": 106
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut found = false;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n6",
+          "kind": "action",
+          "label": "Repeat: while let Some(mut field) = multipart .next_field() .await .map_err(|e| AppError::BadReques...",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 108,
+            "end_line": 141
+          },
+          "evidence": "INFERRED",
+          "detail": "while let Some(mut field) = multipart .next_field() .await .map_err(|e| AppError::BadRequest(format!(\"Multipart error: {e}\")))? { if field.name() != Some(\"file\") { continue; } found = true; let mut tmp = tokio::fs::File::create(&temp_path) .await .map_err(|e| AppError::Internal(format!(\"Failed to stage upload: {e}\")))?; while let Some(chunk) = field .chunk() .await .map_err(|e| AppError::BadRequest(format!(\"Read error: {e}\")))? { file_size += chunk.len() as u64; if file_size > MAX_ABSOLUTE_BYTE...",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n7",
+          "kind": "action",
+          "label": "Handle internal condition: field.name() != Some(\"file\")",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 113,
+            "end_line": 115
+          },
+          "evidence": "INFERRED",
+          "detail": "if field.name() != Some(\"file\") { continue; }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n8",
+          "kind": "action",
+          "label": "found = true",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 116,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "found = true",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n9",
+          "kind": "call",
+          "label": "Call tokio::fs::File::create(&temp_path) .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 117,
+            "end_line": 119
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut tmp = tokio::fs::File::create(&temp_path) .await .map_err(|e| AppError::Internal(format!(\"Failed to stage upload: {e}\")))?;",
+          "metadata": {
+            "calls": [
+              "tokio::fs::File::create(&temp_path) .await .map_err",
+              "tokio::fs::File::create"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:tokio::fs::File::create(&temp_path) .await .map_err",
+              "bytescape-server.src.api.posts:tokio::fs::File::create"
+            ]
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n10",
+          "kind": "action",
+          "label": "Repeat: while let Some(chunk) = field .chunk() .await .map_err(|e| AppError::BadRequest(format!(\"Re...",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 120,
+            "end_line": 136
+          },
+          "evidence": "INFERRED",
+          "detail": "while let Some(chunk) = field .chunk() .await .map_err(|e| AppError::BadRequest(format!(\"Read error: {e}\")))? { file_size += chunk.len() as u64; if file_size > MAX_ABSOLUTE_BYTES { tokio::fs::remove_file(&temp_path).await.ok(); return Err(AppError::BadRequest(format!( \"File too large (max {} MB)\", MAX_ABSOLUTE_BYTES / (1024 * 1024) ))); } tmp.write_all(&chunk) .await .map_err(|e| AppError::Internal(format!(\"Write error: {e}\")))?; }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n11",
+          "kind": "call",
+          "label": "Call chunk.len()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 125,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "file_size += chunk.len() as u64",
+          "metadata": {
+            "calls": [
+              "chunk.len"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:chunk.len"
+            ]
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n12",
+          "kind": "decision",
+          "label": "file_size > MAX_ABSOLUTE_BYTES",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 126,
+            "end_line": 126
+          },
+          "evidence": "VERIFIED",
+          "detail": "file_size > MAX_ABSOLUTE_BYTES",
+          "metadata": {
+            "condition": "file_size > MAX_ABSOLUTE_BYTES",
+            "domain": "",
+            "values": [],
+            "subject": "file_size > MAX_ABSOLUTE_BYTES",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n13",
+          "kind": "call",
+          "label": "Call tokio::fs::remove_file(&temp_path).await.ok()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 127,
+            "end_line": 127
+          },
+          "evidence": "VERIFIED",
+          "detail": "tokio::fs::remove_file(&temp_path).await.ok()",
+          "metadata": {
+            "calls": [
+              "tokio::fs::remove_file(&temp_path).await.ok",
+              "tokio::fs::remove_file"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:tokio::fs::remove_file(&temp_path).await.ok",
+              "bytescape-server.src.api.posts:tokio::fs::remove_file"
+            ]
+          }
+        },
+        {
           "id": "flow-7b2fb175e03eef18:n14",
           "kind": "call",
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 53,
-            "end_line": 53
+            "start_line": 128,
+            "end_line": 131
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::BadRequest(format!( \"File too large (max {} MB)\", MAX_ABSOLUTE_BYTES / (1024 * 1024) )))",
+          "metadata": {
+            "calls": [
+              "Err",
+              "AppError::BadRequest"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:Err",
+              "bytescape-server.src.api.posts:AppError::BadRequest"
+            ]
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n15",
+          "kind": "terminal",
+          "label": "Return Err(AppError::BadRequest(format!( \"File too large (max {} MB)\", MAX_ABSOLUTE_BYTES / (1024 * 1024) )))",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 128,
+            "end_line": 131
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::BadRequest(format!( \"File too large (max {} MB)\", MAX_ABSOLUTE_BYTES / (1024 * 1024) )))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n16",
+          "kind": "call",
+          "label": "Call tmp.write_all(&chunk) .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 133,
+            "end_line": 135
+          },
+          "evidence": "VERIFIED",
+          "detail": "tmp.write_all(&chunk) .await .map_err(|e| AppError::Internal(format!(\"Write error: {e}\")))?",
+          "metadata": {
+            "calls": [
+              "tmp.write_all(&chunk) .await .map_err",
+              "tmp.write_all"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:tmp.write_all(&chunk) .await .map_err",
+              "bytescape-server.src.api.posts:tmp.write_all"
+            ]
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n17",
+          "kind": "call",
+          "label": "Call tmp.flush() .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 137,
+            "end_line": 139
+          },
+          "evidence": "VERIFIED",
+          "detail": "tmp.flush() .await .map_err(|e| AppError::Internal(format!(\"Write error: {e}\")))?",
+          "metadata": {
+            "calls": [
+              "tmp.flush() .await .map_err",
+              "tmp.flush"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:tmp.flush() .await .map_err",
+              "bytescape-server.src.api.posts:tmp.flush"
+            ]
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n18",
+          "kind": "action",
+          "label": "break",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 140,
+            "end_line": 140
+          },
+          "evidence": "VERIFIED",
+          "detail": "break",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n19",
+          "kind": "decision",
+          "label": "!found || file_size == 0",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 143,
+            "end_line": 143
+          },
+          "evidence": "VERIFIED",
+          "detail": "!found || file_size == 0",
+          "metadata": {
+            "condition": "!found || file_size == 0",
+            "domain": "",
+            "values": [],
+            "subject": "found || file_size",
+            "operator": "==",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n20",
+          "kind": "call",
+          "label": "Call tokio::fs::remove_file(&temp_path).await.ok()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 144,
+            "end_line": 144
+          },
+          "evidence": "VERIFIED",
+          "detail": "tokio::fs::remove_file(&temp_path).await.ok()",
+          "metadata": {
+            "calls": [
+              "tokio::fs::remove_file(&temp_path).await.ok",
+              "tokio::fs::remove_file"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:tokio::fs::remove_file(&temp_path).await.ok",
+              "bytescape-server.src.api.posts:tokio::fs::remove_file"
+            ]
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n21",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 145,
+            "end_line": 145
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"No file provided\".into()))",
@@ -347,13 +1789,13 @@
           }
         },
         {
-          "id": "flow-7b2fb175e03eef18:n15",
+          "id": "flow-7b2fb175e03eef18:n22",
           "kind": "terminal",
           "label": "Return Err(AppError::BadRequest(\"No file provided\".into()))",
           "location": {
             "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 53,
-            "end_line": 53
+            "start_line": 145,
+            "end_line": 145
           },
           "evidence": "VERIFIED",
           "detail": "return Err(AppError::BadRequest(\"No file provided\".into()))",
@@ -363,176 +1805,16 @@
           }
         },
         {
-          "id": "flow-7b2fb175e03eef18:n16",
-          "kind": "call",
-          "label": "Call content_type .as_deref() .or_else(|| { filename .as_deref() .and_then(|f| mime_guess::from_path(f).first_raw()) })...",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 56,
-            "end_line": 64
-          },
-          "evidence": "VERIFIED",
-          "detail": "let detected_mime = content_type .as_deref() .or_else(|| { filename .as_deref() .and_then(|f| mime_guess::from_path(f).first_raw()) }) .unwrap_or(\"application/octet-stream\") .to_string();",
-          "metadata": {
-            "calls": [
-              "content_type .as_deref() .or_else(|| { filename .as_deref() .and_then(|f| mime_guess::from_path(f).first_raw()) }) .unwrap_or(\"application/octet-stream\") .to_string",
-              "content_type .as_deref() .or_else(|| { filename .as_deref() .and_then(|f| mime_guess::from_path(f).first_raw()) }) .unwrap_or",
-              "content_type .as_deref() .or_else",
-              "content_type .as_deref"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api.posts:content_type .as_deref() .or_else(|| { filename .as_deref() .and_then(|f| mime_guess::from_path(f).first_raw()) }) .unwrap_or(\"application/octet-stream\") .to_string",
-              "bytescape-server.src.api.posts:content_type .as_deref() .or_else(|| { filename .as_deref() .and_then(|f| mime_guess::from_path(f).first_raw()) }) .unwrap_or",
-              "bytescape-server.src.api.posts:content_type .as_deref() .or_else",
-              "bytescape-server.src.api.posts:content_type .as_deref"
-            ]
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n17",
-          "kind": "action",
-          "label": "// Determine if image or video + size limits",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 66,
-            "end_line": 66
-          },
-          "evidence": "VERIFIED",
-          "detail": "// Determine if image or video + size limits",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n18",
-          "kind": "call",
-          "label": "Call detected_mime.starts_with()",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 67,
-            "end_line": 67
-          },
-          "evidence": "VERIFIED",
-          "detail": "let is_video = detected_mime.starts_with(\"video/\");",
-          "metadata": {
-            "calls": [
-              "detected_mime.starts_with"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api.posts:detected_mime.starts_with"
-            ]
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n19",
-          "kind": "action",
-          "label": "let max_bytes = if is_video { 100 * 1024 * 1024 // 100MB for video } else { 10 * 1024 * 1...",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 68,
-            "end_line": 72
-          },
-          "evidence": "VERIFIED",
-          "detail": "let max_bytes = if is_video { 100 * 1024 * 1024 // 100MB for video } else { 10 * 1024 * 1024 // 10MB for images };",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n20",
-          "kind": "decision",
-          "label": "file_bytes.len() > max_bytes",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 74,
-            "end_line": 74
-          },
-          "evidence": "VERIFIED",
-          "detail": "file_bytes.len() > max_bytes",
-          "metadata": {
-            "condition": "file_bytes.len() > max_bytes",
-            "domain": "",
-            "values": [],
-            "subject": "file_bytes.len() > max_bytes",
-            "operator": "",
-            "negation": false,
-            "value_namespace": "",
-            "branches": [
-              {
-                "label": "Yes",
-                "outcome": "falls_through",
-                "implicit": false
-              },
-              {
-                "label": "No",
-                "outcome": "falls_through",
-                "implicit": true
-              }
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n21",
-          "kind": "call",
-          "label": "Call Err()",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 75,
-            "end_line": 80
-          },
-          "evidence": "VERIFIED",
-          "detail": "return Err(AppError::BadRequest(format!( \"File too large: {} bytes (max {} for {})\", file_bytes.len(), max_bytes, if is_video { \"video\" } else { \"images\" }, )))",
-          "metadata": {
-            "calls": [
-              "Err",
-              "AppError::BadRequest"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "effects": [
-              "network"
-            ],
-            "qualified_calls": [
-              "bytescape-server.src.api.posts:Err",
-              "bytescape-server.src.api.posts:AppError::BadRequest"
-            ]
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n22",
-          "kind": "terminal",
-          "label": "Return Err(AppError::BadRequest(format!( \"File too large: {} bytes (max {} for {})\", file_bytes.len(), max_bytes, if is...",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 75,
-            "end_line": 80
-          },
-          "evidence": "VERIFIED",
-          "detail": "return Err(AppError::BadRequest(format!( \"File too large: {} bytes (max {} for {})\", file_bytes.len(), max_bytes, if is_video { \"video\" } else { \"images\" }, )))",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
           "id": "flow-7b2fb175e03eef18:n23",
           "kind": "action",
-          "label": "// Validate content type — accept any image/* or video/*",
+          "label": "// Sniff + validate from the staged file, never from client metadata.",
           "location": {
             "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 83,
-            "end_line": 83
+            "start_line": 148,
+            "end_line": 148
           },
           "evidence": "VERIFIED",
-          "detail": "// Validate content type — accept any image/* or video/*",
+          "detail": "// Sniff + validate from the staged file, never from client metadata.",
           "metadata": {
             "reachable_from_entry": true,
             "reaches_terminal": true
@@ -540,35 +1822,16 @@
         },
         {
           "id": "flow-7b2fb175e03eef18:n24",
-          "kind": "decision",
-          "label": "!detected_mime.starts_with(\"image/\") && !detected_mime.starts_with(\"video/\")",
+          "kind": "action",
+          "label": "let mut header = vec![0u8; 32]",
           "location": {
             "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 84,
-            "end_line": 84
+            "start_line": 149,
+            "end_line": 149
           },
           "evidence": "VERIFIED",
-          "detail": "!detected_mime.starts_with(\"image/\") && !detected_mime.starts_with(\"video/\")",
+          "detail": "let mut header = vec![0u8; 32];",
           "metadata": {
-            "condition": "!detected_mime.starts_with(\"image/\") && !detected_mime.starts_with(\"video/\")",
-            "domain": "",
-            "values": [],
-            "subject": "detected_mime.starts_with(\"image/\") && !detected_mime.starts_with(\"video/\")",
-            "operator": "",
-            "negation": true,
-            "value_namespace": "",
-            "branches": [
-              {
-                "label": "Yes",
-                "outcome": "falls_through",
-                "implicit": false
-              },
-              {
-                "label": "No",
-                "outcome": "falls_through",
-                "implicit": true
-              }
-            ],
             "reachable_from_entry": true,
             "reaches_terminal": true
           }
@@ -576,18 +1839,72 @@
         {
           "id": "flow-7b2fb175e03eef18:n25",
           "kind": "call",
-          "label": "Call Err()",
+          "label": "Call tokio::fs::File::open(&temp_path) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 85,
-            "end_line": 88
+            "start_line": 150,
+            "end_line": 157
           },
           "evidence": "VERIFIED",
-          "detail": "return Err(AppError::BadRequest(format!( \"Invalid content type: {}. Only images and videos are allowed\", detected_mime )))",
+          "detail": "let read = { let mut f = tokio::fs::File::open(&temp_path) .await .map_err(|e| AppError::Internal(format!(\"Failed to read upload: {e}\")))?; f.read(&mut header) .await .map_err(|e| AppError::Internal(format!(\"Failed to read upload: {e}\")))? };",
           "metadata": {
             "calls": [
+              "tokio::fs::File::open(&temp_path) .await .map_err",
+              "tokio::fs::File::open",
+              "f.read(&mut header) .await .map_err",
+              "f.read"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:tokio::fs::File::open(&temp_path) .await .map_err",
+              "bytescape-server.src.api.posts:tokio::fs::File::open",
+              "bytescape-server.src.api.posts:f.read(&mut header) .await .map_err",
+              "bytescape-server.src.api.posts:f.read"
+            ]
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n26",
+          "kind": "call",
+          "label": "Call header.truncate()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 158,
+            "end_line": 158
+          },
+          "evidence": "VERIFIED",
+          "detail": "header.truncate(read)",
+          "metadata": {
+            "calls": [
+              "header.truncate"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:header.truncate"
+            ]
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n27",
+          "kind": "call",
+          "label": "Call AppError::BadRequest()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 159,
+            "end_line": 168
+          },
+          "evidence": "VERIFIED",
+          "detail": "let detected = match detect(&header) { Some(d) => d, None => { tokio::fs::remove_file(&temp_path).await.ok(); return Err(AppError::BadRequest( \"Unsupported file type. Only JPEG/PNG/GIF/WebP images and MP4/WebM/OGG video are allowed.\" .into(), )); } };",
+          "metadata": {
+            "calls": [
+              "detect",
+              "tokio::fs::remove_file(&temp_path).await.ok",
+              "tokio::fs::remove_file",
               "Err",
-              "AppError::BadRequest"
+              "AppError::BadRequest",
+              "\"Unsupported file type. Only JPEG/PNG/GIF/WebP images and MP4/WebM/OGG video are allowed.\" .into"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
@@ -595,69 +1912,74 @@
               "network"
             ],
             "qualified_calls": [
+              "bytescape-server.src.api.posts:detect",
+              "bytescape-server.src.api.posts:tokio::fs::remove_file(&temp_path).await.ok",
+              "bytescape-server.src.api.posts:tokio::fs::remove_file",
               "bytescape-server.src.api.posts:Err",
-              "bytescape-server.src.api.posts:AppError::BadRequest"
-            ]
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n26",
-          "kind": "terminal",
-          "label": "Return Err(AppError::BadRequest(format!( \"Invalid content type: {}. Only images and videos are allowed\", detected_mime...",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 85,
-            "end_line": 88
-          },
-          "evidence": "VERIFIED",
-          "detail": "return Err(AppError::BadRequest(format!( \"Invalid content type: {}. Only images and videos are allowed\", detected_mime )))",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n27",
-          "kind": "call",
-          "label": "Call detected_mime .strip_prefix(\"video/\") .map(|s| match s { \"mp4\" => \"mp4\", \"webm\" => \"webm\", \"quicktime\" => \"mov\", \"...",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 91,
-            "end_line": 109
-          },
-          "evidence": "VERIFIED",
-          "detail": "let ext = if is_video { detected_mime .strip_prefix(\"video/\") .map(|s| match s { \"mp4\" => \"mp4\", \"webm\" => \"webm\", \"quicktime\" => \"mov\", \"x-matroska\" => \"mkv\", \"ogg\" => \"ogg\", _ => \"mp4\", }) .unwrap_or(\"mp4\") .to_string() } else { detected_mime .strip_prefix(\"image/\") .unwrap_or(\"jpg\") .replace(\"jpeg\", \"jpg\") };",
-          "metadata": {
-            "calls": [
-              "detected_mime .strip_prefix(\"video/\") .map(|s| match s { \"mp4\" => \"mp4\", \"webm\" => \"webm\", \"quicktime\" => \"mov\", \"x-matroska\" => \"mkv\", \"ogg\" => \"ogg\", _ => \"mp4\", }) .unwrap_or(\"mp4\") .to_string",
-              "detected_mime .strip_prefix(\"video/\") .map(|s| match s { \"mp4\" => \"mp4\", \"webm\" => \"webm\", \"quicktime\" => \"mov\", \"x-matroska\" => \"mkv\", \"ogg\" => \"ogg\", _ => \"mp4\", }) .unwrap_or",
-              "detected_mime .strip_prefix(\"video/\") .map",
-              "detected_mime .strip_prefix",
-              "detected_mime .strip_prefix(\"image/\") .unwrap_or(\"jpg\") .replace",
-              "detected_mime .strip_prefix(\"image/\") .unwrap_or",
-              "detected_mime .strip_prefix"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api.posts:detected_mime .strip_prefix(\"video/\") .map(|s| match s { \"mp4\" => \"mp4\", \"webm\" => \"webm\", \"quicktime\" => \"mov\", \"x-matroska\" => \"mkv\", \"ogg\" => \"ogg\", _ => \"mp4\", }) .unwrap_or(\"mp4\") .to_string",
-              "bytescape-server.src.api.posts:detected_mime .strip_prefix(\"video/\") .map(|s| match s { \"mp4\" => \"mp4\", \"webm\" => \"webm\", \"quicktime\" => \"mov\", \"x-matroska\" => \"mkv\", \"ogg\" => \"ogg\", _ => \"mp4\", }) .unwrap_or",
-              "bytescape-server.src.api.posts:detected_mime .strip_prefix(\"video/\") .map",
-              "bytescape-server.src.api.posts:detected_mime .strip_prefix",
-              "bytescape-server.src.api.posts:detected_mime .strip_prefix(\"image/\") .unwrap_or(\"jpg\") .replace",
-              "bytescape-server.src.api.posts:detected_mime .strip_prefix(\"image/\") .unwrap_or",
-              "bytescape-server.src.api.posts:detected_mime .strip_prefix"
+              "bytescape-server.src.api.posts:AppError::BadRequest",
+              "bytescape-server.src.api.posts:\"Unsupported file type. Only JPEG/PNG/GIF/WebP images and MP4/WebM/OGG video are allowed.\" .into"
             ]
           }
         },
         {
           "id": "flow-7b2fb175e03eef18:n28",
+          "kind": "call",
+          "label": "Call AppError::BadRequest()",
+          "location": {
+            "path": "bytescape-server/src/api/posts/media.rs",
+            "start_line": 170,
+            "end_line": 192
+          },
+          "evidence": "VERIFIED",
+          "detail": "let (mime, ext, width, height) = match detected { Detected::Image { mime, ext } => { if file_size > MAX_IMAGE_BYTES { tokio::fs::remove_file(&temp_path).await.ok(); return Err(AppError::BadRequest(\"Image exceeds the 10 MB limit\".into())); } let (w, h) = match image_dimensions(&temp_path) { Ok(v) => v, Err(e) => { tokio::fs::remove_file(&temp_path).await.ok(); return Err(e); } }; (mime, ext, w, h) } Detected::Video { mime, ext } => { if file_size > MAX_VIDEO_BYTES { tokio::fs::remove_file(&temp_...",
+          "metadata": {
+            "calls": [
+              "tokio::fs::remove_file(&temp_path).await.ok",
+              "tokio::fs::remove_file",
+              "Err",
+              "AppError::BadRequest",
+              "\"Image exceeds the 10 MB limit\".into",
+              "image_dimensions",
+              "tokio::fs::remove_file(&temp_path).await.ok",
+              "tokio::fs::remove_file",
+              "Err",
+              "tokio::fs::remove_file(&temp_path).await.ok",
+              "tokio::fs::remove_file",
+              "Err",
+              "AppError::BadRequest",
+              "\"Video exceeds the 100 MB limit\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "network"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.api.posts:tokio::fs::remove_file(&temp_path).await.ok",
+              "bytescape-server.src.api.posts:tokio::fs::remove_file",
+              "bytescape-server.src.api.posts:Err",
+              "bytescape-server.src.api.posts:AppError::BadRequest",
+              "bytescape-server.src.api.posts:\"Image exceeds the 10 MB limit\".into",
+              "bytescape-server.src.api.posts:image_dimensions",
+              "bytescape-server.src.api.posts:tokio::fs::remove_file(&temp_path).await.ok",
+              "bytescape-server.src.api.posts:tokio::fs::remove_file",
+              "bytescape-server.src.api.posts:Err",
+              "bytescape-server.src.api.posts:tokio::fs::remove_file(&temp_path).await.ok",
+              "bytescape-server.src.api.posts:tokio::fs::remove_file",
+              "bytescape-server.src.api.posts:Err",
+              "bytescape-server.src.api.posts:AppError::BadRequest",
+              "bytescape-server.src.api.posts:\"Video exceeds the 100 MB limit\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:n29",
           "kind": "action",
           "label": "let object_key = format!( \"media/{}/{}.{}\", state.config.domain, Uuid::new_v4(), ext )",
           "location": {
             "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 111,
-            "end_line": 116
+            "start_line": 194,
+            "end_line": 199
           },
           "evidence": "VERIFIED",
           "detail": "let object_key = format!( \"media/{}/{}.{}\", state.config.domain, Uuid::new_v4(), ext );",
@@ -667,24 +1989,28 @@
           }
         },
         {
-          "id": "flow-7b2fb175e03eef18:n29",
+          "id": "flow-7b2fb175e03eef18:n30",
           "kind": "call",
           "label": "Call std::fs::create_dir_all(parent).ok()",
           "location": {
             "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 118,
-            "end_line": 164
+            "start_line": 201,
+            "end_line": 257
           },
           "evidence": "VERIFIED",
-          "detail": "let url = if !state.config.s3_enabled { let file_path = format!(\"./uploads/{}\", object_key); if let Some(parent) = std::path::Path::new(&file_path).parent() { std::fs::create_dir_all(parent).ok(); } std::fs::write(&file_path, &file_bytes) .map_err(|e| AppError::Internal(format!(\"Failed to save file: {}\", e)))?; if state.config.s3_public_base_url.is_empty() { format!(\"/uploads/{}\", object_key) } else { format!(\"{}/{}\", state.config.s3_public_base_url, object_key) } } else { let credentials = aws...",
+          "detail": "let result = if !state.config.s3_enabled { let file_path = format!(\"./uploads/{}\", object_key); if let Some(parent) = Path::new(&file_path).parent() { std::fs::create_dir_all(parent).ok(); } // Rename first (atomic on one filesystem); TMPDIR may live on a // different device than ./uploads (EXDEV under systemd), so fall // back to copy + remove. if tokio::fs::rename(&temp_path, &file_path).await.is_err() { tokio::fs::copy(&temp_path, &file_path) .await .map_err(|e| AppError::Internal(format!(\"F...",
           "metadata": {
             "calls": [
-              "std::path::Path::new(&file_path).parent",
-              "std::path::Path::new",
+              "Path::new(&file_path).parent",
+              "Path::new",
               "std::fs::create_dir_all(parent).ok",
               "std::fs::create_dir_all",
-              "std::fs::write(&file_path, &file_bytes) .map_err",
-              "std::fs::write",
+              "tokio::fs::rename(&temp_path, &file_path).await.is_err",
+              "tokio::fs::rename",
+              "tokio::fs::copy(&temp_path, &file_path) .await .map_err",
+              "tokio::fs::copy",
+              "tokio::fs::remove_file(&temp_path).await.ok",
+              "tokio::fs::remove_file",
               "state.config.s3_public_base_url.is_empty",
               "aws_sdk_s3::config::Credentials::new",
               "aws_sdk_s3::Config::builder() .behavior_version(aws_sdk_s3::config::BehaviorVersion::latest()) .endpoint_url(&state.config.s3_endpoint) .region(aws_sdk_s3::config::Region::new(\"us-east-1\")) .credentials_provider(credentials) .force_path_style(true) .build",
@@ -697,10 +2023,13 @@
               "aws_sdk_s3::config::BehaviorVersion::latest",
               "aws_sdk_s3::config::Region::new",
               "aws_sdk_s3::Client::from_conf",
+              "tokio::fs::read(&temp_path) .await .map_err",
+              "tokio::fs::read",
+              "tokio::fs::remove_file(&temp_path).await.ok",
+              "tokio::fs::remove_file",
               "aws_sdk_s3::primitives::ByteStream::from",
-              "file_bytes.clone",
-              "client .put_object() .bucket(&state.config.s3_bucket) .key(&object_key) .body(body) .content_type(&detected_mime) .send() .await .map_err",
-              "client .put_object() .bucket(&state.config.s3_bucket) .key(&object_key) .body(body) .content_type(&detected_mime) .send",
+              "client .put_object() .bucket(&state.config.s3_bucket) .key(&object_key) .body(body) .content_type(mime) .send() .await .map_err",
+              "client .put_object() .bucket(&state.config.s3_bucket) .key(&object_key) .body(body) .content_type(mime) .send",
               "client .put_object() .bucket(&state.config.s3_bucket) .key(&object_key) .body(body) .content_type",
               "client .put_object() .bucket(&state.config.s3_bucket) .key(&object_key) .body",
               "client .put_object() .bucket(&state.config.s3_bucket) .key",
@@ -718,12 +2047,16 @@
               "network"
             ],
             "qualified_calls": [
-              "bytescape-server.src.api.posts:std::path::Path::new(&file_path).parent",
-              "bytescape-server.src.api.posts:std::path::Path::new",
+              "bytescape-server.src.api.posts:Path::new(&file_path).parent",
+              "bytescape-server.src.api.posts:Path::new",
               "bytescape-server.src.api.posts:std::fs::create_dir_all(parent).ok",
               "bytescape-server.src.api.posts:std::fs::create_dir_all",
-              "bytescape-server.src.api.posts:std::fs::write(&file_path, &file_bytes) .map_err",
-              "bytescape-server.src.api.posts:std::fs::write",
+              "bytescape-server.src.api.posts:tokio::fs::rename(&temp_path, &file_path).await.is_err",
+              "bytescape-server.src.api.posts:tokio::fs::rename",
+              "bytescape-server.src.api.posts:tokio::fs::copy(&temp_path, &file_path) .await .map_err",
+              "bytescape-server.src.api.posts:tokio::fs::copy",
+              "bytescape-server.src.api.posts:tokio::fs::remove_file(&temp_path).await.ok",
+              "bytescape-server.src.api.posts:tokio::fs::remove_file",
               "bytescape-server.src.api.posts:state.config.s3_public_base_url.is_empty",
               "bytescape-server.src.api.posts:aws_sdk_s3::config::Credentials::new",
               "bytescape-server.src.api.posts:aws_sdk_s3::Config::builder() .behavior_version(aws_sdk_s3::config::BehaviorVersion::latest()) .endpoint_url(&state.config.s3_endpoint) .region(aws_sdk_s3::config::Region::new(\"us-east-1\")) .credentials_provider(credentials) .force_path_style(true) .build",
@@ -736,10 +2069,13 @@
               "bytescape-server.src.api.posts:aws_sdk_s3::config::BehaviorVersion::latest",
               "bytescape-server.src.api.posts:aws_sdk_s3::config::Region::new",
               "bytescape-server.src.api.posts:aws_sdk_s3::Client::from_conf",
+              "bytescape-server.src.api.posts:tokio::fs::read(&temp_path) .await .map_err",
+              "bytescape-server.src.api.posts:tokio::fs::read",
+              "bytescape-server.src.api.posts:tokio::fs::remove_file(&temp_path).await.ok",
+              "bytescape-server.src.api.posts:tokio::fs::remove_file",
               "bytescape-server.src.api.posts:aws_sdk_s3::primitives::ByteStream::from",
-              "bytescape-server.src.api.posts:file_bytes.clone",
-              "bytescape-server.src.api.posts:client .put_object() .bucket(&state.config.s3_bucket) .key(&object_key) .body(body) .content_type(&detected_mime) .send() .await .map_err",
-              "bytescape-server.src.api.posts:client .put_object() .bucket(&state.config.s3_bucket) .key(&object_key) .body(body) .content_type(&detected_mime) .send",
+              "bytescape-server.src.api.posts:client .put_object() .bucket(&state.config.s3_bucket) .key(&object_key) .body(body) .content_type(mime) .send() .await .map_err",
+              "bytescape-server.src.api.posts:client .put_object() .bucket(&state.config.s3_bucket) .key(&object_key) .body(body) .content_type(mime) .send",
               "bytescape-server.src.api.posts:client .put_object() .bucket(&state.config.s3_bucket) .key(&object_key) .body(body) .content_type",
               "bytescape-server.src.api.posts:client .put_object() .bucket(&state.config.s3_bucket) .key(&object_key) .body",
               "bytescape-server.src.api.posts:client .put_object() .bucket(&state.config.s3_bucket) .key",
@@ -754,117 +2090,63 @@
           }
         },
         {
-          "id": "flow-7b2fb175e03eef18:n30",
-          "kind": "action",
-          "label": "// Detect dimensions for images",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 166,
-            "end_line": 166
-          },
-          "evidence": "VERIFIED",
-          "detail": "// Detect dimensions for images",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
           "id": "flow-7b2fb175e03eef18:n31",
-          "kind": "call",
-          "label": "Call detect_image_dimensions()",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 167,
-            "end_line": 171
-          },
-          "evidence": "VERIFIED",
-          "detail": "let (width, height) = if !is_video { detect_image_dimensions(&file_bytes, &detected_mime) } else { (None, None) };",
-          "metadata": {
-            "calls": [
-              "detect_image_dimensions"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api.posts:detect_image_dimensions"
-            ]
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n32",
-          "kind": "action",
-          "label": "// Store media metadata in DB linked to user",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 173,
-            "end_line": 173
-          },
-          "evidence": "VERIFIED",
-          "detail": "// Store media metadata in DB linked to user",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:n33",
           "kind": "call",
           "label": "Call db::media::MediaRow::create_for_user()",
           "location": {
             "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 174,
-            "end_line": 185
+            "start_line": 259,
+            "end_line": 270
           },
           "evidence": "VERIFIED",
-          "detail": "let _ = db::media::MediaRow::create_for_user( &state.db, user_id, &url, None, &detected_mime, width, height, None, Some(file_bytes.len() as i64), ) .await;",
+          "detail": "let _ = db::media::MediaRow::create_for_user( &state.db, user_id, &result, None, mime, width, height, None, Some(file_size as i64), ) .await;",
           "metadata": {
             "calls": [
               "db::media::MediaRow::create_for_user",
-              "Some",
-              "file_bytes.len"
+              "Some"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
               "bytescape-server.src.api.posts:db::media::MediaRow::create_for_user",
-              "bytescape-server.src.api.posts:Some",
-              "bytescape-server.src.api.posts:file_bytes.len"
+              "bytescape-server.src.api.posts:Some"
             ]
           }
         },
         {
-          "id": "flow-7b2fb175e03eef18:n34",
+          "id": "flow-7b2fb175e03eef18:n32",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 187,
-            "end_line": 192
+            "start_line": 272,
+            "end_line": 277
           },
           "evidence": "VERIFIED",
-          "detail": "Ok(Json(MediaUploadResponse { url, mime_type: detected_mime, width, height, }))",
+          "detail": "Ok(Json(MediaUploadResponse { url: result, mime_type: mime.to_string(), width, height, }))",
           "metadata": {
             "calls": [
               "Ok",
-              "Json"
+              "Json",
+              "mime.to_string"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
               "bytescape-server.src.api.posts:Ok",
-              "bytescape-server.src.api.posts:Json"
+              "bytescape-server.src.api.posts:Json",
+              "bytescape-server.src.api.posts:mime.to_string"
             ]
           }
         },
         {
-          "id": "flow-7b2fb175e03eef18:n35",
+          "id": "flow-7b2fb175e03eef18:n33",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 23,
-            "end_line": 193
+            "start_line": 97,
+            "end_line": 278
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -928,7 +2210,7 @@
           "id": "flow-7b2fb175e03eef18:e8",
           "source": "flow-7b2fb175e03eef18:n8",
           "target": "flow-7b2fb175e03eef18:n9",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
@@ -942,7 +2224,7 @@
           "id": "flow-7b2fb175e03eef18:e10",
           "source": "flow-7b2fb175e03eef18:n10",
           "target": "flow-7b2fb175e03eef18:n11",
-          "label": "",
+          "label": "Iteration",
           "evidence": "VERIFIED"
         },
         {
@@ -954,58 +2236,58 @@
         },
         {
           "id": "flow-7b2fb175e03eef18:e12",
-          "source": "flow-7b2fb175e03eef18:n6",
+          "source": "flow-7b2fb175e03eef18:n12",
           "target": "flow-7b2fb175e03eef18:n13",
-          "label": "Done",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-7b2fb175e03eef18:e13",
-          "source": "flow-7b2fb175e03eef18:n12",
-          "target": "flow-7b2fb175e03eef18:n13",
+          "source": "flow-7b2fb175e03eef18:n13",
+          "target": "flow-7b2fb175e03eef18:n14",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-7b2fb175e03eef18:e14",
-          "source": "flow-7b2fb175e03eef18:n8",
-          "target": "flow-7b2fb175e03eef18:n13",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:e15",
-          "source": "flow-7b2fb175e03eef18:n13",
-          "target": "flow-7b2fb175e03eef18:n14",
-          "label": "Yes",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:e16",
           "source": "flow-7b2fb175e03eef18:n14",
           "target": "flow-7b2fb175e03eef18:n15",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-7b2fb175e03eef18:e17",
-          "source": "flow-7b2fb175e03eef18:n13",
+          "id": "flow-7b2fb175e03eef18:e15",
+          "source": "flow-7b2fb175e03eef18:n12",
           "target": "flow-7b2fb175e03eef18:n16",
           "label": "No",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-7b2fb175e03eef18:e18",
+          "id": "flow-7b2fb175e03eef18:e16",
+          "source": "flow-7b2fb175e03eef18:n10",
+          "target": "flow-7b2fb175e03eef18:n17",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:e17",
           "source": "flow-7b2fb175e03eef18:n16",
           "target": "flow-7b2fb175e03eef18:n17",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-7b2fb175e03eef18:e19",
+          "id": "flow-7b2fb175e03eef18:e18",
           "source": "flow-7b2fb175e03eef18:n17",
           "target": "flow-7b2fb175e03eef18:n18",
           "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7b2fb175e03eef18:e19",
+          "source": "flow-7b2fb175e03eef18:n6",
+          "target": "flow-7b2fb175e03eef18:n19",
+          "label": "Done",
           "evidence": "VERIFIED"
         },
         {
@@ -1019,14 +2301,14 @@
           "id": "flow-7b2fb175e03eef18:e21",
           "source": "flow-7b2fb175e03eef18:n19",
           "target": "flow-7b2fb175e03eef18:n20",
-          "label": "",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-7b2fb175e03eef18:e22",
           "source": "flow-7b2fb175e03eef18:n20",
           "target": "flow-7b2fb175e03eef18:n21",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
@@ -1038,7 +2320,7 @@
         },
         {
           "id": "flow-7b2fb175e03eef18:e24",
-          "source": "flow-7b2fb175e03eef18:n20",
+          "source": "flow-7b2fb175e03eef18:n19",
           "target": "flow-7b2fb175e03eef18:n23",
           "label": "No",
           "evidence": "VERIFIED"
@@ -1054,7 +2336,7 @@
           "id": "flow-7b2fb175e03eef18:e26",
           "source": "flow-7b2fb175e03eef18:n24",
           "target": "flow-7b2fb175e03eef18:n25",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
@@ -1066,9 +2348,9 @@
         },
         {
           "id": "flow-7b2fb175e03eef18:e28",
-          "source": "flow-7b2fb175e03eef18:n24",
+          "source": "flow-7b2fb175e03eef18:n26",
           "target": "flow-7b2fb175e03eef18:n27",
-          "label": "No",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
@@ -1110,670 +2392,6 @@
           "id": "flow-7b2fb175e03eef18:e34",
           "source": "flow-7b2fb175e03eef18:n32",
           "target": "flow-7b2fb175e03eef18:n33",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:e35",
-          "source": "flow-7b2fb175e03eef18:n33",
-          "target": "flow-7b2fb175e03eef18:n34",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-7b2fb175e03eef18:e36",
-          "source": "flow-7b2fb175e03eef18:n34",
-          "target": "flow-7b2fb175e03eef18:n35",
-          "label": "",
-          "evidence": "VERIFIED"
-        }
-      ],
-      "calls": [],
-      "called_by": [],
-      "tests": [],
-      "metadata": {
-        "test": false,
-        "performs_auth_check": false
-      }
-    },
-    {
-      "id": "flow-ecf59233722b44cf",
-      "name": "detect_image_dimensions",
-      "symbol": "bytescape-server.src.api.posts:detect_image_dimensions",
-      "language": "rust",
-      "framework": "generic",
-      "entry_kind": "function",
-      "is_entrypoint": false,
-      "location": {
-        "path": "bytescape-server/src/api/posts/media.rs",
-        "start_line": 196,
-        "end_line": 246
-      },
-      "nodes": [
-        {
-          "id": "flow-ecf59233722b44cf:n1",
-          "kind": "entry",
-          "label": "detect_image_dimensions",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 196,
-            "end_line": 246
-          },
-          "evidence": "VERIFIED",
-          "detail": "",
-          "metadata": {
-            "symbol": "bytescape-server.src.api.posts:detect_image_dimensions",
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n2",
-          "kind": "decision",
-          "label": "Switch on mime",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 197,
-            "end_line": 245
-          },
-          "evidence": "VERIFIED",
-          "detail": "",
-          "metadata": {
-            "condition": "mime",
-            "domain": "",
-            "values": [
-              "\"image/gif\"",
-              "\"image/jpeg\"",
-              "\"image/png\"",
-              "\"image/webp\""
-            ],
-            "subject": "mime",
-            "operator": "switch",
-            "negation": false,
-            "value_namespace": "",
-            "branches": [
-              {
-                "label": "\"image/png\"",
-                "outcome": "falls_through",
-                "implicit": false
-              },
-              {
-                "label": "\"image/jpeg\"",
-                "outcome": "falls_through",
-                "implicit": false
-              },
-              {
-                "label": "\"image/gif\"",
-                "outcome": "falls_through",
-                "implicit": false
-              },
-              {
-                "label": "\"image/webp\"",
-                "outcome": "falls_through",
-                "implicit": false
-              },
-              {
-                "label": "default",
-                "outcome": "falls_through",
-                "implicit": false
-              }
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n3",
-          "kind": "action",
-          "label": "Handle internal condition: data.len() >= 24",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 199,
-            "end_line": 205
-          },
-          "evidence": "INFERRED",
-          "detail": "if data.len() >= 24 { let w = u32::from_be_bytes([data[16], data[17], data[18], data[19]]); let h = u32::from_be_bytes([data[20], data[21], data[22], data[23]]); (Some(w as i32), Some(h as i32)) } else { (None, None) }",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n4",
-          "kind": "action",
-          "label": "// Skip JPEG markers to find SOF segment",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 208,
-            "end_line": 208
-          },
-          "evidence": "VERIFIED",
-          "detail": "// Skip JPEG markers to find SOF segment",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n5",
-          "kind": "action",
-          "label": "let mut i = 2",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 209,
-            "end_line": 209
-          },
-          "evidence": "VERIFIED",
-          "detail": "let mut i = 2;",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n6",
-          "kind": "action",
-          "label": "Repeat: while i + 9 < data.len()",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 210,
-            "end_line": 223
-          },
-          "evidence": "INFERRED",
-          "detail": "while i + 9 < data.len() { if data[i] == 0xFF { let marker = data[i + 1]; if marker == 0xC0 || marker == 0xC1 || marker == 0xC2 { let h = u16::from_be_bytes([data[i + 5], data[i + 6]]); let w = u16::from_be_bytes([data[i + 7], data[i + 8]]); return (Some(w as i32), Some(h as i32)); } let seg_len = u16::from_be_bytes([data[i + 2], data[i + 3]]); i += seg_len as usize + 2; } else { i += 1; } }",
-          "metadata": {
-            "loop": true,
-            "body_outcome": "falls_through",
-            "has_else": false,
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n7",
-          "kind": "decision",
-          "label": "data[i] == 0xFF",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 211,
-            "end_line": 211
-          },
-          "evidence": "VERIFIED",
-          "detail": "data[i] == 0xFF",
-          "metadata": {
-            "condition": "data[i] == 0xFF",
-            "domain": "",
-            "values": [],
-            "subject": "data[i]",
-            "operator": "==",
-            "negation": false,
-            "value_namespace": "",
-            "branches": [
-              {
-                "label": "Yes",
-                "outcome": "falls_through",
-                "implicit": false
-              },
-              {
-                "label": "No",
-                "outcome": "falls_through",
-                "implicit": false
-              }
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n8",
-          "kind": "action",
-          "label": "let marker = data[i + 1]",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 212,
-            "end_line": 212
-          },
-          "evidence": "VERIFIED",
-          "detail": "let marker = data[i + 1];",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n9",
-          "kind": "decision",
-          "label": "marker == 0xC0 || marker == 0xC1 || marker == 0xC2",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 213,
-            "end_line": 213
-          },
-          "evidence": "VERIFIED",
-          "detail": "marker == 0xC0 || marker == 0xC1 || marker == 0xC2",
-          "metadata": {
-            "condition": "marker == 0xC0 || marker == 0xC1 || marker == 0xC2",
-            "domain": "",
-            "values": [],
-            "subject": "marker",
-            "operator": "==",
-            "negation": false,
-            "value_namespace": "",
-            "branches": [
-              {
-                "label": "Yes",
-                "outcome": "falls_through",
-                "implicit": false
-              },
-              {
-                "label": "No",
-                "outcome": "falls_through",
-                "implicit": true
-              }
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n10",
-          "kind": "call",
-          "label": "Call u16::from_be_bytes()",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 214,
-            "end_line": 214
-          },
-          "evidence": "VERIFIED",
-          "detail": "let h = u16::from_be_bytes([data[i + 5], data[i + 6]]);",
-          "metadata": {
-            "calls": [
-              "u16::from_be_bytes"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api.posts:u16::from_be_bytes"
-            ]
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n11",
-          "kind": "call",
-          "label": "Call u16::from_be_bytes()",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 215,
-            "end_line": 215
-          },
-          "evidence": "VERIFIED",
-          "detail": "let w = u16::from_be_bytes([data[i + 7], data[i + 8]]);",
-          "metadata": {
-            "calls": [
-              "u16::from_be_bytes"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api.posts:u16::from_be_bytes"
-            ]
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n12",
-          "kind": "call",
-          "label": "Call Some()",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 216,
-            "end_line": 216
-          },
-          "evidence": "VERIFIED",
-          "detail": "return (Some(w as i32), Some(h as i32))",
-          "metadata": {
-            "calls": [
-              "Some",
-              "Some"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api.posts:Some",
-              "bytescape-server.src.api.posts:Some"
-            ]
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n13",
-          "kind": "terminal",
-          "label": "Return (Some(w as i32), Some(h as i32))",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 216,
-            "end_line": 216
-          },
-          "evidence": "VERIFIED",
-          "detail": "return (Some(w as i32), Some(h as i32))",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n14",
-          "kind": "call",
-          "label": "Call u16::from_be_bytes()",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 218,
-            "end_line": 218
-          },
-          "evidence": "VERIFIED",
-          "detail": "let seg_len = u16::from_be_bytes([data[i + 2], data[i + 3]]);",
-          "metadata": {
-            "calls": [
-              "u16::from_be_bytes"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.api.posts:u16::from_be_bytes"
-            ]
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n15",
-          "kind": "action",
-          "label": "i += seg_len as usize + 2",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 219,
-            "end_line": 219
-          },
-          "evidence": "VERIFIED",
-          "detail": "i += seg_len as usize + 2",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n16",
-          "kind": "action",
-          "label": "i += 1",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 221,
-            "end_line": 221
-          },
-          "evidence": "VERIFIED",
-          "detail": "i += 1",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n17",
-          "kind": "action",
-          "label": "(None, None)",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 224,
-            "end_line": 224
-          },
-          "evidence": "VERIFIED",
-          "detail": "(None, None)",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n18",
-          "kind": "action",
-          "label": "Handle internal condition: data.len() >= 10",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 227,
-            "end_line": 233
-          },
-          "evidence": "INFERRED",
-          "detail": "if data.len() >= 10 { let w = u16::from_le_bytes([data[6], data[7]]); let h = u16::from_le_bytes([data[8], data[9]]); (Some(w as i32), Some(h as i32)) } else { (None, None) }",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n19",
-          "kind": "action",
-          "label": "Handle internal condition: data.len() >= 32",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 236,
-            "end_line": 242
-          },
-          "evidence": "INFERRED",
-          "detail": "if data.len() >= 32 { let w = u32::from_le_bytes([data[24], data[25], data[26], data[27]]) & 0x3FFF; let h = u32::from_le_bytes([data[28], data[29], data[30], data[31]]) & 0x3FFF; (Some(w as i32), Some(h as i32)) } else { (None, None) }",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n20",
-          "kind": "action",
-          "label": "(None, None)",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 244,
-            "end_line": 244
-          },
-          "evidence": "VERIFIED",
-          "detail": "(None, None)",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-ecf59233722b44cf:n21",
-          "kind": "terminal",
-          "label": "Complete",
-          "location": {
-            "path": "bytescape-server/src/api/posts/media.rs",
-            "start_line": 196,
-            "end_line": 246
-          },
-          "evidence": "INFERRED",
-          "detail": "",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        }
-      ],
-      "edges": [
-        {
-          "id": "flow-ecf59233722b44cf:e1",
-          "source": "flow-ecf59233722b44cf:n1",
-          "target": "flow-ecf59233722b44cf:n2",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e2",
-          "source": "flow-ecf59233722b44cf:n2",
-          "target": "flow-ecf59233722b44cf:n3",
-          "label": "\"image/png\"",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e3",
-          "source": "flow-ecf59233722b44cf:n2",
-          "target": "flow-ecf59233722b44cf:n4",
-          "label": "\"image/jpeg\"",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e4",
-          "source": "flow-ecf59233722b44cf:n4",
-          "target": "flow-ecf59233722b44cf:n5",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e5",
-          "source": "flow-ecf59233722b44cf:n5",
-          "target": "flow-ecf59233722b44cf:n6",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e6",
-          "source": "flow-ecf59233722b44cf:n6",
-          "target": "flow-ecf59233722b44cf:n7",
-          "label": "Iteration",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e7",
-          "source": "flow-ecf59233722b44cf:n7",
-          "target": "flow-ecf59233722b44cf:n8",
-          "label": "Yes",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e8",
-          "source": "flow-ecf59233722b44cf:n8",
-          "target": "flow-ecf59233722b44cf:n9",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e9",
-          "source": "flow-ecf59233722b44cf:n9",
-          "target": "flow-ecf59233722b44cf:n10",
-          "label": "Yes",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e10",
-          "source": "flow-ecf59233722b44cf:n10",
-          "target": "flow-ecf59233722b44cf:n11",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e11",
-          "source": "flow-ecf59233722b44cf:n11",
-          "target": "flow-ecf59233722b44cf:n12",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e12",
-          "source": "flow-ecf59233722b44cf:n12",
-          "target": "flow-ecf59233722b44cf:n13",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e13",
-          "source": "flow-ecf59233722b44cf:n9",
-          "target": "flow-ecf59233722b44cf:n14",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e14",
-          "source": "flow-ecf59233722b44cf:n14",
-          "target": "flow-ecf59233722b44cf:n15",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e15",
-          "source": "flow-ecf59233722b44cf:n7",
-          "target": "flow-ecf59233722b44cf:n16",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e16",
-          "source": "flow-ecf59233722b44cf:n6",
-          "target": "flow-ecf59233722b44cf:n17",
-          "label": "Done",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e17",
-          "source": "flow-ecf59233722b44cf:n15",
-          "target": "flow-ecf59233722b44cf:n17",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e18",
-          "source": "flow-ecf59233722b44cf:n16",
-          "target": "flow-ecf59233722b44cf:n17",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e19",
-          "source": "flow-ecf59233722b44cf:n2",
-          "target": "flow-ecf59233722b44cf:n18",
-          "label": "\"image/gif\"",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e20",
-          "source": "flow-ecf59233722b44cf:n2",
-          "target": "flow-ecf59233722b44cf:n19",
-          "label": "\"image/webp\"",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e21",
-          "source": "flow-ecf59233722b44cf:n2",
-          "target": "flow-ecf59233722b44cf:n20",
-          "label": "default",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e22",
-          "source": "flow-ecf59233722b44cf:n3",
-          "target": "flow-ecf59233722b44cf:n21",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e23",
-          "source": "flow-ecf59233722b44cf:n17",
-          "target": "flow-ecf59233722b44cf:n21",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e24",
-          "source": "flow-ecf59233722b44cf:n18",
-          "target": "flow-ecf59233722b44cf:n21",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e25",
-          "source": "flow-ecf59233722b44cf:n19",
-          "target": "flow-ecf59233722b44cf:n21",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-ecf59233722b44cf:e26",
-          "source": "flow-ecf59233722b44cf:n20",
-          "target": "flow-ecf59233722b44cf:n21",
           "label": "",
           "evidence": "VERIFIED"
         }

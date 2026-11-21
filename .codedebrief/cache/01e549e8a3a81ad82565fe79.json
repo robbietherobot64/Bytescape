@@ -1,0 +1,3384 @@
+{
+  "path": "bytescape-server/src/auth/pds_session.rs",
+  "language": "rust",
+  "sha256": "a51fa52c78aaabecb504bf21a2ac45c7cae578ac65bb49325b6aacc17a515fe2",
+  "flows": [
+    {
+      "id": "flow-868c80c99964b299",
+      "name": "PdsSessionManager.issue",
+      "symbol": "bytescape-server.src.auth:PdsSessionManager.issue",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/pds_session.rs",
+        "start_line": 49,
+        "end_line": 77
+      },
+      "nodes": [
+        {
+          "id": "flow-868c80c99964b299:n1",
+          "kind": "entry",
+          "label": "PdsSessionManager.issue",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 49,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:PdsSessionManager.issue",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-868c80c99964b299:n2",
+          "kind": "call",
+          "label": "Call generate_token()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 54,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "let access = generate_token();",
+          "metadata": {
+            "calls": [
+              "generate_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:generate_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-868c80c99964b299:n3",
+          "kind": "call",
+          "label": "Call generate_token()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 55,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "let refresh = generate_token();",
+          "metadata": {
+            "calls": [
+              "generate_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:generate_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-868c80c99964b299:n4",
+          "kind": "call",
+          "label": "Call Utc::now()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 56,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "let now = Utc::now();",
+          "metadata": {
+            "calls": [
+              "Utc::now"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Utc::now"
+            ]
+          }
+        },
+        {
+          "id": "flow-868c80c99964b299:n5",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO pds_sessions (did, user_id, access_hash, refresh_hash, access_expires_at, refresh_expire...",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 58,
+            "end_line": 70
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO pds_sessions (did, user_id, access_hash, refresh_hash, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(did) .bind(user_id) .bind(hash_token(&access)) .bind(hash_token(&refresh)) .bind(now + ACCESS_TTL) .bind(now + REFRESH_TTL) .execute(&self.db) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO pds_sessions (did, user_id, access_hash, refresh_hash, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(did) .bind(user_id) .bind(hash_token(&access)) .bind(hash_token(&refresh)) .bind(now + ACCESS_TTL) .bind(now + REFRESH_TTL) .execute",
+              "sqlx::query( \"INSERT INTO pds_sessions (did, user_id, access_hash, refresh_hash, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(did) .bind(user_id) .bind(hash_token(&access)) .bind(hash_token(&refresh)) .bind(now + ACCESS_TTL) .bind",
+              "sqlx::query( \"INSERT INTO pds_sessions (did, user_id, access_hash, refresh_hash, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(did) .bind(user_id) .bind(hash_token(&access)) .bind(hash_token(&refresh)) .bind",
+              "sqlx::query( \"INSERT INTO pds_sessions (did, user_id, access_hash, refresh_hash, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(did) .bind(user_id) .bind(hash_token(&access)) .bind",
+              "sqlx::query( \"INSERT INTO pds_sessions (did, user_id, access_hash, refresh_hash, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(did) .bind(user_id) .bind",
+              "sqlx::query( \"INSERT INTO pds_sessions (did, user_id, access_hash, refresh_hash, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(did) .bind",
+              "sqlx::query( \"INSERT INTO pds_sessions (did, user_id, access_hash, refresh_hash, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind",
+              "sqlx::query",
+              "hash_token",
+              "hash_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:sqlx::query( \"INSERT INTO pds_sessions (did, user_id, access_hash, refresh_hash, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(did) .bind(user_id) .bind(hash_token(&access)) .bind(hash_token(&refresh)) .bind(now + ACCESS_TTL) .bind(now + REFRESH_TTL) .execute",
+              "bytescape-server.src.auth:sqlx::query( \"INSERT INTO pds_sessions (did, user_id, access_hash, refresh_hash, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(did) .bind(user_id) .bind(hash_token(&access)) .bind(hash_token(&refresh)) .bind(now + ACCESS_TTL) .bind",
+              "bytescape-server.src.auth:sqlx::query( \"INSERT INTO pds_sessions (did, user_id, access_hash, refresh_hash, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(did) .bind(user_id) .bind(hash_token(&access)) .bind(hash_token(&refresh)) .bind",
+              "bytescape-server.src.auth:sqlx::query( \"INSERT INTO pds_sessions (did, user_id, access_hash, refresh_hash, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(did) .bind(user_id) .bind(hash_token(&access)) .bind",
+              "bytescape-server.src.auth:sqlx::query( \"INSERT INTO pds_sessions (did, user_id, access_hash, refresh_hash, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(did) .bind(user_id) .bind",
+              "bytescape-server.src.auth:sqlx::query( \"INSERT INTO pds_sessions (did, user_id, access_hash, refresh_hash, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(did) .bind",
+              "bytescape-server.src.auth:sqlx::query( \"INSERT INTO pds_sessions (did, user_id, access_hash, refresh_hash, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind",
+              "bytescape-server.src.auth:sqlx::query",
+              "bytescape-server.src.auth:hash_token",
+              "bytescape-server.src.auth:hash_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-868c80c99964b299:n6",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 72,
+            "end_line": 76
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(IssuedSession { did: did.to_string(), access_token: access, refresh_token: refresh, })",
+          "metadata": {
+            "calls": [
+              "Ok",
+              "did.to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok",
+              "bytescape-server.src.auth:did.to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-868c80c99964b299:n7",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 49,
+            "end_line": 77
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-868c80c99964b299:e1",
+          "source": "flow-868c80c99964b299:n1",
+          "target": "flow-868c80c99964b299:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-868c80c99964b299:e2",
+          "source": "flow-868c80c99964b299:n2",
+          "target": "flow-868c80c99964b299:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-868c80c99964b299:e3",
+          "source": "flow-868c80c99964b299:n3",
+          "target": "flow-868c80c99964b299:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-868c80c99964b299:e4",
+          "source": "flow-868c80c99964b299:n4",
+          "target": "flow-868c80c99964b299:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-868c80c99964b299:e5",
+          "source": "flow-868c80c99964b299:n5",
+          "target": "flow-868c80c99964b299:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-868c80c99964b299:e6",
+          "source": "flow-868c80c99964b299:n6",
+          "target": "flow-868c80c99964b299:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-6007fba7a3dec99a",
+      "name": "PdsSessionManager.validate_access",
+      "symbol": "bytescape-server.src.auth:PdsSessionManager.validate_access",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/pds_session.rs",
+        "start_line": 81,
+        "end_line": 98
+      },
+      "nodes": [
+        {
+          "id": "flow-6007fba7a3dec99a:n1",
+          "kind": "entry",
+          "label": "PdsSessionManager.validate_access",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 81,
+            "end_line": 98
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:PdsSessionManager.validate_access",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6007fba7a3dec99a:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, PdsSessionRecord>( \"SELECT id, did, user_id, access_expires_at, refresh_expires_at, revoked FR...",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 82,
+            "end_line": 89
+          },
+          "evidence": "VERIFIED",
+          "detail": "let record = sqlx::query_as::<_, PdsSessionRecord>( \"SELECT id, did, user_id, access_expires_at, refresh_expires_at, revoked FROM pds_sessions WHERE access_hash = $1\", ) .bind(hash_token(raw)) .fetch_optional(&self.db) .await? .ok_or_else(|| AppError::Auth(\"InvalidToken: unknown access token\".into()))?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, PdsSessionRecord>( \"SELECT id, did, user_id, access_expires_at, refresh_expires_at, revoked FROM pds_sessions WHERE access_hash = $1\", ) .bind(hash_token(raw)) .fetch_optional(&self.db) .await? .ok_or_else",
+              "sqlx::query_as::<_, PdsSessionRecord>( \"SELECT id, did, user_id, access_expires_at, refresh_expires_at, revoked FROM pds_sessions WHERE access_hash = $1\", ) .bind(hash_token(raw)) .fetch_optional",
+              "sqlx::query_as::<_, PdsSessionRecord>( \"SELECT id, did, user_id, access_expires_at, refresh_expires_at, revoked FROM pds_sessions WHERE access_hash = $1\", ) .bind",
+              "sqlx::query_as::<_, PdsSessionRecord>",
+              "hash_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.auth:sqlx::query_as::<_, PdsSessionRecord>( \"SELECT id, did, user_id, access_expires_at, refresh_expires_at, revoked FROM pds_sessions WHERE access_hash = $1\", ) .bind(hash_token(raw)) .fetch_optional(&self.db) .await? .ok_or_else",
+              "bytescape-server.src.auth:sqlx::query_as::<_, PdsSessionRecord>( \"SELECT id, did, user_id, access_expires_at, refresh_expires_at, revoked FROM pds_sessions WHERE access_hash = $1\", ) .bind(hash_token(raw)) .fetch_optional",
+              "bytescape-server.src.auth:sqlx::query_as::<_, PdsSessionRecord>( \"SELECT id, did, user_id, access_expires_at, refresh_expires_at, revoked FROM pds_sessions WHERE access_hash = $1\", ) .bind",
+              "bytescape-server.src.auth:sqlx::query_as::<_, PdsSessionRecord>",
+              "bytescape-server.src.auth:hash_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-6007fba7a3dec99a:n3",
+          "kind": "decision",
+          "label": "record.revoked",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 91,
+            "end_line": 91
+          },
+          "evidence": "VERIFIED",
+          "detail": "record.revoked",
+          "metadata": {
+            "condition": "record.revoked",
+            "domain": "",
+            "values": [],
+            "subject": "record.revoked",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6007fba7a3dec99a:n4",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 92,
+            "end_line": 92
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::Auth(\"InvalidToken: session revoked\".into()))",
+          "metadata": {
+            "calls": [
+              "Err",
+              "AppError::Auth",
+              "\"InvalidToken: session revoked\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Err",
+              "bytescape-server.src.auth:AppError::Auth",
+              "bytescape-server.src.auth:\"InvalidToken: session revoked\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-6007fba7a3dec99a:n5",
+          "kind": "terminal",
+          "label": "Return Err(AppError::Auth(\"InvalidToken: session revoked\".into()))",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 92,
+            "end_line": 92
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::Auth(\"InvalidToken: session revoked\".into()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6007fba7a3dec99a:n6",
+          "kind": "decision",
+          "label": "record.access_expires_at < Utc::now()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 94,
+            "end_line": 94
+          },
+          "evidence": "VERIFIED",
+          "detail": "record.access_expires_at < Utc::now()",
+          "metadata": {
+            "condition": "record.access_expires_at < Utc::now()",
+            "domain": "",
+            "values": [],
+            "subject": "record.access_expires_at < Utc::now()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6007fba7a3dec99a:n7",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 95,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::Auth(\"ExpiredToken: access token expired\".into()))",
+          "metadata": {
+            "calls": [
+              "Err",
+              "AppError::Auth",
+              "\"ExpiredToken: access token expired\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Err",
+              "bytescape-server.src.auth:AppError::Auth",
+              "bytescape-server.src.auth:\"ExpiredToken: access token expired\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-6007fba7a3dec99a:n8",
+          "kind": "terminal",
+          "label": "Return Err(AppError::Auth(\"ExpiredToken: access token expired\".into()))",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 95,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::Auth(\"ExpiredToken: access token expired\".into()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6007fba7a3dec99a:n9",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 97,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(record)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-6007fba7a3dec99a:n10",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 81,
+            "end_line": 98
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-6007fba7a3dec99a:e1",
+          "source": "flow-6007fba7a3dec99a:n1",
+          "target": "flow-6007fba7a3dec99a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6007fba7a3dec99a:e2",
+          "source": "flow-6007fba7a3dec99a:n2",
+          "target": "flow-6007fba7a3dec99a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6007fba7a3dec99a:e3",
+          "source": "flow-6007fba7a3dec99a:n3",
+          "target": "flow-6007fba7a3dec99a:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6007fba7a3dec99a:e4",
+          "source": "flow-6007fba7a3dec99a:n4",
+          "target": "flow-6007fba7a3dec99a:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6007fba7a3dec99a:e5",
+          "source": "flow-6007fba7a3dec99a:n3",
+          "target": "flow-6007fba7a3dec99a:n6",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6007fba7a3dec99a:e6",
+          "source": "flow-6007fba7a3dec99a:n6",
+          "target": "flow-6007fba7a3dec99a:n7",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6007fba7a3dec99a:e7",
+          "source": "flow-6007fba7a3dec99a:n7",
+          "target": "flow-6007fba7a3dec99a:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6007fba7a3dec99a:e8",
+          "source": "flow-6007fba7a3dec99a:n6",
+          "target": "flow-6007fba7a3dec99a:n9",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6007fba7a3dec99a:e9",
+          "source": "flow-6007fba7a3dec99a:n9",
+          "target": "flow-6007fba7a3dec99a:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-75c0b7ce23391b84",
+      "name": "PdsSessionManager.refresh",
+      "symbol": "bytescape-server.src.auth:PdsSessionManager.refresh",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/pds_session.rs",
+        "start_line": 102,
+        "end_line": 141
+      },
+      "nodes": [
+        {
+          "id": "flow-75c0b7ce23391b84:n1",
+          "kind": "entry",
+          "label": "PdsSessionManager.refresh",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 102,
+            "end_line": 141
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:PdsSessionManager.refresh",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as::<_, PdsSessionRecord>( \"SELECT id, did, user_id, access_expires_at, refresh_expires_at, revoked FR...",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 103,
+            "end_line": 110
+          },
+          "evidence": "VERIFIED",
+          "detail": "let old = sqlx::query_as::<_, PdsSessionRecord>( \"SELECT id, did, user_id, access_expires_at, refresh_expires_at, revoked FROM pds_sessions WHERE refresh_hash = $1\", ) .bind(hash_token(raw_refresh)) .fetch_optional(&self.db) .await? .ok_or_else(|| AppError::Auth(\"InvalidToken: unknown refresh token\".into()))?;",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as::<_, PdsSessionRecord>( \"SELECT id, did, user_id, access_expires_at, refresh_expires_at, revoked FROM pds_sessions WHERE refresh_hash = $1\", ) .bind(hash_token(raw_refresh)) .fetch_optional(&self.db) .await? .ok_or_else",
+              "sqlx::query_as::<_, PdsSessionRecord>( \"SELECT id, did, user_id, access_expires_at, refresh_expires_at, revoked FROM pds_sessions WHERE refresh_hash = $1\", ) .bind(hash_token(raw_refresh)) .fetch_optional",
+              "sqlx::query_as::<_, PdsSessionRecord>( \"SELECT id, did, user_id, access_expires_at, refresh_expires_at, revoked FROM pds_sessions WHERE refresh_hash = $1\", ) .bind",
+              "sqlx::query_as::<_, PdsSessionRecord>",
+              "hash_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.auth:sqlx::query_as::<_, PdsSessionRecord>( \"SELECT id, did, user_id, access_expires_at, refresh_expires_at, revoked FROM pds_sessions WHERE refresh_hash = $1\", ) .bind(hash_token(raw_refresh)) .fetch_optional(&self.db) .await? .ok_or_else",
+              "bytescape-server.src.auth:sqlx::query_as::<_, PdsSessionRecord>( \"SELECT id, did, user_id, access_expires_at, refresh_expires_at, revoked FROM pds_sessions WHERE refresh_hash = $1\", ) .bind(hash_token(raw_refresh)) .fetch_optional",
+              "bytescape-server.src.auth:sqlx::query_as::<_, PdsSessionRecord>( \"SELECT id, did, user_id, access_expires_at, refresh_expires_at, revoked FROM pds_sessions WHERE refresh_hash = $1\", ) .bind",
+              "bytescape-server.src.auth:sqlx::query_as::<_, PdsSessionRecord>",
+              "bytescape-server.src.auth:hash_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:n3",
+          "kind": "decision",
+          "label": "old.revoked",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 112,
+            "end_line": 112
+          },
+          "evidence": "VERIFIED",
+          "detail": "old.revoked",
+          "metadata": {
+            "condition": "old.revoked",
+            "domain": "",
+            "values": [],
+            "subject": "old.revoked",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:n4",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 113,
+            "end_line": 113
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::Auth(\"InvalidToken: session revoked\".into()))",
+          "metadata": {
+            "calls": [
+              "Err",
+              "AppError::Auth",
+              "\"InvalidToken: session revoked\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Err",
+              "bytescape-server.src.auth:AppError::Auth",
+              "bytescape-server.src.auth:\"InvalidToken: session revoked\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:n5",
+          "kind": "terminal",
+          "label": "Return Err(AppError::Auth(\"InvalidToken: session revoked\".into()))",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 113,
+            "end_line": 113
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::Auth(\"InvalidToken: session revoked\".into()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:n6",
+          "kind": "decision",
+          "label": "old.refresh_expires_at < Utc::now()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 115,
+            "end_line": 115
+          },
+          "evidence": "VERIFIED",
+          "detail": "old.refresh_expires_at < Utc::now()",
+          "metadata": {
+            "condition": "old.refresh_expires_at < Utc::now()",
+            "domain": "",
+            "values": [],
+            "subject": "old.refresh_expires_at < Utc::now()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:n7",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 116,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::Auth(\"ExpiredToken: refresh token expired\".into()))",
+          "metadata": {
+            "calls": [
+              "Err",
+              "AppError::Auth",
+              "\"ExpiredToken: refresh token expired\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Err",
+              "bytescape-server.src.auth:AppError::Auth",
+              "bytescape-server.src.auth:\"ExpiredToken: refresh token expired\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:n8",
+          "kind": "terminal",
+          "label": "Return Err(AppError::Auth(\"ExpiredToken: refresh token expired\".into()))",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 116,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(AppError::Auth(\"ExpiredToken: refresh token expired\".into()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:n9",
+          "kind": "call",
+          "label": "Call generate_token()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 119,
+            "end_line": 119
+          },
+          "evidence": "VERIFIED",
+          "detail": "let access = generate_token();",
+          "metadata": {
+            "calls": [
+              "generate_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:generate_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:n10",
+          "kind": "call",
+          "label": "Call generate_token()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 120,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "let refresh = generate_token();",
+          "metadata": {
+            "calls": [
+              "generate_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:generate_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:n11",
+          "kind": "call",
+          "label": "Call Utc::now()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 121,
+            "end_line": 121
+          },
+          "evidence": "VERIFIED",
+          "detail": "let now = Utc::now();",
+          "metadata": {
+            "calls": [
+              "Utc::now"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Utc::now"
+            ]
+          }
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:n12",
+          "kind": "call",
+          "label": "Call sqlx::query( \"UPDATE pds_sessions SET access_hash = $2, refresh_hash = $3, access_expires_at = $4, refresh_expires...",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 122,
+            "end_line": 134
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"UPDATE pds_sessions SET access_hash = $2, refresh_hash = $3, access_expires_at = $4, refresh_expires_at = $5 WHERE id = $1 AND revoked = FALSE\", ) .bind(old.id) .bind(hash_token(&access)) .bind(hash_token(&refresh)) .bind(now + ACCESS_TTL) .bind(now + REFRESH_TTL) .execute(&self.db) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"UPDATE pds_sessions SET access_hash = $2, refresh_hash = $3, access_expires_at = $4, refresh_expires_at = $5 WHERE id = $1 AND revoked = FALSE\", ) .bind(old.id) .bind(hash_token(&access)) .bind(hash_token(&refresh)) .bind(now + ACCESS_TTL) .bind(now + REFRESH_TTL) .execute",
+              "sqlx::query( \"UPDATE pds_sessions SET access_hash = $2, refresh_hash = $3, access_expires_at = $4, refresh_expires_at = $5 WHERE id = $1 AND revoked = FALSE\", ) .bind(old.id) .bind(hash_token(&access)) .bind(hash_token(&refresh)) .bind(now + ACCESS_TTL) .bind",
+              "sqlx::query( \"UPDATE pds_sessions SET access_hash = $2, refresh_hash = $3, access_expires_at = $4, refresh_expires_at = $5 WHERE id = $1 AND revoked = FALSE\", ) .bind(old.id) .bind(hash_token(&access)) .bind(hash_token(&refresh)) .bind",
+              "sqlx::query( \"UPDATE pds_sessions SET access_hash = $2, refresh_hash = $3, access_expires_at = $4, refresh_expires_at = $5 WHERE id = $1 AND revoked = FALSE\", ) .bind(old.id) .bind(hash_token(&access)) .bind",
+              "sqlx::query( \"UPDATE pds_sessions SET access_hash = $2, refresh_hash = $3, access_expires_at = $4, refresh_expires_at = $5 WHERE id = $1 AND revoked = FALSE\", ) .bind(old.id) .bind",
+              "sqlx::query( \"UPDATE pds_sessions SET access_hash = $2, refresh_hash = $3, access_expires_at = $4, refresh_expires_at = $5 WHERE id = $1 AND revoked = FALSE\", ) .bind",
+              "sqlx::query",
+              "hash_token",
+              "hash_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:sqlx::query( \"UPDATE pds_sessions SET access_hash = $2, refresh_hash = $3, access_expires_at = $4, refresh_expires_at = $5 WHERE id = $1 AND revoked = FALSE\", ) .bind(old.id) .bind(hash_token(&access)) .bind(hash_token(&refresh)) .bind(now + ACCESS_TTL) .bind(now + REFRESH_TTL) .execute",
+              "bytescape-server.src.auth:sqlx::query( \"UPDATE pds_sessions SET access_hash = $2, refresh_hash = $3, access_expires_at = $4, refresh_expires_at = $5 WHERE id = $1 AND revoked = FALSE\", ) .bind(old.id) .bind(hash_token(&access)) .bind(hash_token(&refresh)) .bind(now + ACCESS_TTL) .bind",
+              "bytescape-server.src.auth:sqlx::query( \"UPDATE pds_sessions SET access_hash = $2, refresh_hash = $3, access_expires_at = $4, refresh_expires_at = $5 WHERE id = $1 AND revoked = FALSE\", ) .bind(old.id) .bind(hash_token(&access)) .bind(hash_token(&refresh)) .bind",
+              "bytescape-server.src.auth:sqlx::query( \"UPDATE pds_sessions SET access_hash = $2, refresh_hash = $3, access_expires_at = $4, refresh_expires_at = $5 WHERE id = $1 AND revoked = FALSE\", ) .bind(old.id) .bind(hash_token(&access)) .bind",
+              "bytescape-server.src.auth:sqlx::query( \"UPDATE pds_sessions SET access_hash = $2, refresh_hash = $3, access_expires_at = $4, refresh_expires_at = $5 WHERE id = $1 AND revoked = FALSE\", ) .bind(old.id) .bind",
+              "bytescape-server.src.auth:sqlx::query( \"UPDATE pds_sessions SET access_hash = $2, refresh_hash = $3, access_expires_at = $4, refresh_expires_at = $5 WHERE id = $1 AND revoked = FALSE\", ) .bind",
+              "bytescape-server.src.auth:sqlx::query",
+              "bytescape-server.src.auth:hash_token",
+              "bytescape-server.src.auth:hash_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:n13",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 136,
+            "end_line": 140
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(IssuedSession { did: old.did, access_token: access, refresh_token: refresh, })",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:n14",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 102,
+            "end_line": 141
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-75c0b7ce23391b84:e1",
+          "source": "flow-75c0b7ce23391b84:n1",
+          "target": "flow-75c0b7ce23391b84:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:e2",
+          "source": "flow-75c0b7ce23391b84:n2",
+          "target": "flow-75c0b7ce23391b84:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:e3",
+          "source": "flow-75c0b7ce23391b84:n3",
+          "target": "flow-75c0b7ce23391b84:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:e4",
+          "source": "flow-75c0b7ce23391b84:n4",
+          "target": "flow-75c0b7ce23391b84:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:e5",
+          "source": "flow-75c0b7ce23391b84:n3",
+          "target": "flow-75c0b7ce23391b84:n6",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:e6",
+          "source": "flow-75c0b7ce23391b84:n6",
+          "target": "flow-75c0b7ce23391b84:n7",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:e7",
+          "source": "flow-75c0b7ce23391b84:n7",
+          "target": "flow-75c0b7ce23391b84:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:e8",
+          "source": "flow-75c0b7ce23391b84:n6",
+          "target": "flow-75c0b7ce23391b84:n9",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:e9",
+          "source": "flow-75c0b7ce23391b84:n9",
+          "target": "flow-75c0b7ce23391b84:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:e10",
+          "source": "flow-75c0b7ce23391b84:n10",
+          "target": "flow-75c0b7ce23391b84:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:e11",
+          "source": "flow-75c0b7ce23391b84:n11",
+          "target": "flow-75c0b7ce23391b84:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:e12",
+          "source": "flow-75c0b7ce23391b84:n12",
+          "target": "flow-75c0b7ce23391b84:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-75c0b7ce23391b84:e13",
+          "source": "flow-75c0b7ce23391b84:n13",
+          "target": "flow-75c0b7ce23391b84:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-867db83a5e504767",
+      "name": "PdsSessionManager.revoke_for_did",
+      "symbol": "bytescape-server.src.auth:PdsSessionManager.revoke_for_did",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/pds_session.rs",
+        "start_line": 144,
+        "end_line": 150
+      },
+      "nodes": [
+        {
+          "id": "flow-867db83a5e504767:n1",
+          "kind": "entry",
+          "label": "PdsSessionManager.revoke_for_did",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 144,
+            "end_line": 150
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:PdsSessionManager.revoke_for_did",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-867db83a5e504767:n2",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE pds_sessions SET revoked = TRUE, revoked_at = NOW() WHERE did = $1\") .bind(did) .execute()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 145,
+            "end_line": 148
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE pds_sessions SET revoked = TRUE, revoked_at = NOW() WHERE did = $1\") .bind(did) .execute(&self.db) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE pds_sessions SET revoked = TRUE, revoked_at = NOW() WHERE did = $1\") .bind(did) .execute",
+              "sqlx::query(\"UPDATE pds_sessions SET revoked = TRUE, revoked_at = NOW() WHERE did = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:sqlx::query(\"UPDATE pds_sessions SET revoked = TRUE, revoked_at = NOW() WHERE did = $1\") .bind(did) .execute",
+              "bytescape-server.src.auth:sqlx::query(\"UPDATE pds_sessions SET revoked = TRUE, revoked_at = NOW() WHERE did = $1\") .bind",
+              "bytescape-server.src.auth:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-867db83a5e504767:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 149,
+            "end_line": 149
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-867db83a5e504767:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 144,
+            "end_line": 150
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-867db83a5e504767:e1",
+          "source": "flow-867db83a5e504767:n1",
+          "target": "flow-867db83a5e504767:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-867db83a5e504767:e2",
+          "source": "flow-867db83a5e504767:n2",
+          "target": "flow-867db83a5e504767:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-867db83a5e504767:e3",
+          "source": "flow-867db83a5e504767:n3",
+          "target": "flow-867db83a5e504767:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-74c0bf5cdb72a0a1",
+      "name": "PdsSessionManager.revoke_for_user",
+      "symbol": "bytescape-server.src.auth:PdsSessionManager.revoke_for_user",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/pds_session.rs",
+        "start_line": 153,
+        "end_line": 161
+      },
+      "nodes": [
+        {
+          "id": "flow-74c0bf5cdb72a0a1:n1",
+          "kind": "entry",
+          "label": "PdsSessionManager.revoke_for_user",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 153,
+            "end_line": 161
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:PdsSessionManager.revoke_for_user",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-74c0bf5cdb72a0a1:n2",
+          "kind": "call",
+          "label": "Call sqlx::query( \"UPDATE pds_sessions SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1\", ) .bind(user_id) .ex...",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 154,
+            "end_line": 159
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"UPDATE pds_sessions SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1\", ) .bind(user_id) .execute(&self.db) .await?",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"UPDATE pds_sessions SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1\", ) .bind(user_id) .execute",
+              "sqlx::query( \"UPDATE pds_sessions SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:sqlx::query( \"UPDATE pds_sessions SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1\", ) .bind(user_id) .execute",
+              "bytescape-server.src.auth:sqlx::query( \"UPDATE pds_sessions SET revoked = TRUE, revoked_at = NOW() WHERE user_id = $1\", ) .bind",
+              "bytescape-server.src.auth:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-74c0bf5cdb72a0a1:n3",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 160,
+            "end_line": 160
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-74c0bf5cdb72a0a1:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 153,
+            "end_line": 161
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-74c0bf5cdb72a0a1:e1",
+          "source": "flow-74c0bf5cdb72a0a1:n1",
+          "target": "flow-74c0bf5cdb72a0a1:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-74c0bf5cdb72a0a1:e2",
+          "source": "flow-74c0bf5cdb72a0a1:n2",
+          "target": "flow-74c0bf5cdb72a0a1:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-74c0bf5cdb72a0a1:e3",
+          "source": "flow-74c0bf5cdb72a0a1:n3",
+          "target": "flow-74c0bf5cdb72a0a1:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-d33b35f929756d88",
+      "name": "PdsSessionManager.revoke_all",
+      "symbol": "bytescape-server.src.auth:PdsSessionManager.revoke_all",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "method",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/auth/pds_session.rs",
+        "start_line": 166,
+        "end_line": 178
+      },
+      "nodes": [
+        {
+          "id": "flow-d33b35f929756d88:n1",
+          "kind": "entry",
+          "label": "PdsSessionManager.revoke_all",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 166,
+            "end_line": 178
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:PdsSessionManager.revoke_all",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d33b35f929756d88:n2",
+          "kind": "action",
+          "label": "Handle internal condition: let Some(uid) = user_id",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 171,
+            "end_line": 173
+          },
+          "evidence": "INFERRED",
+          "detail": "if let Some(uid) = user_id { self.revoke_for_user(uid).await?; }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d33b35f929756d88:n3",
+          "kind": "action",
+          "label": "Repeat: for did in dids",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 174,
+            "end_line": 176
+          },
+          "evidence": "INFERRED",
+          "detail": "for did in dids { self.revoke_for_did(did).await?; }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-d33b35f929756d88:n4",
+          "kind": "call",
+          "label": "Call self.revoke_for_did()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 175,
+            "end_line": 175
+          },
+          "evidence": "VERIFIED",
+          "detail": "self.revoke_for_did(did).await?",
+          "metadata": {
+            "calls": [
+              "self.revoke_for_did"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:self.revoke_for_did"
+            ]
+          }
+        },
+        {
+          "id": "flow-d33b35f929756d88:n5",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 177,
+            "end_line": 177
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(())",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-d33b35f929756d88:n6",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 166,
+            "end_line": 178
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-d33b35f929756d88:e1",
+          "source": "flow-d33b35f929756d88:n1",
+          "target": "flow-d33b35f929756d88:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d33b35f929756d88:e2",
+          "source": "flow-d33b35f929756d88:n2",
+          "target": "flow-d33b35f929756d88:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d33b35f929756d88:e3",
+          "source": "flow-d33b35f929756d88:n3",
+          "target": "flow-d33b35f929756d88:n4",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d33b35f929756d88:e4",
+          "source": "flow-d33b35f929756d88:n3",
+          "target": "flow-d33b35f929756d88:n5",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d33b35f929756d88:e5",
+          "source": "flow-d33b35f929756d88:n4",
+          "target": "flow-d33b35f929756d88:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-d33b35f929756d88:e6",
+          "source": "flow-d33b35f929756d88:n5",
+          "target": "flow-d33b35f929756d88:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-7640a27d5df175c0",
+      "name": "generate_token",
+      "symbol": "bytescape-server.src.auth:generate_token",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/pds_session.rs",
+        "start_line": 181,
+        "end_line": 184
+      },
+      "nodes": [
+        {
+          "id": "flow-7640a27d5df175c0:n1",
+          "kind": "entry",
+          "label": "generate_token",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 181,
+            "end_line": 184
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:generate_token",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7640a27d5df175c0:n2",
+          "kind": "call",
+          "label": "Call rand::random()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 182,
+            "end_line": 182
+          },
+          "evidence": "VERIFIED",
+          "detail": "let bytes: [u8; 32] = rand::random();",
+          "metadata": {
+            "calls": [
+              "rand::random"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:rand::random"
+            ]
+          }
+        },
+        {
+          "id": "flow-7640a27d5df175c0:n3",
+          "kind": "call",
+          "label": "Call base64::engine::general_purpose::URL_SAFE_NO_PAD.encode()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 183,
+            "end_line": 183
+          },
+          "evidence": "VERIFIED",
+          "detail": "base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes)",
+          "metadata": {
+            "calls": [
+              "base64::engine::general_purpose::URL_SAFE_NO_PAD.encode"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:base64::engine::general_purpose::URL_SAFE_NO_PAD.encode"
+            ]
+          }
+        },
+        {
+          "id": "flow-7640a27d5df175c0:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 181,
+            "end_line": 184
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7640a27d5df175c0:e1",
+          "source": "flow-7640a27d5df175c0:n1",
+          "target": "flow-7640a27d5df175c0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7640a27d5df175c0:e2",
+          "source": "flow-7640a27d5df175c0:n2",
+          "target": "flow-7640a27d5df175c0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7640a27d5df175c0:e3",
+          "source": "flow-7640a27d5df175c0:n3",
+          "target": "flow-7640a27d5df175c0:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-9d21686f93db5e08",
+      "name": "hash_token",
+      "symbol": "bytescape-server.src.auth:hash_token",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/pds_session.rs",
+        "start_line": 186,
+        "end_line": 190
+      },
+      "nodes": [
+        {
+          "id": "flow-9d21686f93db5e08:n1",
+          "kind": "entry",
+          "label": "hash_token",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 186,
+            "end_line": 190
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:hash_token",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9d21686f93db5e08:n2",
+          "kind": "call",
+          "label": "Call Sha256::new()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 187,
+            "end_line": 187
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut hasher = Sha256::new();",
+          "metadata": {
+            "calls": [
+              "Sha256::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:Sha256::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-9d21686f93db5e08:n3",
+          "kind": "call",
+          "label": "Call hasher.update()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 188,
+            "end_line": 188
+          },
+          "evidence": "VERIFIED",
+          "detail": "hasher.update(token.as_bytes())",
+          "metadata": {
+            "calls": [
+              "hasher.update",
+              "token.as_bytes"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.auth:hasher.update",
+              "bytescape-server.src.auth:token.as_bytes"
+            ]
+          }
+        },
+        {
+          "id": "flow-9d21686f93db5e08:n4",
+          "kind": "action",
+          "label": "format!(\"{:x}\", hasher.finalize())",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 189,
+            "end_line": 189
+          },
+          "evidence": "VERIFIED",
+          "detail": "format!(\"{:x}\", hasher.finalize())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9d21686f93db5e08:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 186,
+            "end_line": 190
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9d21686f93db5e08:e1",
+          "source": "flow-9d21686f93db5e08:n1",
+          "target": "flow-9d21686f93db5e08:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9d21686f93db5e08:e2",
+          "source": "flow-9d21686f93db5e08:n2",
+          "target": "flow-9d21686f93db5e08:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9d21686f93db5e08:e3",
+          "source": "flow-9d21686f93db5e08:n3",
+          "target": "flow-9d21686f93db5e08:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9d21686f93db5e08:e4",
+          "source": "flow-9d21686f93db5e08:n4",
+          "target": "flow-9d21686f93db5e08:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-df5704654cb809d8",
+      "name": "tokens_are_random_and_stored_hashed",
+      "symbol": "bytescape-server.src.auth:tokens_are_random_and_stored_hashed",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/pds_session.rs",
+        "start_line": 199,
+        "end_line": 209
+      },
+      "nodes": [
+        {
+          "id": "flow-df5704654cb809d8:n1",
+          "kind": "entry",
+          "label": "tokens_are_random_and_stored_hashed",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 199,
+            "end_line": 209
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:tokens_are_random_and_stored_hashed",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-df5704654cb809d8:n2",
+          "kind": "call",
+          "label": "Call generate_token()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 200,
+            "end_line": 200
+          },
+          "evidence": "VERIFIED",
+          "detail": "let a = generate_token();",
+          "metadata": {
+            "calls": [
+              "generate_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:generate_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-df5704654cb809d8:n3",
+          "kind": "call",
+          "label": "Call generate_token()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 201,
+            "end_line": 201
+          },
+          "evidence": "VERIFIED",
+          "detail": "let b = generate_token();",
+          "metadata": {
+            "calls": [
+              "generate_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:generate_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-df5704654cb809d8:n4",
+          "kind": "action",
+          "label": "assert_ne!(a, b, \"tokens must not repeat\")",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 202,
+            "end_line": 202
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_ne!(a, b, \"tokens must not repeat\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-df5704654cb809d8:n5",
+          "kind": "action",
+          "label": "assert_eq!(a.len(), 43, \"32 bytes base64url unpadded\")",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 203,
+            "end_line": 203
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(a.len(), 43, \"32 bytes base64url unpadded\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-df5704654cb809d8:n6",
+          "kind": "action",
+          "label": "assert!(!a.contains('='), \"unpadded\")",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 204,
+            "end_line": 204
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(!a.contains('='), \"unpadded\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-df5704654cb809d8:n7",
+          "kind": "call",
+          "label": "Call hash_token()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 205,
+            "end_line": 205
+          },
+          "evidence": "VERIFIED",
+          "detail": "let h = hash_token(&a);",
+          "metadata": {
+            "calls": [
+              "hash_token"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:hash_token"
+            ]
+          }
+        },
+        {
+          "id": "flow-df5704654cb809d8:n8",
+          "kind": "action",
+          "label": "assert_eq!(h.len(), 64, \"sha256 hex\")",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 206,
+            "end_line": 206
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(h.len(), 64, \"sha256 hex\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-df5704654cb809d8:n9",
+          "kind": "action",
+          "label": "assert_ne!(h, a, \"stored value is not the token\")",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 207,
+            "end_line": 207
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_ne!(h, a, \"stored value is not the token\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-df5704654cb809d8:n10",
+          "kind": "action",
+          "label": "assert_eq!(h, hash_token(&a), \"hash is deterministic\")",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 208,
+            "end_line": 208
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(h, hash_token(&a), \"hash is deterministic\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-df5704654cb809d8:n11",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 199,
+            "end_line": 209
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-df5704654cb809d8:e1",
+          "source": "flow-df5704654cb809d8:n1",
+          "target": "flow-df5704654cb809d8:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-df5704654cb809d8:e2",
+          "source": "flow-df5704654cb809d8:n2",
+          "target": "flow-df5704654cb809d8:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-df5704654cb809d8:e3",
+          "source": "flow-df5704654cb809d8:n3",
+          "target": "flow-df5704654cb809d8:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-df5704654cb809d8:e4",
+          "source": "flow-df5704654cb809d8:n4",
+          "target": "flow-df5704654cb809d8:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-df5704654cb809d8:e5",
+          "source": "flow-df5704654cb809d8:n5",
+          "target": "flow-df5704654cb809d8:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-df5704654cb809d8:e6",
+          "source": "flow-df5704654cb809d8:n6",
+          "target": "flow-df5704654cb809d8:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-df5704654cb809d8:e7",
+          "source": "flow-df5704654cb809d8:n7",
+          "target": "flow-df5704654cb809d8:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-df5704654cb809d8:e8",
+          "source": "flow-df5704654cb809d8:n8",
+          "target": "flow-df5704654cb809d8:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-df5704654cb809d8:e9",
+          "source": "flow-df5704654cb809d8:n9",
+          "target": "flow-df5704654cb809d8:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-df5704654cb809d8:e10",
+          "source": "flow-df5704654cb809d8:n10",
+          "target": "flow-df5704654cb809d8:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-6e7ef2151ae14a5a",
+      "name": "issue_validate_refresh_and_revoke_roundtrip",
+      "symbol": "bytescape-server.src.auth:issue_validate_refresh_and_revoke_roundtrip",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/pds_session.rs",
+        "start_line": 212,
+        "end_line": 255
+      },
+      "nodes": [
+        {
+          "id": "flow-6e7ef2151ae14a5a:n1",
+          "kind": "entry",
+          "label": "issue_validate_refresh_and_revoke_roundtrip",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 212,
+            "end_line": 255
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:issue_validate_refresh_and_revoke_roundtrip",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n2",
+          "kind": "call",
+          "label": "Call dotenvy::dotenv()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 213,
+            "end_line": 213
+          },
+          "evidence": "VERIFIED",
+          "detail": "let _ = dotenvy::dotenv();",
+          "metadata": {
+            "calls": [
+              "dotenvy::dotenv"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:dotenvy::dotenv"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n3",
+          "kind": "call",
+          "label": "Call dotenvy::from_filename()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 214,
+            "end_line": 214
+          },
+          "evidence": "VERIFIED",
+          "detail": "let _ = dotenvy::from_filename(\"bytescape-server/.env\");",
+          "metadata": {
+            "calls": [
+              "dotenvy::from_filename"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:dotenvy::from_filename"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n4",
+          "kind": "call",
+          "label": "Call crate::ap::testutil::connect_pool()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 215,
+            "end_line": 218
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(pool) = crate::ap::testutil::connect_pool().await else { eprintln!(\"[test] issue_validate_refresh_and_revoke_roundtrip skipped: DATABASE_URL unset — asserted nothing\"); return; };",
+          "metadata": {
+            "calls": [
+              "crate::ap::testutil::connect_pool"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:crate::ap::testutil::connect_pool"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n5",
+          "kind": "call",
+          "label": "Call pool.clone()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 219,
+            "end_line": 219
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mgr = PdsSessionManager { db: pool.clone() };",
+          "metadata": {
+            "calls": [
+              "pool.clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:pool.clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n6",
+          "kind": "call",
+          "label": "Call crate::ap::testutil::unique()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 220,
+            "end_line": 220
+          },
+          "evidence": "VERIFIED",
+          "detail": "let suffix = crate::ap::testutil::unique();",
+          "metadata": {
+            "calls": [
+              "crate::ap::testutil::unique"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:crate::ap::testutil::unique"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n7",
+          "kind": "action",
+          "label": "let username = format!(\"sess_{suffix}\")",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 221,
+            "end_line": 221
+          },
+          "evidence": "VERIFIED",
+          "detail": "let username = format!(\"sess_{suffix}\");",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n8",
+          "kind": "call",
+          "label": "Call crate::db::users::UserRow::create_active(&pool, &username, \"\", \"x\", \"x\") .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 222,
+            "end_line": 224
+          },
+          "evidence": "VERIFIED",
+          "detail": "let user = crate::db::users::UserRow::create_active(&pool, &username, \"\", \"x\", \"x\") .await .expect(\"fixture user\");",
+          "metadata": {
+            "calls": [
+              "crate::db::users::UserRow::create_active(&pool, &username, \"\", \"x\", \"x\") .await .expect",
+              "crate::db::users::UserRow::create_active"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:crate::db::users::UserRow::create_active(&pool, &username, \"\", \"x\", \"x\") .await .expect",
+              "bytescape-server.src.auth:crate::db::users::UserRow::create_active"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n9",
+          "kind": "action",
+          "label": "let did = format!(\"did:plc:sess{suffix}\")",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 225,
+            "end_line": 225
+          },
+          "evidence": "VERIFIED",
+          "detail": "let did = format!(\"did:plc:sess{suffix}\");",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n10",
+          "kind": "call",
+          "label": "Call mgr.issue(&did, Some(user.id)).await.expect()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 227,
+            "end_line": 227
+          },
+          "evidence": "VERIFIED",
+          "detail": "let issued = mgr.issue(&did, Some(user.id)).await.expect(\"issue\");",
+          "metadata": {
+            "calls": [
+              "mgr.issue(&did, Some(user.id)).await.expect",
+              "mgr.issue",
+              "Some"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:mgr.issue(&did, Some(user.id)).await.expect",
+              "bytescape-server.src.auth:mgr.issue",
+              "bytescape-server.src.auth:Some"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n11",
+          "kind": "call",
+          "label": "Call mgr.validate_access(&issued.access_token).await.expect()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 228,
+            "end_line": 228
+          },
+          "evidence": "VERIFIED",
+          "detail": "let live = mgr.validate_access(&issued.access_token).await.expect(\"access validates\");",
+          "metadata": {
+            "calls": [
+              "mgr.validate_access(&issued.access_token).await.expect",
+              "mgr.validate_access"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:mgr.validate_access(&issued.access_token).await.expect",
+              "bytescape-server.src.auth:mgr.validate_access"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n12",
+          "kind": "action",
+          "label": "assert_eq!(live.did, did)",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 229,
+            "end_line": 229
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(live.did, did)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n13",
+          "kind": "action",
+          "label": "assert_eq!(live.user_id, Some(user.id))",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 230,
+            "end_line": 230
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(live.user_id, Some(user.id))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n14",
+          "kind": "action",
+          "label": "// Refresh rotates: the new access token validates, the old one dies.",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 232,
+            "end_line": 232
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Refresh rotates: the new access token validates, the old one dies.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n15",
+          "kind": "call",
+          "label": "Call mgr.refresh(&issued.refresh_token).await.expect()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 233,
+            "end_line": 233
+          },
+          "evidence": "VERIFIED",
+          "detail": "let rotated = mgr.refresh(&issued.refresh_token).await.expect(\"refresh\");",
+          "metadata": {
+            "calls": [
+              "mgr.refresh(&issued.refresh_token).await.expect",
+              "mgr.refresh"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:mgr.refresh(&issued.refresh_token).await.expect",
+              "bytescape-server.src.auth:mgr.refresh"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n16",
+          "kind": "action",
+          "label": "assert_ne!(rotated.access_token, issued.access_token)",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 234,
+            "end_line": 234
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_ne!(rotated.access_token, issued.access_token)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n17",
+          "kind": "action",
+          "label": "assert!(mgr.validate_access(&issued.access_token).await.is_err(), \"old access dies on rot...",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 235,
+            "end_line": 235
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(mgr.validate_access(&issued.access_token).await.is_err(), \"old access dies on rotation\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n18",
+          "kind": "action",
+          "label": "assert!(mgr.validate_access(&rotated.access_token).await.is_ok(), \"new access lives\")",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 236,
+            "end_line": 236
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(mgr.validate_access(&rotated.access_token).await.is_ok(), \"new access lives\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n19",
+          "kind": "action",
+          "label": "// The old refresh token cannot be replayed either.",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 237,
+            "end_line": 237
+          },
+          "evidence": "VERIFIED",
+          "detail": "// The old refresh token cannot be replayed either.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n20",
+          "kind": "action",
+          "label": "assert!(mgr.refresh(&issued.refresh_token).await.is_err(), \"rotated refresh dies\")",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 238,
+            "end_line": 238
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(mgr.refresh(&issued.refresh_token).await.is_err(), \"rotated refresh dies\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n21",
+          "kind": "call",
+          "label": "Call mgr.revoke_for_user(user.id).await.expect()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 240,
+            "end_line": 240
+          },
+          "evidence": "VERIFIED",
+          "detail": "mgr.revoke_for_user(user.id).await.expect(\"revoke\")",
+          "metadata": {
+            "calls": [
+              "mgr.revoke_for_user(user.id).await.expect",
+              "mgr.revoke_for_user"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:mgr.revoke_for_user(user.id).await.expect",
+              "bytescape-server.src.auth:mgr.revoke_for_user"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n22",
+          "kind": "decision",
+          "label": "Switch on mgr.validate_access(&rotated.access_token).await",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 241,
+            "end_line": 245
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "mgr.validate_access(&rotated.access_token).await",
+            "domain": "",
+            "values": [
+              "Err(AppError::Auth(m))",
+              "Err(other)",
+              "Ok(_)"
+            ],
+            "subject": "mgr.validate_access(&rotated.access_token).await",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Err(AppError::Auth(m))",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Err(other)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Ok(_)",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n23",
+          "kind": "action",
+          "label": "assert!(m.contains(\"revoked\"), \"revoked session must not validate: {m}\")",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 242,
+            "end_line": 242
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(m.contains(\"revoked\"), \"revoked session must not validate: {m}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n24",
+          "kind": "action",
+          "label": "panic!(\"expected an auth error, got {other:?}\")",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 243,
+            "end_line": 243
+          },
+          "evidence": "VERIFIED",
+          "detail": "panic!(\"expected an auth error, got {other:?}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n25",
+          "kind": "action",
+          "label": "panic!(\"revoked session must not validate\")",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 244,
+            "end_line": 244
+          },
+          "evidence": "VERIFIED",
+          "detail": "panic!(\"revoked session must not validate\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n26",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM pds_sessions WHERE did = $1\") .bind(&did) .execute()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 247,
+            "end_line": 250
+          },
+          "evidence": "VERIFIED",
+          "detail": "let _ = sqlx::query(\"DELETE FROM pds_sessions WHERE did = $1\") .bind(&did) .execute(&pool) .await;",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM pds_sessions WHERE did = $1\") .bind(&did) .execute",
+              "sqlx::query(\"DELETE FROM pds_sessions WHERE did = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:sqlx::query(\"DELETE FROM pds_sessions WHERE did = $1\") .bind(&did) .execute",
+              "bytescape-server.src.auth:sqlx::query(\"DELETE FROM pds_sessions WHERE did = $1\") .bind",
+              "bytescape-server.src.auth:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n27",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user.id) .execute()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 251,
+            "end_line": 254
+          },
+          "evidence": "VERIFIED",
+          "detail": "let _ = sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user.id) .execute(&pool) .await;",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user.id) .execute",
+              "sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user.id) .execute",
+              "bytescape-server.src.auth:sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind",
+              "bytescape-server.src.auth:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:n28",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 212,
+            "end_line": 255
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-6e7ef2151ae14a5a:e1",
+          "source": "flow-6e7ef2151ae14a5a:n1",
+          "target": "flow-6e7ef2151ae14a5a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e2",
+          "source": "flow-6e7ef2151ae14a5a:n2",
+          "target": "flow-6e7ef2151ae14a5a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e3",
+          "source": "flow-6e7ef2151ae14a5a:n3",
+          "target": "flow-6e7ef2151ae14a5a:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e4",
+          "source": "flow-6e7ef2151ae14a5a:n4",
+          "target": "flow-6e7ef2151ae14a5a:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e5",
+          "source": "flow-6e7ef2151ae14a5a:n5",
+          "target": "flow-6e7ef2151ae14a5a:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e6",
+          "source": "flow-6e7ef2151ae14a5a:n6",
+          "target": "flow-6e7ef2151ae14a5a:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e7",
+          "source": "flow-6e7ef2151ae14a5a:n7",
+          "target": "flow-6e7ef2151ae14a5a:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e8",
+          "source": "flow-6e7ef2151ae14a5a:n8",
+          "target": "flow-6e7ef2151ae14a5a:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e9",
+          "source": "flow-6e7ef2151ae14a5a:n9",
+          "target": "flow-6e7ef2151ae14a5a:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e10",
+          "source": "flow-6e7ef2151ae14a5a:n10",
+          "target": "flow-6e7ef2151ae14a5a:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e11",
+          "source": "flow-6e7ef2151ae14a5a:n11",
+          "target": "flow-6e7ef2151ae14a5a:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e12",
+          "source": "flow-6e7ef2151ae14a5a:n12",
+          "target": "flow-6e7ef2151ae14a5a:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e13",
+          "source": "flow-6e7ef2151ae14a5a:n13",
+          "target": "flow-6e7ef2151ae14a5a:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e14",
+          "source": "flow-6e7ef2151ae14a5a:n14",
+          "target": "flow-6e7ef2151ae14a5a:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e15",
+          "source": "flow-6e7ef2151ae14a5a:n15",
+          "target": "flow-6e7ef2151ae14a5a:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e16",
+          "source": "flow-6e7ef2151ae14a5a:n16",
+          "target": "flow-6e7ef2151ae14a5a:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e17",
+          "source": "flow-6e7ef2151ae14a5a:n17",
+          "target": "flow-6e7ef2151ae14a5a:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e18",
+          "source": "flow-6e7ef2151ae14a5a:n18",
+          "target": "flow-6e7ef2151ae14a5a:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e19",
+          "source": "flow-6e7ef2151ae14a5a:n19",
+          "target": "flow-6e7ef2151ae14a5a:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e20",
+          "source": "flow-6e7ef2151ae14a5a:n20",
+          "target": "flow-6e7ef2151ae14a5a:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e21",
+          "source": "flow-6e7ef2151ae14a5a:n21",
+          "target": "flow-6e7ef2151ae14a5a:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e22",
+          "source": "flow-6e7ef2151ae14a5a:n22",
+          "target": "flow-6e7ef2151ae14a5a:n23",
+          "label": "Err(AppError::Auth(m))",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e23",
+          "source": "flow-6e7ef2151ae14a5a:n22",
+          "target": "flow-6e7ef2151ae14a5a:n24",
+          "label": "Err(other)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e24",
+          "source": "flow-6e7ef2151ae14a5a:n22",
+          "target": "flow-6e7ef2151ae14a5a:n25",
+          "label": "Ok(_)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e25",
+          "source": "flow-6e7ef2151ae14a5a:n23",
+          "target": "flow-6e7ef2151ae14a5a:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e26",
+          "source": "flow-6e7ef2151ae14a5a:n24",
+          "target": "flow-6e7ef2151ae14a5a:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e27",
+          "source": "flow-6e7ef2151ae14a5a:n25",
+          "target": "flow-6e7ef2151ae14a5a:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e28",
+          "source": "flow-6e7ef2151ae14a5a:n26",
+          "target": "flow-6e7ef2151ae14a5a:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-6e7ef2151ae14a5a:e29",
+          "source": "flow-6e7ef2151ae14a5a:n27",
+          "target": "flow-6e7ef2151ae14a5a:n28",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-9b4958e02d6b62d9",
+      "name": "expired_access_and_refresh_are_rejected",
+      "symbol": "bytescape-server.src.auth:expired_access_and_refresh_are_rejected",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/auth/pds_session.rs",
+        "start_line": 259,
+        "end_line": 289
+      },
+      "nodes": [
+        {
+          "id": "flow-9b4958e02d6b62d9:n1",
+          "kind": "entry",
+          "label": "expired_access_and_refresh_are_rejected",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 259,
+            "end_line": 289
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.auth:expired_access_and_refresh_are_rejected",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:n2",
+          "kind": "call",
+          "label": "Call dotenvy::dotenv()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 260,
+            "end_line": 260
+          },
+          "evidence": "VERIFIED",
+          "detail": "let _ = dotenvy::dotenv();",
+          "metadata": {
+            "calls": [
+              "dotenvy::dotenv"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:dotenvy::dotenv"
+            ]
+          }
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:n3",
+          "kind": "call",
+          "label": "Call dotenvy::from_filename()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 261,
+            "end_line": 261
+          },
+          "evidence": "VERIFIED",
+          "detail": "let _ = dotenvy::from_filename(\"bytescape-server/.env\");",
+          "metadata": {
+            "calls": [
+              "dotenvy::from_filename"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:dotenvy::from_filename"
+            ]
+          }
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:n4",
+          "kind": "call",
+          "label": "Call crate::ap::testutil::connect_pool()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 262,
+            "end_line": 265
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(pool) = crate::ap::testutil::connect_pool().await else { eprintln!(\"[test] expired_access_and_refresh_are_rejected skipped: DATABASE_URL unset — asserted nothing\"); return; };",
+          "metadata": {
+            "calls": [
+              "crate::ap::testutil::connect_pool"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:crate::ap::testutil::connect_pool"
+            ]
+          }
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:n5",
+          "kind": "call",
+          "label": "Call pool.clone()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 266,
+            "end_line": 266
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mgr = PdsSessionManager { db: pool.clone() };",
+          "metadata": {
+            "calls": [
+              "pool.clone"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:pool.clone"
+            ]
+          }
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:n6",
+          "kind": "call",
+          "label": "Call crate::ap::testutil::unique()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 267,
+            "end_line": 267
+          },
+          "evidence": "VERIFIED",
+          "detail": "let suffix = crate::ap::testutil::unique();",
+          "metadata": {
+            "calls": [
+              "crate::ap::testutil::unique"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:crate::ap::testutil::unique"
+            ]
+          }
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:n7",
+          "kind": "action",
+          "label": "let did = format!(\"did:plc:exp{suffix}\")",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 268,
+            "end_line": 268
+          },
+          "evidence": "VERIFIED",
+          "detail": "let did = format!(\"did:plc:exp{suffix}\");",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:n8",
+          "kind": "call",
+          "label": "Call mgr.issue(&did, None).await.expect()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 269,
+            "end_line": 269
+          },
+          "evidence": "VERIFIED",
+          "detail": "let issued = mgr.issue(&did, None).await.expect(\"issue\");",
+          "metadata": {
+            "calls": [
+              "mgr.issue(&did, None).await.expect",
+              "mgr.issue"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:mgr.issue(&did, None).await.expect",
+              "bytescape-server.src.auth:mgr.issue"
+            ]
+          }
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:n9",
+          "kind": "call",
+          "label": "Call sqlx::query(\"UPDATE pds_sessions SET access_expires_at = NOW() - INTERVAL '1 minute' WHERE did = $1\") .bind(&did)...",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 270,
+            "end_line": 274
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"UPDATE pds_sessions SET access_expires_at = NOW() - INTERVAL '1 minute' WHERE did = $1\") .bind(&did) .execute(&pool) .await .expect(\"expire access\")",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"UPDATE pds_sessions SET access_expires_at = NOW() - INTERVAL '1 minute' WHERE did = $1\") .bind(&did) .execute(&pool) .await .expect",
+              "sqlx::query(\"UPDATE pds_sessions SET access_expires_at = NOW() - INTERVAL '1 minute' WHERE did = $1\") .bind(&did) .execute",
+              "sqlx::query(\"UPDATE pds_sessions SET access_expires_at = NOW() - INTERVAL '1 minute' WHERE did = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:sqlx::query(\"UPDATE pds_sessions SET access_expires_at = NOW() - INTERVAL '1 minute' WHERE did = $1\") .bind(&did) .execute(&pool) .await .expect",
+              "bytescape-server.src.auth:sqlx::query(\"UPDATE pds_sessions SET access_expires_at = NOW() - INTERVAL '1 minute' WHERE did = $1\") .bind(&did) .execute",
+              "bytescape-server.src.auth:sqlx::query(\"UPDATE pds_sessions SET access_expires_at = NOW() - INTERVAL '1 minute' WHERE did = $1\") .bind",
+              "bytescape-server.src.auth:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:n10",
+          "kind": "decision",
+          "label": "Switch on mgr.validate_access(&issued.access_token).await",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 275,
+            "end_line": 279
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "mgr.validate_access(&issued.access_token).await",
+            "domain": "",
+            "values": [
+              "Err(AppError::Auth(m))",
+              "Err(other)",
+              "Ok(_)"
+            ],
+            "subject": "mgr.validate_access(&issued.access_token).await",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Err(AppError::Auth(m))",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Err(other)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Ok(_)",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:n11",
+          "kind": "action",
+          "label": "assert!(m.contains(\"expired\"), \"expired access token must be refused: {m}\")",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 276,
+            "end_line": 276
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(m.contains(\"expired\"), \"expired access token must be refused: {m}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:n12",
+          "kind": "action",
+          "label": "panic!(\"expected an auth error, got {other:?}\")",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 277,
+            "end_line": 277
+          },
+          "evidence": "VERIFIED",
+          "detail": "panic!(\"expected an auth error, got {other:?}\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:n13",
+          "kind": "action",
+          "label": "panic!(\"expired access token must be refused\")",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 278,
+            "end_line": 278
+          },
+          "evidence": "VERIFIED",
+          "detail": "panic!(\"expired access token must be refused\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:n14",
+          "kind": "action",
+          "label": "assert!(mgr.validate_access(&issued.access_token).await.is_err())",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 280,
+            "end_line": 280
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(mgr.validate_access(&issued.access_token).await.is_err())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:n15",
+          "kind": "action",
+          "label": "assert!(mgr.refresh(&issued.refresh_token).await.is_ok(), \"refresh still live\")",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 281,
+            "end_line": 281
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(mgr.refresh(&issued.refresh_token).await.is_ok(), \"refresh still live\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:n16",
+          "kind": "action",
+          "label": "// An unknown token is refused outright.",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 282,
+            "end_line": 282
+          },
+          "evidence": "VERIFIED",
+          "detail": "// An unknown token is refused outright.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:n17",
+          "kind": "action",
+          "label": "assert!(mgr.validate_access(\"not-a-real-token\").await.is_err())",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 283,
+            "end_line": 283
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!(mgr.validate_access(\"not-a-real-token\").await.is_err())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:n18",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM pds_sessions WHERE did = $1\") .bind(&did) .execute()",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 285,
+            "end_line": 288
+          },
+          "evidence": "VERIFIED",
+          "detail": "let _ = sqlx::query(\"DELETE FROM pds_sessions WHERE did = $1\") .bind(&did) .execute(&pool) .await;",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM pds_sessions WHERE did = $1\") .bind(&did) .execute",
+              "sqlx::query(\"DELETE FROM pds_sessions WHERE did = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.auth:sqlx::query(\"DELETE FROM pds_sessions WHERE did = $1\") .bind(&did) .execute",
+              "bytescape-server.src.auth:sqlx::query(\"DELETE FROM pds_sessions WHERE did = $1\") .bind",
+              "bytescape-server.src.auth:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:n19",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/auth/pds_session.rs",
+            "start_line": 259,
+            "end_line": 289
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9b4958e02d6b62d9:e1",
+          "source": "flow-9b4958e02d6b62d9:n1",
+          "target": "flow-9b4958e02d6b62d9:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:e2",
+          "source": "flow-9b4958e02d6b62d9:n2",
+          "target": "flow-9b4958e02d6b62d9:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:e3",
+          "source": "flow-9b4958e02d6b62d9:n3",
+          "target": "flow-9b4958e02d6b62d9:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:e4",
+          "source": "flow-9b4958e02d6b62d9:n4",
+          "target": "flow-9b4958e02d6b62d9:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:e5",
+          "source": "flow-9b4958e02d6b62d9:n5",
+          "target": "flow-9b4958e02d6b62d9:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:e6",
+          "source": "flow-9b4958e02d6b62d9:n6",
+          "target": "flow-9b4958e02d6b62d9:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:e7",
+          "source": "flow-9b4958e02d6b62d9:n7",
+          "target": "flow-9b4958e02d6b62d9:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:e8",
+          "source": "flow-9b4958e02d6b62d9:n8",
+          "target": "flow-9b4958e02d6b62d9:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:e9",
+          "source": "flow-9b4958e02d6b62d9:n9",
+          "target": "flow-9b4958e02d6b62d9:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:e10",
+          "source": "flow-9b4958e02d6b62d9:n10",
+          "target": "flow-9b4958e02d6b62d9:n11",
+          "label": "Err(AppError::Auth(m))",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:e11",
+          "source": "flow-9b4958e02d6b62d9:n10",
+          "target": "flow-9b4958e02d6b62d9:n12",
+          "label": "Err(other)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:e12",
+          "source": "flow-9b4958e02d6b62d9:n10",
+          "target": "flow-9b4958e02d6b62d9:n13",
+          "label": "Ok(_)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:e13",
+          "source": "flow-9b4958e02d6b62d9:n11",
+          "target": "flow-9b4958e02d6b62d9:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:e14",
+          "source": "flow-9b4958e02d6b62d9:n12",
+          "target": "flow-9b4958e02d6b62d9:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:e15",
+          "source": "flow-9b4958e02d6b62d9:n13",
+          "target": "flow-9b4958e02d6b62d9:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:e16",
+          "source": "flow-9b4958e02d6b62d9:n14",
+          "target": "flow-9b4958e02d6b62d9:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:e17",
+          "source": "flow-9b4958e02d6b62d9:n15",
+          "target": "flow-9b4958e02d6b62d9:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:e18",
+          "source": "flow-9b4958e02d6b62d9:n16",
+          "target": "flow-9b4958e02d6b62d9:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:e19",
+          "source": "flow-9b4958e02d6b62d9:n17",
+          "target": "flow-9b4958e02d6b62d9:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9b4958e02d6b62d9:e20",
+          "source": "flow-9b4958e02d6b62d9:n18",
+          "target": "flow-9b4958e02d6b62d9:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

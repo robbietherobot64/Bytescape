@@ -1,0 +1,2035 @@
+{
+  "path": "apps/web/src/screens/NotificationsScreen.tsx",
+  "language": "typescript",
+  "sha256": "37558cbcd14dfdabb68b213010c9717f6faa9528c33d689461d4f88861b9616b",
+  "flows": [
+    {
+      "id": "flow-0007e5820efd7513",
+      "name": "formatRelative",
+      "symbol": "apps.web.src.screens.NotificationsScreen:formatRelative",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/screens/NotificationsScreen.tsx",
+        "start_line": 52,
+        "end_line": 64
+      },
+      "nodes": [
+        {
+          "id": "flow-0007e5820efd7513:n1",
+          "kind": "entry",
+          "label": "formatRelative",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 52,
+            "end_line": 64
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.screens.NotificationsScreen:formatRelative",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0007e5820efd7513:n2",
+          "kind": "call",
+          "label": "Call new Date(iso).getTime()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 53,
+            "end_line": 53
+          },
+          "evidence": "VERIFIED",
+          "detail": "const then = new Date(iso).getTime();",
+          "metadata": {
+            "calls": [
+              "new Date(iso).getTime"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:new Date(iso).getTime"
+            ]
+          }
+        },
+        {
+          "id": "flow-0007e5820efd7513:n3",
+          "kind": "call",
+          "label": "Call Date.now()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 54,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "const now = Date.now();",
+          "metadata": {
+            "calls": [
+              "Date.now"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:Date.now"
+            ]
+          }
+        },
+        {
+          "id": "flow-0007e5820efd7513:n4",
+          "kind": "call",
+          "label": "Call Math.max()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 55,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "const s = Math.max(0, Math.floor((now - then) / 1000));",
+          "metadata": {
+            "calls": [
+              "Math.max",
+              "Math.floor"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:Math.max",
+              "apps.web.src.screens.NotificationsScreen:Math.floor"
+            ]
+          }
+        },
+        {
+          "id": "flow-0007e5820efd7513:n5",
+          "kind": "decision",
+          "label": "s < 60",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 56,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "s < 60",
+          "metadata": {
+            "condition": "s < 60",
+            "domain": "",
+            "values": [],
+            "subject": "s < 60",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0007e5820efd7513:n6",
+          "kind": "terminal",
+          "label": "Return 'now'",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 56,
+            "end_line": 56
+          },
+          "evidence": "VERIFIED",
+          "detail": "return 'now';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0007e5820efd7513:n7",
+          "kind": "call",
+          "label": "Call Math.floor()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 57,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "const m = Math.floor(s / 60);",
+          "metadata": {
+            "calls": [
+              "Math.floor"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:Math.floor"
+            ]
+          }
+        },
+        {
+          "id": "flow-0007e5820efd7513:n8",
+          "kind": "decision",
+          "label": "m < 60",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 58,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "m < 60",
+          "metadata": {
+            "condition": "m < 60",
+            "domain": "",
+            "values": [],
+            "subject": "m < 60",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0007e5820efd7513:n9",
+          "kind": "terminal",
+          "label": "Return `${m}m`",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 58,
+            "end_line": 58
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${m}m`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0007e5820efd7513:n10",
+          "kind": "call",
+          "label": "Call Math.floor()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 59,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "const h = Math.floor(m / 60);",
+          "metadata": {
+            "calls": [
+              "Math.floor"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:Math.floor"
+            ]
+          }
+        },
+        {
+          "id": "flow-0007e5820efd7513:n11",
+          "kind": "decision",
+          "label": "h < 24",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "h < 24",
+          "metadata": {
+            "condition": "h < 24",
+            "domain": "",
+            "values": [],
+            "subject": "h < 24",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0007e5820efd7513:n12",
+          "kind": "terminal",
+          "label": "Return `${h}h`",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 60,
+            "end_line": 60
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${h}h`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0007e5820efd7513:n13",
+          "kind": "call",
+          "label": "Call Math.floor()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 61,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "const d = Math.floor(h / 24);",
+          "metadata": {
+            "calls": [
+              "Math.floor"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:Math.floor"
+            ]
+          }
+        },
+        {
+          "id": "flow-0007e5820efd7513:n14",
+          "kind": "decision",
+          "label": "d < 7",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 62,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "d < 7",
+          "metadata": {
+            "condition": "d < 7",
+            "domain": "",
+            "values": [],
+            "subject": "d < 7",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0007e5820efd7513:n15",
+          "kind": "terminal",
+          "label": "Return `${d}d`",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 62,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${d}d`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-0007e5820efd7513:n16",
+          "kind": "call",
+          "label": "Call Math.floor()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 63,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${Math.floor(d / 7)}w`;",
+          "metadata": {
+            "calls": [
+              "Math.floor"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:Math.floor"
+            ]
+          }
+        },
+        {
+          "id": "flow-0007e5820efd7513:n17",
+          "kind": "terminal",
+          "label": "Return `${Math.floor(d / 7)}w`",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 63,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${Math.floor(d / 7)}w`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-0007e5820efd7513:e1",
+          "source": "flow-0007e5820efd7513:n1",
+          "target": "flow-0007e5820efd7513:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0007e5820efd7513:e2",
+          "source": "flow-0007e5820efd7513:n2",
+          "target": "flow-0007e5820efd7513:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0007e5820efd7513:e3",
+          "source": "flow-0007e5820efd7513:n3",
+          "target": "flow-0007e5820efd7513:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0007e5820efd7513:e4",
+          "source": "flow-0007e5820efd7513:n4",
+          "target": "flow-0007e5820efd7513:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0007e5820efd7513:e5",
+          "source": "flow-0007e5820efd7513:n5",
+          "target": "flow-0007e5820efd7513:n6",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0007e5820efd7513:e6",
+          "source": "flow-0007e5820efd7513:n5",
+          "target": "flow-0007e5820efd7513:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0007e5820efd7513:e7",
+          "source": "flow-0007e5820efd7513:n7",
+          "target": "flow-0007e5820efd7513:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0007e5820efd7513:e8",
+          "source": "flow-0007e5820efd7513:n8",
+          "target": "flow-0007e5820efd7513:n9",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0007e5820efd7513:e9",
+          "source": "flow-0007e5820efd7513:n8",
+          "target": "flow-0007e5820efd7513:n10",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0007e5820efd7513:e10",
+          "source": "flow-0007e5820efd7513:n10",
+          "target": "flow-0007e5820efd7513:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0007e5820efd7513:e11",
+          "source": "flow-0007e5820efd7513:n11",
+          "target": "flow-0007e5820efd7513:n12",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0007e5820efd7513:e12",
+          "source": "flow-0007e5820efd7513:n11",
+          "target": "flow-0007e5820efd7513:n13",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0007e5820efd7513:e13",
+          "source": "flow-0007e5820efd7513:n13",
+          "target": "flow-0007e5820efd7513:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0007e5820efd7513:e14",
+          "source": "flow-0007e5820efd7513:n14",
+          "target": "flow-0007e5820efd7513:n15",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0007e5820efd7513:e15",
+          "source": "flow-0007e5820efd7513:n14",
+          "target": "flow-0007e5820efd7513:n16",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-0007e5820efd7513:e16",
+          "source": "flow-0007e5820efd7513:n16",
+          "target": "flow-0007e5820efd7513:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-25cdffcf46243019",
+      "name": "dayGroup",
+      "symbol": "apps.web.src.screens.NotificationsScreen:dayGroup",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/screens/NotificationsScreen.tsx",
+        "start_line": 66,
+        "end_line": 75
+      },
+      "nodes": [
+        {
+          "id": "flow-25cdffcf46243019:n1",
+          "kind": "entry",
+          "label": "dayGroup",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 66,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.screens.NotificationsScreen:dayGroup",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-25cdffcf46243019:n2",
+          "kind": "action",
+          "label": "Set then",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 67,
+            "end_line": 67
+          },
+          "evidence": "VERIFIED",
+          "detail": "const then = new Date(iso);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-25cdffcf46243019:n3",
+          "kind": "action",
+          "label": "Set now",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 68,
+            "end_line": 68
+          },
+          "evidence": "VERIFIED",
+          "detail": "const now = new Date();",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-25cdffcf46243019:n4",
+          "kind": "call",
+          "label": "Call new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 69,
+            "end_line": 69
+          },
+          "evidence": "VERIFIED",
+          "detail": "const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();",
+          "metadata": {
+            "calls": [
+              "new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime",
+              "now.getFullYear",
+              "now.getMonth",
+              "now.getDate"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime",
+              "apps.web.src.screens.NotificationsScreen:now.getFullYear",
+              "apps.web.src.screens.NotificationsScreen:now.getMonth",
+              "apps.web.src.screens.NotificationsScreen:now.getDate"
+            ]
+          }
+        },
+        {
+          "id": "flow-25cdffcf46243019:n5",
+          "kind": "call",
+          "label": "Call then.getTime()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 70,
+            "end_line": 70
+          },
+          "evidence": "VERIFIED",
+          "detail": "const t = then.getTime();",
+          "metadata": {
+            "calls": [
+              "then.getTime"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:then.getTime"
+            ]
+          }
+        },
+        {
+          "id": "flow-25cdffcf46243019:n6",
+          "kind": "decision",
+          "label": "t >= startOfToday",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 71,
+            "end_line": 71
+          },
+          "evidence": "VERIFIED",
+          "detail": "t >= startOfToday",
+          "metadata": {
+            "condition": "t >= startOfToday",
+            "domain": "",
+            "values": [],
+            "subject": "t >= startOfToday",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-25cdffcf46243019:n7",
+          "kind": "terminal",
+          "label": "Return 'Today'",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 71,
+            "end_line": 71
+          },
+          "evidence": "VERIFIED",
+          "detail": "return 'Today';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-25cdffcf46243019:n8",
+          "kind": "decision",
+          "label": "t >= startOfToday - 86400000",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 72,
+            "end_line": 72
+          },
+          "evidence": "VERIFIED",
+          "detail": "t >= startOfToday - 86400000",
+          "metadata": {
+            "condition": "t >= startOfToday - 86400000",
+            "domain": "",
+            "values": [],
+            "subject": "t >= startOfToday - 86400000",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-25cdffcf46243019:n9",
+          "kind": "terminal",
+          "label": "Return 'Yesterday'",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 72,
+            "end_line": 72
+          },
+          "evidence": "VERIFIED",
+          "detail": "return 'Yesterday';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-25cdffcf46243019:n10",
+          "kind": "decision",
+          "label": "t >= startOfToday - 7 * 86400000",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 73,
+            "end_line": 73
+          },
+          "evidence": "VERIFIED",
+          "detail": "t >= startOfToday - 7 * 86400000",
+          "metadata": {
+            "condition": "t >= startOfToday - 7 * 86400000",
+            "domain": "",
+            "values": [],
+            "subject": "t >= startOfToday - 7 * 86400000",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-25cdffcf46243019:n11",
+          "kind": "terminal",
+          "label": "Return 'This week'",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 73,
+            "end_line": 73
+          },
+          "evidence": "VERIFIED",
+          "detail": "return 'This week';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-25cdffcf46243019:n12",
+          "kind": "terminal",
+          "label": "Return 'Older'",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 74,
+            "end_line": 74
+          },
+          "evidence": "VERIFIED",
+          "detail": "return 'Older';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-25cdffcf46243019:e1",
+          "source": "flow-25cdffcf46243019:n1",
+          "target": "flow-25cdffcf46243019:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-25cdffcf46243019:e2",
+          "source": "flow-25cdffcf46243019:n2",
+          "target": "flow-25cdffcf46243019:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-25cdffcf46243019:e3",
+          "source": "flow-25cdffcf46243019:n3",
+          "target": "flow-25cdffcf46243019:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-25cdffcf46243019:e4",
+          "source": "flow-25cdffcf46243019:n4",
+          "target": "flow-25cdffcf46243019:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-25cdffcf46243019:e5",
+          "source": "flow-25cdffcf46243019:n5",
+          "target": "flow-25cdffcf46243019:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-25cdffcf46243019:e6",
+          "source": "flow-25cdffcf46243019:n6",
+          "target": "flow-25cdffcf46243019:n7",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-25cdffcf46243019:e7",
+          "source": "flow-25cdffcf46243019:n6",
+          "target": "flow-25cdffcf46243019:n8",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-25cdffcf46243019:e8",
+          "source": "flow-25cdffcf46243019:n8",
+          "target": "flow-25cdffcf46243019:n9",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-25cdffcf46243019:e9",
+          "source": "flow-25cdffcf46243019:n8",
+          "target": "flow-25cdffcf46243019:n10",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-25cdffcf46243019:e10",
+          "source": "flow-25cdffcf46243019:n10",
+          "target": "flow-25cdffcf46243019:n11",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-25cdffcf46243019:e11",
+          "source": "flow-25cdffcf46243019:n10",
+          "target": "flow-25cdffcf46243019:n12",
+          "label": "No",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c33a22ca4f9ef6cd",
+      "name": "actorHandle",
+      "symbol": "apps.web.src.screens.NotificationsScreen:actorHandle",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/screens/NotificationsScreen.tsx",
+        "start_line": 77,
+        "end_line": 81
+      },
+      "nodes": [
+        {
+          "id": "flow-c33a22ca4f9ef6cd:n1",
+          "kind": "entry",
+          "label": "actorHandle",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 77,
+            "end_line": 81
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.screens.NotificationsScreen:actorHandle",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c33a22ca4f9ef6cd:n2",
+          "kind": "action",
+          "label": "Set data",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 78,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "const data = n.data as Record<string, unknown> | null | undefined;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c33a22ca4f9ef6cd:n3",
+          "kind": "action",
+          "label": "Set h",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 79,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "const h = data?.actor_handle || n.actor_id;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c33a22ca4f9ef6cd:n4",
+          "kind": "call",
+          "label": "Call h.replace()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 80,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "return typeof h === 'string' ? h.replace(/^@/, '') : 'someone';",
+          "metadata": {
+            "calls": [
+              "h.replace"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:h.replace"
+            ]
+          }
+        },
+        {
+          "id": "flow-c33a22ca4f9ef6cd:n5",
+          "kind": "terminal",
+          "label": "Return typeof h === 'string' ? h.replace(/^@/, '') : 'someone'",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 80,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "return typeof h === 'string' ? h.replace(/^@/, '') : 'someone';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c33a22ca4f9ef6cd:e1",
+          "source": "flow-c33a22ca4f9ef6cd:n1",
+          "target": "flow-c33a22ca4f9ef6cd:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c33a22ca4f9ef6cd:e2",
+          "source": "flow-c33a22ca4f9ef6cd:n2",
+          "target": "flow-c33a22ca4f9ef6cd:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c33a22ca4f9ef6cd:e3",
+          "source": "flow-c33a22ca4f9ef6cd:n3",
+          "target": "flow-c33a22ca4f9ef6cd:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c33a22ca4f9ef6cd:e4",
+          "source": "flow-c33a22ca4f9ef6cd:n4",
+          "target": "flow-c33a22ca4f9ef6cd:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-44e45e0fb61f2a51",
+      "name": "subjectPreview",
+      "symbol": "apps.web.src.screens.NotificationsScreen:subjectPreview",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/screens/NotificationsScreen.tsx",
+        "start_line": 83,
+        "end_line": 87
+      },
+      "nodes": [
+        {
+          "id": "flow-44e45e0fb61f2a51:n1",
+          "kind": "entry",
+          "label": "subjectPreview",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 83,
+            "end_line": 87
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.screens.NotificationsScreen:subjectPreview",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-44e45e0fb61f2a51:n2",
+          "kind": "action",
+          "label": "Set data",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 84,
+            "end_line": 84
+          },
+          "evidence": "VERIFIED",
+          "detail": "const data = n.data as Record<string, unknown> | null | undefined;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-44e45e0fb61f2a51:n3",
+          "kind": "action",
+          "label": "Set uri",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 85,
+            "end_line": 85
+          },
+          "evidence": "VERIFIED",
+          "detail": "const uri = data?.subject_uri;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-44e45e0fb61f2a51:n4",
+          "kind": "terminal",
+          "label": "Return typeof uri === 'string' && uri ? '[post]' : null",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 86,
+            "end_line": 86
+          },
+          "evidence": "VERIFIED",
+          "detail": "return typeof uri === 'string' && uri ? '[post]' : null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-44e45e0fb61f2a51:e1",
+          "source": "flow-44e45e0fb61f2a51:n1",
+          "target": "flow-44e45e0fb61f2a51:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-44e45e0fb61f2a51:e2",
+          "source": "flow-44e45e0fb61f2a51:n2",
+          "target": "flow-44e45e0fb61f2a51:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-44e45e0fb61f2a51:e3",
+          "source": "flow-44e45e0fb61f2a51:n3",
+          "target": "flow-44e45e0fb61f2a51:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ac5df8d937fa8fb0",
+      "name": "NotificationsScreen",
+      "symbol": "apps.web.src.screens.NotificationsScreen:NotificationsScreen",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/screens/NotificationsScreen.tsx",
+        "start_line": 89,
+        "end_line": 450
+      },
+      "nodes": [
+        {
+          "id": "flow-ac5df8d937fa8fb0:n1",
+          "kind": "entry",
+          "label": "Component: NotificationsScreen",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 89,
+            "end_line": 450
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.screens.NotificationsScreen:NotificationsScreen",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n2",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 90,
+            "end_line": 90
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [items, setItems] = useState<NotificationItem[]>([]);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n3",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 91,
+            "end_line": 91
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n4",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 92,
+            "end_line": 92
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [activeFilter, setActiveFilter] = useState<'all' | NotificationType>('all');",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n5",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 93,
+            "end_line": 93
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [hasMore, setHasMore] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n6",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 94,
+            "end_line": 94
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [loadingMore, setLoadingMore] = useState(false);",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n7",
+          "kind": "call",
+          "label": "Call useState()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 95,
+            "end_line": 95
+          },
+          "evidence": "VERIFIED",
+          "detail": "const [resolving, setResolving] = useState<Record<string, boolean>>({});",
+          "metadata": {
+            "calls": [
+              "useState"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:useState"
+            ]
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n8",
+          "kind": "call",
+          "label": "Call useRef()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 96,
+            "end_line": 96
+          },
+          "evidence": "VERIFIED",
+          "detail": "const filterRef = useRef<HTMLDivElement>(null);",
+          "metadata": {
+            "calls": [
+              "useRef"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:useRef"
+            ]
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n9",
+          "kind": "call",
+          "label": "Call useCallback()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 98,
+            "end_line": 120
+          },
+          "evidence": "VERIFIED",
+          "detail": "const load = useCallback(async (filter: 'all' | NotificationType, cursor?: string) => { if (cursor) setLoadingMore(true); else setStatus('loading'); try { const res = await notificationsApi.list({ type: filter === 'all' ? undefined : filter, cursor, limit: 20, }); const list = res.notifications || []; setItems((prev) => { if (!cursor) return list; const seen = new Set(prev.map((n) => n.id)); return [...prev, ...list.filter((n) => !seen.has(n.id))]; }); setHasMore(list.length === 20); setStatus(...",
+          "metadata": {
+            "calls": [
+              "useCallback"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:useCallback"
+            ]
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n10",
+          "kind": "action",
+          "label": "// Initial load + refetch when the filter changes.",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 122,
+            "end_line": 122
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Initial load + refetch when the filter changes.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n11",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 123,
+            "end_line": 127
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { setItems([]); setHasMore(false); load(activeFilter); }, [activeFilter, load]);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n12",
+          "kind": "action",
+          "label": "// Polling delivery: 30s, paused when the tab is hidden, refetch on focus.",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 129,
+            "end_line": 129
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Polling delivery: 30s, paused when the tab is hidden, refetch on focus.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n13",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 130,
+            "end_line": 149
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { let alive = true; const refetch = () => { if (alive) load(activeFilter); }; const onVisibility = () => { if (!document.hidden) refetch(); }; const interval = setInterval(() => { if (!document.hidden) refetch(); }, 30000); document.addEventListener('visibilitychange', onVisibility); window.addEventListener('focus', onVisibility); return () => { alive = false; clearInterval(interval); document.removeEventListener('visibilitychange', onVisibility); window.removeEventListener('foc...",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n14",
+          "kind": "action",
+          "label": "// Keyboard: focus the filter bar on mount (spec 6.7 focus management).",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 151,
+            "end_line": 151
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Keyboard: focus the filter bar on mount (spec 6.7 focus management).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n15",
+          "kind": "call",
+          "label": "Call useEffect()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 152,
+            "end_line": 154
+          },
+          "evidence": "VERIFIED",
+          "detail": "useEffect(() => { filterRef.current?.focus(); }, []);",
+          "metadata": {
+            "calls": [
+              "useEffect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:useEffect"
+            ]
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n16",
+          "kind": "action",
+          "label": "Set markRead",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 156,
+            "end_line": 166
+          },
+          "evidence": "VERIFIED",
+          "detail": "const markRead = async (n: NotificationItem) => { if (n.read) return; setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x))); try { await notificationsApi.markRead(n.id); // Keep the sidebar nav badge and preview in sync. window.dispatchEvent(new CustomEvent('bytescape:notificationsChanged')); } catch { setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: false } : x))); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n17",
+          "kind": "action",
+          "label": "Set markAllRead",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 168,
+            "end_line": 176
+          },
+          "evidence": "VERIFIED",
+          "detail": "const markAllRead = async () => { setItems((prev) => prev.map((x) => ({ ...x, read: true }))); try { await notificationsApi.markAllRead(); window.dispatchEvent(new CustomEvent('bytescape:notificationsChanged')); } catch { load(activeFilter); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n18",
+          "kind": "action",
+          "label": "Set resolveRequest",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 178,
+            "end_line": 217
+          },
+          "evidence": "VERIFIED",
+          "detail": "const resolveRequest = async (n: NotificationItem, approve: boolean) => { const data = n.data as Record<string, unknown> | null | undefined; let requestId = typeof data?.request_id === 'string' ? data.request_id : undefined; if (!requestId) { // Legacy rows predate data.request_id — resolve against the pending // follow-request list by the acting actor. try { const res = await notificationsApi.followRequests(); const actor = (typeof data?.request_actor === 'string' ? data.request_actor : n.acto...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n19",
+          "kind": "action",
+          "label": "// One-click per-item delete — permanently removes the notification (no",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 219,
+            "end_line": 219
+          },
+          "evidence": "VERIFIED",
+          "detail": "// One-click per-item delete — permanently removes the notification (no",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n20",
+          "kind": "action",
+          "label": "// confirm: only the source event can recreate it).",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 220,
+            "end_line": 220
+          },
+          "evidence": "VERIFIED",
+          "detail": "// confirm: only the source event can recreate it).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n21",
+          "kind": "action",
+          "label": "Set dismiss",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 221,
+            "end_line": 230
+          },
+          "evidence": "VERIFIED",
+          "detail": "const dismiss = async (n: NotificationItem) => { setItems((prev) => prev.filter((x) => x.id !== n.id)); try { await notificationsApi.remove(n.id); window.dispatchEvent(new CustomEvent('bytescape:notificationsChanged')); } catch { // Delete failed — restore the honest list. load(activeFilter); } };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n22",
+          "kind": "action",
+          "label": "Set navigateFor",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 232,
+            "end_line": 249
+          },
+          "evidence": "VERIFIED",
+          "detail": "const navigateFor = (n: NotificationItem) => { const data = n.data as Record<string, unknown> | null | undefined; const handle = actorHandle(n); if (n.notification_type === 'follow' || n.notification_type === 'follow_request') { window.dispatchEvent(new CustomEvent('bytescape:viewProfile', { detail: { handle } })); return; } const subject = data?.subject_uri; if (typeof subject === 'string' && subject) { window.dispatchEvent(new CustomEvent('bytescape:navigateToFeed')); return; } if (n.notifica...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n23",
+          "kind": "action",
+          "label": "Set onRowClick",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 251,
+            "end_line": 254
+          },
+          "evidence": "VERIFIED",
+          "detail": "const onRowClick = (n: NotificationItem) => { markRead(n); navigateFor(n); };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n24",
+          "kind": "action",
+          "label": "// Group by day, preserving reverse-chronological order within each group.",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 256,
+            "end_line": 256
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Group by day, preserving reverse-chronological order within each group.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n25",
+          "kind": "action",
+          "label": "Set groups",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 257,
+            "end_line": 257
+          },
+          "evidence": "VERIFIED",
+          "detail": "const groups: Array<{ label: string; items: NotificationItem[] }> = [];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n26",
+          "kind": "action",
+          "label": "Repeat: for (const n of items)",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 258,
+            "end_line": 263
+          },
+          "evidence": "INFERRED",
+          "detail": "for (const n of items) { const label = dayGroup(n.created_at); const last = groups[groups.length - 1]; if (last && last.label === label) last.items.push(n); else groups.push({ label, items: [n] }); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n27",
+          "kind": "call",
+          "label": "Call dayGroup()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 259,
+            "end_line": 259
+          },
+          "evidence": "VERIFIED",
+          "detail": "const label = dayGroup(n.created_at);",
+          "metadata": {
+            "calls": [
+              "dayGroup"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:dayGroup"
+            ]
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n28",
+          "kind": "action",
+          "label": "Set last",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 260,
+            "end_line": 260
+          },
+          "evidence": "VERIFIED",
+          "detail": "const last = groups[groups.length - 1];",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n29",
+          "kind": "action",
+          "label": "Handle internal condition: last && last.label === label",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 261,
+            "end_line": 262
+          },
+          "evidence": "INFERRED",
+          "detail": "if (last && last.label === label) last.items.push(n); else groups.push({ label, items: [n] });",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n30",
+          "kind": "call",
+          "label": "Call items.filter()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 265,
+            "end_line": 265
+          },
+          "evidence": "VERIFIED",
+          "detail": "const unreadCount = items.filter((n) => !n.read).length;",
+          "metadata": {
+            "calls": [
+              "items.filter"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:items.filter"
+            ]
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n31",
+          "kind": "call",
+          "label": "Call FILTERS.map()",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 267,
+            "end_line": 449
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"screen notifications-screen\"> <div className=\"notifications-header\"> <h2 className=\"section-title notifications-title\">NOTIFICATIONS</h2> </div> {/* Filter bar (sticky) */} <div className=\"notification-filter-bar\" role=\"tablist\" aria-label=\"Notification filters\" tabIndex={-1} ref={filterRef as React.RefObject<HTMLDivElement>} > <div className=\"notification-filter-chips\"> {FILTERS.map((f) => ( <button key={f.id} role=\"tab\" aria-selected={activeFilter === f.id} className=...",
+          "metadata": {
+            "calls": [
+              "FILTERS.map",
+              "[0, 1, 2].map",
+              "FILTERS.find",
+              "FILTERS.find((f) => f.id === activeFilter)?.label.toUpperCase",
+              "FILTERS.find",
+              "groups.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "apps.web.src.screens.NotificationsScreen:FILTERS.map",
+              "apps.web.src.screens.NotificationsScreen:[0, 1, 2].map",
+              "apps.web.src.screens.NotificationsScreen:FILTERS.find",
+              "apps.web.src.screens.NotificationsScreen:FILTERS.find((f) => f.id === activeFilter)?.label.toUpperCase",
+              "apps.web.src.screens.NotificationsScreen:FILTERS.find",
+              "apps.web.src.screens.NotificationsScreen:groups.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:n32",
+          "kind": "terminal",
+          "label": "Return ( <div className=\"screen notifications-screen\"> <div className=\"notifications-header\"> <h2 className=\"section-ti...",
+          "location": {
+            "path": "apps/web/src/screens/NotificationsScreen.tsx",
+            "start_line": 267,
+            "end_line": 449
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <div className=\"screen notifications-screen\"> <div className=\"notifications-header\"> <h2 className=\"section-title notifications-title\">NOTIFICATIONS</h2> </div> {/* Filter bar (sticky) */} <div className=\"notification-filter-bar\" role=\"tablist\" aria-label=\"Notification filters\" tabIndex={-1} ref={filterRef as React.RefObject<HTMLDivElement>} > <div className=\"notification-filter-chips\"> {FILTERS.map((f) => ( <button key={f.id} role=\"tab\" aria-selected={activeFilter === f.id} className=...",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ac5df8d937fa8fb0:e1",
+          "source": "flow-ac5df8d937fa8fb0:n1",
+          "target": "flow-ac5df8d937fa8fb0:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e2",
+          "source": "flow-ac5df8d937fa8fb0:n2",
+          "target": "flow-ac5df8d937fa8fb0:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e3",
+          "source": "flow-ac5df8d937fa8fb0:n3",
+          "target": "flow-ac5df8d937fa8fb0:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e4",
+          "source": "flow-ac5df8d937fa8fb0:n4",
+          "target": "flow-ac5df8d937fa8fb0:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e5",
+          "source": "flow-ac5df8d937fa8fb0:n5",
+          "target": "flow-ac5df8d937fa8fb0:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e6",
+          "source": "flow-ac5df8d937fa8fb0:n6",
+          "target": "flow-ac5df8d937fa8fb0:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e7",
+          "source": "flow-ac5df8d937fa8fb0:n7",
+          "target": "flow-ac5df8d937fa8fb0:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e8",
+          "source": "flow-ac5df8d937fa8fb0:n8",
+          "target": "flow-ac5df8d937fa8fb0:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e9",
+          "source": "flow-ac5df8d937fa8fb0:n9",
+          "target": "flow-ac5df8d937fa8fb0:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e10",
+          "source": "flow-ac5df8d937fa8fb0:n10",
+          "target": "flow-ac5df8d937fa8fb0:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e11",
+          "source": "flow-ac5df8d937fa8fb0:n11",
+          "target": "flow-ac5df8d937fa8fb0:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e12",
+          "source": "flow-ac5df8d937fa8fb0:n12",
+          "target": "flow-ac5df8d937fa8fb0:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e13",
+          "source": "flow-ac5df8d937fa8fb0:n13",
+          "target": "flow-ac5df8d937fa8fb0:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e14",
+          "source": "flow-ac5df8d937fa8fb0:n14",
+          "target": "flow-ac5df8d937fa8fb0:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e15",
+          "source": "flow-ac5df8d937fa8fb0:n15",
+          "target": "flow-ac5df8d937fa8fb0:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e16",
+          "source": "flow-ac5df8d937fa8fb0:n16",
+          "target": "flow-ac5df8d937fa8fb0:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e17",
+          "source": "flow-ac5df8d937fa8fb0:n17",
+          "target": "flow-ac5df8d937fa8fb0:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e18",
+          "source": "flow-ac5df8d937fa8fb0:n18",
+          "target": "flow-ac5df8d937fa8fb0:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e19",
+          "source": "flow-ac5df8d937fa8fb0:n19",
+          "target": "flow-ac5df8d937fa8fb0:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e20",
+          "source": "flow-ac5df8d937fa8fb0:n20",
+          "target": "flow-ac5df8d937fa8fb0:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e21",
+          "source": "flow-ac5df8d937fa8fb0:n21",
+          "target": "flow-ac5df8d937fa8fb0:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e22",
+          "source": "flow-ac5df8d937fa8fb0:n22",
+          "target": "flow-ac5df8d937fa8fb0:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e23",
+          "source": "flow-ac5df8d937fa8fb0:n23",
+          "target": "flow-ac5df8d937fa8fb0:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e24",
+          "source": "flow-ac5df8d937fa8fb0:n24",
+          "target": "flow-ac5df8d937fa8fb0:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e25",
+          "source": "flow-ac5df8d937fa8fb0:n25",
+          "target": "flow-ac5df8d937fa8fb0:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e26",
+          "source": "flow-ac5df8d937fa8fb0:n26",
+          "target": "flow-ac5df8d937fa8fb0:n27",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e27",
+          "source": "flow-ac5df8d937fa8fb0:n27",
+          "target": "flow-ac5df8d937fa8fb0:n28",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e28",
+          "source": "flow-ac5df8d937fa8fb0:n28",
+          "target": "flow-ac5df8d937fa8fb0:n29",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e29",
+          "source": "flow-ac5df8d937fa8fb0:n26",
+          "target": "flow-ac5df8d937fa8fb0:n30",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e30",
+          "source": "flow-ac5df8d937fa8fb0:n29",
+          "target": "flow-ac5df8d937fa8fb0:n30",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e31",
+          "source": "flow-ac5df8d937fa8fb0:n30",
+          "target": "flow-ac5df8d937fa8fb0:n31",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-ac5df8d937fa8fb0:e32",
+          "source": "flow-ac5df8d937fa8fb0:n31",
+          "target": "flow-ac5df8d937fa8fb0:n32",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts"
+  ]
+}

@@ -1,0 +1,309 @@
+{
+  "path": "apps/web/src/utils/eventsToolbar.test.tsx",
+  "language": "typescript",
+  "sha256": "fd8ad8716eb711dd974da0e94e0ceee83d89ae00269958135c58acf8d12f187c",
+  "flows": [
+    {
+      "id": "flow-c048a3cd3b7e0dfa",
+      "name": "NOOP",
+      "symbol": "apps.web.src.utils.eventsToolbar.test:NOOP",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "test",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/utils/eventsToolbar.test.tsx",
+        "start_line": 70,
+        "end_line": 70
+      },
+      "nodes": [
+        {
+          "id": "flow-c048a3cd3b7e0dfa:n1",
+          "kind": "entry",
+          "label": "Test: NOOP",
+          "location": {
+            "path": "apps/web/src/utils/eventsToolbar.test.tsx",
+            "start_line": 70,
+            "end_line": 70
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.eventsToolbar.test:NOOP",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c048a3cd3b7e0dfa:n2",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "apps/web/src/utils/eventsToolbar.test.tsx",
+            "start_line": 70,
+            "end_line": 70
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c048a3cd3b7e0dfa:e1",
+          "source": "flow-c048a3cd3b7e0dfa:n1",
+          "target": "flow-c048a3cd3b7e0dfa:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": true,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-2601e76fe0ca3960",
+      "name": "renderLayout",
+      "symbol": "apps.web.src.utils.eventsToolbar.test:renderLayout",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "test",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/utils/eventsToolbar.test.tsx",
+        "start_line": 72,
+        "end_line": 76
+      },
+      "nodes": [
+        {
+          "id": "flow-2601e76fe0ca3960:n1",
+          "kind": "entry",
+          "label": "Test: renderLayout",
+          "location": {
+            "path": "apps/web/src/utils/eventsToolbar.test.tsx",
+            "start_line": 72,
+            "end_line": 76
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.eventsToolbar.test:renderLayout",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2601e76fe0ca3960:n2",
+          "kind": "call",
+          "label": "Call renderToStaticMarkup()",
+          "location": {
+            "path": "apps/web/src/utils/eventsToolbar.test.tsx",
+            "start_line": 73,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "return renderToStaticMarkup( createElement(EventsLayout, { viewer: null, onRequireSignIn: NOOP }), );",
+          "metadata": {
+            "calls": [
+              "renderToStaticMarkup",
+              "createElement"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "apps.web.src.utils.eventsToolbar.test:renderToStaticMarkup",
+              "apps.web.src.utils.eventsToolbar.test:createElement"
+            ]
+          }
+        },
+        {
+          "id": "flow-2601e76fe0ca3960:n3",
+          "kind": "terminal",
+          "label": "Return renderToStaticMarkup( createElement(EventsLayout, { viewer: null, onRequireSignIn: NOOP }), )",
+          "location": {
+            "path": "apps/web/src/utils/eventsToolbar.test.tsx",
+            "start_line": 73,
+            "end_line": 75
+          },
+          "evidence": "VERIFIED",
+          "detail": "return renderToStaticMarkup( createElement(EventsLayout, { viewer: null, onRequireSignIn: NOOP }), );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2601e76fe0ca3960:e1",
+          "source": "flow-2601e76fe0ca3960:n1",
+          "target": "flow-2601e76fe0ca3960:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2601e76fe0ca3960:e2",
+          "source": "flow-2601e76fe0ca3960:n2",
+          "target": "flow-2601e76fe0ca3960:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": true,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-c7f7ad437727e7fd",
+      "name": "localToday",
+      "symbol": "apps.web.src.utils.eventsToolbar.test:localToday",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "test",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/utils/eventsToolbar.test.tsx",
+        "start_line": 78,
+        "end_line": 81
+      },
+      "nodes": [
+        {
+          "id": "flow-c7f7ad437727e7fd:n1",
+          "kind": "entry",
+          "label": "Test: localToday",
+          "location": {
+            "path": "apps/web/src/utils/eventsToolbar.test.tsx",
+            "start_line": 78,
+            "end_line": 81
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.eventsToolbar.test:localToday",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f7ad437727e7fd:n2",
+          "kind": "action",
+          "label": "Set d",
+          "location": {
+            "path": "apps/web/src/utils/eventsToolbar.test.tsx",
+            "start_line": 79,
+            "end_line": 79
+          },
+          "evidence": "VERIFIED",
+          "detail": "const d = new Date();",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c7f7ad437727e7fd:n3",
+          "kind": "call",
+          "label": "Call d.getFullYear()",
+          "location": {
+            "path": "apps/web/src/utils/eventsToolbar.test.tsx",
+            "start_line": 80,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;",
+          "metadata": {
+            "calls": [
+              "d.getFullYear",
+              "String(d.getMonth() + 1).padStart",
+              "String",
+              "d.getMonth",
+              "String(d.getDate()).padStart",
+              "String",
+              "d.getDate"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.eventsToolbar.test:d.getFullYear",
+              "apps.web.src.utils.eventsToolbar.test:String(d.getMonth() + 1).padStart",
+              "apps.web.src.utils.eventsToolbar.test:String",
+              "apps.web.src.utils.eventsToolbar.test:d.getMonth",
+              "apps.web.src.utils.eventsToolbar.test:String(d.getDate()).padStart",
+              "apps.web.src.utils.eventsToolbar.test:String",
+              "apps.web.src.utils.eventsToolbar.test:d.getDate"
+            ]
+          }
+        },
+        {
+          "id": "flow-c7f7ad437727e7fd:n4",
+          "kind": "terminal",
+          "label": "Return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`",
+          "location": {
+            "path": "apps/web/src/utils/eventsToolbar.test.tsx",
+            "start_line": 80,
+            "end_line": 80
+          },
+          "evidence": "VERIFIED",
+          "detail": "return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-c7f7ad437727e7fd:e1",
+          "source": "flow-c7f7ad437727e7fd:n1",
+          "target": "flow-c7f7ad437727e7fd:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f7ad437727e7fd:e2",
+          "source": "flow-c7f7ad437727e7fd:n2",
+          "target": "flow-c7f7ad437727e7fd:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c7f7ad437727e7fd:e3",
+          "source": "flow-c7f7ad437727e7fd:n3",
+          "target": "flow-c7f7ad437727e7fd:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": true,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

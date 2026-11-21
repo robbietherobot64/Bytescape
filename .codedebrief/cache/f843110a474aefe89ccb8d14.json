@@ -1,0 +1,446 @@
+{
+  "path": "apps/web/src/components/SafeMarkdown.tsx",
+  "language": "typescript",
+  "sha256": "a06b8b51fe9bd9c423bf32353d5aae193bed8f973d3f99fd8bc01c9444cee660",
+  "flows": [
+    {
+      "id": "flow-bec010289537ca6a",
+      "name": "SafeMarkdown",
+      "symbol": "apps.web.src.components.SafeMarkdown:SafeMarkdown",
+      "language": "typescript",
+      "framework": "react",
+      "entry_kind": "component",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/components/SafeMarkdown.tsx",
+        "start_line": 11,
+        "end_line": 14
+      },
+      "nodes": [
+        {
+          "id": "flow-bec010289537ca6a:n1",
+          "kind": "entry",
+          "label": "Component: SafeMarkdown",
+          "location": {
+            "path": "apps/web/src/components/SafeMarkdown.tsx",
+            "start_line": 11,
+            "end_line": 14
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.SafeMarkdown:SafeMarkdown",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bec010289537ca6a:n2",
+          "kind": "call",
+          "label": "Call parseMarkdown()",
+          "location": {
+            "path": "apps/web/src/components/SafeMarkdown.tsx",
+            "start_line": 12,
+            "end_line": 12
+          },
+          "evidence": "VERIFIED",
+          "detail": "const segs = parseMarkdown(text);",
+          "metadata": {
+            "calls": [
+              "parseMarkdown"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.markdown:parseMarkdown"
+            ]
+          }
+        },
+        {
+          "id": "flow-bec010289537ca6a:n3",
+          "kind": "call",
+          "label": "Call segs.map()",
+          "location": {
+            "path": "apps/web/src/components/SafeMarkdown.tsx",
+            "start_line": 13,
+            "end_line": 13
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <>{segs.map((s, i) => renderSeg(s, i))}</>;",
+          "metadata": {
+            "calls": [
+              "segs.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.SafeMarkdown:segs.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-bec010289537ca6a:n4",
+          "kind": "terminal",
+          "label": "Return <>{segs.map((s, i) => renderSeg(s, i))}</>",
+          "location": {
+            "path": "apps/web/src/components/SafeMarkdown.tsx",
+            "start_line": 13,
+            "end_line": 13
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <>{segs.map((s, i) => renderSeg(s, i))}</>;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-bec010289537ca6a:e1",
+          "source": "flow-bec010289537ca6a:n1",
+          "target": "flow-bec010289537ca6a:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bec010289537ca6a:e2",
+          "source": "flow-bec010289537ca6a:n2",
+          "target": "flow-bec010289537ca6a:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bec010289537ca6a:e3",
+          "source": "flow-bec010289537ca6a:n3",
+          "target": "flow-bec010289537ca6a:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": true,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-075767b958ab9750",
+      "name": "renderSeg",
+      "symbol": "apps.web.src.components.SafeMarkdown:renderSeg",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/SafeMarkdown.tsx",
+        "start_line": 16,
+        "end_line": 63
+      },
+      "nodes": [
+        {
+          "id": "flow-075767b958ab9750:n1",
+          "kind": "entry",
+          "label": "renderSeg",
+          "location": {
+            "path": "apps/web/src/components/SafeMarkdown.tsx",
+            "start_line": 16,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.SafeMarkdown:renderSeg",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-075767b958ab9750:n2",
+          "kind": "decision",
+          "label": "Switch on s.t",
+          "location": {
+            "path": "apps/web/src/components/SafeMarkdown.tsx",
+            "start_line": 17,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "s.t",
+            "domain": "",
+            "values": [
+              "'code'",
+              "'em'",
+              "'heading'",
+              "'link'",
+              "'strong'",
+              "'text'"
+            ],
+            "subject": "s.t",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "'text'",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "'link'",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "'strong'",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "'em'",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "'code'",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "'heading'",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "default",
+                "outcome": "returns",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-075767b958ab9750:n3",
+          "kind": "action",
+          "label": "// React escapes this — no raw HTML execution.",
+          "location": {
+            "path": "apps/web/src/components/SafeMarkdown.tsx",
+            "start_line": 19,
+            "end_line": 19
+          },
+          "evidence": "VERIFIED",
+          "detail": "// React escapes this — no raw HTML execution.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-075767b958ab9750:n4",
+          "kind": "terminal",
+          "label": "Return <span key={i}>{s.v}</span>",
+          "location": {
+            "path": "apps/web/src/components/SafeMarkdown.tsx",
+            "start_line": 20,
+            "end_line": 20
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <span key={i}>{s.v}</span>;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-075767b958ab9750:n5",
+          "kind": "terminal",
+          "label": "Return ( <a key={i} href={s.href} target=\"_blank\" rel=\"noopener noreferrer\" onClick={(e) => e.stopPropagation()} style=...",
+          "location": {
+            "path": "apps/web/src/components/SafeMarkdown.tsx",
+            "start_line": 22,
+            "end_line": 33
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <a key={i} href={s.href} target=\"_blank\" rel=\"noopener noreferrer\" onClick={(e) => e.stopPropagation()} style={{ color: 'var(--accent)', textDecoration: 'underline', textUnderlineOffset: 2 }} > {s.text} </a> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-075767b958ab9750:n6",
+          "kind": "terminal",
+          "label": "Return <strong key={i}>{s.v}</strong>",
+          "location": {
+            "path": "apps/web/src/components/SafeMarkdown.tsx",
+            "start_line": 35,
+            "end_line": 35
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <strong key={i}>{s.v}</strong>;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-075767b958ab9750:n7",
+          "kind": "terminal",
+          "label": "Return <em key={i}>{s.v}</em>",
+          "location": {
+            "path": "apps/web/src/components/SafeMarkdown.tsx",
+            "start_line": 37,
+            "end_line": 37
+          },
+          "evidence": "VERIFIED",
+          "detail": "return <em key={i}>{s.v}</em>;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-075767b958ab9750:n8",
+          "kind": "terminal",
+          "label": "Return ( <code key={i} style={{ background: 'rgba(255,255,255,0.08)', padding: '1px 5px', borderRadius: 3, fontFamily:...",
+          "location": {
+            "path": "apps/web/src/components/SafeMarkdown.tsx",
+            "start_line": 39,
+            "end_line": 51
+          },
+          "evidence": "VERIFIED",
+          "detail": "return ( <code key={i} style={{ background: 'rgba(255,255,255,0.08)', padding: '1px 5px', borderRadius: 3, fontFamily: 'var(--font-mono, monospace)', }} > {s.v} </code> );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-075767b958ab9750:n9",
+          "kind": "action",
+          "label": "{ const size = s.level === 1 ? 18 : s.level === 2 ? 16 : 14; return ( <div key={i} style=...",
+          "location": {
+            "path": "apps/web/src/components/SafeMarkdown.tsx",
+            "start_line": 52,
+            "end_line": 59
+          },
+          "evidence": "VERIFIED",
+          "detail": "{ const size = s.level === 1 ? 18 : s.level === 2 ? 16 : 14; return ( <div key={i} style={{ fontWeight: 700, fontSize: size, margin: '6px 0 2px' }}> {s.v} </div> ); }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-075767b958ab9750:n10",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "apps/web/src/components/SafeMarkdown.tsx",
+            "start_line": 61,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-075767b958ab9750:e1",
+          "source": "flow-075767b958ab9750:n1",
+          "target": "flow-075767b958ab9750:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-075767b958ab9750:e2",
+          "source": "flow-075767b958ab9750:n2",
+          "target": "flow-075767b958ab9750:n3",
+          "label": "'text'",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-075767b958ab9750:e3",
+          "source": "flow-075767b958ab9750:n3",
+          "target": "flow-075767b958ab9750:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-075767b958ab9750:e4",
+          "source": "flow-075767b958ab9750:n2",
+          "target": "flow-075767b958ab9750:n5",
+          "label": "'link'",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-075767b958ab9750:e5",
+          "source": "flow-075767b958ab9750:n2",
+          "target": "flow-075767b958ab9750:n6",
+          "label": "'strong'",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-075767b958ab9750:e6",
+          "source": "flow-075767b958ab9750:n2",
+          "target": "flow-075767b958ab9750:n7",
+          "label": "'em'",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-075767b958ab9750:e7",
+          "source": "flow-075767b958ab9750:n2",
+          "target": "flow-075767b958ab9750:n8",
+          "label": "'code'",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-075767b958ab9750:e8",
+          "source": "flow-075767b958ab9750:n2",
+          "target": "flow-075767b958ab9750:n9",
+          "label": "'heading'",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-075767b958ab9750:e9",
+          "source": "flow-075767b958ab9750:n2",
+          "target": "flow-075767b958ab9750:n10",
+          "label": "default",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-075767b958ab9750:e10",
+          "source": "flow-075767b958ab9750:n9",
+          "target": "flow-075767b958ab9750:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/markdown.ts"
+  ]
+}

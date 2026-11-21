@@ -1,0 +1,670 @@
+{
+  "path": "apps/web/src/utils/community.ts",
+  "language": "typescript",
+  "sha256": "43b7eb0ae13299fee7634168bc1dc69de7f887f7feb9210ff26ef0f47658b049",
+  "flows": [
+    {
+      "id": "flow-b9bb0af1ca021dca",
+      "name": "instanceBase",
+      "symbol": "apps.web.src.utils.community:instanceBase",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/utils/community.ts",
+        "start_line": 13,
+        "end_line": 25
+      },
+      "nodes": [
+        {
+          "id": "flow-b9bb0af1ca021dca:n1",
+          "kind": "entry",
+          "label": "instanceBase",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 13,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.community:instanceBase",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b9bb0af1ca021dca:n2",
+          "kind": "action",
+          "label": "// Extract instance base from the post's URL (always a valid absolute URL).",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 14,
+            "end_line": 14
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Extract instance base from the post's URL (always a valid absolute URL).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b9bb0af1ca021dca:n3",
+          "kind": "action",
+          "label": "Set base",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 15,
+            "end_line": 15
+          },
+          "evidence": "VERIFIED",
+          "detail": "let base = '';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b9bb0af1ca021dca:n4",
+          "kind": "action",
+          "label": "Handle internal condition: post.source.startsWith('lemmy') && post.url",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 16,
+            "end_line": 21
+          },
+          "evidence": "INFERRED",
+          "detail": "if (post.source.startsWith('lemmy') && post.url) { try { const u = new URL(post.url); base = `${u.protocol}//${u.host}`; } catch {} }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b9bb0af1ca021dca:n5",
+          "kind": "action",
+          "label": "Handle internal condition: !base",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 22,
+            "end_line": 22
+          },
+          "evidence": "INFERRED",
+          "detail": "if (!base) base = post.source.split('|')[1] || '';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b9bb0af1ca021dca:n6",
+          "kind": "action",
+          "label": "Handle internal condition: base && !base.startsWith('http')",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 23,
+            "end_line": 23
+          },
+          "evidence": "INFERRED",
+          "detail": "if (base && !base.startsWith('http')) base = `https://${base}`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b9bb0af1ca021dca:n7",
+          "kind": "terminal",
+          "label": "Return base",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 24,
+            "end_line": 24
+          },
+          "evidence": "VERIFIED",
+          "detail": "return base;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b9bb0af1ca021dca:e1",
+          "source": "flow-b9bb0af1ca021dca:n1",
+          "target": "flow-b9bb0af1ca021dca:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b9bb0af1ca021dca:e2",
+          "source": "flow-b9bb0af1ca021dca:n2",
+          "target": "flow-b9bb0af1ca021dca:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b9bb0af1ca021dca:e3",
+          "source": "flow-b9bb0af1ca021dca:n3",
+          "target": "flow-b9bb0af1ca021dca:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b9bb0af1ca021dca:e4",
+          "source": "flow-b9bb0af1ca021dca:n4",
+          "target": "flow-b9bb0af1ca021dca:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b9bb0af1ca021dca:e5",
+          "source": "flow-b9bb0af1ca021dca:n5",
+          "target": "flow-b9bb0af1ca021dca:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b9bb0af1ca021dca:e6",
+          "source": "flow-b9bb0af1ca021dca:n6",
+          "target": "flow-b9bb0af1ca021dca:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-512300f4b6f80a9b",
+      "name": "communityContext",
+      "symbol": "apps.web.src.utils.community:communityContext",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "apps/web/src/utils/community.ts",
+        "start_line": 35,
+        "end_line": 63
+      },
+      "nodes": [
+        {
+          "id": "flow-512300f4b6f80a9b:n1",
+          "kind": "entry",
+          "label": "communityContext",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 35,
+            "end_line": 63
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.utils.community:communityContext",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:n2",
+          "kind": "action",
+          "label": "Set g",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 39,
+            "end_line": 39
+          },
+          "evidence": "VERIFIED",
+          "detail": "const g = group ?? post.group ?? null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:n3",
+          "kind": "action",
+          "label": "// Group posts (Lemmy/PieFed) carry a title line above the body and the",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 40,
+            "end_line": 40
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Group posts (Lemmy/PieFed) carry a title line above the body and the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:n4",
+          "kind": "action",
+          "label": "// community meta line as the content's second line.",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 41,
+            "end_line": 41
+          },
+          "evidence": "VERIFIED",
+          "detail": "// community meta line as the content's second line.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:n5",
+          "kind": "call",
+          "label": "Call post.source.startsWith()",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 42,
+            "end_line": 42
+          },
+          "evidence": "VERIFIED",
+          "detail": "const isTitleBody = post.source.startsWith('lemmy') || post.source.startsWith('piefed') || !!g;",
+          "metadata": {
+            "calls": [
+              "post.source.startsWith",
+              "post.source.startsWith"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.community:post.source.startsWith",
+              "apps.web.src.utils.community:post.source.startsWith"
+            ]
+          }
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:n6",
+          "kind": "decision",
+          "label": "!isTitleBody",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "!isTitleBody",
+          "metadata": {
+            "condition": "!isTitleBody",
+            "domain": "",
+            "values": [],
+            "subject": "isTitleBody",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:n7",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 43,
+            "end_line": 43
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:n8",
+          "kind": "call",
+          "label": "Call post.content.split()",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 45,
+            "end_line": 45
+          },
+          "evidence": "VERIFIED",
+          "detail": "const lines = post.content.split('\\n');",
+          "metadata": {
+            "calls": [
+              "post.content.split"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.community:post.content.split"
+            ]
+          }
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:n9",
+          "kind": "call",
+          "label": "Call (lines[1] || '').match()",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 46,
+            "end_line": 46
+          },
+          "evidence": "VERIFIED",
+          "detail": "const metaCommunity = (lines[1] || '').match(/c\\/(\\S+)/)?.[1] || '';",
+          "metadata": {
+            "calls": [
+              "(lines[1] || '').match"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.community:(lines[1] || '').match"
+            ]
+          }
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:n10",
+          "kind": "action",
+          "label": "Set name",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 47,
+            "end_line": 47
+          },
+          "evidence": "VERIFIED",
+          "detail": "const name = metaCommunity || (g ? `${g.name}@${g.instance}` : '');",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:n11",
+          "kind": "action",
+          "label": "Set actorFromThread",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 49,
+            "end_line": 49
+          },
+          "evidence": "VERIFIED",
+          "detail": "let actorFromThread = '';",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:n12",
+          "kind": "action",
+          "label": "Handle internal condition: post.thread_id",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 50,
+            "end_line": 53
+          },
+          "evidence": "INFERRED",
+          "detail": "if (post.thread_id) { const parts = post.thread_id.split('|'); if (parts.length > 3) actorFromThread = parts[3]; }",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:n13",
+          "kind": "decision",
+          "label": "!g && !name && !actorFromThread",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 55,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "!g && !name && !actorFromThread",
+          "metadata": {
+            "condition": "!g && !name && !actorFromThread",
+            "domain": "",
+            "values": [],
+            "subject": "g && !name && !actorFromThread",
+            "operator": "",
+            "negation": true,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "returns",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:n14",
+          "kind": "terminal",
+          "label": "Return null",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 55,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "return null;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:n15",
+          "kind": "action",
+          "label": "Set label",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 57,
+            "end_line": 57
+          },
+          "evidence": "VERIFIED",
+          "detail": "const label = g ? `c/${g.name}@${g.instance}` : `c/${name}`;",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:n16",
+          "kind": "call",
+          "label": "Call instanceBase()",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 58,
+            "end_line": 61
+          },
+          "evidence": "VERIFIED",
+          "detail": "const actorId = g?.actor_id || actorFromThread || (name ? `${instanceBase(post)}/c/${name}` : '');",
+          "metadata": {
+            "calls": [
+              "instanceBase"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.utils.community:instanceBase"
+            ]
+          }
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:n17",
+          "kind": "terminal",
+          "label": "Return { label, actorId, name }",
+          "location": {
+            "path": "apps/web/src/utils/community.ts",
+            "start_line": 62,
+            "end_line": 62
+          },
+          "evidence": "VERIFIED",
+          "detail": "return { label, actorId, name };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-512300f4b6f80a9b:e1",
+          "source": "flow-512300f4b6f80a9b:n1",
+          "target": "flow-512300f4b6f80a9b:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:e2",
+          "source": "flow-512300f4b6f80a9b:n2",
+          "target": "flow-512300f4b6f80a9b:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:e3",
+          "source": "flow-512300f4b6f80a9b:n3",
+          "target": "flow-512300f4b6f80a9b:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:e4",
+          "source": "flow-512300f4b6f80a9b:n4",
+          "target": "flow-512300f4b6f80a9b:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:e5",
+          "source": "flow-512300f4b6f80a9b:n5",
+          "target": "flow-512300f4b6f80a9b:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:e6",
+          "source": "flow-512300f4b6f80a9b:n6",
+          "target": "flow-512300f4b6f80a9b:n7",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:e7",
+          "source": "flow-512300f4b6f80a9b:n6",
+          "target": "flow-512300f4b6f80a9b:n8",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:e8",
+          "source": "flow-512300f4b6f80a9b:n8",
+          "target": "flow-512300f4b6f80a9b:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:e9",
+          "source": "flow-512300f4b6f80a9b:n9",
+          "target": "flow-512300f4b6f80a9b:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:e10",
+          "source": "flow-512300f4b6f80a9b:n10",
+          "target": "flow-512300f4b6f80a9b:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:e11",
+          "source": "flow-512300f4b6f80a9b:n11",
+          "target": "flow-512300f4b6f80a9b:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:e12",
+          "source": "flow-512300f4b6f80a9b:n12",
+          "target": "flow-512300f4b6f80a9b:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:e13",
+          "source": "flow-512300f4b6f80a9b:n13",
+          "target": "flow-512300f4b6f80a9b:n14",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:e14",
+          "source": "flow-512300f4b6f80a9b:n13",
+          "target": "flow-512300f4b6f80a9b:n15",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:e15",
+          "source": "flow-512300f4b6f80a9b:n15",
+          "target": "flow-512300f4b6f80a9b:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-512300f4b6f80a9b:e16",
+          "source": "flow-512300f4b6f80a9b:n16",
+          "target": "flow-512300f4b6f80a9b:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": true,
+        "default_export": false,
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts"
+  ]
+}

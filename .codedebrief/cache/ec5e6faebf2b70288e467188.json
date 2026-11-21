@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/oauth_server/mod.rs",
   "language": "rust",
-  "sha256": "86d26a32360ff601ece5ea6cb798b9a30f6915e719111ba1ca1e13daa557503a",
+  "sha256": "97a2cddd5551f1ae118ff94489b723ca567f0225b204c8bb8e171c6a650318d8",
   "flows": [
     {
       "id": "flow-0a6fc08976876f23",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/oauth_server/mod.rs",
-        "start_line": 23,
-        "end_line": 30
+        "start_line": 26,
+        "end_line": 33
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "routes",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 23,
-            "end_line": 30
+            "start_line": 26,
+            "end_line": 33
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,14 +40,14 @@
           "label": "Call Router::new() .route(\"/.well-known/oauth-protected-resource\", get(resource_metadata)) .route(\"/.well-known/oauth-a...",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 24,
-            "end_line": 29
+            "start_line": 27,
+            "end_line": 32
           },
           "evidence": "VERIFIED",
-          "detail": "Router::new() .route(\"/.well-known/oauth-protected-resource\", get(resource_metadata)) .route(\"/.well-known/oauth-authorization-server\", get(auth_server_metadata)) .route(\"/oauth/par\", post(par_endpoint)) .route(\"/oauth/authorize\", get(authorize_endpoint)) .route(\"/oauth/token\", post(token_endpoint))",
+          "detail": "Router::new() .route(\"/.well-known/oauth-protected-resource\", get(resource_metadata)) .route(\"/.well-known/oauth-authorization-server\", get(auth_server_metadata)) .route(\"/oauth/par\", post(par_endpoint)) .route(\"/oauth/authorize\", get(authorize_endpoint).post(consent_decision)) .route(\"/oauth/token\", post(token_endpoint))",
           "metadata": {
             "calls": [
-              "Router::new() .route(\"/.well-known/oauth-protected-resource\", get(resource_metadata)) .route(\"/.well-known/oauth-authorization-server\", get(auth_server_metadata)) .route(\"/oauth/par\", post(par_endpoint)) .route(\"/oauth/authorize\", get(authorize_endpoint)) .route",
+              "Router::new() .route(\"/.well-known/oauth-protected-resource\", get(resource_metadata)) .route(\"/.well-known/oauth-authorization-server\", get(auth_server_metadata)) .route(\"/oauth/par\", post(par_endpoint)) .route(\"/oauth/authorize\", get(authorize_endpoint).post(consent_decision)) .route",
               "Router::new() .route(\"/.well-known/oauth-protected-resource\", get(resource_metadata)) .route(\"/.well-known/oauth-authorization-server\", get(auth_server_metadata)) .route(\"/oauth/par\", post(par_endpoint)) .route",
               "Router::new() .route(\"/.well-known/oauth-protected-resource\", get(resource_metadata)) .route(\"/.well-known/oauth-authorization-server\", get(auth_server_metadata)) .route",
               "Router::new() .route(\"/.well-known/oauth-protected-resource\", get(resource_metadata)) .route",
@@ -56,13 +56,14 @@
               "get",
               "get",
               "post",
+              "get(authorize_endpoint).post",
               "get",
               "post"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.oauth_server:Router::new() .route(\"/.well-known/oauth-protected-resource\", get(resource_metadata)) .route(\"/.well-known/oauth-authorization-server\", get(auth_server_metadata)) .route(\"/oauth/par\", post(par_endpoint)) .route(\"/oauth/authorize\", get(authorize_endpoint)) .route",
+              "bytescape-server.src.oauth_server:Router::new() .route(\"/.well-known/oauth-protected-resource\", get(resource_metadata)) .route(\"/.well-known/oauth-authorization-server\", get(auth_server_metadata)) .route(\"/oauth/par\", post(par_endpoint)) .route(\"/oauth/authorize\", get(authorize_endpoint).post(consent_decision)) .route",
               "bytescape-server.src.oauth_server:Router::new() .route(\"/.well-known/oauth-protected-resource\", get(resource_metadata)) .route(\"/.well-known/oauth-authorization-server\", get(auth_server_metadata)) .route(\"/oauth/par\", post(par_endpoint)) .route",
               "bytescape-server.src.oauth_server:Router::new() .route(\"/.well-known/oauth-protected-resource\", get(resource_metadata)) .route(\"/.well-known/oauth-authorization-server\", get(auth_server_metadata)) .route",
               "bytescape-server.src.oauth_server:Router::new() .route(\"/.well-known/oauth-protected-resource\", get(resource_metadata)) .route",
@@ -71,6 +72,7 @@
               "bytescape-server.src.oauth_server:get",
               "bytescape-server.src.oauth_server:get",
               "bytescape-server.src.oauth_server:post",
+              "bytescape-server.src.oauth_server:get(authorize_endpoint).post",
               "bytescape-server.src.oauth_server:get",
               "bytescape-server.src.oauth_server:post"
             ]
@@ -82,8 +84,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 23,
-            "end_line": 30
+            "start_line": 26,
+            "end_line": 33
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -127,8 +129,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/oauth_server/mod.rs",
-        "start_line": 34,
-        "end_line": 40
+        "start_line": 37,
+        "end_line": 43
       },
       "nodes": [
         {
@@ -137,8 +139,8 @@
           "label": "resource_metadata",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 34,
-            "end_line": 40
+            "start_line": 37,
+            "end_line": 43
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -154,8 +156,8 @@
           "label": "let origin = format!(\"https://{}\", state.config.domain)",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 35,
-            "end_line": 35
+            "start_line": 38,
+            "end_line": 38
           },
           "evidence": "VERIFIED",
           "detail": "let origin = format!(\"https://{}\", state.config.domain);",
@@ -170,8 +172,8 @@
           "label": "Call Json()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 36,
-            "end_line": 39
+            "start_line": 39,
+            "end_line": 42
           },
           "evidence": "VERIFIED",
           "detail": "Json(json!({ \"resource\": origin, \"authorization_servers\": [origin] }))",
@@ -192,8 +194,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 34,
-            "end_line": 40
+            "start_line": 37,
+            "end_line": 43
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -244,8 +246,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/oauth_server/mod.rs",
-        "start_line": 42,
-        "end_line": 61
+        "start_line": 45,
+        "end_line": 64
       },
       "nodes": [
         {
@@ -254,8 +256,8 @@
           "label": "auth_server_metadata",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 42,
-            "end_line": 61
+            "start_line": 45,
+            "end_line": 64
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -271,8 +273,8 @@
           "label": "let origin = format!(\"https://{}\", state.config.domain)",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 43,
-            "end_line": 43
+            "start_line": 46,
+            "end_line": 46
           },
           "evidence": "VERIFIED",
           "detail": "let origin = format!(\"https://{}\", state.config.domain);",
@@ -287,8 +289,8 @@
           "label": "Call Json()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 44,
-            "end_line": 60
+            "start_line": 47,
+            "end_line": 63
           },
           "evidence": "VERIFIED",
           "detail": "Json(json!({ \"issuer\": origin, \"authorization_endpoint\": format!(\"{}/oauth/authorize\", origin), \"token_endpoint\": format!(\"{}/oauth/token\", origin), \"response_types_supported\": [\"code\"], \"grant_types_supported\": [\"authorization_code\", \"refresh_token\"], \"code_challenge_methods_supported\": [\"S256\"], \"token_endpoint_auth_methods_supported\": [\"none\", \"private_key_jwt\"], \"token_endpoint_auth_signing_alg_values_supported\": [\"ES256\"], \"scopes_supported\": [\"atproto\", \"transition:generic\"], \"authorizati...",
@@ -309,8 +311,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 42,
-            "end_line": 61
+            "start_line": 45,
+            "end_line": 64
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -361,8 +363,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/oauth_server/mod.rs",
-        "start_line": 83,
-        "end_line": 163
+        "start_line": 86,
+        "end_line": 167
       },
       "nodes": [
         {
@@ -371,8 +373,8 @@
           "label": "par_endpoint",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 83,
-            "end_line": 163
+            "start_line": 86,
+            "end_line": 167
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -388,8 +390,8 @@
           "label": "// Validate response_type",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 87,
-            "end_line": 87
+            "start_line": 91,
+            "end_line": 91
           },
           "evidence": "VERIFIED",
           "detail": "// Validate response_type",
@@ -404,8 +406,8 @@
           "label": "req.response_type != \"code\"",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 88,
-            "end_line": 88
+            "start_line": 92,
+            "end_line": 92
           },
           "evidence": "VERIFIED",
           "detail": "req.response_type != \"code\"",
@@ -441,8 +443,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 89,
-            "end_line": 89
+            "start_line": 93,
+            "end_line": 93
           },
           "evidence": "VERIFIED",
           "detail": "return Err(crate::error::AppError::BadRequest(\"response_type must be 'code'\".into()))",
@@ -470,8 +472,8 @@
           "label": "Return Err(crate::error::AppError::BadRequest(\"response_type must be 'code'\".into()))",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 89,
-            "end_line": 89
+            "start_line": 93,
+            "end_line": 93
           },
           "evidence": "VERIFIED",
           "detail": "return Err(crate::error::AppError::BadRequest(\"response_type must be 'code'\".into()))",
@@ -486,8 +488,8 @@
           "label": "// Validate code_challenge_method",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 92,
-            "end_line": 92
+            "start_line": 96,
+            "end_line": 96
           },
           "evidence": "VERIFIED",
           "detail": "// Validate code_challenge_method",
@@ -502,8 +504,8 @@
           "label": "req.code_challenge_method != \"S256\"",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 93,
-            "end_line": 93
+            "start_line": 97,
+            "end_line": 97
           },
           "evidence": "VERIFIED",
           "detail": "req.code_challenge_method != \"S256\"",
@@ -539,8 +541,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 94,
-            "end_line": 94
+            "start_line": 98,
+            "end_line": 98
           },
           "evidence": "VERIFIED",
           "detail": "return Err(crate::error::AppError::BadRequest(\"code_challenge_method must be 'S256'\".into()))",
@@ -568,8 +570,8 @@
           "label": "Return Err(crate::error::AppError::BadRequest(\"code_challenge_method must be 'S256'\".into()))",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 94,
-            "end_line": 94
+            "start_line": 98,
+            "end_line": 98
           },
           "evidence": "VERIFIED",
           "detail": "return Err(crate::error::AppError::BadRequest(\"code_challenge_method must be 'S256'\".into()))",
@@ -584,8 +586,8 @@
           "label": "// Validate scope includes atproto",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 97,
-            "end_line": 97
+            "start_line": 101,
+            "end_line": 101
           },
           "evidence": "VERIFIED",
           "detail": "// Validate scope includes atproto",
@@ -600,8 +602,8 @@
           "label": "!req.scope.split_whitespace().any(|s| s == \"atproto\")",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 98,
-            "end_line": 98
+            "start_line": 102,
+            "end_line": 102
           },
           "evidence": "VERIFIED",
           "detail": "!req.scope.split_whitespace().any(|s| s == \"atproto\")",
@@ -637,8 +639,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 99,
-            "end_line": 99
+            "start_line": 103,
+            "end_line": 103
           },
           "evidence": "VERIFIED",
           "detail": "return Err(crate::error::AppError::BadRequest(\"scope must include 'atproto'\".into()))",
@@ -666,8 +668,8 @@
           "label": "Return Err(crate::error::AppError::BadRequest(\"scope must include 'atproto'\".into()))",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 99,
-            "end_line": 99
+            "start_line": 103,
+            "end_line": 103
           },
           "evidence": "VERIFIED",
           "detail": "return Err(crate::error::AppError::BadRequest(\"scope must include 'atproto'\".into()))",
@@ -682,8 +684,8 @@
           "label": "// Fetch client metadata from client_id URL",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 102,
-            "end_line": 102
+            "start_line": 106,
+            "end_line": 106
           },
           "evidence": "VERIFIED",
           "detail": "// Fetch client metadata from client_id URL",
@@ -698,8 +700,8 @@
           "label": "Call fetch_client_metadata(&req.client_id).await .map_err()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 103,
-            "end_line": 104
+            "start_line": 107,
+            "end_line": 108
           },
           "evidence": "VERIFIED",
           "detail": "let client_metadata = fetch_client_metadata(&req.client_id).await .map_err(|e| crate::error::AppError::Internal(format!(\"Failed to fetch client metadata: {e}\")))?;",
@@ -725,8 +727,8 @@
           "label": "// Verify redirect_uri is in client metadata",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 106,
-            "end_line": 106
+            "start_line": 110,
+            "end_line": 110
           },
           "evidence": "VERIFIED",
           "detail": "// Verify redirect_uri is in client metadata",
@@ -741,8 +743,8 @@
           "label": "Call client_metadata .get(\"redirect_uris\") .and_then(|v| v.as_array()) .map(|arr| arr.iter().filter_map(|v| v.as_str())...",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 107,
-            "end_line": 111
+            "start_line": 111,
+            "end_line": 115
           },
           "evidence": "VERIFIED",
           "detail": "let redirect_uris: Vec<&str> = client_metadata .get(\"redirect_uris\") .and_then(|v| v.as_array()) .map(|arr| arr.iter().filter_map(|v| v.as_str()).collect()) .unwrap_or_default();",
@@ -769,8 +771,8 @@
           "label": "// For localhost dev clients, match by path (ignore port)",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 113,
-            "end_line": 113
+            "start_line": 117,
+            "end_line": 117
           },
           "evidence": "VERIFIED",
           "detail": "// For localhost dev clients, match by path (ignore port)",
@@ -785,8 +787,8 @@
           "label": "Call is_redirect_uri_valid()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 114,
-            "end_line": 114
+            "start_line": 118,
+            "end_line": 118
           },
           "evidence": "VERIFIED",
           "detail": "let redirect_ok = is_redirect_uri_valid(&req.redirect_uri, &redirect_uris, &req.client_id);",
@@ -807,8 +809,8 @@
           "label": "!redirect_ok",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 115,
-            "end_line": 115
+            "start_line": 119,
+            "end_line": 119
           },
           "evidence": "VERIFIED",
           "detail": "!redirect_ok",
@@ -842,8 +844,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 116,
-            "end_line": 116
+            "start_line": 120,
+            "end_line": 120
           },
           "evidence": "VERIFIED",
           "detail": "return Err(crate::error::AppError::BadRequest(\"redirect_uri not registered\".into()))",
@@ -871,8 +873,8 @@
           "label": "Return Err(crate::error::AppError::BadRequest(\"redirect_uri not registered\".into()))",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 116,
-            "end_line": 116
+            "start_line": 120,
+            "end_line": 120
           },
           "evidence": "VERIFIED",
           "detail": "return Err(crate::error::AppError::BadRequest(\"redirect_uri not registered\".into()))",
@@ -887,8 +889,8 @@
           "label": "// Extract DPoP key thumbprint from DPoP header",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 119,
-            "end_line": 119
+            "start_line": 123,
+            "end_line": 123
           },
           "evidence": "VERIFIED",
           "detail": "// Extract DPoP key thumbprint from DPoP header",
@@ -900,23 +902,23 @@
         {
           "id": "flow-bf911463f96dbaf5:n24",
           "kind": "call",
-          "label": "Call extract_dpop_jkt_from_header() .map_err()",
+          "label": "Call extract_dpop_jkt_from_header(&headers) .map_err()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 120,
-            "end_line": 121
+            "start_line": 124,
+            "end_line": 125
           },
           "evidence": "VERIFIED",
-          "detail": "let dpop_jkt = extract_dpop_jkt_from_header() .map_err(|e| crate::error::AppError::BadRequest(format!(\"DPoP required: {e}\")))?;",
+          "detail": "let dpop_jkt = extract_dpop_jkt_from_header(&headers) .map_err(|e| crate::error::AppError::BadRequest(format!(\"DPoP required: {e}\")))?;",
           "metadata": {
             "calls": [
-              "extract_dpop_jkt_from_header() .map_err",
+              "extract_dpop_jkt_from_header(&headers) .map_err",
               "extract_dpop_jkt_from_header"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.oauth_server:extract_dpop_jkt_from_header() .map_err",
+              "bytescape-server.src.oauth_server:extract_dpop_jkt_from_header(&headers) .map_err",
               "bytescape-server.src.oauth_server:extract_dpop_jkt_from_header"
             ]
           }
@@ -927,8 +929,8 @@
           "label": "// Generate request_uri",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 123,
-            "end_line": 123
+            "start_line": 127,
+            "end_line": 127
           },
           "evidence": "VERIFIED",
           "detail": "// Generate request_uri",
@@ -943,8 +945,8 @@
           "label": "let request_uri = format!(\"urn:ietf:params:oauth:request_uri:{}\", uuid::Uuid::new_v4())",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 124,
-            "end_line": 124
+            "start_line": 128,
+            "end_line": 128
           },
           "evidence": "VERIFIED",
           "detail": "let request_uri = format!(\"urn:ietf:params:oauth:request_uri:{}\", uuid::Uuid::new_v4());",
@@ -959,8 +961,8 @@
           "label": "Call chrono::Utc::now()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 125,
-            "end_line": 125
+            "start_line": 129,
+            "end_line": 129
           },
           "evidence": "VERIFIED",
           "detail": "let expires_at = chrono::Utc::now() + chrono::Duration::seconds(60);",
@@ -983,8 +985,8 @@
           "label": "// Store in oauth_par_requests",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 127,
-            "end_line": 127
+            "start_line": 131,
+            "end_line": 131
           },
           "evidence": "VERIFIED",
           "detail": "// Store in oauth_par_requests",
@@ -999,8 +1001,8 @@
           "label": "Call sqlx::query( \"INSERT INTO oauth_par_requests (request_uri, client_id, response_type, code_challenge, code_challeng...",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 128,
-            "end_line": 145
+            "start_line": 132,
+            "end_line": 149
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"INSERT INTO oauth_par_requests (request_uri, client_id, response_type, code_challenge, code_challenge_method, state, redirect_uri, scope, login_hint, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)\", ) .bind(&request_uri) .bind(&req.client_id) .bind(&req.response_type) .bind(&req.code_challenge) .bind(&req.code_challenge_method) .bind(&req.state) .bind(&req.redirect_uri) .bind(&req.scope) .bind(&req.login_hint) .bind(&dpop_jkt) .bind(expires_at) .execut...",
@@ -1047,8 +1049,8 @@
           "label": "// Issue DPoP nonce",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 147,
-            "end_line": 147
+            "start_line": 151,
+            "end_line": 151
           },
           "evidence": "VERIFIED",
           "detail": "// Issue DPoP nonce",
@@ -1063,8 +1065,8 @@
           "label": "Call issue_dpop_nonce(&state.db).await .map_err()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 148,
-            "end_line": 149
+            "start_line": 152,
+            "end_line": 153
           },
           "evidence": "VERIFIED",
           "detail": "let nonce = issue_dpop_nonce(&state.db).await .map_err(|e| crate::error::AppError::Internal(format!(\"DPoP nonce failed: {e}\")))?;",
@@ -1087,8 +1089,8 @@
           "label": "Call Json()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 151,
-            "end_line": 154
+            "start_line": 155,
+            "end_line": 158
           },
           "evidence": "VERIFIED",
           "detail": "let resp = Json(ParResponse { request_uri, expires_in: 60, });",
@@ -1109,8 +1111,8 @@
           "label": "// Return with DPoP-Nonce header",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 156,
-            "end_line": 156
+            "start_line": 160,
+            "end_line": 160
           },
           "evidence": "VERIFIED",
           "detail": "// Return with DPoP-Nonce header",
@@ -1125,8 +1127,8 @@
           "label": "Call Ok::<axum::response::Response, crate::error::AppError>()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 157,
-            "end_line": 162
+            "start_line": 161,
+            "end_line": 166
           },
           "evidence": "VERIFIED",
           "detail": "Ok::<axum::response::Response, crate::error::AppError>( ( [(header::HeaderName::from_static(\"dpop-nonce\"), header::HeaderValue::from_str(&nonce).unwrap())], resp, ).into_response() )",
@@ -1155,8 +1157,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 83,
-            "end_line": 163
+            "start_line": 86,
+            "end_line": 167
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1415,6 +1417,140 @@
       }
     },
     {
+      "id": "flow-5aea679f058502c5",
+      "name": "load_par",
+      "symbol": "bytescape-server.src.oauth_server:load_par",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/oauth_server/mod.rs",
+        "start_line": 189,
+        "end_line": 206
+      },
+      "nodes": [
+        {
+          "id": "flow-5aea679f058502c5:n1",
+          "kind": "entry",
+          "label": "load_par",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 189,
+            "end_line": 206
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.oauth_server:load_par",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5aea679f058502c5:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT client_id, state, redirect_uri, scope, dpop_jkt FROM oauth_par_requests WHERE request_uri...",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 190,
+            "end_line": 198
+          },
+          "evidence": "VERIFIED",
+          "detail": "let row: Option<(String, String, String, String, String)> = sqlx::query_as( \"SELECT client_id, state, redirect_uri, scope, dpop_jkt FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()\", ) .bind(request_uri) .fetch_optional(&state.db) .await .ok() .flatten();",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT client_id, state, redirect_uri, scope, dpop_jkt FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()\", ) .bind(request_uri) .fetch_optional(&state.db) .await .ok() .flatten",
+              "sqlx::query_as( \"SELECT client_id, state, redirect_uri, scope, dpop_jkt FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()\", ) .bind(request_uri) .fetch_optional(&state.db) .await .ok",
+              "sqlx::query_as( \"SELECT client_id, state, redirect_uri, scope, dpop_jkt FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()\", ) .bind(request_uri) .fetch_optional",
+              "sqlx::query_as( \"SELECT client_id, state, redirect_uri, scope, dpop_jkt FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT client_id, state, redirect_uri, scope, dpop_jkt FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()\", ) .bind(request_uri) .fetch_optional(&state.db) .await .ok() .flatten",
+              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT client_id, state, redirect_uri, scope, dpop_jkt FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()\", ) .bind(request_uri) .fetch_optional(&state.db) .await .ok",
+              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT client_id, state, redirect_uri, scope, dpop_jkt FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()\", ) .bind(request_uri) .fetch_optional",
+              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT client_id, state, redirect_uri, scope, dpop_jkt FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()\", ) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-5aea679f058502c5:n3",
+          "kind": "call",
+          "label": "Call row.map()",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 199,
+            "end_line": 205
+          },
+          "evidence": "VERIFIED",
+          "detail": "row.map(|(client_id, state, redirect_uri, scope, dpop_jkt)| ParRow { client_id, state, redirect_uri, scope, dpop_jkt, })",
+          "metadata": {
+            "calls": [
+              "row.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth_server:row.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-5aea679f058502c5:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 189,
+            "end_line": 206
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5aea679f058502c5:e1",
+          "source": "flow-5aea679f058502c5:n1",
+          "target": "flow-5aea679f058502c5:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5aea679f058502c5:e2",
+          "source": "flow-5aea679f058502c5:n2",
+          "target": "flow-5aea679f058502c5:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5aea679f058502c5:e3",
+          "source": "flow-5aea679f058502c5:n3",
+          "target": "flow-5aea679f058502c5:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
       "id": "flow-9c9ce6d2adafb278",
       "name": "authorize_endpoint",
       "symbol": "bytescape-server.src.oauth_server:authorize_endpoint",
@@ -1424,8 +1560,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/oauth_server/mod.rs",
-        "start_line": 173,
-        "end_line": 239
+        "start_line": 211,
+        "end_line": 230
       },
       "nodes": [
         {
@@ -1434,8 +1570,8 @@
           "label": "authorize_endpoint",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 173,
-            "end_line": 239
+            "start_line": 211,
+            "end_line": 230
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1447,38 +1583,19 @@
         },
         {
           "id": "flow-9c9ce6d2adafb278:n2",
-          "kind": "action",
-          "label": "// Look up the PAR request",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 177,
-            "end_line": 177
-          },
-          "evidence": "VERIFIED",
-          "detail": "// Look up the PAR request",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-9c9ce6d2adafb278:n3",
           "kind": "call",
-          "label": "Call sqlx::query_as( \"SELECT client_id, response_type, code_challenge, code_challenge_method, state, redirect_uri, logi...",
+          "label": "Call (axum::http::StatusCode::BAD_REQUEST, \"Invalid or expired request_uri\") .into_response()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 178,
-            "end_line": 187
+            "start_line": 216,
+            "end_line": 219
           },
           "evidence": "VERIFIED",
-          "detail": "let par_row: Option<(String, String, String, String, String, String, Option<String>, String, chrono::DateTime<chrono::Utc>)> = sqlx::query_as( \"SELECT client_id, response_type, code_challenge, code_challenge_method, state, redirect_uri, login_hint, scope, expires_at FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()\", ) .bind(&params.request_uri) .fetch_optional(&state.db) .await .ok() .flatten();",
+          "detail": "let Some(par) = load_par(&state, &params.request_uri).await else { return (axum::http::StatusCode::BAD_REQUEST, \"Invalid or expired request_uri\") .into_response(); };",
           "metadata": {
             "calls": [
-              "sqlx::query_as( \"SELECT client_id, response_type, code_challenge, code_challenge_method, state, redirect_uri, login_hint, scope, expires_at FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()\", ) .bind(&params.request_uri) .fetch_optional(&state.db) .await .ok() .flatten",
-              "sqlx::query_as( \"SELECT client_id, response_type, code_challenge, code_challenge_method, state, redirect_uri, login_hint, scope, expires_at FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()\", ) .bind(&params.request_uri) .fetch_optional(&state.db) .await .ok",
-              "sqlx::query_as( \"SELECT client_id, response_type, code_challenge, code_challenge_method, state, redirect_uri, login_hint, scope, expires_at FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()\", ) .bind(&params.request_uri) .fetch_optional",
-              "sqlx::query_as( \"SELECT client_id, response_type, code_challenge, code_challenge_method, state, redirect_uri, login_hint, scope, expires_at FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()\", ) .bind",
-              "sqlx::query_as"
+              "load_par",
+              "(axum::http::StatusCode::BAD_REQUEST, \"Invalid or expired request_uri\") .into_response"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
@@ -1486,307 +1603,67 @@
               "db_read"
             ],
             "qualified_calls": [
-              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT client_id, response_type, code_challenge, code_challenge_method, state, redirect_uri, login_hint, scope, expires_at FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()\", ) .bind(&params.request_uri) .fetch_optional(&state.db) .await .ok() .flatten",
-              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT client_id, response_type, code_challenge, code_challenge_method, state, redirect_uri, login_hint, scope, expires_at FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()\", ) .bind(&params.request_uri) .fetch_optional(&state.db) .await .ok",
-              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT client_id, response_type, code_challenge, code_challenge_method, state, redirect_uri, login_hint, scope, expires_at FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()\", ) .bind(&params.request_uri) .fetch_optional",
-              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT client_id, response_type, code_challenge, code_challenge_method, state, redirect_uri, login_hint, scope, expires_at FROM oauth_par_requests WHERE request_uri = $1 AND expires_at > NOW()\", ) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query_as"
+              "bytescape-server.src.oauth_server:load_par",
+              "bytescape-server.src.oauth_server:(axum::http::StatusCode::BAD_REQUEST, \"Invalid or expired request_uri\") .into_response"
+            ]
+          }
+        },
+        {
+          "id": "flow-9c9ce6d2adafb278:n3",
+          "kind": "call",
+          "label": "Call consent::login_redirect()",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 221,
+            "end_line": 227
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(viewer) = consent::viewer(&state, &headers).await else { return consent::login_redirect( &state, &params.request_uri, &crate::api::auth::request_host(&headers), ); };",
+          "metadata": {
+            "calls": [
+              "consent::viewer",
+              "consent::login_redirect",
+              "crate::api::auth::request_host"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth_server:consent::viewer",
+              "bytescape-server.src.oauth_server:consent::login_redirect",
+              "bytescape-server.src.oauth_server:crate::api::auth::request_host"
             ]
           }
         },
         {
           "id": "flow-9c9ce6d2adafb278:n4",
           "kind": "call",
-          "label": "Call (axum::http::StatusCode::BAD_REQUEST, \"Invalid or expired request_uri\").into_response()",
+          "label": "Call consent::consent_page()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 189,
-            "end_line": 195
+            "start_line": 229,
+            "end_line": 229
           },
           "evidence": "VERIFIED",
-          "detail": "let (client_id, _response_type, _code_challenge, _code_challenge_method, par_state, redirect_uri, login_hint, scope, _expires_at) = match par_row { Some(r) => r, None => { return (axum::http::StatusCode::BAD_REQUEST, \"Invalid or expired request_uri\").into_response(); } };",
+          "detail": "consent::consent_page(&viewer, &par.client_id, &par.scope, &params.request_uri)",
           "metadata": {
             "calls": [
-              "(axum::http::StatusCode::BAD_REQUEST, \"Invalid or expired request_uri\").into_response"
+              "consent::consent_page"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.oauth_server:(axum::http::StatusCode::BAD_REQUEST, \"Invalid or expired request_uri\").into_response"
+              "bytescape-server.src.oauth_server:consent::consent_page"
             ]
           }
         },
         {
           "id": "flow-9c9ce6d2adafb278:n5",
-          "kind": "action",
-          "label": "// For now, auto-approve and generate code (no login UI in this sprint)",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 197,
-            "end_line": 197
-          },
-          "evidence": "VERIFIED",
-          "detail": "// For now, auto-approve and generate code (no login UI in this sprint)",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-9c9ce6d2adafb278:n6",
-          "kind": "action",
-          "label": "// TODO: proper login UI in post-Sprint-3",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 198,
-            "end_line": 198
-          },
-          "evidence": "VERIFIED",
-          "detail": "// TODO: proper login UI in post-Sprint-3",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-9c9ce6d2adafb278:n7",
-          "kind": "action",
-          "label": "// For now, use login_hint to identify the account, or first account if no hint",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 199,
-            "end_line": 199
-          },
-          "evidence": "VERIFIED",
-          "detail": "// For now, use login_hint to identify the account, or first account if no hint",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-9c9ce6d2adafb278:n8",
-          "kind": "call",
-          "label": "Call login_hint.as_ref()",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 201,
-            "end_line": 208
-          },
-          "evidence": "VERIFIED",
-          "detail": "let did = if let Some(hint) = login_hint.as_ref() { // Try to find account by handle or DID let handle = hint.strip_prefix(\"did:web:\").and_then(|d| d.split('.').next()).unwrap_or(hint); find_account(&state.db, handle).await } else { // Use first active account find_any_account(&state.db).await };",
-          "metadata": {
-            "calls": [
-              "login_hint.as_ref",
-              "hint.strip_prefix(\"did:web:\").and_then(|d| d.split('.').next()).unwrap_or",
-              "hint.strip_prefix(\"did:web:\").and_then",
-              "hint.strip_prefix",
-              "find_account",
-              "find_any_account"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "effects": [
-              "db_read"
-            ],
-            "qualified_calls": [
-              "bytescape-server.src.oauth_server:login_hint.as_ref",
-              "bytescape-server.src.oauth_server:hint.strip_prefix(\"did:web:\").and_then(|d| d.split('.').next()).unwrap_or",
-              "bytescape-server.src.oauth_server:hint.strip_prefix(\"did:web:\").and_then",
-              "bytescape-server.src.oauth_server:hint.strip_prefix",
-              "bytescape-server.src.oauth_server:find_account",
-              "bytescape-server.src.oauth_server:find_any_account"
-            ]
-          }
-        },
-        {
-          "id": "flow-9c9ce6d2adafb278:n9",
-          "kind": "call",
-          "label": "Call (axum::http::StatusCode::BAD_REQUEST, \"No account found for login_hint\").into_response()",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 210,
-            "end_line": 215
-          },
-          "evidence": "VERIFIED",
-          "detail": "let did = match did { Some(d) => d, None => { return (axum::http::StatusCode::BAD_REQUEST, \"No account found for login_hint\").into_response(); } };",
-          "metadata": {
-            "calls": [
-              "(axum::http::StatusCode::BAD_REQUEST, \"No account found for login_hint\").into_response"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.oauth_server:(axum::http::StatusCode::BAD_REQUEST, \"No account found for login_hint\").into_response"
-            ]
-          }
-        },
-        {
-          "id": "flow-9c9ce6d2adafb278:n10",
-          "kind": "action",
-          "label": "// Generate auth code",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 217,
-            "end_line": 217
-          },
-          "evidence": "VERIFIED",
-          "detail": "// Generate auth code",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-9c9ce6d2adafb278:n11",
-          "kind": "call",
-          "label": "Call uuid::Uuid::new_v4().to_string()",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 218,
-            "end_line": 218
-          },
-          "evidence": "VERIFIED",
-          "detail": "let code = uuid::Uuid::new_v4().to_string();",
-          "metadata": {
-            "calls": [
-              "uuid::Uuid::new_v4().to_string",
-              "uuid::Uuid::new_v4"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.oauth_server:uuid::Uuid::new_v4().to_string",
-              "bytescape-server.src.oauth_server:uuid::Uuid::new_v4"
-            ]
-          }
-        },
-        {
-          "id": "flow-9c9ce6d2adafb278:n12",
-          "kind": "call",
-          "label": "Call chrono::Utc::now()",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 219,
-            "end_line": 219
-          },
-          "evidence": "VERIFIED",
-          "detail": "let expires_at = chrono::Utc::now() + chrono::Duration::minutes(10);",
-          "metadata": {
-            "calls": [
-              "chrono::Utc::now",
-              "chrono::Duration::minutes"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.oauth_server:chrono::Utc::now",
-              "bytescape-server.src.oauth_server:chrono::Duration::minutes"
-            ]
-          }
-        },
-        {
-          "id": "flow-9c9ce6d2adafb278:n13",
-          "kind": "call",
-          "label": "Call sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $...",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 221,
-            "end_line": 233
-          },
-          "evidence": "VERIFIED",
-          "detail": "sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&params.request_uri) .bind(&did) .bind(&scope) .bind(\"\") // dpop_jkt from PAR request .bind(expires_at) .execute(&state.db) .await .ok()",
-          "metadata": {
-            "calls": [
-              "sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&params.request_uri) .bind(&did) .bind(&scope) .bind(\"\") // dpop_jkt from PAR request .bind(expires_at) .execute(&state.db) .await .ok",
-              "sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&params.request_uri) .bind(&did) .bind(&scope) .bind(\"\") // dpop_jkt from PAR request .bind(expires_at) .execute",
-              "sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&params.request_uri) .bind(&did) .bind(&scope) .bind(\"\") // dpop_jkt from PAR request .bind",
-              "sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&params.request_uri) .bind(&did) .bind(&scope) .bind",
-              "sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&params.request_uri) .bind(&did) .bind",
-              "sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&params.request_uri) .bind",
-              "sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind",
-              "sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind",
-              "sqlx::query"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&params.request_uri) .bind(&did) .bind(&scope) .bind(\"\") // dpop_jkt from PAR request .bind(expires_at) .execute(&state.db) .await .ok",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&params.request_uri) .bind(&did) .bind(&scope) .bind(\"\") // dpop_jkt from PAR request .bind(expires_at) .execute",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&params.request_uri) .bind(&did) .bind(&scope) .bind(\"\") // dpop_jkt from PAR request .bind",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&params.request_uri) .bind(&did) .bind(&scope) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&params.request_uri) .bind(&did) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&params.request_uri) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query"
-            ]
-          }
-        },
-        {
-          "id": "flow-9c9ce6d2adafb278:n14",
-          "kind": "action",
-          "label": "let issuer = format!(\"https://{}\", state.config.domain)",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 235,
-            "end_line": 235
-          },
-          "evidence": "VERIFIED",
-          "detail": "let issuer = format!(\"https://{}\", state.config.domain);",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-9c9ce6d2adafb278:n15",
-          "kind": "action",
-          "label": "let redirect_url = format!(\"{}?code={}&state={}&iss={}\", redirect_uri, code, par_state, i...",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 236,
-            "end_line": 236
-          },
-          "evidence": "VERIFIED",
-          "detail": "let redirect_url = format!(\"{}?code={}&state={}&iss={}\", redirect_uri, code, par_state, issuer);",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-9c9ce6d2adafb278:n16",
-          "kind": "call",
-          "label": "Call Redirect::to(&redirect_url).into_response()",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 238,
-            "end_line": 238
-          },
-          "evidence": "VERIFIED",
-          "detail": "Redirect::to(&redirect_url).into_response()",
-          "metadata": {
-            "calls": [
-              "Redirect::to(&redirect_url).into_response",
-              "Redirect::to"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.oauth_server:Redirect::to(&redirect_url).into_response",
-              "bytescape-server.src.oauth_server:Redirect::to"
-            ]
-          }
-        },
-        {
-          "id": "flow-9c9ce6d2adafb278:n17",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 173,
-            "end_line": 239
+            "start_line": 211,
+            "end_line": 230
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1824,88 +1701,566 @@
           "target": "flow-9c9ce6d2adafb278:n5",
           "label": "",
           "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-7e6f5bac4d63dd8a",
+      "name": "consent_decision",
+      "symbol": "bytescape-server.src.oauth_server:consent_decision",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/oauth_server/mod.rs",
+        "start_line": 236,
+        "end_line": 307
+      },
+      "nodes": [
+        {
+          "id": "flow-7e6f5bac4d63dd8a:n1",
+          "kind": "entry",
+          "label": "consent_decision",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 236,
+            "end_line": 307
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.oauth_server:consent_decision",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
         },
         {
-          "id": "flow-9c9ce6d2adafb278:e5",
-          "source": "flow-9c9ce6d2adafb278:n5",
-          "target": "flow-9c9ce6d2adafb278:n6",
+          "id": "flow-7e6f5bac4d63dd8a:n2",
+          "kind": "call",
+          "label": "Call (axum::http::StatusCode::BAD_REQUEST, \"Invalid or expired request_uri\") .into_response()",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 241,
+            "end_line": 244
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(par) = load_par(&state, &submission.request_uri).await else { return (axum::http::StatusCode::BAD_REQUEST, \"Invalid or expired request_uri\") .into_response(); };",
+          "metadata": {
+            "calls": [
+              "load_par",
+              "(axum::http::StatusCode::BAD_REQUEST, \"Invalid or expired request_uri\") .into_response"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.oauth_server:load_par",
+              "bytescape-server.src.oauth_server:(axum::http::StatusCode::BAD_REQUEST, \"Invalid or expired request_uri\") .into_response"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:n3",
+          "kind": "call",
+          "label": "Call consent::login_redirect()",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 246,
+            "end_line": 253
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(viewer) = consent::viewer(&state, &headers).await else { // Session expired between the page and the decision: nothing minted. return consent::login_redirect( &state, &submission.request_uri, &crate::api::auth::request_host(&headers), ); };",
+          "metadata": {
+            "calls": [
+              "consent::viewer",
+              "consent::login_redirect",
+              "crate::api::auth::request_host"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth_server:consent::viewer",
+              "bytescape-server.src.oauth_server:consent::login_redirect",
+              "bytescape-server.src.oauth_server:crate::api::auth::request_host"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:n4",
+          "kind": "decision",
+          "label": "submission.decision != \"approve\"",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 255,
+            "end_line": 255
+          },
+          "evidence": "VERIFIED",
+          "detail": "submission.decision != \"approve\"",
+          "metadata": {
+            "condition": "submission.decision != \"approve\"",
+            "domain": "",
+            "values": [
+              "approve"
+            ],
+            "subject": "submission.decision",
+            "operator": "!=",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:n5",
+          "kind": "call",
+          "label": "Call consent::error_redirect()",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 256,
+            "end_line": 261
+          },
+          "evidence": "VERIFIED",
+          "detail": "return consent::error_redirect( &par.redirect_uri, \"access_denied\", \"The user denied the authorization request\", &par.state, )",
+          "metadata": {
+            "calls": [
+              "consent::error_redirect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth_server:consent::error_redirect"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:n6",
+          "kind": "terminal",
+          "label": "Return consent::error_redirect( &par.redirect_uri, \"access_denied\", \"The user denied the authorization request\", &par.s...",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 256,
+            "end_line": 261
+          },
+          "evidence": "VERIFIED",
+          "detail": "return consent::error_redirect( &par.redirect_uri, \"access_denied\", \"The user denied the authorization request\", &par.state, )",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:n7",
+          "kind": "action",
+          "label": "// The DID the code is minted for is the signed-in user's own identity.",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 264,
+            "end_line": 264
+          },
+          "evidence": "VERIFIED",
+          "detail": "// The DID the code is minted for is the signed-in user's own identity.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:n8",
+          "kind": "call",
+          "label": "Call consent::error_redirect()",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 265,
+            "end_line": 275
+          },
+          "evidence": "VERIFIED",
+          "detail": "let did = if !viewer.did.is_empty() { viewer.did.clone() } else { // A session without any AT identity cannot lend one: mint nothing. return consent::error_redirect( &par.redirect_uri, \"access_denied\", \"The signed-in account has no AT Protocol identity\", &par.state, ); };",
+          "metadata": {
+            "calls": [
+              "viewer.did.is_empty",
+              "viewer.did.clone",
+              "consent::error_redirect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth_server:viewer.did.is_empty",
+              "bytescape-server.src.oauth_server:viewer.did.clone",
+              "bytescape-server.src.oauth_server:consent::error_redirect"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:n9",
+          "kind": "call",
+          "label": "Call uuid::Uuid::new_v4().to_string()",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 277,
+            "end_line": 277
+          },
+          "evidence": "VERIFIED",
+          "detail": "let code = uuid::Uuid::new_v4().to_string();",
+          "metadata": {
+            "calls": [
+              "uuid::Uuid::new_v4().to_string",
+              "uuid::Uuid::new_v4"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth_server:uuid::Uuid::new_v4().to_string",
+              "bytescape-server.src.oauth_server:uuid::Uuid::new_v4"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:n10",
+          "kind": "call",
+          "label": "Call chrono::Utc::now()",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 278,
+            "end_line": 278
+          },
+          "evidence": "VERIFIED",
+          "detail": "let expires_at = chrono::Utc::now() + chrono::Duration::minutes(10);",
+          "metadata": {
+            "calls": [
+              "chrono::Utc::now",
+              "chrono::Duration::minutes"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth_server:chrono::Utc::now",
+              "bytescape-server.src.oauth_server:chrono::Duration::minutes"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:n11",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $...",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 279,
+            "end_line": 291
+          },
+          "evidence": "VERIFIED",
+          "detail": "let inserted = sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&submission.request_uri) .bind(&did) .bind(&par.scope) .bind(&par.dpop_jkt) // the key the session will be bound to .bind(expires_at) .execute(&state.db) .await .ok();",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&submission.request_uri) .bind(&did) .bind(&par.scope) .bind(&par.dpop_jkt) // the key the session will be bound to .bind(expires_at) .execute(&state.db) .await .ok",
+              "sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&submission.request_uri) .bind(&did) .bind(&par.scope) .bind(&par.dpop_jkt) // the key the session will be bound to .bind(expires_at) .execute",
+              "sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&submission.request_uri) .bind(&did) .bind(&par.scope) .bind(&par.dpop_jkt) // the key the session will be bound to .bind",
+              "sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&submission.request_uri) .bind(&did) .bind(&par.scope) .bind",
+              "sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&submission.request_uri) .bind(&did) .bind",
+              "sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&submission.request_uri) .bind",
+              "sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind",
+              "sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&submission.request_uri) .bind(&did) .bind(&par.scope) .bind(&par.dpop_jkt) // the key the session will be bound to .bind(expires_at) .execute(&state.db) .await .ok",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&submission.request_uri) .bind(&did) .bind(&par.scope) .bind(&par.dpop_jkt) // the key the session will be bound to .bind(expires_at) .execute",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&submission.request_uri) .bind(&did) .bind(&par.scope) .bind(&par.dpop_jkt) // the key the session will be bound to .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&submission.request_uri) .bind(&did) .bind(&par.scope) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&submission.request_uri) .bind(&did) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind(&submission.request_uri) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind(&code) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_auth_codes (code, request_uri, did, scope, dpop_jkt, expires_at) VALUES ($1, $2, $3, $4, $5, $6)\", ) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:n12",
+          "kind": "decision",
+          "label": "inserted.is_none()",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 292,
+            "end_line": 292
+          },
+          "evidence": "VERIFIED",
+          "detail": "inserted.is_none()",
+          "metadata": {
+            "condition": "inserted.is_none()",
+            "domain": "",
+            "values": [],
+            "subject": "inserted.is_none()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:n13",
+          "kind": "call",
+          "label": "Call consent::error_redirect()",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 293,
+            "end_line": 298
+          },
+          "evidence": "VERIFIED",
+          "detail": "return consent::error_redirect( &par.redirect_uri, \"server_error\", \"Could not record the authorization\", &par.state, )",
+          "metadata": {
+            "calls": [
+              "consent::error_redirect"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth_server:consent::error_redirect"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:n14",
+          "kind": "terminal",
+          "label": "Return consent::error_redirect( &par.redirect_uri, \"server_error\", \"Could not record the authorization\", &par.state, )",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 293,
+            "end_line": 298
+          },
+          "evidence": "VERIFIED",
+          "detail": "return consent::error_redirect( &par.redirect_uri, \"server_error\", \"Could not record the authorization\", &par.state, )",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:n15",
+          "kind": "action",
+          "label": "let issuer = format!(\"https://{}\", state.config.domain)",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 301,
+            "end_line": 301
+          },
+          "evidence": "VERIFIED",
+          "detail": "let issuer = format!(\"https://{}\", state.config.domain);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:n16",
+          "kind": "action",
+          "label": "let redirect_url = format!( \"{}?code={}&state={}&iss={}\", par.redirect_uri, code, par.sta...",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 302,
+            "end_line": 305
+          },
+          "evidence": "VERIFIED",
+          "detail": "let redirect_url = format!( \"{}?code={}&state={}&iss={}\", par.redirect_uri, code, par.state, issuer );",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:n17",
+          "kind": "call",
+          "label": "Call Redirect::to(&redirect_url).into_response()",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 306,
+            "end_line": 306
+          },
+          "evidence": "VERIFIED",
+          "detail": "Redirect::to(&redirect_url).into_response()",
+          "metadata": {
+            "calls": [
+              "Redirect::to(&redirect_url).into_response",
+              "Redirect::to"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth_server:Redirect::to(&redirect_url).into_response",
+              "bytescape-server.src.oauth_server:Redirect::to"
+            ]
+          }
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:n18",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 236,
+            "end_line": 307
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-7e6f5bac4d63dd8a:e1",
+          "source": "flow-7e6f5bac4d63dd8a:n1",
+          "target": "flow-7e6f5bac4d63dd8a:n2",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-9c9ce6d2adafb278:e6",
-          "source": "flow-9c9ce6d2adafb278:n6",
-          "target": "flow-9c9ce6d2adafb278:n7",
+          "id": "flow-7e6f5bac4d63dd8a:e2",
+          "source": "flow-7e6f5bac4d63dd8a:n2",
+          "target": "flow-7e6f5bac4d63dd8a:n3",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-9c9ce6d2adafb278:e7",
-          "source": "flow-9c9ce6d2adafb278:n7",
-          "target": "flow-9c9ce6d2adafb278:n8",
+          "id": "flow-7e6f5bac4d63dd8a:e3",
+          "source": "flow-7e6f5bac4d63dd8a:n3",
+          "target": "flow-7e6f5bac4d63dd8a:n4",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-9c9ce6d2adafb278:e8",
-          "source": "flow-9c9ce6d2adafb278:n8",
-          "target": "flow-9c9ce6d2adafb278:n9",
+          "id": "flow-7e6f5bac4d63dd8a:e4",
+          "source": "flow-7e6f5bac4d63dd8a:n4",
+          "target": "flow-7e6f5bac4d63dd8a:n5",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:e5",
+          "source": "flow-7e6f5bac4d63dd8a:n5",
+          "target": "flow-7e6f5bac4d63dd8a:n6",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-9c9ce6d2adafb278:e9",
-          "source": "flow-9c9ce6d2adafb278:n9",
-          "target": "flow-9c9ce6d2adafb278:n10",
+          "id": "flow-7e6f5bac4d63dd8a:e6",
+          "source": "flow-7e6f5bac4d63dd8a:n4",
+          "target": "flow-7e6f5bac4d63dd8a:n7",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:e7",
+          "source": "flow-7e6f5bac4d63dd8a:n7",
+          "target": "flow-7e6f5bac4d63dd8a:n8",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-9c9ce6d2adafb278:e10",
-          "source": "flow-9c9ce6d2adafb278:n10",
-          "target": "flow-9c9ce6d2adafb278:n11",
+          "id": "flow-7e6f5bac4d63dd8a:e8",
+          "source": "flow-7e6f5bac4d63dd8a:n8",
+          "target": "flow-7e6f5bac4d63dd8a:n9",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-9c9ce6d2adafb278:e11",
-          "source": "flow-9c9ce6d2adafb278:n11",
-          "target": "flow-9c9ce6d2adafb278:n12",
+          "id": "flow-7e6f5bac4d63dd8a:e9",
+          "source": "flow-7e6f5bac4d63dd8a:n9",
+          "target": "flow-7e6f5bac4d63dd8a:n10",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-9c9ce6d2adafb278:e12",
-          "source": "flow-9c9ce6d2adafb278:n12",
-          "target": "flow-9c9ce6d2adafb278:n13",
+          "id": "flow-7e6f5bac4d63dd8a:e10",
+          "source": "flow-7e6f5bac4d63dd8a:n10",
+          "target": "flow-7e6f5bac4d63dd8a:n11",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-9c9ce6d2adafb278:e13",
-          "source": "flow-9c9ce6d2adafb278:n13",
-          "target": "flow-9c9ce6d2adafb278:n14",
+          "id": "flow-7e6f5bac4d63dd8a:e11",
+          "source": "flow-7e6f5bac4d63dd8a:n11",
+          "target": "flow-7e6f5bac4d63dd8a:n12",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-9c9ce6d2adafb278:e14",
-          "source": "flow-9c9ce6d2adafb278:n14",
-          "target": "flow-9c9ce6d2adafb278:n15",
+          "id": "flow-7e6f5bac4d63dd8a:e12",
+          "source": "flow-7e6f5bac4d63dd8a:n12",
+          "target": "flow-7e6f5bac4d63dd8a:n13",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:e13",
+          "source": "flow-7e6f5bac4d63dd8a:n13",
+          "target": "flow-7e6f5bac4d63dd8a:n14",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-9c9ce6d2adafb278:e15",
-          "source": "flow-9c9ce6d2adafb278:n15",
-          "target": "flow-9c9ce6d2adafb278:n16",
+          "id": "flow-7e6f5bac4d63dd8a:e14",
+          "source": "flow-7e6f5bac4d63dd8a:n12",
+          "target": "flow-7e6f5bac4d63dd8a:n15",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:e15",
+          "source": "flow-7e6f5bac4d63dd8a:n15",
+          "target": "flow-7e6f5bac4d63dd8a:n16",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-9c9ce6d2adafb278:e16",
-          "source": "flow-9c9ce6d2adafb278:n16",
-          "target": "flow-9c9ce6d2adafb278:n17",
+          "id": "flow-7e6f5bac4d63dd8a:e16",
+          "source": "flow-7e6f5bac4d63dd8a:n16",
+          "target": "flow-7e6f5bac4d63dd8a:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-7e6f5bac4d63dd8a:e17",
+          "source": "flow-7e6f5bac4d63dd8a:n17",
+          "target": "flow-7e6f5bac4d63dd8a:n18",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -1928,8 +2283,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/oauth_server/mod.rs",
-        "start_line": 263,
-        "end_line": 272
+        "start_line": 334,
+        "end_line": 343
       },
       "nodes": [
         {
@@ -1938,8 +2293,8 @@
           "label": "token_endpoint",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 263,
-            "end_line": 272
+            "start_line": 334,
+            "end_line": 343
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1955,8 +2310,8 @@
           "label": "Switch on req.grant_type.as_str()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 267,
-            "end_line": 271
+            "start_line": 338,
+            "end_line": 342
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1998,8 +2353,8 @@
           "label": "Call handle_code_grant()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 268,
-            "end_line": 268
+            "start_line": 339,
+            "end_line": 339
           },
           "evidence": "VERIFIED",
           "detail": "handle_code_grant(&state, req).await",
@@ -2020,8 +2375,8 @@
           "label": "Call handle_refresh_grant()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 269,
-            "end_line": 269
+            "start_line": 340,
+            "end_line": 340
           },
           "evidence": "VERIFIED",
           "detail": "handle_refresh_grant(&state, req).await",
@@ -2042,8 +2397,8 @@
           "label": "Call crate::error::AppError::BadRequest()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 270,
-            "end_line": 270
+            "start_line": 341,
+            "end_line": 341
           },
           "evidence": "VERIFIED",
           "detail": "Err(crate::error::AppError::BadRequest(\"unsupported_grant_type\".into()))",
@@ -2071,8 +2426,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 263,
-            "end_line": 272
+            "start_line": 334,
+            "end_line": 343
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2151,8 +2506,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/oauth_server/mod.rs",
-        "start_line": 274,
-        "end_line": 360
+        "start_line": 345,
+        "end_line": 431
       },
       "nodes": [
         {
@@ -2161,8 +2516,8 @@
           "label": "handle_code_grant",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 274,
-            "end_line": 360
+            "start_line": 345,
+            "end_line": 431
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2178,8 +2533,8 @@
           "label": "Call req.code.as_deref().ok_or_else()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 278,
-            "end_line": 278
+            "start_line": 349,
+            "end_line": 349
           },
           "evidence": "VERIFIED",
           "detail": "let code = req.code.as_deref().ok_or_else(|| crate::error::AppError::BadRequest(\"code required\".into()))?;",
@@ -2202,8 +2557,8 @@
           "label": "Call req.code_verifier.as_deref().ok_or_else()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 279,
-            "end_line": 279
+            "start_line": 350,
+            "end_line": 350
           },
           "evidence": "VERIFIED",
           "detail": "let code_verifier = req.code_verifier.as_deref().ok_or_else(|| crate::error::AppError::BadRequest(\"code_verifier required\".into()))?;",
@@ -2226,8 +2581,8 @@
           "label": "Call req.client_id.as_deref().ok_or_else()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 280,
-            "end_line": 280
+            "start_line": 351,
+            "end_line": 351
           },
           "evidence": "VERIFIED",
           "detail": "let client_id = req.client_id.as_deref().ok_or_else(|| crate::error::AppError::BadRequest(\"client_id required\".into()))?;",
@@ -2250,8 +2605,8 @@
           "label": "// Look up auth code",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 282,
-            "end_line": 282
+            "start_line": 353,
+            "end_line": 353
           },
           "evidence": "VERIFIED",
           "detail": "// Look up auth code",
@@ -2266,8 +2621,8 @@
           "label": "Call sqlx::query_as( \"SELECT ac.did, ac.scope, ac.dpop_jkt, ac.expires_at, ac.used, par.code_challenge, par.client_id,...",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 283,
-            "end_line": 293
+            "start_line": 354,
+            "end_line": 364
           },
           "evidence": "VERIFIED",
           "detail": "let row: Option<(String, String, String, chrono::DateTime<chrono::Utc>, bool, String, String, String)> = sqlx::query_as( \"SELECT ac.did, ac.scope, ac.dpop_jkt, ac.expires_at, ac.used, par.code_challenge, par.client_id, par.redirect_uri FROM oauth_auth_codes ac JOIN oauth_par_requests par ON ac.request_uri = par.request_uri WHERE ac.code = $1\", ) .bind(code) .fetch_optional(&state.db) .await .map_err(|e| crate::error::AppError::Internal(format!(\"DB error: {e}\")))?;",
@@ -2297,8 +2652,8 @@
           "label": "Call crate::error::AppError::BadRequest()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 295,
-            "end_line": 299
+            "start_line": 366,
+            "end_line": 370
           },
           "evidence": "VERIFIED",
           "detail": "let (did, scope, _dpop_jkt, expires_at, used, code_challenge, par_client_id, _redirect_uri) = match row { Some(r) => r, None => return Err(crate::error::AppError::BadRequest(\"invalid_grant: code not found\".into())), };",
@@ -2326,8 +2681,8 @@
           "label": "// Check code not expired",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 301,
-            "end_line": 301
+            "start_line": 372,
+            "end_line": 372
           },
           "evidence": "VERIFIED",
           "detail": "// Check code not expired",
@@ -2342,8 +2697,8 @@
           "label": "chrono::Utc::now() > expires_at",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 302,
-            "end_line": 302
+            "start_line": 373,
+            "end_line": 373
           },
           "evidence": "VERIFIED",
           "detail": "chrono::Utc::now() > expires_at",
@@ -2377,8 +2732,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 303,
-            "end_line": 303
+            "start_line": 374,
+            "end_line": 374
           },
           "evidence": "VERIFIED",
           "detail": "return Err(crate::error::AppError::BadRequest(\"invalid_grant: code expired\".into()))",
@@ -2406,8 +2761,8 @@
           "label": "Return Err(crate::error::AppError::BadRequest(\"invalid_grant: code expired\".into()))",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 303,
-            "end_line": 303
+            "start_line": 374,
+            "end_line": 374
           },
           "evidence": "VERIFIED",
           "detail": "return Err(crate::error::AppError::BadRequest(\"invalid_grant: code expired\".into()))",
@@ -2422,8 +2777,8 @@
           "label": "// Check code not already used",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 306,
-            "end_line": 306
+            "start_line": 377,
+            "end_line": 377
           },
           "evidence": "VERIFIED",
           "detail": "// Check code not already used",
@@ -2438,8 +2793,8 @@
           "label": "used",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 307,
-            "end_line": 307
+            "start_line": 378,
+            "end_line": 378
           },
           "evidence": "VERIFIED",
           "detail": "used",
@@ -2473,8 +2828,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 308,
-            "end_line": 308
+            "start_line": 379,
+            "end_line": 379
           },
           "evidence": "VERIFIED",
           "detail": "return Err(crate::error::AppError::BadRequest(\"invalid_grant: code already used\".into()))",
@@ -2502,8 +2857,8 @@
           "label": "Return Err(crate::error::AppError::BadRequest(\"invalid_grant: code already used\".into()))",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 308,
-            "end_line": 308
+            "start_line": 379,
+            "end_line": 379
           },
           "evidence": "VERIFIED",
           "detail": "return Err(crate::error::AppError::BadRequest(\"invalid_grant: code already used\".into()))",
@@ -2518,8 +2873,8 @@
           "label": "// Verify client_id matches",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 311,
-            "end_line": 311
+            "start_line": 382,
+            "end_line": 382
           },
           "evidence": "VERIFIED",
           "detail": "// Verify client_id matches",
@@ -2534,8 +2889,8 @@
           "label": "par_client_id != client_id",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 312,
-            "end_line": 312
+            "start_line": 383,
+            "end_line": 383
           },
           "evidence": "VERIFIED",
           "detail": "par_client_id != client_id",
@@ -2571,8 +2926,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 313,
-            "end_line": 313
+            "start_line": 384,
+            "end_line": 384
           },
           "evidence": "VERIFIED",
           "detail": "return Err(crate::error::AppError::BadRequest(\"invalid_grant: client_id mismatch\".into()))",
@@ -2600,8 +2955,8 @@
           "label": "Return Err(crate::error::AppError::BadRequest(\"invalid_grant: client_id mismatch\".into()))",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 313,
-            "end_line": 313
+            "start_line": 384,
+            "end_line": 384
           },
           "evidence": "VERIFIED",
           "detail": "return Err(crate::error::AppError::BadRequest(\"invalid_grant: client_id mismatch\".into()))",
@@ -2616,8 +2971,8 @@
           "label": "// Verify PKCE",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 316,
-            "end_line": 316
+            "start_line": 387,
+            "end_line": 387
           },
           "evidence": "VERIFIED",
           "detail": "// Verify PKCE",
@@ -2632,8 +2987,8 @@
           "label": "Call Sha256::new()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 317,
-            "end_line": 317
+            "start_line": 388,
+            "end_line": 388
           },
           "evidence": "VERIFIED",
           "detail": "let mut hasher = Sha256::new();",
@@ -2654,8 +3009,8 @@
           "label": "Call hasher.update()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 318,
-            "end_line": 318
+            "start_line": 389,
+            "end_line": 389
           },
           "evidence": "VERIFIED",
           "detail": "hasher.update(code_verifier.as_bytes())",
@@ -2681,8 +3036,8 @@
           "label": "Call base64_url_encode()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 319,
-            "end_line": 319
+            "start_line": 390,
+            "end_line": 390
           },
           "evidence": "VERIFIED",
           "detail": "let computed_challenge = base64_url_encode(&hasher.finalize());",
@@ -2705,8 +3060,8 @@
           "label": "computed_challenge != code_challenge",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 320,
-            "end_line": 320
+            "start_line": 391,
+            "end_line": 391
           },
           "evidence": "VERIFIED",
           "detail": "computed_challenge != code_challenge",
@@ -2742,8 +3097,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 321,
-            "end_line": 321
+            "start_line": 392,
+            "end_line": 392
           },
           "evidence": "VERIFIED",
           "detail": "return Err(crate::error::AppError::BadRequest(\"invalid_grant: PKCE verification failed\".into()))",
@@ -2771,8 +3126,8 @@
           "label": "Return Err(crate::error::AppError::BadRequest(\"invalid_grant: PKCE verification failed\".into()))",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 321,
-            "end_line": 321
+            "start_line": 392,
+            "end_line": 392
           },
           "evidence": "VERIFIED",
           "detail": "return Err(crate::error::AppError::BadRequest(\"invalid_grant: PKCE verification failed\".into()))",
@@ -2787,8 +3142,8 @@
           "label": "// Mark code as used",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 324,
-            "end_line": 324
+            "start_line": 395,
+            "end_line": 395
           },
           "evidence": "VERIFIED",
           "detail": "// Mark code as used",
@@ -2803,8 +3158,8 @@
           "label": "Call sqlx::query(\"UPDATE oauth_auth_codes SET used = TRUE WHERE code = $1\") .bind(code) .execute(&state.db) .await .ok()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 325,
-            "end_line": 329
+            "start_line": 396,
+            "end_line": 400
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"UPDATE oauth_auth_codes SET used = TRUE WHERE code = $1\") .bind(code) .execute(&state.db) .await .ok()",
@@ -2831,8 +3186,8 @@
           "label": "// Issue tokens",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 331,
-            "end_line": 331
+            "start_line": 402,
+            "end_line": 402
           },
           "evidence": "VERIFIED",
           "detail": "// Issue tokens",
@@ -2847,8 +3202,8 @@
           "label": "Call uuid::Uuid::new_v4().to_string()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 332,
-            "end_line": 332
+            "start_line": 403,
+            "end_line": 403
           },
           "evidence": "VERIFIED",
           "detail": "let access_token = uuid::Uuid::new_v4().to_string();",
@@ -2871,8 +3226,8 @@
           "label": "Call uuid::Uuid::new_v4().to_string()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 333,
-            "end_line": 333
+            "start_line": 404,
+            "end_line": 404
           },
           "evidence": "VERIFIED",
           "detail": "let refresh_token = uuid::Uuid::new_v4().to_string();",
@@ -2895,8 +3250,8 @@
           "label": "Call chrono::Utc::now()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 334,
-            "end_line": 334
+            "start_line": 405,
+            "end_line": 405
           },
           "evidence": "VERIFIED",
           "detail": "let access_expires_at = chrono::Utc::now() + chrono::Duration::seconds(900);",
@@ -2919,8 +3274,8 @@
           "label": "// 15 min",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 334,
-            "end_line": 334
+            "start_line": 405,
+            "end_line": 405
           },
           "evidence": "VERIFIED",
           "detail": "// 15 min",
@@ -2935,39 +3290,39 @@
           "label": "Call sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_exp...",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 336,
-            "end_line": 350
+            "start_line": 407,
+            "end_line": 421
           },
           "evidence": "VERIFIED",
-          "detail": "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind(&refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .execute(&state.db) .await .ok()",
+          "detail": "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind(&refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .execute(&state.db) .await .ok()",
           "metadata": {
             "calls": [
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind(&refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .execute(&state.db) .await .ok",
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind(&refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .execute",
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind(&refresh_token) .bind(access_expires_at) .bind",
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind(&refresh_token) .bind",
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind",
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind",
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind",
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind",
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind",
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind(&refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .execute(&state.db) .await .ok",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind(&refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .execute",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind(&refresh_token) .bind(access_expires_at) .bind",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind(&refresh_token) .bind",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind(&did) .bind(client_id) .bind",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind(&did) .bind",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind",
               "sqlx::query",
               "chrono::Duration::days"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind(&refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .execute(&state.db) .await .ok",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind(&refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .execute",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind(&refresh_token) .bind(access_expires_at) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind(&refresh_token) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind(&refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .execute(&state.db) .await .ok",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind(&refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .execute",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind(&refresh_token) .bind(access_expires_at) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind(&refresh_token) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind(&access_token) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&_dpop_jkt) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind(&did) .bind(client_id) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind(&did) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $4)\", ) .bind",
               "bytescape-server.src.oauth_server:sqlx::query",
               "bytescape-server.src.oauth_server:chrono::Duration::days"
             ]
@@ -2979,8 +3334,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 352,
-            "end_line": 359
+            "start_line": 423,
+            "end_line": 430
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(TokenResponse { access_token, refresh_token, token_type: \"DPoP\".to_string(), expires_in: 900, sub: did, scope, }))",
@@ -3005,8 +3360,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 274,
-            "end_line": 360
+            "start_line": 345,
+            "end_line": 431
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3281,8 +3636,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/oauth_server/mod.rs",
-        "start_line": 362,
-        "end_line": 422
+        "start_line": 433,
+        "end_line": 494
       },
       "nodes": [
         {
@@ -3291,8 +3646,8 @@
           "label": "handle_refresh_grant",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 362,
-            "end_line": 422
+            "start_line": 433,
+            "end_line": 494
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3308,8 +3663,8 @@
           "label": "Call req.refresh_token.as_deref().ok_or_else()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 366,
-            "end_line": 366
+            "start_line": 437,
+            "end_line": 437
           },
           "evidence": "VERIFIED",
           "detail": "let refresh_token = req.refresh_token.as_deref().ok_or_else(|| crate::error::AppError::BadRequest(\"refresh_token required\".into()))?;",
@@ -3332,8 +3687,8 @@
           "label": "Call req.client_id.as_deref().ok_or_else()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 367,
-            "end_line": 367
+            "start_line": 438,
+            "end_line": 438
           },
           "evidence": "VERIFIED",
           "detail": "let client_id = req.client_id.as_deref().ok_or_else(|| crate::error::AppError::BadRequest(\"client_id required\".into()))?;",
@@ -3356,8 +3711,8 @@
           "label": "// Look up session by refresh token",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 369,
-            "end_line": 369
+            "start_line": 440,
+            "end_line": 440
           },
           "evidence": "VERIFIED",
           "detail": "// Look up session by refresh token",
@@ -3369,20 +3724,20 @@
         {
           "id": "flow-50db817658a2eb73:n5",
           "kind": "call",
-          "label": "Call sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_expires_at, revoked FROM oauth_sessions WHERE refresh_tok...",
+          "label": "Call sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_jkt, access_expires_at, revoked FROM oauth_sessions WHERE...",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 370,
-            "end_line": 378
+            "start_line": 441,
+            "end_line": 449
           },
           "evidence": "VERIFIED",
-          "detail": "let row: Option<(uuid::Uuid, String, String, String, chrono::DateTime<chrono::Utc>, bool)> = sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_expires_at, revoked FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE\", ) .bind(refresh_token) .fetch_optional(&state.db) .await .ok() .flatten();",
+          "detail": "let row: Option<(uuid::Uuid, String, String, String, Option<String>, chrono::DateTime<chrono::Utc>, bool)> = sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_jkt, access_expires_at, revoked FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE\", ) .bind(refresh_token) .fetch_optional(&state.db) .await .ok() .flatten();",
           "metadata": {
             "calls": [
-              "sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_expires_at, revoked FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE\", ) .bind(refresh_token) .fetch_optional(&state.db) .await .ok() .flatten",
-              "sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_expires_at, revoked FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE\", ) .bind(refresh_token) .fetch_optional(&state.db) .await .ok",
-              "sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_expires_at, revoked FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE\", ) .bind(refresh_token) .fetch_optional",
-              "sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_expires_at, revoked FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE\", ) .bind",
+              "sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_jkt, access_expires_at, revoked FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE\", ) .bind(refresh_token) .fetch_optional(&state.db) .await .ok() .flatten",
+              "sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_jkt, access_expires_at, revoked FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE\", ) .bind(refresh_token) .fetch_optional(&state.db) .await .ok",
+              "sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_jkt, access_expires_at, revoked FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE\", ) .bind(refresh_token) .fetch_optional",
+              "sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_jkt, access_expires_at, revoked FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE\", ) .bind",
               "sqlx::query_as"
             ],
             "reachable_from_entry": true,
@@ -3391,10 +3746,10 @@
               "db_read"
             ],
             "qualified_calls": [
-              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_expires_at, revoked FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE\", ) .bind(refresh_token) .fetch_optional(&state.db) .await .ok() .flatten",
-              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_expires_at, revoked FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE\", ) .bind(refresh_token) .fetch_optional(&state.db) .await .ok",
-              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_expires_at, revoked FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE\", ) .bind(refresh_token) .fetch_optional",
-              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_expires_at, revoked FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE\", ) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_jkt, access_expires_at, revoked FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE\", ) .bind(refresh_token) .fetch_optional(&state.db) .await .ok() .flatten",
+              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_jkt, access_expires_at, revoked FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE\", ) .bind(refresh_token) .fetch_optional(&state.db) .await .ok",
+              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_jkt, access_expires_at, revoked FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE\", ) .bind(refresh_token) .fetch_optional",
+              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT id, did, scope, dpop_jkt, access_jkt, access_expires_at, revoked FROM oauth_sessions WHERE refresh_token = $1 AND revoked = FALSE\", ) .bind",
               "bytescape-server.src.oauth_server:sqlx::query_as"
             ]
           }
@@ -3405,11 +3760,11 @@
           "label": "Call crate::error::AppError::BadRequest()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 380,
-            "end_line": 384
+            "start_line": 451,
+            "end_line": 455
           },
           "evidence": "VERIFIED",
-          "detail": "let (session_id, did, scope, dpop_jkt, _old_access_expires, _revoked) = match row { Some(r) => r, None => return Err(crate::error::AppError::BadRequest(\"invalid_grant: refresh token not found\".into())), };",
+          "detail": "let (session_id, did, scope, dpop_jkt, access_jkt, _old_access_expires, _revoked) = match row { Some(r) => r, None => return Err(crate::error::AppError::BadRequest(\"invalid_grant: refresh token not found\".into())), };",
           "metadata": {
             "calls": [
               "Err",
@@ -3434,8 +3789,8 @@
           "label": "// Issue new tokens (rotation)",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 386,
-            "end_line": 386
+            "start_line": 457,
+            "end_line": 457
           },
           "evidence": "VERIFIED",
           "detail": "// Issue new tokens (rotation)",
@@ -3450,8 +3805,8 @@
           "label": "Call uuid::Uuid::new_v4().to_string()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 387,
-            "end_line": 387
+            "start_line": 458,
+            "end_line": 458
           },
           "evidence": "VERIFIED",
           "detail": "let new_access_token = uuid::Uuid::new_v4().to_string();",
@@ -3474,8 +3829,8 @@
           "label": "Call uuid::Uuid::new_v4().to_string()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 388,
-            "end_line": 388
+            "start_line": 459,
+            "end_line": 459
           },
           "evidence": "VERIFIED",
           "detail": "let new_refresh_token = uuid::Uuid::new_v4().to_string();",
@@ -3498,8 +3853,8 @@
           "label": "Call chrono::Utc::now()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 389,
-            "end_line": 389
+            "start_line": 460,
+            "end_line": 460
           },
           "evidence": "VERIFIED",
           "detail": "let access_expires_at = chrono::Utc::now() + chrono::Duration::seconds(900);",
@@ -3522,8 +3877,8 @@
           "label": "// Invalidate old session, create new one",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 391,
-            "end_line": 391
+            "start_line": 462,
+            "end_line": 462
           },
           "evidence": "VERIFIED",
           "detail": "// Invalidate old session, create new one",
@@ -3538,8 +3893,8 @@
           "label": "Call sqlx::query(\"UPDATE oauth_sessions SET revoked = TRUE WHERE id = $1\") .bind(session_id) .execute(&state.db) .await...",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 392,
-            "end_line": 396
+            "start_line": 463,
+            "end_line": 467
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"UPDATE oauth_sessions SET revoked = TRUE WHERE id = $1\") .bind(session_id) .execute(&state.db) .await .ok()",
@@ -3566,39 +3921,41 @@
           "label": "Call sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_exp...",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 398,
-            "end_line": 412
+            "start_line": 469,
+            "end_line": 484
           },
           "evidence": "VERIFIED",
-          "detail": "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .execute(&state.db) .await .ok()",
+          "detail": "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .bind(&access_jkt) .execute(&state.db) .await .ok()",
           "metadata": {
             "calls": [
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .execute(&state.db) .await .ok",
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .execute",
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind(access_expires_at) .bind",
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind",
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind",
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind",
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind",
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind",
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind",
-              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .bind(&access_jkt) .execute(&state.db) .await .ok",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .bind(&access_jkt) .execute",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .bind",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind(access_expires_at) .bind",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind(client_id) .bind",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind",
+              "sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind",
               "sqlx::query",
               "chrono::Duration::days"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .execute(&state.db) .await .ok",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .execute",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind(access_expires_at) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind(client_id) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind(&did) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)\", ) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .bind(&access_jkt) .execute(&state.db) .await .ok",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .bind(&access_jkt) .execute",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind(access_expires_at) .bind(access_expires_at + chrono::Duration::days(14)) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind(access_expires_at) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind(&new_refresh_token) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind(&new_access_token) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind(&dpop_jkt) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind(client_id) .bind(&scope) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind(client_id) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind(&did) .bind",
+              "bytescape-server.src.oauth_server:sqlx::query( \"INSERT INTO oauth_sessions (did, client_id, scope, dpop_jkt, access_token, refresh_token, access_expires_at, refresh_expires_at, access_jkt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\", ) .bind",
               "bytescape-server.src.oauth_server:sqlx::query",
               "bytescape-server.src.oauth_server:chrono::Duration::days"
             ]
@@ -3610,8 +3967,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 414,
-            "end_line": 421
+            "start_line": 486,
+            "end_line": 493
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Json(TokenResponse { access_token: new_access_token, refresh_token: new_refresh_token, token_type: \"DPoP\".to_string(), expires_in: 900, sub: did, scope, }))",
@@ -3636,8 +3993,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 362,
-            "end_line": 422
+            "start_line": 433,
+            "end_line": 494
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3765,8 +4122,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/oauth_server/mod.rs",
-        "start_line": 426,
-        "end_line": 445
+        "start_line": 498,
+        "end_line": 517
       },
       "nodes": [
         {
@@ -3775,8 +4132,8 @@
           "label": "fetch_client_metadata",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 426,
-            "end_line": 445
+            "start_line": 498,
+            "end_line": 517
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3792,8 +4149,8 @@
           "label": "// For localhost dev clients, construct virtual metadata",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 427,
-            "end_line": 427
+            "start_line": 499,
+            "end_line": 499
           },
           "evidence": "VERIFIED",
           "detail": "// For localhost dev clients, construct virtual metadata",
@@ -3808,8 +4165,8 @@
           "label": "client_id.starts_with(\"http://localhost\")",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 428,
-            "end_line": 428
+            "start_line": 500,
+            "end_line": 500
           },
           "evidence": "VERIFIED",
           "detail": "client_id.starts_with(\"http://localhost\")",
@@ -3843,8 +4200,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 429,
-            "end_line": 438
+            "start_line": 501,
+            "end_line": 510
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(json!({ \"client_id\": client_id, \"application_type\": \"native\", \"grant_types\": [\"authorization_code\", \"refresh_token\"], \"scope\": \"atproto\", \"response_types\": [\"code\"], \"redirect_uris\": [\"http://127.0.0.1/\", \"http://[::1]/\"], \"token_endpoint_auth_method\": \"none\", \"dpop_bound_access_tokens\": true, }))",
@@ -3865,8 +4222,8 @@
           "label": "Return Ok(json!({ \"client_id\": client_id, \"application_type\": \"native\", \"grant_types\": [\"authorization_code\", \"refresh_...",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 429,
-            "end_line": 438
+            "start_line": 501,
+            "end_line": 510
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(json!({ \"client_id\": client_id, \"application_type\": \"native\", \"grant_types\": [\"authorization_code\", \"refresh_token\"], \"scope\": \"atproto\", \"response_types\": [\"code\"], \"redirect_uris\": [\"http://127.0.0.1/\", \"http://[::1]/\"], \"token_endpoint_auth_method\": \"none\", \"dpop_bound_access_tokens\": true, }))",
@@ -3881,8 +4238,8 @@
           "label": "// Fetch from URL",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 441,
-            "end_line": 441
+            "start_line": 513,
+            "end_line": 513
           },
           "evidence": "VERIFIED",
           "detail": "// Fetch from URL",
@@ -3897,8 +4254,8 @@
           "label": "Call reqwest::get(client_id).await.map_err()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 442,
-            "end_line": 442
+            "start_line": 514,
+            "end_line": 514
           },
           "evidence": "VERIFIED",
           "detail": "let resp = reqwest::get(client_id).await.map_err(|e| format!(\"HTTP error: {e}\"))?;",
@@ -3921,8 +4278,8 @@
           "label": "Call resp.json().await.map_err()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 443,
-            "end_line": 443
+            "start_line": 515,
+            "end_line": 515
           },
           "evidence": "VERIFIED",
           "detail": "let metadata: Value = resp.json().await.map_err(|e| format!(\"JSON parse error: {e}\"))?;",
@@ -3945,8 +4302,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 444,
-            "end_line": 444
+            "start_line": 516,
+            "end_line": 516
           },
           "evidence": "VERIFIED",
           "detail": "Ok(metadata)",
@@ -3967,8 +4324,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 426,
-            "end_line": 445
+            "start_line": 498,
+            "end_line": 517
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4061,8 +4418,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/oauth_server/mod.rs",
-        "start_line": 447,
-        "end_line": 454
+        "start_line": 519,
+        "end_line": 526
       },
       "nodes": [
         {
@@ -4071,8 +4428,8 @@
           "label": "is_redirect_uri_valid",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 447,
-            "end_line": 454
+            "start_line": 519,
+            "end_line": 526
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4088,8 +4445,8 @@
           "label": "client_id.starts_with(\"http://localhost\")",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 448,
-            "end_line": 448
+            "start_line": 520,
+            "end_line": 520
           },
           "evidence": "VERIFIED",
           "detail": "client_id.starts_with(\"http://localhost\")",
@@ -4123,8 +4480,8 @@
           "label": "// For localhost: match path, ignore port",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 449,
-            "end_line": 449
+            "start_line": 521,
+            "end_line": 521
           },
           "evidence": "VERIFIED",
           "detail": "// For localhost: match path, ignore port",
@@ -4139,8 +4496,8 @@
           "label": "Return true",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 450,
-            "end_line": 450
+            "start_line": 522,
+            "end_line": 522
           },
           "evidence": "VERIFIED",
           "detail": "return true",
@@ -4155,8 +4512,8 @@
           "label": "Call registered_uris.iter().any()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 453,
-            "end_line": 453
+            "start_line": 525,
+            "end_line": 525
           },
           "evidence": "VERIFIED",
           "detail": "registered_uris.iter().any(|u| *u == redirect_uri)",
@@ -4179,8 +4536,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 447,
-            "end_line": 454
+            "start_line": 519,
+            "end_line": 526
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4245,8 +4602,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/oauth_server/mod.rs",
-        "start_line": 456,
-        "end_line": 460
+        "start_line": 533,
+        "end_line": 549
       },
       "nodes": [
         {
@@ -4255,8 +4612,8 @@
           "label": "extract_dpop_jkt_from_header",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 456,
-            "end_line": 460
+            "start_line": 533,
+            "end_line": 549
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4268,68 +4625,213 @@
         },
         {
           "id": "flow-c514ca0c7b601861:n2",
-          "kind": "action",
-          "label": "// TODO: extract DPoP JWT from header, parse JWK, compute thumbprint",
+          "kind": "call",
+          "label": "Call headers .get(\"dpop\") .and_then(|v| v.to_str().ok()) .ok_or()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 457,
-            "end_line": 457
+            "start_line": 534,
+            "end_line": 537
           },
           "evidence": "VERIFIED",
-          "detail": "// TODO: extract DPoP JWT from header, parse JWK, compute thumbprint",
+          "detail": "let proof = headers .get(\"dpop\") .and_then(|v| v.to_str().ok()) .ok_or(\"DPoP header required\")?;",
           "metadata": {
+            "calls": [
+              "headers .get(\"dpop\") .and_then(|v| v.to_str().ok()) .ok_or",
+              "headers .get(\"dpop\") .and_then",
+              "headers .get"
+            ],
             "reachable_from_entry": true,
-            "reaches_terminal": true
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth_server:headers .get(\"dpop\") .and_then(|v| v.to_str().ok()) .ok_or",
+              "bytescape-server.src.oauth_server:headers .get(\"dpop\") .and_then",
+              "bytescape-server.src.oauth_server:headers .get"
+            ]
           }
         },
         {
           "id": "flow-c514ca0c7b601861:n3",
-          "kind": "action",
-          "label": "// For now, return a placeholder — full DPoP verification in Task 5",
+          "kind": "call",
+          "label": "Call proof .split('.') .next() .ok_or()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 458,
-            "end_line": 458
+            "start_line": 538,
+            "end_line": 541
           },
           "evidence": "VERIFIED",
-          "detail": "// For now, return a placeholder — full DPoP verification in Task 5",
+          "detail": "let header_b64 = proof .split('.') .next() .ok_or(\"malformed DPoP proof\")?;",
           "metadata": {
+            "calls": [
+              "proof .split('.') .next() .ok_or",
+              "proof .split('.') .next",
+              "proof .split"
+            ],
             "reachable_from_entry": true,
-            "reaches_terminal": true
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth_server:proof .split('.') .next() .ok_or",
+              "bytescape-server.src.oauth_server:proof .split('.') .next",
+              "bytescape-server.src.oauth_server:proof .split"
+            ]
           }
         },
         {
           "id": "flow-c514ca0c7b601861:n4",
           "kind": "call",
-          "label": "Call Ok()",
+          "label": "Call serde_json::from_slice(&crate::oauth::dpop::b64_decode(header_b64)?) .map_err()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 459,
-            "end_line": 459
+            "start_line": 542,
+            "end_line": 543
           },
           "evidence": "VERIFIED",
-          "detail": "Ok(\"placeholder_jkt\".to_string())",
+          "detail": "let header: Value = serde_json::from_slice(&crate::oauth::dpop::b64_decode(header_b64)?) .map_err(|_| \"DPoP proof header is not JSON\".to_string())?;",
           "metadata": {
             "calls": [
-              "Ok",
-              "\"placeholder_jkt\".to_string"
+              "serde_json::from_slice(&crate::oauth::dpop::b64_decode(header_b64)?) .map_err",
+              "serde_json::from_slice",
+              "crate::oauth::dpop::b64_decode"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.oauth_server:Ok",
-              "bytescape-server.src.oauth_server:\"placeholder_jkt\".to_string"
+              "bytescape-server.src.oauth_server:serde_json::from_slice(&crate::oauth::dpop::b64_decode(header_b64)?) .map_err",
+              "bytescape-server.src.oauth_server:serde_json::from_slice",
+              "bytescape-server.src.oauth_server:crate::oauth::dpop::b64_decode"
             ]
           }
         },
         {
           "id": "flow-c514ca0c7b601861:n5",
+          "kind": "decision",
+          "label": "header.get(\"typ\").and_then(Value::as_str) != Some(\"dpop+jwt\")",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 544,
+            "end_line": 544
+          },
+          "evidence": "VERIFIED",
+          "detail": "header.get(\"typ\").and_then(Value::as_str) != Some(\"dpop+jwt\")",
+          "metadata": {
+            "condition": "header.get(\"typ\").and_then(Value::as_str) != Some(\"dpop+jwt\")",
+            "domain": "",
+            "values": [
+              "Some"
+            ],
+            "subject": "header.get(\"typ\").and_then(Value::as_str)",
+            "operator": "!=",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c514ca0c7b601861:n6",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 545,
+            "end_line": 545
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(\"DPoP proof typ must be dpop+jwt\".into())",
+          "metadata": {
+            "calls": [
+              "Err",
+              "\"DPoP proof typ must be dpop+jwt\".into"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth_server:Err",
+              "bytescape-server.src.oauth_server:\"DPoP proof typ must be dpop+jwt\".into"
+            ]
+          }
+        },
+        {
+          "id": "flow-c514ca0c7b601861:n7",
+          "kind": "terminal",
+          "label": "Return Err(\"DPoP proof typ must be dpop+jwt\".into())",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 545,
+            "end_line": 545
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(\"DPoP proof typ must be dpop+jwt\".into())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-c514ca0c7b601861:n8",
+          "kind": "call",
+          "label": "Call header.get(\"jwk\").ok_or()",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 547,
+            "end_line": 547
+          },
+          "evidence": "VERIFIED",
+          "detail": "let jwk = header.get(\"jwk\").ok_or(\"DPoP proof header missing jwk\")?;",
+          "metadata": {
+            "calls": [
+              "header.get(\"jwk\").ok_or",
+              "header.get"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth_server:header.get(\"jwk\").ok_or",
+              "bytescape-server.src.oauth_server:header.get"
+            ]
+          }
+        },
+        {
+          "id": "flow-c514ca0c7b601861:n9",
+          "kind": "call",
+          "label": "Call crate::oauth::dpop::jwk_thumbprint()",
+          "location": {
+            "path": "bytescape-server/src/oauth_server/mod.rs",
+            "start_line": 548,
+            "end_line": 548
+          },
+          "evidence": "VERIFIED",
+          "detail": "crate::oauth::dpop::jwk_thumbprint(jwk)",
+          "metadata": {
+            "calls": [
+              "crate::oauth::dpop::jwk_thumbprint"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.oauth_server:crate::oauth::dpop::jwk_thumbprint"
+            ]
+          }
+        },
+        {
+          "id": "flow-c514ca0c7b601861:n10",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 456,
-            "end_line": 460
+            "start_line": 533,
+            "end_line": 549
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4367,6 +4869,41 @@
           "target": "flow-c514ca0c7b601861:n5",
           "label": "",
           "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c514ca0c7b601861:e5",
+          "source": "flow-c514ca0c7b601861:n5",
+          "target": "flow-c514ca0c7b601861:n6",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c514ca0c7b601861:e6",
+          "source": "flow-c514ca0c7b601861:n6",
+          "target": "flow-c514ca0c7b601861:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c514ca0c7b601861:e7",
+          "source": "flow-c514ca0c7b601861:n5",
+          "target": "flow-c514ca0c7b601861:n8",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c514ca0c7b601861:e8",
+          "source": "flow-c514ca0c7b601861:n8",
+          "target": "flow-c514ca0c7b601861:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-c514ca0c7b601861:e9",
+          "source": "flow-c514ca0c7b601861:n9",
+          "target": "flow-c514ca0c7b601861:n10",
+          "label": "",
+          "evidence": "VERIFIED"
         }
       ],
       "calls": [],
@@ -4387,8 +4924,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/oauth_server/mod.rs",
-        "start_line": 462,
-        "end_line": 474
+        "start_line": 551,
+        "end_line": 563
       },
       "nodes": [
         {
@@ -4397,8 +4934,8 @@
           "label": "issue_dpop_nonce",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 462,
-            "end_line": 474
+            "start_line": 551,
+            "end_line": 563
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4414,8 +4951,8 @@
           "label": "Call uuid::Uuid::new_v4().to_string()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 463,
-            "end_line": 463
+            "start_line": 552,
+            "end_line": 552
           },
           "evidence": "VERIFIED",
           "detail": "let nonce = uuid::Uuid::new_v4().to_string();",
@@ -4438,8 +4975,8 @@
           "label": "Call chrono::Utc::now()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 464,
-            "end_line": 464
+            "start_line": 553,
+            "end_line": 553
           },
           "evidence": "VERIFIED",
           "detail": "let expires_at = chrono::Utc::now() + chrono::Duration::minutes(5);",
@@ -4462,8 +4999,8 @@
           "label": "Call sqlx::query( \"INSERT INTO oauth_dpop_nonces (nonce, expires_at) VALUES ($1, $2) ON CONFLICT (nonce) DO NOTHING\", )...",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 465,
-            "end_line": 472
+            "start_line": 554,
+            "end_line": 561
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"INSERT INTO oauth_dpop_nonces (nonce, expires_at) VALUES ($1, $2) ON CONFLICT (nonce) DO NOTHING\", ) .bind(&nonce) .bind(expires_at) .execute(pool) .await?",
@@ -4490,8 +5027,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 473,
-            "end_line": 473
+            "start_line": 562,
+            "end_line": 562
           },
           "evidence": "VERIFIED",
           "detail": "Ok(nonce)",
@@ -4512,8 +5049,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 462,
-            "end_line": 474
+            "start_line": 551,
+            "end_line": 563
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4569,272 +5106,6 @@
       }
     },
     {
-      "id": "flow-5b77802b3d842788",
-      "name": "find_account",
-      "symbol": "bytescape-server.src.oauth_server:find_account",
-      "language": "rust",
-      "framework": "generic",
-      "entry_kind": "function",
-      "is_entrypoint": false,
-      "location": {
-        "path": "bytescape-server/src/oauth_server/mod.rs",
-        "start_line": 476,
-        "end_line": 486
-      },
-      "nodes": [
-        {
-          "id": "flow-5b77802b3d842788:n1",
-          "kind": "entry",
-          "label": "find_account",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 476,
-            "end_line": 486
-          },
-          "evidence": "VERIFIED",
-          "detail": "",
-          "metadata": {
-            "symbol": "bytescape-server.src.oauth_server:find_account",
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-5b77802b3d842788:n2",
-          "kind": "call",
-          "label": "Call sqlx::query_as( \"SELECT did FROM pds_accounts WHERE handle = $1 AND status = 'active'\", ) .bind(handle) .fetch_opt...",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 477,
-            "end_line": 484
-          },
-          "evidence": "VERIFIED",
-          "detail": "let row: Option<(String,)> = sqlx::query_as( \"SELECT did FROM pds_accounts WHERE handle = $1 AND status = 'active'\", ) .bind(handle) .fetch_optional(pool) .await .ok() .flatten();",
-          "metadata": {
-            "calls": [
-              "sqlx::query_as( \"SELECT did FROM pds_accounts WHERE handle = $1 AND status = 'active'\", ) .bind(handle) .fetch_optional(pool) .await .ok() .flatten",
-              "sqlx::query_as( \"SELECT did FROM pds_accounts WHERE handle = $1 AND status = 'active'\", ) .bind(handle) .fetch_optional(pool) .await .ok",
-              "sqlx::query_as( \"SELECT did FROM pds_accounts WHERE handle = $1 AND status = 'active'\", ) .bind(handle) .fetch_optional",
-              "sqlx::query_as( \"SELECT did FROM pds_accounts WHERE handle = $1 AND status = 'active'\", ) .bind",
-              "sqlx::query_as"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "effects": [
-              "db_read"
-            ],
-            "qualified_calls": [
-              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT did FROM pds_accounts WHERE handle = $1 AND status = 'active'\", ) .bind(handle) .fetch_optional(pool) .await .ok() .flatten",
-              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT did FROM pds_accounts WHERE handle = $1 AND status = 'active'\", ) .bind(handle) .fetch_optional(pool) .await .ok",
-              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT did FROM pds_accounts WHERE handle = $1 AND status = 'active'\", ) .bind(handle) .fetch_optional",
-              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT did FROM pds_accounts WHERE handle = $1 AND status = 'active'\", ) .bind",
-              "bytescape-server.src.oauth_server:sqlx::query_as"
-            ]
-          }
-        },
-        {
-          "id": "flow-5b77802b3d842788:n3",
-          "kind": "call",
-          "label": "Call row.map()",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 485,
-            "end_line": 485
-          },
-          "evidence": "VERIFIED",
-          "detail": "row.map(|(did,)| did)",
-          "metadata": {
-            "calls": [
-              "row.map"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.oauth_server:row.map"
-            ]
-          }
-        },
-        {
-          "id": "flow-5b77802b3d842788:n4",
-          "kind": "terminal",
-          "label": "Complete",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 476,
-            "end_line": 486
-          },
-          "evidence": "INFERRED",
-          "detail": "",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        }
-      ],
-      "edges": [
-        {
-          "id": "flow-5b77802b3d842788:e1",
-          "source": "flow-5b77802b3d842788:n1",
-          "target": "flow-5b77802b3d842788:n2",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-5b77802b3d842788:e2",
-          "source": "flow-5b77802b3d842788:n2",
-          "target": "flow-5b77802b3d842788:n3",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-5b77802b3d842788:e3",
-          "source": "flow-5b77802b3d842788:n3",
-          "target": "flow-5b77802b3d842788:n4",
-          "label": "",
-          "evidence": "VERIFIED"
-        }
-      ],
-      "calls": [],
-      "called_by": [],
-      "tests": [],
-      "metadata": {
-        "test": false,
-        "performs_auth_check": false
-      }
-    },
-    {
-      "id": "flow-dbb194c7762abd75",
-      "name": "find_any_account",
-      "symbol": "bytescape-server.src.oauth_server:find_any_account",
-      "language": "rust",
-      "framework": "generic",
-      "entry_kind": "function",
-      "is_entrypoint": false,
-      "location": {
-        "path": "bytescape-server/src/oauth_server/mod.rs",
-        "start_line": 488,
-        "end_line": 497
-      },
-      "nodes": [
-        {
-          "id": "flow-dbb194c7762abd75:n1",
-          "kind": "entry",
-          "label": "find_any_account",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 488,
-            "end_line": 497
-          },
-          "evidence": "VERIFIED",
-          "detail": "",
-          "metadata": {
-            "symbol": "bytescape-server.src.oauth_server:find_any_account",
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        },
-        {
-          "id": "flow-dbb194c7762abd75:n2",
-          "kind": "call",
-          "label": "Call sqlx::query_as( \"SELECT did FROM pds_accounts WHERE status = 'active' AND handle != '_instance' LIMIT 1\", ) .fetch...",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 489,
-            "end_line": 495
-          },
-          "evidence": "VERIFIED",
-          "detail": "let row: Option<(String,)> = sqlx::query_as( \"SELECT did FROM pds_accounts WHERE status = 'active' AND handle != '_instance' LIMIT 1\", ) .fetch_optional(pool) .await .ok() .flatten();",
-          "metadata": {
-            "calls": [
-              "sqlx::query_as( \"SELECT did FROM pds_accounts WHERE status = 'active' AND handle != '_instance' LIMIT 1\", ) .fetch_optional(pool) .await .ok() .flatten",
-              "sqlx::query_as( \"SELECT did FROM pds_accounts WHERE status = 'active' AND handle != '_instance' LIMIT 1\", ) .fetch_optional(pool) .await .ok",
-              "sqlx::query_as( \"SELECT did FROM pds_accounts WHERE status = 'active' AND handle != '_instance' LIMIT 1\", ) .fetch_optional",
-              "sqlx::query_as"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "effects": [
-              "db_read"
-            ],
-            "qualified_calls": [
-              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT did FROM pds_accounts WHERE status = 'active' AND handle != '_instance' LIMIT 1\", ) .fetch_optional(pool) .await .ok() .flatten",
-              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT did FROM pds_accounts WHERE status = 'active' AND handle != '_instance' LIMIT 1\", ) .fetch_optional(pool) .await .ok",
-              "bytescape-server.src.oauth_server:sqlx::query_as( \"SELECT did FROM pds_accounts WHERE status = 'active' AND handle != '_instance' LIMIT 1\", ) .fetch_optional",
-              "bytescape-server.src.oauth_server:sqlx::query_as"
-            ]
-          }
-        },
-        {
-          "id": "flow-dbb194c7762abd75:n3",
-          "kind": "call",
-          "label": "Call row.map()",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 496,
-            "end_line": 496
-          },
-          "evidence": "VERIFIED",
-          "detail": "row.map(|(did,)| did)",
-          "metadata": {
-            "calls": [
-              "row.map"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.oauth_server:row.map"
-            ]
-          }
-        },
-        {
-          "id": "flow-dbb194c7762abd75:n4",
-          "kind": "terminal",
-          "label": "Complete",
-          "location": {
-            "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 488,
-            "end_line": 497
-          },
-          "evidence": "INFERRED",
-          "detail": "",
-          "metadata": {
-            "reachable_from_entry": true,
-            "reaches_terminal": true
-          }
-        }
-      ],
-      "edges": [
-        {
-          "id": "flow-dbb194c7762abd75:e1",
-          "source": "flow-dbb194c7762abd75:n1",
-          "target": "flow-dbb194c7762abd75:n2",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-dbb194c7762abd75:e2",
-          "source": "flow-dbb194c7762abd75:n2",
-          "target": "flow-dbb194c7762abd75:n3",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-dbb194c7762abd75:e3",
-          "source": "flow-dbb194c7762abd75:n3",
-          "target": "flow-dbb194c7762abd75:n4",
-          "label": "",
-          "evidence": "VERIFIED"
-        }
-      ],
-      "calls": [],
-      "called_by": [],
-      "tests": [],
-      "metadata": {
-        "test": false,
-        "performs_auth_check": false
-      }
-    },
-    {
       "id": "flow-2b69e964378a19bb",
       "name": "base64_url_encode",
       "symbol": "bytescape-server.src.oauth_server:base64_url_encode",
@@ -4844,8 +5115,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/oauth_server/mod.rs",
-        "start_line": 499,
-        "end_line": 502
+        "start_line": 567,
+        "end_line": 570
       },
       "nodes": [
         {
@@ -4854,8 +5125,8 @@
           "label": "base64_url_encode",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 499,
-            "end_line": 502
+            "start_line": 567,
+            "end_line": 570
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4871,8 +5142,8 @@
           "label": "use base64::Engine",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 500,
-            "end_line": 500
+            "start_line": 568,
+            "end_line": 568
           },
           "evidence": "VERIFIED",
           "detail": "use base64::Engine;",
@@ -4887,8 +5158,8 @@
           "label": "Call base64::engine::general_purpose::URL_SAFE_NO_PAD.encode()",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 501,
-            "end_line": 501
+            "start_line": 569,
+            "end_line": 569
           },
           "evidence": "VERIFIED",
           "detail": "base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(data)",
@@ -4909,8 +5180,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/oauth_server/mod.rs",
-            "start_line": 499,
-            "end_line": 502
+            "start_line": 567,
+            "end_line": 570
           },
           "evidence": "INFERRED",
           "detail": "",

@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/ap/retire.rs",
   "language": "rust",
-  "sha256": "0b77a12bf5b98e6a93e0f0fb3c3aef234233b972a1e23d25fbffaa7260aad5a1",
+  "sha256": "bcf3e787d7380c4f97b559a86407b0740fbe05cf69f741d558f40680d1ef9490",
   "flows": [
     {
       "id": "flow-0a58125da845774b",
@@ -429,7 +429,7 @@
       "location": {
         "path": "bytescape-server/src/ap/retire.rs",
         "start_line": 107,
-        "end_line": 235
+        "end_line": 243
       },
       "nodes": [
         {
@@ -439,7 +439,7 @@
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
             "start_line": 107,
-            "end_line": 235
+            "end_line": 243
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -915,20 +915,100 @@
         },
         {
           "id": "flow-10fc40ff6a5e6fac:n22",
+          "kind": "action",
+          "label": "// In addition, an original that ALREADY references an Undo (e.g. a",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 175,
+            "end_line": 175
+          },
+          "evidence": "VERIFIED",
+          "detail": "// In addition, an original that ALREADY references an Undo (e.g. a",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-10fc40ff6a5e6fac:n23",
+          "kind": "action",
+          "label": "// remediation insert carrying `undone_at = NULL` on the original) is",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 176,
+            "end_line": 176
+          },
+          "evidence": "VERIFIED",
+          "detail": "// remediation insert carrying `undone_at = NULL` on the original) is",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-10fc40ff6a5e6fac:n24",
+          "kind": "action",
+          "label": "// excluded entirely — the shared \"at most one Undo per original\"",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 177,
+            "end_line": 177
+          },
+          "evidence": "VERIFIED",
+          "detail": "// excluded entirely — the shared \"at most one Undo per original\"",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-10fc40ff6a5e6fac:n25",
+          "kind": "action",
+          "label": "// invariant (`bridge::undo_already_queued`), honoured here by NOT",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 178,
+            "end_line": 178
+          },
+          "evidence": "VERIFIED",
+          "detail": "// invariant (`bridge::undo_already_queued`), honoured here by NOT",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-10fc40ff6a5e6fac:n26",
+          "kind": "action",
+          "label": "// EXISTS before the CAS so the guard short-circuits without marking.",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 179,
+            "end_line": 179
+          },
+          "evidence": "VERIFIED",
+          "detail": "// EXISTS before the CAS so the guard short-circuits without marking.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-10fc40ff6a5e6fac:n27",
           "kind": "call",
           "label": "Call sqlx::query_as( \"UPDATE ap_activities SET undone_at = now() \\ WHERE actor_id = $1 AND activity_type IN ('Like','Fo...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 175,
-            "end_line": 184
+            "start_line": 180,
+            "end_line": 192
           },
           "evidence": "VERIFIED",
-          "detail": "let standing: Vec<(String, String, Value)> = sqlx::query_as( \"UPDATE ap_activities SET undone_at = now() \\ WHERE actor_id = $1 AND activity_type IN ('Like','Follow','Announce') \\ AND undone_at IS NULL \\ RETURNING id, activity_type, payload\", ) .bind(&actor_id) .fetch_all(db) .await .map_err(|e| format!(\"standing interactions: {e}\"))?;",
+          "detail": "let standing: Vec<(String, String, Value)> = sqlx::query_as( \"UPDATE ap_activities SET undone_at = now() \\ WHERE actor_id = $1 AND activity_type IN ('Like','Follow','Announce') \\ AND undone_at IS NULL \\ AND NOT EXISTS (SELECT 1 FROM ap_activities u \\ WHERE u.object_id = ap_activities.id \\ AND u.activity_type = 'Undo') \\ RETURNING id, activity_type, payload\", ) .bind(&actor_id) .fetch_all(db) .await .map_err(|e| format!(\"standing interactions: {e}\"))?;",
           "metadata": {
             "calls": [
-              "sqlx::query_as( \"UPDATE ap_activities SET undone_at = now() \\ WHERE actor_id = $1 AND activity_type IN ('Like','Follow','Announce') \\ AND undone_at IS NULL \\ RETURNING id, activity_type, payload\", ) .bind(&actor_id) .fetch_all(db) .await .map_err",
-              "sqlx::query_as( \"UPDATE ap_activities SET undone_at = now() \\ WHERE actor_id = $1 AND activity_type IN ('Like','Follow','Announce') \\ AND undone_at IS NULL \\ RETURNING id, activity_type, payload\", ) .bind(&actor_id) .fetch_all",
-              "sqlx::query_as( \"UPDATE ap_activities SET undone_at = now() \\ WHERE actor_id = $1 AND activity_type IN ('Like','Follow','Announce') \\ AND undone_at IS NULL \\ RETURNING id, activity_type, payload\", ) .bind",
+              "sqlx::query_as( \"UPDATE ap_activities SET undone_at = now() \\ WHERE actor_id = $1 AND activity_type IN ('Like','Follow','Announce') \\ AND undone_at IS NULL \\ AND NOT EXISTS (SELECT 1 FROM ap_activities u \\ WHERE u.object_id = ap_activities.id \\ AND u.activity_type = 'Undo') \\ RETURNING id, activity_type, payload\", ) .bind(&actor_id) .fetch_all(db) .await .map_err",
+              "sqlx::query_as( \"UPDATE ap_activities SET undone_at = now() \\ WHERE actor_id = $1 AND activity_type IN ('Like','Follow','Announce') \\ AND undone_at IS NULL \\ AND NOT EXISTS (SELECT 1 FROM ap_activities u \\ WHERE u.object_id = ap_activities.id \\ AND u.activity_type = 'Undo') \\ RETURNING id, activity_type, payload\", ) .bind(&actor_id) .fetch_all",
+              "sqlx::query_as( \"UPDATE ap_activities SET undone_at = now() \\ WHERE actor_id = $1 AND activity_type IN ('Like','Follow','Announce') \\ AND undone_at IS NULL \\ AND NOT EXISTS (SELECT 1 FROM ap_activities u \\ WHERE u.object_id = ap_activities.id \\ AND u.activity_type = 'Undo') \\ RETURNING id, activity_type, payload\", ) .bind",
               "sqlx::query_as"
             ],
             "reachable_from_entry": true,
@@ -937,21 +1017,21 @@
               "db_read"
             ],
             "qualified_calls": [
-              "bytescape-server.src.ap:sqlx::query_as( \"UPDATE ap_activities SET undone_at = now() \\ WHERE actor_id = $1 AND activity_type IN ('Like','Follow','Announce') \\ AND undone_at IS NULL \\ RETURNING id, activity_type, payload\", ) .bind(&actor_id) .fetch_all(db) .await .map_err",
-              "bytescape-server.src.ap:sqlx::query_as( \"UPDATE ap_activities SET undone_at = now() \\ WHERE actor_id = $1 AND activity_type IN ('Like','Follow','Announce') \\ AND undone_at IS NULL \\ RETURNING id, activity_type, payload\", ) .bind(&actor_id) .fetch_all",
-              "bytescape-server.src.ap:sqlx::query_as( \"UPDATE ap_activities SET undone_at = now() \\ WHERE actor_id = $1 AND activity_type IN ('Like','Follow','Announce') \\ AND undone_at IS NULL \\ RETURNING id, activity_type, payload\", ) .bind",
+              "bytescape-server.src.ap:sqlx::query_as( \"UPDATE ap_activities SET undone_at = now() \\ WHERE actor_id = $1 AND activity_type IN ('Like','Follow','Announce') \\ AND undone_at IS NULL \\ AND NOT EXISTS (SELECT 1 FROM ap_activities u \\ WHERE u.object_id = ap_activities.id \\ AND u.activity_type = 'Undo') \\ RETURNING id, activity_type, payload\", ) .bind(&actor_id) .fetch_all(db) .await .map_err",
+              "bytescape-server.src.ap:sqlx::query_as( \"UPDATE ap_activities SET undone_at = now() \\ WHERE actor_id = $1 AND activity_type IN ('Like','Follow','Announce') \\ AND undone_at IS NULL \\ AND NOT EXISTS (SELECT 1 FROM ap_activities u \\ WHERE u.object_id = ap_activities.id \\ AND u.activity_type = 'Undo') \\ RETURNING id, activity_type, payload\", ) .bind(&actor_id) .fetch_all",
+              "bytescape-server.src.ap:sqlx::query_as( \"UPDATE ap_activities SET undone_at = now() \\ WHERE actor_id = $1 AND activity_type IN ('Like','Follow','Announce') \\ AND undone_at IS NULL \\ AND NOT EXISTS (SELECT 1 FROM ap_activities u \\ WHERE u.object_id = ap_activities.id \\ AND u.activity_type = 'Undo') \\ RETURNING id, activity_type, payload\", ) .bind",
               "bytescape-server.src.ap:sqlx::query_as"
             ]
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n23",
+          "id": "flow-10fc40ff6a5e6fac:n28",
           "kind": "action",
           "label": "Repeat: for (original_id, _original_type, original_payload) in standing",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 185,
-            "end_line": 228
+            "start_line": 193,
+            "end_line": 236
           },
           "evidence": "INFERRED",
           "detail": "for (original_id, _original_type, original_payload) in standing { // Detach the original from the account so it stays dereferenceable // until the retraction is delivered (it is purged at drain finalize). sqlx::query(\"UPDATE ap_activities SET user_id = NULL WHERE id = $1\") .bind(&original_id) .execute(db) .await .map_err(|e| format!(\"original detach: {e}\"))?; let undo_id = format!( \"{}/activities/undo-{}\", actor_id.trim_end_matches('/'), Uuid::new_v4().simple() ); let mut payload = json!({ \"@co...",
@@ -964,13 +1044,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n24",
+          "id": "flow-10fc40ff6a5e6fac:n29",
           "kind": "action",
           "label": "// Detach the original from the account so it stays dereferenceable",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 186,
-            "end_line": 186
+            "start_line": 194,
+            "end_line": 194
           },
           "evidence": "VERIFIED",
           "detail": "// Detach the original from the account so it stays dereferenceable",
@@ -980,13 +1060,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n25",
+          "id": "flow-10fc40ff6a5e6fac:n30",
           "kind": "action",
           "label": "// until the retraction is delivered (it is purged at drain finalize).",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 187,
-            "end_line": 187
+            "start_line": 195,
+            "end_line": 195
           },
           "evidence": "VERIFIED",
           "detail": "// until the retraction is delivered (it is purged at drain finalize).",
@@ -996,13 +1076,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n26",
+          "id": "flow-10fc40ff6a5e6fac:n31",
           "kind": "call",
           "label": "Call sqlx::query(\"UPDATE ap_activities SET user_id = NULL WHERE id = $1\") .bind(&original_id) .execute(db) .await .map_...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 188,
-            "end_line": 192
+            "start_line": 196,
+            "end_line": 200
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"UPDATE ap_activities SET user_id = NULL WHERE id = $1\") .bind(&original_id) .execute(db) .await .map_err(|e| format!(\"original detach: {e}\"))?",
@@ -1024,13 +1104,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n27",
+          "id": "flow-10fc40ff6a5e6fac:n32",
           "kind": "action",
           "label": "let undo_id = format!( \"{}/activities/undo-{}\", actor_id.trim_end_matches('/'), Uuid::new...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 194,
-            "end_line": 198
+            "start_line": 202,
+            "end_line": 206
           },
           "evidence": "VERIFIED",
           "detail": "let undo_id = format!( \"{}/activities/undo-{}\", actor_id.trim_end_matches('/'), Uuid::new_v4().simple() );",
@@ -1040,13 +1120,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n28",
+          "id": "flow-10fc40ff6a5e6fac:n33",
           "kind": "action",
           "label": "let mut payload = json!({ \"@context\": \"https://www.w3.org/ns/activitystreams\", \"id\": undo...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 199,
-            "end_line": 204
+            "start_line": 207,
+            "end_line": 212
           },
           "evidence": "VERIFIED",
           "detail": "let mut payload = json!({ \"@context\": \"https://www.w3.org/ns/activitystreams\", \"id\": undo_id, \"type\": \"Undo\", \"actor\": actor_id, });",
@@ -1056,13 +1136,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n29",
+          "id": "flow-10fc40ff6a5e6fac:n34",
           "kind": "action",
           "label": "Repeat: for key in [\"to\", \"cc\"]",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 205,
-            "end_line": 209
+            "start_line": 213,
+            "end_line": 217
           },
           "evidence": "INFERRED",
           "detail": "for key in [\"to\", \"cc\"] { if let Some(v) = original_payload.get(key) { payload[key] = v.clone(); } }",
@@ -1075,13 +1155,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n30",
+          "id": "flow-10fc40ff6a5e6fac:n35",
           "kind": "action",
           "label": "Handle internal condition: let Some(v) = original_payload.get(key)",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 206,
-            "end_line": 208
+            "start_line": 214,
+            "end_line": 216
           },
           "evidence": "INFERRED",
           "detail": "if let Some(v) = original_payload.get(key) { payload[key] = v.clone(); }",
@@ -1091,13 +1171,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n31",
+          "id": "flow-10fc40ff6a5e6fac:n36",
           "kind": "action",
           "label": "// The FULL original is embedded: Mastodon's undo handler dispatches on",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 210,
-            "end_line": 210
+            "start_line": 218,
+            "end_line": 218
           },
           "evidence": "VERIFIED",
           "detail": "// The FULL original is embedded: Mastodon's undo handler dispatches on",
@@ -1107,13 +1187,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n32",
+          "id": "flow-10fc40ff6a5e6fac:n37",
           "kind": "action",
           "label": "// object.type and resolves the target via value_or_id(object.object) —",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 211,
-            "end_line": 211
+            "start_line": 219,
+            "end_line": 219
           },
           "evidence": "VERIFIED",
           "detail": "// object.type and resolves the target via value_or_id(object.object) —",
@@ -1123,13 +1203,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n33",
+          "id": "flow-10fc40ff6a5e6fac:n38",
           "kind": "action",
           "label": "// a bare {id,type} stub is silently dropped (the remote favourite",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 212,
-            "end_line": 212
+            "start_line": 220,
+            "end_line": 220
           },
           "evidence": "VERIFIED",
           "detail": "// a bare {id,type} stub is silently dropped (the remote favourite",
@@ -1139,13 +1219,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n34",
+          "id": "flow-10fc40ff6a5e6fac:n39",
           "kind": "action",
           "label": "// would persist forever: the bug this whole change exists to kill).",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 213,
-            "end_line": 213
+            "start_line": 221,
+            "end_line": 221
           },
           "evidence": "VERIFIED",
           "detail": "// would persist forever: the bug this whole change exists to kill).",
@@ -1155,13 +1235,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n35",
+          "id": "flow-10fc40ff6a5e6fac:n40",
           "kind": "call",
           "label": "Call original_payload.clone()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 214,
-            "end_line": 214
+            "start_line": 222,
+            "end_line": 222
           },
           "evidence": "VERIFIED",
           "detail": "payload[\"object\"] = original_payload.clone()",
@@ -1177,13 +1257,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n36",
+          "id": "flow-10fc40ff6a5e6fac:n41",
           "kind": "decision",
           "label": "insert_staging_activity(db, &undo_id, &actor_id, \"Undo\", Some(&original_id), &payload) .await .map_err(|e| format!(\"und...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 216,
-            "end_line": 218
+            "start_line": 224,
+            "end_line": 226
           },
           "evidence": "VERIFIED",
           "detail": "insert_staging_activity(db, &undo_id, &actor_id, \"Undo\", Some(&original_id), &payload) .await .map_err(|e| format!(\"undo staging insert: {e}\"))?",
@@ -1212,13 +1292,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n37",
+          "id": "flow-10fc40ff6a5e6fac:n42",
           "kind": "call",
           "label": "Call audience_of()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 220,
-            "end_line": 220
+            "start_line": 228,
+            "end_line": 228
           },
           "evidence": "VERIFIED",
           "detail": "let audience = audience_of(&original_payload);",
@@ -1234,13 +1314,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n38",
+          "id": "flow-10fc40ff6a5e6fac:n43",
           "kind": "call",
           "label": "Call super::store::audience_inboxes()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 221,
-            "end_line": 221
+            "start_line": 229,
+            "end_line": 229
           },
           "evidence": "VERIFIED",
           "detail": "let inboxes = super::store::audience_inboxes(db, &actor_id, &audience).await;",
@@ -1256,13 +1336,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n39",
+          "id": "flow-10fc40ff6a5e6fac:n44",
           "kind": "action",
           "label": "Repeat: for inbox in inboxes",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 222,
-            "end_line": 226
+            "start_line": 230,
+            "end_line": 234
           },
           "evidence": "INFERRED",
           "detail": "for inbox in inboxes { super::delivery::enqueue(db, &undo_id, &inbox) .await .map_err(|e| format!(\"undo enqueue: {e}\"))?; }",
@@ -1275,13 +1355,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n40",
+          "id": "flow-10fc40ff6a5e6fac:n45",
           "kind": "call",
           "label": "Call super::delivery::enqueue(db, &undo_id, &inbox) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 223,
-            "end_line": 225
+            "start_line": 231,
+            "end_line": 233
           },
           "evidence": "VERIFIED",
           "detail": "super::delivery::enqueue(db, &undo_id, &inbox) .await .map_err(|e| format!(\"undo enqueue: {e}\"))?",
@@ -1299,13 +1379,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n41",
+          "id": "flow-10fc40ff6a5e6fac:n46",
           "kind": "action",
           "label": "tracing::info!( \"[retire] staged retirement of {actor_id} (user {user_id}, fan-out {} inb...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 230,
-            "end_line": 233
+            "start_line": 238,
+            "end_line": 241
           },
           "evidence": "VERIFIED",
           "detail": "tracing::info!( \"[retire] staged retirement of {actor_id} (user {user_id}, fan-out {} inbox(es))\", inboxes.len() )",
@@ -1315,13 +1395,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n42",
+          "id": "flow-10fc40ff6a5e6fac:n47",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 234,
-            "end_line": 234
+            "start_line": 242,
+            "end_line": 242
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Some(actor_id))",
@@ -1339,13 +1419,13 @@
           }
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:n43",
+          "id": "flow-10fc40ff6a5e6fac:n48",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
             "start_line": 107,
-            "end_line": 235
+            "end_line": 243
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1542,7 +1622,7 @@
           "id": "flow-10fc40ff6a5e6fac:e27",
           "source": "flow-10fc40ff6a5e6fac:n23",
           "target": "flow-10fc40ff6a5e6fac:n24",
-          "label": "Iteration",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
@@ -1577,56 +1657,56 @@
           "id": "flow-10fc40ff6a5e6fac:e32",
           "source": "flow-10fc40ff6a5e6fac:n28",
           "target": "flow-10fc40ff6a5e6fac:n29",
-          "label": "",
+          "label": "Iteration",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-10fc40ff6a5e6fac:e33",
           "source": "flow-10fc40ff6a5e6fac:n29",
           "target": "flow-10fc40ff6a5e6fac:n30",
-          "label": "Iteration",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-10fc40ff6a5e6fac:e34",
-          "source": "flow-10fc40ff6a5e6fac:n29",
-          "target": "flow-10fc40ff6a5e6fac:n31",
-          "label": "Done",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-10fc40ff6a5e6fac:e35",
           "source": "flow-10fc40ff6a5e6fac:n30",
           "target": "flow-10fc40ff6a5e6fac:n31",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:e36",
+          "id": "flow-10fc40ff6a5e6fac:e35",
           "source": "flow-10fc40ff6a5e6fac:n31",
           "target": "flow-10fc40ff6a5e6fac:n32",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:e37",
+          "id": "flow-10fc40ff6a5e6fac:e36",
           "source": "flow-10fc40ff6a5e6fac:n32",
           "target": "flow-10fc40ff6a5e6fac:n33",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:e38",
+          "id": "flow-10fc40ff6a5e6fac:e37",
           "source": "flow-10fc40ff6a5e6fac:n33",
           "target": "flow-10fc40ff6a5e6fac:n34",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:e39",
+          "id": "flow-10fc40ff6a5e6fac:e38",
           "source": "flow-10fc40ff6a5e6fac:n34",
           "target": "flow-10fc40ff6a5e6fac:n35",
-          "label": "",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-10fc40ff6a5e6fac:e39",
+          "source": "flow-10fc40ff6a5e6fac:n34",
+          "target": "flow-10fc40ff6a5e6fac:n36",
+          "label": "Done",
           "evidence": "VERIFIED"
         },
         {
@@ -1640,7 +1720,7 @@
           "id": "flow-10fc40ff6a5e6fac:e41",
           "source": "flow-10fc40ff6a5e6fac:n36",
           "target": "flow-10fc40ff6a5e6fac:n37",
-          "label": "Yes",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
@@ -1661,48 +1741,83 @@
           "id": "flow-10fc40ff6a5e6fac:e44",
           "source": "flow-10fc40ff6a5e6fac:n39",
           "target": "flow-10fc40ff6a5e6fac:n40",
-          "label": "Iteration",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-10fc40ff6a5e6fac:e45",
-          "source": "flow-10fc40ff6a5e6fac:n23",
-          "target": "flow-10fc40ff6a5e6fac:n41",
-          "label": "Done",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-10fc40ff6a5e6fac:e46",
-          "source": "flow-10fc40ff6a5e6fac:n39",
-          "target": "flow-10fc40ff6a5e6fac:n41",
-          "label": "Done",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-10fc40ff6a5e6fac:e47",
           "source": "flow-10fc40ff6a5e6fac:n40",
           "target": "flow-10fc40ff6a5e6fac:n41",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:e48",
-          "source": "flow-10fc40ff6a5e6fac:n36",
-          "target": "flow-10fc40ff6a5e6fac:n41",
-          "label": "No",
+          "id": "flow-10fc40ff6a5e6fac:e46",
+          "source": "flow-10fc40ff6a5e6fac:n41",
+          "target": "flow-10fc40ff6a5e6fac:n42",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-10fc40ff6a5e6fac:e49",
-          "source": "flow-10fc40ff6a5e6fac:n41",
-          "target": "flow-10fc40ff6a5e6fac:n42",
+          "id": "flow-10fc40ff6a5e6fac:e47",
+          "source": "flow-10fc40ff6a5e6fac:n42",
+          "target": "flow-10fc40ff6a5e6fac:n43",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
+          "id": "flow-10fc40ff6a5e6fac:e48",
+          "source": "flow-10fc40ff6a5e6fac:n43",
+          "target": "flow-10fc40ff6a5e6fac:n44",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-10fc40ff6a5e6fac:e49",
+          "source": "flow-10fc40ff6a5e6fac:n44",
+          "target": "flow-10fc40ff6a5e6fac:n45",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
           "id": "flow-10fc40ff6a5e6fac:e50",
-          "source": "flow-10fc40ff6a5e6fac:n42",
-          "target": "flow-10fc40ff6a5e6fac:n43",
+          "source": "flow-10fc40ff6a5e6fac:n28",
+          "target": "flow-10fc40ff6a5e6fac:n46",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-10fc40ff6a5e6fac:e51",
+          "source": "flow-10fc40ff6a5e6fac:n44",
+          "target": "flow-10fc40ff6a5e6fac:n46",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-10fc40ff6a5e6fac:e52",
+          "source": "flow-10fc40ff6a5e6fac:n45",
+          "target": "flow-10fc40ff6a5e6fac:n46",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-10fc40ff6a5e6fac:e53",
+          "source": "flow-10fc40ff6a5e6fac:n41",
+          "target": "flow-10fc40ff6a5e6fac:n46",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-10fc40ff6a5e6fac:e54",
+          "source": "flow-10fc40ff6a5e6fac:n46",
+          "target": "flow-10fc40ff6a5e6fac:n47",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-10fc40ff6a5e6fac:e55",
+          "source": "flow-10fc40ff6a5e6fac:n47",
+          "target": "flow-10fc40ff6a5e6fac:n48",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -1725,8 +1840,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/retire.rs",
-        "start_line": 242,
-        "end_line": 269
+        "start_line": 250,
+        "end_line": 277
       },
       "nodes": [
         {
@@ -1735,8 +1850,8 @@
           "label": "sweep_expired",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 242,
-            "end_line": 269
+            "start_line": 250,
+            "end_line": 277
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1752,8 +1867,8 @@
           "label": "Call sqlx::query_as( \"SELECT id FROM users WHERE deleted_at IS NOT NULL AND deleted_at < NOW()\", ) .fetch_all()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 243,
-            "end_line": 247
+            "start_line": 251,
+            "end_line": 255
           },
           "evidence": "VERIFIED",
           "detail": "let expired: Vec<(Uuid,)> = sqlx::query_as( \"SELECT id FROM users WHERE deleted_at IS NOT NULL AND deleted_at < NOW()\", ) .fetch_all(db) .await?;",
@@ -1779,8 +1894,8 @@
           "label": "let mut purged = 0u64",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 248,
-            "end_line": 248
+            "start_line": 256,
+            "end_line": 256
           },
           "evidence": "VERIFIED",
           "detail": "let mut purged = 0u64;",
@@ -1795,8 +1910,8 @@
           "label": "Repeat: for (user_id,) in expired",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 249,
-            "end_line": 267
+            "start_line": 257,
+            "end_line": 275
           },
           "evidence": "INFERRED",
           "detail": "for (user_id,) in expired { if let Err(e) = stage_actor_retirement(db, user_id).await { tracing::warn!( \"[retire] staging for expired account {user_id} failed: {e} — purging anyway\" ); } // Home-REST favourites need the home actor's unfavourite, not an AP // Undo — sweep them while the link tokens still exist. match crate::api::feed::retract_home_rest_reactions(db, user_id).await { Ok(n) if n > 0 => tracing::info!(\"[retire] retracted {n} home-REST favourite(s) for expired {user_id}\"), Ok(_) =>....",
@@ -1814,8 +1929,8 @@
           "label": "let Err(e) = stage_actor_retirement(db, user_id).await",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 250,
-            "end_line": 250
+            "start_line": 258,
+            "end_line": 258
           },
           "evidence": "VERIFIED",
           "detail": "let Err(e) = stage_actor_retirement(db, user_id).await",
@@ -1849,8 +1964,8 @@
           "label": "tracing::warn!( \"[retire] staging for expired account {user_id} failed: {e} — purging any...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 251,
-            "end_line": 253
+            "start_line": 259,
+            "end_line": 261
           },
           "evidence": "VERIFIED",
           "detail": "tracing::warn!( \"[retire] staging for expired account {user_id} failed: {e} — purging anyway\" )",
@@ -1865,8 +1980,8 @@
           "label": "// Home-REST favourites need the home actor's unfavourite, not an AP",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 255,
-            "end_line": 255
+            "start_line": 263,
+            "end_line": 263
           },
           "evidence": "VERIFIED",
           "detail": "// Home-REST favourites need the home actor's unfavourite, not an AP",
@@ -1881,8 +1996,8 @@
           "label": "// Undo — sweep them while the link tokens still exist.",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 256,
-            "end_line": 256
+            "start_line": 264,
+            "end_line": 264
           },
           "evidence": "VERIFIED",
           "detail": "// Undo — sweep them while the link tokens still exist.",
@@ -1897,8 +2012,8 @@
           "label": "Switch on crate::api::feed::retract_home_rest_reactions(db, user_id).await",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 257,
-            "end_line": 261
+            "start_line": 265,
+            "end_line": 269
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1942,8 +2057,8 @@
           "label": "tracing::info!(\"[retire] retracted {n} home-REST favourite(s) for expired {user_id}\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 258,
-            "end_line": 258
+            "start_line": 266,
+            "end_line": 266
           },
           "evidence": "VERIFIED",
           "detail": "tracing::info!(\"[retire] retracted {n} home-REST favourite(s) for expired {user_id}\")",
@@ -1958,8 +2073,8 @@
           "label": "tracing::warn!(\"[retire] home-REST retraction for expired {user_id} failed: {e} — purging...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 260,
-            "end_line": 260
+            "start_line": 268,
+            "end_line": 268
           },
           "evidence": "VERIFIED",
           "detail": "tracing::warn!(\"[retire] home-REST retraction for expired {user_id} failed: {e} — purging anyway\")",
@@ -1974,8 +2089,8 @@
           "label": "Call sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user_id) .execute(db) .await? .rows_affected()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 262,
-            "end_line": 266
+            "start_line": 270,
+            "end_line": 274
           },
           "evidence": "VERIFIED",
           "detail": "purged += sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user_id) .execute(db) .await? .rows_affected()",
@@ -2002,8 +2117,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 268,
-            "end_line": 268
+            "start_line": 276,
+            "end_line": 276
           },
           "evidence": "VERIFIED",
           "detail": "Ok(purged)",
@@ -2024,8 +2139,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 242,
-            "end_line": 269
+            "start_line": 250,
+            "end_line": 277
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2174,8 +2289,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/retire.rs",
-        "start_line": 276,
-        "end_line": 295
+        "start_line": 284,
+        "end_line": 303
       },
       "nodes": [
         {
@@ -2184,8 +2299,8 @@
           "label": "on_account_gone",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 276,
-            "end_line": 295
+            "start_line": 284,
+            "end_line": 303
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2201,8 +2316,8 @@
           "label": "Call sqlx::query_as( \"SELECT actor_id FROM retired_ap_actors \\ WHERE user_id = $1 AND drained_at IS NOT NULL\", ) .bind(...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 277,
-            "end_line": 284
+            "start_line": 285,
+            "end_line": 292
           },
           "evidence": "VERIFIED",
           "detail": "let done: Vec<(String,)> = sqlx::query_as( \"SELECT actor_id FROM retired_ap_actors \\ WHERE user_id = $1 AND drained_at IS NOT NULL\", ) .bind(user_id) .fetch_all(db) .await .unwrap_or_default();",
@@ -2232,8 +2347,8 @@
           "label": "Repeat: for (actor_id,) in done",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 285,
-            "end_line": 294
+            "start_line": 293,
+            "end_line": 302
           },
           "evidence": "INFERRED",
           "detail": "for (actor_id,) in done { if let Err(e) = sqlx::query(\"DELETE FROM ap_activities WHERE actor_id = $1 AND user_id IS NULL\") .bind(&actor_id) .execute(db) .await { tracing::warn!(\"[retire] purge of retired rows for {actor_id} failed: {e}\"); } }",
@@ -2251,8 +2366,8 @@
           "label": "let Err(e) = sqlx::query(\"DELETE FROM ap_activities WHERE actor_id = $1 AND user_id IS NULL\") .bind(&actor_id) .execute...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 286,
-            "end_line": 290
+            "start_line": 294,
+            "end_line": 298
           },
           "evidence": "VERIFIED",
           "detail": "let Err(e) = sqlx::query(\"DELETE FROM ap_activities WHERE actor_id = $1 AND user_id IS NULL\") .bind(&actor_id) .execute(db) .await",
@@ -2286,8 +2401,8 @@
           "label": "tracing::warn!(\"[retire] purge of retired rows for {actor_id} failed: {e}\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 292,
-            "end_line": 292
+            "start_line": 300,
+            "end_line": 300
           },
           "evidence": "VERIFIED",
           "detail": "tracing::warn!(\"[retire] purge of retired rows for {actor_id} failed: {e}\")",
@@ -2302,8 +2417,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 276,
-            "end_line": 295
+            "start_line": 284,
+            "end_line": 303
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2382,8 +2497,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/retire.rs",
-        "start_line": 313,
-        "end_line": 367
+        "start_line": 321,
+        "end_line": 375
       },
       "nodes": [
         {
@@ -2392,8 +2507,8 @@
           "label": "supersede_minted_actors",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 313,
-            "end_line": 367
+            "start_line": 321,
+            "end_line": 375
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2409,8 +2524,8 @@
           "label": "Call sqlx::query_as( \"SELECT u.id, u.username FROM users u \\ JOIN linked_accounts la ON la.user_id = u.id AND la.provid...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 318,
-            "end_line": 327
+            "start_line": 326,
+            "end_line": 335
           },
           "evidence": "VERIFIED",
           "detail": "let rows: Vec<(Uuid, String)> = sqlx::query_as( \"SELECT u.id, u.username FROM users u \\ JOIN linked_accounts la ON la.user_id = u.id AND la.provider = 'mastodon' \\ WHERE u.ap_actor_id IS NOT NULL \\ AND NOT EXISTS (SELECT 1 FROM retired_ap_actors r WHERE r.user_id = u.id) \\ ORDER BY u.username\", ) .fetch_all(&state.db) .await .map_err(|e| format!(\"candidate query: {e}\"))?;",
@@ -2438,8 +2553,8 @@
           "label": "let mut staged = 0u32",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 328,
-            "end_line": 328
+            "start_line": 336,
+            "end_line": 336
           },
           "evidence": "VERIFIED",
           "detail": "let mut staged = 0u32;",
@@ -2454,8 +2569,8 @@
           "label": "Repeat: for (user_id, username) in rows",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 329,
-            "end_line": 365
+            "start_line": 337,
+            "end_line": 373
           },
           "evidence": "INFERRED",
           "detail": "for (user_id, username) in rows { if let Some(allow) = &allow_usernames { if !allow.contains(&username) { continue; } } if !apply { tracing::info!(\"[retire][dry-run] would retire minted actor of mastodon user {username}\"); continue; } match stage_actor_retirement(&state.db, user_id).await { Ok(Some(actor_id)) => { // Key material now lives in the retirement staging (the drain // signs with it); the minted keypair goes away per design // Decision 2 step 4. `ap_actor_id` is kept — the registry wi...",
@@ -2473,8 +2588,8 @@
           "label": "let Some(allow) = &allow_usernames",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 330,
-            "end_line": 330
+            "start_line": 338,
+            "end_line": 338
           },
           "evidence": "VERIFIED",
           "detail": "let Some(allow) = &allow_usernames",
@@ -2508,8 +2623,8 @@
           "label": "!allow.contains(&username)",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 331,
-            "end_line": 331
+            "start_line": 339,
+            "end_line": 339
           },
           "evidence": "VERIFIED",
           "detail": "!allow.contains(&username)",
@@ -2543,8 +2658,8 @@
           "label": "continue",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 332,
-            "end_line": 332
+            "start_line": 340,
+            "end_line": 340
           },
           "evidence": "VERIFIED",
           "detail": "continue",
@@ -2559,8 +2674,8 @@
           "label": "Handle internal condition: !apply",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 335,
-            "end_line": 338
+            "start_line": 343,
+            "end_line": 346
           },
           "evidence": "INFERRED",
           "detail": "if !apply { tracing::info!(\"[retire][dry-run] would retire minted actor of mastodon user {username}\"); continue; }",
@@ -2575,8 +2690,8 @@
           "label": "Switch on stage_actor_retirement(&state.db, user_id).await",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 339,
-            "end_line": 364
+            "start_line": 347,
+            "end_line": 372
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2619,8 +2734,8 @@
           "label": "// Key material now lives in the retirement staging (the drain",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 341,
-            "end_line": 341
+            "start_line": 349,
+            "end_line": 349
           },
           "evidence": "VERIFIED",
           "detail": "// Key material now lives in the retirement staging (the drain",
@@ -2635,8 +2750,8 @@
           "label": "// signs with it); the minted keypair goes away per design",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 342,
-            "end_line": 342
+            "start_line": 350,
+            "end_line": 350
           },
           "evidence": "VERIFIED",
           "detail": "// signs with it); the minted keypair goes away per design",
@@ -2651,8 +2766,8 @@
           "label": "// Decision 2 step 4. `ap_actor_id` is kept — the registry wins",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 343,
-            "end_line": 343
+            "start_line": 351,
+            "end_line": 351
           },
           "evidence": "VERIFIED",
           "detail": "// Decision 2 step 4. `ap_actor_id` is kept — the registry wins",
@@ -2667,8 +2782,8 @@
           "label": "// serving, and it keeps identity resolution unambiguous.",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 344,
-            "end_line": 344
+            "start_line": 352,
+            "end_line": 352
           },
           "evidence": "VERIFIED",
           "detail": "// serving, and it keeps identity resolution unambiguous.",
@@ -2683,8 +2798,8 @@
           "label": "Call sqlx::query( \"UPDATE users SET ap_enabled = false, \\ ap_private_key_pem = NULL, ap_public_key_pem = NULL WHERE id...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 345,
-            "end_line": 352
+            "start_line": 353,
+            "end_line": 360
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"UPDATE users SET ap_enabled = false, \\ ap_private_key_pem = NULL, ap_public_key_pem = NULL WHERE id = $1\", ) .bind(user_id) .execute(&state.db) .await .map_err(|e| format!(\"key drop for {username}: {e}\"))?",
@@ -2711,8 +2826,8 @@
           "label": "tracing::info!( \"[retire] superseded minted actor {actor_id} of mastodon user {username}...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 353,
-            "end_line": 355
+            "start_line": 361,
+            "end_line": 363
           },
           "evidence": "VERIFIED",
           "detail": "tracing::info!( \"[retire] superseded minted actor {actor_id} of mastodon user {username} (owner row kept)\" )",
@@ -2727,8 +2842,8 @@
           "label": "staged += 1",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 356,
-            "end_line": 356
+            "start_line": 364,
+            "end_line": 364
           },
           "evidence": "VERIFIED",
           "detail": "staged += 1",
@@ -2743,8 +2858,8 @@
           "label": "tracing::info!(\"[retire] {username} has no minted actor; nothing to retire\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 359,
-            "end_line": 359
+            "start_line": 367,
+            "end_line": 367
           },
           "evidence": "VERIFIED",
           "detail": "tracing::info!(\"[retire] {username} has no minted actor; nothing to retire\")",
@@ -2759,8 +2874,8 @@
           "label": "tracing::warn!(\"[retire] supersession of {username} failed: {e} — continuing\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 362,
-            "end_line": 362
+            "start_line": 370,
+            "end_line": 370
           },
           "evidence": "VERIFIED",
           "detail": "tracing::warn!(\"[retire] supersession of {username} failed: {e} — continuing\")",
@@ -2775,8 +2890,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 366,
-            "end_line": 366
+            "start_line": 374,
+            "end_line": 374
           },
           "evidence": "VERIFIED",
           "detail": "Ok(staged)",
@@ -2797,8 +2912,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 313,
-            "end_line": 367
+            "start_line": 321,
+            "end_line": 375
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2996,8 +3111,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/retire.rs",
-        "start_line": 371,
-        "end_line": 399
+        "start_line": 379,
+        "end_line": 407
       },
       "nodes": [
         {
@@ -3006,8 +3121,8 @@
           "label": "enqueue_actor_delete",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 371,
-            "end_line": 399
+            "start_line": 379,
+            "end_line": 407
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3023,8 +3138,8 @@
           "label": "let delete_id = format!( \"{}/activities/delete-{}\", row.actor_id.trim_end_matches('/'), U...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 372,
-            "end_line": 376
+            "start_line": 380,
+            "end_line": 384
           },
           "evidence": "VERIFIED",
           "detail": "let delete_id = format!( \"{}/activities/delete-{}\", row.actor_id.trim_end_matches('/'), Uuid::new_v4().simple() );",
@@ -3039,8 +3154,8 @@
           "label": "let payload = json!({ \"@context\": \"https://www.w3.org/ns/activitystreams\", \"id\": delete_i...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 377,
-            "end_line": 388
+            "start_line": 385,
+            "end_line": 396
           },
           "evidence": "VERIFIED",
           "detail": "let payload = json!({ \"@context\": \"https://www.w3.org/ns/activitystreams\", \"id\": delete_id, \"type\": \"Delete\", \"actor\": row.actor_id, \"object\": { \"id\": row.actor_id, \"type\": \"Tombstone\", \"deleted\": chrono::Utc::now().to_rfc3339(), }, \"to\": [AS_PUBLIC], });",
@@ -3055,8 +3170,8 @@
           "label": "Call insert_staging_activity()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 389,
-            "end_line": 390
+            "start_line": 397,
+            "end_line": 398
           },
           "evidence": "VERIFIED",
           "detail": "insert_staging_activity(db, &delete_id, &row.actor_id, \"Delete\", Some(&row.actor_id), &payload) .await?",
@@ -3082,8 +3197,8 @@
           "label": "Repeat: for inbox in &row.delete_inboxes",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 391,
-            "end_line": 393
+            "start_line": 399,
+            "end_line": 401
           },
           "evidence": "INFERRED",
           "detail": "for inbox in &row.delete_inboxes { super::delivery::enqueue(db, &delete_id, inbox).await?; }",
@@ -3101,8 +3216,8 @@
           "label": "Call super::delivery::enqueue()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 392,
-            "end_line": 392
+            "start_line": 400,
+            "end_line": 400
           },
           "evidence": "VERIFIED",
           "detail": "super::delivery::enqueue(db, &delete_id, inbox).await?",
@@ -3123,8 +3238,8 @@
           "label": "Call sqlx::query(\"UPDATE retired_ap_actors SET delete_enqueued_at = now() WHERE actor_id = $1\") .bind(&row.actor_id) .e...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 394,
-            "end_line": 397
+            "start_line": 402,
+            "end_line": 405
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"UPDATE retired_ap_actors SET delete_enqueued_at = now() WHERE actor_id = $1\") .bind(&row.actor_id) .execute(db) .await?",
@@ -3149,8 +3264,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 398,
-            "end_line": 398
+            "start_line": 406,
+            "end_line": 406
           },
           "evidence": "VERIFIED",
           "detail": "Ok(())",
@@ -3171,8 +3286,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 371,
-            "end_line": 399
+            "start_line": 379,
+            "end_line": 407
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3265,8 +3380,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/retire.rs",
-        "start_line": 416,
-        "end_line": 489
+        "start_line": 424,
+        "end_line": 497
       },
       "nodes": [
         {
@@ -3275,8 +3390,8 @@
           "label": "drain_once",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 416,
-            "end_line": 489
+            "start_line": 424,
+            "end_line": 497
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3292,8 +3407,8 @@
           "label": "Call sqlx::query_as( \"SELECT actor_id, delete_inboxes, delete_enqueued_at \\ FROM retired_ap_actors WHERE drained_at IS...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 417,
-            "end_line": 423
+            "start_line": 425,
+            "end_line": 431
           },
           "evidence": "VERIFIED",
           "detail": "let rows: Vec<(String, serde_json::Value, Option<chrono::DateTime<chrono::Utc>>)> = sqlx::query_as( \"SELECT actor_id, delete_inboxes, delete_enqueued_at \\ FROM retired_ap_actors WHERE drained_at IS NULL\", ) .fetch_all(db) .await?;",
@@ -3319,8 +3434,8 @@
           "label": "let mut advanced = 0u32",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 424,
-            "end_line": 424
+            "start_line": 432,
+            "end_line": 432
           },
           "evidence": "VERIFIED",
           "detail": "let mut advanced = 0u32;",
@@ -3335,8 +3450,8 @@
           "label": "Repeat: for (actor_id, delete_inboxes, delete_enqueued_at) in rows",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 425,
-            "end_line": 487
+            "start_line": 433,
+            "end_line": 495
           },
           "evidence": "INFERRED",
           "detail": "for (actor_id, delete_inboxes, delete_enqueued_at) in rows { let pending: (i64,) = sqlx::query_as( \"SELECT count(*) FROM ap_delivery_queue q \\ JOIN ap_activities a ON a.id = q.activity_id \\ WHERE a.actor_id = $1 AND q.status = 'pending'\", ) .bind(&actor_id) .fetch_one(db) .await?; if pending.0 > 0 { continue; // retractions (or the Delete) still on their way out } if delete_enqueued_at.is_none() { let inboxes: Vec<String> = delete_inboxes .as_array() .map(|a| { a.iter() .filter_map(|v| v.as_str...",
@@ -3354,8 +3469,8 @@
           "label": "Call sqlx::query_as( \"SELECT count(*) FROM ap_delivery_queue q \\ JOIN ap_activities a ON a.id = q.activity_id \\ WHERE a...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 426,
-            "end_line": 433
+            "start_line": 434,
+            "end_line": 441
           },
           "evidence": "VERIFIED",
           "detail": "let pending: (i64,) = sqlx::query_as( \"SELECT count(*) FROM ap_delivery_queue q \\ JOIN ap_activities a ON a.id = q.activity_id \\ WHERE a.actor_id = $1 AND q.status = 'pending'\", ) .bind(&actor_id) .fetch_one(db) .await?;",
@@ -3383,8 +3498,8 @@
           "label": "pending.0 > 0",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 434,
-            "end_line": 434
+            "start_line": 442,
+            "end_line": 442
           },
           "evidence": "VERIFIED",
           "detail": "pending.0 > 0",
@@ -3418,8 +3533,8 @@
           "label": "continue",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 435,
-            "end_line": 435
+            "start_line": 443,
+            "end_line": 443
           },
           "evidence": "VERIFIED",
           "detail": "continue",
@@ -3434,8 +3549,8 @@
           "label": "// retractions (or the Delete) still on their way out",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 435,
-            "end_line": 435
+            "start_line": 443,
+            "end_line": 443
           },
           "evidence": "VERIFIED",
           "detail": "// retractions (or the Delete) still on their way out",
@@ -3450,8 +3565,8 @@
           "label": "delete_enqueued_at.is_none()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 437,
-            "end_line": 437
+            "start_line": 445,
+            "end_line": 445
           },
           "evidence": "VERIFIED",
           "detail": "delete_enqueued_at.is_none()",
@@ -3485,8 +3600,8 @@
           "label": "Call delete_inboxes .as_array() .map(|a| { a.iter() .filter_map(|v| v.as_str().map(str::to_string)) .collect() }) .unwr...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 438,
-            "end_line": 445
+            "start_line": 446,
+            "end_line": 453
           },
           "evidence": "VERIFIED",
           "detail": "let inboxes: Vec<String> = delete_inboxes .as_array() .map(|a| { a.iter() .filter_map(|v| v.as_str().map(str::to_string)) .collect() }) .unwrap_or_default();",
@@ -3511,8 +3626,8 @@
           "label": "Call enqueue_actor_delete()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 446,
-            "end_line": 454
+            "start_line": 454,
+            "end_line": 462
           },
           "evidence": "VERIFIED",
           "detail": "enqueue_actor_delete( db, &RetiredActorStaging { actor_id: actor_id.clone(), delete_inboxes: inboxes, delete_enqueued_at: None, }, ) .await?",
@@ -3538,8 +3653,8 @@
           "label": "advanced += 1",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 455,
-            "end_line": 455
+            "start_line": 463,
+            "end_line": 463
           },
           "evidence": "VERIFIED",
           "detail": "advanced += 1",
@@ -3554,8 +3669,8 @@
           "label": "continue",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 456,
-            "end_line": 456
+            "start_line": 464,
+            "end_line": 464
           },
           "evidence": "VERIFIED",
           "detail": "continue",
@@ -3570,8 +3685,8 @@
           "label": "// Finalize: keys and registry tombstone state. The staged rows purge",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 458,
-            "end_line": 458
+            "start_line": 466,
+            "end_line": 466
           },
           "evidence": "VERIFIED",
           "detail": "// Finalize: keys and registry tombstone state. The staged rows purge",
@@ -3586,8 +3701,8 @@
           "label": "// only once the owning account is gone (spec: \"then purged with the",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 459,
-            "end_line": 459
+            "start_line": 467,
+            "end_line": 467
           },
           "evidence": "VERIFIED",
           "detail": "// only once the owning account is gone (spec: \"then purged with the",
@@ -3602,8 +3717,8 @@
           "label": "// account\"); a superseded actor of a LIVE owner keeps its published",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 460,
-            "end_line": 460
+            "start_line": 468,
+            "end_line": 468
           },
           "evidence": "VERIFIED",
           "detail": "// account\"); a superseded actor of a LIVE owner keeps its published",
@@ -3618,8 +3733,8 @@
           "label": "// payloads dereferenceable per actors/spec.md.",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 461,
-            "end_line": 461
+            "start_line": 469,
+            "end_line": 469
           },
           "evidence": "VERIFIED",
           "detail": "// payloads dereferenceable per actors/spec.md.",
@@ -3634,8 +3749,8 @@
           "label": "Call sqlx::query( \"UPDATE retired_ap_actors SET drained_at = now(), \\ private_key_pem = NULL, public_key_pem = NULL WHE...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 462,
-            "end_line": 468
+            "start_line": 470,
+            "end_line": 476
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"UPDATE retired_ap_actors SET drained_at = now(), \\ private_key_pem = NULL, public_key_pem = NULL WHERE actor_id = $1\", ) .bind(&actor_id) .execute(db) .await?",
@@ -3660,8 +3775,8 @@
           "label": "Call sqlx::query_as( \"SELECT NOT EXISTS ( \\ SELECT 1 FROM users u JOIN retired_ap_actors r ON r.user_id = u.id \\ WHERE...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 469,
-            "end_line": 476
+            "start_line": 477,
+            "end_line": 484
           },
           "evidence": "VERIFIED",
           "detail": "let owner_gone: (bool,) = sqlx::query_as( \"SELECT NOT EXISTS ( \\ SELECT 1 FROM users u JOIN retired_ap_actors r ON r.user_id = u.id \\ WHERE r.actor_id = $1)\", ) .bind(&actor_id) .fetch_one(db) .await?;",
@@ -3689,8 +3804,8 @@
           "label": "owner_gone.0",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 477,
-            "end_line": 477
+            "start_line": 485,
+            "end_line": 485
           },
           "evidence": "VERIFIED",
           "detail": "owner_gone.0",
@@ -3724,8 +3839,8 @@
           "label": "Call sqlx::query(\"DELETE FROM ap_activities WHERE actor_id = $1 AND user_id IS NULL\") .bind(&actor_id) .execute()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 478,
-            "end_line": 481
+            "start_line": 486,
+            "end_line": 489
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM ap_activities WHERE actor_id = $1 AND user_id IS NULL\") .bind(&actor_id) .execute(db) .await?",
@@ -3750,8 +3865,8 @@
           "label": "tracing::info!(\"[retire] drain complete for {actor_id}: rows purged with the account\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 482,
-            "end_line": 482
+            "start_line": 490,
+            "end_line": 490
           },
           "evidence": "VERIFIED",
           "detail": "tracing::info!(\"[retire] drain complete for {actor_id}: rows purged with the account\")",
@@ -3766,8 +3881,8 @@
           "label": "tracing::info!(\"[retire] drain complete for {actor_id}: payloads kept for live owner\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 484,
-            "end_line": 484
+            "start_line": 492,
+            "end_line": 492
           },
           "evidence": "VERIFIED",
           "detail": "tracing::info!(\"[retire] drain complete for {actor_id}: payloads kept for live owner\")",
@@ -3782,8 +3897,8 @@
           "label": "advanced += 1",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 486,
-            "end_line": 486
+            "start_line": 494,
+            "end_line": 494
           },
           "evidence": "VERIFIED",
           "detail": "advanced += 1",
@@ -3798,8 +3913,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 488,
-            "end_line": 488
+            "start_line": 496,
+            "end_line": 496
           },
           "evidence": "VERIFIED",
           "detail": "Ok(advanced)",
@@ -3820,8 +3935,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 416,
-            "end_line": 489
+            "start_line": 424,
+            "end_line": 497
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4054,8 +4169,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/retire.rs",
-        "start_line": 493,
-        "end_line": 505
+        "start_line": 501,
+        "end_line": 513
       },
       "nodes": [
         {
@@ -4064,8 +4179,8 @@
           "label": "spawn_drain_worker",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 493,
-            "end_line": 505
+            "start_line": 501,
+            "end_line": 513
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4081,8 +4196,8 @@
           "label": "Call tokio::spawn()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 494,
-            "end_line": 504
+            "start_line": 502,
+            "end_line": 512
           },
           "evidence": "VERIFIED",
           "detail": "tokio::spawn(async move { tracing::info!(\"[retire] retirement drain worker started\"); loop { tokio::time::sleep(std::time::Duration::from_secs(DRAIN_INTERVAL_SECS)).await; match drain_once(&db).await { Ok(0) => {} Ok(n) => tracing::info!(\"[retire] drain worker advanced {n} retiring actor(s)\"), Err(e) => tracing::warn!(\"[retire] drain worker pass failed: {e}\"), } } })",
@@ -4109,8 +4224,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 493,
-            "end_line": 505
+            "start_line": 501,
+            "end_line": 513
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4154,8 +4269,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/retire.rs",
-        "start_line": 509,
-        "end_line": 526
+        "start_line": 517,
+        "end_line": 534
       },
       "nodes": [
         {
@@ -4164,8 +4279,8 @@
           "label": "load_retired_actor",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 509,
-            "end_line": 526
+            "start_line": 517,
+            "end_line": 534
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4181,8 +4296,8 @@
           "label": "Call sqlx::query_as( \"SELECT actor_id, username, public_key_pem, drained_at \\ FROM retired_ap_actors WHERE actor_id = $...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 510,
-            "end_line": 519
+            "start_line": 518,
+            "end_line": 527
           },
           "evidence": "VERIFIED",
           "detail": "let row: Option<(String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>)> = sqlx::query_as( \"SELECT actor_id, username, public_key_pem, drained_at \\ FROM retired_ap_actors WHERE actor_id = $1\", ) .bind(actor_id) .fetch_optional(db) .await .ok() .flatten();",
@@ -4214,8 +4329,8 @@
           "label": "Call row.map()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 520,
-            "end_line": 525
+            "start_line": 528,
+            "end_line": 533
           },
           "evidence": "VERIFIED",
           "detail": "row.map(|(actor_id, username, public_key_pem, drained_at)| RetiredActor { actor_id, username, public_key_pem, drained_at, })",
@@ -4236,8 +4351,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 509,
-            "end_line": 526
+            "start_line": 517,
+            "end_line": 534
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4288,8 +4403,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/retire.rs",
-        "start_line": 530,
-        "end_line": 547
+        "start_line": 538,
+        "end_line": 555
       },
       "nodes": [
         {
@@ -4298,8 +4413,8 @@
           "label": "load_retired_actor_by_username",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 530,
-            "end_line": 547
+            "start_line": 538,
+            "end_line": 555
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4315,8 +4430,8 @@
           "label": "Call sqlx::query_as( \"SELECT actor_id, username, public_key_pem, drained_at \\ FROM retired_ap_actors WHERE username = $...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 531,
-            "end_line": 540
+            "start_line": 539,
+            "end_line": 548
           },
           "evidence": "VERIFIED",
           "detail": "let row: Option<(String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>)> = sqlx::query_as( \"SELECT actor_id, username, public_key_pem, drained_at \\ FROM retired_ap_actors WHERE username = $1\", ) .bind(username) .fetch_optional(db) .await .ok() .flatten();",
@@ -4348,8 +4463,8 @@
           "label": "Call row.map()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 541,
-            "end_line": 546
+            "start_line": 549,
+            "end_line": 554
           },
           "evidence": "VERIFIED",
           "detail": "row.map(|(actor_id, username, public_key_pem, drained_at)| RetiredActor { actor_id, username, public_key_pem, drained_at, })",
@@ -4370,8 +4485,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 530,
-            "end_line": 547
+            "start_line": 538,
+            "end_line": 555
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4422,8 +4537,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/retire.rs",
-        "start_line": 552,
-        "end_line": 581
+        "start_line": 560,
+        "end_line": 589
       },
       "nodes": [
         {
@@ -4432,8 +4547,8 @@
           "label": "retired_actor_document",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 552,
-            "end_line": 581
+            "start_line": 560,
+            "end_line": 589
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4449,8 +4564,8 @@
           "label": "Switch on &r.drained_at, &r.public_key_pem",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 553,
-            "end_line": 580
+            "start_line": 561,
+            "end_line": 588
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4486,8 +4601,8 @@
           "label": "json!({ \"@context\": [ \"https://www.w3.org/ns/activitystreams\", \"https://w3id.org/security...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 554,
-            "end_line": 573
+            "start_line": 562,
+            "end_line": 581
           },
           "evidence": "VERIFIED",
           "detail": "json!({ \"@context\": [ \"https://www.w3.org/ns/activitystreams\", \"https://w3id.org/security/v1\", ], \"id\": r.actor_id, \"type\": \"Person\", \"preferredUsername\": r.username, \"inbox\": format!(\"{}/inbox\", r.actor_id.trim_end_matches('/')), \"outbox\": format!(\"{}/outbox\", r.actor_id.trim_end_matches('/')), \"followers\": format!(\"{}/followers\", r.actor_id.trim_end_matches('/')), \"publicKey\": { \"id\": format!(\"{}#main-key\", r.actor_id.trim_end_matches('/')), \"owner\": r.actor_id, \"publicKeyPem\": public_key_pem...",
@@ -4502,8 +4617,8 @@
           "label": "json!({ \"@context\": \"https://www.w3.org/ns/activitystreams\", \"id\": r.actor_id, \"type\": \"T...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 574,
-            "end_line": 579
+            "start_line": 582,
+            "end_line": 587
           },
           "evidence": "VERIFIED",
           "detail": "json!({ \"@context\": \"https://www.w3.org/ns/activitystreams\", \"id\": r.actor_id, \"type\": \"Tombstone\", \"deleted\": chrono::Utc::now().to_rfc3339(), })",
@@ -4518,8 +4633,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 552,
-            "end_line": 581
+            "start_line": 560,
+            "end_line": 589
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4584,8 +4699,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/retire.rs",
-        "start_line": 588,
-        "end_line": 609
+        "start_line": 596,
+        "end_line": 617
       },
       "nodes": [
         {
@@ -4594,8 +4709,8 @@
           "label": "cleanup",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 588,
-            "end_line": 609
+            "start_line": 596,
+            "end_line": 617
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4611,8 +4726,8 @@
           "label": "Call sqlx::query(\"DELETE FROM ap_delivery_queue WHERE activity_id IN (SELECT id FROM ap_activities WHERE actor_id = $1)...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 589,
-            "end_line": 592
+            "start_line": 597,
+            "end_line": 600
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query(\"DELETE FROM ap_delivery_queue WHERE activity_id IN (SELECT id FROM ap_activities WHERE actor_id = $1)\") .bind(actor_id) .execute(pool) .await;",
@@ -4637,8 +4752,8 @@
           "label": "Call sqlx::query(\"DELETE FROM ap_activities WHERE actor_id = $1\") .bind(actor_id) .execute()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 593,
-            "end_line": 596
+            "start_line": 601,
+            "end_line": 604
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query(\"DELETE FROM ap_activities WHERE actor_id = $1\") .bind(actor_id) .execute(pool) .await;",
@@ -4663,8 +4778,8 @@
           "label": "Call sqlx::query(\"DELETE FROM retired_ap_actors WHERE actor_id = $1\") .bind(actor_id) .execute()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 597,
-            "end_line": 600
+            "start_line": 605,
+            "end_line": 608
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query(\"DELETE FROM retired_ap_actors WHERE actor_id = $1\") .bind(actor_id) .execute(pool) .await;",
@@ -4689,8 +4804,8 @@
           "label": "Call sqlx::query(\"DELETE FROM followers WHERE user_id = $1\") .bind(user_id) .execute()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 601,
-            "end_line": 604
+            "start_line": 609,
+            "end_line": 612
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query(\"DELETE FROM followers WHERE user_id = $1\") .bind(user_id) .execute(pool) .await;",
@@ -4715,8 +4830,8 @@
           "label": "Call sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user_id) .execute()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 605,
-            "end_line": 608
+            "start_line": 613,
+            "end_line": 616
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user_id) .execute(pool) .await;",
@@ -4741,8 +4856,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 588,
-            "end_line": 609
+            "start_line": 596,
+            "end_line": 617
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4814,8 +4929,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/retire.rs",
-        "start_line": 616,
-        "end_line": 647
+        "start_line": 624,
+        "end_line": 655
       },
       "nodes": [
         {
@@ -4824,8 +4939,8 @@
           "label": "seed_standing_like",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 616,
-            "end_line": 647
+            "start_line": 624,
+            "end_line": 655
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4841,8 +4956,8 @@
           "label": "Call crate::ap::testutil::make_signer()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 617,
-            "end_line": 617
+            "start_line": 625,
+            "end_line": 625
           },
           "evidence": "VERIFIED",
           "detail": "let author = crate::ap::testutil::make_signer(\"https://remote.test/users/z\");",
@@ -4863,8 +4978,8 @@
           "label": "Call crate::ap::testutil::seed_remote_actor()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 618,
-            "end_line": 624
+            "start_line": 626,
+            "end_line": 632
           },
           "evidence": "VERIFIED",
           "detail": "crate::ap::testutil::seed_remote_actor( pool, &author, \"https://remote.test/users/z/inbox\", None, ) .await",
@@ -4885,8 +5000,8 @@
           "label": "let id = format!(\"{actor_id}/activities/like-{suffix}\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 625,
-            "end_line": 625
+            "start_line": 633,
+            "end_line": 633
           },
           "evidence": "VERIFIED",
           "detail": "let id = format!(\"{actor_id}/activities/like-{suffix}\");",
@@ -4901,8 +5016,8 @@
           "label": "let payload = json!({ \"@context\": \"https://www.w3.org/ns/activitystreams\", \"id\": id, \"typ...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 626,
-            "end_line": 633
+            "start_line": 634,
+            "end_line": 641
           },
           "evidence": "VERIFIED",
           "detail": "let payload = json!({ \"@context\": \"https://www.w3.org/ns/activitystreams\", \"id\": id, \"type\": \"Like\", \"actor\": actor_id, \"object\": format!(\"https://remote.test/users/z/statuses/{suffix}\"), \"to\": [\"https://remote.test/users/z\"], });",
@@ -4917,8 +5032,8 @@
           "label": "Call sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \\ VA...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 634,
-            "end_line": 645
+            "start_line": 642,
+            "end_line": 653
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \\ VALUES ($1, $2, 'Like', $3, 'out', $4, $5)\", ) .bind(&id) .bind(actor_id) .bind(format!(\"https://remote.test/users/z/statuses/{suffix}\")) .bind(&payload) .bind(user_id) .execute(pool) .await .expect(\"seed like\")",
@@ -4953,8 +5068,8 @@
           "label": "id",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 646,
-            "end_line": 646
+            "start_line": 654,
+            "end_line": 654
           },
           "evidence": "VERIFIED",
           "detail": "id",
@@ -4969,8 +5084,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 616,
-            "end_line": 647
+            "start_line": 624,
+            "end_line": 655
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5049,8 +5164,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/retire.rs",
-        "start_line": 654,
-        "end_line": 783
+        "start_line": 662,
+        "end_line": 791
       },
       "nodes": [
         {
@@ -5059,8 +5174,8 @@
           "label": "staging_retracts_survives_account_delete_and_drains",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 654,
-            "end_line": 783
+            "start_line": 662,
+            "end_line": 791
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5076,8 +5191,8 @@
           "label": "Call crate::ap::testutil::due_rows_lock().lock()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 655,
-            "end_line": 655
+            "start_line": 663,
+            "end_line": 663
           },
           "evidence": "VERIFIED",
           "detail": "let _due = crate::ap::testutil::due_rows_lock().lock().await;",
@@ -5100,8 +5215,8 @@
           "label": "Call enable_ap_flags()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 656,
-            "end_line": 656
+            "start_line": 664,
+            "end_line": 664
           },
           "evidence": "VERIFIED",
           "detail": "enable_ap_flags()",
@@ -5122,8 +5237,8 @@
           "label": "Call connect_pool()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 657,
-            "end_line": 657
+            "start_line": 665,
+            "end_line": 665
           },
           "evidence": "VERIFIED",
           "detail": "let Some(pool) = connect_pool().await else { return };",
@@ -5144,8 +5259,8 @@
           "label": "Call make_local_actor()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 658,
-            "end_line": 658
+            "start_line": 666,
+            "end_line": 666
           },
           "evidence": "VERIFIED",
           "detail": "let la = make_local_actor(&pool, \"bytescape.test\").await;",
@@ -5166,8 +5281,8 @@
           "label": "Call crate::ap::testutil::unique()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 659,
-            "end_line": 659
+            "start_line": 667,
+            "end_line": 667
           },
           "evidence": "VERIFIED",
           "detail": "let suffix = crate::ap::testutil::unique();",
@@ -5188,8 +5303,8 @@
           "label": "Call seed_standing_like()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 660,
-            "end_line": 660
+            "start_line": 668,
+            "end_line": 668
           },
           "evidence": "VERIFIED",
           "detail": "let like_id = seed_standing_like(&pool, &la.actor_id, la.user.id, &suffix).await;",
@@ -5210,8 +5325,8 @@
           "label": "// Delivery history for the tombstone fan-out freeze (3.1): the",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 662,
-            "end_line": 662
+            "start_line": 670,
+            "end_line": 670
           },
           "evidence": "VERIFIED",
           "detail": "// Delivery history for the tombstone fan-out freeze (3.1): the",
@@ -5226,8 +5341,8 @@
           "label": "// original Like reached the author's inbox before retirement.",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 663,
-            "end_line": 663
+            "start_line": 671,
+            "end_line": 671
           },
           "evidence": "VERIFIED",
           "detail": "// original Like reached the author's inbox before retirement.",
@@ -5242,8 +5357,8 @@
           "label": "Call crate::ap::delivery::enqueue(&pool, &like_id, \"https://remote.test/users/z/inbox\") .await .expect()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 664,
-            "end_line": 666
+            "start_line": 672,
+            "end_line": 674
           },
           "evidence": "VERIFIED",
           "detail": "crate::ap::delivery::enqueue(&pool, &like_id, \"https://remote.test/users/z/inbox\") .await .expect(\"seed delivery history\")",
@@ -5266,8 +5381,8 @@
           "label": "Call sqlx::query(\"UPDATE ap_delivery_queue SET status = 'delivered' WHERE activity_id = $1\") .bind(&like_id) .execute(&...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 667,
-            "end_line": 671
+            "start_line": 675,
+            "end_line": 679
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"UPDATE ap_delivery_queue SET status = 'delivered' WHERE activity_id = $1\") .bind(&like_id) .execute(&pool) .await .expect(\"history delivered\")",
@@ -5294,8 +5409,8 @@
           "label": "Call stage_actor_retirement(&pool, la.user.id) .await .expect()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 673,
-            "end_line": 675
+            "start_line": 681,
+            "end_line": 683
           },
           "evidence": "VERIFIED",
           "detail": "let staged = stage_actor_retirement(&pool, la.user.id) .await .expect(\"stage\");",
@@ -5318,8 +5433,8 @@
           "label": "assert_eq!(staged.as_deref(), Some(la.actor_id.as_str()))",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 676,
-            "end_line": 676
+            "start_line": 684,
+            "end_line": 684
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(staged.as_deref(), Some(la.actor_id.as_str()))",
@@ -5334,8 +5449,8 @@
           "label": "// 3.1: the frozen tombstone audience equals the delivery-history set.",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 677,
-            "end_line": 677
+            "start_line": 685,
+            "end_line": 685
           },
           "evidence": "VERIFIED",
           "detail": "// 3.1: the frozen tombstone audience equals the delivery-history set.",
@@ -5350,8 +5465,8 @@
           "label": "Call sqlx::query_as(\"SELECT delete_inboxes FROM retired_ap_actors WHERE actor_id = $1\") .bind(&la.actor_id) .fetch_one(...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 678,
-            "end_line": 683
+            "start_line": 686,
+            "end_line": 691
           },
           "evidence": "VERIFIED",
           "detail": "let (frozen,): (Value,) = sqlx::query_as(\"SELECT delete_inboxes FROM retired_ap_actors WHERE actor_id = $1\") .bind(&la.actor_id) .fetch_one(&pool) .await .expect(\"frozen fan-out\");",
@@ -5381,8 +5496,8 @@
           "label": "assert_eq!( frozen, json!([\"https://remote.test/users/z/inbox\"]), \"tombstone audience equ...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 684,
-            "end_line": 688
+            "start_line": 692,
+            "end_line": 696
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( frozen, json!([\"https://remote.test/users/z/inbox\"]), \"tombstone audience equals the delivery-history set\" )",
@@ -5397,8 +5512,8 @@
           "label": "// The Undo embeds the full original — object.object must be present.",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 690,
-            "end_line": 690
+            "start_line": 698,
+            "end_line": 698
           },
           "evidence": "VERIFIED",
           "detail": "// The Undo embeds the full original — object.object must be present.",
@@ -5413,8 +5528,8 @@
           "label": "Call sqlx::query_as( \"SELECT id, payload FROM ap_activities \\ WHERE actor_id = $1 AND activity_type = 'Undo' AND object...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 691,
-            "end_line": 699
+            "start_line": 699,
+            "end_line": 707
           },
           "evidence": "VERIFIED",
           "detail": "let (undo_id, undo_payload): (String, Value) = sqlx::query_as( \"SELECT id, payload FROM ap_activities \\ WHERE actor_id = $1 AND activity_type = 'Undo' AND object_id = $2\", ) .bind(&la.actor_id) .bind(&like_id) .fetch_one(&pool) .await .expect(\"staged undo\");",
@@ -5446,8 +5561,8 @@
           "label": "assert_eq!(undo_payload[\"object\"][\"id\"], json!(like_id), \"Undo embeds the exact original\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 700,
-            "end_line": 700
+            "start_line": 708,
+            "end_line": 708
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(undo_payload[\"object\"][\"id\"], json!(like_id), \"Undo embeds the exact original\")",
@@ -5462,8 +5577,8 @@
           "label": "assert_eq!( undo_payload[\"object\"][\"object\"], json!(format!(\"https://remote.test/users/z/...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 701,
-            "end_line": 705
+            "start_line": 709,
+            "end_line": 713
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( undo_payload[\"object\"][\"object\"], json!(format!(\"https://remote.test/users/z/statuses/{suffix}\")), \"Undo.object.object carries the Like target (Mastodon resolves it)\" )",
@@ -5478,8 +5593,8 @@
           "label": "// Original marked undone + detached (dereferenceable past deletion).",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 707,
-            "end_line": 707
+            "start_line": 715,
+            "end_line": 715
           },
           "evidence": "VERIFIED",
           "detail": "// Original marked undone + detached (dereferenceable past deletion).",
@@ -5494,8 +5609,8 @@
           "label": "Call sqlx::query_as(\"SELECT undone_at, user_id FROM ap_activities WHERE id = $1\") .bind(&like_id) .fetch_one(&pool) .aw...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 708,
-            "end_line": 713
+            "start_line": 716,
+            "end_line": 721
           },
           "evidence": "VERIFIED",
           "detail": "let (undone_at, owner): (Option<chrono::DateTime<chrono::Utc>>, Option<Uuid>) = sqlx::query_as(\"SELECT undone_at, user_id FROM ap_activities WHERE id = $1\") .bind(&like_id) .fetch_one(&pool) .await .expect(\"original row\");",
@@ -5525,8 +5640,8 @@
           "label": "assert!(undone_at.is_some(), \"original marked undone exactly once\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 714,
-            "end_line": 714
+            "start_line": 722,
+            "end_line": 722
           },
           "evidence": "VERIFIED",
           "detail": "assert!(undone_at.is_some(), \"original marked undone exactly once\")",
@@ -5541,8 +5656,8 @@
           "label": "assert!(owner.is_none(), \"retracted original detached for dereference\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 715,
-            "end_line": 715
+            "start_line": 723,
+            "end_line": 723
           },
           "evidence": "VERIFIED",
           "detail": "assert!(owner.is_none(), \"retracted original detached for dereference\")",
@@ -5557,8 +5672,8 @@
           "label": "// Account dies — staged rows must survive the 087 cascade.",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 717,
-            "end_line": 717
+            "start_line": 725,
+            "end_line": 725
           },
           "evidence": "VERIFIED",
           "detail": "// Account dies — staged rows must survive the 087 cascade.",
@@ -5573,8 +5688,8 @@
           "label": "Call sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(la.user.id) .execute(&pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 718,
-            "end_line": 722
+            "start_line": 726,
+            "end_line": 730
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(la.user.id) .execute(&pool) .await .expect(\"user delete\")",
@@ -5601,8 +5716,8 @@
           "label": "Call sqlx::query_as(\"SELECT count(*) FROM ap_activities WHERE actor_id = $1\") .bind(&la.actor_id) .fetch_one(&pool) .aw...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 723,
-            "end_line": 728
+            "start_line": 731,
+            "end_line": 736
           },
           "evidence": "VERIFIED",
           "detail": "let survivors: (i64,) = sqlx::query_as(\"SELECT count(*) FROM ap_activities WHERE actor_id = $1\") .bind(&la.actor_id) .fetch_one(&pool) .await .expect(\"survivor count\");",
@@ -5632,8 +5747,8 @@
           "label": "assert_eq!(survivors.0, 2, \"original + staged Undo outlive the account\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 729,
-            "end_line": 729
+            "start_line": 737,
+            "end_line": 737
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(survivors.0, 2, \"original + staged Undo outlive the account\")",
@@ -5648,8 +5763,8 @@
           "label": "Call load_retired_actor()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 730,
-            "end_line": 730
+            "start_line": 738,
+            "end_line": 738
           },
           "evidence": "VERIFIED",
           "detail": "let registry = load_retired_actor(&pool, &la.actor_id).await;",
@@ -5673,8 +5788,8 @@
           "label": "assert!(registry.is_some(), \"registry row outlives the account\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 731,
-            "end_line": 731
+            "start_line": 739,
+            "end_line": 739
           },
           "evidence": "VERIFIED",
           "detail": "assert!(registry.is_some(), \"registry row outlives the account\")",
@@ -5689,8 +5804,8 @@
           "label": "// Drain: pending Undo blocks the Delete fan-out…",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 733,
-            "end_line": 733
+            "start_line": 741,
+            "end_line": 741
           },
           "evidence": "VERIFIED",
           "detail": "// Drain: pending Undo blocks the Delete fan-out…",
@@ -5705,8 +5820,8 @@
           "label": "Call drain_once(&pool).await.expect()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 734,
-            "end_line": 734
+            "start_line": 742,
+            "end_line": 742
           },
           "evidence": "VERIFIED",
           "detail": "let advanced = drain_once(&pool).await.expect(\"drain pass 1\");",
@@ -5729,8 +5844,8 @@
           "label": "assert_eq!(advanced, 0, \"pending retraction blocks the Delete enqueue\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 735,
-            "end_line": 735
+            "start_line": 743,
+            "end_line": 743
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(advanced, 0, \"pending retraction blocks the Delete enqueue\")",
@@ -5745,8 +5860,8 @@
           "label": "Call sqlx::query_as(\"SELECT count(*) FROM ap_activities WHERE actor_id = $1 AND activity_type = 'Delete'\") .bind(&la.ac...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 736,
-            "end_line": 741
+            "start_line": 744,
+            "end_line": 749
           },
           "evidence": "VERIFIED",
           "detail": "let deletes: (i64,) = sqlx::query_as(\"SELECT count(*) FROM ap_activities WHERE actor_id = $1 AND activity_type = 'Delete'\") .bind(&la.actor_id) .fetch_one(&pool) .await .expect(\"delete count\");",
@@ -5776,8 +5891,8 @@
           "label": "assert_eq!(deletes.0, 0, \"no Delete while retractions are pending\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 742,
-            "end_line": 742
+            "start_line": 750,
+            "end_line": 750
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(deletes.0, 0, \"no Delete while retractions are pending\")",
@@ -5792,8 +5907,8 @@
           "label": "// …once delivered, the Delete goes out…",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 744,
-            "end_line": 744
+            "start_line": 752,
+            "end_line": 752
           },
           "evidence": "VERIFIED",
           "detail": "// …once delivered, the Delete goes out…",
@@ -5808,8 +5923,8 @@
           "label": "Call sqlx::query( \"UPDATE ap_delivery_queue SET status = 'delivered' \\ WHERE activity_id IN (SELECT id FROM ap_activiti...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 745,
-            "end_line": 752
+            "start_line": 753,
+            "end_line": 760
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"UPDATE ap_delivery_queue SET status = 'delivered' \\ WHERE activity_id IN (SELECT id FROM ap_activities WHERE actor_id = $1)\", ) .bind(&la.actor_id) .execute(&pool) .await .expect(\"mark delivered\")",
@@ -5836,8 +5951,8 @@
           "label": "Call drain_once(&pool).await.expect()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 753,
-            "end_line": 753
+            "start_line": 761,
+            "end_line": 761
           },
           "evidence": "VERIFIED",
           "detail": "let advanced = drain_once(&pool).await.expect(\"drain pass 2\");",
@@ -5860,8 +5975,8 @@
           "label": "assert_eq!(advanced, 1, \"Delete fan-out enqueued once retractions drained\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 754,
-            "end_line": 754
+            "start_line": 762,
+            "end_line": 762
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(advanced, 1, \"Delete fan-out enqueued once retractions drained\")",
@@ -5876,8 +5991,8 @@
           "label": "Call load_retired_actor(&pool, &la.actor_id).await.expect()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 755,
-            "end_line": 755
+            "start_line": 763,
+            "end_line": 763
           },
           "evidence": "VERIFIED",
           "detail": "let staged_delete = load_retired_actor(&pool, &la.actor_id).await.expect(\"registry\");",
@@ -5903,8 +6018,8 @@
           "label": "assert!(staged_delete.drained_at.is_none(), \"still draining the Delete\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 756,
-            "end_line": 756
+            "start_line": 764,
+            "end_line": 764
           },
           "evidence": "VERIFIED",
           "detail": "assert!(staged_delete.drained_at.is_none(), \"still draining the Delete\")",
@@ -5919,8 +6034,8 @@
           "label": "// …and the next clean pass finalizes: rows purged, tombstone served.",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 758,
-            "end_line": 758
+            "start_line": 766,
+            "end_line": 766
           },
           "evidence": "VERIFIED",
           "detail": "// …and the next clean pass finalizes: rows purged, tombstone served.",
@@ -5935,8 +6050,8 @@
           "label": "Call sqlx::query( \"UPDATE ap_delivery_queue SET status = 'delivered' \\ WHERE activity_id IN (SELECT id FROM ap_activiti...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 759,
-            "end_line": 766
+            "start_line": 767,
+            "end_line": 774
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"UPDATE ap_delivery_queue SET status = 'delivered' \\ WHERE activity_id IN (SELECT id FROM ap_activities WHERE actor_id = $1)\", ) .bind(&la.actor_id) .execute(&pool) .await .expect(\"mark delivered 2\")",
@@ -5963,8 +6078,8 @@
           "label": "Call drain_once(&pool).await.expect()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 767,
-            "end_line": 767
+            "start_line": 775,
+            "end_line": 775
           },
           "evidence": "VERIFIED",
           "detail": "let advanced = drain_once(&pool).await.expect(\"drain pass 3\");",
@@ -5987,8 +6102,8 @@
           "label": "assert_eq!(advanced, 1, \"finalize\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 768,
-            "end_line": 768
+            "start_line": 776,
+            "end_line": 776
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(advanced, 1, \"finalize\")",
@@ -6003,8 +6118,8 @@
           "label": "Call load_retired_actor(&pool, &la.actor_id).await.expect()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 769,
-            "end_line": 769
+            "start_line": 777,
+            "end_line": 777
           },
           "evidence": "VERIFIED",
           "detail": "let final_row = load_retired_actor(&pool, &la.actor_id).await.expect(\"registry\");",
@@ -6030,8 +6145,8 @@
           "label": "assert!(final_row.drained_at.is_some(), \"drained — tombstone state\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 770,
-            "end_line": 770
+            "start_line": 778,
+            "end_line": 778
           },
           "evidence": "VERIFIED",
           "detail": "assert!(final_row.drained_at.is_some(), \"drained — tombstone state\")",
@@ -6046,8 +6161,8 @@
           "label": "assert!(final_row.public_key_pem.is_none(), \"key material dropped at drain\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 771,
-            "end_line": 771
+            "start_line": 779,
+            "end_line": 779
           },
           "evidence": "VERIFIED",
           "detail": "assert!(final_row.public_key_pem.is_none(), \"key material dropped at drain\")",
@@ -6062,8 +6177,8 @@
           "label": "Call retired_actor_document()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 772,
-            "end_line": 772
+            "start_line": 780,
+            "end_line": 780
           },
           "evidence": "VERIFIED",
           "detail": "let doc = retired_actor_document(&final_row);",
@@ -6084,8 +6199,8 @@
           "label": "assert_eq!(doc[\"type\"], json!(\"Tombstone\"), \"drained actor serves a Tombstone\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 773,
-            "end_line": 773
+            "start_line": 781,
+            "end_line": 781
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(doc[\"type\"], json!(\"Tombstone\"), \"drained actor serves a Tombstone\")",
@@ -6100,8 +6215,8 @@
           "label": "Call sqlx::query_as(\"SELECT count(*) FROM ap_activities WHERE actor_id = $1\") .bind(&la.actor_id) .fetch_one(&pool) .aw...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 774,
-            "end_line": 779
+            "start_line": 782,
+            "end_line": 787
           },
           "evidence": "VERIFIED",
           "detail": "let remaining: (i64,) = sqlx::query_as(\"SELECT count(*) FROM ap_activities WHERE actor_id = $1\") .bind(&la.actor_id) .fetch_one(&pool) .await .expect(\"purge count\");",
@@ -6131,8 +6246,8 @@
           "label": "assert_eq!(remaining.0, 0, \"staged rows purged after drain\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 780,
-            "end_line": 780
+            "start_line": 788,
+            "end_line": 788
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(remaining.0, 0, \"staged rows purged after drain\")",
@@ -6147,8 +6262,8 @@
           "label": "Call cleanup()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 782,
-            "end_line": 782
+            "start_line": 790,
+            "end_line": 790
           },
           "evidence": "VERIFIED",
           "detail": "cleanup(&pool, &la.actor_id, la.user.id).await",
@@ -6169,8 +6284,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 654,
-            "end_line": 783
+            "start_line": 662,
+            "end_line": 791
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -6571,8 +6686,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/retire.rs",
-        "start_line": 789,
-        "end_line": 873
+        "start_line": 797,
+        "end_line": 881
       },
       "nodes": [
         {
@@ -6581,8 +6696,8 @@
           "label": "supersede_retires_only_mastodon_minted_actors",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 789,
-            "end_line": 873
+            "start_line": 797,
+            "end_line": 881
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -6598,8 +6713,8 @@
           "label": "Call crate::ap::testutil::due_rows_lock().lock()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 790,
-            "end_line": 790
+            "start_line": 798,
+            "end_line": 798
           },
           "evidence": "VERIFIED",
           "detail": "let _due = crate::ap::testutil::due_rows_lock().lock().await;",
@@ -6622,8 +6737,8 @@
           "label": "Call enable_ap_flags()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 791,
-            "end_line": 791
+            "start_line": 799,
+            "end_line": 799
           },
           "evidence": "VERIFIED",
           "detail": "enable_ap_flags()",
@@ -6644,8 +6759,8 @@
           "label": "Call connect_pool()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 792,
-            "end_line": 792
+            "start_line": 800,
+            "end_line": 800
           },
           "evidence": "VERIFIED",
           "detail": "let Some(pool) = connect_pool().await else { return };",
@@ -6666,8 +6781,8 @@
           "label": "Call crate::ap::testutil::test_state()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 793,
-            "end_line": 793
+            "start_line": 801,
+            "end_line": 801
           },
           "evidence": "VERIFIED",
           "detail": "let Some(state) = crate::ap::testutil::test_state(&pool) else { return };",
@@ -6688,8 +6803,8 @@
           "label": "Call make_local_actor()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 794,
-            "end_line": 794
+            "start_line": 802,
+            "end_line": 802
           },
           "evidence": "VERIFIED",
           "detail": "let la = make_local_actor(&pool, \"bytescape.test\").await;",
@@ -6710,8 +6825,8 @@
           "label": "Call make_local_actor()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 795,
-            "end_line": 795
+            "start_line": 803,
+            "end_line": 803
           },
           "evidence": "VERIFIED",
           "detail": "let plain = make_local_actor(&pool, \"bytescape.test\").await;",
@@ -6732,8 +6847,8 @@
           "label": "Call crate::ap::testutil::unique()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 796,
-            "end_line": 796
+            "start_line": 804,
+            "end_line": 804
           },
           "evidence": "VERIFIED",
           "detail": "let suffix = crate::ap::testutil::unique();",
@@ -6754,8 +6869,8 @@
           "label": "// `la` acts as its home-instance actor from now on: it has a mastodon link.",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 797,
-            "end_line": 797
+            "start_line": 805,
+            "end_line": 805
           },
           "evidence": "VERIFIED",
           "detail": "// `la` acts as its home-instance actor from now on: it has a mastodon link.",
@@ -6770,8 +6885,8 @@
           "label": "Call crate::db::accounts::LinkedAccountRow::create( &pool, la.user.id, \"mastodon\", &format!(\"{}@piaille.fr\", la.usernam...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 798,
-            "end_line": 815
+            "start_line": 806,
+            "end_line": 823
           },
           "evidence": "VERIFIED",
           "detail": "crate::db::accounts::LinkedAccountRow::create( &pool, la.user.id, \"mastodon\", &format!(\"{}@piaille.fr\", la.username), &la.username, \"tok\", None, None, None, Some(\"read write:favourites\"), &json!({ \"instance\": \"piaille.fr\", \"actor_url\": format!(\"https://piaille.fr/@{}\", la.username), }), ) .await .expect(\"link mastodon\")",
@@ -6796,8 +6911,8 @@
           "label": "Call seed_standing_like()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 816,
-            "end_line": 816
+            "start_line": 824,
+            "end_line": 824
           },
           "evidence": "VERIFIED",
           "detail": "let like_id = seed_standing_like(&pool, &la.actor_id, la.user.id, &suffix).await;",
@@ -6818,8 +6933,8 @@
           "label": "// Gated: dry-run (audit log only) stages nothing.",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 818,
-            "end_line": 818
+            "start_line": 826,
+            "end_line": 826
           },
           "evidence": "VERIFIED",
           "detail": "// Gated: dry-run (audit log only) stages nothing.",
@@ -6834,8 +6949,8 @@
           "label": "Call supersede_minted_actors( &state, false, Some(vec![la.username.clone(), plain.username.clone()]), ) .await .expect()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 819,
-            "end_line": 825
+            "start_line": 827,
+            "end_line": 833
           },
           "evidence": "VERIFIED",
           "detail": "let dry = supersede_minted_actors( &state, false, Some(vec![la.username.clone(), plain.username.clone()]), ) .await .expect(\"dry run\");",
@@ -6860,8 +6975,8 @@
           "label": "assert_eq!(dry, 0, \"dry-run stages nothing\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 826,
-            "end_line": 826
+            "start_line": 834,
+            "end_line": 834
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(dry, 0, \"dry-run stages nothing\")",
@@ -6876,8 +6991,8 @@
           "label": "assert!(load_retired_actor(&pool, &la.actor_id).await.is_none())",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 827,
-            "end_line": 827
+            "start_line": 835,
+            "end_line": 835
           },
           "evidence": "VERIFIED",
           "detail": "assert!(load_retired_actor(&pool, &la.actor_id).await.is_none())",
@@ -6892,8 +7007,8 @@
           "label": "Call supersede_minted_actors( &state, true, Some(vec![la.username.clone(), plain.username.clone()]), ) .await .expect()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 829,
-            "end_line": 835
+            "start_line": 837,
+            "end_line": 843
           },
           "evidence": "VERIFIED",
           "detail": "let staged = supersede_minted_actors( &state, true, Some(vec![la.username.clone(), plain.username.clone()]), ) .await .expect(\"apply run\");",
@@ -6918,8 +7033,8 @@
           "label": "assert_eq!(staged, 1, \"only the mastodon-linked actor retires (3.3)\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 836,
-            "end_line": 836
+            "start_line": 844,
+            "end_line": 844
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(staged, 1, \"only the mastodon-linked actor retires (3.3)\")",
@@ -6934,8 +7049,8 @@
           "label": "// 3.3: keypair dropped from the owner row, retraction staged, owner kept.",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 838,
-            "end_line": 838
+            "start_line": 846,
+            "end_line": 846
           },
           "evidence": "VERIFIED",
           "detail": "// 3.3: keypair dropped from the owner row, retraction staged, owner kept.",
@@ -6950,8 +7065,8 @@
           "label": "Call crate::db::users::UserRow::find_by_id(&pool, la.user.id) .await .expect(\"reload\") .expect()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 839,
-            "end_line": 842
+            "start_line": 847,
+            "end_line": 850
           },
           "evidence": "VERIFIED",
           "detail": "let me = crate::db::users::UserRow::find_by_id(&pool, la.user.id) .await .expect(\"reload\") .expect(\"row\");",
@@ -6976,8 +7091,8 @@
           "label": "assert!(!me.ap_enabled, \"minted actor no longer serves live\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 843,
-            "end_line": 843
+            "start_line": 851,
+            "end_line": 851
           },
           "evidence": "VERIFIED",
           "detail": "assert!(!me.ap_enabled, \"minted actor no longer serves live\")",
@@ -6992,8 +7107,8 @@
           "label": "assert!(me.ap_private_key_pem.is_none() && me.ap_public_key_pem.is_none(), \"keypair dropp...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 844,
-            "end_line": 844
+            "start_line": 852,
+            "end_line": 852
           },
           "evidence": "VERIFIED",
           "detail": "assert!(me.ap_private_key_pem.is_none() && me.ap_public_key_pem.is_none(), \"keypair dropped\")",
@@ -7008,8 +7123,8 @@
           "label": "assert!(load_retired_actor(&pool, &la.actor_id).await.is_some(), \"registry row staged\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 845,
-            "end_line": 845
+            "start_line": 853,
+            "end_line": 853
           },
           "evidence": "VERIFIED",
           "detail": "assert!(load_retired_actor(&pool, &la.actor_id).await.is_some(), \"registry row staged\")",
@@ -7024,8 +7139,8 @@
           "label": "Call sqlx::query_as( \"SELECT count(*) FROM ap_activities WHERE actor_id = $1 AND activity_type = 'Undo'\", ) .bind(&la.a...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 846,
-            "end_line": 852
+            "start_line": 854,
+            "end_line": 860
           },
           "evidence": "VERIFIED",
           "detail": "let (undos,): (i64,) = sqlx::query_as( \"SELECT count(*) FROM ap_activities WHERE actor_id = $1 AND activity_type = 'Undo'\", ) .bind(&la.actor_id) .fetch_one(&pool) .await .expect(\"undo count\");",
@@ -7055,8 +7170,8 @@
           "label": "assert_eq!(undos, 1, \"standing interaction retracted\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 853,
-            "end_line": 853
+            "start_line": 861,
+            "end_line": 861
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(undos, 1, \"standing interaction retracted\")",
@@ -7071,8 +7186,8 @@
           "label": "Call sqlx::query_as(\"SELECT undone_at FROM ap_activities WHERE id = $1\") .bind(&like_id) .fetch_one(&pool) .await .expe...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 854,
-            "end_line": 859
+            "start_line": 862,
+            "end_line": 867
           },
           "evidence": "VERIFIED",
           "detail": "let (marked,): (Option<chrono::DateTime<chrono::Utc>>,) = sqlx::query_as(\"SELECT undone_at FROM ap_activities WHERE id = $1\") .bind(&like_id) .fetch_one(&pool) .await .expect(\"original\");",
@@ -7102,8 +7217,8 @@
           "label": "assert!(marked.is_some(), \"original marked for retraction\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 860,
-            "end_line": 860
+            "start_line": 868,
+            "end_line": 868
           },
           "evidence": "VERIFIED",
           "detail": "assert!(marked.is_some(), \"original marked for retraction\")",
@@ -7118,8 +7233,8 @@
           "label": "// 3.4: the Bluesky/email minted actor is untouched.",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 862,
-            "end_line": 862
+            "start_line": 870,
+            "end_line": 870
           },
           "evidence": "VERIFIED",
           "detail": "// 3.4: the Bluesky/email minted actor is untouched.",
@@ -7134,8 +7249,8 @@
           "label": "Call crate::db::users::UserRow::find_by_id(&pool, plain.user.id) .await .expect(\"reload\") .expect()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 863,
-            "end_line": 866
+            "start_line": 871,
+            "end_line": 874
           },
           "evidence": "VERIFIED",
           "detail": "let untouched = crate::db::users::UserRow::find_by_id(&pool, plain.user.id) .await .expect(\"reload\") .expect(\"row\");",
@@ -7160,8 +7275,8 @@
           "label": "assert!(untouched.ap_enabled, \"bluesky/email actor untouched\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 867,
-            "end_line": 867
+            "start_line": 875,
+            "end_line": 875
           },
           "evidence": "VERIFIED",
           "detail": "assert!(untouched.ap_enabled, \"bluesky/email actor untouched\")",
@@ -7176,8 +7291,8 @@
           "label": "assert!(untouched.ap_private_key_pem.is_some(), \"bluesky/email keys unchanged\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 868,
-            "end_line": 868
+            "start_line": 876,
+            "end_line": 876
           },
           "evidence": "VERIFIED",
           "detail": "assert!(untouched.ap_private_key_pem.is_some(), \"bluesky/email keys unchanged\")",
@@ -7192,8 +7307,8 @@
           "label": "Repeat: for actor in [&la, &plain]",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 870,
-            "end_line": 872
+            "start_line": 878,
+            "end_line": 880
           },
           "evidence": "INFERRED",
           "detail": "for actor in [&la, &plain] { cleanup(&pool, &actor.actor_id, actor.user.id).await; }",
@@ -7211,8 +7326,8 @@
           "label": "Call cleanup()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 871,
-            "end_line": 871
+            "start_line": 879,
+            "end_line": 879
           },
           "evidence": "VERIFIED",
           "detail": "cleanup(&pool, &actor.actor_id, actor.user.id).await",
@@ -7233,8 +7348,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 789,
-            "end_line": 873
+            "start_line": 797,
+            "end_line": 881
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -7495,8 +7610,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/retire.rs",
-        "start_line": 879,
-        "end_line": 952
+        "start_line": 887,
+        "end_line": 960
       },
       "nodes": [
         {
@@ -7505,8 +7620,8 @@
           "label": "expiry_sweep_stages_retirement_before_delete",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 879,
-            "end_line": 952
+            "start_line": 887,
+            "end_line": 960
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -7522,8 +7637,8 @@
           "label": "Call crate::ap::testutil::due_rows_lock().lock()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 880,
-            "end_line": 880
+            "start_line": 888,
+            "end_line": 888
           },
           "evidence": "VERIFIED",
           "detail": "let _due = crate::ap::testutil::due_rows_lock().lock().await;",
@@ -7546,8 +7661,8 @@
           "label": "Call enable_ap_flags()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 881,
-            "end_line": 881
+            "start_line": 889,
+            "end_line": 889
           },
           "evidence": "VERIFIED",
           "detail": "enable_ap_flags()",
@@ -7568,8 +7683,8 @@
           "label": "Call connect_pool()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 882,
-            "end_line": 882
+            "start_line": 890,
+            "end_line": 890
           },
           "evidence": "VERIFIED",
           "detail": "let Some(pool) = connect_pool().await else { return };",
@@ -7590,8 +7705,8 @@
           "label": "Call make_local_actor()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 883,
-            "end_line": 883
+            "start_line": 891,
+            "end_line": 891
           },
           "evidence": "VERIFIED",
           "detail": "let la = make_local_actor(&pool, \"bytescape.test\").await;",
@@ -7612,8 +7727,8 @@
           "label": "Call crate::ap::testutil::unique()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 884,
-            "end_line": 884
+            "start_line": 892,
+            "end_line": 892
           },
           "evidence": "VERIFIED",
           "detail": "let suffix = crate::ap::testutil::unique();",
@@ -7634,8 +7749,8 @@
           "label": "Call seed_standing_like()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 885,
-            "end_line": 885
+            "start_line": 893,
+            "end_line": 893
           },
           "evidence": "VERIFIED",
           "detail": "let _like = seed_standing_like(&pool, &la.actor_id, la.user.id, &suffix).await;",
@@ -7656,8 +7771,8 @@
           "label": "Call crate::db::users::UserRow::soft_delete( &pool, la.user.id, chrono::Utc::now() - chrono::Duration::hours(1), ) .awa...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 887,
-            "end_line": 893
+            "start_line": 895,
+            "end_line": 901
           },
           "evidence": "VERIFIED",
           "detail": "crate::db::users::UserRow::soft_delete( &pool, la.user.id, chrono::Utc::now() - chrono::Duration::hours(1), ) .await .expect(\"soft delete\")",
@@ -7687,8 +7802,8 @@
           "label": "Call sweep_expired(&pool).await.expect()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 895,
-            "end_line": 895
+            "start_line": 903,
+            "end_line": 903
           },
           "evidence": "VERIFIED",
           "detail": "let purged = sweep_expired(&pool).await.expect(\"sweep\");",
@@ -7711,8 +7826,8 @@
           "label": "assert!(purged >= 1, \"expired account purged\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 896,
-            "end_line": 896
+            "start_line": 904,
+            "end_line": 904
           },
           "evidence": "VERIFIED",
           "detail": "assert!(purged >= 1, \"expired account purged\")",
@@ -7727,8 +7842,8 @@
           "label": "assert!( crate::db::users::UserRow::find_by_id(&pool, la.user.id).await.expect(\"reload\")....",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 898,
-            "end_line": 901
+            "start_line": 906,
+            "end_line": 909
           },
           "evidence": "VERIFIED",
           "detail": "assert!( crate::db::users::UserRow::find_by_id(&pool, la.user.id).await.expect(\"reload\").is_none(), \"account row deleted at expiry\" )",
@@ -7743,8 +7858,8 @@
           "label": "assert!( load_retired_actor(&pool, &la.actor_id).await.is_some(), \"retirement staged BEFO...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 902,
-            "end_line": 905
+            "start_line": 910,
+            "end_line": 913
           },
           "evidence": "VERIFIED",
           "detail": "assert!( load_retired_actor(&pool, &la.actor_id).await.is_some(), \"retirement staged BEFORE the row delete\" )",
@@ -7759,8 +7874,8 @@
           "label": "Call sqlx::query_as( \"SELECT count(*) FROM ap_activities WHERE actor_id = $1 AND activity_type = 'Undo'\", ) .bind(&la.a...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 906,
-            "end_line": 912
+            "start_line": 914,
+            "end_line": 920
           },
           "evidence": "VERIFIED",
           "detail": "let (undos,): (i64,) = sqlx::query_as( \"SELECT count(*) FROM ap_activities WHERE actor_id = $1 AND activity_type = 'Undo'\", ) .bind(&la.actor_id) .fetch_one(&pool) .await .expect(\"undo count\");",
@@ -7790,8 +7905,8 @@
           "label": "assert_eq!(undos, 1, \"retraction rows created and outlive the account\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 913,
-            "end_line": 913
+            "start_line": 921,
+            "end_line": 921
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(undos, 1, \"retraction rows created and outlive the account\")",
@@ -7806,8 +7921,8 @@
           "label": "Call sqlx::query_as(\"SELECT user_id FROM ap_activities WHERE actor_id = $1 AND activity_type = 'Undo'\") .bind(&la.actor...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 914,
-            "end_line": 919
+            "start_line": 922,
+            "end_line": 927
           },
           "evidence": "VERIFIED",
           "detail": "let (owner,): (Option<Uuid>,) = sqlx::query_as(\"SELECT user_id FROM ap_activities WHERE actor_id = $1 AND activity_type = 'Undo'\") .bind(&la.actor_id) .fetch_one(&pool) .await .expect(\"staged row\");",
@@ -7837,8 +7952,8 @@
           "label": "assert!(owner.is_none(), \"staged rows detached (survive the cascade)\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 920,
-            "end_line": 920
+            "start_line": 928,
+            "end_line": 928
           },
           "evidence": "VERIFIED",
           "detail": "assert!(owner.is_none(), \"staged rows detached (survive the cascade)\")",
@@ -7853,8 +7968,8 @@
           "label": "// \"Created AND delivered\": the drain delivers the retraction and the",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 922,
-            "end_line": 922
+            "start_line": 930,
+            "end_line": 930
           },
           "evidence": "VERIFIED",
           "detail": "// \"Created AND delivered\": the drain delivers the retraction and the",
@@ -7869,8 +7984,8 @@
           "label": "// Delete fan-out, then finalizes — zero rows left (purged with the",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 923,
-            "end_line": 923
+            "start_line": 931,
+            "end_line": 931
           },
           "evidence": "VERIFIED",
           "detail": "// Delete fan-out, then finalizes — zero rows left (purged with the",
@@ -7885,8 +8000,8 @@
           "label": "// account).",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 924,
-            "end_line": 924
+            "start_line": 932,
+            "end_line": 932
           },
           "evidence": "VERIFIED",
           "detail": "// account).",
@@ -7901,8 +8016,8 @@
           "label": "Call sqlx::query( \"UPDATE ap_delivery_queue SET status = 'delivered' \\ WHERE activity_id IN (SELECT id FROM ap_activiti...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 925,
-            "end_line": 932
+            "start_line": 933,
+            "end_line": 940
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"UPDATE ap_delivery_queue SET status = 'delivered' \\ WHERE activity_id IN (SELECT id FROM ap_activities WHERE actor_id = $1)\", ) .bind(&la.actor_id) .execute(&pool) .await .expect(\"deliver retraction\")",
@@ -7929,8 +8044,8 @@
           "label": "Call drain_once(&pool).await.expect()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 933,
-            "end_line": 933
+            "start_line": 941,
+            "end_line": 941
           },
           "evidence": "VERIFIED",
           "detail": "drain_once(&pool).await.expect(\"drain (Delete enqueue)\")",
@@ -7953,8 +8068,8 @@
           "label": "Call sqlx::query( \"UPDATE ap_delivery_queue SET status = 'delivered' \\ WHERE activity_id IN (SELECT id FROM ap_activiti...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 934,
-            "end_line": 941
+            "start_line": 942,
+            "end_line": 949
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"UPDATE ap_delivery_queue SET status = 'delivered' \\ WHERE activity_id IN (SELECT id FROM ap_activities WHERE actor_id = $1)\", ) .bind(&la.actor_id) .execute(&pool) .await .expect(\"deliver delete\")",
@@ -7981,8 +8096,8 @@
           "label": "Call drain_once(&pool).await.expect()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 942,
-            "end_line": 942
+            "start_line": 950,
+            "end_line": 950
           },
           "evidence": "VERIFIED",
           "detail": "drain_once(&pool).await.expect(\"drain (finalize)\")",
@@ -8005,8 +8120,8 @@
           "label": "Call sqlx::query_as(\"SELECT count(*) FROM ap_activities WHERE actor_id = $1\") .bind(&la.actor_id) .fetch_one(&pool) .aw...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 943,
-            "end_line": 948
+            "start_line": 951,
+            "end_line": 956
           },
           "evidence": "VERIFIED",
           "detail": "let (left,): (i64,) = sqlx::query_as(\"SELECT count(*) FROM ap_activities WHERE actor_id = $1\") .bind(&la.actor_id) .fetch_one(&pool) .await .expect(\"leftover rows\");",
@@ -8036,8 +8151,8 @@
           "label": "assert_eq!(left, 0, \"retraction + Delete delivered, rows purged with the account\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 949,
-            "end_line": 949
+            "start_line": 957,
+            "end_line": 957
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(left, 0, \"retraction + Delete delivered, rows purged with the account\")",
@@ -8052,8 +8167,8 @@
           "label": "Call cleanup()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 951,
-            "end_line": 951
+            "start_line": 959,
+            "end_line": 959
           },
           "evidence": "VERIFIED",
           "detail": "cleanup(&pool, &la.actor_id, la.user.id).await",
@@ -8074,8 +8189,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 879,
-            "end_line": 952
+            "start_line": 887,
+            "end_line": 960
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -8287,8 +8402,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/retire.rs",
-        "start_line": 957,
-        "end_line": 978
+        "start_line": 965,
+        "end_line": 986
       },
       "nodes": [
         {
@@ -8297,8 +8412,8 @@
           "label": "user_owned_activities_cascade_with_account",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 957,
-            "end_line": 978
+            "start_line": 965,
+            "end_line": 986
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -8314,8 +8429,8 @@
           "label": "Call enable_ap_flags()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 958,
-            "end_line": 958
+            "start_line": 966,
+            "end_line": 966
           },
           "evidence": "VERIFIED",
           "detail": "enable_ap_flags()",
@@ -8336,8 +8451,8 @@
           "label": "Call connect_pool()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 959,
-            "end_line": 959
+            "start_line": 967,
+            "end_line": 967
           },
           "evidence": "VERIFIED",
           "detail": "let Some(pool) = connect_pool().await else { return };",
@@ -8358,8 +8473,8 @@
           "label": "Call make_local_actor()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 960,
-            "end_line": 960
+            "start_line": 968,
+            "end_line": 968
           },
           "evidence": "VERIFIED",
           "detail": "let la = make_local_actor(&pool, \"bytescape.test\").await;",
@@ -8380,8 +8495,8 @@
           "label": "Call crate::ap::testutil::unique()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 961,
-            "end_line": 961
+            "start_line": 969,
+            "end_line": 969
           },
           "evidence": "VERIFIED",
           "detail": "let suffix = crate::ap::testutil::unique();",
@@ -8402,8 +8517,8 @@
           "label": "Call seed_standing_like()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 962,
-            "end_line": 962
+            "start_line": 970,
+            "end_line": 970
           },
           "evidence": "VERIFIED",
           "detail": "let _ = seed_standing_like(&pool, &la.actor_id, la.user.id, &suffix).await;",
@@ -8424,8 +8539,8 @@
           "label": "Call sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(la.user.id) .execute(&pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 964,
-            "end_line": 968
+            "start_line": 972,
+            "end_line": 976
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(la.user.id) .execute(&pool) .await .expect(\"user delete\")",
@@ -8452,8 +8567,8 @@
           "label": "Call sqlx::query_as(\"SELECT count(*) FROM ap_activities WHERE actor_id = $1\") .bind(&la.actor_id) .fetch_one(&pool) .aw...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 969,
-            "end_line": 974
+            "start_line": 977,
+            "end_line": 982
           },
           "evidence": "VERIFIED",
           "detail": "let remaining: (i64,) = sqlx::query_as(\"SELECT count(*) FROM ap_activities WHERE actor_id = $1\") .bind(&la.actor_id) .fetch_one(&pool) .await .expect(\"count\");",
@@ -8483,8 +8598,8 @@
           "label": "assert_eq!(remaining.0, 0, \"user-owned rows cascade — the orphan gap is closed\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 975,
-            "end_line": 975
+            "start_line": 983,
+            "end_line": 983
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(remaining.0, 0, \"user-owned rows cascade — the orphan gap is closed\")",
@@ -8499,8 +8614,8 @@
           "label": "Call cleanup()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 977,
-            "end_line": 977
+            "start_line": 985,
+            "end_line": 985
           },
           "evidence": "VERIFIED",
           "detail": "cleanup(&pool, &la.actor_id, la.user.id).await",
@@ -8521,8 +8636,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 957,
-            "end_line": 978
+            "start_line": 965,
+            "end_line": 986
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -8622,8 +8737,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/retire.rs",
-        "start_line": 982,
-        "end_line": 1014
+        "start_line": 990,
+        "end_line": 1022
       },
       "nodes": [
         {
@@ -8632,8 +8747,8 @@
           "label": "soft_delete_and_restore_emit_no_federation",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 982,
-            "end_line": 1014
+            "start_line": 990,
+            "end_line": 1022
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -8649,8 +8764,8 @@
           "label": "Call enable_ap_flags()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 983,
-            "end_line": 983
+            "start_line": 991,
+            "end_line": 991
           },
           "evidence": "VERIFIED",
           "detail": "enable_ap_flags()",
@@ -8671,8 +8786,8 @@
           "label": "Call connect_pool()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 984,
-            "end_line": 984
+            "start_line": 992,
+            "end_line": 992
           },
           "evidence": "VERIFIED",
           "detail": "let Some(pool) = connect_pool().await else { return };",
@@ -8693,8 +8808,8 @@
           "label": "Call make_local_actor()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 985,
-            "end_line": 985
+            "start_line": 993,
+            "end_line": 993
           },
           "evidence": "VERIFIED",
           "detail": "let la = make_local_actor(&pool, \"bytescape.test\").await;",
@@ -8715,8 +8830,8 @@
           "label": "Call crate::ap::testutil::unique()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 986,
-            "end_line": 986
+            "start_line": 994,
+            "end_line": 994
           },
           "evidence": "VERIFIED",
           "detail": "let suffix = crate::ap::testutil::unique();",
@@ -8737,8 +8852,8 @@
           "label": "Call seed_standing_like()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 987,
-            "end_line": 987
+            "start_line": 995,
+            "end_line": 995
           },
           "evidence": "VERIFIED",
           "detail": "let _ = seed_standing_like(&pool, &la.actor_id, la.user.id, &suffix).await;",
@@ -8759,8 +8874,8 @@
           "label": "Call crate::db::users::UserRow::soft_delete( &pool, la.user.id, chrono::Utc::now() + chrono::Duration::days(30), ) .awa...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 989,
-            "end_line": 995
+            "start_line": 997,
+            "end_line": 1003
           },
           "evidence": "VERIFIED",
           "detail": "crate::db::users::UserRow::soft_delete( &pool, la.user.id, chrono::Utc::now() + chrono::Duration::days(30), ) .await .expect(\"soft delete\")",
@@ -8790,8 +8905,8 @@
           "label": "Call crate::db::users::UserRow::restore(&pool, la.user.id) .await .expect(\"restore\") .expect()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 996,
-            "end_line": 999
+            "start_line": 1004,
+            "end_line": 1007
           },
           "evidence": "VERIFIED",
           "detail": "crate::db::users::UserRow::restore(&pool, la.user.id) .await .expect(\"restore\") .expect(\"restored row\")",
@@ -8816,8 +8931,8 @@
           "label": "Call sqlx::query_as(\"SELECT count(*) FROM ap_activities WHERE actor_id = $1\") .bind(&la.actor_id) .fetch_one(&pool) .aw...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 1001,
-            "end_line": 1006
+            "start_line": 1009,
+            "end_line": 1014
           },
           "evidence": "VERIFIED",
           "detail": "let acts: (i64,) = sqlx::query_as(\"SELECT count(*) FROM ap_activities WHERE actor_id = $1\") .bind(&la.actor_id) .fetch_one(&pool) .await .expect(\"count\");",
@@ -8847,8 +8962,8 @@
           "label": "assert_eq!(acts.0, 1, \"only the pre-existing like — no Undo/Delete staged\")",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 1007,
-            "end_line": 1007
+            "start_line": 1015,
+            "end_line": 1015
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(acts.0, 1, \"only the pre-existing like — no Undo/Delete staged\")",
@@ -8863,8 +8978,8 @@
           "label": "assert!( load_retired_actor(&pool, &la.actor_id).await.is_none(), \"no retirement staged o...",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 1008,
-            "end_line": 1011
+            "start_line": 1016,
+            "end_line": 1019
           },
           "evidence": "VERIFIED",
           "detail": "assert!( load_retired_actor(&pool, &la.actor_id).await.is_none(), \"no retirement staged on soft-delete/restore\" )",
@@ -8879,8 +8994,8 @@
           "label": "Call cleanup()",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 1013,
-            "end_line": 1013
+            "start_line": 1021,
+            "end_line": 1021
           },
           "evidence": "VERIFIED",
           "detail": "cleanup(&pool, &la.actor_id, la.user.id).await",
@@ -8901,8 +9016,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/retire.rs",
-            "start_line": 982,
-            "end_line": 1014
+            "start_line": 990,
+            "end_line": 1022
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -8994,6 +9109,702 @@
           "id": "flow-6ad537f2bcbeb829:e12",
           "source": "flow-6ad537f2bcbeb829:n12",
           "target": "flow-6ad537f2bcbeb829:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-5835ae7d59e96b73",
+      "name": "staging_never_double_undoes_a_remediation_shaped_original",
+      "symbol": "bytescape-server.src.ap:staging_never_double_undoes_a_remediation_shaped_original",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/ap/retire.rs",
+        "start_line": 1030,
+        "end_line": 1085
+      },
+      "nodes": [
+        {
+          "id": "flow-5835ae7d59e96b73:n1",
+          "kind": "entry",
+          "label": "staging_never_double_undoes_a_remediation_shaped_original",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1030,
+            "end_line": 1085
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:staging_never_double_undoes_a_remediation_shaped_original",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n2",
+          "kind": "call",
+          "label": "Call crate::ap::testutil::due_rows_lock().lock()",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1031,
+            "end_line": 1031
+          },
+          "evidence": "VERIFIED",
+          "detail": "let _due = crate::ap::testutil::due_rows_lock().lock().await;",
+          "metadata": {
+            "calls": [
+              "crate::ap::testutil::due_rows_lock().lock",
+              "crate::ap::testutil::due_rows_lock"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:crate::ap::testutil::due_rows_lock().lock",
+              "bytescape-server.src.ap:crate::ap::testutil::due_rows_lock"
+            ]
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n3",
+          "kind": "call",
+          "label": "Call enable_ap_flags()",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1032,
+            "end_line": 1032
+          },
+          "evidence": "VERIFIED",
+          "detail": "enable_ap_flags()",
+          "metadata": {
+            "calls": [
+              "enable_ap_flags"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:enable_ap_flags"
+            ]
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n4",
+          "kind": "call",
+          "label": "Call connect_pool()",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1033,
+            "end_line": 1033
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(pool) = connect_pool().await else { return };",
+          "metadata": {
+            "calls": [
+              "connect_pool"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:connect_pool"
+            ]
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n5",
+          "kind": "call",
+          "label": "Call make_local_actor()",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1034,
+            "end_line": 1034
+          },
+          "evidence": "VERIFIED",
+          "detail": "let la = make_local_actor(&pool, \"bytescape.test\").await;",
+          "metadata": {
+            "calls": [
+              "make_local_actor"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:make_local_actor"
+            ]
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n6",
+          "kind": "call",
+          "label": "Call crate::ap::testutil::unique()",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1035,
+            "end_line": 1035
+          },
+          "evidence": "VERIFIED",
+          "detail": "let suffix = crate::ap::testutil::unique();",
+          "metadata": {
+            "calls": [
+              "crate::ap::testutil::unique"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:crate::ap::testutil::unique"
+            ]
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n7",
+          "kind": "call",
+          "label": "Call seed_standing_like()",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1036,
+            "end_line": 1036
+          },
+          "evidence": "VERIFIED",
+          "detail": "let like_id = seed_standing_like(&pool, &la.actor_id, la.user.id, &suffix).await;",
+          "metadata": {
+            "calls": [
+              "seed_standing_like"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:seed_standing_like"
+            ]
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n8",
+          "kind": "action",
+          "label": "// Remediation-shaped Undo: inserted WITHOUT the `undone_at` mark",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1038,
+            "end_line": 1038
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Remediation-shaped Undo: inserted WITHOUT the `undone_at` mark",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n9",
+          "kind": "action",
+          "label": "// (exactly the shape the committed bridge test constructs — the",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1039,
+            "end_line": 1039
+          },
+          "evidence": "VERIFIED",
+          "detail": "// (exactly the shape the committed bridge test constructs — the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n10",
+          "kind": "action",
+          "label": "// corrected-Undo tooling does this). `undone_at` on the original",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1040,
+            "end_line": 1040
+          },
+          "evidence": "VERIFIED",
+          "detail": "// corrected-Undo tooling does this). `undone_at` on the original",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n11",
+          "kind": "action",
+          "label": "// stays NULL.",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1041,
+            "end_line": 1041
+          },
+          "evidence": "VERIFIED",
+          "detail": "// stays NULL.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n12",
+          "kind": "action",
+          "label": "let pre_undo = format!(\"{}/activities/undo-remed{suffix}\", la.actor_id.trim_end_matches('...",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1042,
+            "end_line": 1042
+          },
+          "evidence": "VERIFIED",
+          "detail": "let pre_undo = format!(\"{}/activities/undo-remed{suffix}\", la.actor_id.trim_end_matches('/'));",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n13",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \\ VA...",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1043,
+            "end_line": 1054
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4, $5)\", ) .bind(&pre_undo) .bind(&la.actor_id) .bind(&like_id) .bind(serde_json::json!({\"id\": pre_undo, \"type\": \"Undo\", \"object\": {\"id\": like_id, \"type\": \"Like\"}})) .bind(la.user.id) .execute(&pool) .await .expect(\"seed pre-existing undo\")",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4, $5)\", ) .bind(&pre_undo) .bind(&la.actor_id) .bind(&like_id) .bind(serde_json::json!({\"id\": pre_undo, \"type\": \"Undo\", \"object\": {\"id\": like_id, \"type\": \"Like\"}})) .bind(la.user.id) .execute(&pool) .await .expect",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4, $5)\", ) .bind(&pre_undo) .bind(&la.actor_id) .bind(&like_id) .bind(serde_json::json!({\"id\": pre_undo, \"type\": \"Undo\", \"object\": {\"id\": like_id, \"type\": \"Like\"}})) .bind(la.user.id) .execute",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4, $5)\", ) .bind(&pre_undo) .bind(&la.actor_id) .bind(&like_id) .bind(serde_json::json!({\"id\": pre_undo, \"type\": \"Undo\", \"object\": {\"id\": like_id, \"type\": \"Like\"}})) .bind",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4, $5)\", ) .bind(&pre_undo) .bind(&la.actor_id) .bind(&like_id) .bind",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4, $5)\", ) .bind(&pre_undo) .bind(&la.actor_id) .bind",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4, $5)\", ) .bind(&pre_undo) .bind",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4, $5)\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4, $5)\", ) .bind(&pre_undo) .bind(&la.actor_id) .bind(&like_id) .bind(serde_json::json!({\"id\": pre_undo, \"type\": \"Undo\", \"object\": {\"id\": like_id, \"type\": \"Like\"}})) .bind(la.user.id) .execute(&pool) .await .expect",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4, $5)\", ) .bind(&pre_undo) .bind(&la.actor_id) .bind(&like_id) .bind(serde_json::json!({\"id\": pre_undo, \"type\": \"Undo\", \"object\": {\"id\": like_id, \"type\": \"Like\"}})) .bind(la.user.id) .execute",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4, $5)\", ) .bind(&pre_undo) .bind(&la.actor_id) .bind(&like_id) .bind(serde_json::json!({\"id\": pre_undo, \"type\": \"Undo\", \"object\": {\"id\": like_id, \"type\": \"Like\"}})) .bind",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4, $5)\", ) .bind(&pre_undo) .bind(&la.actor_id) .bind(&like_id) .bind",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4, $5)\", ) .bind(&pre_undo) .bind(&la.actor_id) .bind",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4, $5)\", ) .bind(&pre_undo) .bind",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload, user_id) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4, $5)\", ) .bind",
+              "bytescape-server.src.ap:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n14",
+          "kind": "call",
+          "label": "Call stage_actor_retirement(&pool, la.user.id) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1056,
+            "end_line": 1058
+          },
+          "evidence": "VERIFIED",
+          "detail": "let staged = stage_actor_retirement(&pool, la.user.id) .await .expect(\"stage\");",
+          "metadata": {
+            "calls": [
+              "stage_actor_retirement(&pool, la.user.id) .await .expect",
+              "stage_actor_retirement"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:stage_actor_retirement(&pool, la.user.id) .await .expect",
+              "bytescape-server.src.ap:stage_actor_retirement"
+            ]
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n15",
+          "kind": "action",
+          "label": "assert_eq!(staged.as_deref(), Some(la.actor_id.as_str()))",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1059,
+            "end_line": 1059
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(staged.as_deref(), Some(la.actor_id.as_str()))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n16",
+          "kind": "action",
+          "label": "// Exactly ONE Undo references the original: the remediation one. The",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1061,
+            "end_line": 1061
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Exactly ONE Undo references the original: the remediation one. The",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n17",
+          "kind": "action",
+          "label": "// row is excluded from the standing query entirely (same short-circuit",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1062,
+            "end_line": 1062
+          },
+          "evidence": "VERIFIED",
+          "detail": "// row is excluded from the standing query entirely (same short-circuit",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n18",
+          "kind": "action",
+          "label": "// as `undo_already_queued` before the bridge's CAS), so its `undone_at`",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1063,
+            "end_line": 1063
+          },
+          "evidence": "VERIFIED",
+          "detail": "// as `undo_already_queued` before the bridge's CAS), so its `undone_at`",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n19",
+          "kind": "action",
+          "label": "// is left alone — the remediation Undo IS the retraction.",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1064,
+            "end_line": 1064
+          },
+          "evidence": "VERIFIED",
+          "detail": "// is left alone — the remediation Undo IS the retraction.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n20",
+          "kind": "call",
+          "label": "Call sqlx::query_as( \"SELECT count(*) FROM ap_activities WHERE object_id = $1 AND activity_type = 'Undo'\", ) .bind(&lik...",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1065,
+            "end_line": 1071
+          },
+          "evidence": "VERIFIED",
+          "detail": "let (undo_count,): (i64,) = sqlx::query_as( \"SELECT count(*) FROM ap_activities WHERE object_id = $1 AND activity_type = 'Undo'\", ) .bind(&like_id) .fetch_one(&pool) .await .expect(\"undo count\");",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as( \"SELECT count(*) FROM ap_activities WHERE object_id = $1 AND activity_type = 'Undo'\", ) .bind(&like_id) .fetch_one(&pool) .await .expect",
+              "sqlx::query_as( \"SELECT count(*) FROM ap_activities WHERE object_id = $1 AND activity_type = 'Undo'\", ) .bind(&like_id) .fetch_one",
+              "sqlx::query_as( \"SELECT count(*) FROM ap_activities WHERE object_id = $1 AND activity_type = 'Undo'\", ) .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.ap:sqlx::query_as( \"SELECT count(*) FROM ap_activities WHERE object_id = $1 AND activity_type = 'Undo'\", ) .bind(&like_id) .fetch_one(&pool) .await .expect",
+              "bytescape-server.src.ap:sqlx::query_as( \"SELECT count(*) FROM ap_activities WHERE object_id = $1 AND activity_type = 'Undo'\", ) .bind(&like_id) .fetch_one",
+              "bytescape-server.src.ap:sqlx::query_as( \"SELECT count(*) FROM ap_activities WHERE object_id = $1 AND activity_type = 'Undo'\", ) .bind",
+              "bytescape-server.src.ap:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n21",
+          "kind": "action",
+          "label": "assert_eq!(undo_count, 1, \"exactly one Undo may ever reference one original\")",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1072,
+            "end_line": 1072
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(undo_count, 1, \"exactly one Undo may ever reference one original\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n22",
+          "kind": "call",
+          "label": "Call sqlx::query_as(\"SELECT undone_at FROM ap_activities WHERE id = $1\") .bind(&like_id) .fetch_one(&pool) .await .expe...",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1073,
+            "end_line": 1078
+          },
+          "evidence": "VERIFIED",
+          "detail": "let (undone_at,): (Option<chrono::DateTime<chrono::Utc>>,) = sqlx::query_as(\"SELECT undone_at FROM ap_activities WHERE id = $1\") .bind(&like_id) .fetch_one(&pool) .await .expect(\"original row\");",
+          "metadata": {
+            "calls": [
+              "sqlx::query_as(\"SELECT undone_at FROM ap_activities WHERE id = $1\") .bind(&like_id) .fetch_one(&pool) .await .expect",
+              "sqlx::query_as(\"SELECT undone_at FROM ap_activities WHERE id = $1\") .bind(&like_id) .fetch_one",
+              "sqlx::query_as(\"SELECT undone_at FROM ap_activities WHERE id = $1\") .bind",
+              "sqlx::query_as"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.ap:sqlx::query_as(\"SELECT undone_at FROM ap_activities WHERE id = $1\") .bind(&like_id) .fetch_one(&pool) .await .expect",
+              "bytescape-server.src.ap:sqlx::query_as(\"SELECT undone_at FROM ap_activities WHERE id = $1\") .bind(&like_id) .fetch_one",
+              "bytescape-server.src.ap:sqlx::query_as(\"SELECT undone_at FROM ap_activities WHERE id = $1\") .bind",
+              "bytescape-server.src.ap:sqlx::query_as"
+            ]
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n23",
+          "kind": "action",
+          "label": "assert!( undone_at.is_none(), \"the guard short-circuits before the CAS — no mark, no seco...",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1079,
+            "end_line": 1082
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!( undone_at.is_none(), \"the guard short-circuits before the CAS — no mark, no second Undo\" )",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n24",
+          "kind": "call",
+          "label": "Call cleanup()",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1084,
+            "end_line": 1084
+          },
+          "evidence": "VERIFIED",
+          "detail": "cleanup(&pool, &la.actor_id, la.user.id).await",
+          "metadata": {
+            "calls": [
+              "cleanup"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:cleanup"
+            ]
+          }
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:n25",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/retire.rs",
+            "start_line": 1030,
+            "end_line": 1085
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5835ae7d59e96b73:e1",
+          "source": "flow-5835ae7d59e96b73:n1",
+          "target": "flow-5835ae7d59e96b73:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e2",
+          "source": "flow-5835ae7d59e96b73:n2",
+          "target": "flow-5835ae7d59e96b73:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e3",
+          "source": "flow-5835ae7d59e96b73:n3",
+          "target": "flow-5835ae7d59e96b73:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e4",
+          "source": "flow-5835ae7d59e96b73:n4",
+          "target": "flow-5835ae7d59e96b73:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e5",
+          "source": "flow-5835ae7d59e96b73:n5",
+          "target": "flow-5835ae7d59e96b73:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e6",
+          "source": "flow-5835ae7d59e96b73:n6",
+          "target": "flow-5835ae7d59e96b73:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e7",
+          "source": "flow-5835ae7d59e96b73:n7",
+          "target": "flow-5835ae7d59e96b73:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e8",
+          "source": "flow-5835ae7d59e96b73:n8",
+          "target": "flow-5835ae7d59e96b73:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e9",
+          "source": "flow-5835ae7d59e96b73:n9",
+          "target": "flow-5835ae7d59e96b73:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e10",
+          "source": "flow-5835ae7d59e96b73:n10",
+          "target": "flow-5835ae7d59e96b73:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e11",
+          "source": "flow-5835ae7d59e96b73:n11",
+          "target": "flow-5835ae7d59e96b73:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e12",
+          "source": "flow-5835ae7d59e96b73:n12",
+          "target": "flow-5835ae7d59e96b73:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e13",
+          "source": "flow-5835ae7d59e96b73:n13",
+          "target": "flow-5835ae7d59e96b73:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e14",
+          "source": "flow-5835ae7d59e96b73:n14",
+          "target": "flow-5835ae7d59e96b73:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e15",
+          "source": "flow-5835ae7d59e96b73:n15",
+          "target": "flow-5835ae7d59e96b73:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e16",
+          "source": "flow-5835ae7d59e96b73:n16",
+          "target": "flow-5835ae7d59e96b73:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e17",
+          "source": "flow-5835ae7d59e96b73:n17",
+          "target": "flow-5835ae7d59e96b73:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e18",
+          "source": "flow-5835ae7d59e96b73:n18",
+          "target": "flow-5835ae7d59e96b73:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e19",
+          "source": "flow-5835ae7d59e96b73:n19",
+          "target": "flow-5835ae7d59e96b73:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e20",
+          "source": "flow-5835ae7d59e96b73:n20",
+          "target": "flow-5835ae7d59e96b73:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e21",
+          "source": "flow-5835ae7d59e96b73:n21",
+          "target": "flow-5835ae7d59e96b73:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e22",
+          "source": "flow-5835ae7d59e96b73:n22",
+          "target": "flow-5835ae7d59e96b73:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e23",
+          "source": "flow-5835ae7d59e96b73:n23",
+          "target": "flow-5835ae7d59e96b73:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-5835ae7d59e96b73:e24",
+          "source": "flow-5835ae7d59e96b73:n24",
+          "target": "flow-5835ae7d59e96b73:n25",
           "label": "",
           "evidence": "VERIFIED"
         }

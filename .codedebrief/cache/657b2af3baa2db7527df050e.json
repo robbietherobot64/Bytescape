@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/db/mod.rs",
   "language": "rust",
-  "sha256": "6ce555b01cfeb0cc0813c7fc5307c986c4da66fc58008265c5028f95075cb0c6",
+  "sha256": "f2f7d2841c5bbac354b6d18b33a5d5f1cb9c0b861c3a38f01f9171ff827aa8a4",
   "flows": [
     {
       "id": "flow-6f121483448fe631",
@@ -13,8 +13,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/mod.rs",
-        "start_line": 128,
-        "end_line": 139
+        "start_line": 154,
+        "end_line": 165
       },
       "nodes": [
         {
@@ -23,8 +23,8 @@
           "label": "connect",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 128,
-            "end_line": 139
+            "start_line": 154,
+            "end_line": 165
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -40,8 +40,8 @@
           "label": "Call PgPoolOptions::new() .max_connections(20) .connect(database_url) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 129,
-            "end_line": 133
+            "start_line": 155,
+            "end_line": 159
           },
           "evidence": "VERIFIED",
           "detail": "let pool = PgPoolOptions::new() .max_connections(20) .connect(database_url) .await .expect(\"Failed to connect to Postgres\");",
@@ -68,8 +68,8 @@
           "label": "tracing::info!(\"Connected to Postgres\")",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 135,
-            "end_line": 135
+            "start_line": 161,
+            "end_line": 161
           },
           "evidence": "VERIFIED",
           "detail": "tracing::info!(\"Connected to Postgres\")",
@@ -84,8 +84,8 @@
           "label": "Call run_migrations()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 137,
-            "end_line": 137
+            "start_line": 163,
+            "end_line": 163
           },
           "evidence": "VERIFIED",
           "detail": "run_migrations(&pool).await",
@@ -106,8 +106,8 @@
           "label": "pool",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 138,
-            "end_line": 138
+            "start_line": 164,
+            "end_line": 164
           },
           "evidence": "VERIFIED",
           "detail": "pool",
@@ -122,8 +122,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 128,
-            "end_line": 139
+            "start_line": 154,
+            "end_line": 165
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -188,8 +188,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/db/mod.rs",
-        "start_line": 146,
-        "end_line": 604
+        "start_line": 172,
+        "end_line": 750
       },
       "nodes": [
         {
@@ -198,8 +198,8 @@
           "label": "run_migrations",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 146,
-            "end_line": 604
+            "start_line": 172,
+            "end_line": 750
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -215,8 +215,8 @@
           "label": "Call tokio::sync::Mutex::const_new()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 147,
-            "end_line": 147
+            "start_line": 173,
+            "end_line": 173
           },
           "evidence": "VERIFIED",
           "detail": "static MIGRATIONS_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());",
@@ -237,8 +237,8 @@
           "label": "Call MIGRATIONS_LOCK.lock()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 148,
-            "end_line": 148
+            "start_line": 174,
+            "end_line": 174
           },
           "evidence": "VERIFIED",
           "detail": "let _guard = MIGRATIONS_LOCK.lock().await;",
@@ -259,8 +259,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_001) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 149,
-            "end_line": 152
+            "start_line": 175,
+            "end_line": 178
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_001) .execute(pool) .await .expect(\"Migration 001 failed\")",
@@ -285,8 +285,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_002) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 154,
-            "end_line": 157
+            "start_line": 180,
+            "end_line": 183
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_002) .execute(pool) .await .expect(\"Migration 002 failed\")",
@@ -311,8 +311,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_003) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 159,
-            "end_line": 162
+            "start_line": 185,
+            "end_line": 188
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_003) .execute(pool) .await .expect(\"Migration 003 failed\")",
@@ -337,8 +337,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_004) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 164,
-            "end_line": 167
+            "start_line": 190,
+            "end_line": 193
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_004) .execute(pool) .await .expect(\"Migration 004 failed\")",
@@ -363,8 +363,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_005) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 169,
-            "end_line": 172
+            "start_line": 195,
+            "end_line": 198
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_005) .execute(pool) .await .expect(\"Migration 005 failed\")",
@@ -389,8 +389,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_006) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 174,
-            "end_line": 177
+            "start_line": 200,
+            "end_line": 203
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_006) .execute(pool) .await .expect(\"Migration 006 failed\")",
@@ -415,8 +415,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_007) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 179,
-            "end_line": 182
+            "start_line": 205,
+            "end_line": 208
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_007) .execute(pool) .await .expect(\"Migration 007 failed\")",
@@ -441,8 +441,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_008) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 184,
-            "end_line": 187
+            "start_line": 210,
+            "end_line": 213
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_008) .execute(pool) .await .expect(\"Migration 008 failed\")",
@@ -467,8 +467,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_009) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 189,
-            "end_line": 192
+            "start_line": 215,
+            "end_line": 218
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_009) .execute(pool) .await .expect(\"Migration 009 failed\")",
@@ -493,8 +493,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_010) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 194,
-            "end_line": 197
+            "start_line": 220,
+            "end_line": 223
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_010) .execute(pool) .await .expect(\"Migration 010 failed\")",
@@ -519,8 +519,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_011) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 199,
-            "end_line": 202
+            "start_line": 225,
+            "end_line": 228
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_011) .execute(pool) .await .expect(\"Migration 011 failed\")",
@@ -545,8 +545,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_012) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 204,
-            "end_line": 207
+            "start_line": 230,
+            "end_line": 233
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_012) .execute(pool) .await .expect(\"Migration 012 failed\")",
@@ -571,8 +571,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_013) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 209,
-            "end_line": 212
+            "start_line": 235,
+            "end_line": 238
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_013) .execute(pool) .await .expect(\"Migration 013 failed\")",
@@ -597,8 +597,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_014) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 214,
-            "end_line": 217
+            "start_line": 240,
+            "end_line": 243
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_014) .execute(pool) .await .expect(\"Migration 014 failed\")",
@@ -623,8 +623,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_015) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 219,
-            "end_line": 222
+            "start_line": 245,
+            "end_line": 248
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_015) .execute(pool) .await .expect(\"Migration 015 failed\")",
@@ -649,8 +649,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_016) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 224,
-            "end_line": 227
+            "start_line": 250,
+            "end_line": 253
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_016) .execute(pool) .await .expect(\"Migration 016 failed\")",
@@ -675,8 +675,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_017) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 229,
-            "end_line": 232
+            "start_line": 255,
+            "end_line": 258
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_017) .execute(pool) .await .expect(\"Migration 017 failed\")",
@@ -701,8 +701,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_018) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 234,
-            "end_line": 237
+            "start_line": 260,
+            "end_line": 263
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_018) .execute(pool) .await .expect(\"Migration 018 failed\")",
@@ -727,8 +727,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_019) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 239,
-            "end_line": 242
+            "start_line": 265,
+            "end_line": 268
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_019) .execute(pool) .await .expect(\"Migration 019 failed\")",
@@ -753,8 +753,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_020) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 244,
-            "end_line": 247
+            "start_line": 270,
+            "end_line": 273
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_020) .execute(pool) .await .expect(\"Migration 020 failed\")",
@@ -779,8 +779,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_021) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 249,
-            "end_line": 252
+            "start_line": 275,
+            "end_line": 278
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_021) .execute(pool) .await .expect(\"Migration 021 failed\")",
@@ -805,8 +805,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_022) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 254,
-            "end_line": 257
+            "start_line": 280,
+            "end_line": 283
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_022) .execute(pool) .await .expect(\"Migration 022 failed\")",
@@ -831,8 +831,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_023) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 259,
-            "end_line": 262
+            "start_line": 285,
+            "end_line": 288
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_023) .execute(pool) .await .expect(\"Migration 023 failed\")",
@@ -857,8 +857,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_024) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 264,
-            "end_line": 267
+            "start_line": 290,
+            "end_line": 293
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_024) .execute(pool) .await .expect(\"Migration 024 failed\")",
@@ -883,8 +883,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_025) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 269,
-            "end_line": 272
+            "start_line": 295,
+            "end_line": 298
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_025) .execute(pool) .await .expect(\"Migration 025 failed\")",
@@ -909,8 +909,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_026) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 274,
-            "end_line": 277
+            "start_line": 300,
+            "end_line": 303
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_026) .execute(pool) .await .expect(\"Migration 026 failed\")",
@@ -935,8 +935,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_027) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 279,
-            "end_line": 282
+            "start_line": 305,
+            "end_line": 308
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_027) .execute(pool) .await .expect(\"Migration 027 failed\")",
@@ -961,8 +961,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_028) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 284,
-            "end_line": 287
+            "start_line": 310,
+            "end_line": 313
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_028) .execute(pool) .await .expect(\"Migration 028 failed\")",
@@ -987,8 +987,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_029) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 289,
-            "end_line": 292
+            "start_line": 315,
+            "end_line": 318
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_029) .execute(pool) .await .expect(\"Migration 029 failed\")",
@@ -1013,8 +1013,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_030) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 294,
-            "end_line": 297
+            "start_line": 320,
+            "end_line": 323
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_030) .execute(pool) .await .expect(\"Migration 030 failed\")",
@@ -1039,8 +1039,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_031) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 299,
-            "end_line": 302
+            "start_line": 325,
+            "end_line": 328
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_031) .execute(pool) .await .expect(\"Migration 031 failed\")",
@@ -1065,8 +1065,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_032) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 304,
-            "end_line": 307
+            "start_line": 330,
+            "end_line": 333
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_032) .execute(pool) .await .expect(\"Migration 032 failed\")",
@@ -1091,8 +1091,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_033) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 309,
-            "end_line": 312
+            "start_line": 335,
+            "end_line": 338
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_033) .execute(pool) .await .expect(\"Migration 033 failed\")",
@@ -1117,8 +1117,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_035) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 314,
-            "end_line": 317
+            "start_line": 340,
+            "end_line": 343
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_035) .execute(pool) .await .expect(\"Migration 035 failed\")",
@@ -1143,8 +1143,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_036) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 319,
-            "end_line": 322
+            "start_line": 345,
+            "end_line": 348
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_036) .execute(pool) .await .expect(\"Migration 036 failed\")",
@@ -1169,8 +1169,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_037) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 324,
-            "end_line": 327
+            "start_line": 350,
+            "end_line": 353
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_037) .execute(pool) .await .expect(\"Migration 037 failed\")",
@@ -1195,8 +1195,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_038) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 329,
-            "end_line": 332
+            "start_line": 355,
+            "end_line": 358
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_038) .execute(pool) .await .expect(\"Migration 038 failed\")",
@@ -1221,8 +1221,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_039) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 334,
-            "end_line": 337
+            "start_line": 360,
+            "end_line": 363
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_039) .execute(pool) .await .expect(\"Migration 039 failed\")",
@@ -1247,8 +1247,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_040) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 339,
-            "end_line": 342
+            "start_line": 365,
+            "end_line": 368
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_040) .execute(pool) .await .expect(\"Migration 040 failed\")",
@@ -1273,8 +1273,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_041) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 344,
-            "end_line": 347
+            "start_line": 370,
+            "end_line": 373
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_041) .execute(pool) .await .expect(\"Migration 041 failed\")",
@@ -1299,8 +1299,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_042) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 349,
-            "end_line": 352
+            "start_line": 375,
+            "end_line": 378
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_042) .execute(pool) .await .expect(\"Migration 042 failed\")",
@@ -1325,8 +1325,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_043) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 354,
-            "end_line": 357
+            "start_line": 380,
+            "end_line": 383
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_043) .execute(pool) .await .expect(\"Migration 043 failed\")",
@@ -1351,8 +1351,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_044) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 359,
-            "end_line": 362
+            "start_line": 385,
+            "end_line": 388
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_044) .execute(pool) .await .expect(\"Migration 044 failed\")",
@@ -1377,8 +1377,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_045) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 364,
-            "end_line": 367
+            "start_line": 390,
+            "end_line": 393
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_045) .execute(pool) .await .expect(\"Migration 045 failed\")",
@@ -1403,8 +1403,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_046) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 369,
-            "end_line": 372
+            "start_line": 395,
+            "end_line": 398
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_046) .execute(pool) .await .expect(\"Migration 046 failed\")",
@@ -1429,8 +1429,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_047) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 374,
-            "end_line": 377
+            "start_line": 400,
+            "end_line": 403
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_047) .execute(pool) .await .expect(\"Migration 047 failed\")",
@@ -1455,8 +1455,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_048) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 379,
-            "end_line": 382
+            "start_line": 405,
+            "end_line": 408
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_048) .execute(pool) .await .expect(\"Migration 048 failed\")",
@@ -1481,8 +1481,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_049) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 384,
-            "end_line": 387
+            "start_line": 410,
+            "end_line": 413
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_049) .execute(pool) .await .expect(\"Migration 049 failed\")",
@@ -1507,8 +1507,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_050) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 389,
-            "end_line": 392
+            "start_line": 415,
+            "end_line": 418
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_050) .execute(pool) .await .expect(\"Migration 050 failed\")",
@@ -1533,8 +1533,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_051) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 394,
-            "end_line": 397
+            "start_line": 420,
+            "end_line": 423
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_051) .execute(pool) .await .expect(\"Migration 051 failed\")",
@@ -1559,8 +1559,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_052) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 399,
-            "end_line": 402
+            "start_line": 425,
+            "end_line": 428
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_052) .execute(pool) .await .expect(\"Migration 052 failed\")",
@@ -1585,8 +1585,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_053) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 404,
-            "end_line": 407
+            "start_line": 430,
+            "end_line": 433
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_053) .execute(pool) .await .expect(\"Migration 053 failed\")",
@@ -1611,8 +1611,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_054) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 409,
-            "end_line": 412
+            "start_line": 435,
+            "end_line": 438
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_054) .execute(pool) .await .expect(\"Migration 054 failed\")",
@@ -1637,8 +1637,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_055) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 414,
-            "end_line": 417
+            "start_line": 440,
+            "end_line": 443
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_055) .execute(pool) .await .expect(\"Migration 055 failed\")",
@@ -1663,8 +1663,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_056) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 419,
-            "end_line": 422
+            "start_line": 445,
+            "end_line": 448
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_056) .execute(pool) .await .expect(\"Migration 056 failed\")",
@@ -1689,8 +1689,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_057) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 424,
-            "end_line": 427
+            "start_line": 450,
+            "end_line": 453
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_057) .execute(pool) .await .expect(\"Migration 057 failed\")",
@@ -1715,8 +1715,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_058) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 429,
-            "end_line": 432
+            "start_line": 455,
+            "end_line": 458
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_058) .execute(pool) .await .expect(\"Migration 058 failed\")",
@@ -1741,8 +1741,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_059) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 434,
-            "end_line": 437
+            "start_line": 460,
+            "end_line": 463
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_059) .execute(pool) .await .expect(\"Migration 059 failed\")",
@@ -1767,8 +1767,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_060) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 439,
-            "end_line": 442
+            "start_line": 465,
+            "end_line": 468
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_060) .execute(pool) .await .expect(\"Migration 060 failed\")",
@@ -1793,8 +1793,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_061) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 444,
-            "end_line": 447
+            "start_line": 470,
+            "end_line": 473
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_061) .execute(pool) .await .expect(\"Migration 061 failed\")",
@@ -1819,8 +1819,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_062) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 449,
-            "end_line": 452
+            "start_line": 475,
+            "end_line": 478
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_062) .execute(pool) .await .expect(\"Migration 062 failed\")",
@@ -1845,8 +1845,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_063) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 454,
-            "end_line": 457
+            "start_line": 480,
+            "end_line": 483
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_063) .execute(pool) .await .expect(\"Migration 063 failed\")",
@@ -1871,8 +1871,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_064) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 459,
-            "end_line": 462
+            "start_line": 485,
+            "end_line": 488
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_064) .execute(pool) .await .expect(\"Migration 064 failed\")",
@@ -1897,8 +1897,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_065) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 464,
-            "end_line": 467
+            "start_line": 490,
+            "end_line": 493
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_065) .execute(pool) .await .expect(\"Migration 065 failed\")",
@@ -1923,8 +1923,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_066) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 469,
-            "end_line": 472
+            "start_line": 495,
+            "end_line": 498
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_066) .execute(pool) .await .expect(\"Migration 066 failed\")",
@@ -1949,8 +1949,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_068) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 474,
-            "end_line": 477
+            "start_line": 500,
+            "end_line": 503
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_068) .execute(pool) .await .expect(\"Migration 068 failed\")",
@@ -1975,8 +1975,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_069) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 479,
-            "end_line": 482
+            "start_line": 505,
+            "end_line": 508
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_069) .execute(pool) .await .expect(\"Migration 069 failed\")",
@@ -2001,8 +2001,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_070) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 484,
-            "end_line": 487
+            "start_line": 510,
+            "end_line": 513
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_070) .execute(pool) .await .expect(\"Migration 070 failed\")",
@@ -2027,8 +2027,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_071) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 489,
-            "end_line": 492
+            "start_line": 515,
+            "end_line": 518
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_071) .execute(pool) .await .expect(\"Migration 071 failed\")",
@@ -2053,8 +2053,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_072) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 494,
-            "end_line": 497
+            "start_line": 520,
+            "end_line": 523
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_072) .execute(pool) .await .expect(\"Migration 072 failed\")",
@@ -2079,8 +2079,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_073) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 499,
-            "end_line": 502
+            "start_line": 525,
+            "end_line": 528
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_073) .execute(pool) .await .expect(\"Migration 073 failed\")",
@@ -2105,8 +2105,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_074) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 504,
-            "end_line": 507
+            "start_line": 530,
+            "end_line": 533
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_074) .execute(pool) .await .expect(\"Migration 074 failed\")",
@@ -2131,8 +2131,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_075) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 509,
-            "end_line": 512
+            "start_line": 535,
+            "end_line": 538
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_075) .execute(pool) .await .expect(\"Migration 075 failed\")",
@@ -2157,8 +2157,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_076) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 514,
-            "end_line": 517
+            "start_line": 540,
+            "end_line": 543
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_076) .execute(pool) .await .expect(\"Migration 076 failed\")",
@@ -2183,8 +2183,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_077) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 519,
-            "end_line": 522
+            "start_line": 545,
+            "end_line": 548
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_077) .execute(pool) .await .expect(\"Migration 077 failed\")",
@@ -2209,8 +2209,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_078) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 524,
-            "end_line": 527
+            "start_line": 550,
+            "end_line": 553
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_078) .execute(pool) .await .expect(\"Migration 078 failed\")",
@@ -2235,8 +2235,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_079) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 529,
-            "end_line": 532
+            "start_line": 555,
+            "end_line": 558
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_079) .execute(pool) .await .expect(\"Migration 079 failed\")",
@@ -2261,8 +2261,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_080) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 534,
-            "end_line": 537
+            "start_line": 560,
+            "end_line": 563
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_080) .execute(pool) .await .expect(\"Migration 080 failed\")",
@@ -2287,8 +2287,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_081) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 539,
-            "end_line": 542
+            "start_line": 565,
+            "end_line": 568
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_081) .execute(pool) .await .expect(\"Migration 081 failed\")",
@@ -2313,8 +2313,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_082) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 544,
-            "end_line": 547
+            "start_line": 570,
+            "end_line": 573
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_082) .execute(pool) .await .expect(\"Migration 082 failed\")",
@@ -2339,8 +2339,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_083) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 549,
-            "end_line": 552
+            "start_line": 575,
+            "end_line": 578
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_083) .execute(pool) .await .expect(\"Migration 083 failed\")",
@@ -2365,8 +2365,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_084) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 554,
-            "end_line": 557
+            "start_line": 580,
+            "end_line": 583
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_084) .execute(pool) .await .expect(\"Migration 084 failed\")",
@@ -2391,8 +2391,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_085) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 559,
-            "end_line": 562
+            "start_line": 585,
+            "end_line": 588
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_085) .execute(pool) .await .expect(\"Migration 085 failed\")",
@@ -2417,8 +2417,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_086) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 563,
-            "end_line": 566
+            "start_line": 589,
+            "end_line": 592
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_086) .execute(pool) .await .expect(\"Migration 086 failed\")",
@@ -2443,8 +2443,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_087) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 567,
-            "end_line": 570
+            "start_line": 593,
+            "end_line": 596
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_087) .execute(pool) .await .expect(\"Migration 087 failed\")",
@@ -2469,8 +2469,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_088) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 571,
-            "end_line": 574
+            "start_line": 597,
+            "end_line": 600
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_088) .execute(pool) .await .expect(\"Migration 088 failed\")",
@@ -2495,8 +2495,8 @@
           "label": "Call sqlx::raw_sql(MIGRATIONS_089) .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 575,
-            "end_line": 578
+            "start_line": 601,
+            "end_line": 604
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(MIGRATIONS_089) .execute(pool) .await .expect(\"Migration 089 failed\")",
@@ -2518,11 +2518,635 @@
         {
           "id": "flow-bd5640a850d30e83:n91",
           "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_090) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 606,
+            "end_line": 609
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_090) .execute(pool) .await .expect(\"Migration 090 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_090) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_090) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_090) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_090) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n92",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_091) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 611,
+            "end_line": 614
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_091) .execute(pool) .await .expect(\"Migration 091 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_091) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_091) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_091) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_091) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n93",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_092) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 616,
+            "end_line": 619
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_092) .execute(pool) .await .expect(\"Migration 092 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_092) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_092) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_092) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_092) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n94",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_093) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 621,
+            "end_line": 624
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_093) .execute(pool) .await .expect(\"Migration 093 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_093) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_093) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_093) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_093) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n95",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_094) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 626,
+            "end_line": 629
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_094) .execute(pool) .await .expect(\"Migration 094 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_094) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_094) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_094) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_094) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n96",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_095) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 631,
+            "end_line": 634
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_095) .execute(pool) .await .expect(\"Migration 095 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_095) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_095) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_095) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_095) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n97",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_096) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 636,
+            "end_line": 639
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_096) .execute(pool) .await .expect(\"Migration 096 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_096) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_096) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_096) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_096) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n98",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_097) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 641,
+            "end_line": 644
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_097) .execute(pool) .await .expect(\"Migration 097 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_097) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_097) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_097) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_097) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n99",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_098) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 646,
+            "end_line": 649
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_098) .execute(pool) .await .expect(\"Migration 098 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_098) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_098) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_098) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_098) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n100",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_100) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 651,
+            "end_line": 654
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_100) .execute(pool) .await .expect(\"Migration 100 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_100) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_100) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_100) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_100) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n101",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_101) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 656,
+            "end_line": 659
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_101) .execute(pool) .await .expect(\"Migration 101 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_101) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_101) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_101) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_101) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n102",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_102) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 661,
+            "end_line": 664
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_102) .execute(pool) .await .expect(\"Migration 102 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_102) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_102) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_102) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_102) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n103",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_103) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 666,
+            "end_line": 669
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_103) .execute(pool) .await .expect(\"Migration 103 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_103) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_103) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_103) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_103) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n104",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_104) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 671,
+            "end_line": 674
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_104) .execute(pool) .await .expect(\"Migration 104 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_104) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_104) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_104) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_104) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n105",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_105) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 676,
+            "end_line": 679
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_105) .execute(pool) .await .expect(\"Migration 105 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_105) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_105) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_105) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_105) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n106",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_106) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 681,
+            "end_line": 684
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_106) .execute(pool) .await .expect(\"Migration 106 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_106) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_106) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_106) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_106) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n107",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_107) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 686,
+            "end_line": 689
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_107) .execute(pool) .await .expect(\"Migration 107 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_107) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_107) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_107) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_107) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n108",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_108) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 691,
+            "end_line": 694
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_108) .execute(pool) .await .expect(\"Migration 108 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_108) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_108) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_108) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_108) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n109",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_109) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 696,
+            "end_line": 699
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_109) .execute(pool) .await .expect(\"Migration 109 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_109) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_109) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_109) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_109) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n110",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_110) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 701,
+            "end_line": 704
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_110) .execute(pool) .await .expect(\"Migration 110 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_110) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_110) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_110) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_110) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n111",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_111) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 706,
+            "end_line": 709
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_111) .execute(pool) .await .expect(\"Migration 111 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_111) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_111) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_111) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_111) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n112",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_112) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 711,
+            "end_line": 714
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_112) .execute(pool) .await .expect(\"Migration 112 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_112) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_112) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_112) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_112) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n113",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_113) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 716,
+            "end_line": 719
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_113) .execute(pool) .await .expect(\"Migration 113 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_113) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_113) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_113) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_113) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n114",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(MIGRATIONS_114) .execute(pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 721,
+            "end_line": 724
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(MIGRATIONS_114) .execute(pool) .await .expect(\"Migration 114 failed\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(MIGRATIONS_114) .execute(pool) .await .expect",
+              "sqlx::raw_sql(MIGRATIONS_114) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_114) .execute(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(MIGRATIONS_114) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd5640a850d30e83:n115",
+          "kind": "call",
           "label": "Call sqlx::raw_sql(\"CREATE EXTENSION IF NOT EXISTS pg_trgm;\") .execute(pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 580,
-            "end_line": 583
+            "start_line": 726,
+            "end_line": 729
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(\"CREATE EXTENSION IF NOT EXISTS pg_trgm;\") .execute(pool) .await .expect(\"Migration 067 (pg_trgm) failed\")",
@@ -2542,13 +3166,13 @@
           }
         },
         {
-          "id": "flow-bd5640a850d30e83:n92",
+          "id": "flow-bd5640a850d30e83:n116",
           "kind": "action",
           "label": "// Plain CREATE (not CONCURRENTLY): CONCURRENTLY cannot run in the",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 584,
-            "end_line": 584
+            "start_line": 730,
+            "end_line": 730
           },
           "evidence": "VERIFIED",
           "detail": "// Plain CREATE (not CONCURRENTLY): CONCURRENTLY cannot run in the",
@@ -2558,13 +3182,13 @@
           }
         },
         {
-          "id": "flow-bd5640a850d30e83:n93",
+          "id": "flow-bd5640a850d30e83:n117",
           "kind": "action",
           "label": "// migration's transaction and deadlocks-adjacent-waits with any manual",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 585,
-            "end_line": 585
+            "start_line": 731,
+            "end_line": 731
           },
           "evidence": "VERIFIED",
           "detail": "// migration's transaction and deadlocks-adjacent-waits with any manual",
@@ -2574,13 +3198,13 @@
           }
         },
         {
-          "id": "flow-bd5640a850d30e83:n94",
+          "id": "flow-bd5640a850d30e83:n118",
           "kind": "action",
           "label": "// build at boot. IF NOT EXISTS makes this a no-op once built; a fresh",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 586,
-            "end_line": 586
+            "start_line": 732,
+            "end_line": 732
           },
           "evidence": "VERIFIED",
           "detail": "// build at boot. IF NOT EXISTS makes this a no-op once built; a fresh",
@@ -2590,13 +3214,13 @@
           }
         },
         {
-          "id": "flow-bd5640a850d30e83:n95",
+          "id": "flow-bd5640a850d30e83:n119",
           "kind": "action",
           "label": "// or missing index costs one write-blocking build, once.",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 587,
-            "end_line": 587
+            "start_line": 733,
+            "end_line": 733
           },
           "evidence": "VERIFIED",
           "detail": "// or missing index costs one write-blocking build, once.",
@@ -2606,13 +3230,13 @@
           }
         },
         {
-          "id": "flow-bd5640a850d30e83:n96",
+          "id": "flow-bd5640a850d30e83:n120",
           "kind": "call",
           "label": "Call sqlx::raw_sql( \"CREATE INDEX IF NOT EXISTS idx_appview_posts_text_trgm \\ ON appview_posts USING gin (text gin_trgm...",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 588,
-            "end_line": 594
+            "start_line": 734,
+            "end_line": 740
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql( \"CREATE INDEX IF NOT EXISTS idx_appview_posts_text_trgm \\ ON appview_posts USING gin (text gin_trgm_ops);\", ) .execute(pool) .await .expect(\"Migration 067 (text trgm) failed\")",
@@ -2632,13 +3256,13 @@
           }
         },
         {
-          "id": "flow-bd5640a850d30e83:n97",
+          "id": "flow-bd5640a850d30e83:n121",
           "kind": "call",
           "label": "Call sqlx::raw_sql( \"CREATE INDEX IF NOT EXISTS idx_appview_posts_handle_trgm \\ ON appview_posts USING gin (author_hand...",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 595,
-            "end_line": 601
+            "start_line": 741,
+            "end_line": 747
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql( \"CREATE INDEX IF NOT EXISTS idx_appview_posts_handle_trgm \\ ON appview_posts USING gin (author_handle gin_trgm_ops);\", ) .execute(pool) .await .expect(\"Migration 067 (handle trgm) failed\")",
@@ -2658,13 +3282,13 @@
           }
         },
         {
-          "id": "flow-bd5640a850d30e83:n98",
+          "id": "flow-bd5640a850d30e83:n122",
           "kind": "action",
           "label": "tracing::info!(\"Migrations applied successfully\")",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 603,
-            "end_line": 603
+            "start_line": 749,
+            "end_line": 749
           },
           "evidence": "VERIFIED",
           "detail": "tracing::info!(\"Migrations applied successfully\")",
@@ -2674,13 +3298,13 @@
           }
         },
         {
-          "id": "flow-bd5640a850d30e83:n99",
+          "id": "flow-bd5640a850d30e83:n123",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 146,
-            "end_line": 604
+            "start_line": 172,
+            "end_line": 750
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3376,6 +4000,174 @@
           "target": "flow-bd5640a850d30e83:n99",
           "label": "",
           "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e99",
+          "source": "flow-bd5640a850d30e83:n99",
+          "target": "flow-bd5640a850d30e83:n100",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e100",
+          "source": "flow-bd5640a850d30e83:n100",
+          "target": "flow-bd5640a850d30e83:n101",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e101",
+          "source": "flow-bd5640a850d30e83:n101",
+          "target": "flow-bd5640a850d30e83:n102",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e102",
+          "source": "flow-bd5640a850d30e83:n102",
+          "target": "flow-bd5640a850d30e83:n103",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e103",
+          "source": "flow-bd5640a850d30e83:n103",
+          "target": "flow-bd5640a850d30e83:n104",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e104",
+          "source": "flow-bd5640a850d30e83:n104",
+          "target": "flow-bd5640a850d30e83:n105",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e105",
+          "source": "flow-bd5640a850d30e83:n105",
+          "target": "flow-bd5640a850d30e83:n106",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e106",
+          "source": "flow-bd5640a850d30e83:n106",
+          "target": "flow-bd5640a850d30e83:n107",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e107",
+          "source": "flow-bd5640a850d30e83:n107",
+          "target": "flow-bd5640a850d30e83:n108",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e108",
+          "source": "flow-bd5640a850d30e83:n108",
+          "target": "flow-bd5640a850d30e83:n109",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e109",
+          "source": "flow-bd5640a850d30e83:n109",
+          "target": "flow-bd5640a850d30e83:n110",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e110",
+          "source": "flow-bd5640a850d30e83:n110",
+          "target": "flow-bd5640a850d30e83:n111",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e111",
+          "source": "flow-bd5640a850d30e83:n111",
+          "target": "flow-bd5640a850d30e83:n112",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e112",
+          "source": "flow-bd5640a850d30e83:n112",
+          "target": "flow-bd5640a850d30e83:n113",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e113",
+          "source": "flow-bd5640a850d30e83:n113",
+          "target": "flow-bd5640a850d30e83:n114",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e114",
+          "source": "flow-bd5640a850d30e83:n114",
+          "target": "flow-bd5640a850d30e83:n115",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e115",
+          "source": "flow-bd5640a850d30e83:n115",
+          "target": "flow-bd5640a850d30e83:n116",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e116",
+          "source": "flow-bd5640a850d30e83:n116",
+          "target": "flow-bd5640a850d30e83:n117",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e117",
+          "source": "flow-bd5640a850d30e83:n117",
+          "target": "flow-bd5640a850d30e83:n118",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e118",
+          "source": "flow-bd5640a850d30e83:n118",
+          "target": "flow-bd5640a850d30e83:n119",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e119",
+          "source": "flow-bd5640a850d30e83:n119",
+          "target": "flow-bd5640a850d30e83:n120",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e120",
+          "source": "flow-bd5640a850d30e83:n120",
+          "target": "flow-bd5640a850d30e83:n121",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e121",
+          "source": "flow-bd5640a850d30e83:n121",
+          "target": "flow-bd5640a850d30e83:n122",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd5640a850d30e83:e122",
+          "source": "flow-bd5640a850d30e83:n122",
+          "target": "flow-bd5640a850d30e83:n123",
+          "label": "",
+          "evidence": "VERIFIED"
         }
       ],
       "calls": [],
@@ -3396,8 +4188,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/db/mod.rs",
-        "start_line": 613,
-        "end_line": 627
+        "start_line": 759,
+        "end_line": 773
       },
       "nodes": [
         {
@@ -3406,8 +4198,8 @@
           "label": "every_migration_file_is_registered",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 613,
-            "end_line": 627
+            "start_line": 759,
+            "end_line": 773
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3423,8 +4215,8 @@
           "label": "const SELF: &str = include_str!(\"mod.rs\")",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 614,
-            "end_line": 614
+            "start_line": 760,
+            "end_line": 760
           },
           "evidence": "VERIFIED",
           "detail": "const SELF: &str = include_str!(\"mod.rs\");",
@@ -3439,8 +4231,8 @@
           "label": "Call std::path::Path::new(env!(\"CARGO_MANIFEST_DIR\")).join()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 615,
-            "end_line": 615
+            "start_line": 761,
+            "end_line": 761
           },
           "evidence": "VERIFIED",
           "detail": "let dir = std::path::Path::new(env!(\"CARGO_MANIFEST_DIR\")).join(\"migrations\");",
@@ -3463,8 +4255,8 @@
           "label": "Call Vec::new()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 616,
-            "end_line": 616
+            "start_line": 762,
+            "end_line": 762
           },
           "evidence": "VERIFIED",
           "detail": "let mut missing = Vec::new();",
@@ -3485,8 +4277,8 @@
           "label": "Repeat: for entry in std::fs::read_dir(&dir).expect(\"migrations dir\")",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 617,
-            "end_line": 625
+            "start_line": 763,
+            "end_line": 771
           },
           "evidence": "INFERRED",
           "detail": "for entry in std::fs::read_dir(&dir).expect(\"migrations dir\") { let name = entry.expect(\"entry\").file_name().to_string_lossy().to_string(); if !name.ends_with(\".sql\") { continue; } if !SELF.contains(&name) { missing.push(name); } }",
@@ -3504,8 +4296,8 @@
           "label": "Call entry.expect(\"entry\").file_name().to_string_lossy().to_string()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 618,
-            "end_line": 618
+            "start_line": 764,
+            "end_line": 764
           },
           "evidence": "VERIFIED",
           "detail": "let name = entry.expect(\"entry\").file_name().to_string_lossy().to_string();",
@@ -3532,8 +4324,8 @@
           "label": "Handle internal condition: !name.ends_with(\".sql\")",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 619,
-            "end_line": 621
+            "start_line": 765,
+            "end_line": 767
           },
           "evidence": "INFERRED",
           "detail": "if !name.ends_with(\".sql\") { continue; }",
@@ -3548,8 +4340,8 @@
           "label": "!SELF.contains(&name)",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 622,
-            "end_line": 622
+            "start_line": 768,
+            "end_line": 768
           },
           "evidence": "VERIFIED",
           "detail": "!SELF.contains(&name)",
@@ -3583,8 +4375,8 @@
           "label": "Call missing.push()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 623,
-            "end_line": 623
+            "start_line": 769,
+            "end_line": 769
           },
           "evidence": "VERIFIED",
           "detail": "missing.push(name)",
@@ -3605,8 +4397,8 @@
           "label": "assert!(missing.is_empty(), \"migrations not registered in db/mod.rs: {missing:?}\")",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 626,
-            "end_line": 626
+            "start_line": 772,
+            "end_line": 772
           },
           "evidence": "VERIFIED",
           "detail": "assert!(missing.is_empty(), \"migrations not registered in db/mod.rs: {missing:?}\")",
@@ -3621,8 +4413,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 613,
-            "end_line": 627
+            "start_line": 759,
+            "end_line": 773
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3736,8 +4528,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/db/mod.rs",
-        "start_line": 643,
-        "end_line": 656
+        "start_line": 789,
+        "end_line": 802
       },
       "nodes": [
         {
@@ -3746,8 +4538,8 @@
           "label": "reaction_metadata",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 643,
-            "end_line": 656
+            "start_line": 789,
+            "end_line": 802
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3763,8 +4555,8 @@
           "label": "Call sqlx::query_scalar::<_, serde_json::Value>( \"SELECT metadata FROM reactions WHERE user_id = $1 AND post_id = $2\",...",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 648,
-            "end_line": 655
+            "start_line": 794,
+            "end_line": 801
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_scalar::<_, serde_json::Value>( \"SELECT metadata FROM reactions WHERE user_id = $1 AND post_id = $2\", ) .bind(user_id) .bind(post_id) .fetch_one(pool) .await .expect(\"reaction row\")",
@@ -3796,8 +4588,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 643,
-            "end_line": 656
+            "start_line": 789,
+            "end_line": 802
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3841,8 +4633,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/db/mod.rs",
-        "start_line": 659,
-        "end_line": 683
+        "start_line": 805,
+        "end_line": 829
       },
       "nodes": [
         {
@@ -3851,8 +4643,8 @@
           "label": "seed_activity_with_queue",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 659,
-            "end_line": 683
+            "start_line": 805,
+            "end_line": 829
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3868,8 +4660,8 @@
           "label": "Call sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, direction, payload) \\ VALUES ($1, $2, 'Like'...",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 666,
-            "end_line": 676
+            "start_line": 812,
+            "end_line": 822
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, direction, payload) \\ VALUES ($1, $2, 'Like', $3, $4)\", ) .bind(id) .bind(actor_id) .bind(direction) .bind(json!({\"id\": id, \"type\": \"Like\", \"actor\": actor_id})) .execute(pool) .await .expect(\"seed activity\")",
@@ -3902,8 +4694,8 @@
           "label": "Call sqlx::query(\"INSERT INTO ap_delivery_queue (activity_id, inbox_url) VALUES ($1, $2)\") .bind(id) .bind(inbox_url) ....",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 677,
-            "end_line": 682
+            "start_line": 823,
+            "end_line": 828
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"INSERT INTO ap_delivery_queue (activity_id, inbox_url) VALUES ($1, $2)\") .bind(id) .bind(inbox_url) .execute(pool) .await .expect(\"seed queue row\")",
@@ -3932,8 +4724,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 659,
-            "end_line": 683
+            "start_line": 805,
+            "end_line": 829
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3984,8 +4776,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/db/mod.rs",
-        "start_line": 685,
-        "end_line": 691
+        "start_line": 831,
+        "end_line": 837
       },
       "nodes": [
         {
@@ -3994,8 +4786,8 @@
           "label": "activity_count",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 685,
-            "end_line": 691
+            "start_line": 831,
+            "end_line": 837
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4011,8 +4803,8 @@
           "label": "Call sqlx::query_scalar::<_, i64>(\"SELECT count(*) FROM ap_activities WHERE id = $1\") .bind(id) .fetch_one(pool) .await...",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 686,
-            "end_line": 690
+            "start_line": 832,
+            "end_line": 836
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_scalar::<_, i64>(\"SELECT count(*) FROM ap_activities WHERE id = $1\") .bind(id) .fetch_one(pool) .await .expect(\"activity count\")",
@@ -4042,8 +4834,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 685,
-            "end_line": 691
+            "start_line": 831,
+            "end_line": 837
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4087,8 +4879,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/db/mod.rs",
-        "start_line": 693,
-        "end_line": 701
+        "start_line": 839,
+        "end_line": 847
       },
       "nodes": [
         {
@@ -4097,8 +4889,8 @@
           "label": "queue_count",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 693,
-            "end_line": 701
+            "start_line": 839,
+            "end_line": 847
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4114,8 +4906,8 @@
           "label": "Call sqlx::query_scalar::<_, i64>( \"SELECT count(*) FROM ap_delivery_queue WHERE activity_id = $1\", ) .bind(id) .fetch_...",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 694,
-            "end_line": 700
+            "start_line": 840,
+            "end_line": 846
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query_scalar::<_, i64>( \"SELECT count(*) FROM ap_delivery_queue WHERE activity_id = $1\", ) .bind(id) .fetch_one(pool) .await .expect(\"queue count\")",
@@ -4145,8 +4937,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 693,
-            "end_line": 701
+            "start_line": 839,
+            "end_line": 847
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4190,8 +4982,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/db/mod.rs",
-        "start_line": 710,
-        "end_line": 824
+        "start_line": 856,
+        "end_line": 970
       },
       "nodes": [
         {
@@ -4200,8 +4992,8 @@
           "label": "m089_migrates_mastodon_ap_reaction_metadata_to_home_rest",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 710,
-            "end_line": 824
+            "start_line": 856,
+            "end_line": 970
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4217,8 +5009,8 @@
           "label": "Call connect_pool()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 711,
-            "end_line": 711
+            "start_line": 857,
+            "end_line": 857
           },
           "evidence": "VERIFIED",
           "detail": "let Some(pool) = connect_pool().await else { return };",
@@ -4239,8 +5031,8 @@
           "label": "Call unique()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 712,
-            "end_line": 712
+            "start_line": 858,
+            "end_line": 858
           },
           "evidence": "VERIFIED",
           "detail": "let suffix = unique();",
@@ -4261,8 +5053,8 @@
           "label": "Call UserRow::create_active(&pool, &format!(\"mig089m_{suffix}\"), \"\", \"x\", \"x\") .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 714,
-            "end_line": 716
+            "start_line": 860,
+            "end_line": 862
           },
           "evidence": "VERIFIED",
           "detail": "let masto = UserRow::create_active(&pool, &format!(\"mig089m_{suffix}\"), \"\", \"x\", \"x\") .await .expect(\"mastodon user\");",
@@ -4285,8 +5077,8 @@
           "label": "Call UserRow::create_active(&pool, &format!(\"mig089b_{suffix}\"), \"\", \"x\", \"x\") .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 717,
-            "end_line": 719
+            "start_line": 863,
+            "end_line": 865
           },
           "evidence": "VERIFIED",
           "detail": "let bsky = UserRow::create_active(&pool, &format!(\"mig089b_{suffix}\"), \"\", \"x\", \"x\") .await .expect(\"bluesky user\");",
@@ -4309,8 +5101,8 @@
           "label": "Call LinkedAccountRow::create( &pool, masto.id, \"mastodon\", &format!(\"z@{suffix}\"), \"z\", \"tok\", None, None, None, Some(...",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 720,
-            "end_line": 734
+            "start_line": 866,
+            "end_line": 880
           },
           "evidence": "VERIFIED",
           "detail": "LinkedAccountRow::create( &pool, masto.id, \"mastodon\", &format!(\"z@{suffix}\"), \"z\", \"tok\", None, None, None, Some(\"read write\"), &json!({\"instance\": \"mastodon.example\"}), ) .await .expect(\"mastodon link\")",
@@ -4335,8 +5127,8 @@
           "label": "Call LinkedAccountRow::create( &pool, bsky.id, \"bluesky\", &format!(\"did:plc:{suffix}\"), \"z\", \"tok\", None, None, None, N...",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 735,
-            "end_line": 749
+            "start_line": 881,
+            "end_line": 895
           },
           "evidence": "VERIFIED",
           "detail": "LinkedAccountRow::create( &pool, bsky.id, \"bluesky\", &format!(\"did:plc:{suffix}\"), \"z\", \"tok\", None, None, None, None, &json!({}), ) .await .expect(\"bluesky link\")",
@@ -4359,8 +5151,8 @@
           "label": "let post_a = \"https://mastodon.example/users/z/statuses/123\"",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 751,
-            "end_line": 751
+            "start_line": 897,
+            "end_line": 897
           },
           "evidence": "VERIFIED",
           "detail": "let post_a = \"https://mastodon.example/users/z/statuses/123\";",
@@ -4375,8 +5167,8 @@
           "label": "let post_b = \"https://remote.test/users/z/statuses/456\"",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 752,
-            "end_line": 752
+            "start_line": 898,
+            "end_line": 898
           },
           "evidence": "VERIFIED",
           "detail": "let post_b = \"https://remote.test/users/z/statuses/456\";",
@@ -4391,8 +5183,8 @@
           "label": "let post_c = \"https://mastodon.example/users/z/statuses/789\"",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 753,
-            "end_line": 753
+            "start_line": 899,
+            "end_line": 899
           },
           "evidence": "VERIFIED",
           "detail": "let post_c = \"https://mastodon.example/users/z/statuses/789\";",
@@ -4407,8 +5199,8 @@
           "label": "Repeat: for (post_id, user_id, metadata) in [ (post_a, masto.id, json!(",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 754,
-            "end_line": 769
+            "start_line": 900,
+            "end_line": 915
           },
           "evidence": "INFERRED",
           "detail": "for (post_id, user_id, metadata) in [ (post_a, masto.id, json!({\"like_identity\": \"ap\", \"bluesky_like_rkey\": \"x\"})), (post_b, bsky.id, json!({\"like_identity\": \"ap\", \"bluesky_like_rkey\": \"y\"})), (post_c, masto.id, json!({\"like_identity\": \"home-rest\", \"marker\": \"keep\"})), ] { sqlx::query( \"INSERT INTO reactions (post_id, user_id, emoji, metadata) \\ VALUES ($1, $2, '⭐', $3)\", ) .bind(post_id) .bind(user_id) .bind(metadata) .execute(&pool) .await .expect(\"seed reaction\"); }",
@@ -4426,8 +5218,8 @@
           "label": "Call sqlx::query( \"INSERT INTO reactions (post_id, user_id, emoji, metadata) \\ VALUES ($1, $2, '⭐', $3)\", ) .bind(post_...",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 759,
-            "end_line": 768
+            "start_line": 905,
+            "end_line": 914
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"INSERT INTO reactions (post_id, user_id, emoji, metadata) \\ VALUES ($1, $2, '⭐', $3)\", ) .bind(post_id) .bind(user_id) .bind(metadata) .execute(&pool) .await .expect(\"seed reaction\")",
@@ -4458,8 +5250,8 @@
           "label": "// The boot runner re-runs every migration at each start — run twice to",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 771,
-            "end_line": 771
+            "start_line": 917,
+            "end_line": 917
           },
           "evidence": "VERIFIED",
           "detail": "// The boot runner re-runs every migration at each start — run twice to",
@@ -4474,8 +5266,8 @@
           "label": "// prove the second pass is a no-op.",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 772,
-            "end_line": 772
+            "start_line": 918,
+            "end_line": 918
           },
           "evidence": "VERIFIED",
           "detail": "// prove the second pass is a no-op.",
@@ -4490,8 +5282,8 @@
           "label": "Repeat: for _ in 0..2",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 773,
-            "end_line": 780
+            "start_line": 919,
+            "end_line": 926
           },
           "evidence": "INFERRED",
           "detail": "for _ in 0..2 { sqlx::raw_sql(include_str!( \"../../migrations/089_reaction_home_rest_metadata.sql\" )) .execute(&pool) .await .expect(\"migration 089\"); }",
@@ -4509,8 +5301,8 @@
           "label": "Call sqlx::raw_sql(include_str!( \"../../migrations/089_reaction_home_rest_metadata.sql\" )) .execute(&pool) .await .expe...",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 774,
-            "end_line": 779
+            "start_line": 920,
+            "end_line": 925
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(include_str!( \"../../migrations/089_reaction_home_rest_metadata.sql\" )) .execute(&pool) .await .expect(\"migration 089\")",
@@ -4535,8 +5327,8 @@
           "label": "// (a) Mastodon user's minted-actor reaction → home-REST identity.",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 782,
-            "end_line": 782
+            "start_line": 928,
+            "end_line": 928
           },
           "evidence": "VERIFIED",
           "detail": "// (a) Mastodon user's minted-actor reaction → home-REST identity.",
@@ -4551,8 +5343,8 @@
           "label": "Call reaction_metadata()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 783,
-            "end_line": 783
+            "start_line": 929,
+            "end_line": 929
           },
           "evidence": "VERIFIED",
           "detail": "let a = reaction_metadata(&pool, masto.id, post_a).await;",
@@ -4573,8 +5365,8 @@
           "label": "assert_eq!(a[\"like_identity\"], json!(\"home-rest\"), \"(a) identity migrated\")",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 784,
-            "end_line": 784
+            "start_line": 930,
+            "end_line": 930
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(a[\"like_identity\"], json!(\"home-rest\"), \"(a) identity migrated\")",
@@ -4589,8 +5381,8 @@
           "label": "assert_eq!(a[\"home_instance\"], json!(\"mastodon.example\"), \"(a) home instance from the lin...",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 785,
-            "end_line": 785
+            "start_line": 931,
+            "end_line": 931
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(a[\"home_instance\"], json!(\"mastodon.example\"), \"(a) home instance from the link\")",
@@ -4605,8 +5397,8 @@
           "label": "assert_eq!(a[\"home_status_id\"], json!(\"123\"), \"(a) status id parsed from the URI\")",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 786,
-            "end_line": 786
+            "start_line": 932,
+            "end_line": 932
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(a[\"home_status_id\"], json!(\"123\"), \"(a) status id parsed from the URI\")",
@@ -4621,8 +5413,8 @@
           "label": "assert_eq!( a[\"bluesky_like_rkey\"], json!(\"x\"), \"(a) unrelated metadata keys survive the...",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 787,
-            "end_line": 791
+            "start_line": 933,
+            "end_line": 937
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( a[\"bluesky_like_rkey\"], json!(\"x\"), \"(a) unrelated metadata keys survive the || merge\" )",
@@ -4637,8 +5429,8 @@
           "label": "// (b) Bluesky user's identical 'ap' metadata is not ours to migrate.",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 793,
-            "end_line": 793
+            "start_line": 939,
+            "end_line": 939
           },
           "evidence": "VERIFIED",
           "detail": "// (b) Bluesky user's identical 'ap' metadata is not ours to migrate.",
@@ -4653,8 +5445,8 @@
           "label": "Call reaction_metadata()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 794,
-            "end_line": 794
+            "start_line": 940,
+            "end_line": 940
           },
           "evidence": "VERIFIED",
           "detail": "let b = reaction_metadata(&pool, bsky.id, post_b).await;",
@@ -4675,8 +5467,8 @@
           "label": "assert_eq!( b, json!({\"like_identity\": \"ap\", \"bluesky_like_rkey\": \"y\"}), \"(b) non-mastodo...",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 795,
-            "end_line": 799
+            "start_line": 941,
+            "end_line": 945
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( b, json!({\"like_identity\": \"ap\", \"bluesky_like_rkey\": \"y\"}), \"(b) non-mastodon reaction untouched\" )",
@@ -4691,8 +5483,8 @@
           "label": "// (c) Already home-rest with a marker key: never re-matched.",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 801,
-            "end_line": 801
+            "start_line": 947,
+            "end_line": 947
           },
           "evidence": "VERIFIED",
           "detail": "// (c) Already home-rest with a marker key: never re-matched.",
@@ -4707,8 +5499,8 @@
           "label": "Call reaction_metadata()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 802,
-            "end_line": 802
+            "start_line": 948,
+            "end_line": 948
           },
           "evidence": "VERIFIED",
           "detail": "let c = reaction_metadata(&pool, masto.id, post_c).await;",
@@ -4729,8 +5521,8 @@
           "label": "assert_eq!( c, json!({\"like_identity\": \"home-rest\", \"marker\": \"keep\"}), \"(c) already-migr...",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 803,
-            "end_line": 807
+            "start_line": 949,
+            "end_line": 953
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( c, json!({\"like_identity\": \"home-rest\", \"marker\": \"keep\"}), \"(c) already-migrated reaction untouched\" )",
@@ -4745,8 +5537,8 @@
           "label": "Call sqlx::query(\"DELETE FROM reactions WHERE user_id = ANY($1)\") .bind(vec![masto.id, bsky.id]) .execute(&pool) .await...",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 809,
-            "end_line": 813
+            "start_line": 955,
+            "end_line": 959
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM reactions WHERE user_id = ANY($1)\") .bind(vec![masto.id, bsky.id]) .execute(&pool) .await .expect(\"cleanup reactions\")",
@@ -4773,8 +5565,8 @@
           "label": "Call sqlx::query(\"DELETE FROM linked_accounts WHERE user_id = ANY($1)\") .bind(vec![masto.id, bsky.id]) .execute(&pool)...",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 814,
-            "end_line": 818
+            "start_line": 960,
+            "end_line": 964
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM linked_accounts WHERE user_id = ANY($1)\") .bind(vec![masto.id, bsky.id]) .execute(&pool) .await .expect(\"cleanup links\")",
@@ -4801,8 +5593,8 @@
           "label": "Call sqlx::query(\"DELETE FROM users WHERE id = ANY($1)\") .bind(vec![masto.id, bsky.id]) .execute(&pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 819,
-            "end_line": 823
+            "start_line": 965,
+            "end_line": 969
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM users WHERE id = ANY($1)\") .bind(vec![masto.id, bsky.id]) .execute(&pool) .await .expect(\"cleanup users\")",
@@ -4829,8 +5621,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 710,
-            "end_line": 824
+            "start_line": 856,
+            "end_line": 970
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5091,8 +5883,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/db/mod.rs",
-        "start_line": 831,
-        "end_line": 910
+        "start_line": 977,
+        "end_line": 1056
       },
       "nodes": [
         {
@@ -5101,8 +5893,8 @@
           "label": "m088_orphan_cleanup_spares_inbound_and_registry_staged_rows",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 831,
-            "end_line": 910
+            "start_line": 977,
+            "end_line": 1056
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5118,8 +5910,8 @@
           "label": "Call connect_pool()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 832,
-            "end_line": 832
+            "start_line": 978,
+            "end_line": 978
           },
           "evidence": "VERIFIED",
           "detail": "let Some(pool) = connect_pool().await else { return };",
@@ -5140,8 +5932,8 @@
           "label": "Call unique()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 833,
-            "end_line": 833
+            "start_line": 979,
+            "end_line": 979
           },
           "evidence": "VERIFIED",
           "detail": "let suffix = unique();",
@@ -5162,8 +5954,8 @@
           "label": "// (i) orphan outbound activity: direction 'out', user_id NULL, actor",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 835,
-            "end_line": 835
+            "start_line": 981,
+            "end_line": 981
           },
           "evidence": "VERIFIED",
           "detail": "// (i) orphan outbound activity: direction 'out', user_id NULL, actor",
@@ -5178,8 +5970,8 @@
           "label": "// mapping to no live user and no retirement-registry entry.",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 836,
-            "end_line": 836
+            "start_line": 982,
+            "end_line": 982
           },
           "evidence": "VERIFIED",
           "detail": "// mapping to no live user and no retirement-registry entry.",
@@ -5194,8 +5986,8 @@
           "label": "let orphan_id = format!(\"https://gone.test/@ghost/activities/like-{suffix}\")",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 837,
-            "end_line": 837
+            "start_line": 983,
+            "end_line": 983
           },
           "evidence": "VERIFIED",
           "detail": "let orphan_id = format!(\"https://gone.test/@ghost/activities/like-{suffix}\");",
@@ -5210,8 +6002,8 @@
           "label": "Call seed_activity_with_queue()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 838,
-            "end_line": 845
+            "start_line": 984,
+            "end_line": 991
           },
           "evidence": "VERIFIED",
           "detail": "seed_activity_with_queue( &pool, &orphan_id, \"https://gone.test/@ghost\", \"out\", \"https://gone.test/inbox\", ) .await",
@@ -5232,8 +6024,8 @@
           "label": "// (ii) inbound federated history of a remote actor (user_id NULL).",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 847,
-            "end_line": 847
+            "start_line": 993,
+            "end_line": 993
           },
           "evidence": "VERIFIED",
           "detail": "// (ii) inbound federated history of a remote actor (user_id NULL).",
@@ -5248,8 +6040,8 @@
           "label": "let inbound_id = format!(\"https://remote.test/users/z/activities/like-{suffix}\")",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 848,
-            "end_line": 848
+            "start_line": 994,
+            "end_line": 994
           },
           "evidence": "VERIFIED",
           "detail": "let inbound_id = format!(\"https://remote.test/users/z/activities/like-{suffix}\");",
@@ -5264,8 +6056,8 @@
           "label": "Call seed_activity_with_queue()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 849,
-            "end_line": 856
+            "start_line": 995,
+            "end_line": 1002
           },
           "evidence": "VERIFIED",
           "detail": "seed_activity_with_queue( &pool, &inbound_id, \"https://remote.test/users/z\", \"in\", \"https://remote.test/users/z/inbox\", ) .await",
@@ -5286,8 +6078,8 @@
           "label": "// (iii) registry-staged row: retired_ap_actors entry first (as the",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 858,
-            "end_line": 858
+            "start_line": 1004,
+            "end_line": 1004
           },
           "evidence": "VERIFIED",
           "detail": "// (iii) registry-staged row: retired_ap_actors entry first (as the",
@@ -5302,8 +6094,8 @@
           "label": "// retirement staging does), then its user-less activity + queue row.",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 859,
-            "end_line": 859
+            "start_line": 1005,
+            "end_line": 1005
           },
           "evidence": "VERIFIED",
           "detail": "// retirement staging does), then its user-less activity + queue row.",
@@ -5318,8 +6110,8 @@
           "label": "let staged_actor = format!(\"https://bytescape.test/@retired_{suffix}\")",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 860,
-            "end_line": 860
+            "start_line": 1006,
+            "end_line": 1006
           },
           "evidence": "VERIFIED",
           "detail": "let staged_actor = format!(\"https://bytescape.test/@retired_{suffix}\");",
@@ -5334,8 +6126,8 @@
           "label": "Call sqlx::query(\"INSERT INTO retired_ap_actors (actor_id, username) VALUES ($1, $2)\") .bind(&staged_actor) .bind(forma...",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 861,
-            "end_line": 866
+            "start_line": 1007,
+            "end_line": 1012
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"INSERT INTO retired_ap_actors (actor_id, username) VALUES ($1, $2)\") .bind(&staged_actor) .bind(format!(\"retired_{suffix}\")) .execute(&pool) .await .expect(\"registry row\")",
@@ -5364,8 +6156,8 @@
           "label": "let staged_id = format!(\"{staged_actor}/activities/undo-{suffix}\")",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 867,
-            "end_line": 867
+            "start_line": 1013,
+            "end_line": 1013
           },
           "evidence": "VERIFIED",
           "detail": "let staged_id = format!(\"{staged_actor}/activities/undo-{suffix}\");",
@@ -5380,8 +6172,8 @@
           "label": "Call seed_activity_with_queue()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 868,
-            "end_line": 875
+            "start_line": 1014,
+            "end_line": 1021
           },
           "evidence": "VERIFIED",
           "detail": "seed_activity_with_queue( &pool, &staged_id, &staged_actor, \"out\", \"https://bytescape.test/inbox\", ) .await",
@@ -5402,8 +6194,8 @@
           "label": "// The boot runner re-runs 088 every start — twice proves idempotence.",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 877,
-            "end_line": 877
+            "start_line": 1023,
+            "end_line": 1023
           },
           "evidence": "VERIFIED",
           "detail": "// The boot runner re-runs 088 every start — twice proves idempotence.",
@@ -5418,8 +6210,8 @@
           "label": "Repeat: for _ in 0..2",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 878,
-            "end_line": 883
+            "start_line": 1024,
+            "end_line": 1029
           },
           "evidence": "INFERRED",
           "detail": "for _ in 0..2 { sqlx::raw_sql(include_str!(\"../../migrations/088_orphan_cleanup.sql\")) .execute(&pool) .await .expect(\"migration 088\"); }",
@@ -5437,8 +6229,8 @@
           "label": "Call sqlx::raw_sql(include_str!(\"../../migrations/088_orphan_cleanup.sql\")) .execute(&pool) .await .expect()",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 879,
-            "end_line": 882
+            "start_line": 1025,
+            "end_line": 1028
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::raw_sql(include_str!(\"../../migrations/088_orphan_cleanup.sql\")) .execute(&pool) .await .expect(\"migration 088\")",
@@ -5463,8 +6255,8 @@
           "label": "// (i) gone: the activity and its delivery row.",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 885,
-            "end_line": 885
+            "start_line": 1031,
+            "end_line": 1031
           },
           "evidence": "VERIFIED",
           "detail": "// (i) gone: the activity and its delivery row.",
@@ -5479,8 +6271,8 @@
           "label": "assert_eq!(activity_count(&pool, &orphan_id).await, 0, \"(i) orphan activity purged\")",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 886,
-            "end_line": 886
+            "start_line": 1032,
+            "end_line": 1032
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(activity_count(&pool, &orphan_id).await, 0, \"(i) orphan activity purged\")",
@@ -5495,8 +6287,8 @@
           "label": "assert_eq!(queue_count(&pool, &orphan_id).await, 0, \"(i) orphan queue row purged\")",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 887,
-            "end_line": 887
+            "start_line": 1033,
+            "end_line": 1033
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(queue_count(&pool, &orphan_id).await, 0, \"(i) orphan queue row purged\")",
@@ -5511,8 +6303,8 @@
           "label": "// (ii)+(iii) present: 088 must never touch inbound history or",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 888,
-            "end_line": 888
+            "start_line": 1034,
+            "end_line": 1034
           },
           "evidence": "VERIFIED",
           "detail": "// (ii)+(iii) present: 088 must never touch inbound history or",
@@ -5527,8 +6319,8 @@
           "label": "// registry-staged rows (deliberate — see the 088 header).",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 889,
-            "end_line": 889
+            "start_line": 1035,
+            "end_line": 1035
           },
           "evidence": "VERIFIED",
           "detail": "// registry-staged rows (deliberate — see the 088 header).",
@@ -5543,8 +6335,8 @@
           "label": "assert_eq!(activity_count(&pool, &inbound_id).await, 1, \"(ii) inbound activity preserved\")",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 890,
-            "end_line": 890
+            "start_line": 1036,
+            "end_line": 1036
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(activity_count(&pool, &inbound_id).await, 1, \"(ii) inbound activity preserved\")",
@@ -5559,8 +6351,8 @@
           "label": "assert_eq!(queue_count(&pool, &inbound_id).await, 1, \"(ii) inbound queue row preserved\")",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 891,
-            "end_line": 891
+            "start_line": 1037,
+            "end_line": 1037
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(queue_count(&pool, &inbound_id).await, 1, \"(ii) inbound queue row preserved\")",
@@ -5575,8 +6367,8 @@
           "label": "assert_eq!(activity_count(&pool, &staged_id).await, 1, \"(iii) staged activity preserved\")",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 892,
-            "end_line": 892
+            "start_line": 1038,
+            "end_line": 1038
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(activity_count(&pool, &staged_id).await, 1, \"(iii) staged activity preserved\")",
@@ -5591,8 +6383,8 @@
           "label": "assert_eq!(queue_count(&pool, &staged_id).await, 1, \"(iii) staged queue row preserved\")",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 893,
-            "end_line": 893
+            "start_line": 1039,
+            "end_line": 1039
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(queue_count(&pool, &staged_id).await, 1, \"(iii) staged queue row preserved\")",
@@ -5607,8 +6399,8 @@
           "label": "Call sqlx::query(\"DELETE FROM ap_delivery_queue WHERE activity_id = ANY($1)\") .bind(vec![orphan_id.clone(), inbound_id....",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 895,
-            "end_line": 899
+            "start_line": 1041,
+            "end_line": 1045
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM ap_delivery_queue WHERE activity_id = ANY($1)\") .bind(vec![orphan_id.clone(), inbound_id.clone(), staged_id.clone()]) .execute(&pool) .await .expect(\"cleanup queue rows\")",
@@ -5635,8 +6427,8 @@
           "label": "Call sqlx::query(\"DELETE FROM ap_activities WHERE id = ANY($1)\") .bind(vec![orphan_id, inbound_id, staged_id]) .execute...",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 900,
-            "end_line": 904
+            "start_line": 1046,
+            "end_line": 1050
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM ap_activities WHERE id = ANY($1)\") .bind(vec![orphan_id, inbound_id, staged_id]) .execute(&pool) .await .expect(\"cleanup activities\")",
@@ -5663,8 +6455,8 @@
           "label": "Call sqlx::query(\"DELETE FROM retired_ap_actors WHERE actor_id = $1\") .bind(&staged_actor) .execute(&pool) .await .expe...",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 905,
-            "end_line": 909
+            "start_line": 1051,
+            "end_line": 1055
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query(\"DELETE FROM retired_ap_actors WHERE actor_id = $1\") .bind(&staged_actor) .execute(&pool) .await .expect(\"cleanup registry row\")",
@@ -5691,8 +6483,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/db/mod.rs",
-            "start_line": 831,
-            "end_line": 910
+            "start_line": 977,
+            "end_line": 1056
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5924,6 +6716,1313 @@
           "id": "flow-874bd435079d37ea:e32",
           "source": "flow-874bd435079d37ea:n31",
           "target": "flow-874bd435079d37ea:n32",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b3e2a91a34d3444d",
+      "name": "queue_seq",
+      "symbol": "bytescape-server.src.db:queue_seq",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/db/mod.rs",
+        "start_line": 1058,
+        "end_line": 1064
+      },
+      "nodes": [
+        {
+          "id": "flow-b3e2a91a34d3444d:n1",
+          "kind": "entry",
+          "label": "queue_seq",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1058,
+            "end_line": 1064
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:queue_seq",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b3e2a91a34d3444d:n2",
+          "kind": "call",
+          "label": "Call sqlx::query_scalar::<_, i64>(\"SELECT seq FROM ap_delivery_queue WHERE id = $1\") .bind(row) .fetch_one(pool) .await...",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1059,
+            "end_line": 1063
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query_scalar::<_, i64>(\"SELECT seq FROM ap_delivery_queue WHERE id = $1\") .bind(row) .fetch_one(pool) .await .expect(\"queue seq\")",
+          "metadata": {
+            "calls": [
+              "sqlx::query_scalar::<_, i64>(\"SELECT seq FROM ap_delivery_queue WHERE id = $1\") .bind(row) .fetch_one(pool) .await .expect",
+              "sqlx::query_scalar::<_, i64>(\"SELECT seq FROM ap_delivery_queue WHERE id = $1\") .bind(row) .fetch_one",
+              "sqlx::query_scalar::<_, i64>(\"SELECT seq FROM ap_delivery_queue WHERE id = $1\") .bind",
+              "sqlx::query_scalar::<_, i64>"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query_scalar::<_, i64>(\"SELECT seq FROM ap_delivery_queue WHERE id = $1\") .bind(row) .fetch_one(pool) .await .expect",
+              "bytescape-server.src.db:sqlx::query_scalar::<_, i64>(\"SELECT seq FROM ap_delivery_queue WHERE id = $1\") .bind(row) .fetch_one",
+              "bytescape-server.src.db:sqlx::query_scalar::<_, i64>(\"SELECT seq FROM ap_delivery_queue WHERE id = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query_scalar::<_, i64>"
+            ]
+          }
+        },
+        {
+          "id": "flow-b3e2a91a34d3444d:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1058,
+            "end_line": 1064
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b3e2a91a34d3444d:e1",
+          "source": "flow-b3e2a91a34d3444d:n1",
+          "target": "flow-b3e2a91a34d3444d:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b3e2a91a34d3444d:e2",
+          "source": "flow-b3e2a91a34d3444d:n2",
+          "target": "flow-b3e2a91a34d3444d:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-bd07324b5d835b38",
+      "name": "m086_seq_backfill_orders_same_created_at_pairs_and_reruns_are_noops",
+      "symbol": "bytescape-server.src.db:m086_seq_backfill_orders_same_created_at_pairs_and_reruns_are_noops",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/db/mod.rs",
+        "start_line": 1074,
+        "end_line": 1187
+      },
+      "nodes": [
+        {
+          "id": "flow-bd07324b5d835b38:n1",
+          "kind": "entry",
+          "label": "m086_seq_backfill_orders_same_created_at_pairs_and_reruns_are_noops",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1074,
+            "end_line": 1187
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.db:m086_seq_backfill_orders_same_created_at_pairs_and_reruns_are_noops",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n2",
+          "kind": "call",
+          "label": "Call connect_pool()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1075,
+            "end_line": 1075
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Some(pool) = connect_pool().await else { return };",
+          "metadata": {
+            "calls": [
+              "connect_pool"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:connect_pool"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n3",
+          "kind": "call",
+          "label": "Call unique()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1076,
+            "end_line": 1076
+          },
+          "evidence": "VERIFIED",
+          "detail": "let suffix = unique();",
+          "metadata": {
+            "calls": [
+              "unique"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:unique"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n4",
+          "kind": "action",
+          "label": "// Same-instant Like → Undo pair. The Like's queue id is the LARGEST",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1078,
+            "end_line": 1078
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Same-instant Like → Undo pair. The Like's queue id is the LARGEST",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n5",
+          "kind": "action",
+          "label": "// possible uuid and the Undo's the SMALLEST, so any",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1079,
+            "end_line": 1079
+          },
+          "evidence": "VERIFIED",
+          "detail": "// possible uuid and the Undo's the SMALLEST, so any",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n6",
+          "kind": "action",
+          "label": "// `ORDER BY created_at, id` tiebreak puts the Undo first — the exact",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1080,
+            "end_line": 1080
+          },
+          "evidence": "VERIFIED",
+          "detail": "// `ORDER BY created_at, id` tiebreak puts the Undo first — the exact",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n7",
+          "kind": "action",
+          "label": "// leapfrog 086 must prevent.",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1081,
+            "end_line": 1081
+          },
+          "evidence": "VERIFIED",
+          "detail": "// leapfrog 086 must prevent.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n8",
+          "kind": "action",
+          "label": "let actor = format!(\"https://bytescape.test/@mig086_{suffix}\")",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1082,
+            "end_line": 1082
+          },
+          "evidence": "VERIFIED",
+          "detail": "let actor = format!(\"https://bytescape.test/@mig086_{suffix}\");",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n9",
+          "kind": "action",
+          "label": "// Shield the fixture rows from a concurrently running 088 re-run (the",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1083,
+            "end_line": 1083
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Shield the fixture rows from a concurrently running 088 re-run (the",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n10",
+          "kind": "action",
+          "label": "// m088 test executes 088 against this shared DB; its orphan DELETE",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1084,
+            "end_line": 1084
+          },
+          "evidence": "VERIFIED",
+          "detail": "// m088 test executes 088 against this shared DB; its orphan DELETE",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n11",
+          "kind": "action",
+          "label": "// spares registry-staged actors only). Pre-drained so the row is",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1085,
+            "end_line": 1085
+          },
+          "evidence": "VERIFIED",
+          "detail": "// spares registry-staged actors only). Pre-drained so the row is",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n12",
+          "kind": "action",
+          "label": "// invisible to `retire::drain_once`, whose return value counts every",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1086,
+            "end_line": 1086
+          },
+          "evidence": "VERIFIED",
+          "detail": "// invisible to `retire::drain_once`, whose return value counts every",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n13",
+          "kind": "action",
+          "label": "// undrained registry row globally (retirement tests assert on it).",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1087,
+            "end_line": 1087
+          },
+          "evidence": "VERIFIED",
+          "detail": "// undrained registry row globally (retirement tests assert on it).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n14",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO retired_ap_actors (actor_id, username, drained_at) VALUES ($1, $2, now())\", ) .bind(&act...",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1088,
+            "end_line": 1095
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO retired_ap_actors (actor_id, username, drained_at) VALUES ($1, $2, now())\", ) .bind(&actor) .bind(format!(\"mig086_{suffix}\")) .execute(&pool) .await .expect(\"registry shield\")",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO retired_ap_actors (actor_id, username, drained_at) VALUES ($1, $2, now())\", ) .bind(&actor) .bind(format!(\"mig086_{suffix}\")) .execute(&pool) .await .expect",
+              "sqlx::query( \"INSERT INTO retired_ap_actors (actor_id, username, drained_at) VALUES ($1, $2, now())\", ) .bind(&actor) .bind(format!(\"mig086_{suffix}\")) .execute",
+              "sqlx::query( \"INSERT INTO retired_ap_actors (actor_id, username, drained_at) VALUES ($1, $2, now())\", ) .bind(&actor) .bind",
+              "sqlx::query( \"INSERT INTO retired_ap_actors (actor_id, username, drained_at) VALUES ($1, $2, now())\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO retired_ap_actors (actor_id, username, drained_at) VALUES ($1, $2, now())\", ) .bind(&actor) .bind(format!(\"mig086_{suffix}\")) .execute(&pool) .await .expect",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO retired_ap_actors (actor_id, username, drained_at) VALUES ($1, $2, now())\", ) .bind(&actor) .bind(format!(\"mig086_{suffix}\")) .execute",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO retired_ap_actors (actor_id, username, drained_at) VALUES ($1, $2, now())\", ) .bind(&actor) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO retired_ap_actors (actor_id, username, drained_at) VALUES ($1, $2, now())\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n15",
+          "kind": "action",
+          "label": "let like_id = format!(\"{actor}/activities/like-{suffix}\")",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1096,
+            "end_line": 1096
+          },
+          "evidence": "VERIFIED",
+          "detail": "let like_id = format!(\"{actor}/activities/like-{suffix}\");",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n16",
+          "kind": "action",
+          "label": "let undo_id = format!(\"{actor}/activities/undo-{suffix}\")",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1097,
+            "end_line": 1097
+          },
+          "evidence": "VERIFIED",
+          "detail": "let undo_id = format!(\"{actor}/activities/undo-{suffix}\");",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n17",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1,...",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1098,
+            "end_line": 1108
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Like', $3, 'out', $4)\", ) .bind(&like_id) .bind(&actor) .bind(format!(\"https://remote.test/users/z/statuses/{suffix}\")) .bind(json!({\"id\": like_id, \"type\": \"Like\", \"actor\": actor})) .execute(&pool) .await .expect(\"seed like activity\")",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Like', $3, 'out', $4)\", ) .bind(&like_id) .bind(&actor) .bind(format!(\"https://remote.test/users/z/statuses/{suffix}\")) .bind(json!({\"id\": like_id, \"type\": \"Like\", \"actor\": actor})) .execute(&pool) .await .expect",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Like', $3, 'out', $4)\", ) .bind(&like_id) .bind(&actor) .bind(format!(\"https://remote.test/users/z/statuses/{suffix}\")) .bind(json!({\"id\": like_id, \"type\": \"Like\", \"actor\": actor})) .execute",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Like', $3, 'out', $4)\", ) .bind(&like_id) .bind(&actor) .bind(format!(\"https://remote.test/users/z/statuses/{suffix}\")) .bind",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Like', $3, 'out', $4)\", ) .bind(&like_id) .bind(&actor) .bind",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Like', $3, 'out', $4)\", ) .bind(&like_id) .bind",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Like', $3, 'out', $4)\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Like', $3, 'out', $4)\", ) .bind(&like_id) .bind(&actor) .bind(format!(\"https://remote.test/users/z/statuses/{suffix}\")) .bind(json!({\"id\": like_id, \"type\": \"Like\", \"actor\": actor})) .execute(&pool) .await .expect",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Like', $3, 'out', $4)\", ) .bind(&like_id) .bind(&actor) .bind(format!(\"https://remote.test/users/z/statuses/{suffix}\")) .bind(json!({\"id\": like_id, \"type\": \"Like\", \"actor\": actor})) .execute",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Like', $3, 'out', $4)\", ) .bind(&like_id) .bind(&actor) .bind(format!(\"https://remote.test/users/z/statuses/{suffix}\")) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Like', $3, 'out', $4)\", ) .bind(&like_id) .bind(&actor) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Like', $3, 'out', $4)\", ) .bind(&like_id) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Like', $3, 'out', $4)\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n18",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1,...",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1109,
+            "end_line": 1119
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4)\", ) .bind(&undo_id) .bind(&actor) .bind(&like_id) .bind(json!({\"id\": undo_id, \"type\": \"Undo\", \"object\": like_id})) .execute(&pool) .await .expect(\"seed undo activity\")",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4)\", ) .bind(&undo_id) .bind(&actor) .bind(&like_id) .bind(json!({\"id\": undo_id, \"type\": \"Undo\", \"object\": like_id})) .execute(&pool) .await .expect",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4)\", ) .bind(&undo_id) .bind(&actor) .bind(&like_id) .bind(json!({\"id\": undo_id, \"type\": \"Undo\", \"object\": like_id})) .execute",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4)\", ) .bind(&undo_id) .bind(&actor) .bind(&like_id) .bind",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4)\", ) .bind(&undo_id) .bind(&actor) .bind",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4)\", ) .bind(&undo_id) .bind",
+              "sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4)\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4)\", ) .bind(&undo_id) .bind(&actor) .bind(&like_id) .bind(json!({\"id\": undo_id, \"type\": \"Undo\", \"object\": like_id})) .execute(&pool) .await .expect",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4)\", ) .bind(&undo_id) .bind(&actor) .bind(&like_id) .bind(json!({\"id\": undo_id, \"type\": \"Undo\", \"object\": like_id})) .execute",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4)\", ) .bind(&undo_id) .bind(&actor) .bind(&like_id) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4)\", ) .bind(&undo_id) .bind(&actor) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4)\", ) .bind(&undo_id) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO ap_activities (id, actor_id, activity_type, object_id, direction, payload) \\ VALUES ($1, $2, 'Undo', $3, 'out', $4)\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n19",
+          "kind": "call",
+          "label": "Call Uuid::from_u128()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1121,
+            "end_line": 1121
+          },
+          "evidence": "VERIFIED",
+          "detail": "let like_row = Uuid::from_u128(u128::MAX);",
+          "metadata": {
+            "calls": [
+              "Uuid::from_u128"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Uuid::from_u128"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n20",
+          "kind": "action",
+          "label": "// ffffffff-…-ffffffff",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1121,
+            "end_line": 1121
+          },
+          "evidence": "VERIFIED",
+          "detail": "// ffffffff-…-ffffffff",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n21",
+          "kind": "call",
+          "label": "Call Uuid::nil()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1122,
+            "end_line": 1122
+          },
+          "evidence": "VERIFIED",
+          "detail": "let undo_row = Uuid::nil();",
+          "metadata": {
+            "calls": [
+              "Uuid::nil"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:Uuid::nil"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n22",
+          "kind": "action",
+          "label": "// 00000000-…-00000000",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1122,
+            "end_line": 1122
+          },
+          "evidence": "VERIFIED",
+          "detail": "// 00000000-…-00000000",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n23",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM ap_delivery_queue WHERE id = ANY($1)\") .bind(vec![like_row, undo_row]) .execute(&pool) .a...",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1123,
+            "end_line": 1127
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM ap_delivery_queue WHERE id = ANY($1)\") .bind(vec![like_row, undo_row]) .execute(&pool) .await .expect(\"stale-row pre-clean\")",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM ap_delivery_queue WHERE id = ANY($1)\") .bind(vec![like_row, undo_row]) .execute(&pool) .await .expect",
+              "sqlx::query(\"DELETE FROM ap_delivery_queue WHERE id = ANY($1)\") .bind(vec![like_row, undo_row]) .execute",
+              "sqlx::query(\"DELETE FROM ap_delivery_queue WHERE id = ANY($1)\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM ap_delivery_queue WHERE id = ANY($1)\") .bind(vec![like_row, undo_row]) .execute(&pool) .await .expect",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM ap_delivery_queue WHERE id = ANY($1)\") .bind(vec![like_row, undo_row]) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM ap_delivery_queue WHERE id = ANY($1)\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n24",
+          "kind": "action",
+          "label": "// Identical created_at (the tiebreak hazard), Like inserted FIRST so",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1128,
+            "end_line": 1128
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Identical created_at (the tiebreak hazard), Like inserted FIRST so",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n25",
+          "kind": "action",
+          "label": "// its auto-assigned seq precedes the Undo's (insertion order). The far",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1129,
+            "end_line": 1129
+          },
+          "evidence": "VERIFIED",
+          "detail": "// its auto-assigned seq precedes the Undo's (insertion order). The far",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n26",
+          "kind": "action",
+          "label": "// future next_attempt_at keeps the rows out of every claim scan.",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1130,
+            "end_line": 1130
+          },
+          "evidence": "VERIFIED",
+          "detail": "// future next_attempt_at keeps the rows out of every claim scan.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n27",
+          "kind": "call",
+          "label": "Call chrono::Utc::now()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1131,
+            "end_line": 1131
+          },
+          "evidence": "VERIFIED",
+          "detail": "let created_at = chrono::Utc::now();",
+          "metadata": {
+            "calls": [
+              "chrono::Utc::now"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:chrono::Utc::now"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n28",
+          "kind": "action",
+          "label": "Repeat: for (row, activity_id) in [(like_row, &like_id), (undo_row, &undo_id)]",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1132,
+            "end_line": 1144
+          },
+          "evidence": "INFERRED",
+          "detail": "for (row, activity_id) in [(like_row, &like_id), (undo_row, &undo_id)] { sqlx::query( \"INSERT INTO ap_delivery_queue (id, activity_id, inbox_url, created_at, next_attempt_at) \\ VALUES ($1, $2, $3, $4, $4 + interval '1 day')\", ) .bind(row) .bind(activity_id) .bind(format!(\"https://remote.test/inbox-{suffix}\")) .bind(created_at) .execute(&pool) .await .expect(\"seed queue row\"); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n29",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO ap_delivery_queue (id, activity_id, inbox_url, created_at, next_attempt_at) \\ VALUES ($1...",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1133,
+            "end_line": 1143
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query( \"INSERT INTO ap_delivery_queue (id, activity_id, inbox_url, created_at, next_attempt_at) \\ VALUES ($1, $2, $3, $4, $4 + interval '1 day')\", ) .bind(row) .bind(activity_id) .bind(format!(\"https://remote.test/inbox-{suffix}\")) .bind(created_at) .execute(&pool) .await .expect(\"seed queue row\")",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO ap_delivery_queue (id, activity_id, inbox_url, created_at, next_attempt_at) \\ VALUES ($1, $2, $3, $4, $4 + interval '1 day')\", ) .bind(row) .bind(activity_id) .bind(format!(\"https://remote.test/inbox-{suffix}\")) .bind(created_at) .execute(&pool) .await .expect",
+              "sqlx::query( \"INSERT INTO ap_delivery_queue (id, activity_id, inbox_url, created_at, next_attempt_at) \\ VALUES ($1, $2, $3, $4, $4 + interval '1 day')\", ) .bind(row) .bind(activity_id) .bind(format!(\"https://remote.test/inbox-{suffix}\")) .bind(created_at) .execute",
+              "sqlx::query( \"INSERT INTO ap_delivery_queue (id, activity_id, inbox_url, created_at, next_attempt_at) \\ VALUES ($1, $2, $3, $4, $4 + interval '1 day')\", ) .bind(row) .bind(activity_id) .bind(format!(\"https://remote.test/inbox-{suffix}\")) .bind",
+              "sqlx::query( \"INSERT INTO ap_delivery_queue (id, activity_id, inbox_url, created_at, next_attempt_at) \\ VALUES ($1, $2, $3, $4, $4 + interval '1 day')\", ) .bind(row) .bind(activity_id) .bind",
+              "sqlx::query( \"INSERT INTO ap_delivery_queue (id, activity_id, inbox_url, created_at, next_attempt_at) \\ VALUES ($1, $2, $3, $4, $4 + interval '1 day')\", ) .bind(row) .bind",
+              "sqlx::query( \"INSERT INTO ap_delivery_queue (id, activity_id, inbox_url, created_at, next_attempt_at) \\ VALUES ($1, $2, $3, $4, $4 + interval '1 day')\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO ap_delivery_queue (id, activity_id, inbox_url, created_at, next_attempt_at) \\ VALUES ($1, $2, $3, $4, $4 + interval '1 day')\", ) .bind(row) .bind(activity_id) .bind(format!(\"https://remote.test/inbox-{suffix}\")) .bind(created_at) .execute(&pool) .await .expect",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO ap_delivery_queue (id, activity_id, inbox_url, created_at, next_attempt_at) \\ VALUES ($1, $2, $3, $4, $4 + interval '1 day')\", ) .bind(row) .bind(activity_id) .bind(format!(\"https://remote.test/inbox-{suffix}\")) .bind(created_at) .execute",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO ap_delivery_queue (id, activity_id, inbox_url, created_at, next_attempt_at) \\ VALUES ($1, $2, $3, $4, $4 + interval '1 day')\", ) .bind(row) .bind(activity_id) .bind(format!(\"https://remote.test/inbox-{suffix}\")) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO ap_delivery_queue (id, activity_id, inbox_url, created_at, next_attempt_at) \\ VALUES ($1, $2, $3, $4, $4 + interval '1 day')\", ) .bind(row) .bind(activity_id) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO ap_delivery_queue (id, activity_id, inbox_url, created_at, next_attempt_at) \\ VALUES ($1, $2, $3, $4, $4 + interval '1 day')\", ) .bind(row) .bind",
+              "bytescape-server.src.db:sqlx::query( \"INSERT INTO ap_delivery_queue (id, activity_id, inbox_url, created_at, next_attempt_at) \\ VALUES ($1, $2, $3, $4, $4 + interval '1 day')\", ) .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n30",
+          "kind": "call",
+          "label": "Call queue_seq()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1146,
+            "end_line": 1146
+          },
+          "evidence": "VERIFIED",
+          "detail": "let initial_like = queue_seq(&pool, like_row).await;",
+          "metadata": {
+            "calls": [
+              "queue_seq"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:queue_seq"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n31",
+          "kind": "call",
+          "label": "Call queue_seq()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1147,
+            "end_line": 1147
+          },
+          "evidence": "VERIFIED",
+          "detail": "let initial_undo = queue_seq(&pool, undo_row).await;",
+          "metadata": {
+            "calls": [
+              "queue_seq"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:queue_seq"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n32",
+          "kind": "action",
+          "label": "assert!( initial_like < initial_undo, \"insertion order: the Like precedes its Undo (Like=...",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1148,
+            "end_line": 1151
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!( initial_like < initial_undo, \"insertion order: the Like precedes its Undo (Like={initial_like}, Undo={initial_undo})\" )",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n33",
+          "kind": "action",
+          "label": "// The boot runner re-runs 086 every start — twice proves the second",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1153,
+            "end_line": 1153
+          },
+          "evidence": "VERIFIED",
+          "detail": "// The boot runner re-runs 086 every start — twice proves the second",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n34",
+          "kind": "action",
+          "label": "// (and every later) pass changes nothing.",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1154,
+            "end_line": 1154
+          },
+          "evidence": "VERIFIED",
+          "detail": "// (and every later) pass changes nothing.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n35",
+          "kind": "action",
+          "label": "Repeat: for run in 1..=2",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1155,
+            "end_line": 1170
+          },
+          "evidence": "INFERRED",
+          "detail": "for run in 1..=2 { sqlx::raw_sql(include_str!(\"../../migrations/086_ap_delivery_fifo.sql\")) .execute(&pool) .await .expect(\"migration 086\"); let (sl, su) = (queue_seq(&pool, like_row).await, queue_seq(&pool, undo_row).await); assert!( sl < su, \"run {run}: the Undo must never leapfrog the Like it undoes (Like={sl}, Undo={su})\" ); assert_eq!( (sl, su), (initial_like, initial_undo), \"run {run}: re-running 086 must never re-sequence already-sequenced rows\" ); }",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n36",
+          "kind": "call",
+          "label": "Call sqlx::raw_sql(include_str!(\"../../migrations/086_ap_delivery_fifo.sql\")) .execute(&pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1156,
+            "end_line": 1159
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::raw_sql(include_str!(\"../../migrations/086_ap_delivery_fifo.sql\")) .execute(&pool) .await .expect(\"migration 086\")",
+          "metadata": {
+            "calls": [
+              "sqlx::raw_sql(include_str!(\"../../migrations/086_ap_delivery_fifo.sql\")) .execute(&pool) .await .expect",
+              "sqlx::raw_sql(include_str!(\"../../migrations/086_ap_delivery_fifo.sql\")) .execute",
+              "sqlx::raw_sql"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::raw_sql(include_str!(\"../../migrations/086_ap_delivery_fifo.sql\")) .execute(&pool) .await .expect",
+              "bytescape-server.src.db:sqlx::raw_sql(include_str!(\"../../migrations/086_ap_delivery_fifo.sql\")) .execute",
+              "bytescape-server.src.db:sqlx::raw_sql"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n37",
+          "kind": "call",
+          "label": "Call queue_seq()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1160,
+            "end_line": 1160
+          },
+          "evidence": "VERIFIED",
+          "detail": "let (sl, su) = (queue_seq(&pool, like_row).await, queue_seq(&pool, undo_row).await);",
+          "metadata": {
+            "calls": [
+              "queue_seq",
+              "queue_seq"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:queue_seq",
+              "bytescape-server.src.db:queue_seq"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n38",
+          "kind": "action",
+          "label": "assert!( sl < su, \"run {run}: the Undo must never leapfrog the Like it undoes (Like={sl},...",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1161,
+            "end_line": 1164
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!( sl < su, \"run {run}: the Undo must never leapfrog the Like it undoes (Like={sl}, Undo={su})\" )",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n39",
+          "kind": "action",
+          "label": "assert_eq!( (sl, su), (initial_like, initial_undo), \"run {run}: re-running 086 must never...",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1165,
+            "end_line": 1169
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!( (sl, su), (initial_like, initial_undo), \"run {run}: re-running 086 must never re-sequence already-sequenced rows\" )",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n40",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM ap_delivery_queue WHERE id = ANY($1)\") .bind(vec![like_row, undo_row]) .execute(&pool) .a...",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1172,
+            "end_line": 1176
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM ap_delivery_queue WHERE id = ANY($1)\") .bind(vec![like_row, undo_row]) .execute(&pool) .await .expect(\"cleanup queue rows\")",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM ap_delivery_queue WHERE id = ANY($1)\") .bind(vec![like_row, undo_row]) .execute(&pool) .await .expect",
+              "sqlx::query(\"DELETE FROM ap_delivery_queue WHERE id = ANY($1)\") .bind(vec![like_row, undo_row]) .execute",
+              "sqlx::query(\"DELETE FROM ap_delivery_queue WHERE id = ANY($1)\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM ap_delivery_queue WHERE id = ANY($1)\") .bind(vec![like_row, undo_row]) .execute(&pool) .await .expect",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM ap_delivery_queue WHERE id = ANY($1)\") .bind(vec![like_row, undo_row]) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM ap_delivery_queue WHERE id = ANY($1)\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n41",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM ap_activities WHERE id = ANY($1)\") .bind(vec![like_id, undo_id]) .execute(&pool) .await ....",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1177,
+            "end_line": 1181
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM ap_activities WHERE id = ANY($1)\") .bind(vec![like_id, undo_id]) .execute(&pool) .await .expect(\"cleanup activities\")",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM ap_activities WHERE id = ANY($1)\") .bind(vec![like_id, undo_id]) .execute(&pool) .await .expect",
+              "sqlx::query(\"DELETE FROM ap_activities WHERE id = ANY($1)\") .bind(vec![like_id, undo_id]) .execute",
+              "sqlx::query(\"DELETE FROM ap_activities WHERE id = ANY($1)\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM ap_activities WHERE id = ANY($1)\") .bind(vec![like_id, undo_id]) .execute(&pool) .await .expect",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM ap_activities WHERE id = ANY($1)\") .bind(vec![like_id, undo_id]) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM ap_activities WHERE id = ANY($1)\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n42",
+          "kind": "call",
+          "label": "Call sqlx::query(\"DELETE FROM retired_ap_actors WHERE actor_id = $1\") .bind(&actor) .execute(&pool) .await .expect()",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1182,
+            "end_line": 1186
+          },
+          "evidence": "VERIFIED",
+          "detail": "sqlx::query(\"DELETE FROM retired_ap_actors WHERE actor_id = $1\") .bind(&actor) .execute(&pool) .await .expect(\"cleanup registry shield\")",
+          "metadata": {
+            "calls": [
+              "sqlx::query(\"DELETE FROM retired_ap_actors WHERE actor_id = $1\") .bind(&actor) .execute(&pool) .await .expect",
+              "sqlx::query(\"DELETE FROM retired_ap_actors WHERE actor_id = $1\") .bind(&actor) .execute",
+              "sqlx::query(\"DELETE FROM retired_ap_actors WHERE actor_id = $1\") .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM retired_ap_actors WHERE actor_id = $1\") .bind(&actor) .execute(&pool) .await .expect",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM retired_ap_actors WHERE actor_id = $1\") .bind(&actor) .execute",
+              "bytescape-server.src.db:sqlx::query(\"DELETE FROM retired_ap_actors WHERE actor_id = $1\") .bind",
+              "bytescape-server.src.db:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-bd07324b5d835b38:n43",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/db/mod.rs",
+            "start_line": 1074,
+            "end_line": 1187
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-bd07324b5d835b38:e1",
+          "source": "flow-bd07324b5d835b38:n1",
+          "target": "flow-bd07324b5d835b38:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e2",
+          "source": "flow-bd07324b5d835b38:n2",
+          "target": "flow-bd07324b5d835b38:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e3",
+          "source": "flow-bd07324b5d835b38:n3",
+          "target": "flow-bd07324b5d835b38:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e4",
+          "source": "flow-bd07324b5d835b38:n4",
+          "target": "flow-bd07324b5d835b38:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e5",
+          "source": "flow-bd07324b5d835b38:n5",
+          "target": "flow-bd07324b5d835b38:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e6",
+          "source": "flow-bd07324b5d835b38:n6",
+          "target": "flow-bd07324b5d835b38:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e7",
+          "source": "flow-bd07324b5d835b38:n7",
+          "target": "flow-bd07324b5d835b38:n8",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e8",
+          "source": "flow-bd07324b5d835b38:n8",
+          "target": "flow-bd07324b5d835b38:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e9",
+          "source": "flow-bd07324b5d835b38:n9",
+          "target": "flow-bd07324b5d835b38:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e10",
+          "source": "flow-bd07324b5d835b38:n10",
+          "target": "flow-bd07324b5d835b38:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e11",
+          "source": "flow-bd07324b5d835b38:n11",
+          "target": "flow-bd07324b5d835b38:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e12",
+          "source": "flow-bd07324b5d835b38:n12",
+          "target": "flow-bd07324b5d835b38:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e13",
+          "source": "flow-bd07324b5d835b38:n13",
+          "target": "flow-bd07324b5d835b38:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e14",
+          "source": "flow-bd07324b5d835b38:n14",
+          "target": "flow-bd07324b5d835b38:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e15",
+          "source": "flow-bd07324b5d835b38:n15",
+          "target": "flow-bd07324b5d835b38:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e16",
+          "source": "flow-bd07324b5d835b38:n16",
+          "target": "flow-bd07324b5d835b38:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e17",
+          "source": "flow-bd07324b5d835b38:n17",
+          "target": "flow-bd07324b5d835b38:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e18",
+          "source": "flow-bd07324b5d835b38:n18",
+          "target": "flow-bd07324b5d835b38:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e19",
+          "source": "flow-bd07324b5d835b38:n19",
+          "target": "flow-bd07324b5d835b38:n20",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e20",
+          "source": "flow-bd07324b5d835b38:n20",
+          "target": "flow-bd07324b5d835b38:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e21",
+          "source": "flow-bd07324b5d835b38:n21",
+          "target": "flow-bd07324b5d835b38:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e22",
+          "source": "flow-bd07324b5d835b38:n22",
+          "target": "flow-bd07324b5d835b38:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e23",
+          "source": "flow-bd07324b5d835b38:n23",
+          "target": "flow-bd07324b5d835b38:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e24",
+          "source": "flow-bd07324b5d835b38:n24",
+          "target": "flow-bd07324b5d835b38:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e25",
+          "source": "flow-bd07324b5d835b38:n25",
+          "target": "flow-bd07324b5d835b38:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e26",
+          "source": "flow-bd07324b5d835b38:n26",
+          "target": "flow-bd07324b5d835b38:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e27",
+          "source": "flow-bd07324b5d835b38:n27",
+          "target": "flow-bd07324b5d835b38:n28",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e28",
+          "source": "flow-bd07324b5d835b38:n28",
+          "target": "flow-bd07324b5d835b38:n29",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e29",
+          "source": "flow-bd07324b5d835b38:n28",
+          "target": "flow-bd07324b5d835b38:n30",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e30",
+          "source": "flow-bd07324b5d835b38:n29",
+          "target": "flow-bd07324b5d835b38:n30",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e31",
+          "source": "flow-bd07324b5d835b38:n30",
+          "target": "flow-bd07324b5d835b38:n31",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e32",
+          "source": "flow-bd07324b5d835b38:n31",
+          "target": "flow-bd07324b5d835b38:n32",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e33",
+          "source": "flow-bd07324b5d835b38:n32",
+          "target": "flow-bd07324b5d835b38:n33",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e34",
+          "source": "flow-bd07324b5d835b38:n33",
+          "target": "flow-bd07324b5d835b38:n34",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e35",
+          "source": "flow-bd07324b5d835b38:n34",
+          "target": "flow-bd07324b5d835b38:n35",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e36",
+          "source": "flow-bd07324b5d835b38:n35",
+          "target": "flow-bd07324b5d835b38:n36",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e37",
+          "source": "flow-bd07324b5d835b38:n36",
+          "target": "flow-bd07324b5d835b38:n37",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e38",
+          "source": "flow-bd07324b5d835b38:n37",
+          "target": "flow-bd07324b5d835b38:n38",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e39",
+          "source": "flow-bd07324b5d835b38:n38",
+          "target": "flow-bd07324b5d835b38:n39",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e40",
+          "source": "flow-bd07324b5d835b38:n35",
+          "target": "flow-bd07324b5d835b38:n40",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e41",
+          "source": "flow-bd07324b5d835b38:n39",
+          "target": "flow-bd07324b5d835b38:n40",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e42",
+          "source": "flow-bd07324b5d835b38:n40",
+          "target": "flow-bd07324b5d835b38:n41",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e43",
+          "source": "flow-bd07324b5d835b38:n41",
+          "target": "flow-bd07324b5d835b38:n42",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-bd07324b5d835b38:e44",
+          "source": "flow-bd07324b5d835b38:n42",
+          "target": "flow-bd07324b5d835b38:n43",
           "label": "",
           "evidence": "VERIFIED"
         }

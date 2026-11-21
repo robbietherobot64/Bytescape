@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/pds/firehose_consumer.rs",
   "language": "rust",
-  "sha256": "49edfd36aa2236a21d7c0fa178cc019662b8a85203c0ad918fb9cab737c5d24b",
+  "sha256": "0910da457260f7161deedf0c009bfcb44aaafdf2a528bbc19861e518f3d82d25",
   "flows": [
     {
       "id": "flow-f27b38764a4080b7",
@@ -14,7 +14,7 @@
       "location": {
         "path": "bytescape-server/src/pds/firehose_consumer.rs",
         "start_line": 11,
-        "end_line": 62
+        "end_line": 66
       },
       "nodes": [
         {
@@ -24,7 +24,7 @@
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
             "start_line": 11,
-            "end_line": 62
+            "end_line": 66
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -37,31 +37,22 @@
         {
           "id": "flow-f27b38764a4080b7:n2",
           "kind": "call",
-          "label": "Call sqlx::query_scalar( \"SELECT last_seq FROM pds_consumer_offset WHERE id = 1\", ) .fetch_one(&pool) .await .unwrap_or...",
+          "label": "Call crate::worker::spawn_supervised()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
             "start_line": 12,
-            "end_line": 61
+            "end_line": 65
           },
           "evidence": "VERIFIED",
-          "detail": "tokio::spawn(async move { tracing::info!(\"Firehose consumer started\"); // Get last consumed offset let last_seq: i64 = sqlx::query_scalar( \"SELECT last_seq FROM pds_consumer_offset WHERE id = 1\", ) .fetch_one(&pool) .await .unwrap_or(0); tracing::info!(\"Firehose consumer starting from seq {}\", last_seq); let mut current_seq = last_seq; loop { tokio::select! { _ = shutdown.notified() => { tracing::info!(\"Firehose consumer shutting down\"); break; } _ = tokio::time::sleep(tokio::time::Duration::fr...",
+          "detail": "crate::worker::spawn_supervised(\"firehose-consumer\", move || { let pool = pool.clone(); let shutdown = shutdown.clone(); async move { tracing::info!(\"Firehose consumer started\"); // Get last consumed offset let last_seq: i64 = sqlx::query_scalar( \"SELECT last_seq FROM pds_consumer_offset WHERE id = 1\", ) .fetch_one(&pool) .await .unwrap_or(0); tracing::info!(\"Firehose consumer starting from seq {}\", last_seq); let mut current_seq = last_seq; loop { tokio::select! { _ = shutdown.notified() => {....",
           "metadata": {
             "calls": [
-              "tokio::spawn",
-              "sqlx::query_scalar( \"SELECT last_seq FROM pds_consumer_offset WHERE id = 1\", ) .fetch_one(&pool) .await .unwrap_or",
-              "sqlx::query_scalar( \"SELECT last_seq FROM pds_consumer_offset WHERE id = 1\", ) .fetch_one",
-              "sqlx::query_scalar"
+              "crate::worker::spawn_supervised"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
-            "effects": [
-              "db_read"
-            ],
             "qualified_calls": [
-              "bytescape-server.src.pds:tokio::spawn",
-              "bytescape-server.src.pds:sqlx::query_scalar( \"SELECT last_seq FROM pds_consumer_offset WHERE id = 1\", ) .fetch_one(&pool) .await .unwrap_or",
-              "bytescape-server.src.pds:sqlx::query_scalar( \"SELECT last_seq FROM pds_consumer_offset WHERE id = 1\", ) .fetch_one",
-              "bytescape-server.src.pds:sqlx::query_scalar"
+              "bytescape-server.src.pds:crate::worker::spawn_supervised"
             ]
           }
         },
@@ -72,7 +63,7 @@
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
             "start_line": 11,
-            "end_line": 62
+            "end_line": 66
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -116,8 +107,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/firehose_consumer.rs",
-        "start_line": 75,
-        "end_line": 99
+        "start_line": 79,
+        "end_line": 103
       },
       "nodes": [
         {
@@ -126,8 +117,8 @@
           "label": "fetch_events",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 75,
-            "end_line": 99
+            "start_line": 79,
+            "end_line": 103
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -143,8 +134,8 @@
           "label": "Call sqlx::query_as::<_, (i64, String, String, Option<String>, String, serde_json::Value, Vec<u8>)>( \"SELECT seq, did,...",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 76,
-            "end_line": 85
+            "start_line": 80,
+            "end_line": 89
           },
           "evidence": "VERIFIED",
           "detail": "let rows = sqlx::query_as::<_, (i64, String, String, Option<String>, String, serde_json::Value, Vec<u8>)>( \"SELECT seq, did, commit_cid, prev_cid, rev, ops, blocks FROM pds_firehose_seq WHERE seq > $1 ORDER BY seq ASC LIMIT 100\", ) .bind(after_seq) .fetch_all(pool) .await?;",
@@ -172,8 +163,8 @@
           "label": "Call rows .into_iter() .map(|(seq, did, commit_cid, prev_cid, rev, ops, blocks)| FirehoseRow { seq, did, commit_cid, pr...",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 87,
-            "end_line": 98
+            "start_line": 91,
+            "end_line": 102
           },
           "evidence": "VERIFIED",
           "detail": "Ok(rows .into_iter() .map(|(seq, did, commit_cid, prev_cid, rev, ops, blocks)| FirehoseRow { seq, did, commit_cid, prev_cid, rev, ops, blocks, }) .collect())",
@@ -200,8 +191,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 75,
-            "end_line": 99
+            "start_line": 79,
+            "end_line": 103
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -252,8 +243,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/firehose_consumer.rs",
-        "start_line": 101,
-        "end_line": 197
+        "start_line": 105,
+        "end_line": 224
       },
       "nodes": [
         {
@@ -262,8 +253,8 @@
           "label": "process_event",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 101,
-            "end_line": 197
+            "start_line": 105,
+            "end_line": 224
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -279,8 +270,8 @@
           "label": "let empty_vec = vec![]",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 102,
-            "end_line": 102
+            "start_line": 106,
+            "end_line": 106
           },
           "evidence": "VERIFIED",
           "detail": "let empty_vec = vec![];",
@@ -295,8 +286,8 @@
           "label": "Call event.ops.as_array().unwrap_or()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 103,
-            "end_line": 103
+            "start_line": 107,
+            "end_line": 107
           },
           "evidence": "VERIFIED",
           "detail": "let ops = event.ops.as_array().unwrap_or(&empty_vec);",
@@ -319,8 +310,8 @@
           "label": "Repeat: for op in ops",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 105,
-            "end_line": 194
+            "start_line": 109,
+            "end_line": 221
           },
           "evidence": "INFERRED",
           "detail": "for op in ops { let path = op.get(\"path\").and_then(|v| v.as_str()).unwrap_or(\"\"); let action = op.get(\"action\").and_then(|v| v.as_str()).unwrap_or(\"\"); let cid = op.get(\"cid\").and_then(|v| v.as_str()); // Parse path into collection/rkey let parts: Vec<&str> = path.splitn(2, '/').collect(); if parts.len() != 2 { continue; } let collection = parts[0]; let rkey = parts[1]; match action { \"create\" | \"update\" => { if let Some(cid_str) = cid { // Decode the record from the CAR blocks let value_json =...",
@@ -338,8 +329,8 @@
           "label": "Call op.get(\"path\").and_then(|v| v.as_str()).unwrap_or()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 106,
-            "end_line": 106
+            "start_line": 110,
+            "end_line": 110
           },
           "evidence": "VERIFIED",
           "detail": "let path = op.get(\"path\").and_then(|v| v.as_str()).unwrap_or(\"\");",
@@ -364,8 +355,8 @@
           "label": "Call op.get(\"action\").and_then(|v| v.as_str()).unwrap_or()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 107,
-            "end_line": 107
+            "start_line": 111,
+            "end_line": 111
           },
           "evidence": "VERIFIED",
           "detail": "let action = op.get(\"action\").and_then(|v| v.as_str()).unwrap_or(\"\");",
@@ -390,8 +381,8 @@
           "label": "Call op.get(\"cid\").and_then()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 108,
-            "end_line": 108
+            "start_line": 112,
+            "end_line": 112
           },
           "evidence": "VERIFIED",
           "detail": "let cid = op.get(\"cid\").and_then(|v| v.as_str());",
@@ -414,8 +405,8 @@
           "label": "// Parse path into collection/rkey",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 110,
-            "end_line": 110
+            "start_line": 114,
+            "end_line": 114
           },
           "evidence": "VERIFIED",
           "detail": "// Parse path into collection/rkey",
@@ -430,8 +421,8 @@
           "label": "Call path.splitn(2, '/').collect()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 111,
-            "end_line": 111
+            "start_line": 115,
+            "end_line": 115
           },
           "evidence": "VERIFIED",
           "detail": "let parts: Vec<&str> = path.splitn(2, '/').collect();",
@@ -454,8 +445,8 @@
           "label": "Handle internal condition: parts.len() != 2",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 112,
-            "end_line": 114
+            "start_line": 116,
+            "end_line": 118
           },
           "evidence": "INFERRED",
           "detail": "if parts.len() != 2 { continue; }",
@@ -470,8 +461,8 @@
           "label": "let collection = parts[0]",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 115,
-            "end_line": 115
+            "start_line": 119,
+            "end_line": 119
           },
           "evidence": "VERIFIED",
           "detail": "let collection = parts[0];",
@@ -486,8 +477,8 @@
           "label": "let rkey = parts[1]",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 116,
-            "end_line": 116
+            "start_line": 120,
+            "end_line": 120
           },
           "evidence": "VERIFIED",
           "detail": "let rkey = parts[1];",
@@ -502,8 +493,8 @@
           "label": "Switch on action",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 118,
-            "end_line": 152
+            "start_line": 122,
+            "end_line": 179
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -545,8 +536,8 @@
           "label": "let Some(cid_str) = cid",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 120,
-            "end_line": 120
+            "start_line": 124,
+            "end_line": 124
           },
           "evidence": "VERIFIED",
           "detail": "let Some(cid_str) = cid",
@@ -580,8 +571,8 @@
           "label": "// Decode the record from the CAR blocks",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 121,
-            "end_line": 121
+            "start_line": 125,
+            "end_line": 125
           },
           "evidence": "VERIFIED",
           "detail": "// Decode the record from the CAR blocks",
@@ -596,8 +587,8 @@
           "label": "Call decode_record_from_car()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 122,
-            "end_line": 122
+            "start_line": 126,
+            "end_line": 126
           },
           "evidence": "VERIFIED",
           "detail": "let value_json = decode_record_from_car(&event.blocks, cid_str);",
@@ -618,8 +609,8 @@
           "label": "Call sqlx::query( \"INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev) VALUES ($1, $2, $3, $4...",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 124,
-            "end_line": 137
+            "start_line": 128,
+            "end_line": 141
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"INSERT INTO pds_indexed_records (did, collection, rkey, cid, value_json, rev) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (did, collection, rkey) DO UPDATE SET cid = $4, value_json = $5, rev = $6, indexed_at = NOW()\", ) .bind(&event.did) .bind(collection) .bind(rkey) .bind(cid_str) .bind(sqlx::types::Json(&value_json)) .bind(&event.rev) .execute(pool) .await?",
@@ -652,12 +643,116 @@
         },
         {
           "id": "flow-17c9be84a319eae0:n18",
+          "kind": "decision",
+          "label": "collection == crate::api::classifieds::LISTING_NSID",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_consumer.rs",
+            "start_line": 143,
+            "end_line": 143
+          },
+          "evidence": "VERIFIED",
+          "detail": "collection == crate::api::classifieds::LISTING_NSID",
+          "metadata": {
+            "condition": "collection == crate::api::classifieds::LISTING_NSID",
+            "domain": "",
+            "values": [
+              "crate"
+            ],
+            "subject": "collection",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-17c9be84a319eae0:n19",
+          "kind": "action",
+          "label": "let uri = format!(\"at://{}/{}/{}\", event.did, collection, rkey)",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_consumer.rs",
+            "start_line": 144,
+            "end_line": 144
+          },
+          "evidence": "VERIFIED",
+          "detail": "let uri = format!(\"at://{}/{}/{}\", event.did, collection, rkey);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-17c9be84a319eae0:n20",
+          "kind": "decision",
+          "label": "let Err(e) = crate::api::classifieds::index_record( pool, &uri, cid_str, &event.did, &value_json, \"bytescape\", ) .await",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_consumer.rs",
+            "start_line": 145,
+            "end_line": 153
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Err(e) = crate::api::classifieds::index_record( pool, &uri, cid_str, &event.did, &value_json, \"bytescape\", ) .await",
+          "metadata": {
+            "condition": "let Err(e) = crate::api::classifieds::index_record( pool, &uri, cid_str, &event.did, &value_json, \"bytescape\", ) .await",
+            "domain": "",
+            "values": [],
+            "subject": "let Err(e) = crate::api::classifieds::index_record( pool, &uri, cid_str, &event.did, &value_json, \"bytescape\", ) .await",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-17c9be84a319eae0:n21",
+          "kind": "action",
+          "label": "tracing::warn!(\"classifieds index failed for {}: {}\", uri, e)",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_consumer.rs",
+            "start_line": 155,
+            "end_line": 155
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::warn!(\"classifieds index failed for {}: {}\", uri, e)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-17c9be84a319eae0:n22",
           "kind": "call",
           "label": "Call sqlx::query( \"DELETE FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\", ) .bind(&event.di...",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 141,
-            "end_line": 149
+            "start_line": 161,
+            "end_line": 169
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"DELETE FROM pds_indexed_records WHERE did = $1 AND collection = $2 AND rkey = $3\", ) .bind(&event.did) .bind(collection) .bind(rkey) .execute(pool) .await?",
@@ -681,13 +776,117 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n19",
+          "id": "flow-17c9be84a319eae0:n23",
+          "kind": "decision",
+          "label": "collection == crate::api::classifieds::LISTING_NSID",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_consumer.rs",
+            "start_line": 171,
+            "end_line": 171
+          },
+          "evidence": "VERIFIED",
+          "detail": "collection == crate::api::classifieds::LISTING_NSID",
+          "metadata": {
+            "condition": "collection == crate::api::classifieds::LISTING_NSID",
+            "domain": "",
+            "values": [
+              "crate"
+            ],
+            "subject": "collection",
+            "operator": "==",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-17c9be84a319eae0:n24",
+          "kind": "action",
+          "label": "let uri = format!(\"at://{}/{}/{}\", event.did, collection, rkey)",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_consumer.rs",
+            "start_line": 172,
+            "end_line": 172
+          },
+          "evidence": "VERIFIED",
+          "detail": "let uri = format!(\"at://{}/{}/{}\", event.did, collection, rkey);",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-17c9be84a319eae0:n25",
+          "kind": "decision",
+          "label": "let Err(e) = crate::db::classifieds::delete_listing(pool, &uri).await",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_consumer.rs",
+            "start_line": 173,
+            "end_line": 173
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Err(e) = crate::db::classifieds::delete_listing(pool, &uri).await",
+          "metadata": {
+            "condition": "let Err(e) = crate::db::classifieds::delete_listing(pool, &uri).await",
+            "domain": "",
+            "values": [],
+            "subject": "let Err(e) = crate::db::classifieds::delete_listing(pool, &uri).await",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-17c9be84a319eae0:n26",
+          "kind": "action",
+          "label": "tracing::warn!(\"classifieds delete failed for {}: {}\", uri, e)",
+          "location": {
+            "path": "bytescape-server/src/pds/firehose_consumer.rs",
+            "start_line": 174,
+            "end_line": 174
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::warn!(\"classifieds delete failed for {}: {}\", uri, e)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-17c9be84a319eae0:n27",
           "kind": "action",
           "label": "// Calendar records → derived index. Local did:web repos never reach",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 154,
-            "end_line": 154
+            "start_line": 181,
+            "end_line": 181
           },
           "evidence": "VERIFIED",
           "detail": "// Calendar records → derived index. Local did:web repos never reach",
@@ -697,13 +896,13 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n20",
+          "id": "flow-17c9be84a319eae0:n28",
           "kind": "action",
           "label": "// the relay (design decision 2c), so the local consumer carries the",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 155,
-            "end_line": 155
+            "start_line": 182,
+            "end_line": 182
           },
           "evidence": "VERIFIED",
           "detail": "// the relay (design decision 2c), so the local consumer carries the",
@@ -713,13 +912,13 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n21",
+          "id": "flow-17c9be84a319eae0:n29",
           "kind": "action",
           "label": "// same arms as appview/consumer.rs — spec events/ingestion.",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 156,
-            "end_line": 156
+            "start_line": 183,
+            "end_line": 183
           },
           "evidence": "VERIFIED",
           "detail": "// same arms as appview/consumer.rs — spec events/ingestion.",
@@ -729,13 +928,13 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n22",
+          "id": "flow-17c9be84a319eae0:n30",
           "kind": "decision",
           "label": "crate::calendar::is_event_path(path) || crate::calendar::is_rsvp_path(path)",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 157,
-            "end_line": 157
+            "start_line": 184,
+            "end_line": 184
           },
           "evidence": "VERIFIED",
           "detail": "crate::calendar::is_event_path(path) || crate::calendar::is_rsvp_path(path)",
@@ -764,13 +963,13 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n23",
+          "id": "flow-17c9be84a319eae0:n31",
           "kind": "action",
           "label": "let uri = format!(\"at://{}/{}\", event.did, path)",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 158,
-            "end_line": 158
+            "start_line": 185,
+            "end_line": 185
           },
           "evidence": "VERIFIED",
           "detail": "let uri = format!(\"at://{}/{}\", event.did, path);",
@@ -780,13 +979,13 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n24",
+          "id": "flow-17c9be84a319eae0:n32",
           "kind": "decision",
           "label": "Switch on action",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 159,
-            "end_line": 192
+            "start_line": 186,
+            "end_line": 219
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -823,13 +1022,13 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n25",
+          "id": "flow-17c9be84a319eae0:n33",
           "kind": "decision",
           "label": "let Some(cid_str) = cid",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 161,
-            "end_line": 161
+            "start_line": 188,
+            "end_line": 188
           },
           "evidence": "VERIFIED",
           "detail": "let Some(cid_str) = cid",
@@ -858,13 +1057,13 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n26",
+          "id": "flow-17c9be84a319eae0:n34",
           "kind": "call",
           "label": "Call decode_record_from_car()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 162,
-            "end_line": 162
+            "start_line": 189,
+            "end_line": 189
           },
           "evidence": "VERIFIED",
           "detail": "let value_json = decode_record_from_car(&event.blocks, cid_str);",
@@ -880,13 +1079,13 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n27",
+          "id": "flow-17c9be84a319eae0:n35",
           "kind": "decision",
           "label": "crate::calendar::is_rsvp_path(path)",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 163,
-            "end_line": 163
+            "start_line": 190,
+            "end_line": 190
           },
           "evidence": "VERIFIED",
           "detail": "crate::calendar::is_rsvp_path(path)",
@@ -915,13 +1114,13 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n28",
+          "id": "flow-17c9be84a319eae0:n36",
           "kind": "decision",
           "label": "Switch on crate::calendar::parse_rsvp(&value_json)",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 164,
-            "end_line": 171
+            "start_line": 191,
+            "end_line": 198
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -953,13 +1152,13 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n29",
+          "id": "flow-17c9be84a319eae0:n37",
           "kind": "call",
           "label": "Call crate::calendar::upsert_rsvp()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 166,
-            "end_line": 166
+            "start_line": 193,
+            "end_line": 193
           },
           "evidence": "VERIFIED",
           "detail": "crate::calendar::upsert_rsvp(pool, &uri, &event.did, r).await?",
@@ -975,13 +1174,13 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n30",
+          "id": "flow-17c9be84a319eae0:n38",
           "kind": "action",
           "label": "tracing::warn!(\"[PDS] Skipping malformed calendar rsvp {}\", uri)",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 169,
-            "end_line": 169
+            "start_line": 196,
+            "end_line": 196
           },
           "evidence": "VERIFIED",
           "detail": "tracing::warn!(\"[PDS] Skipping malformed calendar rsvp {}\", uri)",
@@ -991,13 +1190,13 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n31",
+          "id": "flow-17c9be84a319eae0:n39",
           "kind": "decision",
           "label": "Switch on crate::calendar::parse_event(&value_json, collection)",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 173,
-            "end_line": 180
+            "start_line": 200,
+            "end_line": 207
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1029,16 +1228,16 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n32",
+          "id": "flow-17c9be84a319eae0:n40",
           "kind": "call",
           "label": "Call crate::calendar::upsert_event()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 175,
-            "end_line": 175
+            "start_line": 202,
+            "end_line": 202
           },
           "evidence": "VERIFIED",
-          "detail": "crate::calendar::upsert_event(pool, &uri, cid_str, &event.did, ev).await?",
+          "detail": "crate::calendar::upsert_event(pool, &uri, cid_str, &event.did, ev, \"atproto\").await?",
           "metadata": {
             "calls": [
               "crate::calendar::upsert_event"
@@ -1051,13 +1250,13 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n33",
+          "id": "flow-17c9be84a319eae0:n41",
           "kind": "action",
           "label": "tracing::warn!(\"[PDS] Skipping malformed calendar event {}\", uri)",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 178,
-            "end_line": 178
+            "start_line": 205,
+            "end_line": 205
           },
           "evidence": "VERIFIED",
           "detail": "tracing::warn!(\"[PDS] Skipping malformed calendar event {}\", uri)",
@@ -1067,13 +1266,13 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n34",
+          "id": "flow-17c9be84a319eae0:n42",
           "kind": "decision",
           "label": "crate::calendar::is_rsvp_path(path)",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 185,
-            "end_line": 185
+            "start_line": 212,
+            "end_line": 212
           },
           "evidence": "VERIFIED",
           "detail": "crate::calendar::is_rsvp_path(path)",
@@ -1102,13 +1301,13 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n35",
+          "id": "flow-17c9be84a319eae0:n43",
           "kind": "call",
           "label": "Call crate::calendar::delete_rsvp()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 186,
-            "end_line": 186
+            "start_line": 213,
+            "end_line": 213
           },
           "evidence": "VERIFIED",
           "detail": "crate::calendar::delete_rsvp(pool, &uri).await?",
@@ -1124,13 +1323,13 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n36",
+          "id": "flow-17c9be84a319eae0:n44",
           "kind": "call",
           "label": "Call crate::calendar::delete_event()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 188,
-            "end_line": 188
+            "start_line": 215,
+            "end_line": 215
           },
           "evidence": "VERIFIED",
           "detail": "crate::calendar::delete_event(pool, &uri).await?",
@@ -1146,13 +1345,13 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n37",
+          "id": "flow-17c9be84a319eae0:n45",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 196,
-            "end_line": 196
+            "start_line": 223,
+            "end_line": 223
           },
           "evidence": "VERIFIED",
           "detail": "Ok(())",
@@ -1168,13 +1367,13 @@
           }
         },
         {
-          "id": "flow-17c9be84a319eae0:n38",
+          "id": "flow-17c9be84a319eae0:n46",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 101,
-            "end_line": 197
+            "start_line": 105,
+            "end_line": 224
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1299,232 +1498,316 @@
         },
         {
           "id": "flow-17c9be84a319eae0:e17",
-          "source": "flow-17c9be84a319eae0:n13",
+          "source": "flow-17c9be84a319eae0:n17",
           "target": "flow-17c9be84a319eae0:n18",
-          "label": "\"delete\"",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-17c9be84a319eae0:e18",
-          "source": "flow-17c9be84a319eae0:n17",
+          "source": "flow-17c9be84a319eae0:n18",
           "target": "flow-17c9be84a319eae0:n19",
-          "label": "",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-17c9be84a319eae0:e19",
-          "source": "flow-17c9be84a319eae0:n14",
-          "target": "flow-17c9be84a319eae0:n19",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-17c9be84a319eae0:e20",
-          "source": "flow-17c9be84a319eae0:n18",
-          "target": "flow-17c9be84a319eae0:n19",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-17c9be84a319eae0:e21",
-          "source": "flow-17c9be84a319eae0:n13",
-          "target": "flow-17c9be84a319eae0:n19",
-          "label": "default",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-17c9be84a319eae0:e22",
           "source": "flow-17c9be84a319eae0:n19",
           "target": "flow-17c9be84a319eae0:n20",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-17c9be84a319eae0:e23",
+          "id": "flow-17c9be84a319eae0:e20",
           "source": "flow-17c9be84a319eae0:n20",
           "target": "flow-17c9be84a319eae0:n21",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e21",
+          "source": "flow-17c9be84a319eae0:n13",
+          "target": "flow-17c9be84a319eae0:n22",
+          "label": "\"delete\"",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e22",
+          "source": "flow-17c9be84a319eae0:n22",
+          "target": "flow-17c9be84a319eae0:n23",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
+          "id": "flow-17c9be84a319eae0:e23",
+          "source": "flow-17c9be84a319eae0:n23",
+          "target": "flow-17c9be84a319eae0:n24",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
           "id": "flow-17c9be84a319eae0:e24",
-          "source": "flow-17c9be84a319eae0:n21",
-          "target": "flow-17c9be84a319eae0:n22",
+          "source": "flow-17c9be84a319eae0:n24",
+          "target": "flow-17c9be84a319eae0:n25",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-17c9be84a319eae0:e25",
-          "source": "flow-17c9be84a319eae0:n22",
-          "target": "flow-17c9be84a319eae0:n23",
-          "label": "Yes",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-17c9be84a319eae0:e26",
-          "source": "flow-17c9be84a319eae0:n23",
-          "target": "flow-17c9be84a319eae0:n24",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-17c9be84a319eae0:e27",
-          "source": "flow-17c9be84a319eae0:n24",
-          "target": "flow-17c9be84a319eae0:n25",
-          "label": "\"create\" | \"update\"",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-17c9be84a319eae0:e28",
           "source": "flow-17c9be84a319eae0:n25",
           "target": "flow-17c9be84a319eae0:n26",
           "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
+          "id": "flow-17c9be84a319eae0:e26",
+          "source": "flow-17c9be84a319eae0:n21",
+          "target": "flow-17c9be84a319eae0:n27",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e27",
+          "source": "flow-17c9be84a319eae0:n20",
+          "target": "flow-17c9be84a319eae0:n27",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e28",
+          "source": "flow-17c9be84a319eae0:n18",
+          "target": "flow-17c9be84a319eae0:n27",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
           "id": "flow-17c9be84a319eae0:e29",
+          "source": "flow-17c9be84a319eae0:n14",
+          "target": "flow-17c9be84a319eae0:n27",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e30",
           "source": "flow-17c9be84a319eae0:n26",
           "target": "flow-17c9be84a319eae0:n27",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-17c9be84a319eae0:e30",
-          "source": "flow-17c9be84a319eae0:n27",
-          "target": "flow-17c9be84a319eae0:n28",
-          "label": "Yes",
-          "evidence": "VERIFIED"
-        },
-        {
           "id": "flow-17c9be84a319eae0:e31",
-          "source": "flow-17c9be84a319eae0:n28",
-          "target": "flow-17c9be84a319eae0:n29",
-          "label": "Some(r)",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-17c9be84a319eae0:e32",
-          "source": "flow-17c9be84a319eae0:n28",
-          "target": "flow-17c9be84a319eae0:n30",
-          "label": "None",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-17c9be84a319eae0:e33",
-          "source": "flow-17c9be84a319eae0:n27",
-          "target": "flow-17c9be84a319eae0:n31",
+          "source": "flow-17c9be84a319eae0:n25",
+          "target": "flow-17c9be84a319eae0:n27",
           "label": "No",
           "evidence": "VERIFIED"
         },
         {
+          "id": "flow-17c9be84a319eae0:e32",
+          "source": "flow-17c9be84a319eae0:n23",
+          "target": "flow-17c9be84a319eae0:n27",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e33",
+          "source": "flow-17c9be84a319eae0:n13",
+          "target": "flow-17c9be84a319eae0:n27",
+          "label": "default",
+          "evidence": "VERIFIED"
+        },
+        {
           "id": "flow-17c9be84a319eae0:e34",
-          "source": "flow-17c9be84a319eae0:n31",
-          "target": "flow-17c9be84a319eae0:n32",
-          "label": "Some(ev)",
+          "source": "flow-17c9be84a319eae0:n27",
+          "target": "flow-17c9be84a319eae0:n28",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-17c9be84a319eae0:e35",
-          "source": "flow-17c9be84a319eae0:n31",
-          "target": "flow-17c9be84a319eae0:n33",
-          "label": "None",
+          "source": "flow-17c9be84a319eae0:n28",
+          "target": "flow-17c9be84a319eae0:n29",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-17c9be84a319eae0:e36",
-          "source": "flow-17c9be84a319eae0:n24",
-          "target": "flow-17c9be84a319eae0:n34",
-          "label": "\"delete\"",
+          "source": "flow-17c9be84a319eae0:n29",
+          "target": "flow-17c9be84a319eae0:n30",
+          "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-17c9be84a319eae0:e37",
-          "source": "flow-17c9be84a319eae0:n34",
-          "target": "flow-17c9be84a319eae0:n35",
+          "source": "flow-17c9be84a319eae0:n30",
+          "target": "flow-17c9be84a319eae0:n31",
           "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-17c9be84a319eae0:e38",
-          "source": "flow-17c9be84a319eae0:n34",
-          "target": "flow-17c9be84a319eae0:n36",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-17c9be84a319eae0:e39",
-          "source": "flow-17c9be84a319eae0:n4",
-          "target": "flow-17c9be84a319eae0:n37",
-          "label": "Done",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-17c9be84a319eae0:e40",
-          "source": "flow-17c9be84a319eae0:n29",
-          "target": "flow-17c9be84a319eae0:n37",
+          "source": "flow-17c9be84a319eae0:n31",
+          "target": "flow-17c9be84a319eae0:n32",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
+          "id": "flow-17c9be84a319eae0:e39",
+          "source": "flow-17c9be84a319eae0:n32",
+          "target": "flow-17c9be84a319eae0:n33",
+          "label": "\"create\" | \"update\"",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e40",
+          "source": "flow-17c9be84a319eae0:n33",
+          "target": "flow-17c9be84a319eae0:n34",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
           "id": "flow-17c9be84a319eae0:e41",
-          "source": "flow-17c9be84a319eae0:n30",
-          "target": "flow-17c9be84a319eae0:n37",
+          "source": "flow-17c9be84a319eae0:n34",
+          "target": "flow-17c9be84a319eae0:n35",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-17c9be84a319eae0:e42",
-          "source": "flow-17c9be84a319eae0:n32",
-          "target": "flow-17c9be84a319eae0:n37",
-          "label": "",
+          "source": "flow-17c9be84a319eae0:n35",
+          "target": "flow-17c9be84a319eae0:n36",
+          "label": "Yes",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-17c9be84a319eae0:e43",
-          "source": "flow-17c9be84a319eae0:n33",
+          "source": "flow-17c9be84a319eae0:n36",
           "target": "flow-17c9be84a319eae0:n37",
-          "label": "",
+          "label": "Some(r)",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-17c9be84a319eae0:e44",
-          "source": "flow-17c9be84a319eae0:n25",
-          "target": "flow-17c9be84a319eae0:n37",
-          "label": "No",
+          "source": "flow-17c9be84a319eae0:n36",
+          "target": "flow-17c9be84a319eae0:n38",
+          "label": "None",
           "evidence": "VERIFIED"
         },
         {
           "id": "flow-17c9be84a319eae0:e45",
           "source": "flow-17c9be84a319eae0:n35",
-          "target": "flow-17c9be84a319eae0:n37",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-17c9be84a319eae0:e46",
-          "source": "flow-17c9be84a319eae0:n36",
-          "target": "flow-17c9be84a319eae0:n37",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-17c9be84a319eae0:e47",
-          "source": "flow-17c9be84a319eae0:n24",
-          "target": "flow-17c9be84a319eae0:n37",
-          "label": "default",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-17c9be84a319eae0:e48",
-          "source": "flow-17c9be84a319eae0:n22",
-          "target": "flow-17c9be84a319eae0:n37",
+          "target": "flow-17c9be84a319eae0:n39",
           "label": "No",
           "evidence": "VERIFIED"
         },
         {
+          "id": "flow-17c9be84a319eae0:e46",
+          "source": "flow-17c9be84a319eae0:n39",
+          "target": "flow-17c9be84a319eae0:n40",
+          "label": "Some(ev)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e47",
+          "source": "flow-17c9be84a319eae0:n39",
+          "target": "flow-17c9be84a319eae0:n41",
+          "label": "None",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e48",
+          "source": "flow-17c9be84a319eae0:n32",
+          "target": "flow-17c9be84a319eae0:n42",
+          "label": "\"delete\"",
+          "evidence": "VERIFIED"
+        },
+        {
           "id": "flow-17c9be84a319eae0:e49",
+          "source": "flow-17c9be84a319eae0:n42",
+          "target": "flow-17c9be84a319eae0:n43",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e50",
+          "source": "flow-17c9be84a319eae0:n42",
+          "target": "flow-17c9be84a319eae0:n44",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e51",
+          "source": "flow-17c9be84a319eae0:n4",
+          "target": "flow-17c9be84a319eae0:n45",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e52",
           "source": "flow-17c9be84a319eae0:n37",
-          "target": "flow-17c9be84a319eae0:n38",
+          "target": "flow-17c9be84a319eae0:n45",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e53",
+          "source": "flow-17c9be84a319eae0:n38",
+          "target": "flow-17c9be84a319eae0:n45",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e54",
+          "source": "flow-17c9be84a319eae0:n40",
+          "target": "flow-17c9be84a319eae0:n45",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e55",
+          "source": "flow-17c9be84a319eae0:n41",
+          "target": "flow-17c9be84a319eae0:n45",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e56",
+          "source": "flow-17c9be84a319eae0:n33",
+          "target": "flow-17c9be84a319eae0:n45",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e57",
+          "source": "flow-17c9be84a319eae0:n43",
+          "target": "flow-17c9be84a319eae0:n45",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e58",
+          "source": "flow-17c9be84a319eae0:n44",
+          "target": "flow-17c9be84a319eae0:n45",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e59",
+          "source": "flow-17c9be84a319eae0:n32",
+          "target": "flow-17c9be84a319eae0:n45",
+          "label": "default",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e60",
+          "source": "flow-17c9be84a319eae0:n30",
+          "target": "flow-17c9be84a319eae0:n45",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-17c9be84a319eae0:e61",
+          "source": "flow-17c9be84a319eae0:n45",
+          "target": "flow-17c9be84a319eae0:n46",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -1547,8 +1830,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/firehose_consumer.rs",
-        "start_line": 199,
-        "end_line": 207
+        "start_line": 226,
+        "end_line": 234
       },
       "nodes": [
         {
@@ -1557,8 +1840,8 @@
           "label": "update_offset",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 199,
-            "end_line": 207
+            "start_line": 226,
+            "end_line": 234
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1574,8 +1857,8 @@
           "label": "Call sqlx::query( \"UPDATE pds_consumer_offset SET last_seq = $1, updated_at = NOW() WHERE id = 1\", ) .bind(seq) .execut...",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 200,
-            "end_line": 205
+            "start_line": 227,
+            "end_line": 232
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"UPDATE pds_consumer_offset SET last_seq = $1, updated_at = NOW() WHERE id = 1\", ) .bind(seq) .execute(pool) .await?",
@@ -1600,8 +1883,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 206,
-            "end_line": 206
+            "start_line": 233,
+            "end_line": 233
           },
           "evidence": "VERIFIED",
           "detail": "Ok(())",
@@ -1622,8 +1905,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 199,
-            "end_line": 207
+            "start_line": 226,
+            "end_line": 234
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1674,8 +1957,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/firehose_consumer.rs",
-        "start_line": 212,
-        "end_line": 249
+        "start_line": 239,
+        "end_line": 276
       },
       "nodes": [
         {
@@ -1684,8 +1967,8 @@
           "label": "decode_record_from_car",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 212,
-            "end_line": 249
+            "start_line": 239,
+            "end_line": 276
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1701,8 +1984,8 @@
           "label": "use std::io::{Cursor, Read}",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 213,
-            "end_line": 213
+            "start_line": 240,
+            "end_line": 240
           },
           "evidence": "VERIFIED",
           "detail": "use std::io::{Cursor, Read};",
@@ -1717,8 +2000,8 @@
           "label": "Call Cursor::new()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 215,
-            "end_line": 215
+            "start_line": 242,
+            "end_line": 242
           },
           "evidence": "VERIFIED",
           "detail": "let mut reader = Cursor::new(blocks);",
@@ -1739,8 +2022,8 @@
           "label": "// Read CAR header chunk (skip it)",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 217,
-            "end_line": 217
+            "start_line": 244,
+            "end_line": 244
           },
           "evidence": "VERIFIED",
           "detail": "// Read CAR header chunk (skip it)",
@@ -1755,8 +2038,8 @@
           "label": "Handle internal condition: let Ok(header_len) = read_uvarint(&mut reader)",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 218,
-            "end_line": 221
+            "start_line": 245,
+            "end_line": 248
           },
           "evidence": "INFERRED",
           "detail": "if let Ok(header_len) = read_uvarint(&mut reader) { let mut header = vec![0u8; header_len as usize]; let _ = reader.read_exact(&mut header); }",
@@ -1771,8 +2054,8 @@
           "label": "// Read block chunks",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 223,
-            "end_line": 223
+            "start_line": 250,
+            "end_line": 250
           },
           "evidence": "VERIFIED",
           "detail": "// Read block chunks",
@@ -1787,8 +2070,8 @@
           "label": "Repeat: while let Ok(chunk_len) = read_uvarint(&mut reader)",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 224,
-            "end_line": 245
+            "start_line": 251,
+            "end_line": 272
           },
           "evidence": "INFERRED",
           "detail": "while let Ok(chunk_len) = read_uvarint(&mut reader) { let mut chunk = vec![0u8; chunk_len as usize]; if reader.read_exact(&mut chunk).is_err() { break; } // Parse CID from chunk let mut chunk_reader = Cursor::new(&chunk); let cid_result: Result<lexicon_cid::Cid, _> = lexicon_cid::Cid::read_bytes(&mut chunk_reader); match cid_result { Ok(cid) => { if cid.to_string() == target_cid { // Found the target block — decode as DAG-CBOR let remaining = &chunk[chunk_reader.position() as usize..]; if let O...",
@@ -1806,8 +2089,8 @@
           "label": "let mut chunk = vec![0u8; chunk_len as usize]",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 225,
-            "end_line": 225
+            "start_line": 252,
+            "end_line": 252
           },
           "evidence": "VERIFIED",
           "detail": "let mut chunk = vec![0u8; chunk_len as usize];",
@@ -1822,8 +2105,8 @@
           "label": "Handle internal condition: reader.read_exact(&mut chunk).is_err()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 226,
-            "end_line": 228
+            "start_line": 253,
+            "end_line": 255
           },
           "evidence": "INFERRED",
           "detail": "if reader.read_exact(&mut chunk).is_err() { break; }",
@@ -1838,8 +2121,8 @@
           "label": "// Parse CID from chunk",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 230,
-            "end_line": 230
+            "start_line": 257,
+            "end_line": 257
           },
           "evidence": "VERIFIED",
           "detail": "// Parse CID from chunk",
@@ -1854,8 +2137,8 @@
           "label": "Call Cursor::new()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 231,
-            "end_line": 231
+            "start_line": 258,
+            "end_line": 258
           },
           "evidence": "VERIFIED",
           "detail": "let mut chunk_reader = Cursor::new(&chunk);",
@@ -1876,8 +2159,8 @@
           "label": "Call lexicon_cid::Cid::read_bytes()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 232,
-            "end_line": 232
+            "start_line": 259,
+            "end_line": 259
           },
           "evidence": "VERIFIED",
           "detail": "let cid_result: Result<lexicon_cid::Cid, _> = lexicon_cid::Cid::read_bytes(&mut chunk_reader);",
@@ -1898,8 +2181,8 @@
           "label": "Switch on cid_result",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 233,
-            "end_line": 244
+            "start_line": 260,
+            "end_line": 271
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1936,8 +2219,8 @@
           "label": "cid.to_string() == target_cid",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 235,
-            "end_line": 235
+            "start_line": 262,
+            "end_line": 262
           },
           "evidence": "VERIFIED",
           "detail": "cid.to_string() == target_cid",
@@ -1973,8 +2256,8 @@
           "label": "// Found the target block — decode as DAG-CBOR",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 236,
-            "end_line": 236
+            "start_line": 263,
+            "end_line": 263
           },
           "evidence": "VERIFIED",
           "detail": "// Found the target block — decode as DAG-CBOR",
@@ -1989,8 +2272,8 @@
           "label": "Call chunk_reader.position()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 237,
-            "end_line": 237
+            "start_line": 264,
+            "end_line": 264
           },
           "evidence": "VERIFIED",
           "detail": "let remaining = &chunk[chunk_reader.position() as usize..];",
@@ -2011,8 +2294,8 @@
           "label": "let Ok(value) = serde_ipld_dagcbor::from_reader::<serde_json::Value, _>(&mut Cursor::new(remaining))",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 238,
-            "end_line": 238
+            "start_line": 265,
+            "end_line": 265
           },
           "evidence": "VERIFIED",
           "detail": "let Ok(value) = serde_ipld_dagcbor::from_reader::<serde_json::Value, _>(&mut Cursor::new(remaining))",
@@ -2046,8 +2329,8 @@
           "label": "Return value",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 239,
-            "end_line": 239
+            "start_line": 266,
+            "end_line": 266
           },
           "evidence": "VERIFIED",
           "detail": "return value",
@@ -2062,8 +2345,8 @@
           "label": "continue",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 243,
-            "end_line": 243
+            "start_line": 270,
+            "end_line": 270
           },
           "evidence": "VERIFIED",
           "detail": "continue",
@@ -2078,8 +2361,8 @@
           "label": "// Fallback: if we can't decode, store the CID reference",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 247,
-            "end_line": 247
+            "start_line": 274,
+            "end_line": 274
           },
           "evidence": "VERIFIED",
           "detail": "// Fallback: if we can't decode, store the CID reference",
@@ -2094,8 +2377,8 @@
           "label": "serde_json::json!({\"cid\": target_cid})",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 248,
-            "end_line": 248
+            "start_line": 275,
+            "end_line": 275
           },
           "evidence": "VERIFIED",
           "detail": "serde_json::json!({\"cid\": target_cid})",
@@ -2110,8 +2393,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 212,
-            "end_line": 249
+            "start_line": 239,
+            "end_line": 276
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2309,8 +2592,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/firehose_consumer.rs",
-        "start_line": 251,
-        "end_line": 273
+        "start_line": 278,
+        "end_line": 300
       },
       "nodes": [
         {
@@ -2319,8 +2602,8 @@
           "label": "read_uvarint",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 251,
-            "end_line": 273
+            "start_line": 278,
+            "end_line": 300
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2336,8 +2619,8 @@
           "label": "use std::io::Read",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 252,
-            "end_line": 252
+            "start_line": 279,
+            "end_line": 279
           },
           "evidence": "VERIFIED",
           "detail": "use std::io::Read;",
@@ -2352,8 +2635,8 @@
           "label": "let mut out: u64 = 0",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 254,
-            "end_line": 254
+            "start_line": 281,
+            "end_line": 281
           },
           "evidence": "VERIFIED",
           "detail": "let mut out: u64 = 0;",
@@ -2368,8 +2651,8 @@
           "label": "let mut buf = [0u8; 1]",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 255,
-            "end_line": 255
+            "start_line": 282,
+            "end_line": 282
           },
           "evidence": "VERIFIED",
           "detail": "let mut buf = [0u8; 1];",
@@ -2384,8 +2667,8 @@
           "label": "let mut i = 0",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 256,
-            "end_line": 256
+            "start_line": 283,
+            "end_line": 283
           },
           "evidence": "VERIFIED",
           "detail": "let mut i = 0;",
@@ -2400,8 +2683,8 @@
           "label": "Repeat: while reader.read(&mut buf).map(|n| n > 0).unwrap_or(false)",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 258,
-            "end_line": 270
+            "start_line": 285,
+            "end_line": 297
           },
           "evidence": "INFERRED",
           "detail": "while reader.read(&mut buf).map(|n| n > 0).unwrap_or(false) { let b = buf[0] as u64; let k = b & 0x7F; out |= k << (i * 7); if b & 0x80 == 0 { return Ok(out); } i += 1; if i > 9 { return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, \"uvarint too long\")); } }",
@@ -2419,8 +2702,8 @@
           "label": "let b = buf[0] as u64",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 259,
-            "end_line": 259
+            "start_line": 286,
+            "end_line": 286
           },
           "evidence": "VERIFIED",
           "detail": "let b = buf[0] as u64;",
@@ -2435,8 +2718,8 @@
           "label": "let k = b & 0x7F",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 260,
-            "end_line": 260
+            "start_line": 287,
+            "end_line": 287
           },
           "evidence": "VERIFIED",
           "detail": "let k = b & 0x7F;",
@@ -2451,8 +2734,8 @@
           "label": "out |= k << (i * 7)",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 261,
-            "end_line": 261
+            "start_line": 288,
+            "end_line": 288
           },
           "evidence": "VERIFIED",
           "detail": "out |= k << (i * 7)",
@@ -2467,8 +2750,8 @@
           "label": "b & 0x80 == 0",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 263,
-            "end_line": 263
+            "start_line": 290,
+            "end_line": 290
           },
           "evidence": "VERIFIED",
           "detail": "b & 0x80 == 0",
@@ -2502,8 +2785,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 264,
-            "end_line": 264
+            "start_line": 291,
+            "end_line": 291
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(out)",
@@ -2524,8 +2807,8 @@
           "label": "Return Ok(out)",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 264,
-            "end_line": 264
+            "start_line": 291,
+            "end_line": 291
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(out)",
@@ -2540,8 +2823,8 @@
           "label": "i += 1",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 266,
-            "end_line": 266
+            "start_line": 293,
+            "end_line": 293
           },
           "evidence": "VERIFIED",
           "detail": "i += 1",
@@ -2556,8 +2839,8 @@
           "label": "i > 9",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 267,
-            "end_line": 267
+            "start_line": 294,
+            "end_line": 294
           },
           "evidence": "VERIFIED",
           "detail": "i > 9",
@@ -2591,8 +2874,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 268,
-            "end_line": 268
+            "start_line": 295,
+            "end_line": 295
           },
           "evidence": "VERIFIED",
           "detail": "return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, \"uvarint too long\"))",
@@ -2615,8 +2898,8 @@
           "label": "Return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, \"uvarint too long\"))",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 268,
-            "end_line": 268
+            "start_line": 295,
+            "end_line": 295
           },
           "evidence": "VERIFIED",
           "detail": "return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, \"uvarint too long\"))",
@@ -2631,8 +2914,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 272,
-            "end_line": 272
+            "start_line": 299,
+            "end_line": 299
           },
           "evidence": "VERIFIED",
           "detail": "Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, \"uvarint eof\"))",
@@ -2655,8 +2938,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 251,
-            "end_line": 273
+            "start_line": 278,
+            "end_line": 300
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2812,8 +3095,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/firehose_consumer.rs",
-        "start_line": 282,
-        "end_line": 293
+        "start_line": 309,
+        "end_line": 320
       },
       "nodes": [
         {
@@ -2822,8 +3105,8 @@
           "label": "uvarint",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 282,
-            "end_line": 293
+            "start_line": 309,
+            "end_line": 320
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2839,8 +3122,8 @@
           "label": "let mut out = vec![]",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 283,
-            "end_line": 283
+            "start_line": 310,
+            "end_line": 310
           },
           "evidence": "VERIFIED",
           "detail": "let mut out = vec![];",
@@ -2855,8 +3138,8 @@
           "label": "Repeat: loop",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 284,
-            "end_line": 291
+            "start_line": 311,
+            "end_line": 318
           },
           "evidence": "INFERRED",
           "detail": "loop { let b = (n & 0x7f) as u8; n >>= 7; out.push(if n == 0 { b } else { b | 0x80 }); if n == 0 { break; } }",
@@ -2874,8 +3157,8 @@
           "label": "let b = (n & 0x7f) as u8",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 285,
-            "end_line": 285
+            "start_line": 312,
+            "end_line": 312
           },
           "evidence": "VERIFIED",
           "detail": "let b = (n & 0x7f) as u8;",
@@ -2890,8 +3173,8 @@
           "label": "n >>= 7",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 286,
-            "end_line": 286
+            "start_line": 313,
+            "end_line": 313
           },
           "evidence": "VERIFIED",
           "detail": "n >>= 7",
@@ -2906,8 +3189,8 @@
           "label": "Call out.push()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 287,
-            "end_line": 287
+            "start_line": 314,
+            "end_line": 314
           },
           "evidence": "VERIFIED",
           "detail": "out.push(if n == 0 { b } else { b | 0x80 })",
@@ -2928,8 +3211,8 @@
           "label": "Handle internal condition: n == 0",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 288,
-            "end_line": 290
+            "start_line": 315,
+            "end_line": 317
           },
           "evidence": "INFERRED",
           "detail": "if n == 0 { break; }",
@@ -2944,8 +3227,8 @@
           "label": "out",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 292,
-            "end_line": 292
+            "start_line": 319,
+            "end_line": 319
           },
           "evidence": "VERIFIED",
           "detail": "out",
@@ -2960,8 +3243,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 282,
-            "end_line": 293
+            "start_line": 309,
+            "end_line": 320
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3054,8 +3337,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/firehose_consumer.rs",
-        "start_line": 297,
-        "end_line": 302
+        "start_line": 324,
+        "end_line": 329
       },
       "nodes": [
         {
@@ -3064,8 +3347,8 @@
           "label": "cid_for",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 297,
-            "end_line": 302
+            "start_line": 324,
+            "end_line": 329
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3081,8 +3364,8 @@
           "label": "let mut bytes = vec![0x01, 0x71, 0x12, 0x20]",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 298,
-            "end_line": 298
+            "start_line": 325,
+            "end_line": 325
           },
           "evidence": "VERIFIED",
           "detail": "let mut bytes = vec![0x01, 0x71, 0x12, 0x20];",
@@ -3097,8 +3380,8 @@
           "label": "Call bytes.extend()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 299,
-            "end_line": 299
+            "start_line": 326,
+            "end_line": 326
           },
           "evidence": "VERIFIED",
           "detail": "bytes.extend([seed; 32])",
@@ -3119,8 +3402,8 @@
           "label": "Call lexicon_cid::Cid::read_bytes(&mut Cursor::new(&bytes)).expect()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 300,
-            "end_line": 300
+            "start_line": 327,
+            "end_line": 327
           },
           "evidence": "VERIFIED",
           "detail": "let cid = lexicon_cid::Cid::read_bytes(&mut Cursor::new(&bytes)).expect(\"valid cid\");",
@@ -3145,8 +3428,8 @@
           "label": "Call cid.to_string()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 301,
-            "end_line": 301
+            "start_line": 328,
+            "end_line": 328
           },
           "evidence": "VERIFIED",
           "detail": "(bytes, cid.to_string())",
@@ -3167,8 +3450,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 297,
-            "end_line": 302
+            "start_line": 324,
+            "end_line": 329
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3233,8 +3516,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/firehose_consumer.rs",
-        "start_line": 305,
-        "end_line": 315
+        "start_line": 332,
+        "end_line": 342
       },
       "nodes": [
         {
@@ -3243,8 +3526,8 @@
           "label": "car_with",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 305,
-            "end_line": 315
+            "start_line": 332,
+            "end_line": 342
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3260,8 +3543,8 @@
           "label": "Call serde_ipld_dagcbor::to_vec(&json!({\"roots\": [], \"version\": 1})).unwrap()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 306,
-            "end_line": 306
+            "start_line": 333,
+            "end_line": 333
           },
           "evidence": "VERIFIED",
           "detail": "let header = serde_ipld_dagcbor::to_vec(&json!({\"roots\": [], \"version\": 1})).unwrap();",
@@ -3284,8 +3567,8 @@
           "label": "Call serde_ipld_dagcbor::to_vec(record).unwrap()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 307,
-            "end_line": 307
+            "start_line": 334,
+            "end_line": 334
           },
           "evidence": "VERIFIED",
           "detail": "let block = serde_ipld_dagcbor::to_vec(record).unwrap();",
@@ -3308,8 +3591,8 @@
           "label": "Call uvarint()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 308,
-            "end_line": 308
+            "start_line": 335,
+            "end_line": 335
           },
           "evidence": "VERIFIED",
           "detail": "let mut out = uvarint(header.len() as u64);",
@@ -3332,8 +3615,8 @@
           "label": "Call out.extend()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 309,
-            "end_line": 309
+            "start_line": 336,
+            "end_line": 336
           },
           "evidence": "VERIFIED",
           "detail": "out.extend(header)",
@@ -3354,8 +3637,8 @@
           "label": "Call cid_bytes.to_vec()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 310,
-            "end_line": 310
+            "start_line": 337,
+            "end_line": 337
           },
           "evidence": "VERIFIED",
           "detail": "let mut entry = cid_bytes.to_vec();",
@@ -3376,8 +3659,8 @@
           "label": "Call entry.extend()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 311,
-            "end_line": 311
+            "start_line": 338,
+            "end_line": 338
           },
           "evidence": "VERIFIED",
           "detail": "entry.extend(block)",
@@ -3398,8 +3681,8 @@
           "label": "Call out.extend()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 312,
-            "end_line": 312
+            "start_line": 339,
+            "end_line": 339
           },
           "evidence": "VERIFIED",
           "detail": "out.extend(uvarint(entry.len() as u64))",
@@ -3424,8 +3707,8 @@
           "label": "Call out.extend()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 313,
-            "end_line": 313
+            "start_line": 340,
+            "end_line": 340
           },
           "evidence": "VERIFIED",
           "detail": "out.extend(entry)",
@@ -3446,8 +3729,8 @@
           "label": "out",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 314,
-            "end_line": 314
+            "start_line": 341,
+            "end_line": 341
           },
           "evidence": "VERIFIED",
           "detail": "out",
@@ -3462,8 +3745,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 305,
-            "end_line": 315
+            "start_line": 332,
+            "end_line": 342
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3563,8 +3846,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/firehose_consumer.rs",
-        "start_line": 321,
-        "end_line": 382
+        "start_line": 348,
+        "end_line": 409
       },
       "nodes": [
         {
@@ -3573,8 +3856,8 @@
           "label": "local_frames_index_calendar_records",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 321,
-            "end_line": 382
+            "start_line": 348,
+            "end_line": 409
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3590,8 +3873,8 @@
           "label": "Call std::env::var()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 322,
-            "end_line": 325
+            "start_line": 349,
+            "end_line": 352
           },
           "evidence": "VERIFIED",
           "detail": "let Ok(url) = std::env::var(\"DATABASE_URL\") else { eprintln!(\"DATABASE_URL unset — skipping DB integration test\"); return; };",
@@ -3612,8 +3895,8 @@
           "label": "Call PgPool::connect(&url).await.expect()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 326,
-            "end_line": 326
+            "start_line": 353,
+            "end_line": 353
           },
           "evidence": "VERIFIED",
           "detail": "let pool = PgPool::connect(&url).await.expect(\"db connect\");",
@@ -3636,8 +3919,8 @@
           "label": "Call std::time::SystemTime::now() .duration_since(std::time::UNIX_EPOCH) .unwrap() .as_millis()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 327,
-            "end_line": 330
+            "start_line": 354,
+            "end_line": 357
           },
           "evidence": "VERIFIED",
           "detail": "let stamp = std::time::SystemTime::now() .duration_since(std::time::UNIX_EPOCH) .unwrap() .as_millis();",
@@ -3664,8 +3947,8 @@
           "label": "let did = format!(\"did:web:ctestcal{}.bytescape.social\", stamp)",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 331,
-            "end_line": 331
+            "start_line": 358,
+            "end_line": 358
           },
           "evidence": "VERIFIED",
           "detail": "let did = format!(\"did:web:ctestcal{}.bytescape.social\", stamp);",
@@ -3680,8 +3963,8 @@
           "label": "let path = \"community.lexicon.calendar.event/localtest\"",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 332,
-            "end_line": 332
+            "start_line": 359,
+            "end_line": 359
           },
           "evidence": "VERIFIED",
           "detail": "let path = \"community.lexicon.calendar.event/localtest\";",
@@ -3696,8 +3979,8 @@
           "label": "let uri = format!(\"at://{}/{}\", did, path)",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 333,
-            "end_line": 333
+            "start_line": 360,
+            "end_line": 360
           },
           "evidence": "VERIFIED",
           "detail": "let uri = format!(\"at://{}/{}\", did, path);",
@@ -3712,8 +3995,8 @@
           "label": "Call cid_for()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 334,
-            "end_line": 334
+            "start_line": 361,
+            "end_line": 361
           },
           "evidence": "VERIFIED",
           "detail": "let (cid_bytes, cid_str) = cid_for(21);",
@@ -3734,8 +4017,8 @@
           "label": "let record = json!({ \"$type\": \"community.lexicon.calendar.event\", \"name\": \"Local frame ev...",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 336,
-            "end_line": 342
+            "start_line": 363,
+            "end_line": 369
           },
           "evidence": "VERIFIED",
           "detail": "let record = json!({ \"$type\": \"community.lexicon.calendar.event\", \"name\": \"Local frame event\", \"createdAt\": \"2026-11-01T12:00:00Z\", \"startsAt\": \"2026-11-21T09:00:00Z\", \"mode\": \"community.lexicon.calendar.event#virtual\" });",
@@ -3750,8 +4033,8 @@
           "label": "Call car_with()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 343,
-            "end_line": 343
+            "start_line": 370,
+            "end_line": 370
           },
           "evidence": "VERIFIED",
           "detail": "let blocks = car_with(&cid_bytes, &record);",
@@ -3772,8 +4055,8 @@
           "label": "let make_row = |action: &str, blocks: Vec<u8>| FirehoseRow { seq: 0, did: did.clone(), co...",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 344,
-            "end_line": 352
+            "start_line": 371,
+            "end_line": 379
           },
           "evidence": "VERIFIED",
           "detail": "let make_row = |action: &str, blocks: Vec<u8>| FirehoseRow { seq: 0, did: did.clone(), commit_cid: cid_str.clone(), prev_cid: None, rev: \"testrev\".into(), ops: json!([{\"action\": action, \"path\": path, \"cid\": cid_str}]), blocks, };",
@@ -3788,8 +4071,8 @@
           "label": "// create → row lands with flat columns",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 354,
-            "end_line": 354
+            "start_line": 381,
+            "end_line": 381
           },
           "evidence": "VERIFIED",
           "detail": "// create → row lands with flat columns",
@@ -3804,8 +4087,8 @@
           "label": "Call process_event(&pool, &make_row(\"create\", blocks.clone())).await.expect()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 355,
-            "end_line": 355
+            "start_line": 382,
+            "end_line": 382
           },
           "evidence": "VERIFIED",
           "detail": "process_event(&pool, &make_row(\"create\", blocks.clone())).await.expect(\"create\")",
@@ -3832,8 +4115,8 @@
           "label": "Call sqlx::query(\"SELECT name, starts_at, mode FROM calendar_events WHERE uri = $1\") .bind(&uri) .fetch_optional(&pool)...",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 356,
-            "end_line": 361
+            "start_line": 383,
+            "end_line": 388
           },
           "evidence": "VERIFIED",
           "detail": "let row = sqlx::query(\"SELECT name, starts_at, mode FROM calendar_events WHERE uri = $1\") .bind(&uri) .fetch_optional(&pool) .await .unwrap() .expect(\"local event row indexed\");",
@@ -3865,8 +4148,8 @@
           "label": "Call row.get()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 362,
-            "end_line": 363
+            "start_line": 389,
+            "end_line": 390
           },
           "evidence": "VERIFIED",
           "detail": "let (name, starts_at, mode): (String, Option<chrono::DateTime<chrono::Utc>>, Option<String>) = (row.get(0), row.get(1), row.get(2));",
@@ -3891,8 +4174,8 @@
           "label": "assert_eq!(name, \"Local frame event\")",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 364,
-            "end_line": 364
+            "start_line": 391,
+            "end_line": 391
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(name, \"Local frame event\")",
@@ -3907,8 +4190,8 @@
           "label": "assert_eq!(starts_at.expect(\"starts_at\").to_rfc3339(), \"2026-11-21T09:00:00+00:00\")",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 365,
-            "end_line": 365
+            "start_line": 392,
+            "end_line": 392
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(starts_at.expect(\"starts_at\").to_rfc3339(), \"2026-11-21T09:00:00+00:00\")",
@@ -3923,8 +4206,8 @@
           "label": "assert_eq!(mode.as_deref(), Some(\"community.lexicon.calendar.event#virtual\"))",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 366,
-            "end_line": 366
+            "start_line": 393,
+            "end_line": 393
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(mode.as_deref(), Some(\"community.lexicon.calendar.event#virtual\"))",
@@ -3939,8 +4222,8 @@
           "label": "// replay → idempotent (one row)",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 368,
-            "end_line": 368
+            "start_line": 395,
+            "end_line": 395
           },
           "evidence": "VERIFIED",
           "detail": "// replay → idempotent (one row)",
@@ -3955,8 +4238,8 @@
           "label": "Call process_event(&pool, &make_row(\"update\", blocks)).await.expect()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 369,
-            "end_line": 369
+            "start_line": 396,
+            "end_line": 396
           },
           "evidence": "VERIFIED",
           "detail": "process_event(&pool, &make_row(\"update\", blocks)).await.expect(\"replay\")",
@@ -3981,8 +4264,8 @@
           "label": "Call sqlx::query_scalar(\"SELECT count(*) FROM calendar_events WHERE uri = $1\") .bind(&uri).fetch_one(&pool).await.unwra...",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 370,
-            "end_line": 371
+            "start_line": 397,
+            "end_line": 398
           },
           "evidence": "VERIFIED",
           "detail": "let count: i64 = sqlx::query_scalar(\"SELECT count(*) FROM calendar_events WHERE uri = $1\") .bind(&uri).fetch_one(&pool).await.unwrap();",
@@ -4012,8 +4295,8 @@
           "label": "assert_eq!(count, 1, \"local replay must never duplicate\")",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 372,
-            "end_line": 372
+            "start_line": 399,
+            "end_line": 399
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(count, 1, \"local replay must never duplicate\")",
@@ -4028,8 +4311,8 @@
           "label": "// delete → row gone",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 374,
-            "end_line": 374
+            "start_line": 401,
+            "end_line": 401
           },
           "evidence": "VERIFIED",
           "detail": "// delete → row gone",
@@ -4044,8 +4327,8 @@
           "label": "Call process_event(&pool, &make_row(\"delete\", vec![])).await.expect()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 375,
-            "end_line": 375
+            "start_line": 402,
+            "end_line": 402
           },
           "evidence": "VERIFIED",
           "detail": "process_event(&pool, &make_row(\"delete\", vec![])).await.expect(\"delete\")",
@@ -4070,8 +4353,8 @@
           "label": "Call sqlx::query(\"SELECT 1 FROM calendar_events WHERE uri = $1\") .bind(&uri).fetch_optional(&pool).await.unwrap()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 376,
-            "end_line": 377
+            "start_line": 403,
+            "end_line": 404
           },
           "evidence": "VERIFIED",
           "detail": "let gone = sqlx::query(\"SELECT 1 FROM calendar_events WHERE uri = $1\") .bind(&uri).fetch_optional(&pool).await.unwrap();",
@@ -4101,8 +4384,8 @@
           "label": "assert!(gone.is_none(), \"deleted local event removed\")",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 378,
-            "end_line": 378
+            "start_line": 405,
+            "end_line": 405
           },
           "evidence": "VERIFIED",
           "detail": "assert!(gone.is_none(), \"deleted local event removed\")",
@@ -4117,8 +4400,8 @@
           "label": "// Cleanup (generic pds_indexed_records write also ran — by design).",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 380,
-            "end_line": 380
+            "start_line": 407,
+            "end_line": 407
           },
           "evidence": "VERIFIED",
           "detail": "// Cleanup (generic pds_indexed_records write also ran — by design).",
@@ -4133,8 +4416,8 @@
           "label": "Call sqlx::query(\"DELETE FROM pds_indexed_records WHERE did = $1\").bind(&did).execute()",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 381,
-            "end_line": 381
+            "start_line": 408,
+            "end_line": 408
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query(\"DELETE FROM pds_indexed_records WHERE did = $1\").bind(&did).execute(&pool).await;",
@@ -4159,8 +4442,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/firehose_consumer.rs",
-            "start_line": 321,
-            "end_line": 382
+            "start_line": 348,
+            "end_line": 409
           },
           "evidence": "INFERRED",
           "detail": "",

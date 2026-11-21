@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/ap/remote.rs",
   "language": "rust",
-  "sha256": "da26f19427981a32dc583f9c7df3bda56cf10fee159cc1399a581d369dd7c430",
+  "sha256": "32ee83d06a261fbbd7b5717d3206c59427f87bfbf62ca4d88a6474a85f9b808e",
   "flows": [
     {
       "id": "flow-a8fa2965f78eb89d",
@@ -405,9 +405,9 @@
       }
     },
     {
-      "id": "flow-62291d737f7295c8",
-      "name": "guard_url",
-      "symbol": "bytescape-server.src.ap:guard_url",
+      "id": "flow-252855b05784d09f",
+      "name": "guard_url_with_policy",
+      "symbol": "bytescape-server.src.ap:guard_url_with_policy",
       "language": "rust",
       "framework": "generic",
       "entry_kind": "function",
@@ -419,9 +419,9 @@
       },
       "nodes": [
         {
-          "id": "flow-62291d737f7295c8:n1",
+          "id": "flow-252855b05784d09f:n1",
           "kind": "entry",
-          "label": "guard_url",
+          "label": "guard_url_with_policy",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
             "start_line": 87,
@@ -430,13 +430,13 @@
           "evidence": "VERIFIED",
           "detail": "",
           "metadata": {
-            "symbol": "bytescape-server.src.ap:guard_url",
+            "symbol": "bytescape-server.src.ap:guard_url_with_policy",
             "reachable_from_entry": true,
             "reaches_terminal": true
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n2",
+          "id": "flow-252855b05784d09f:n2",
           "kind": "call",
           "label": "Call url::Url::parse(url).map_err()",
           "location": {
@@ -460,7 +460,7 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n3",
+          "id": "flow-252855b05784d09f:n3",
           "kind": "call",
           "label": "Call parsed.scheme()",
           "location": {
@@ -482,29 +482,23 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n4",
-          "kind": "call",
-          "label": "Call http_allowed()",
+          "id": "flow-252855b05784d09f:n4",
+          "kind": "action",
+          "label": "let ok_scheme = scheme == \"https\" || (scheme == \"http\" && allow_http)",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
             "start_line": 90,
             "end_line": 90
           },
           "evidence": "VERIFIED",
-          "detail": "let ok_scheme = scheme == \"https\" || (scheme == \"http\" && http_allowed());",
+          "detail": "let ok_scheme = scheme == \"https\" || (scheme == \"http\" && allow_http);",
           "metadata": {
-            "calls": [
-              "http_allowed"
-            ],
             "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.ap:http_allowed"
-            ]
+            "reaches_terminal": true
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n5",
+          "id": "flow-252855b05784d09f:n5",
           "kind": "decision",
           "label": "!ok_scheme",
           "location": {
@@ -539,7 +533,7 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n6",
+          "id": "flow-252855b05784d09f:n6",
           "kind": "call",
           "label": "Call Err()",
           "location": {
@@ -561,7 +555,7 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n7",
+          "id": "flow-252855b05784d09f:n7",
           "kind": "terminal",
           "label": "Return Err(format!(\"refusing non-https url {url}\"))",
           "location": {
@@ -577,7 +571,7 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n8",
+          "id": "flow-252855b05784d09f:n8",
           "kind": "call",
           "label": "Call parsed .host_str() .ok_or_else(|| format!(\"url without host: {url}\"))? .to_string()",
           "location": {
@@ -603,7 +597,7 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n9",
+          "id": "flow-252855b05784d09f:n9",
           "kind": "call",
           "label": "Call parsed.port_or_known_default().unwrap_or()",
           "location": {
@@ -627,7 +621,7 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n10",
+          "id": "flow-252855b05784d09f:n10",
           "kind": "action",
           "label": "// Literal host? Judge directly, no DNS.",
           "location": {
@@ -643,7 +637,7 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n11",
+          "id": "flow-252855b05784d09f:n11",
           "kind": "decision",
           "label": "let Ok(ip) = host.parse::<IpAddr>()",
           "location": {
@@ -678,7 +672,7 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n12",
+          "id": "flow-252855b05784d09f:n12",
           "kind": "call",
           "label": "Call is_blocked_ip()",
           "location": {
@@ -704,7 +698,7 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n13",
+          "id": "flow-252855b05784d09f:n13",
           "kind": "terminal",
           "label": "Return if is_blocked_ip(ip) { Err(format!(\"refusing private address {ip} for {url}\")) } else { Ok(()) }",
           "location": {
@@ -720,7 +714,7 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n14",
+          "id": "flow-252855b05784d09f:n14",
           "kind": "call",
           "label": "Call (host.as_str(), port) .to_socket_addrs() .map_err(|e| format!(\"dns {host}: {e}\"))? .collect::<Vec<_>>()",
           "location": {
@@ -748,7 +742,7 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n15",
+          "id": "flow-252855b05784d09f:n15",
           "kind": "decision",
           "label": "addrs.is_empty()",
           "location": {
@@ -783,7 +777,7 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n16",
+          "id": "flow-252855b05784d09f:n16",
           "kind": "call",
           "label": "Call Err()",
           "location": {
@@ -805,7 +799,7 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n17",
+          "id": "flow-252855b05784d09f:n17",
           "kind": "terminal",
           "label": "Return Err(format!(\"dns {host}: no addresses\"))",
           "location": {
@@ -821,7 +815,7 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n18",
+          "id": "flow-252855b05784d09f:n18",
           "kind": "action",
           "label": "Repeat: for addr in &addrs",
           "location": {
@@ -840,7 +834,7 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n19",
+          "id": "flow-252855b05784d09f:n19",
           "kind": "decision",
           "label": "is_blocked_ip(addr.ip())",
           "location": {
@@ -875,7 +869,7 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n20",
+          "id": "flow-252855b05784d09f:n20",
           "kind": "call",
           "label": "Call Err()",
           "location": {
@@ -897,7 +891,7 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n21",
+          "id": "flow-252855b05784d09f:n21",
           "kind": "terminal",
           "label": "Return Err(format!(\"refusing private address {} for {url}\", addr.ip()))",
           "location": {
@@ -913,7 +907,7 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n22",
+          "id": "flow-252855b05784d09f:n22",
           "kind": "call",
           "label": "Call Ok()",
           "location": {
@@ -935,13 +929,256 @@
           }
         },
         {
-          "id": "flow-62291d737f7295c8:n23",
+          "id": "flow-252855b05784d09f:n23",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
             "start_line": 87,
             "end_line": 122
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-252855b05784d09f:e1",
+          "source": "flow-252855b05784d09f:n1",
+          "target": "flow-252855b05784d09f:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e2",
+          "source": "flow-252855b05784d09f:n2",
+          "target": "flow-252855b05784d09f:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e3",
+          "source": "flow-252855b05784d09f:n3",
+          "target": "flow-252855b05784d09f:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e4",
+          "source": "flow-252855b05784d09f:n4",
+          "target": "flow-252855b05784d09f:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e5",
+          "source": "flow-252855b05784d09f:n5",
+          "target": "flow-252855b05784d09f:n6",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e6",
+          "source": "flow-252855b05784d09f:n6",
+          "target": "flow-252855b05784d09f:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e7",
+          "source": "flow-252855b05784d09f:n5",
+          "target": "flow-252855b05784d09f:n8",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e8",
+          "source": "flow-252855b05784d09f:n8",
+          "target": "flow-252855b05784d09f:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e9",
+          "source": "flow-252855b05784d09f:n9",
+          "target": "flow-252855b05784d09f:n10",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e10",
+          "source": "flow-252855b05784d09f:n10",
+          "target": "flow-252855b05784d09f:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e11",
+          "source": "flow-252855b05784d09f:n11",
+          "target": "flow-252855b05784d09f:n12",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e12",
+          "source": "flow-252855b05784d09f:n12",
+          "target": "flow-252855b05784d09f:n13",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e13",
+          "source": "flow-252855b05784d09f:n11",
+          "target": "flow-252855b05784d09f:n14",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e14",
+          "source": "flow-252855b05784d09f:n14",
+          "target": "flow-252855b05784d09f:n15",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e15",
+          "source": "flow-252855b05784d09f:n15",
+          "target": "flow-252855b05784d09f:n16",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e16",
+          "source": "flow-252855b05784d09f:n16",
+          "target": "flow-252855b05784d09f:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e17",
+          "source": "flow-252855b05784d09f:n15",
+          "target": "flow-252855b05784d09f:n18",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e18",
+          "source": "flow-252855b05784d09f:n18",
+          "target": "flow-252855b05784d09f:n19",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e19",
+          "source": "flow-252855b05784d09f:n19",
+          "target": "flow-252855b05784d09f:n20",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e20",
+          "source": "flow-252855b05784d09f:n20",
+          "target": "flow-252855b05784d09f:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e21",
+          "source": "flow-252855b05784d09f:n18",
+          "target": "flow-252855b05784d09f:n22",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e22",
+          "source": "flow-252855b05784d09f:n19",
+          "target": "flow-252855b05784d09f:n22",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-252855b05784d09f:e23",
+          "source": "flow-252855b05784d09f:n22",
+          "target": "flow-252855b05784d09f:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-62291d737f7295c8",
+      "name": "guard_url",
+      "symbol": "bytescape-server.src.ap:guard_url",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/remote.rs",
+        "start_line": 125,
+        "end_line": 127
+      },
+      "nodes": [
+        {
+          "id": "flow-62291d737f7295c8:n1",
+          "kind": "entry",
+          "label": "guard_url",
+          "location": {
+            "path": "bytescape-server/src/ap/remote.rs",
+            "start_line": 125,
+            "end_line": 127
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:guard_url",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-62291d737f7295c8:n2",
+          "kind": "call",
+          "label": "Call guard_url_with_policy()",
+          "location": {
+            "path": "bytescape-server/src/ap/remote.rs",
+            "start_line": 126,
+            "end_line": 126
+          },
+          "evidence": "VERIFIED",
+          "detail": "guard_url_with_policy(url, http_allowed())",
+          "metadata": {
+            "calls": [
+              "guard_url_with_policy",
+              "http_allowed"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:guard_url_with_policy",
+              "bytescape-server.src.ap:http_allowed"
+            ]
+          }
+        },
+        {
+          "id": "flow-62291d737f7295c8:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/remote.rs",
+            "start_line": 125,
+            "end_line": 127
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -965,151 +1202,137 @@
           "target": "flow-62291d737f7295c8:n3",
           "label": "",
           "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-ac58475cab66c56c",
+      "name": "guarded_client_with",
+      "symbol": "bytescape-server.src.ap:guarded_client_with",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/remote.rs",
+        "start_line": 131,
+        "end_line": 153
+      },
+      "nodes": [
+        {
+          "id": "flow-ac58475cab66c56c:n1",
+          "kind": "entry",
+          "label": "guarded_client_with",
+          "location": {
+            "path": "bytescape-server/src/ap/remote.rs",
+            "start_line": 131,
+            "end_line": 153
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:guarded_client_with",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
         },
         {
-          "id": "flow-62291d737f7295c8:e3",
-          "source": "flow-62291d737f7295c8:n3",
-          "target": "flow-62291d737f7295c8:n4",
+          "id": "flow-ac58475cab66c56c:n2",
+          "kind": "call",
+          "label": "Call reqwest::redirect::Policy::custom()",
+          "location": {
+            "path": "bytescape-server/src/ap/remote.rs",
+            "start_line": 137,
+            "end_line": 146
+          },
+          "evidence": "VERIFIED",
+          "detail": "let policy = reqwest::redirect::Policy::custom(move |attempt| { if attempt.previous().len() > max_redirects { return attempt.error(\"too many redirects\"); } let url = attempt.url().to_string(); match guard_url_with_policy(&url, allow_http) { Ok(()) => attempt.follow(), Err(e) => attempt.error(e), } });",
+          "metadata": {
+            "calls": [
+              "reqwest::redirect::Policy::custom"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:reqwest::redirect::Policy::custom"
+            ]
+          }
+        },
+        {
+          "id": "flow-ac58475cab66c56c:n3",
+          "kind": "call",
+          "label": "Call reqwest::Client::builder() .timeout(timeout) .redirect(policy) .user_agent(user_agent) .build() .map_err()",
+          "location": {
+            "path": "bytescape-server/src/ap/remote.rs",
+            "start_line": 147,
+            "end_line": 152
+          },
+          "evidence": "VERIFIED",
+          "detail": "reqwest::Client::builder() .timeout(timeout) .redirect(policy) .user_agent(user_agent) .build() .map_err(|e| format!(\"http client: {e}\"))",
+          "metadata": {
+            "calls": [
+              "reqwest::Client::builder() .timeout(timeout) .redirect(policy) .user_agent(user_agent) .build() .map_err",
+              "reqwest::Client::builder() .timeout(timeout) .redirect(policy) .user_agent(user_agent) .build",
+              "reqwest::Client::builder() .timeout(timeout) .redirect(policy) .user_agent",
+              "reqwest::Client::builder() .timeout(timeout) .redirect",
+              "reqwest::Client::builder() .timeout",
+              "reqwest::Client::builder"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:reqwest::Client::builder() .timeout(timeout) .redirect(policy) .user_agent(user_agent) .build() .map_err",
+              "bytescape-server.src.ap:reqwest::Client::builder() .timeout(timeout) .redirect(policy) .user_agent(user_agent) .build",
+              "bytescape-server.src.ap:reqwest::Client::builder() .timeout(timeout) .redirect(policy) .user_agent",
+              "bytescape-server.src.ap:reqwest::Client::builder() .timeout(timeout) .redirect",
+              "bytescape-server.src.ap:reqwest::Client::builder() .timeout",
+              "bytescape-server.src.ap:reqwest::Client::builder"
+            ]
+          }
+        },
+        {
+          "id": "flow-ac58475cab66c56c:n4",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/remote.rs",
+            "start_line": 131,
+            "end_line": 153
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-ac58475cab66c56c:e1",
+          "source": "flow-ac58475cab66c56c:n1",
+          "target": "flow-ac58475cab66c56c:n2",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-62291d737f7295c8:e4",
-          "source": "flow-62291d737f7295c8:n4",
-          "target": "flow-62291d737f7295c8:n5",
+          "id": "flow-ac58475cab66c56c:e2",
+          "source": "flow-ac58475cab66c56c:n2",
+          "target": "flow-ac58475cab66c56c:n3",
           "label": "",
           "evidence": "VERIFIED"
         },
         {
-          "id": "flow-62291d737f7295c8:e5",
-          "source": "flow-62291d737f7295c8:n5",
-          "target": "flow-62291d737f7295c8:n6",
-          "label": "Yes",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-62291d737f7295c8:e6",
-          "source": "flow-62291d737f7295c8:n6",
-          "target": "flow-62291d737f7295c8:n7",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-62291d737f7295c8:e7",
-          "source": "flow-62291d737f7295c8:n5",
-          "target": "flow-62291d737f7295c8:n8",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-62291d737f7295c8:e8",
-          "source": "flow-62291d737f7295c8:n8",
-          "target": "flow-62291d737f7295c8:n9",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-62291d737f7295c8:e9",
-          "source": "flow-62291d737f7295c8:n9",
-          "target": "flow-62291d737f7295c8:n10",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-62291d737f7295c8:e10",
-          "source": "flow-62291d737f7295c8:n10",
-          "target": "flow-62291d737f7295c8:n11",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-62291d737f7295c8:e11",
-          "source": "flow-62291d737f7295c8:n11",
-          "target": "flow-62291d737f7295c8:n12",
-          "label": "Yes",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-62291d737f7295c8:e12",
-          "source": "flow-62291d737f7295c8:n12",
-          "target": "flow-62291d737f7295c8:n13",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-62291d737f7295c8:e13",
-          "source": "flow-62291d737f7295c8:n11",
-          "target": "flow-62291d737f7295c8:n14",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-62291d737f7295c8:e14",
-          "source": "flow-62291d737f7295c8:n14",
-          "target": "flow-62291d737f7295c8:n15",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-62291d737f7295c8:e15",
-          "source": "flow-62291d737f7295c8:n15",
-          "target": "flow-62291d737f7295c8:n16",
-          "label": "Yes",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-62291d737f7295c8:e16",
-          "source": "flow-62291d737f7295c8:n16",
-          "target": "flow-62291d737f7295c8:n17",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-62291d737f7295c8:e17",
-          "source": "flow-62291d737f7295c8:n15",
-          "target": "flow-62291d737f7295c8:n18",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-62291d737f7295c8:e18",
-          "source": "flow-62291d737f7295c8:n18",
-          "target": "flow-62291d737f7295c8:n19",
-          "label": "Iteration",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-62291d737f7295c8:e19",
-          "source": "flow-62291d737f7295c8:n19",
-          "target": "flow-62291d737f7295c8:n20",
-          "label": "Yes",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-62291d737f7295c8:e20",
-          "source": "flow-62291d737f7295c8:n20",
-          "target": "flow-62291d737f7295c8:n21",
-          "label": "",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-62291d737f7295c8:e21",
-          "source": "flow-62291d737f7295c8:n18",
-          "target": "flow-62291d737f7295c8:n22",
-          "label": "Done",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-62291d737f7295c8:e22",
-          "source": "flow-62291d737f7295c8:n19",
-          "target": "flow-62291d737f7295c8:n22",
-          "label": "No",
-          "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-62291d737f7295c8:e23",
-          "source": "flow-62291d737f7295c8:n22",
-          "target": "flow-62291d737f7295c8:n23",
+          "id": "flow-ac58475cab66c56c:e3",
+          "source": "flow-ac58475cab66c56c:n3",
+          "target": "flow-ac58475cab66c56c:n4",
           "label": "",
           "evidence": "VERIFIED"
         }
@@ -1132,8 +1355,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/remote.rs",
-        "start_line": 126,
-        "end_line": 143
+        "start_line": 157,
+        "end_line": 159
       },
       "nodes": [
         {
@@ -1142,8 +1365,8 @@
           "label": "guarded_client",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 126,
-            "end_line": 143
+            "start_line": 157,
+            "end_line": 159
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1156,65 +1379,35 @@
         {
           "id": "flow-50b8c52947cccec7:n2",
           "kind": "call",
-          "label": "Call reqwest::redirect::Policy::custom()",
+          "label": "Call guarded_client_with()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 127,
-            "end_line": 136
+            "start_line": 158,
+            "end_line": 158
           },
           "evidence": "VERIFIED",
-          "detail": "let policy = reqwest::redirect::Policy::custom(|attempt| { if attempt.previous().len() > MAX_REDIRECTS { return attempt.error(\"too many redirects\"); } let url = attempt.url().to_string(); match guard_url(&url) { Ok(()) => attempt.follow(), Err(e) => attempt.error(e), } });",
+          "detail": "guarded_client_with(HTTP_TIMEOUT, USER_AGENT, http_allowed(), MAX_REDIRECTS)",
           "metadata": {
             "calls": [
-              "reqwest::redirect::Policy::custom"
+              "guarded_client_with",
+              "http_allowed"
             ],
             "reachable_from_entry": true,
             "reaches_terminal": true,
             "qualified_calls": [
-              "bytescape-server.src.ap:reqwest::redirect::Policy::custom"
+              "bytescape-server.src.ap:guarded_client_with",
+              "bytescape-server.src.ap:http_allowed"
             ]
           }
         },
         {
           "id": "flow-50b8c52947cccec7:n3",
-          "kind": "call",
-          "label": "Call reqwest::Client::builder() .timeout(HTTP_TIMEOUT) .redirect(policy) .user_agent(USER_AGENT) .build() .map_err()",
-          "location": {
-            "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 137,
-            "end_line": 142
-          },
-          "evidence": "VERIFIED",
-          "detail": "reqwest::Client::builder() .timeout(HTTP_TIMEOUT) .redirect(policy) .user_agent(USER_AGENT) .build() .map_err(|e| format!(\"http client: {e}\"))",
-          "metadata": {
-            "calls": [
-              "reqwest::Client::builder() .timeout(HTTP_TIMEOUT) .redirect(policy) .user_agent(USER_AGENT) .build() .map_err",
-              "reqwest::Client::builder() .timeout(HTTP_TIMEOUT) .redirect(policy) .user_agent(USER_AGENT) .build",
-              "reqwest::Client::builder() .timeout(HTTP_TIMEOUT) .redirect(policy) .user_agent",
-              "reqwest::Client::builder() .timeout(HTTP_TIMEOUT) .redirect",
-              "reqwest::Client::builder() .timeout",
-              "reqwest::Client::builder"
-            ],
-            "reachable_from_entry": true,
-            "reaches_terminal": true,
-            "qualified_calls": [
-              "bytescape-server.src.ap:reqwest::Client::builder() .timeout(HTTP_TIMEOUT) .redirect(policy) .user_agent(USER_AGENT) .build() .map_err",
-              "bytescape-server.src.ap:reqwest::Client::builder() .timeout(HTTP_TIMEOUT) .redirect(policy) .user_agent(USER_AGENT) .build",
-              "bytescape-server.src.ap:reqwest::Client::builder() .timeout(HTTP_TIMEOUT) .redirect(policy) .user_agent",
-              "bytescape-server.src.ap:reqwest::Client::builder() .timeout(HTTP_TIMEOUT) .redirect",
-              "bytescape-server.src.ap:reqwest::Client::builder() .timeout",
-              "bytescape-server.src.ap:reqwest::Client::builder"
-            ]
-          }
-        },
-        {
-          "id": "flow-50b8c52947cccec7:n4",
           "kind": "terminal",
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 126,
-            "end_line": 143
+            "start_line": 157,
+            "end_line": 159
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1238,13 +1431,6 @@
           "target": "flow-50b8c52947cccec7:n3",
           "label": "",
           "evidence": "VERIFIED"
-        },
-        {
-          "id": "flow-50b8c52947cccec7:e3",
-          "source": "flow-50b8c52947cccec7:n3",
-          "target": "flow-50b8c52947cccec7:n4",
-          "label": "",
-          "evidence": "VERIFIED"
         }
       ],
       "calls": [],
@@ -1265,8 +1451,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/remote.rs",
-        "start_line": 146,
-        "end_line": 170
+        "start_line": 162,
+        "end_line": 186
       },
       "nodes": [
         {
@@ -1275,8 +1461,8 @@
           "label": "get_json",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 146,
-            "end_line": 170
+            "start_line": 162,
+            "end_line": 186
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1292,8 +1478,8 @@
           "label": "Call guard_url()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 147,
-            "end_line": 147
+            "start_line": 163,
+            "end_line": 163
           },
           "evidence": "VERIFIED",
           "detail": "guard_url(url)?",
@@ -1314,8 +1500,8 @@
           "label": "Call guarded_client()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 148,
-            "end_line": 148
+            "start_line": 164,
+            "end_line": 164
           },
           "evidence": "VERIFIED",
           "detail": "let client = guarded_client()?;",
@@ -1336,8 +1522,8 @@
           "label": "Call client .get(url) .header()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 149,
-            "end_line": 151
+            "start_line": 165,
+            "end_line": 167
           },
           "evidence": "VERIFIED",
           "detail": "let mut req = client .get(url) .header(reqwest::header::ACCEPT, ACCEPT);",
@@ -1360,8 +1546,8 @@
           "label": "Repeat: for (name, value) in crate::ap::http_sig::signed_get_headers(url, signer, ACCEPT)",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 152,
-            "end_line": 154
+            "start_line": 168,
+            "end_line": 170
           },
           "evidence": "INFERRED",
           "detail": "for (name, value) in crate::ap::http_sig::signed_get_headers(url, signer, ACCEPT) { req = req.header(name, value); }",
@@ -1379,8 +1565,8 @@
           "label": "Call req.header()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 153,
-            "end_line": 153
+            "start_line": 169,
+            "end_line": 169
           },
           "evidence": "VERIFIED",
           "detail": "req = req.header(name, value)",
@@ -1401,8 +1587,8 @@
           "label": "Call req .send() .await .map_err()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 155,
-            "end_line": 158
+            "start_line": 171,
+            "end_line": 174
           },
           "evidence": "VERIFIED",
           "detail": "let resp = req .send() .await .map_err(|e| format!(\"fetch {url}: {e}\"))?;",
@@ -1428,8 +1614,8 @@
           "label": "!resp.status().is_success()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 159,
-            "end_line": 159
+            "start_line": 175,
+            "end_line": 175
           },
           "evidence": "VERIFIED",
           "detail": "!resp.status().is_success()",
@@ -1463,8 +1649,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 160,
-            "end_line": 160
+            "start_line": 176,
+            "end_line": 176
           },
           "evidence": "VERIFIED",
           "detail": "return Err(format!(\"fetch {url}: HTTP {}\", resp.status()))",
@@ -1485,8 +1671,8 @@
           "label": "Return Err(format!(\"fetch {url}: HTTP {}\", resp.status()))",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 160,
-            "end_line": 160
+            "start_line": 176,
+            "end_line": 176
           },
           "evidence": "VERIFIED",
           "detail": "return Err(format!(\"fetch {url}: HTTP {}\", resp.status()))",
@@ -1501,8 +1687,8 @@
           "label": "Call resp .json() .await .map_err()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 162,
-            "end_line": 165
+            "start_line": 178,
+            "end_line": 181
           },
           "evidence": "VERIFIED",
           "detail": "let v: Value = resp .json() .await .map_err(|e| format!(\"fetch {url}: body: {e}\"))?;",
@@ -1525,8 +1711,8 @@
           "label": "!v.is_object()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 166,
-            "end_line": 166
+            "start_line": 182,
+            "end_line": 182
           },
           "evidence": "VERIFIED",
           "detail": "!v.is_object()",
@@ -1560,8 +1746,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 167,
-            "end_line": 167
+            "start_line": 183,
+            "end_line": 183
           },
           "evidence": "VERIFIED",
           "detail": "return Err(format!(\"fetch {url}: not a JSON object\"))",
@@ -1582,8 +1768,8 @@
           "label": "Return Err(format!(\"fetch {url}: not a JSON object\"))",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 167,
-            "end_line": 167
+            "start_line": 183,
+            "end_line": 183
           },
           "evidence": "VERIFIED",
           "detail": "return Err(format!(\"fetch {url}: not a JSON object\"))",
@@ -1598,8 +1784,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 169,
-            "end_line": 169
+            "start_line": 185,
+            "end_line": 185
           },
           "evidence": "VERIFIED",
           "detail": "Ok(v)",
@@ -1620,8 +1806,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 146,
-            "end_line": 170
+            "start_line": 162,
+            "end_line": 186
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1763,8 +1949,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/remote.rs",
-        "start_line": 172,
-        "end_line": 183
+        "start_line": 188,
+        "end_line": 199
       },
       "nodes": [
         {
@@ -1773,8 +1959,8 @@
           "label": "href_of",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 172,
-            "end_line": 183
+            "start_line": 188,
+            "end_line": 199
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1790,8 +1976,8 @@
           "label": "Switch on v?",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 173,
-            "end_line": 182
+            "start_line": 189,
+            "end_line": 198
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1834,8 +2020,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 174,
-            "end_line": 174
+            "start_line": 190,
+            "end_line": 190
           },
           "evidence": "VERIFIED",
           "detail": "Some(s.clone())",
@@ -1858,8 +2044,8 @@
           "label": "Call o .get(\"href\") .or_else(|| o.get(\"url\")) .and_then(|x| x.as_str()) .filter(|s| !s.is_empty()) .map()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 175,
-            "end_line": 180
+            "start_line": 191,
+            "end_line": 196
           },
           "evidence": "VERIFIED",
           "detail": "o .get(\"href\") .or_else(|| o.get(\"url\")) .and_then(|x| x.as_str()) .filter(|s| !s.is_empty()) .map(str::to_string)",
@@ -1888,8 +2074,8 @@
           "label": "None",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 181,
-            "end_line": 181
+            "start_line": 197,
+            "end_line": 197
           },
           "evidence": "VERIFIED",
           "detail": "None",
@@ -1904,8 +2090,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 172,
-            "end_line": 183
+            "start_line": 188,
+            "end_line": 199
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1984,8 +2170,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/remote.rs",
-        "start_line": 188,
-        "end_line": 237
+        "start_line": 204,
+        "end_line": 253
       },
       "nodes": [
         {
@@ -1994,8 +2180,8 @@
           "label": "actor_from_doc",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 188,
-            "end_line": 237
+            "start_line": 204,
+            "end_line": 253
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2011,8 +2197,8 @@
           "label": "Call doc .get(\"id\") .and_then(|v| v.as_str()) .filter(|s| !s.is_empty()) .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 189,
-            "end_line": 193
+            "start_line": 205,
+            "end_line": 209
           },
           "evidence": "VERIFIED",
           "detail": "let id = doc .get(\"id\") .and_then(|v| v.as_str()) .filter(|s| !s.is_empty()) .ok_or_else(|| format!(\"actor doc {actor_url}: missing id\"))?;",
@@ -2039,8 +2225,8 @@
           "label": "id != actor_url",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 194,
-            "end_line": 194
+            "start_line": 210,
+            "end_line": 210
           },
           "evidence": "VERIFIED",
           "detail": "id != actor_url",
@@ -2076,8 +2262,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 195,
-            "end_line": 195
+            "start_line": 211,
+            "end_line": 211
           },
           "evidence": "VERIFIED",
           "detail": "return Err(format!(\"actor doc {actor_url}: id mismatch ({id})\"))",
@@ -2098,8 +2284,8 @@
           "label": "Return Err(format!(\"actor doc {actor_url}: id mismatch ({id})\"))",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 195,
-            "end_line": 195
+            "start_line": 211,
+            "end_line": 211
           },
           "evidence": "VERIFIED",
           "detail": "return Err(format!(\"actor doc {actor_url}: id mismatch ({id})\"))",
@@ -2114,8 +2300,8 @@
           "label": "Call href_of(doc.get(\"inbox\")) .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 197,
-            "end_line": 198
+            "start_line": 213,
+            "end_line": 214
           },
           "evidence": "VERIFIED",
           "detail": "let inbox_url = href_of(doc.get(\"inbox\")) .ok_or_else(|| format!(\"actor doc {actor_url}: missing inbox\"))?;",
@@ -2140,8 +2326,8 @@
           "label": "Call doc .get(\"endpoints\") .and_then(|e| e.get(\"sharedInbox\")) .and_then(|v| v.as_str()) .filter(|s| !s.is_empty()) .ma...",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 199,
-            "end_line": 204
+            "start_line": 215,
+            "end_line": 220
           },
           "evidence": "VERIFIED",
           "detail": "let shared_inbox_url = doc .get(\"endpoints\") .and_then(|e| e.get(\"sharedInbox\")) .and_then(|v| v.as_str()) .filter(|s| !s.is_empty()) .map(str::to_string);",
@@ -2170,8 +2356,8 @@
           "label": "let mut public_key_pem = None",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 206,
-            "end_line": 206
+            "start_line": 222,
+            "end_line": 222
           },
           "evidence": "VERIFIED",
           "detail": "let mut public_key_pem = None;",
@@ -2186,8 +2372,8 @@
           "label": "let Some(pk) = doc.get(\"publicKey\")",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 207,
-            "end_line": 207
+            "start_line": 223,
+            "end_line": 223
           },
           "evidence": "VERIFIED",
           "detail": "let Some(pk) = doc.get(\"publicKey\")",
@@ -2221,8 +2407,8 @@
           "label": "let Some(owner) = pk.get(\"owner\").and_then(|v| v.as_str())",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 208,
-            "end_line": 208
+            "start_line": 224,
+            "end_line": 224
           },
           "evidence": "VERIFIED",
           "detail": "let Some(owner) = pk.get(\"owner\").and_then(|v| v.as_str())",
@@ -2256,8 +2442,8 @@
           "label": "owner != id",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 209,
-            "end_line": 209
+            "start_line": 225,
+            "end_line": 225
           },
           "evidence": "VERIFIED",
           "detail": "owner != id",
@@ -2293,8 +2479,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 210,
-            "end_line": 212
+            "start_line": 226,
+            "end_line": 228
           },
           "evidence": "VERIFIED",
           "detail": "return Err(format!( \"actor doc {actor_url}: key owner mismatch ({owner})\" ))",
@@ -2315,8 +2501,8 @@
           "label": "Return Err(format!( \"actor doc {actor_url}: key owner mismatch ({owner})\" ))",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 210,
-            "end_line": 212
+            "start_line": 226,
+            "end_line": 228
           },
           "evidence": "VERIFIED",
           "detail": "return Err(format!( \"actor doc {actor_url}: key owner mismatch ({owner})\" ))",
@@ -2331,8 +2517,8 @@
           "label": "Call pk .get(\"publicKeyPem\") .and_then(|v| v.as_str()) .filter(|s| !s.is_empty()) .map()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 215,
-            "end_line": 219
+            "start_line": 231,
+            "end_line": 235
           },
           "evidence": "VERIFIED",
           "detail": "public_key_pem = pk .get(\"publicKeyPem\") .and_then(|v| v.as_str()) .filter(|s| !s.is_empty()) .map(str::to_string)",
@@ -2359,8 +2545,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 222,
-            "end_line": 236
+            "start_line": 238,
+            "end_line": 252
           },
           "evidence": "VERIFIED",
           "detail": "Ok(RemoteActor { actor_id: id.to_string(), inbox_url, shared_inbox_url, public_key_pem, preferred_username: doc .get(\"preferredUsername\") .and_then(|v| v.as_str()) .map(str::to_string), display_name: doc .get(\"name\") .and_then(|v| v.as_str()) .map(str::to_string), avatar_url: href_of(doc.get(\"icon\")), })",
@@ -2399,8 +2585,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 188,
-            "end_line": 237
+            "start_line": 204,
+            "end_line": 253
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2549,8 +2735,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/remote.rs",
-        "start_line": 241,
-        "end_line": 247
+        "start_line": 257,
+        "end_line": 263
       },
       "nodes": [
         {
@@ -2559,8 +2745,8 @@
           "label": "fetch_actor",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 241,
-            "end_line": 247
+            "start_line": 257,
+            "end_line": 263
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2576,8 +2762,8 @@
           "label": "Call get_json()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 245,
-            "end_line": 245
+            "start_line": 261,
+            "end_line": 261
           },
           "evidence": "VERIFIED",
           "detail": "let doc = get_json(actor_url, signer).await?;",
@@ -2598,8 +2784,8 @@
           "label": "Call actor_from_doc()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 246,
-            "end_line": 246
+            "start_line": 262,
+            "end_line": 262
           },
           "evidence": "VERIFIED",
           "detail": "actor_from_doc(&doc, actor_url)",
@@ -2620,8 +2806,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 241,
-            "end_line": 247
+            "start_line": 257,
+            "end_line": 263
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2672,8 +2858,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/remote.rs",
-        "start_line": 250,
-        "end_line": 281
+        "start_line": 266,
+        "end_line": 297
       },
       "nodes": [
         {
@@ -2682,8 +2868,8 @@
           "label": "load_cached_actor",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 250,
-            "end_line": 281
+            "start_line": 266,
+            "end_line": 297
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2699,8 +2885,8 @@
           "label": "Call sqlx::query_as( \"SELECT actor_id, inbox_url, shared_inbox_url, public_key_pem, \\ preferred_username, display_name,...",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 254,
-            "end_line": 271
+            "start_line": 270,
+            "end_line": 287
           },
           "evidence": "VERIFIED",
           "detail": "let row: ( String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, ) = sqlx::query_as( \"SELECT actor_id, inbox_url, shared_inbox_url, public_key_pem, \\ preferred_username, display_name, avatar_url \\ FROM ap_remote_actors WHERE actor_id = $1\", ) .bind(actor_id) .fetch_optional(pool) .await .map_err(|e| tracing::warn!(\"[AP] remote actor cache read failed for {actor_id}: {e}\")) .ok()??;",
@@ -2732,8 +2918,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 272,
-            "end_line": 280
+            "start_line": 288,
+            "end_line": 296
           },
           "evidence": "VERIFIED",
           "detail": "Some(RemoteActor { actor_id: row.0, inbox_url: row.1, shared_inbox_url: row.2, public_key_pem: row.3, preferred_username: row.4, display_name: row.5, avatar_url: row.6, })",
@@ -2754,8 +2940,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 250,
-            "end_line": 281
+            "start_line": 266,
+            "end_line": 297
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2806,8 +2992,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/remote.rs",
-        "start_line": 284,
-        "end_line": 308
+        "start_line": 300,
+        "end_line": 324
       },
       "nodes": [
         {
@@ -2816,8 +3002,8 @@
           "label": "upsert_actor",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 284,
-            "end_line": 308
+            "start_line": 300,
+            "end_line": 324
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2833,8 +3019,8 @@
           "label": "Call sqlx::query( \"INSERT INTO ap_remote_actors \\ (actor_id, inbox_url, shared_inbox_url, public_key_pem, preferred_use...",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 285,
-            "end_line": 307
+            "start_line": 301,
+            "end_line": 323
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"INSERT INTO ap_remote_actors \\ (actor_id, inbox_url, shared_inbox_url, public_key_pem, preferred_username, display_name, avatar_url, fetched_at, updated_at) \\ VALUES ($1, $2, $3, $4, $5, $6, $7, now(), now()) \\ ON CONFLICT (actor_id) DO UPDATE SET \\ inbox_url = EXCLUDED.inbox_url, \\ shared_inbox_url = EXCLUDED.shared_inbox_url, \\ public_key_pem = COALESCE(EXCLUDED.public_key_pem, ap_remote_actors.public_key_pem), \\ preferred_username = COALESCE(EXCLUDED.preferred_username, ap_remo...",
@@ -2873,8 +3059,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 284,
-            "end_line": 308
+            "start_line": 300,
+            "end_line": 324
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2918,8 +3104,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/remote.rs",
-        "start_line": 310,
-        "end_line": 312
+        "start_line": 326,
+        "end_line": 328
       },
       "nodes": [
         {
@@ -2928,8 +3114,8 @@
           "label": "cache_is_fresh",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 310,
-            "end_line": 312
+            "start_line": 326,
+            "end_line": 328
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2945,8 +3131,8 @@
           "label": "Call chrono::Utc::now()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 311,
-            "end_line": 311
+            "start_line": 327,
+            "end_line": 327
           },
           "evidence": "VERIFIED",
           "detail": "chrono::Utc::now() - fetched_at < CACHE_TTL",
@@ -2967,8 +3153,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 310,
-            "end_line": 312
+            "start_line": 326,
+            "end_line": 328
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3012,8 +3198,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/remote.rs",
-        "start_line": 325,
-        "end_line": 359
+        "start_line": 341,
+        "end_line": 375
       },
       "nodes": [
         {
@@ -3022,8 +3208,8 @@
           "label": "resolve_delivery_actor",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 325,
-            "end_line": 359
+            "start_line": 341,
+            "end_line": 375
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3039,8 +3225,8 @@
           "label": "let Some(a) = load_cached_actor(pool, actor_url).await",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 330,
-            "end_line": 330
+            "start_line": 346,
+            "end_line": 346
           },
           "evidence": "VERIFIED",
           "detail": "let Some(a) = load_cached_actor(pool, actor_url).await",
@@ -3074,8 +3260,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 331,
-            "end_line": 331
+            "start_line": 347,
+            "end_line": 347
           },
           "evidence": "VERIFIED",
           "detail": "return Some(a)",
@@ -3096,8 +3282,8 @@
           "label": "Return Some(a)",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 331,
-            "end_line": 331
+            "start_line": 347,
+            "end_line": 347
           },
           "evidence": "VERIFIED",
           "detail": "return Some(a)",
@@ -3112,8 +3298,8 @@
           "label": "Call get_json(actor_url, signer).await.ok()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 333,
-            "end_line": 333
+            "start_line": 349,
+            "end_line": 349
           },
           "evidence": "VERIFIED",
           "detail": "let doc = get_json(actor_url, signer).await.ok()?;",
@@ -3136,8 +3322,8 @@
           "label": "Call doc .get(\"id\") .and_then(|v| v.as_str()) .filter(|s| !s.is_empty()) .unwrap_or()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 334,
-            "end_line": 338
+            "start_line": 350,
+            "end_line": 354
           },
           "evidence": "VERIFIED",
           "detail": "let doc_id = doc .get(\"id\") .and_then(|v| v.as_str()) .filter(|s| !s.is_empty()) .unwrap_or(actor_url);",
@@ -3164,8 +3350,8 @@
           "label": "// Alias tolerance with origin pinning: the doc may name a canonical id",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 339,
-            "end_line": 339
+            "start_line": 355,
+            "end_line": 355
           },
           "evidence": "VERIFIED",
           "detail": "// Alias tolerance with origin pinning: the doc may name a canonical id",
@@ -3180,8 +3366,8 @@
           "label": "// (Mastodon serves the same actor at `/@user` and `/users/user`) but never",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 340,
-            "end_line": 340
+            "start_line": 356,
+            "end_line": 356
           },
           "evidence": "VERIFIED",
           "detail": "// (Mastodon serves the same actor at `/@user` and `/users/user`) but never",
@@ -3196,8 +3382,8 @@
           "label": "// an id on another origin.",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 341,
-            "end_line": 341
+            "start_line": 357,
+            "end_line": 357
           },
           "evidence": "VERIFIED",
           "detail": "// an id on another origin.",
@@ -3212,8 +3398,8 @@
           "label": "doc_id != actor_url && !same_origin(doc_id, actor_url)",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 342,
-            "end_line": 342
+            "start_line": 358,
+            "end_line": 358
           },
           "evidence": "VERIFIED",
           "detail": "doc_id != actor_url && !same_origin(doc_id, actor_url)",
@@ -3249,8 +3435,8 @@
           "label": "tracing::warn!(\"[AP] actor doc {actor_url} claims foreign id {doc_id}; refusing\")",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 343,
-            "end_line": 343
+            "start_line": 359,
+            "end_line": 359
           },
           "evidence": "VERIFIED",
           "detail": "tracing::warn!(\"[AP] actor doc {actor_url} claims foreign id {doc_id}; refusing\")",
@@ -3265,8 +3451,8 @@
           "label": "Return None",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 344,
-            "end_line": 344
+            "start_line": 360,
+            "end_line": 360
           },
           "evidence": "VERIFIED",
           "detail": "return None",
@@ -3281,8 +3467,8 @@
           "label": "// Parse against the doc's own id (strict checks: key ownership etc.).",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 346,
-            "end_line": 346
+            "start_line": 362,
+            "end_line": 362
           },
           "evidence": "VERIFIED",
           "detail": "// Parse against the doc's own id (strict checks: key ownership etc.).",
@@ -3297,8 +3483,8 @@
           "label": "Call actor_from_doc(&doc, doc_id).ok()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 347,
-            "end_line": 347
+            "start_line": 363,
+            "end_line": 363
           },
           "evidence": "VERIFIED",
           "detail": "let actor = actor_from_doc(&doc, doc_id).ok()?;",
@@ -3321,8 +3507,8 @@
           "label": "// Cache under the canonical id and, when different, under the alias the",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 348,
-            "end_line": 348
+            "start_line": 364,
+            "end_line": 364
           },
           "evidence": "VERIFIED",
           "detail": "// Cache under the canonical id and, when different, under the alias the",
@@ -3337,8 +3523,8 @@
           "label": "// caller asked about.",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 349,
-            "end_line": 349
+            "start_line": 365,
+            "end_line": 365
           },
           "evidence": "VERIFIED",
           "detail": "// caller asked about.",
@@ -3353,8 +3539,8 @@
           "label": "upsert_actor(pool, &actor).await.is_err()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 350,
-            "end_line": 350
+            "start_line": 366,
+            "end_line": 366
           },
           "evidence": "VERIFIED",
           "detail": "upsert_actor(pool, &actor).await.is_err()",
@@ -3388,8 +3574,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 351,
-            "end_line": 351
+            "start_line": 367,
+            "end_line": 367
           },
           "evidence": "VERIFIED",
           "detail": "return Some(actor)",
@@ -3410,8 +3596,8 @@
           "label": "Return Some(actor)",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 351,
-            "end_line": 351
+            "start_line": 367,
+            "end_line": 367
           },
           "evidence": "VERIFIED",
           "detail": "return Some(actor)",
@@ -3426,8 +3612,8 @@
           "label": "Handle internal condition: doc_id != actor_url",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 353,
-            "end_line": 357
+            "start_line": 369,
+            "end_line": 373
           },
           "evidence": "INFERRED",
           "detail": "if doc_id != actor_url { let mut alias = actor.clone(); alias.actor_id = actor_url.to_string(); let _ = upsert_actor(pool, &alias).await; }",
@@ -3442,8 +3628,8 @@
           "label": "Call Some()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 358,
-            "end_line": 358
+            "start_line": 374,
+            "end_line": 374
           },
           "evidence": "VERIFIED",
           "detail": "Some(actor)",
@@ -3464,8 +3650,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 325,
-            "end_line": 359
+            "start_line": 341,
+            "end_line": 375
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3642,8 +3828,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/remote.rs",
-        "start_line": 364,
-        "end_line": 382
+        "start_line": 380,
+        "end_line": 398
       },
       "nodes": [
         {
@@ -3652,8 +3838,8 @@
           "label": "attributed_to_of",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 364,
-            "end_line": 382
+            "start_line": 380,
+            "end_line": 398
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3669,8 +3855,8 @@
           "label": "let one = |v: &Value| -> Option<String> { match v { Value::String(s) if !s.is_empty() =>...",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 365,
-            "end_line": 377
+            "start_line": 381,
+            "end_line": 393
           },
           "evidence": "VERIFIED",
           "detail": "let one = |v: &Value| -> Option<String> { match v { Value::String(s) if !s.is_empty() => Some(s.clone()), Value::Object(o) => o .get(\"href\") .or_else(|| o.get(\"url\")) .or_else(|| o.get(\"id\")) .and_then(Value::as_str) .filter(|s| !s.is_empty()) .map(str::to_string), _ => None, } };",
@@ -3685,8 +3871,8 @@
           "label": "Switch on doc.get(\"attributedTo\")",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 378,
-            "end_line": 381
+            "start_line": 394,
+            "end_line": 397
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3723,8 +3909,8 @@
           "label": "Call a.iter().find_map()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 379,
-            "end_line": 379
+            "start_line": 395,
+            "end_line": 395
           },
           "evidence": "VERIFIED",
           "detail": "a.iter().find_map(one)",
@@ -3750,8 +3936,8 @@
           "label": "Call other.and_then()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 380,
-            "end_line": 380
+            "start_line": 396,
+            "end_line": 396
           },
           "evidence": "VERIFIED",
           "detail": "other.and_then(one)",
@@ -3772,8 +3958,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 364,
-            "end_line": 382
+            "start_line": 380,
+            "end_line": 398
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3845,8 +4031,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/remote.rs",
-        "start_line": 397,
-        "end_line": 412
+        "start_line": 413,
+        "end_line": 428
       },
       "nodes": [
         {
@@ -3855,8 +4041,8 @@
           "label": "object_author_actor",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 397,
-            "end_line": 412
+            "start_line": 413,
+            "end_line": 428
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3872,8 +4058,8 @@
           "label": "let Ok(doc) = get_json(object_uri, signer).await",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 403,
-            "end_line": 403
+            "start_line": 419,
+            "end_line": 419
           },
           "evidence": "VERIFIED",
           "detail": "let Ok(doc) = get_json(object_uri, signer).await",
@@ -3907,8 +4093,8 @@
           "label": "let Some(author) = attributed_to_of(&doc)",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 404,
-            "end_line": 404
+            "start_line": 420,
+            "end_line": 420
           },
           "evidence": "VERIFIED",
           "detail": "let Some(author) = attributed_to_of(&doc)",
@@ -3942,8 +4128,8 @@
           "label": "Call resolve_delivery_actor()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 405,
-            "end_line": 408
+            "start_line": 421,
+            "end_line": 424
           },
           "evidence": "VERIFIED",
           "detail": "return match resolve_delivery_actor(pool, &author, signer).await { Some(a) => a.actor_id, None => author, }",
@@ -3964,8 +4150,8 @@
           "label": "Return match resolve_delivery_actor(pool, &author, signer).await { Some(a) => a.actor_id, None => author, }",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 405,
-            "end_line": 408
+            "start_line": 421,
+            "end_line": 424
           },
           "evidence": "VERIFIED",
           "detail": "return match resolve_delivery_actor(pool, &author, signer).await { Some(a) => a.actor_id, None => author, }",
@@ -3980,8 +4166,8 @@
           "label": "Call hint.to_string()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 411,
-            "end_line": 411
+            "start_line": 427,
+            "end_line": 427
           },
           "evidence": "VERIFIED",
           "detail": "hint.to_string()",
@@ -4002,8 +4188,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 397,
-            "end_line": 412
+            "start_line": 413,
+            "end_line": 428
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4082,8 +4268,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/remote.rs",
-        "start_line": 415,
-        "end_line": 422
+        "start_line": 431,
+        "end_line": 438
       },
       "nodes": [
         {
@@ -4092,8 +4278,8 @@
           "label": "same_origin",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 415,
-            "end_line": 422
+            "start_line": 431,
+            "end_line": 438
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4109,8 +4295,8 @@
           "label": "Switch on url::Url::parse(a), url::Url::parse(b)",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 416,
-            "end_line": 421
+            "start_line": 432,
+            "end_line": 437
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4146,8 +4332,8 @@
           "label": "Call a.scheme()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 418,
-            "end_line": 418
+            "start_line": 434,
+            "end_line": 434
           },
           "evidence": "VERIFIED",
           "detail": "a.scheme() == b.scheme() && a.host() == b.host() && a.port_or_known_default() == b.port_or_known_default()",
@@ -4178,8 +4364,8 @@
           "label": "false",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 420,
-            "end_line": 420
+            "start_line": 436,
+            "end_line": 436
           },
           "evidence": "VERIFIED",
           "detail": "false",
@@ -4194,8 +4380,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 415,
-            "end_line": 422
+            "start_line": 431,
+            "end_line": 438
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4260,8 +4446,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/remote.rs",
-        "start_line": 426,
-        "end_line": 475
+        "start_line": 455,
+        "end_line": 517
       },
       "nodes": [
         {
@@ -4270,8 +4456,8 @@
           "label": "load_or_fetch_actor",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 426,
-            "end_line": 475
+            "start_line": 455,
+            "end_line": 517
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4287,18 +4473,18 @@
           "label": "Call sqlx::query_as::< _, ( String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<Stri...",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 431,
-            "end_line": 468
+            "start_line": 460,
+            "end_line": 508
           },
           "evidence": "VERIFIED",
-          "detail": "let cached: Option<(RemoteActor, chrono::DateTime<chrono::Utc>)> = { let row = sqlx::query_as::< _, ( String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, chrono::DateTime<chrono::Utc>, ), >( \"SELECT actor_id, inbox_url, shared_inbox_url, public_key_pem, \\ preferred_username, display_name, avatar_url, fetched_at \\ FROM ap_remote_actors WHERE actor_id = $1\", ) .bind(actor_id) .fetch_optional(pool) .await .ok() .flatten(); row.map(|r| { ( RemoteActor { a...",
+          "detail": "let cached: Option<(RemoteActor, chrono::DateTime<chrono::Utc>)> = { let row = match sqlx::query_as::< _, ( String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, chrono::DateTime<chrono::Utc>, ), >( \"SELECT actor_id, inbox_url, shared_inbox_url, public_key_pem, \\ preferred_username, display_name, avatar_url, fetched_at \\ FROM ap_remote_actors WHERE actor_id = $1\", ) .bind(actor_id) .fetch_optional(pool) .await { Ok(row) => row, Err(e) => { // A DB error...",
           "metadata": {
             "calls": [
-              "sqlx::query_as::< _, ( String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, chrono::DateTime<chrono::Utc>, ), >( \"SELECT actor_id, inbox_url, shared_inbox_url, public_key_pem, \\ preferred_username, display_name, avatar_url, fetched_at \\ FROM ap_remote_actors WHERE actor_id = $1\", ) .bind(actor_id) .fetch_optional(pool) .await .ok() .flatten",
-              "sqlx::query_as::< _, ( String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, chrono::DateTime<chrono::Utc>, ), >( \"SELECT actor_id, inbox_url, shared_inbox_url, public_key_pem, \\ preferred_username, display_name, avatar_url, fetched_at \\ FROM ap_remote_actors WHERE actor_id = $1\", ) .bind(actor_id) .fetch_optional(pool) .await .ok",
               "sqlx::query_as::< _, ( String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, chrono::DateTime<chrono::Utc>, ), >( \"SELECT actor_id, inbox_url, shared_inbox_url, public_key_pem, \\ preferred_username, display_name, avatar_url, fetched_at \\ FROM ap_remote_actors WHERE actor_id = $1\", ) .bind(actor_id) .fetch_optional",
               "sqlx::query_as::< _, ( String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, chrono::DateTime<chrono::Utc>, ), >( \"SELECT actor_id, inbox_url, shared_inbox_url, public_key_pem, \\ preferred_username, display_name, avatar_url, fetched_at \\ FROM ap_remote_actors WHERE actor_id = $1\", ) .bind",
               "sqlx::query_as::< _, ( String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, chrono::DateTime<chrono::Utc>, ), >",
+              "Err",
+              "ResolveError::Transient",
               "row.map"
             ],
             "reachable_from_entry": true,
@@ -4307,11 +4493,11 @@
               "db_read"
             ],
             "qualified_calls": [
-              "bytescape-server.src.ap:sqlx::query_as::< _, ( String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, chrono::DateTime<chrono::Utc>, ), >( \"SELECT actor_id, inbox_url, shared_inbox_url, public_key_pem, \\ preferred_username, display_name, avatar_url, fetched_at \\ FROM ap_remote_actors WHERE actor_id = $1\", ) .bind(actor_id) .fetch_optional(pool) .await .ok() .flatten",
-              "bytescape-server.src.ap:sqlx::query_as::< _, ( String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, chrono::DateTime<chrono::Utc>, ), >( \"SELECT actor_id, inbox_url, shared_inbox_url, public_key_pem, \\ preferred_username, display_name, avatar_url, fetched_at \\ FROM ap_remote_actors WHERE actor_id = $1\", ) .bind(actor_id) .fetch_optional(pool) .await .ok",
               "bytescape-server.src.ap:sqlx::query_as::< _, ( String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, chrono::DateTime<chrono::Utc>, ), >( \"SELECT actor_id, inbox_url, shared_inbox_url, public_key_pem, \\ preferred_username, display_name, avatar_url, fetched_at \\ FROM ap_remote_actors WHERE actor_id = $1\", ) .bind(actor_id) .fetch_optional",
               "bytescape-server.src.ap:sqlx::query_as::< _, ( String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, chrono::DateTime<chrono::Utc>, ), >( \"SELECT actor_id, inbox_url, shared_inbox_url, public_key_pem, \\ preferred_username, display_name, avatar_url, fetched_at \\ FROM ap_remote_actors WHERE actor_id = $1\", ) .bind",
               "bytescape-server.src.ap:sqlx::query_as::< _, ( String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, chrono::DateTime<chrono::Utc>, ), >",
+              "bytescape-server.src.ap:Err",
+              "bytescape-server.src.ap:ResolveError::Transient",
               "bytescape-server.src.ap:row.map"
             ]
           }
@@ -4322,8 +4508,8 @@
           "label": "let Some((a, fetched_at)) = cached",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 469,
-            "end_line": 469
+            "start_line": 509,
+            "end_line": 509
           },
           "evidence": "VERIFIED",
           "detail": "let Some((a, fetched_at)) = cached",
@@ -4357,8 +4543,8 @@
           "label": "cache_is_fresh(fetched_at) && a.public_key_pem.is_some()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 470,
-            "end_line": 470
+            "start_line": 510,
+            "end_line": 510
           },
           "evidence": "VERIFIED",
           "detail": "cache_is_fresh(fetched_at) && a.public_key_pem.is_some()",
@@ -4392,8 +4578,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 471,
-            "end_line": 471
+            "start_line": 511,
+            "end_line": 511
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(a)",
@@ -4414,8 +4600,8 @@
           "label": "Return Ok(a)",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 471,
-            "end_line": 471
+            "start_line": 511,
+            "end_line": 511
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(a)",
@@ -4427,16 +4613,17 @@
         {
           "id": "flow-a5a379f29d9ccddc:n7",
           "kind": "call",
-          "label": "Call fetch_actor()",
+          "label": "Call fetch_actor(actor_id, signer) .await .map_err()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 474,
-            "end_line": 474
+            "start_line": 514,
+            "end_line": 516
           },
           "evidence": "VERIFIED",
-          "detail": "fetch_actor(actor_id, signer).await",
+          "detail": "fetch_actor(actor_id, signer) .await .map_err(ResolveError::Unresolvable)",
           "metadata": {
             "calls": [
+              "fetch_actor(actor_id, signer) .await .map_err",
               "fetch_actor"
             ],
             "reachable_from_entry": true,
@@ -4445,6 +4632,7 @@
               "db_read"
             ],
             "qualified_calls": [
+              "bytescape-server.src.ap:fetch_actor(actor_id, signer) .await .map_err",
               "bytescape-server.src.ap:fetch_actor"
             ]
           }
@@ -4455,8 +4643,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 426,
-            "end_line": 475
+            "start_line": 455,
+            "end_line": 517
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -4542,8 +4730,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/ap/remote.rs",
-        "start_line": 479,
-        "end_line": 542
+        "start_line": 521,
+        "end_line": 584
       },
       "nodes": [
         {
@@ -4552,8 +4740,8 @@
           "label": "resolve_handle",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 479,
-            "end_line": 542
+            "start_line": 521,
+            "end_line": 584
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -4569,8 +4757,8 @@
           "label": "Call acct.trim().trim_start_matches()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 484,
-            "end_line": 484
+            "start_line": 526,
+            "end_line": 526
           },
           "evidence": "VERIFIED",
           "detail": "let acct = acct.trim().trim_start_matches('@');",
@@ -4593,8 +4781,8 @@
           "label": "Call acct .split_once('@') .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 485,
-            "end_line": 487
+            "start_line": 527,
+            "end_line": 529
           },
           "evidence": "VERIFIED",
           "detail": "let (user, host) = acct .split_once('@') .ok_or_else(|| format!(\"handle must be user@host, got {acct}\"))?;",
@@ -4617,8 +4805,8 @@
           "label": "user.is_empty() || host.is_empty()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 488,
-            "end_line": 488
+            "start_line": 530,
+            "end_line": 530
           },
           "evidence": "VERIFIED",
           "detail": "user.is_empty() || host.is_empty()",
@@ -4652,8 +4840,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 489,
-            "end_line": 489
+            "start_line": 531,
+            "end_line": 531
           },
           "evidence": "VERIFIED",
           "detail": "return Err(format!(\"handle must be user@host, got {acct}\"))",
@@ -4674,8 +4862,8 @@
           "label": "Return Err(format!(\"handle must be user@host, got {acct}\"))",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 489,
-            "end_line": 489
+            "start_line": 531,
+            "end_line": 531
           },
           "evidence": "VERIFIED",
           "detail": "return Err(format!(\"handle must be user@host, got {acct}\"))",
@@ -4690,8 +4878,8 @@
           "label": "// Cache: same username on the same host, fetched within the TTL.",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 492,
-            "end_line": 492
+            "start_line": 534,
+            "end_line": 534
           },
           "evidence": "VERIFIED",
           "detail": "// Cache: same username on the same host, fetched within the TTL.",
@@ -4706,8 +4894,8 @@
           "label": "Call sqlx::query_as( \"SELECT actor_id FROM ap_remote_actors \\ WHERE preferred_username = $1 AND actor_id LIKE 'http%' A...",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 493,
-            "end_line": 503
+            "start_line": 535,
+            "end_line": 545
           },
           "evidence": "VERIFIED",
           "detail": "let cached: Option<(String,)> = sqlx::query_as( \"SELECT actor_id FROM ap_remote_actors \\ WHERE preferred_username = $1 AND actor_id LIKE 'http%' AND fetched_at > $2 \\ ORDER BY fetched_at DESC LIMIT 1\", ) .bind(user) .bind(chrono::Utc::now() - CACHE_TTL) .fetch_optional(pool) .await .ok() .flatten();",
@@ -4743,8 +4931,8 @@
           "label": "let Some((actor_id,)) = cached",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 504,
-            "end_line": 504
+            "start_line": 546,
+            "end_line": 546
           },
           "evidence": "VERIFIED",
           "detail": "let Some((actor_id,)) = cached",
@@ -4778,8 +4966,8 @@
           "label": "Call url::Url::parse(&actor_id) .ok() .and_then(|u| u.host_str().map(|h| h.eq_ignore_ascii_case(host))) .unwrap_or()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 505,
-            "end_line": 508
+            "start_line": 547,
+            "end_line": 550
           },
           "evidence": "VERIFIED",
           "detail": "let same_host = url::Url::parse(&actor_id) .ok() .and_then(|u| u.host_str().map(|h| h.eq_ignore_ascii_case(host))) .unwrap_or(false);",
@@ -4806,8 +4994,8 @@
           "label": "same_host",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 509,
-            "end_line": 509
+            "start_line": 551,
+            "end_line": 551
           },
           "evidence": "VERIFIED",
           "detail": "same_host",
@@ -4841,8 +5029,8 @@
           "label": "let Some(a) = load_cached_actor(pool, &actor_id).await",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 510,
-            "end_line": 510
+            "start_line": 552,
+            "end_line": 552
           },
           "evidence": "VERIFIED",
           "detail": "let Some(a) = load_cached_actor(pool, &actor_id).await",
@@ -4876,8 +5064,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 511,
-            "end_line": 511
+            "start_line": 553,
+            "end_line": 553
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(a)",
@@ -4898,8 +5086,8 @@
           "label": "Return Ok(a)",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 511,
-            "end_line": 511
+            "start_line": 553,
+            "end_line": 553
           },
           "evidence": "VERIFIED",
           "detail": "return Ok(a)",
@@ -4914,8 +5102,8 @@
           "label": "let resource = format!(\"acct:{user}@{host}\")",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 516,
-            "end_line": 516
+            "start_line": 558,
+            "end_line": 558
           },
           "evidence": "VERIFIED",
           "detail": "let resource = format!(\"acct:{user}@{host}\");",
@@ -4930,8 +5118,8 @@
           "label": "let wf_url = format!( \"https://{host}/.well-known/webfinger?resource={}\", urlencoding::en...",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 517,
-            "end_line": 520
+            "start_line": 559,
+            "end_line": 562
           },
           "evidence": "VERIFIED",
           "detail": "let wf_url = format!( \"https://{host}/.well-known/webfinger?resource={}\", urlencoding::encode(&resource) );",
@@ -4946,8 +5134,8 @@
           "label": "Call get_json()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 521,
-            "end_line": 521
+            "start_line": 563,
+            "end_line": 563
           },
           "evidence": "VERIFIED",
           "detail": "let doc = get_json(&wf_url, signer).await?;",
@@ -4968,8 +5156,8 @@
           "label": "Call doc .get(\"links\") .and_then(|l| l.as_array()) .ok_or_else()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 522,
-            "end_line": 525
+            "start_line": 564,
+            "end_line": 567
           },
           "evidence": "VERIFIED",
           "detail": "let links = doc .get(\"links\") .and_then(|l| l.as_array()) .ok_or_else(|| format!(\"webfinger {acct}: no links\"))?;",
@@ -4994,8 +5182,8 @@
           "label": "Call links .iter() .find(|l| { l.get(\"rel\").and_then(|r| r.as_str()) == Some(\"self\") && l.get(\"type\") .and_then(|t| t.a...",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 526,
-            "end_line": 540
+            "start_line": 568,
+            "end_line": 582
           },
           "evidence": "VERIFIED",
           "detail": "let actor_url = links .iter() .find(|l| { l.get(\"rel\").and_then(|r| r.as_str()) == Some(\"self\") && l.get(\"type\") .and_then(|t| t.as_str()) .map(|t| { t.contains(\"activity+json\") || t.contains(\"ld+json\") }) .unwrap_or(false) }) .and_then(|l| l.get(\"href\").and_then(|h| h.as_str())) .filter(|s| !s.is_empty()) .ok_or_else(|| format!(\"webfinger {acct}: no activity+json self link\"))? .to_string();",
@@ -5029,8 +5217,8 @@
           "label": "Call fetch_actor()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 541,
-            "end_line": 541
+            "start_line": 583,
+            "end_line": 583
           },
           "evidence": "VERIFIED",
           "detail": "fetch_actor(&actor_url, signer).await",
@@ -5054,8 +5242,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 479,
-            "end_line": 542
+            "start_line": 521,
+            "end_line": 584
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5239,8 +5427,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/remote.rs",
-        "start_line": 549,
-        "end_line": 568
+        "start_line": 591,
+        "end_line": 610
       },
       "nodes": [
         {
@@ -5249,8 +5437,8 @@
           "label": "guard_rejects_private_and_non_https_targets",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 549,
-            "end_line": 568
+            "start_line": 591,
+            "end_line": 610
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5266,8 +5454,8 @@
           "label": "// Non-https is refused outright.",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 550,
-            "end_line": 550
+            "start_line": 592,
+            "end_line": 592
           },
           "evidence": "VERIFIED",
           "detail": "// Non-https is refused outright.",
@@ -5282,8 +5470,8 @@
           "label": "assert!(guard_url(\"http://93.184.216.34/x\").is_err())",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 551,
-            "end_line": 551
+            "start_line": 593,
+            "end_line": 593
           },
           "evidence": "VERIFIED",
           "detail": "assert!(guard_url(\"http://93.184.216.34/x\").is_err())",
@@ -5298,8 +5486,8 @@
           "label": "// Loopback / private / link-local / CGNAT / reserved, v4 + v6.",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 552,
-            "end_line": 552
+            "start_line": 594,
+            "end_line": 594
           },
           "evidence": "VERIFIED",
           "detail": "// Loopback / private / link-local / CGNAT / reserved, v4 + v6.",
@@ -5314,8 +5502,8 @@
           "label": "Repeat: for url in [ \"https://127.0.0.1/x\", \"https://10.0.0.1/x\", \"https://172.16.0.9/x\", \"https://...",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 553,
-            "end_line": 567
+            "start_line": 595,
+            "end_line": 609
           },
           "evidence": "INFERRED",
           "detail": "for url in [ \"https://127.0.0.1/x\", \"https://10.0.0.1/x\", \"https://172.16.0.9/x\", \"https://192.168.1.5/x\", \"https://169.254.169.254/latest/meta-data\", \"https://100.64.0.1/x\", \"https://240.0.0.1/x\", \"https://[::1]/x\", \"https://[fc00::1]/x\", \"https://[fe80::1]/x\", \"https://[::ffff:127.0.0.1]/x\", ] { assert!(guard_url(url).is_err(), \"must reject {url}\"); }",
@@ -5333,8 +5521,8 @@
           "label": "assert!(guard_url(url).is_err(), \"must reject {url}\")",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 566,
-            "end_line": 566
+            "start_line": 608,
+            "end_line": 608
           },
           "evidence": "VERIFIED",
           "detail": "assert!(guard_url(url).is_err(), \"must reject {url}\")",
@@ -5349,8 +5537,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 549,
-            "end_line": 568
+            "start_line": 591,
+            "end_line": 610
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5429,8 +5617,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/remote.rs",
-        "start_line": 571,
-        "end_line": 575
+        "start_line": 613,
+        "end_line": 617
       },
       "nodes": [
         {
@@ -5439,8 +5627,8 @@
           "label": "guard_allows_public_targets",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 571,
-            "end_line": 575
+            "start_line": 613,
+            "end_line": 617
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5456,8 +5644,8 @@
           "label": "// Literal public addresses (no DNS in tests).",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 572,
-            "end_line": 572
+            "start_line": 614,
+            "end_line": 614
           },
           "evidence": "VERIFIED",
           "detail": "// Literal public addresses (no DNS in tests).",
@@ -5472,8 +5660,8 @@
           "label": "assert!(guard_url(\"https://93.184.216.34/x\").is_ok())",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 573,
-            "end_line": 573
+            "start_line": 615,
+            "end_line": 615
           },
           "evidence": "VERIFIED",
           "detail": "assert!(guard_url(\"https://93.184.216.34/x\").is_ok())",
@@ -5488,8 +5676,8 @@
           "label": "assert!(guard_url(\"https://8.8.8.8/x\").is_ok())",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 574,
-            "end_line": 574
+            "start_line": 616,
+            "end_line": 616
           },
           "evidence": "VERIFIED",
           "detail": "assert!(guard_url(\"https://8.8.8.8/x\").is_ok())",
@@ -5504,8 +5692,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 571,
-            "end_line": 575
+            "start_line": 613,
+            "end_line": 617
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5563,8 +5751,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/remote.rs",
-        "start_line": 578,
-        "end_line": 609
+        "start_line": 620,
+        "end_line": 651
       },
       "nodes": [
         {
@@ -5573,8 +5761,8 @@
           "label": "actor_from_doc_enforces_id_and_key_ownership",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 578,
-            "end_line": 609
+            "start_line": 620,
+            "end_line": 651
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -5590,8 +5778,8 @@
           "label": "let doc = serde_json::json!({ \"id\": \"https://remote.test/users/alice\", \"type\": \"Person\",...",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 579,
-            "end_line": 592
+            "start_line": 621,
+            "end_line": 634
           },
           "evidence": "VERIFIED",
           "detail": "let doc = serde_json::json!({ \"id\": \"https://remote.test/users/alice\", \"type\": \"Person\", \"preferredUsername\": \"alice\", \"name\": \"Alice\", \"inbox\": \"https://remote.test/users/alice/inbox\", \"endpoints\": {\"sharedInbox\": \"https://remote.test/inbox\"}, \"publicKey\": { \"id\": \"https://remote.test/users/alice#main-key\", \"owner\": \"https://remote.test/users/alice\", \"publicKeyPem\": \"PEM\" }, \"icon\": {\"type\": \"Image\", \"url\": \"https://remote.test/a.png\"} });",
@@ -5606,8 +5794,8 @@
           "label": "Call actor_from_doc(&doc, \"https://remote.test/users/alice\").expect()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 593,
-            "end_line": 593
+            "start_line": 635,
+            "end_line": 635
           },
           "evidence": "VERIFIED",
           "detail": "let a = actor_from_doc(&doc, \"https://remote.test/users/alice\").expect(\"parse\");",
@@ -5630,8 +5818,8 @@
           "label": "assert_eq!(a.actor_id, \"https://remote.test/users/alice\")",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 594,
-            "end_line": 594
+            "start_line": 636,
+            "end_line": 636
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(a.actor_id, \"https://remote.test/users/alice\")",
@@ -5646,8 +5834,8 @@
           "label": "assert_eq!(a.inbox_url, \"https://remote.test/users/alice/inbox\")",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 595,
-            "end_line": 595
+            "start_line": 637,
+            "end_line": 637
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(a.inbox_url, \"https://remote.test/users/alice/inbox\")",
@@ -5662,8 +5850,8 @@
           "label": "assert_eq!(a.shared_inbox_url.as_deref(), Some(\"https://remote.test/inbox\"))",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 596,
-            "end_line": 596
+            "start_line": 638,
+            "end_line": 638
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(a.shared_inbox_url.as_deref(), Some(\"https://remote.test/inbox\"))",
@@ -5678,8 +5866,8 @@
           "label": "assert_eq!(a.delivery_inbox(), \"https://remote.test/inbox\")",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 597,
-            "end_line": 597
+            "start_line": 639,
+            "end_line": 639
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(a.delivery_inbox(), \"https://remote.test/inbox\")",
@@ -5694,8 +5882,8 @@
           "label": "assert_eq!(a.public_key_pem.as_deref(), Some(\"PEM\"))",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 598,
-            "end_line": 598
+            "start_line": 640,
+            "end_line": 640
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(a.public_key_pem.as_deref(), Some(\"PEM\"))",
@@ -5710,8 +5898,8 @@
           "label": "assert_eq!(a.preferred_username.as_deref(), Some(\"alice\"))",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 599,
-            "end_line": 599
+            "start_line": 641,
+            "end_line": 641
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(a.preferred_username.as_deref(), Some(\"alice\"))",
@@ -5726,8 +5914,8 @@
           "label": "assert_eq!(a.avatar_url.as_deref(), Some(\"https://remote.test/a.png\"))",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 600,
-            "end_line": 600
+            "start_line": 642,
+            "end_line": 642
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(a.avatar_url.as_deref(), Some(\"https://remote.test/a.png\"))",
@@ -5742,8 +5930,8 @@
           "label": "// id mismatch → rejected.",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 602,
-            "end_line": 602
+            "start_line": 644,
+            "end_line": 644
           },
           "evidence": "VERIFIED",
           "detail": "// id mismatch → rejected.",
@@ -5758,8 +5946,8 @@
           "label": "assert!(actor_from_doc(&doc, \"https://remote.test/users/bob\").is_err())",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 603,
-            "end_line": 603
+            "start_line": 645,
+            "end_line": 645
           },
           "evidence": "VERIFIED",
           "detail": "assert!(actor_from_doc(&doc, \"https://remote.test/users/bob\").is_err())",
@@ -5774,8 +5962,8 @@
           "label": "// Key owned by someone else → rejected.",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 605,
-            "end_line": 605
+            "start_line": 647,
+            "end_line": 647
           },
           "evidence": "VERIFIED",
           "detail": "// Key owned by someone else → rejected.",
@@ -5790,8 +5978,8 @@
           "label": "Call doc.clone()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 606,
-            "end_line": 606
+            "start_line": 648,
+            "end_line": 648
           },
           "evidence": "VERIFIED",
           "detail": "let mut spoofed = doc.clone();",
@@ -5812,8 +6000,8 @@
           "label": "spoofed[\"publicKey\"][\"owner\"] = serde_json::json!(\"https://remote.test/users/bob\")",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 607,
-            "end_line": 607
+            "start_line": 649,
+            "end_line": 649
           },
           "evidence": "VERIFIED",
           "detail": "spoofed[\"publicKey\"][\"owner\"] = serde_json::json!(\"https://remote.test/users/bob\")",
@@ -5828,8 +6016,8 @@
           "label": "assert!(actor_from_doc(&spoofed, \"https://remote.test/users/alice\").is_err())",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 608,
-            "end_line": 608
+            "start_line": 650,
+            "end_line": 650
           },
           "evidence": "VERIFIED",
           "detail": "assert!(actor_from_doc(&spoofed, \"https://remote.test/users/alice\").is_err())",
@@ -5844,8 +6032,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 578,
-            "end_line": 609
+            "start_line": 620,
+            "end_line": 651
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -5987,8 +6175,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/remote.rs",
-        "start_line": 612,
-        "end_line": 638
+        "start_line": 654,
+        "end_line": 680
       },
       "nodes": [
         {
@@ -5997,8 +6185,8 @@
           "label": "attributed_to_of_extracts_the_real_actor_id",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 612,
-            "end_line": 638
+            "start_line": 654,
+            "end_line": 680
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -6014,8 +6202,8 @@
           "label": "// Plain string.",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 613,
-            "end_line": 613
+            "start_line": 655,
+            "end_line": 655
           },
           "evidence": "VERIFIED",
           "detail": "// Plain string.",
@@ -6030,8 +6218,8 @@
           "label": "assert_eq!( attributed_to_of(&serde_json::json!({\"attributedTo\": \"https://remote.test/use...",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 614,
-            "end_line": 617
+            "start_line": 656,
+            "end_line": 659
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( attributed_to_of(&serde_json::json!({\"attributedTo\": \"https://remote.test/users/z\"})), Some(\"https://remote.test/users/z\".to_string()) )",
@@ -6046,8 +6234,8 @@
           "label": "// Array: first usable entry wins (link objects via `href`).",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 618,
-            "end_line": 618
+            "start_line": 660,
+            "end_line": 660
           },
           "evidence": "VERIFIED",
           "detail": "// Array: first usable entry wins (link objects via `href`).",
@@ -6062,8 +6250,8 @@
           "label": "assert_eq!( attributed_to_of(&serde_json::json!({ \"attributedTo\": [ {\"type\": \"Link\", \"hre...",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 619,
-            "end_line": 627
+            "start_line": 661,
+            "end_line": 669
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( attributed_to_of(&serde_json::json!({ \"attributedTo\": [ {\"type\": \"Link\", \"href\": \"https://remote.test/users/z\"}, \"https://remote.test/users/y\" ] })), Some(\"https://remote.test/users/z\".to_string()) )",
@@ -6078,8 +6266,8 @@
           "label": "// Embedded actor object (Mastodon serves the actor inline).",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 628,
-            "end_line": 628
+            "start_line": 670,
+            "end_line": 670
           },
           "evidence": "VERIFIED",
           "detail": "// Embedded actor object (Mastodon serves the actor inline).",
@@ -6094,8 +6282,8 @@
           "label": "assert_eq!( attributed_to_of(&serde_json::json!({ \"attributedTo\": {\"id\": \"https://remote....",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 629,
-            "end_line": 634
+            "start_line": 671,
+            "end_line": 676
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( attributed_to_of(&serde_json::json!({ \"attributedTo\": {\"id\": \"https://remote.test/users/z\", \"type\": \"Person\"} })), Some(\"https://remote.test/users/z\".to_string()) )",
@@ -6110,8 +6298,8 @@
           "label": "// Absent / empty → None (caller keeps its hint).",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 635,
-            "end_line": 635
+            "start_line": 677,
+            "end_line": 677
           },
           "evidence": "VERIFIED",
           "detail": "// Absent / empty → None (caller keeps its hint).",
@@ -6126,8 +6314,8 @@
           "label": "assert_eq!(attributed_to_of(&serde_json::json!({\"type\": \"Note\"})), None)",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 636,
-            "end_line": 636
+            "start_line": 678,
+            "end_line": 678
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(attributed_to_of(&serde_json::json!({\"type\": \"Note\"})), None)",
@@ -6142,8 +6330,8 @@
           "label": "assert_eq!(attributed_to_of(&serde_json::json!({\"attributedTo\": \"\"})), None)",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 637,
-            "end_line": 637
+            "start_line": 679,
+            "end_line": 679
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(attributed_to_of(&serde_json::json!({\"attributedTo\": \"\"})), None)",
@@ -6158,8 +6346,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 612,
-            "end_line": 638
+            "start_line": 654,
+            "end_line": 680
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -6259,8 +6447,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/ap/remote.rs",
-        "start_line": 641,
-        "end_line": 659
+        "start_line": 683,
+        "end_line": 701
       },
       "nodes": [
         {
@@ -6269,8 +6457,8 @@
           "label": "object_author_actor_keeps_the_hint_when_dereference_fails",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 641,
-            "end_line": 659
+            "start_line": 683,
+            "end_line": 701
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -6286,8 +6474,8 @@
           "label": "Call crate::ap::testutil::connect_pool()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 642,
-            "end_line": 644
+            "start_line": 684,
+            "end_line": 686
           },
           "evidence": "VERIFIED",
           "detail": "let Some(pool) = crate::ap::testutil::connect_pool().await else { return; };",
@@ -6308,8 +6496,8 @@
           "label": "// Loopback is SSRF-guarded, so the object fetch fails deterministically",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 645,
-            "end_line": 645
+            "start_line": 687,
+            "end_line": 687
           },
           "evidence": "VERIFIED",
           "detail": "// Loopback is SSRF-guarded, so the object fetch fails deterministically",
@@ -6324,8 +6512,8 @@
           "label": "// and offline: the dereference is best-effort and must never degrade",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 646,
-            "end_line": 646
+            "start_line": 688,
+            "end_line": 688
           },
           "evidence": "VERIFIED",
           "detail": "// and offline: the dereference is best-effort and must never degrade",
@@ -6340,8 +6528,8 @@
           "label": "// below the pre-fix audience hint (unsigned AND signed callers).",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 647,
-            "end_line": 647
+            "start_line": 689,
+            "end_line": 689
           },
           "evidence": "VERIFIED",
           "detail": "// below the pre-fix audience hint (unsigned AND signed callers).",
@@ -6356,8 +6544,8 @@
           "label": "let hint = \"https://remote.test/users/z\"",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 648,
-            "end_line": 648
+            "start_line": 690,
+            "end_line": 690
           },
           "evidence": "VERIFIED",
           "detail": "let hint = \"https://remote.test/users/z\";",
@@ -6372,8 +6560,8 @@
           "label": "Call object_author_actor()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 649,
-            "end_line": 649
+            "start_line": 691,
+            "end_line": 691
           },
           "evidence": "VERIFIED",
           "detail": "let got = object_author_actor(&pool, \"https://127.0.0.1/statuses/1\", hint, None).await;",
@@ -6394,8 +6582,8 @@
           "label": "assert_eq!(got, hint, \"failed dereference falls back to the hint\")",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 650,
-            "end_line": 650
+            "start_line": 692,
+            "end_line": 692
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(got, hint, \"failed dereference falls back to the hint\")",
@@ -6410,8 +6598,8 @@
           "label": "Call object_author_actor()",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 651,
-            "end_line": 657
+            "start_line": 693,
+            "end_line": 699
           },
           "evidence": "VERIFIED",
           "detail": "let got = object_author_actor( &pool, \"https://127.0.0.1/statuses/1\", hint, Some((\"https://remote.test/users/y#main-key\", \"PEM\")), ) .await;",
@@ -6434,8 +6622,8 @@
           "label": "assert_eq!(got, hint, \"signed caller degrades the same way\")",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 658,
-            "end_line": 658
+            "start_line": 700,
+            "end_line": 700
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(got, hint, \"signed caller degrades the same way\")",
@@ -6450,8 +6638,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/ap/remote.rs",
-            "start_line": 641,
-            "end_line": 659
+            "start_line": 683,
+            "end_line": 701
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -6529,6 +6717,213 @@
           "id": "flow-e3bbe7d5dee192ca:e10",
           "source": "flow-e3bbe7d5dee192ca:n10",
           "target": "flow-e3bbe7d5dee192ca:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-fbaa71adafdb07f2",
+      "name": "cache_db_error_is_transient_not_a_silent_miss",
+      "symbol": "bytescape-server.src.ap:cache_db_error_is_transient_not_a_silent_miss",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/ap/remote.rs",
+        "start_line": 709,
+        "end_line": 724
+      },
+      "nodes": [
+        {
+          "id": "flow-fbaa71adafdb07f2:n1",
+          "kind": "entry",
+          "label": "cache_db_error_is_transient_not_a_silent_miss",
+          "location": {
+            "path": "bytescape-server/src/ap/remote.rs",
+            "start_line": 709,
+            "end_line": 724
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:cache_db_error_is_transient_not_a_silent_miss",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fbaa71adafdb07f2:n2",
+          "kind": "action",
+          "label": "// A pool that can never serve a query = the saturation blip, offline",
+          "location": {
+            "path": "bytescape-server/src/ap/remote.rs",
+            "start_line": 710,
+            "end_line": 710
+          },
+          "evidence": "VERIFIED",
+          "detail": "// A pool that can never serve a query = the saturation blip, offline",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fbaa71adafdb07f2:n3",
+          "kind": "action",
+          "label": "// and deterministic (acquire times out → sqlx error).",
+          "location": {
+            "path": "bytescape-server/src/ap/remote.rs",
+            "start_line": 711,
+            "end_line": 711
+          },
+          "evidence": "VERIFIED",
+          "detail": "// and deterministic (acquire times out → sqlx error).",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fbaa71adafdb07f2:n4",
+          "kind": "call",
+          "label": "Call sqlx::postgres::PgPoolOptions::new() .max_connections(1) .acquire_timeout(std::time::Duration::from_millis(300)) ....",
+          "location": {
+            "path": "bytescape-server/src/ap/remote.rs",
+            "start_line": 712,
+            "end_line": 716
+          },
+          "evidence": "VERIFIED",
+          "detail": "let dead = sqlx::postgres::PgPoolOptions::new() .max_connections(1) .acquire_timeout(std::time::Duration::from_millis(300)) .connect_lazy(\"postgres://127.0.0.1:1/dead\") .expect(\"lazy pool\");",
+          "metadata": {
+            "calls": [
+              "sqlx::postgres::PgPoolOptions::new() .max_connections(1) .acquire_timeout(std::time::Duration::from_millis(300)) .connect_lazy(\"postgres://127.0.0.1:1/dead\") .expect",
+              "sqlx::postgres::PgPoolOptions::new() .max_connections(1) .acquire_timeout(std::time::Duration::from_millis(300)) .connect_lazy",
+              "sqlx::postgres::PgPoolOptions::new() .max_connections(1) .acquire_timeout",
+              "sqlx::postgres::PgPoolOptions::new() .max_connections",
+              "sqlx::postgres::PgPoolOptions::new",
+              "std::time::Duration::from_millis"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:sqlx::postgres::PgPoolOptions::new() .max_connections(1) .acquire_timeout(std::time::Duration::from_millis(300)) .connect_lazy(\"postgres://127.0.0.1:1/dead\") .expect",
+              "bytescape-server.src.ap:sqlx::postgres::PgPoolOptions::new() .max_connections(1) .acquire_timeout(std::time::Duration::from_millis(300)) .connect_lazy",
+              "bytescape-server.src.ap:sqlx::postgres::PgPoolOptions::new() .max_connections(1) .acquire_timeout",
+              "bytescape-server.src.ap:sqlx::postgres::PgPoolOptions::new() .max_connections",
+              "bytescape-server.src.ap:sqlx::postgres::PgPoolOptions::new",
+              "bytescape-server.src.ap:std::time::Duration::from_millis"
+            ]
+          }
+        },
+        {
+          "id": "flow-fbaa71adafdb07f2:n5",
+          "kind": "call",
+          "label": "Call load_or_fetch_actor(&dead, \"https://probe.ap.test/users/x\", None) .await .expect_err()",
+          "location": {
+            "path": "bytescape-server/src/ap/remote.rs",
+            "start_line": 717,
+            "end_line": 719
+          },
+          "evidence": "VERIFIED",
+          "detail": "let err = load_or_fetch_actor(&dead, \"https://probe.ap.test/users/x\", None) .await .expect_err(\"dead pool must not resolve an actor\");",
+          "metadata": {
+            "calls": [
+              "load_or_fetch_actor(&dead, \"https://probe.ap.test/users/x\", None) .await .expect_err",
+              "load_or_fetch_actor"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.ap:load_or_fetch_actor(&dead, \"https://probe.ap.test/users/x\", None) .await .expect_err",
+              "bytescape-server.src.ap:load_or_fetch_actor"
+            ]
+          }
+        },
+        {
+          "id": "flow-fbaa71adafdb07f2:n6",
+          "kind": "action",
+          "label": "assert!( matches!(err, ResolveError::Transient(_)), \"DB failure must classify Transient,...",
+          "location": {
+            "path": "bytescape-server/src/ap/remote.rs",
+            "start_line": 720,
+            "end_line": 723
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert!( matches!(err, ResolveError::Transient(_)), \"DB failure must classify Transient, got: {err:?}\" )",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-fbaa71adafdb07f2:n7",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/remote.rs",
+            "start_line": 709,
+            "end_line": 724
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-fbaa71adafdb07f2:e1",
+          "source": "flow-fbaa71adafdb07f2:n1",
+          "target": "flow-fbaa71adafdb07f2:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fbaa71adafdb07f2:e2",
+          "source": "flow-fbaa71adafdb07f2:n2",
+          "target": "flow-fbaa71adafdb07f2:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fbaa71adafdb07f2:e3",
+          "source": "flow-fbaa71adafdb07f2:n3",
+          "target": "flow-fbaa71adafdb07f2:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fbaa71adafdb07f2:e4",
+          "source": "flow-fbaa71adafdb07f2:n4",
+          "target": "flow-fbaa71adafdb07f2:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fbaa71adafdb07f2:e5",
+          "source": "flow-fbaa71adafdb07f2:n5",
+          "target": "flow-fbaa71adafdb07f2:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-fbaa71adafdb07f2:e6",
+          "source": "flow-fbaa71adafdb07f2:n6",
+          "target": "flow-fbaa71adafdb07f2:n7",
           "label": "",
           "evidence": "VERIFIED"
         }

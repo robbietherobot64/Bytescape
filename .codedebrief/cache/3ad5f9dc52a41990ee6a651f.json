@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/api/rss.rs",
   "language": "rust",
-  "sha256": "02239c59539aef7da72ba7d0ffc486484197196d841d5c06bdbeb092973ef306",
+  "sha256": "325062a553553784e5f88543e7b5c28bd612f6959a689d5e45ba7eac9d5a77b4",
   "flows": [
     {
       "id": "flow-e0e86d93e560be78",
@@ -1353,7 +1353,7 @@
       "location": {
         "path": "bytescape-server/src/api/rss.rs",
         "start_line": 272,
-        "end_line": 360
+        "end_line": 361
       },
       "nodes": [
         {
@@ -1363,7 +1363,7 @@
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
             "start_line": 272,
-            "end_line": 360
+            "end_line": 361
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1536,10 +1536,10 @@
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
             "start_line": 354,
-            "end_line": 359
+            "end_line": 360
           },
           "evidence": "VERIFIED",
-          "detail": "Ok(Json(FeedResponse { items: posts, cursor: None, has_more, phase: None, }))",
+          "detail": "Ok(Json(FeedResponse { items: posts, cursor: None, has_more, phase: None, platform_counts: None, }))",
           "metadata": {
             "calls": [
               "Ok",
@@ -1560,7 +1560,7 @@
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
             "start_line": 272,
-            "end_line": 360
+            "end_line": 361
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1653,8 +1653,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/api/rss.rs",
-        "start_line": 364,
-        "end_line": 431
+        "start_line": 365,
+        "end_line": 432
       },
       "nodes": [
         {
@@ -1663,8 +1663,8 @@
           "label": "normalize_to_rss_url",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 364,
-            "end_line": 431
+            "start_line": 365,
+            "end_line": 432
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1680,8 +1680,8 @@
           "label": "Call url.trim().trim_end_matches()",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 365,
-            "end_line": 365
+            "start_line": 366,
+            "end_line": 366
           },
           "evidence": "VERIFIED",
           "detail": "let url = url.trim().trim_end_matches('/');",
@@ -1704,8 +1704,8 @@
           "label": "// YouTube: @handle, channel/ID, c/name → RSS feed",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 367,
-            "end_line": 367
+            "start_line": 368,
+            "end_line": 368
           },
           "evidence": "VERIFIED",
           "detail": "// YouTube: @handle, channel/ID, c/name → RSS feed",
@@ -1720,8 +1720,8 @@
           "label": "url.contains(\"youtube.com\") || url.contains(\"youtu.be\")",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 368,
-            "end_line": 368
+            "start_line": 369,
+            "end_line": 369
           },
           "evidence": "VERIFIED",
           "detail": "url.contains(\"youtube.com\") || url.contains(\"youtu.be\")",
@@ -1755,8 +1755,8 @@
           "label": "// Already an RSS feed",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 369,
-            "end_line": 369
+            "start_line": 370,
+            "end_line": 370
           },
           "evidence": "VERIFIED",
           "detail": "// Already an RSS feed",
@@ -1771,8 +1771,8 @@
           "label": "url.contains(\"feeds/videos.xml\")",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 370,
-            "end_line": 370
+            "start_line": 371,
+            "end_line": 371
           },
           "evidence": "VERIFIED",
           "detail": "url.contains(\"feeds/videos.xml\")",
@@ -1806,8 +1806,8 @@
           "label": "Call url.to_string()",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 371,
-            "end_line": 371
+            "start_line": 372,
+            "end_line": 372
           },
           "evidence": "VERIFIED",
           "detail": "return url.to_string()",
@@ -1828,8 +1828,8 @@
           "label": "Return url.to_string()",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 371,
-            "end_line": 371
+            "start_line": 372,
+            "end_line": 372
           },
           "evidence": "VERIFIED",
           "detail": "return url.to_string()",
@@ -1844,8 +1844,8 @@
           "label": "// Try to extract channel ID from page HTML",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 373,
-            "end_line": 373
+            "start_line": 374,
+            "end_line": 374
           },
           "evidence": "VERIFIED",
           "detail": "// Try to extract channel ID from page HTML",
@@ -1860,8 +1860,8 @@
           "label": "Call reqwest::Client::builder() .user_agent(\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like...",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 374,
-            "end_line": 377
+            "start_line": 375,
+            "end_line": 378
           },
           "evidence": "VERIFIED",
           "detail": "let client = reqwest::Client::builder() .user_agent(\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36\") .timeout(std::time::Duration::from_secs(10)) .build().unwrap_or(reqwest::Client::new());",
@@ -1894,8 +1894,8 @@
           "label": "eprintln!(\"[rss-normalize] Fetching YouTube page: {}\", url)",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 378,
-            "end_line": 378
+            "start_line": 379,
+            "end_line": 379
           },
           "evidence": "VERIFIED",
           "detail": "eprintln!(\"[rss-normalize] Fetching YouTube page: {}\", url)",
@@ -1910,8 +1910,8 @@
           "label": "Switch on client.get(url).send().await",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 379,
-            "end_line": 410
+            "start_line": 380,
+            "end_line": 411
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1948,8 +1948,8 @@
           "label": "Switch on resp.text().await",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 381,
-            "end_line": 407
+            "start_line": 382,
+            "end_line": 408
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1986,8 +1986,8 @@
           "label": "eprintln!(\"[rss-normalize] YouTube page fetched, length: {}\", body.len())",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 383,
-            "end_line": 383
+            "start_line": 384,
+            "end_line": 384
           },
           "evidence": "VERIFIED",
           "detail": "eprintln!(\"[rss-normalize] YouTube page fetched, length: {}\", body.len())",
@@ -2002,8 +2002,8 @@
           "label": "// Look for channel_id in page source",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 384,
-            "end_line": 384
+            "start_line": 385,
+            "end_line": 385
           },
           "evidence": "VERIFIED",
           "detail": "// Look for channel_id in page source",
@@ -2018,8 +2018,8 @@
           "label": "let Some(start) = body.find(\"\\\"channelId\\\":\\\"\")",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 385,
-            "end_line": 385
+            "start_line": 386,
+            "end_line": 386
           },
           "evidence": "VERIFIED",
           "detail": "let Some(start) = body.find(\"\\\"channelId\\\":\\\"\")",
@@ -2053,8 +2053,8 @@
           "label": "let rest = &body[start + 13..]",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 386,
-            "end_line": 386
+            "start_line": 387,
+            "end_line": 387
           },
           "evidence": "VERIFIED",
           "detail": "let rest = &body[start + 13..];",
@@ -2069,8 +2069,8 @@
           "label": "let Some(end) = rest.find('\"')",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 387,
-            "end_line": 387
+            "start_line": 388,
+            "end_line": 388
           },
           "evidence": "VERIFIED",
           "detail": "let Some(end) = rest.find('\"')",
@@ -2104,8 +2104,8 @@
           "label": "let channel_id = &rest[..end]",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 388,
-            "end_line": 388
+            "start_line": 389,
+            "end_line": 389
           },
           "evidence": "VERIFIED",
           "detail": "let channel_id = &rest[..end];",
@@ -2120,8 +2120,8 @@
           "label": "let rss_url = format!(\"https://www.youtube.com/feeds/videos.xml?channel_id={}\", channel_i...",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 389,
-            "end_line": 389
+            "start_line": 390,
+            "end_line": 390
           },
           "evidence": "VERIFIED",
           "detail": "let rss_url = format!(\"https://www.youtube.com/feeds/videos.xml?channel_id={}\", channel_id);",
@@ -2136,8 +2136,8 @@
           "label": "eprintln!(\"[rss-normalize] YouTube channel ID found: {} → {}\", channel_id, rss_url)",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 390,
-            "end_line": 390
+            "start_line": 391,
+            "end_line": 391
           },
           "evidence": "VERIFIED",
           "detail": "eprintln!(\"[rss-normalize] YouTube channel ID found: {} → {}\", channel_id, rss_url)",
@@ -2152,8 +2152,8 @@
           "label": "Return rss_url",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 391,
-            "end_line": 391
+            "start_line": 392,
+            "end_line": 392
           },
           "evidence": "VERIFIED",
           "detail": "return rss_url",
@@ -2168,8 +2168,8 @@
           "label": "// Fallback: try externalId (some channels use this instead)",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 394,
-            "end_line": 394
+            "start_line": 395,
+            "end_line": 395
           },
           "evidence": "VERIFIED",
           "detail": "// Fallback: try externalId (some channels use this instead)",
@@ -2184,8 +2184,8 @@
           "label": "let Some(start) = body.find(\"\\\"externalId\\\":\\\"\")",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 395,
-            "end_line": 395
+            "start_line": 396,
+            "end_line": 396
           },
           "evidence": "VERIFIED",
           "detail": "let Some(start) = body.find(\"\\\"externalId\\\":\\\"\")",
@@ -2219,8 +2219,8 @@
           "label": "let rest = &body[start + 14..]",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 396,
-            "end_line": 396
+            "start_line": 397,
+            "end_line": 397
           },
           "evidence": "VERIFIED",
           "detail": "let rest = &body[start + 14..];",
@@ -2235,8 +2235,8 @@
           "label": "let Some(end) = rest.find('\"')",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 397,
-            "end_line": 397
+            "start_line": 398,
+            "end_line": 398
           },
           "evidence": "VERIFIED",
           "detail": "let Some(end) = rest.find('\"')",
@@ -2270,8 +2270,8 @@
           "label": "let channel_id = &rest[..end]",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 398,
-            "end_line": 398
+            "start_line": 399,
+            "end_line": 399
           },
           "evidence": "VERIFIED",
           "detail": "let channel_id = &rest[..end];",
@@ -2286,8 +2286,8 @@
           "label": "let rss_url = format!(\"https://www.youtube.com/feeds/videos.xml?channel_id={}\", channel_i...",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 399,
-            "end_line": 399
+            "start_line": 400,
+            "end_line": 400
           },
           "evidence": "VERIFIED",
           "detail": "let rss_url = format!(\"https://www.youtube.com/feeds/videos.xml?channel_id={}\", channel_id);",
@@ -2302,8 +2302,8 @@
           "label": "eprintln!(\"[rss-normalize] YouTube externalId found: {} → {}\", channel_id, rss_url)",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 400,
-            "end_line": 400
+            "start_line": 401,
+            "end_line": 401
           },
           "evidence": "VERIFIED",
           "detail": "eprintln!(\"[rss-normalize] YouTube externalId found: {} → {}\", channel_id, rss_url)",
@@ -2318,8 +2318,8 @@
           "label": "Return rss_url",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 401,
-            "end_line": 401
+            "start_line": 402,
+            "end_line": 402
           },
           "evidence": "VERIFIED",
           "detail": "return rss_url",
@@ -2334,8 +2334,8 @@
           "label": "eprintln!(\"[rss-normalize] YouTube channelId not found in page body (length={})\", body.le...",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 404,
-            "end_line": 404
+            "start_line": 405,
+            "end_line": 405
           },
           "evidence": "VERIFIED",
           "detail": "eprintln!(\"[rss-normalize] YouTube channelId not found in page body (length={})\", body.len())",
@@ -2350,8 +2350,8 @@
           "label": "eprintln!(\"[rss-normalize] YouTube response read failed: {}\", e)",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 406,
-            "end_line": 406
+            "start_line": 407,
+            "end_line": 407
           },
           "evidence": "VERIFIED",
           "detail": "eprintln!(\"[rss-normalize] YouTube response read failed: {}\", e)",
@@ -2366,8 +2366,8 @@
           "label": "eprintln!(\"[rss-normalize] YouTube fetch failed: {}\", e)",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 409,
-            "end_line": 409
+            "start_line": 410,
+            "end_line": 410
           },
           "evidence": "VERIFIED",
           "detail": "eprintln!(\"[rss-normalize] YouTube fetch failed: {}\", e)",
@@ -2382,8 +2382,8 @@
           "label": "// Reddit: user/subreddit URL → RSS",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 413,
-            "end_line": 413
+            "start_line": 414,
+            "end_line": 414
           },
           "evidence": "VERIFIED",
           "detail": "// Reddit: user/subreddit URL → RSS",
@@ -2398,8 +2398,8 @@
           "label": "url.contains(\"reddit.com\") && !url.contains(\".rss\")",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 414,
-            "end_line": 414
+            "start_line": 415,
+            "end_line": 415
           },
           "evidence": "VERIFIED",
           "detail": "url.contains(\"reddit.com\") && !url.contains(\".rss\")",
@@ -2433,8 +2433,8 @@
           "label": "Return format!(\"{}/.rss\", url)",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 415,
-            "end_line": 415
+            "start_line": 416,
+            "end_line": 416
           },
           "evidence": "VERIFIED",
           "detail": "return format!(\"{}/.rss\", url)",
@@ -2449,8 +2449,8 @@
           "label": "// Mastodon: profile URL → Atom feed",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 418,
-            "end_line": 418
+            "start_line": 419,
+            "end_line": 419
           },
           "evidence": "VERIFIED",
           "detail": "// Mastodon: profile URL → Atom feed",
@@ -2465,8 +2465,8 @@
           "label": "url.contains(\"mastodon.social\") || url.contains(\"mas.to\") || url.contains(\"fosstodon.org\")",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 419,
-            "end_line": 419
+            "start_line": 420,
+            "end_line": 420
           },
           "evidence": "VERIFIED",
           "detail": "url.contains(\"mastodon.social\") || url.contains(\"mas.to\") || url.contains(\"fosstodon.org\")",
@@ -2500,8 +2500,8 @@
           "label": "// https://instance/@user → https://instance/users/user.atom",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 420,
-            "end_line": 420
+            "start_line": 421,
+            "end_line": 421
           },
           "evidence": "VERIFIED",
           "detail": "// https://instance/@user → https://instance/users/user.atom",
@@ -2516,8 +2516,8 @@
           "label": "let Some(at_pos) = url.rfind(\"/@\")",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 421,
-            "end_line": 421
+            "start_line": 422,
+            "end_line": 422
           },
           "evidence": "VERIFIED",
           "detail": "let Some(at_pos) = url.rfind(\"/@\")",
@@ -2551,8 +2551,8 @@
           "label": "let instance = &url[..at_pos]",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 422,
-            "end_line": 422
+            "start_line": 423,
+            "end_line": 423
           },
           "evidence": "VERIFIED",
           "detail": "let instance = &url[..at_pos];",
@@ -2567,8 +2567,8 @@
           "label": "let username = &url[at_pos + 2..]",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 423,
-            "end_line": 423
+            "start_line": 424,
+            "end_line": 424
           },
           "evidence": "VERIFIED",
           "detail": "let username = &url[at_pos + 2..];",
@@ -2583,8 +2583,8 @@
           "label": "Return format!(\"{}/users/{}.atom\", instance, username)",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 424,
-            "end_line": 424
+            "start_line": 425,
+            "end_line": 425
           },
           "evidence": "VERIFIED",
           "detail": "return format!(\"{}/users/{}.atom\", instance, username)",
@@ -2599,8 +2599,8 @@
           "label": "// Default: return as-is",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 428,
-            "end_line": 428
+            "start_line": 429,
+            "end_line": 429
           },
           "evidence": "VERIFIED",
           "detail": "// Default: return as-is",
@@ -2615,8 +2615,8 @@
           "label": "eprintln!(\"[rss-normalize] No conversion for URL: {}\", url)",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 429,
-            "end_line": 429
+            "start_line": 430,
+            "end_line": 430
           },
           "evidence": "VERIFIED",
           "detail": "eprintln!(\"[rss-normalize] No conversion for URL: {}\", url)",
@@ -2631,8 +2631,8 @@
           "label": "Call url.to_string()",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 430,
-            "end_line": 430
+            "start_line": 431,
+            "end_line": 431
           },
           "evidence": "VERIFIED",
           "detail": "url.to_string()",
@@ -2653,8 +2653,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/api/rss.rs",
-            "start_line": 364,
-            "end_line": 431
+            "start_line": 365,
+            "end_line": 432
           },
           "evidence": "INFERRED",
           "detail": "",

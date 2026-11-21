@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/api/export.rs",
   "language": "rust",
-  "sha256": "18769287dcf73e7f6ba0d0cfccfc40183d9c3b273593f03e8af6748e747f94d9",
+  "sha256": "6acdc1d24d4334563de79619e79958bc1e016e7273aeb7a08261187dab99b941",
   "flows": [
     {
       "id": "flow-e0e86d93e560be78",
@@ -575,7 +575,7 @@
             "end_line": 58
           },
           "evidence": "VERIFIED",
-          "detail": "let reactions = export_table(&state.db, \"SELECT * FROM reactions WHERE user_id = $1\", user_id).await?;",
+          "detail": "let reactions = export_table(&state.db, \"SELECT * FROM reactions WHERE user_id = $1 AND retracted_at IS NULL\", user_id).await?;",
           "metadata": {
             "calls": [
               "export_table"

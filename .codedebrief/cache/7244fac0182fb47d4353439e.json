@@ -1,0 +1,1936 @@
+{
+  "path": "bytescape-server/src/ap/follow_import.rs",
+  "language": "rust",
+  "sha256": "c37f8922e6ba078d889984bc8e27fe42b26b233095b8adaa7efedad3abe69e03",
+  "flows": [
+    {
+      "id": "flow-9a26b557137cb571",
+      "name": "import_follows",
+      "symbol": "bytescape-server.src.ap:import_follows",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/follow_import.rs",
+        "start_line": 70,
+        "end_line": 197
+      },
+      "nodes": [
+        {
+          "id": "flow-9a26b557137cb571:n1",
+          "kind": "entry",
+          "label": "import_follows",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 70,
+            "end_line": 197
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:import_follows",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n2",
+          "kind": "decision",
+          "label": "instance.trim().is_empty() || access_token.trim().is_empty()",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 77,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "instance.trim().is_empty() || access_token.trim().is_empty()",
+          "metadata": {
+            "condition": "instance.trim().is_empty() || access_token.trim().is_empty()",
+            "domain": "",
+            "values": [],
+            "subject": "instance.trim().is_empty() || access_token.trim().is_empty()",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n3",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 78,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(\"follow import needs a home instance and a token\".to_string())",
+          "metadata": {
+            "calls": [
+              "Err",
+              "\"follow import needs a home instance and a token\".to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Err",
+              "bytescape-server.src.ap:\"follow import needs a home instance and a token\".to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n4",
+          "kind": "terminal",
+          "label": "Return Err(\"follow import needs a home instance and a token\".to_string())",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 78,
+            "end_line": 78
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(\"follow import needs a home instance and a token\".to_string())",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n5",
+          "kind": "call",
+          "label": "Call reqwest::Client::builder() .timeout(std::time::Duration::from_secs(20)) .build() .map_err()",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 80,
+            "end_line": 83
+          },
+          "evidence": "VERIFIED",
+          "detail": "let http = reqwest::Client::builder() .timeout(std::time::Duration::from_secs(20)) .build() .map_err(|e| format!(\"http client: {e}\"))?;",
+          "metadata": {
+            "calls": [
+              "reqwest::Client::builder() .timeout(std::time::Duration::from_secs(20)) .build() .map_err",
+              "reqwest::Client::builder() .timeout(std::time::Duration::from_secs(20)) .build",
+              "reqwest::Client::builder() .timeout",
+              "reqwest::Client::builder",
+              "std::time::Duration::from_secs"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:reqwest::Client::builder() .timeout(std::time::Duration::from_secs(20)) .build() .map_err",
+              "bytescape-server.src.ap:reqwest::Client::builder() .timeout(std::time::Duration::from_secs(20)) .build",
+              "bytescape-server.src.ap:reqwest::Client::builder() .timeout",
+              "bytescape-server.src.ap:reqwest::Client::builder",
+              "bytescape-server.src.ap:std::time::Duration::from_secs"
+            ]
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n6",
+          "kind": "call",
+          "label": "Call crate::oauth::mastodon::following_accounts(&http, instance, access_token) .await .map_err()",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 84,
+            "end_line": 86
+          },
+          "evidence": "VERIFIED",
+          "detail": "let accounts = crate::oauth::mastodon::following_accounts(&http, instance, access_token) .await .map_err(|e| format!(\"following list: {e}\"))?;",
+          "metadata": {
+            "calls": [
+              "crate::oauth::mastodon::following_accounts(&http, instance, access_token) .await .map_err",
+              "crate::oauth::mastodon::following_accounts"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:crate::oauth::mastodon::following_accounts(&http, instance, access_token) .await .map_err",
+              "bytescape-server.src.ap:crate::oauth::mastodon::following_accounts"
+            ]
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n7",
+          "kind": "decision",
+          "label": "let Err(e) = sqlx::query(\"DELETE FROM follows WHERE follower_id = $1 AND follow_type = $2\") .bind(user_id) .bind(FOLLOW...",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 88,
+            "end_line": 92
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Err(e) = sqlx::query(\"DELETE FROM follows WHERE follower_id = $1 AND follow_type = $2\") .bind(user_id) .bind(FOLLOW_TYPE) .execute(pool) .await",
+          "metadata": {
+            "condition": "let Err(e) = sqlx::query(\"DELETE FROM follows WHERE follower_id = $1 AND follow_type = $2\") .bind(user_id) .bind(FOLLOW_TYPE) .execute(pool) .await",
+            "domain": "",
+            "values": [],
+            "subject": "let Err(e) = sqlx::query(\"DELETE FROM follows WHERE follower_id = $1 AND follow_type = $2\") .bind(user_id) .bind(FOLLOW_TYPE) .execute(pool) .await",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n8",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 94,
+            "end_line": 94
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(format!(\"clearing previous imports: {e}\"))",
+          "metadata": {
+            "calls": [
+              "Err"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Err"
+            ]
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n9",
+          "kind": "terminal",
+          "label": "Return Err(format!(\"clearing previous imports: {e}\"))",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 94,
+            "end_line": 94
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(format!(\"clearing previous imports: {e}\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n10",
+          "kind": "action",
+          "label": "// Live-import contacts only: archive rows carry an `import_session_id` and",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 96,
+            "end_line": 96
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Live-import contacts only: archive rows carry an `import_session_id` and",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n11",
+          "kind": "action",
+          "label": "// belong to a different flow.",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 97,
+            "end_line": 97
+          },
+          "evidence": "VERIFIED",
+          "detail": "// belong to a different flow.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n12",
+          "kind": "decision",
+          "label": "let Err(e) = sqlx::query( \"DELETE FROM imported_contacts WHERE user_id = $1 AND source = 'mastodon' \\ AND direction = '...",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 98,
+            "end_line": 104
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Err(e) = sqlx::query( \"DELETE FROM imported_contacts WHERE user_id = $1 AND source = 'mastodon' \\ AND direction = 'following' AND import_session_id IS NULL\", ) .bind(user_id) .execute(pool) .await",
+          "metadata": {
+            "condition": "let Err(e) = sqlx::query( \"DELETE FROM imported_contacts WHERE user_id = $1 AND source = 'mastodon' \\ AND direction = 'following' AND import_session_id IS NULL\", ) .bind(user_id) .execute(pool) .await",
+            "domain": "",
+            "values": [],
+            "subject": "let Err(e) = sqlx::query( \"DELETE FROM imported_contacts WHERE user_id = $1 AND source = 'mastodon' \\ AND direction = 'following' AND import_session_id IS NULL\", ) .bind(user_id) .execute(pool) .await",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n13",
+          "kind": "call",
+          "label": "Call Err()",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 106,
+            "end_line": 106
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(format!(\"clearing previous contacts: {e}\"))",
+          "metadata": {
+            "calls": [
+              "Err"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Err"
+            ]
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n14",
+          "kind": "terminal",
+          "label": "Return Err(format!(\"clearing previous contacts: {e}\"))",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 106,
+            "end_line": 106
+          },
+          "evidence": "VERIFIED",
+          "detail": "return Err(format!(\"clearing previous contacts: {e}\"))",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n15",
+          "kind": "call",
+          "label": "Call crate::ap::keys::load_fetch_signer()",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 109,
+            "end_line": 109
+          },
+          "evidence": "VERIFIED",
+          "detail": "let signer = crate::ap::keys::load_fetch_signer(pool, user_id, jwt_secret).await;",
+          "metadata": {
+            "calls": [
+              "crate::ap::keys::load_fetch_signer"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_read"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.ap:crate::ap::keys::load_fetch_signer"
+            ]
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n16",
+          "kind": "call",
+          "label": "Call signer.as_ref().map()",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 110,
+            "end_line": 110
+          },
+          "evidence": "VERIFIED",
+          "detail": "let signer = signer.as_ref().map(|(k, p)| (k.as_str(), p.as_str()));",
+          "metadata": {
+            "calls": [
+              "signer.as_ref().map",
+              "signer.as_ref"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:signer.as_ref().map",
+              "bytescape-server.src.ap:signer.as_ref"
+            ]
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n17",
+          "kind": "call",
+          "label": "Call accounts.len()",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 112,
+            "end_line": 115
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut outcome = ImportOutcome { seen: accounts.len(), ..Default::default() };",
+          "metadata": {
+            "calls": [
+              "accounts.len",
+              "Default::default"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:accounts.len",
+              "bytescape-server.src.ap:Default::default"
+            ]
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n18",
+          "kind": "call",
+          "label": "Call Vec::new()",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 116,
+            "end_line": 116
+          },
+          "evidence": "VERIFIED",
+          "detail": "let mut contacts: Vec<crate::db::imported_contacts::NewContact> = Vec::new();",
+          "metadata": {
+            "calls": [
+              "Vec::new"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Vec::new"
+            ]
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n19",
+          "kind": "action",
+          "label": "Repeat: for account in accounts.iter().take(MAX_RESOLVES_PER_RUN)",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 118,
+            "end_line": 187
+          },
+          "evidence": "INFERRED",
+          "detail": "for account in accounts.iter().take(MAX_RESOLVES_PER_RUN) { let actor = match crate::ap::remote::resolve_handle(pool, signer, &account.acct).await { Ok(actor) => actor, Err(e) => { tracing::debug!(acct = %account.acct, error = %e, \"[FOLLOW-IMPORT] resolve failed, skipped\"); outcome.skipped += 1; continue; } }; // Two ways a row can already exist: the same actor came from an earlier // run (deleted above, so free) or the user follows them natively. A // native follow is the stronger statement —....",
+          "metadata": {
+            "loop": true,
+            "body_outcome": "falls_through",
+            "has_else": false,
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n20",
+          "kind": "call",
+          "label": "Call crate::ap::remote::resolve_handle()",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 119,
+            "end_line": 126
+          },
+          "evidence": "VERIFIED",
+          "detail": "let actor = match crate::ap::remote::resolve_handle(pool, signer, &account.acct).await { Ok(actor) => actor, Err(e) => { tracing::debug!(acct = %account.acct, error = %e, \"[FOLLOW-IMPORT] resolve failed, skipped\"); outcome.skipped += 1; continue; } };",
+          "metadata": {
+            "calls": [
+              "crate::ap::remote::resolve_handle"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:crate::ap::remote::resolve_handle"
+            ]
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n21",
+          "kind": "action",
+          "label": "// Two ways a row can already exist: the same actor came from an earlier",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 128,
+            "end_line": 128
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Two ways a row can already exist: the same actor came from an earlier",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n22",
+          "kind": "action",
+          "label": "// run (deleted above, so free) or the user follows them natively. A",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 129,
+            "end_line": 129
+          },
+          "evidence": "VERIFIED",
+          "detail": "// run (deleted above, so free) or the user follows them natively. A",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n23",
+          "kind": "action",
+          "label": "// native follow is the stronger statement — never downgrade it to an",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 130,
+            "end_line": 130
+          },
+          "evidence": "VERIFIED",
+          "detail": "// native follow is the stronger statement — never downgrade it to an",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n24",
+          "kind": "action",
+          "label": "// import.",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 131,
+            "end_line": 131
+          },
+          "evidence": "VERIFIED",
+          "detail": "// import.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n25",
+          "kind": "call",
+          "label": "Call sqlx::query( \"INSERT INTO follows (follower_id, followed_actor, follow_type, status, label) \\ VALUES ($1, $2, $3,...",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 132,
+            "end_line": 146
+          },
+          "evidence": "VERIFIED",
+          "detail": "let inserted = sqlx::query( \"INSERT INTO follows (follower_id, followed_actor, follow_type, status, label) \\ VALUES ($1, $2, $3, 'accepted', $4) \\ ON CONFLICT (follower_id, followed_actor) DO UPDATE \\ SET follow_type = 'mastodon_import', \\ status = 'accepted', \\ label = COALESCE(EXCLUDED.label, follows.label) \\ WHERE follows.follow_type <> 'native'\", ) .bind(user_id) .bind(&actor.actor_id) .bind(FOLLOW_TYPE) .bind(&account.display_name) .execute(pool) .await;",
+          "metadata": {
+            "calls": [
+              "sqlx::query( \"INSERT INTO follows (follower_id, followed_actor, follow_type, status, label) \\ VALUES ($1, $2, $3, 'accepted', $4) \\ ON CONFLICT (follower_id, followed_actor) DO UPDATE \\ SET follow_type = 'mastodon_import', \\ status = 'accepted', \\ label = COALESCE(EXCLUDED.label, follows.label) \\ WHERE follows.follow_type <> 'native'\", ) .bind(user_id) .bind(&actor.actor_id) .bind(FOLLOW_TYPE) .bind(&account.display_name) .execute",
+              "sqlx::query( \"INSERT INTO follows (follower_id, followed_actor, follow_type, status, label) \\ VALUES ($1, $2, $3, 'accepted', $4) \\ ON CONFLICT (follower_id, followed_actor) DO UPDATE \\ SET follow_type = 'mastodon_import', \\ status = 'accepted', \\ label = COALESCE(EXCLUDED.label, follows.label) \\ WHERE follows.follow_type <> 'native'\", ) .bind(user_id) .bind(&actor.actor_id) .bind(FOLLOW_TYPE) .bind",
+              "sqlx::query( \"INSERT INTO follows (follower_id, followed_actor, follow_type, status, label) \\ VALUES ($1, $2, $3, 'accepted', $4) \\ ON CONFLICT (follower_id, followed_actor) DO UPDATE \\ SET follow_type = 'mastodon_import', \\ status = 'accepted', \\ label = COALESCE(EXCLUDED.label, follows.label) \\ WHERE follows.follow_type <> 'native'\", ) .bind(user_id) .bind(&actor.actor_id) .bind",
+              "sqlx::query( \"INSERT INTO follows (follower_id, followed_actor, follow_type, status, label) \\ VALUES ($1, $2, $3, 'accepted', $4) \\ ON CONFLICT (follower_id, followed_actor) DO UPDATE \\ SET follow_type = 'mastodon_import', \\ status = 'accepted', \\ label = COALESCE(EXCLUDED.label, follows.label) \\ WHERE follows.follow_type <> 'native'\", ) .bind(user_id) .bind",
+              "sqlx::query( \"INSERT INTO follows (follower_id, followed_actor, follow_type, status, label) \\ VALUES ($1, $2, $3, 'accepted', $4) \\ ON CONFLICT (follower_id, followed_actor) DO UPDATE \\ SET follow_type = 'mastodon_import', \\ status = 'accepted', \\ label = COALESCE(EXCLUDED.label, follows.label) \\ WHERE follows.follow_type <> 'native'\", ) .bind",
+              "sqlx::query"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO follows (follower_id, followed_actor, follow_type, status, label) \\ VALUES ($1, $2, $3, 'accepted', $4) \\ ON CONFLICT (follower_id, followed_actor) DO UPDATE \\ SET follow_type = 'mastodon_import', \\ status = 'accepted', \\ label = COALESCE(EXCLUDED.label, follows.label) \\ WHERE follows.follow_type <> 'native'\", ) .bind(user_id) .bind(&actor.actor_id) .bind(FOLLOW_TYPE) .bind(&account.display_name) .execute",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO follows (follower_id, followed_actor, follow_type, status, label) \\ VALUES ($1, $2, $3, 'accepted', $4) \\ ON CONFLICT (follower_id, followed_actor) DO UPDATE \\ SET follow_type = 'mastodon_import', \\ status = 'accepted', \\ label = COALESCE(EXCLUDED.label, follows.label) \\ WHERE follows.follow_type <> 'native'\", ) .bind(user_id) .bind(&actor.actor_id) .bind(FOLLOW_TYPE) .bind",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO follows (follower_id, followed_actor, follow_type, status, label) \\ VALUES ($1, $2, $3, 'accepted', $4) \\ ON CONFLICT (follower_id, followed_actor) DO UPDATE \\ SET follow_type = 'mastodon_import', \\ status = 'accepted', \\ label = COALESCE(EXCLUDED.label, follows.label) \\ WHERE follows.follow_type <> 'native'\", ) .bind(user_id) .bind(&actor.actor_id) .bind",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO follows (follower_id, followed_actor, follow_type, status, label) \\ VALUES ($1, $2, $3, 'accepted', $4) \\ ON CONFLICT (follower_id, followed_actor) DO UPDATE \\ SET follow_type = 'mastodon_import', \\ status = 'accepted', \\ label = COALESCE(EXCLUDED.label, follows.label) \\ WHERE follows.follow_type <> 'native'\", ) .bind(user_id) .bind",
+              "bytescape-server.src.ap:sqlx::query( \"INSERT INTO follows (follower_id, followed_actor, follow_type, status, label) \\ VALUES ($1, $2, $3, 'accepted', $4) \\ ON CONFLICT (follower_id, followed_actor) DO UPDATE \\ SET follow_type = 'mastodon_import', \\ status = 'accepted', \\ label = COALESCE(EXCLUDED.label, follows.label) \\ WHERE follows.follow_type <> 'native'\", ) .bind",
+              "bytescape-server.src.ap:sqlx::query"
+            ]
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n26",
+          "kind": "decision",
+          "label": "Switch on inserted",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 147,
+            "end_line": 153
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "inserted",
+            "domain": "",
+            "values": [
+              "Err(e)",
+              "Ok(_)"
+            ],
+            "subject": "inserted",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Ok(_)",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Err(e)",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n27",
+          "kind": "action",
+          "label": "outcome.written += 1",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 148,
+            "end_line": 148
+          },
+          "evidence": "VERIFIED",
+          "detail": "outcome.written += 1",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n28",
+          "kind": "action",
+          "label": "tracing::warn!(actor = %actor.actor_id, error = %e, \"[FOLLOW-IMPORT] follow insert failed...",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 150,
+            "end_line": 150
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::warn!(actor = %actor.actor_id, error = %e, \"[FOLLOW-IMPORT] follow insert failed\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n29",
+          "kind": "action",
+          "label": "continue",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 151,
+            "end_line": 151
+          },
+          "evidence": "VERIFIED",
+          "detail": "continue",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n30",
+          "kind": "call",
+          "label": "Call contacts.push()",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 155,
+            "end_line": 164
+          },
+          "evidence": "VERIFIED",
+          "detail": "contacts.push(crate::db::imported_contacts::NewContact { user_id, contact_name: account.display_name.clone(), contact_handle: Some(remote_handle(account)), contact_platform_url: account.url.clone(), source: \"mastodon\".to_string(), remote_handle: Some(remote_handle(account)), direction: Some(\"following\".to_string()), import_session_id: None, })",
+          "metadata": {
+            "calls": [
+              "contacts.push",
+              "account.display_name.clone",
+              "Some",
+              "remote_handle",
+              "account.url.clone",
+              "\"mastodon\".to_string",
+              "Some",
+              "remote_handle",
+              "Some",
+              "\"following\".to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:contacts.push",
+              "bytescape-server.src.ap:account.display_name.clone",
+              "bytescape-server.src.ap:Some",
+              "bytescape-server.src.ap:remote_handle",
+              "bytescape-server.src.ap:account.url.clone",
+              "bytescape-server.src.ap:\"mastodon\".to_string",
+              "bytescape-server.src.ap:Some",
+              "bytescape-server.src.ap:remote_handle",
+              "bytescape-server.src.ap:Some",
+              "bytescape-server.src.ap:\"following\".to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n31",
+          "kind": "action",
+          "label": "// A payload-free exact match: the resolved actor id IS the canonical",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 166,
+            "end_line": 166
+          },
+          "evidence": "VERIFIED",
+          "detail": "// A payload-free exact match: the resolved actor id IS the canonical",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n32",
+          "kind": "action",
+          "label": "// identity of a Bytescape account with a minted actor.",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 167,
+            "end_line": 167
+          },
+          "evidence": "VERIFIED",
+          "detail": "// identity of a Bytescape account with a minted actor.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n33",
+          "kind": "decision",
+          "label": "Switch on crate::db::users::UserRow::find_by_ap_actor_id(pool, &actor.actor_id).await",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 168,
+            "end_line": 186
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "condition": "crate::db::users::UserRow::find_by_ap_actor_id(pool, &actor.actor_id).await",
+            "domain": "",
+            "values": [
+              "Err(e)",
+              "Ok(Some(target))",
+              "Ok(_)",
+              "target.id != user_id"
+            ],
+            "subject": "crate::db::users::UserRow::find_by_ap_actor_id(pool, &actor.actor_id).await",
+            "operator": "switch",
+            "negation": false,
+            "value_namespace": "target",
+            "branches": [
+              {
+                "label": "Ok(Some(target)) if target.id != user_id",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "Ok(_)",
+                "outcome": "empty",
+                "implicit": false
+              },
+              {
+                "label": "Err(e)",
+                "outcome": "falls_through",
+                "implicit": false
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n34",
+          "kind": "call",
+          "label": "Call crate::db::social_graph_matches::SocialGraphMatchRow::create()",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 170,
+            "end_line": 173
+          },
+          "evidence": "VERIFIED",
+          "detail": "let _ = crate::db::social_graph_matches::SocialGraphMatchRow::create( pool, user_id, target.id, \"handle_match\", \"mastodon\", \"certain\", ) .await;",
+          "metadata": {
+            "calls": [
+              "crate::db::social_graph_matches::SocialGraphMatchRow::create"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:crate::db::social_graph_matches::SocialGraphMatchRow::create"
+            ]
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n35",
+          "kind": "call",
+          "label": "Call crate::db::social_graph_matches::SocialGraphMatchRow::create()",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 174,
+            "end_line": 177
+          },
+          "evidence": "VERIFIED",
+          "detail": "let _ = crate::db::social_graph_matches::SocialGraphMatchRow::create( pool, target.id, user_id, \"handle_match\", \"mastodon\", \"certain\", ) .await;",
+          "metadata": {
+            "calls": [
+              "crate::db::social_graph_matches::SocialGraphMatchRow::create"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:crate::db::social_graph_matches::SocialGraphMatchRow::create"
+            ]
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n36",
+          "kind": "action",
+          "label": "outcome.matched_local += 1",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 178,
+            "end_line": 178
+          },
+          "evidence": "VERIFIED",
+          "detail": "outcome.matched_local += 1",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n37",
+          "kind": "action",
+          "label": "tracing::warn!( actor = %actor.actor_id, error = %e, \"[FOLLOW-IMPORT] local user lookup f...",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 181,
+            "end_line": 185
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::warn!( actor = %actor.actor_id, error = %e, \"[FOLLOW-IMPORT] local user lookup failed\" )",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n38",
+          "kind": "decision",
+          "label": "let Err(e) = crate::db::imported_contacts::ImportedContactRow::create_batch(pool, &contacts).await",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 189,
+            "end_line": 190
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Err(e) = crate::db::imported_contacts::ImportedContactRow::create_batch(pool, &contacts).await",
+          "metadata": {
+            "condition": "let Err(e) = crate::db::imported_contacts::ImportedContactRow::create_batch(pool, &contacts).await",
+            "domain": "",
+            "values": [],
+            "subject": "let Err(e) = crate::db::imported_contacts::ImportedContactRow::create_batch(pool, &contacts).await",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n39",
+          "kind": "action",
+          "label": "// Contacts feed content ingestion; the follows rows are already in.",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 192,
+            "end_line": 192
+          },
+          "evidence": "VERIFIED",
+          "detail": "// Contacts feed content ingestion; the follows rows are already in.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n40",
+          "kind": "action",
+          "label": "tracing::warn!(user_id = %user_id, error = %e, \"[FOLLOW-IMPORT] contact insert failed\")",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 193,
+            "end_line": 193
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::warn!(user_id = %user_id, error = %e, \"[FOLLOW-IMPORT] contact insert failed\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n41",
+          "kind": "call",
+          "label": "Call Ok()",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 196,
+            "end_line": 196
+          },
+          "evidence": "VERIFIED",
+          "detail": "Ok(outcome)",
+          "metadata": {
+            "calls": [
+              "Ok"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:Ok"
+            ]
+          }
+        },
+        {
+          "id": "flow-9a26b557137cb571:n42",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 70,
+            "end_line": 197
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-9a26b557137cb571:e1",
+          "source": "flow-9a26b557137cb571:n1",
+          "target": "flow-9a26b557137cb571:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e2",
+          "source": "flow-9a26b557137cb571:n2",
+          "target": "flow-9a26b557137cb571:n3",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e3",
+          "source": "flow-9a26b557137cb571:n3",
+          "target": "flow-9a26b557137cb571:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e4",
+          "source": "flow-9a26b557137cb571:n2",
+          "target": "flow-9a26b557137cb571:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e5",
+          "source": "flow-9a26b557137cb571:n5",
+          "target": "flow-9a26b557137cb571:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e6",
+          "source": "flow-9a26b557137cb571:n6",
+          "target": "flow-9a26b557137cb571:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e7",
+          "source": "flow-9a26b557137cb571:n7",
+          "target": "flow-9a26b557137cb571:n8",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e8",
+          "source": "flow-9a26b557137cb571:n8",
+          "target": "flow-9a26b557137cb571:n9",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e9",
+          "source": "flow-9a26b557137cb571:n7",
+          "target": "flow-9a26b557137cb571:n10",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e10",
+          "source": "flow-9a26b557137cb571:n10",
+          "target": "flow-9a26b557137cb571:n11",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e11",
+          "source": "flow-9a26b557137cb571:n11",
+          "target": "flow-9a26b557137cb571:n12",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e12",
+          "source": "flow-9a26b557137cb571:n12",
+          "target": "flow-9a26b557137cb571:n13",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e13",
+          "source": "flow-9a26b557137cb571:n13",
+          "target": "flow-9a26b557137cb571:n14",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e14",
+          "source": "flow-9a26b557137cb571:n12",
+          "target": "flow-9a26b557137cb571:n15",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e15",
+          "source": "flow-9a26b557137cb571:n15",
+          "target": "flow-9a26b557137cb571:n16",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e16",
+          "source": "flow-9a26b557137cb571:n16",
+          "target": "flow-9a26b557137cb571:n17",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e17",
+          "source": "flow-9a26b557137cb571:n17",
+          "target": "flow-9a26b557137cb571:n18",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e18",
+          "source": "flow-9a26b557137cb571:n18",
+          "target": "flow-9a26b557137cb571:n19",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e19",
+          "source": "flow-9a26b557137cb571:n19",
+          "target": "flow-9a26b557137cb571:n20",
+          "label": "Iteration",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e20",
+          "source": "flow-9a26b557137cb571:n20",
+          "target": "flow-9a26b557137cb571:n21",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e21",
+          "source": "flow-9a26b557137cb571:n21",
+          "target": "flow-9a26b557137cb571:n22",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e22",
+          "source": "flow-9a26b557137cb571:n22",
+          "target": "flow-9a26b557137cb571:n23",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e23",
+          "source": "flow-9a26b557137cb571:n23",
+          "target": "flow-9a26b557137cb571:n24",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e24",
+          "source": "flow-9a26b557137cb571:n24",
+          "target": "flow-9a26b557137cb571:n25",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e25",
+          "source": "flow-9a26b557137cb571:n25",
+          "target": "flow-9a26b557137cb571:n26",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e26",
+          "source": "flow-9a26b557137cb571:n26",
+          "target": "flow-9a26b557137cb571:n27",
+          "label": "Ok(_)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e27",
+          "source": "flow-9a26b557137cb571:n26",
+          "target": "flow-9a26b557137cb571:n28",
+          "label": "Err(e)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e28",
+          "source": "flow-9a26b557137cb571:n28",
+          "target": "flow-9a26b557137cb571:n29",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e29",
+          "source": "flow-9a26b557137cb571:n27",
+          "target": "flow-9a26b557137cb571:n30",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e30",
+          "source": "flow-9a26b557137cb571:n29",
+          "target": "flow-9a26b557137cb571:n30",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e31",
+          "source": "flow-9a26b557137cb571:n30",
+          "target": "flow-9a26b557137cb571:n31",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e32",
+          "source": "flow-9a26b557137cb571:n31",
+          "target": "flow-9a26b557137cb571:n32",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e33",
+          "source": "flow-9a26b557137cb571:n32",
+          "target": "flow-9a26b557137cb571:n33",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e34",
+          "source": "flow-9a26b557137cb571:n33",
+          "target": "flow-9a26b557137cb571:n34",
+          "label": "Ok(Some(target)) if target.id != user_id",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e35",
+          "source": "flow-9a26b557137cb571:n34",
+          "target": "flow-9a26b557137cb571:n35",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e36",
+          "source": "flow-9a26b557137cb571:n35",
+          "target": "flow-9a26b557137cb571:n36",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e37",
+          "source": "flow-9a26b557137cb571:n33",
+          "target": "flow-9a26b557137cb571:n37",
+          "label": "Err(e)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e38",
+          "source": "flow-9a26b557137cb571:n19",
+          "target": "flow-9a26b557137cb571:n38",
+          "label": "Done",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e39",
+          "source": "flow-9a26b557137cb571:n36",
+          "target": "flow-9a26b557137cb571:n38",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e40",
+          "source": "flow-9a26b557137cb571:n33",
+          "target": "flow-9a26b557137cb571:n38",
+          "label": "Ok(_)",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e41",
+          "source": "flow-9a26b557137cb571:n37",
+          "target": "flow-9a26b557137cb571:n38",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e42",
+          "source": "flow-9a26b557137cb571:n38",
+          "target": "flow-9a26b557137cb571:n39",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e43",
+          "source": "flow-9a26b557137cb571:n39",
+          "target": "flow-9a26b557137cb571:n40",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e44",
+          "source": "flow-9a26b557137cb571:n40",
+          "target": "flow-9a26b557137cb571:n41",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e45",
+          "source": "flow-9a26b557137cb571:n38",
+          "target": "flow-9a26b557137cb571:n41",
+          "label": "No",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-9a26b557137cb571:e46",
+          "source": "flow-9a26b557137cb571:n41",
+          "target": "flow-9a26b557137cb571:n42",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-855f624509bad08c",
+      "name": "persist_outcome",
+      "symbol": "bytescape-server.src.ap:persist_outcome",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/follow_import.rs",
+        "start_line": 202,
+        "end_line": 219
+      },
+      "nodes": [
+        {
+          "id": "flow-855f624509bad08c:n1",
+          "kind": "entry",
+          "label": "persist_outcome",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 202,
+            "end_line": 219
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:persist_outcome",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-855f624509bad08c:n2",
+          "kind": "action",
+          "label": "let patch = serde_json::json!({ \"mastodon_following_imported\": outcome.written, \"mastodon...",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 203,
+            "end_line": 207
+          },
+          "evidence": "VERIFIED",
+          "detail": "let patch = serde_json::json!({ \"mastodon_following_imported\": outcome.written, \"mastodon_following_seen\": outcome.seen, \"mastodon_following_imported_at\": chrono::Utc::now().to_rfc3339(), });",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-855f624509bad08c:n3",
+          "kind": "decision",
+          "label": "let Err(e) = sqlx::query( \"UPDATE linked_accounts SET metadata = metadata || $2::jsonb, updated_at = now() \\ WHERE user...",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 208,
+            "end_line": 215
+          },
+          "evidence": "VERIFIED",
+          "detail": "let Err(e) = sqlx::query( \"UPDATE linked_accounts SET metadata = metadata || $2::jsonb, updated_at = now() \\ WHERE user_id = $1 AND provider = 'mastodon'\", ) .bind(user_id) .bind(patch) .execute(pool) .await",
+          "metadata": {
+            "condition": "let Err(e) = sqlx::query( \"UPDATE linked_accounts SET metadata = metadata || $2::jsonb, updated_at = now() \\ WHERE user_id = $1 AND provider = 'mastodon'\", ) .bind(user_id) .bind(patch) .execute(pool) .await",
+            "domain": "",
+            "values": [],
+            "subject": "let Err(e) = sqlx::query( \"UPDATE linked_accounts SET metadata = metadata || $2::jsonb, updated_at = now() \\ WHERE user_id = $1 AND provider = 'mastodon'\", ) .bind(user_id) .bind(patch) .execute(pool) .await",
+            "operator": "",
+            "negation": false,
+            "value_namespace": "",
+            "branches": [
+              {
+                "label": "Yes",
+                "outcome": "falls_through",
+                "implicit": false
+              },
+              {
+                "label": "No",
+                "outcome": "falls_through",
+                "implicit": true
+              }
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-855f624509bad08c:n4",
+          "kind": "action",
+          "label": "tracing::warn!(user_id = %user_id, error = %e, \"[FOLLOW-IMPORT] metadata write failed\")",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 217,
+            "end_line": 217
+          },
+          "evidence": "VERIFIED",
+          "detail": "tracing::warn!(user_id = %user_id, error = %e, \"[FOLLOW-IMPORT] metadata write failed\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-855f624509bad08c:n5",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 202,
+            "end_line": 219
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-855f624509bad08c:e1",
+          "source": "flow-855f624509bad08c:n1",
+          "target": "flow-855f624509bad08c:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-855f624509bad08c:e2",
+          "source": "flow-855f624509bad08c:n2",
+          "target": "flow-855f624509bad08c:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-855f624509bad08c:e3",
+          "source": "flow-855f624509bad08c:n3",
+          "target": "flow-855f624509bad08c:n4",
+          "label": "Yes",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-855f624509bad08c:e4",
+          "source": "flow-855f624509bad08c:n4",
+          "target": "flow-855f624509bad08c:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-855f624509bad08c:e5",
+          "source": "flow-855f624509bad08c:n3",
+          "target": "flow-855f624509bad08c:n5",
+          "label": "No",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-908a3c9f4b366042",
+      "name": "spawn_follow_import",
+      "symbol": "bytescape-server.src.ap:spawn_follow_import",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/follow_import.rs",
+        "start_line": 224,
+        "end_line": 253
+      },
+      "nodes": [
+        {
+          "id": "flow-908a3c9f4b366042:n1",
+          "kind": "entry",
+          "label": "spawn_follow_import",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 224,
+            "end_line": 253
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:spawn_follow_import",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-908a3c9f4b366042:n2",
+          "kind": "call",
+          "label": "Call tokio::spawn()",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 231,
+            "end_line": 252
+          },
+          "evidence": "VERIFIED",
+          "detail": "tokio::spawn(async move { match import_follows(&pool, user_id, &instance, &access_token, &jwt_secret).await { Ok(outcome) => { tracing::info!( user_id = %user_id, seen = outcome.seen, written = outcome.written, skipped = outcome.skipped, matched = outcome.matched_local, \"[FOLLOW-IMPORT] Mastodon follows imported\" ); persist_outcome(&pool, user_id, &outcome).await; } Err(e) => tracing::warn!( user_id = %user_id, instance = %instance, error = %e, \"[FOLLOW-IMPORT] Mastodon follow import failed\" ),...",
+          "metadata": {
+            "calls": [
+              "tokio::spawn",
+              "import_follows",
+              "persist_outcome",
+              "spawn_interest_ingest"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "effects": [
+              "db_write"
+            ],
+            "qualified_calls": [
+              "bytescape-server.src.ap:tokio::spawn",
+              "bytescape-server.src.ap:import_follows",
+              "bytescape-server.src.ap:persist_outcome",
+              "bytescape-server.src.ap:spawn_interest_ingest"
+            ]
+          }
+        },
+        {
+          "id": "flow-908a3c9f4b366042:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 224,
+            "end_line": 253
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-908a3c9f4b366042:e1",
+          "source": "flow-908a3c9f4b366042:n1",
+          "target": "flow-908a3c9f4b366042:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-908a3c9f4b366042:e2",
+          "source": "flow-908a3c9f4b366042:n2",
+          "target": "flow-908a3c9f4b366042:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-87b9dc3109e052fc",
+      "name": "spawn_interest_ingest",
+      "symbol": "bytescape-server.src.ap:spawn_interest_ingest",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": true,
+      "location": {
+        "path": "bytescape-server/src/ap/follow_import.rs",
+        "start_line": 257,
+        "end_line": 263
+      },
+      "nodes": [
+        {
+          "id": "flow-87b9dc3109e052fc:n1",
+          "kind": "entry",
+          "label": "spawn_interest_ingest",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 257,
+            "end_line": 263
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:spawn_interest_ingest",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-87b9dc3109e052fc:n2",
+          "kind": "call",
+          "label": "Call tokio::spawn()",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 258,
+            "end_line": 262
+          },
+          "evidence": "VERIFIED",
+          "detail": "tokio::spawn(async move { if let Err(e) = crate::ap::follow_feed::populate_interests(&pool, user_id, &jwt_secret).await { tracing::warn!(\"[AP] populate_interests failed: {e}\"); } })",
+          "metadata": {
+            "calls": [
+              "tokio::spawn",
+              "crate::ap::follow_feed::populate_interests"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:tokio::spawn",
+              "bytescape-server.src.ap:crate::ap::follow_feed::populate_interests"
+            ]
+          }
+        },
+        {
+          "id": "flow-87b9dc3109e052fc:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 257,
+            "end_line": 263
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-87b9dc3109e052fc:e1",
+          "source": "flow-87b9dc3109e052fc:n1",
+          "target": "flow-87b9dc3109e052fc:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-87b9dc3109e052fc:e2",
+          "source": "flow-87b9dc3109e052fc:n2",
+          "target": "flow-87b9dc3109e052fc:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-2baeff44f667c464",
+      "name": "remote_handle",
+      "symbol": "bytescape-server.src.ap:remote_handle",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/ap/follow_import.rs",
+        "start_line": 267,
+        "end_line": 269
+      },
+      "nodes": [
+        {
+          "id": "flow-2baeff44f667c464:n1",
+          "kind": "entry",
+          "label": "remote_handle",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 267,
+            "end_line": 269
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:remote_handle",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2baeff44f667c464:n2",
+          "kind": "action",
+          "label": "format!(\"@{}\", account.acct)",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 268,
+            "end_line": 268
+          },
+          "evidence": "VERIFIED",
+          "detail": "format!(\"@{}\", account.acct)",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-2baeff44f667c464:n3",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 267,
+            "end_line": 269
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-2baeff44f667c464:e1",
+          "source": "flow-2baeff44f667c464:n1",
+          "target": "flow-2baeff44f667c464:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-2baeff44f667c464:e2",
+          "source": "flow-2baeff44f667c464:n2",
+          "target": "flow-2baeff44f667c464:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-cbcb5b90302ee281",
+      "name": "remote_handle_matches_the_archive_form",
+      "symbol": "bytescape-server.src.ap:remote_handle_matches_the_archive_form",
+      "language": "rust",
+      "framework": "generic",
+      "entry_kind": "function",
+      "is_entrypoint": false,
+      "location": {
+        "path": "bytescape-server/src/ap/follow_import.rs",
+        "start_line": 276,
+        "end_line": 286
+      },
+      "nodes": [
+        {
+          "id": "flow-cbcb5b90302ee281:n1",
+          "kind": "entry",
+          "label": "remote_handle_matches_the_archive_form",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 276,
+            "end_line": 286
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "bytescape-server.src.ap:remote_handle_matches_the_archive_form",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cbcb5b90302ee281:n2",
+          "kind": "call",
+          "label": "Call \"eff@mastodon.social\".to_string()",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 277,
+            "end_line": 281
+          },
+          "evidence": "VERIFIED",
+          "detail": "let account = MastodonFollowAccount { acct: \"eff@mastodon.social\".to_string(), url: Some(\"https://mastodon.social/@eff\".to_string()), display_name: \"EFF\".to_string(), };",
+          "metadata": {
+            "calls": [
+              "\"eff@mastodon.social\".to_string",
+              "Some",
+              "\"https://mastodon.social/@eff\".to_string",
+              "\"EFF\".to_string"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "bytescape-server.src.ap:\"eff@mastodon.social\".to_string",
+              "bytescape-server.src.ap:Some",
+              "bytescape-server.src.ap:\"https://mastodon.social/@eff\".to_string",
+              "bytescape-server.src.ap:\"EFF\".to_string"
+            ]
+          }
+        },
+        {
+          "id": "flow-cbcb5b90302ee281:n3",
+          "kind": "action",
+          "label": "// The archive importer stores `@user@host` in `remote_handle`; live",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 282,
+            "end_line": 282
+          },
+          "evidence": "VERIFIED",
+          "detail": "// The archive importer stores `@user@host` in `remote_handle`; live",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cbcb5b90302ee281:n4",
+          "kind": "action",
+          "label": "// import must land in the same shape or `populate_interests` would",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 283,
+            "end_line": 283
+          },
+          "evidence": "VERIFIED",
+          "detail": "// import must land in the same shape or `populate_interests` would",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cbcb5b90302ee281:n5",
+          "kind": "action",
+          "label": "// read two conventions.",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 284,
+            "end_line": 284
+          },
+          "evidence": "VERIFIED",
+          "detail": "// read two conventions.",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cbcb5b90302ee281:n6",
+          "kind": "action",
+          "label": "assert_eq!(remote_handle(&account), \"@eff@mastodon.social\")",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 285,
+            "end_line": 285
+          },
+          "evidence": "VERIFIED",
+          "detail": "assert_eq!(remote_handle(&account), \"@eff@mastodon.social\")",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-cbcb5b90302ee281:n7",
+          "kind": "terminal",
+          "label": "Complete",
+          "location": {
+            "path": "bytescape-server/src/ap/follow_import.rs",
+            "start_line": 276,
+            "end_line": 286
+          },
+          "evidence": "INFERRED",
+          "detail": "",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-cbcb5b90302ee281:e1",
+          "source": "flow-cbcb5b90302ee281:n1",
+          "target": "flow-cbcb5b90302ee281:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cbcb5b90302ee281:e2",
+          "source": "flow-cbcb5b90302ee281:n2",
+          "target": "flow-cbcb5b90302ee281:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cbcb5b90302ee281:e3",
+          "source": "flow-cbcb5b90302ee281:n3",
+          "target": "flow-cbcb5b90302ee281:n4",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cbcb5b90302ee281:e4",
+          "source": "flow-cbcb5b90302ee281:n4",
+          "target": "flow-cbcb5b90302ee281:n5",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cbcb5b90302ee281:e5",
+          "source": "flow-cbcb5b90302ee281:n5",
+          "target": "flow-cbcb5b90302ee281:n6",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-cbcb5b90302ee281:e6",
+          "source": "flow-cbcb5b90302ee281:n6",
+          "target": "flow-cbcb5b90302ee281:n7",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "test": false,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": []
+}

@@ -1,7 +1,7 @@
 {
   "path": "apps/web/src/components/profile/widgets/WidgetFollowing.tsx",
   "language": "typescript",
-  "sha256": "9880332d316bb0fbaabc7898bd0684b5e9e5f71b5d25d3d81bf9555d1e144b06",
+  "sha256": "9e489017b8ead8648dfe5dff40ce39d0d3b59ee502ec291d06cf14e14c60adf1",
   "flows": [
     {
       "id": "flow-03145594b8e44561",
@@ -14,7 +14,7 @@
       "location": {
         "path": "apps/web/src/components/profile/widgets/WidgetFollowing.tsx",
         "start_line": 11,
-        "end_line": 21
+        "end_line": 24
       },
       "nodes": [
         {
@@ -24,7 +24,7 @@
           "location": {
             "path": "apps/web/src/components/profile/widgets/WidgetFollowing.tsx",
             "start_line": 11,
-            "end_line": 21
+            "end_line": 24
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -63,10 +63,10 @@
           "location": {
             "path": "apps/web/src/components/profile/widgets/WidgetFollowing.tsx",
             "start_line": 14,
-            "end_line": 16
+            "end_line": 19
           },
           "evidence": "VERIFIED",
-          "detail": "useEffect(() => { profileApi.following(username).then(setFollowing).catch(() => setFollowing([])); }, [username]);",
+          "detail": "useEffect(() => { profileApi .following(username) .then((r) => setFollowing(r.rows)) .catch(() => setFollowing([])); }, [username]);",
           "metadata": {
             "calls": [
               "useEffect"
@@ -84,8 +84,8 @@
           "label": "Return ( <ProfileSidebarRight following={following} onViewProfile={onViewProfile} /> )",
           "location": {
             "path": "apps/web/src/components/profile/widgets/WidgetFollowing.tsx",
-            "start_line": 18,
-            "end_line": 20
+            "start_line": 21,
+            "end_line": 23
           },
           "evidence": "VERIFIED",
           "detail": "return ( <ProfileSidebarRight following={following} onViewProfile={onViewProfile} /> );",

@@ -1,0 +1,11 @@
+{
+  "path": "apps/web/src/utils/commentCount.test.ts",
+  "language": "typescript",
+  "sha256": "79be8b5a40b1d115b25573de0425e18e7639dfb333e7d856693aaf3bd5c32822",
+  "flows": [],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/commentCount.ts"
+  ]
+}

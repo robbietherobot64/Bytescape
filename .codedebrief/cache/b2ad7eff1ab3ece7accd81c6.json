@@ -1,0 +1,79 @@
+{
+  "path": "apps/web/src/components/bandcampEmbed.test.tsx",
+  "language": "typescript",
+  "sha256": "a4dfb1530bf8cff370ed223655dc8c48bb572990f9cbe1f2e99580ee4e4fe1c1",
+  "flows": [
+    {
+      "id": "flow-e85fc81c8e1d6677",
+      "name": "bandcampPost",
+      "symbol": "apps.web.src.components.bandcampEmbed.test:bandcampPost",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "test",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/bandcampEmbed.test.tsx",
+        "start_line": 40,
+        "end_line": 55
+      },
+      "nodes": [
+        {
+          "id": "flow-e85fc81c8e1d6677:n1",
+          "kind": "entry",
+          "label": "Test: bandcampPost",
+          "location": {
+            "path": "apps/web/src/components/bandcampEmbed.test.tsx",
+            "start_line": 40,
+            "end_line": 55
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.bandcampEmbed.test:bandcampPost",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-e85fc81c8e1d6677:n2",
+          "kind": "terminal",
+          "label": "Return { id: 'at://did:plc:bandcamppost00000/app.bsky.feed.post/3n2qjxbcpst11', source: 'bytescape', author: { handle:...",
+          "location": {
+            "path": "apps/web/src/components/bandcampEmbed.test.tsx",
+            "start_line": 41,
+            "end_line": 54
+          },
+          "evidence": "VERIFIED",
+          "detail": "return { id: 'at://did:plc:bandcamppost00000/app.bsky.feed.post/3n2qjxbcpst11', source: 'bytescape', author: { handle: '@feedqa-polish', display_name: 'feedqa-polish' }, content: 'QA bandcamp post', content_type: 'short', media: [], embeds: [{ kind: 'link', url: BC_URL }], likes_count: 0, shares_count: 0, replies_count: 0, created_at: '2026-11-20T12:00:00Z', ...over, };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-e85fc81c8e1d6677:e1",
+          "source": "flow-e85fc81c8e1d6677:n1",
+          "target": "flow-e85fc81c8e1d6677:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": true,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts"
+  ]
+}

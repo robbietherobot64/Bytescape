@@ -1,0 +1,607 @@
+{
+  "path": "apps/web/src/components/stories/storyItems.test.ts",
+  "language": "typescript",
+  "sha256": "f04ddba0d33dd78d20313e6aacc6b176853fafaf2d5275b80fa6c64bdbf2d2dd",
+  "flows": [
+    {
+      "id": "flow-4dd6014887942683",
+      "name": "videoPost",
+      "symbol": "apps.web.src.components.stories.storyItems.test:videoPost",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "test",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/stories/storyItems.test.ts",
+        "start_line": 5,
+        "end_line": 26
+      },
+      "nodes": [
+        {
+          "id": "flow-4dd6014887942683:n1",
+          "kind": "entry",
+          "label": "Test: videoPost",
+          "location": {
+            "path": "apps/web/src/components/stories/storyItems.test.ts",
+            "start_line": 5,
+            "end_line": 26
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.stories.storyItems.test:videoPost",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-4dd6014887942683:n2",
+          "kind": "call",
+          "label": "Call handle.includes()",
+          "location": {
+            "path": "apps/web/src/components/stories/storyItems.test.ts",
+            "start_line": 6,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "return { id, source: handle.includes('.') ? 'bluesky' : 'lemmy', author: { handle, display_name: name, avatar: undefined }, content: 'caption', content_type: 'video', media: [ { url: `https://cdn.example/${id}.mp4`, mime_type: 'video/mp4', thumbnail_url: `https://cdn.example/${id}.jpg`, alt_text: '', }, ], embeds: [], likes_count: 3, shares_count: 1, replies_count: 2, created_at: '2026-11-18T10:00:00Z', };",
+          "metadata": {
+            "calls": [
+              "handle.includes"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.storyItems.test:handle.includes"
+            ]
+          }
+        },
+        {
+          "id": "flow-4dd6014887942683:n3",
+          "kind": "terminal",
+          "label": "Return { id, source: handle.includes('.') ? 'bluesky' : 'lemmy', author: { handle, display_name: name, avatar: undefine...",
+          "location": {
+            "path": "apps/web/src/components/stories/storyItems.test.ts",
+            "start_line": 6,
+            "end_line": 25
+          },
+          "evidence": "VERIFIED",
+          "detail": "return { id, source: handle.includes('.') ? 'bluesky' : 'lemmy', author: { handle, display_name: name, avatar: undefined }, content: 'caption', content_type: 'video', media: [ { url: `https://cdn.example/${id}.mp4`, mime_type: 'video/mp4', thumbnail_url: `https://cdn.example/${id}.jpg`, alt_text: '', }, ], embeds: [], likes_count: 3, shares_count: 1, replies_count: 2, created_at: '2026-11-18T10:00:00Z', };",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-4dd6014887942683:e1",
+          "source": "flow-4dd6014887942683:n1",
+          "target": "flow-4dd6014887942683:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-4dd6014887942683:e2",
+          "source": "flow-4dd6014887942683:n2",
+          "target": "flow-4dd6014887942683:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": true,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-b795f8400c328745",
+      "name": "storyGroup",
+      "symbol": "apps.web.src.components.stories.storyItems.test:storyGroup",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "test",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/stories/storyItems.test.ts",
+        "start_line": 73,
+        "end_line": 77
+      },
+      "nodes": [
+        {
+          "id": "flow-b795f8400c328745:n1",
+          "kind": "entry",
+          "label": "Test: storyGroup",
+          "location": {
+            "path": "apps/web/src/components/stories/storyItems.test.ts",
+            "start_line": 73,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.stories.storyItems.test:storyGroup",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-b795f8400c328745:n2",
+          "kind": "call",
+          "label": "Call uris.map()",
+          "location": {
+            "path": "apps/web/src/components/stories/storyItems.test.ts",
+            "start_line": 73,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "({ author: { did, handle: `${did}.bsky.social`, display_name: null, avatar: null }, seen, items: uris.map((uri) => ({ kind: 'story', uri }) as StoryItem), })",
+          "metadata": {
+            "calls": [
+              "uris.map"
+            ],
+            "reachable_from_entry": true,
+            "reaches_terminal": true,
+            "qualified_calls": [
+              "apps.web.src.components.stories.storyItems.test:uris.map"
+            ]
+          }
+        },
+        {
+          "id": "flow-b795f8400c328745:n3",
+          "kind": "terminal",
+          "label": "Return ({ author: { did, handle: `${did}.bsky.social`, display_name: null, avatar: null }, seen, items: uris.map((uri)...",
+          "location": {
+            "path": "apps/web/src/components/stories/storyItems.test.ts",
+            "start_line": 73,
+            "end_line": 77
+          },
+          "evidence": "VERIFIED",
+          "detail": "({ author: { did, handle: `${did}.bsky.social`, display_name: null, avatar: null }, seen, items: uris.map((uri) => ({ kind: 'story', uri }) as StoryItem), })",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-b795f8400c328745:e1",
+          "source": "flow-b795f8400c328745:n1",
+          "target": "flow-b795f8400c328745:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        },
+        {
+          "id": "flow-b795f8400c328745:e2",
+          "source": "flow-b795f8400c328745:n2",
+          "target": "flow-b795f8400c328745:n3",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": true,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-355c466c33f15272",
+      "name": "neverFits",
+      "symbol": "apps.web.src.components.stories.storyItems.test:neverFits",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "test",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/stories/storyItems.test.ts",
+        "start_line": 123,
+        "end_line": 123
+      },
+      "nodes": [
+        {
+          "id": "flow-355c466c33f15272:n1",
+          "kind": "entry",
+          "label": "Test: neverFits",
+          "location": {
+            "path": "apps/web/src/components/stories/storyItems.test.ts",
+            "start_line": 123,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.stories.storyItems.test:neverFits",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-355c466c33f15272:n2",
+          "kind": "terminal",
+          "label": "Return false",
+          "location": {
+            "path": "apps/web/src/components/stories/storyItems.test.ts",
+            "start_line": 123,
+            "end_line": 123
+          },
+          "evidence": "VERIFIED",
+          "detail": "false",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-355c466c33f15272:e1",
+          "source": "flow-355c466c33f15272:n1",
+          "target": "flow-355c466c33f15272:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": true,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-450724714f060a83",
+      "name": "fits100",
+      "symbol": "apps.web.src.components.stories.storyItems.test:fits100",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "test",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/stories/storyItems.test.ts",
+        "start_line": 124,
+        "end_line": 124
+      },
+      "nodes": [
+        {
+          "id": "flow-450724714f060a83:n1",
+          "kind": "entry",
+          "label": "Test: fits100",
+          "location": {
+            "path": "apps/web/src/components/stories/storyItems.test.ts",
+            "start_line": 124,
+            "end_line": 124
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.stories.storyItems.test:fits100",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-450724714f060a83:n2",
+          "kind": "terminal",
+          "label": "Return s.length <= 100",
+          "location": {
+            "path": "apps/web/src/components/stories/storyItems.test.ts",
+            "start_line": 124,
+            "end_line": 124
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.length <= 100",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-450724714f060a83:e1",
+          "source": "flow-450724714f060a83:n1",
+          "target": "flow-450724714f060a83:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": true,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-477c61804e57d799",
+      "name": "fits12",
+      "symbol": "apps.web.src.components.stories.storyItems.test:fits12",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "test",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/stories/storyItems.test.ts",
+        "start_line": 125,
+        "end_line": 125
+      },
+      "nodes": [
+        {
+          "id": "flow-477c61804e57d799:n1",
+          "kind": "entry",
+          "label": "Test: fits12",
+          "location": {
+            "path": "apps/web/src/components/stories/storyItems.test.ts",
+            "start_line": 125,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.stories.storyItems.test:fits12",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-477c61804e57d799:n2",
+          "kind": "terminal",
+          "label": "Return s.length <= 12",
+          "location": {
+            "path": "apps/web/src/components/stories/storyItems.test.ts",
+            "start_line": 125,
+            "end_line": 125
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.length <= 12",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-477c61804e57d799:e1",
+          "source": "flow-477c61804e57d799:n1",
+          "target": "flow-477c61804e57d799:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": true,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-bedba7bdb6f0b323",
+      "name": "fits14",
+      "symbol": "apps.web.src.components.stories.storyItems.test:fits14",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "test",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/stories/storyItems.test.ts",
+        "start_line": 126,
+        "end_line": 126
+      },
+      "nodes": [
+        {
+          "id": "flow-bedba7bdb6f0b323:n1",
+          "kind": "entry",
+          "label": "Test: fits14",
+          "location": {
+            "path": "apps/web/src/components/stories/storyItems.test.ts",
+            "start_line": 126,
+            "end_line": 126
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.stories.storyItems.test:fits14",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-bedba7bdb6f0b323:n2",
+          "kind": "terminal",
+          "label": "Return s.length <= 14",
+          "location": {
+            "path": "apps/web/src/components/stories/storyItems.test.ts",
+            "start_line": 126,
+            "end_line": 126
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.length <= 14",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-bedba7bdb6f0b323:e1",
+          "source": "flow-bedba7bdb6f0b323:n1",
+          "target": "flow-bedba7bdb6f0b323:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": true,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-5104bcf497b7d5e8",
+      "name": "fits10",
+      "symbol": "apps.web.src.components.stories.storyItems.test:fits10",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "test",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/stories/storyItems.test.ts",
+        "start_line": 127,
+        "end_line": 127
+      },
+      "nodes": [
+        {
+          "id": "flow-5104bcf497b7d5e8:n1",
+          "kind": "entry",
+          "label": "Test: fits10",
+          "location": {
+            "path": "apps/web/src/components/stories/storyItems.test.ts",
+            "start_line": 127,
+            "end_line": 127
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.stories.storyItems.test:fits10",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-5104bcf497b7d5e8:n2",
+          "kind": "terminal",
+          "label": "Return s.length <= 10",
+          "location": {
+            "path": "apps/web/src/components/stories/storyItems.test.ts",
+            "start_line": 127,
+            "end_line": 127
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.length <= 10",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-5104bcf497b7d5e8:e1",
+          "source": "flow-5104bcf497b7d5e8:n1",
+          "target": "flow-5104bcf497b7d5e8:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": true,
+        "performs_auth_check": false
+      }
+    },
+    {
+      "id": "flow-3f5a38db3d91085e",
+      "name": "fits20",
+      "symbol": "apps.web.src.components.stories.storyItems.test:fits20",
+      "language": "typescript",
+      "framework": "generic",
+      "entry_kind": "test",
+      "is_entrypoint": false,
+      "location": {
+        "path": "apps/web/src/components/stories/storyItems.test.ts",
+        "start_line": 128,
+        "end_line": 128
+      },
+      "nodes": [
+        {
+          "id": "flow-3f5a38db3d91085e:n1",
+          "kind": "entry",
+          "label": "Test: fits20",
+          "location": {
+            "path": "apps/web/src/components/stories/storyItems.test.ts",
+            "start_line": 128,
+            "end_line": 128
+          },
+          "evidence": "VERIFIED",
+          "detail": "",
+          "metadata": {
+            "symbol": "apps.web.src.components.stories.storyItems.test:fits20",
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        },
+        {
+          "id": "flow-3f5a38db3d91085e:n2",
+          "kind": "terminal",
+          "label": "Return s.length <= 20",
+          "location": {
+            "path": "apps/web/src/components/stories/storyItems.test.ts",
+            "start_line": 128,
+            "end_line": 128
+          },
+          "evidence": "VERIFIED",
+          "detail": "s.length <= 20",
+          "metadata": {
+            "reachable_from_entry": true,
+            "reaches_terminal": true
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "flow-3f5a38db3d91085e:e1",
+          "source": "flow-3f5a38db3d91085e:n1",
+          "target": "flow-3f5a38db3d91085e:n2",
+          "label": "",
+          "evidence": "VERIFIED"
+        }
+      ],
+      "calls": [],
+      "called_by": [],
+      "tests": [],
+      "metadata": {
+        "exported": false,
+        "default_export": false,
+        "test": true,
+        "performs_auth_check": false
+      }
+    }
+  ],
+  "enums": {},
+  "constants": {},
+  "dependencies": [
+    "apps/web/src/utils/api.ts",
+    "apps/web/src/components/stories/storyItems.ts"
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "path": "bytescape-server/src/pds/account.rs",
   "language": "rust",
-  "sha256": "eb282622ebc1be63d31c54b89ca1e7a62af0746dcb46aa9e4d858f57122301cc",
+  "sha256": "73bdf1be863444d93279d4f2dd5687feac0c1e839388ef150a0afbff337ac725",
   "flows": [
     {
       "id": "flow-6b7722525a74967c",
@@ -743,8 +743,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/account.rs",
-        "start_line": 95,
-        "end_line": 174
+        "start_line": 98,
+        "end_line": 177
       },
       "nodes": [
         {
@@ -753,8 +753,8 @@
           "label": "PdsAccount.mint",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 95,
-            "end_line": 174
+            "start_line": 98,
+            "end_line": 177
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -770,8 +770,8 @@
           "label": "// Every non-instance account row must belong to a user",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 102,
-            "end_line": 102
+            "start_line": 105,
+            "end_line": 105
           },
           "evidence": "VERIFIED",
           "detail": "// Every non-instance account row must belong to a user",
@@ -786,8 +786,8 @@
           "label": "// (`ck_pds_accounts_user_id`) — and a mint is an irreversible PUBLIC",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 103,
-            "end_line": 103
+            "start_line": 106,
+            "end_line": 106
           },
           "evidence": "VERIFIED",
           "detail": "// (`ck_pds_accounts_user_id`) — and a mint is an irreversible PUBLIC",
@@ -802,8 +802,8 @@
           "label": "// write, so refuse BEFORE touching the PLC directory rather than",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 104,
-            "end_line": 104
+            "start_line": 107,
+            "end_line": 107
           },
           "evidence": "VERIFIED",
           "detail": "// write, so refuse BEFORE touching the PLC directory rather than",
@@ -818,8 +818,8 @@
           "label": "// burning a did:plc for a row we could not store.",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 105,
-            "end_line": 105
+            "start_line": 108,
+            "end_line": 108
           },
           "evidence": "VERIFIED",
           "detail": "// burning a did:plc for a row we could not store.",
@@ -834,8 +834,8 @@
           "label": "Call Err()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 106,
-            "end_line": 110
+            "start_line": 109,
+            "end_line": 113
           },
           "evidence": "VERIFIED",
           "detail": "let Some(user_id) = user_id else { return Err(anyhow::anyhow!( \"refusing to mint for handle {handle}: a PDS account must belong to a user\" )); };",
@@ -856,8 +856,8 @@
           "label": "Call Secp256k1::new()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 111,
-            "end_line": 111
+            "start_line": 114,
+            "end_line": 114
           },
           "evidence": "VERIFIED",
           "detail": "let secp = Secp256k1::new();",
@@ -878,8 +878,8 @@
           "label": "let mut rng = OsRng",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 112,
-            "end_line": 112
+            "start_line": 115,
+            "end_line": 115
           },
           "evidence": "VERIFIED",
           "detail": "let mut rng = OsRng;",
@@ -894,8 +894,8 @@
           "label": "Call Keypair::new()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 113,
-            "end_line": 113
+            "start_line": 116,
+            "end_line": 116
           },
           "evidence": "VERIFIED",
           "detail": "let keypair = Keypair::new(&secp, &mut rng);",
@@ -916,8 +916,8 @@
           "label": "let pds_endpoint = format!(\"https://{}\", domain)",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 115,
-            "end_line": 115
+            "start_line": 118,
+            "end_line": 118
           },
           "evidence": "VERIFIED",
           "detail": "let pds_endpoint = format!(\"https://{}\", domain);",
@@ -932,8 +932,8 @@
           "label": "// The genesis `alsoKnownAs` handle must be the RESOLVABLE one —",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 116,
-            "end_line": 116
+            "start_line": 119,
+            "end_line": 119
           },
           "evidence": "VERIFIED",
           "detail": "// The genesis `alsoKnownAs` handle must be the RESOLVABLE one —",
@@ -948,8 +948,8 @@
           "label": "// `{user}.{domain}` (our wildcard well-known answers it both ways). A",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 117,
-            "end_line": 117
+            "start_line": 120,
+            "end_line": 120
           },
           "evidence": "VERIFIED",
           "detail": "// `{user}.{domain}` (our wildcard well-known answers it both ways). A",
@@ -964,8 +964,8 @@
           "label": "// bare username is not a handle: the AppView would reject it",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 118,
-            "end_line": 118
+            "start_line": 121,
+            "end_line": 121
           },
           "evidence": "VERIFIED",
           "detail": "// bare username is not a handle: the AppView would reject it",
@@ -980,8 +980,8 @@
           "label": "// (bluesky-social/atproto#4379) and a mint is irreversible.",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 119,
-            "end_line": 119
+            "start_line": 122,
+            "end_line": 122
           },
           "evidence": "VERIFIED",
           "detail": "// (bluesky-social/atproto#4379) and a mint is irreversible.",
@@ -996,8 +996,8 @@
           "label": "Call handle.ends_with()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 120,
-            "end_line": 124
+            "start_line": 123,
+            "end_line": 127
           },
           "evidence": "VERIFIED",
           "detail": "let at_handle = if handle.ends_with(&format!(\".{domain}\")) { handle.to_string() } else { format!(\"{handle}.{domain}\") };",
@@ -1020,8 +1020,8 @@
           "label": "Call crate::pds::plc::create_did( &reqwest::Client::new(), plc_base, &keypair, &at_handle, &pds_endpoint, ) .await .map...",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 125,
-            "end_line": 133
+            "start_line": 128,
+            "end_line": 136
           },
           "evidence": "VERIFIED",
           "detail": "let did = crate::pds::plc::create_did( &reqwest::Client::new(), plc_base, &keypair, &at_handle, &pds_endpoint, ) .await .map_err(|e| anyhow::anyhow!(\"did:plc mint failed: {e}\"))?;",
@@ -1046,8 +1046,8 @@
           "label": "Call encode_public_key_multibase()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 134,
-            "end_line": 134
+            "start_line": 137,
+            "end_line": 137
           },
           "evidence": "VERIFIED",
           "detail": "let public_key_multibase = encode_public_key_multibase(&keypair);",
@@ -1068,8 +1068,8 @@
           "label": "Call keypair.secret_key().secret_bytes().to_vec()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 135,
-            "end_line": 135
+            "start_line": 138,
+            "end_line": 138
           },
           "evidence": "VERIFIED",
           "detail": "let private_key_bytes = keypair.secret_key().secret_bytes().to_vec();",
@@ -1094,8 +1094,8 @@
           "label": "Call sqlx::query( \"INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status, user_id) VAL...",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 137,
-            "end_line": 147
+            "start_line": 140,
+            "end_line": 150
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status, user_id) VALUES ($1, $2, $3, $4, 'active', $5)\", ) .bind(&did) .bind(handle) .bind(&private_key_bytes) .bind(&public_key_multibase) .bind(user_id) .execute(pool) .await?",
@@ -1128,8 +1128,8 @@
           "label": "// Create initial profile record so the user shows up on Bluesky",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 149,
-            "end_line": 149
+            "start_line": 152,
+            "end_line": 152
           },
           "evidence": "VERIFIED",
           "detail": "// Create initial profile record so the user shows up on Bluesky",
@@ -1144,8 +1144,8 @@
           "label": "let profile_record = serde_json::json!({ \"$type\": \"app.bsky.actor.profile\", \"displayName\"...",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 150,
-            "end_line": 155
+            "start_line": 153,
+            "end_line": 158
           },
           "evidence": "VERIFIED",
           "detail": "let profile_record = serde_json::json!({ \"$type\": \"app.bsky.actor.profile\", \"displayName\": handle, \"description\": \"\", \"createdAt\": chrono::Utc::now().to_rfc3339(), });",
@@ -1160,8 +1160,8 @@
           "label": "let Err(e) = crate::pds::create_record_internal( pool, &did, \"app.bsky.actor.profile\", Some(\"self\"), &profile_record, S...",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 157,
-            "end_line": 164
+            "start_line": 160,
+            "end_line": 167
           },
           "evidence": "VERIFIED",
           "detail": "let Err(e) = crate::pds::create_record_internal( pool, &did, \"app.bsky.actor.profile\", Some(\"self\"), &profile_record, Some(domain), ).await",
@@ -1195,8 +1195,8 @@
           "label": "tracing::warn!(\"[PDS] Failed to create initial profile record for {}: {}\", handle, e)",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 165,
-            "end_line": 165
+            "start_line": 168,
+            "end_line": 168
           },
           "evidence": "VERIFIED",
           "detail": "tracing::warn!(\"[PDS] Failed to create initial profile record for {}: {}\", handle, e)",
@@ -1211,8 +1211,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 168,
-            "end_line": 173
+            "start_line": 171,
+            "end_line": 176
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Self { did, handle: handle.to_string(), keypair, status: \"active\".to_string(), })",
@@ -1237,8 +1237,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 95,
-            "end_line": 174
+            "start_line": 98,
+            "end_line": 177
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1443,8 +1443,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/pds/account.rs",
-        "start_line": 184,
-        "end_line": 209
+        "start_line": 187,
+        "end_line": 212
       },
       "nodes": [
         {
@@ -1453,8 +1453,8 @@
           "label": "PdsAccount.create_instance",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 184,
-            "end_line": 209
+            "start_line": 187,
+            "end_line": 212
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1470,8 +1470,8 @@
           "label": "Call Secp256k1::new()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 185,
-            "end_line": 185
+            "start_line": 188,
+            "end_line": 188
           },
           "evidence": "VERIFIED",
           "detail": "let secp = Secp256k1::new();",
@@ -1492,8 +1492,8 @@
           "label": "let mut rng = OsRng",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 186,
-            "end_line": 186
+            "start_line": 189,
+            "end_line": 189
           },
           "evidence": "VERIFIED",
           "detail": "let mut rng = OsRng;",
@@ -1508,8 +1508,8 @@
           "label": "Call Keypair::new()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 187,
-            "end_line": 187
+            "start_line": 190,
+            "end_line": 190
           },
           "evidence": "VERIFIED",
           "detail": "let keypair = Keypair::new(&secp, &mut rng);",
@@ -1530,8 +1530,8 @@
           "label": "let did = format!(\"did:web:{}\", domain)",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 189,
-            "end_line": 189
+            "start_line": 192,
+            "end_line": 192
           },
           "evidence": "VERIFIED",
           "detail": "let did = format!(\"did:web:{}\", domain);",
@@ -1546,8 +1546,8 @@
           "label": "Call encode_public_key_multibase()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 190,
-            "end_line": 190
+            "start_line": 193,
+            "end_line": 193
           },
           "evidence": "VERIFIED",
           "detail": "let public_key_multibase = encode_public_key_multibase(&keypair);",
@@ -1568,8 +1568,8 @@
           "label": "Call keypair.secret_key().secret_bytes().to_vec()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 191,
-            "end_line": 191
+            "start_line": 194,
+            "end_line": 194
           },
           "evidence": "VERIFIED",
           "detail": "let private_key_bytes = keypair.secret_key().secret_bytes().to_vec();",
@@ -1594,8 +1594,8 @@
           "label": "Call sqlx::query( \"INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status, user_id) \\ V...",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 193,
-            "end_line": 201
+            "start_line": 196,
+            "end_line": 204
           },
           "evidence": "VERIFIED",
           "detail": "sqlx::query( \"INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status, user_id) \\ VALUES ($1, '_instance', $2, $3, 'active', NULL)\", ) .bind(&did) .bind(&private_key_bytes) .bind(&public_key_multibase) .execute(pool) .await?",
@@ -1624,8 +1624,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 203,
-            "end_line": 208
+            "start_line": 206,
+            "end_line": 211
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Self { did, handle: \"_instance\".to_string(), keypair, status: \"active\".to_string(), })",
@@ -1650,8 +1650,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 184,
-            "end_line": 209
+            "start_line": 187,
+            "end_line": 212
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -1744,8 +1744,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/pds/account.rs",
-        "start_line": 212,
-        "end_line": 235
+        "start_line": 215,
+        "end_line": 238
       },
       "nodes": [
         {
@@ -1754,8 +1754,8 @@
           "label": "PdsAccount.load",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 212,
-            "end_line": 235
+            "start_line": 215,
+            "end_line": 238
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1771,8 +1771,8 @@
           "label": "Call sqlx::query_as::<_, (String, String, Vec<u8>, String, String)>( \"SELECT did, handle, signing_key_private, signing_...",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 213,
-            "end_line": 219
+            "start_line": 216,
+            "end_line": 222
           },
           "evidence": "VERIFIED",
           "detail": "let row = sqlx::query_as::<_, (String, String, Vec<u8>, String, String)>( \"SELECT did, handle, signing_key_private, signing_key_public, status FROM pds_accounts WHERE did = $1\", ) .bind(did) .fetch_optional(pool) .await?;",
@@ -1800,8 +1800,8 @@
           "label": "Switch on row",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 221,
-            "end_line": 234
+            "start_line": 224,
+            "end_line": 237
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -1838,8 +1838,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 222,
-            "end_line": 222
+            "start_line": 225,
+            "end_line": 225
           },
           "evidence": "VERIFIED",
           "detail": "Ok(None)",
@@ -1860,8 +1860,8 @@
           "label": "Call Secp256k1::new()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 224,
-            "end_line": 224
+            "start_line": 227,
+            "end_line": 227
           },
           "evidence": "VERIFIED",
           "detail": "let secp = Secp256k1::new();",
@@ -1882,8 +1882,8 @@
           "label": "Call secp256k1::SecretKey::from_slice()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 225,
-            "end_line": 225
+            "start_line": 228,
+            "end_line": 228
           },
           "evidence": "VERIFIED",
           "detail": "let secret_key = secp256k1::SecretKey::from_slice(&priv_bytes)?;",
@@ -1904,8 +1904,8 @@
           "label": "Call Keypair::from_secret_key()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 226,
-            "end_line": 226
+            "start_line": 229,
+            "end_line": 229
           },
           "evidence": "VERIFIED",
           "detail": "let keypair = Keypair::from_secret_key(&secp, &secret_key);",
@@ -1926,8 +1926,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 227,
-            "end_line": 232
+            "start_line": 230,
+            "end_line": 235
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Some(Self { did, handle, keypair, status, }))",
@@ -1950,8 +1950,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 212,
-            "end_line": 235
+            "start_line": 215,
+            "end_line": 238
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2044,8 +2044,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/pds/account.rs",
-        "start_line": 238,
-        "end_line": 261
+        "start_line": 241,
+        "end_line": 264
       },
       "nodes": [
         {
@@ -2054,8 +2054,8 @@
           "label": "PdsAccount.load_by_handle",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 238,
-            "end_line": 261
+            "start_line": 241,
+            "end_line": 264
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2071,8 +2071,8 @@
           "label": "Call sqlx::query_as::<_, (String, String, Vec<u8>, String, String)>( \"SELECT did, handle, signing_key_private, signing_...",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 239,
-            "end_line": 245
+            "start_line": 242,
+            "end_line": 248
           },
           "evidence": "VERIFIED",
           "detail": "let row = sqlx::query_as::<_, (String, String, Vec<u8>, String, String)>( \"SELECT did, handle, signing_key_private, signing_key_public, status FROM pds_accounts WHERE handle = $1\", ) .bind(handle) .fetch_optional(pool) .await?;",
@@ -2100,8 +2100,8 @@
           "label": "Switch on row",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 247,
-            "end_line": 260
+            "start_line": 250,
+            "end_line": 263
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2138,8 +2138,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 248,
-            "end_line": 248
+            "start_line": 251,
+            "end_line": 251
           },
           "evidence": "VERIFIED",
           "detail": "Ok(None)",
@@ -2160,8 +2160,8 @@
           "label": "Call Secp256k1::new()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 250,
-            "end_line": 250
+            "start_line": 253,
+            "end_line": 253
           },
           "evidence": "VERIFIED",
           "detail": "let secp = Secp256k1::new();",
@@ -2182,8 +2182,8 @@
           "label": "Call secp256k1::SecretKey::from_slice()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 251,
-            "end_line": 251
+            "start_line": 254,
+            "end_line": 254
           },
           "evidence": "VERIFIED",
           "detail": "let secret_key = secp256k1::SecretKey::from_slice(&priv_bytes)?;",
@@ -2204,8 +2204,8 @@
           "label": "Call Keypair::from_secret_key()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 252,
-            "end_line": 252
+            "start_line": 255,
+            "end_line": 255
           },
           "evidence": "VERIFIED",
           "detail": "let keypair = Keypair::from_secret_key(&secp, &secret_key);",
@@ -2226,8 +2226,8 @@
           "label": "Call Ok()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 253,
-            "end_line": 258
+            "start_line": 256,
+            "end_line": 261
           },
           "evidence": "VERIFIED",
           "detail": "Ok(Some(Self { did, handle, keypair, status, }))",
@@ -2250,8 +2250,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 238,
-            "end_line": 261
+            "start_line": 241,
+            "end_line": 264
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2344,8 +2344,8 @@
       "is_entrypoint": true,
       "location": {
         "path": "bytescape-server/src/pds/account.rs",
-        "start_line": 266,
-        "end_line": 274
+        "start_line": 269,
+        "end_line": 277
       },
       "nodes": [
         {
@@ -2354,8 +2354,8 @@
           "label": "encode_public_key_multibase",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 266,
-            "end_line": 274
+            "start_line": 269,
+            "end_line": 277
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2371,8 +2371,8 @@
           "label": "Call keypair.public_key().serialize()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 267,
-            "end_line": 267
+            "start_line": 270,
+            "end_line": 270
           },
           "evidence": "VERIFIED",
           "detail": "let serialized = keypair.public_key().serialize();",
@@ -2395,8 +2395,8 @@
           "label": "Call Vec::with_capacity()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 268,
-            "end_line": 268
+            "start_line": 271,
+            "end_line": 271
           },
           "evidence": "VERIFIED",
           "detail": "let mut multicodec = Vec::with_capacity(2 + serialized.len());",
@@ -2419,8 +2419,8 @@
           "label": "Call multicodec.push()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 269,
-            "end_line": 269
+            "start_line": 272,
+            "end_line": 272
           },
           "evidence": "VERIFIED",
           "detail": "multicodec.push(0xe7)",
@@ -2441,8 +2441,8 @@
           "label": "Call multicodec.push()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 270,
-            "end_line": 270
+            "start_line": 273,
+            "end_line": 273
           },
           "evidence": "VERIFIED",
           "detail": "multicodec.push(0x01)",
@@ -2463,8 +2463,8 @@
           "label": "Call multicodec.extend_from_slice()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 271,
-            "end_line": 271
+            "start_line": 274,
+            "end_line": 274
           },
           "evidence": "VERIFIED",
           "detail": "multicodec.extend_from_slice(&serialized)",
@@ -2485,8 +2485,8 @@
           "label": "Call bs58::encode(&multicodec).into_string()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 272,
-            "end_line": 272
+            "start_line": 275,
+            "end_line": 275
           },
           "evidence": "VERIFIED",
           "detail": "let b58 = bs58::encode(&multicodec).into_string();",
@@ -2509,8 +2509,8 @@
           "label": "format!(\"z{}\", b58)",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 273,
-            "end_line": 273
+            "start_line": 276,
+            "end_line": 276
           },
           "evidence": "VERIFIED",
           "detail": "format!(\"z{}\", b58)",
@@ -2525,8 +2525,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 266,
-            "end_line": 274
+            "start_line": 269,
+            "end_line": 277
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2612,8 +2612,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/account.rs",
-        "start_line": 287,
-        "end_line": 347
+        "start_line": 290,
+        "end_line": 350
       },
       "nodes": [
         {
@@ -2622,8 +2622,8 @@
           "label": "stub_http",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 287,
-            "end_line": 347
+            "start_line": 290,
+            "end_line": 350
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2639,8 +2639,8 @@
           "label": "Call std::net::TcpListener::bind(\"127.0.0.1:0\").expect()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 292,
-            "end_line": 292
+            "start_line": 295,
+            "end_line": 295
           },
           "evidence": "VERIFIED",
           "detail": "let listener = std::net::TcpListener::bind(\"127.0.0.1:0\").expect(\"bind stub listener\");",
@@ -2663,8 +2663,8 @@
           "label": "let base = format!(\"http://{}\", listener.local_addr().expect(\"stub addr\"))",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 293,
-            "end_line": 293
+            "start_line": 296,
+            "end_line": 296
           },
           "evidence": "VERIFIED",
           "detail": "let base = format!(\"http://{}\", listener.local_addr().expect(\"stub addr\"));",
@@ -2679,8 +2679,8 @@
           "label": "Call Arc::new()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 294,
-            "end_line": 294
+            "start_line": 297,
+            "end_line": 297
           },
           "evidence": "VERIFIED",
           "detail": "let captured = Arc::new(Mutex::new(String::new()));",
@@ -2705,8 +2705,8 @@
           "label": "Call Arc::clone()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 295,
-            "end_line": 295
+            "start_line": 298,
+            "end_line": 298
           },
           "evidence": "VERIFIED",
           "detail": "let cap = Arc::clone(&captured);",
@@ -2727,8 +2727,8 @@
           "label": "Call body.to_string()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 297,
-            "end_line": 297
+            "start_line": 300,
+            "end_line": 300
           },
           "evidence": "VERIFIED",
           "detail": "let body = body.to_string();",
@@ -2749,8 +2749,8 @@
           "label": "Call status_line.to_string()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 298,
-            "end_line": 298
+            "start_line": 301,
+            "end_line": 301
           },
           "evidence": "VERIFIED",
           "detail": "let status_line = status_line.to_string();",
@@ -2771,8 +2771,8 @@
           "label": "Call std::thread::spawn()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 299,
-            "end_line": 345
+            "start_line": 302,
+            "end_line": 348
           },
           "evidence": "VERIFIED",
           "detail": "let thread = std::thread::spawn(move || { let response = format!( \"{status_line}\\r\\nContent-Type: application/json\\r\\nContent-Length: {}\\r\\nConnection: close\\r\\n\\r\\n{body}\", body.len() ); for _ in 0..calls { let Ok((mut stream, _)) = listener.accept() else { return }; // Read the request head, then the body sized by Content-Length. let mut head = Vec::new(); let mut buf = [0u8; 1024]; loop { let Ok(n) = stream.read(&mut buf) else { break }; if n == 0 { break; } head.extend_from_slice(&buf[..n])...",
@@ -2793,8 +2793,8 @@
           "label": "(base, captured, thread)",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 346,
-            "end_line": 346
+            "start_line": 349,
+            "end_line": 349
           },
           "evidence": "VERIFIED",
           "detail": "(base, captured, thread)",
@@ -2809,8 +2809,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 287,
-            "end_line": 347
+            "start_line": 290,
+            "end_line": 350
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -2903,8 +2903,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/account.rs",
-        "start_line": 350,
-        "end_line": 367
+        "start_line": 353,
+        "end_line": 370
       },
       "nodes": [
         {
@@ -2913,8 +2913,8 @@
           "label": "request_crawl_posts_hostname_and_reports_success",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 350,
-            "end_line": 367
+            "start_line": 353,
+            "end_line": 370
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -2930,8 +2930,8 @@
           "label": "Call stub_http()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 351,
-            "end_line": 351
+            "start_line": 354,
+            "end_line": 354
           },
           "evidence": "VERIFIED",
           "detail": "let (base, captured, thread) = stub_http(\"HTTP/1.1 200 OK\", \"{}\", 1);",
@@ -2952,8 +2952,8 @@
           "label": "Call request_crawl_to(&base, \"test.example\") .await .expect()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 352,
-            "end_line": 354
+            "start_line": 355,
+            "end_line": 357
           },
           "evidence": "VERIFIED",
           "detail": "let status = request_crawl_to(&base, \"test.example\") .await .expect(\"requestCrawl\");",
@@ -2979,8 +2979,8 @@
           "label": "assert_eq!(status, 200)",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 355,
-            "end_line": 355
+            "start_line": 358,
+            "end_line": 358
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(status, 200)",
@@ -2995,8 +2995,8 @@
           "label": "Call captured.lock().clone()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 356,
-            "end_line": 356
+            "start_line": 359,
+            "end_line": 359
           },
           "evidence": "VERIFIED",
           "detail": "let req = captured.lock().clone();",
@@ -3019,8 +3019,8 @@
           "label": "assert!( req.contains(\"POST /xrpc/com.atproto.sync.requestCrawl\"), \"request head: {req}\" )",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 357,
-            "end_line": 360
+            "start_line": 360,
+            "end_line": 363
           },
           "evidence": "VERIFIED",
           "detail": "assert!( req.contains(\"POST /xrpc/com.atproto.sync.requestCrawl\"), \"request head: {req}\" )",
@@ -3035,8 +3035,8 @@
           "label": "assert!( req.to_lowercase().contains(\"content-type: application/json\"), \"request: {req}\" )",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 361,
-            "end_line": 364
+            "start_line": 364,
+            "end_line": 367
           },
           "evidence": "VERIFIED",
           "detail": "assert!( req.to_lowercase().contains(\"content-type: application/json\"), \"request: {req}\" )",
@@ -3051,8 +3051,8 @@
           "label": "assert!(req.contains(\"\\\"hostname\\\":\\\"test.example\\\"\"), \"body: {req}\")",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 365,
-            "end_line": 365
+            "start_line": 368,
+            "end_line": 368
           },
           "evidence": "VERIFIED",
           "detail": "assert!(req.contains(\"\\\"hostname\\\":\\\"test.example\\\"\"), \"body: {req}\")",
@@ -3067,8 +3067,8 @@
           "label": "Call thread.join()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 366,
-            "end_line": 366
+            "start_line": 369,
+            "end_line": 369
           },
           "evidence": "VERIFIED",
           "detail": "let _ = thread.join();",
@@ -3089,8 +3089,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 350,
-            "end_line": 367
+            "start_line": 353,
+            "end_line": 370
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3183,8 +3183,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/account.rs",
-        "start_line": 370,
-        "end_line": 383
+        "start_line": 373,
+        "end_line": 386
       },
       "nodes": [
         {
@@ -3193,8 +3193,8 @@
           "label": "request_crawl_surfaces_relay_rejection",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 370,
-            "end_line": 383
+            "start_line": 373,
+            "end_line": 386
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3210,8 +3210,8 @@
           "label": "Call stub_http()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 371,
-            "end_line": 372
+            "start_line": 374,
+            "end_line": 375
           },
           "evidence": "VERIFIED",
           "detail": "let (base, captured, thread) = stub_http(\"HTTP/1.1 400 Bad Request\", r#\"{\"error\":\"HostNotFound\"}\"#, 1);",
@@ -3232,8 +3232,8 @@
           "label": "Call request_crawl_to(&base, \"test.example\") .await .expect()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 373,
-            "end_line": 375
+            "start_line": 376,
+            "end_line": 378
           },
           "evidence": "VERIFIED",
           "detail": "let status = request_crawl_to(&base, \"test.example\") .await .expect(\"non-2xx is still a response\");",
@@ -3259,8 +3259,8 @@
           "label": "assert_eq!(status, 400)",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 376,
-            "end_line": 376
+            "start_line": 379,
+            "end_line": 379
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(status, 400)",
@@ -3275,8 +3275,8 @@
           "label": "assert!( captured.lock().contains(\"test.example\"), \"request: {}\", captured.lock() )",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 377,
-            "end_line": 381
+            "start_line": 380,
+            "end_line": 384
           },
           "evidence": "VERIFIED",
           "detail": "assert!( captured.lock().contains(\"test.example\"), \"request: {}\", captured.lock() )",
@@ -3291,8 +3291,8 @@
           "label": "Call thread.join()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 382,
-            "end_line": 382
+            "start_line": 385,
+            "end_line": 385
           },
           "evidence": "VERIFIED",
           "detail": "let _ = thread.join();",
@@ -3313,8 +3313,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 370,
-            "end_line": 383
+            "start_line": 373,
+            "end_line": 386
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3386,8 +3386,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/account.rs",
-        "start_line": 386,
-        "end_line": 392
+        "start_line": 389,
+        "end_line": 395
       },
       "nodes": [
         {
@@ -3396,8 +3396,8 @@
           "label": "request_crawl_transport_error_is_an_err",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 386,
-            "end_line": 392
+            "start_line": 389,
+            "end_line": 395
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3413,8 +3413,8 @@
           "label": "// Bind then drop the listener so the port is closed.",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 387,
-            "end_line": 387
+            "start_line": 390,
+            "end_line": 390
           },
           "evidence": "VERIFIED",
           "detail": "// Bind then drop the listener so the port is closed.",
@@ -3429,8 +3429,8 @@
           "label": "Call std::net::TcpListener::bind(\"127.0.0.1:0\").expect()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 388,
-            "end_line": 388
+            "start_line": 391,
+            "end_line": 391
           },
           "evidence": "VERIFIED",
           "detail": "let listener = std::net::TcpListener::bind(\"127.0.0.1:0\").expect(\"bind\");",
@@ -3453,8 +3453,8 @@
           "label": "let base = format!(\"http://{}\", listener.local_addr().expect(\"addr\"))",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 389,
-            "end_line": 389
+            "start_line": 392,
+            "end_line": 392
           },
           "evidence": "VERIFIED",
           "detail": "let base = format!(\"http://{}\", listener.local_addr().expect(\"addr\"));",
@@ -3469,8 +3469,8 @@
           "label": "Call drop()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 390,
-            "end_line": 390
+            "start_line": 393,
+            "end_line": 393
           },
           "evidence": "VERIFIED",
           "detail": "drop(listener)",
@@ -3491,8 +3491,8 @@
           "label": "assert!(request_crawl_to(&base, \"test.example\").await.is_err())",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 391,
-            "end_line": 391
+            "start_line": 394,
+            "end_line": 394
           },
           "evidence": "VERIFIED",
           "detail": "assert!(request_crawl_to(&base, \"test.example\").await.is_err())",
@@ -3507,8 +3507,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 386,
-            "end_line": 392
+            "start_line": 389,
+            "end_line": 395
           },
           "evidence": "INFERRED",
           "detail": "",
@@ -3580,8 +3580,8 @@
       "is_entrypoint": false,
       "location": {
         "path": "bytescape-server/src/pds/account.rs",
-        "start_line": 402,
-        "end_line": 473
+        "start_line": 405,
+        "end_line": 476
       },
       "nodes": [
         {
@@ -3590,8 +3590,8 @@
           "label": "fresh_mint_stores_did_plc_with_same_key_material",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 402,
-            "end_line": 473
+            "start_line": 405,
+            "end_line": 476
           },
           "evidence": "VERIFIED",
           "detail": "",
@@ -3607,8 +3607,8 @@
           "label": "Call crate::ap::testutil::connect_pool()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 403,
-            "end_line": 403
+            "start_line": 406,
+            "end_line": 406
           },
           "evidence": "VERIFIED",
           "detail": "let Some(pool) = crate::ap::testutil::connect_pool().await else { return };",
@@ -3629,8 +3629,8 @@
           "label": "Call stub_http()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 404,
-            "end_line": 404
+            "start_line": 407,
+            "end_line": 407
           },
           "evidence": "VERIFIED",
           "detail": "let (base, captured, thread) = stub_http(\"HTTP/1.1 200 OK\", \"{}\", 1);",
@@ -3651,8 +3651,8 @@
           "label": "Call crate::ap::testutil::unique()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 405,
-            "end_line": 405
+            "start_line": 408,
+            "end_line": 408
           },
           "evidence": "VERIFIED",
           "detail": "let suffix = crate::ap::testutil::unique();",
@@ -3673,8 +3673,8 @@
           "label": "let handle = format!(\"mint_{suffix}\")",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 406,
-            "end_line": 406
+            "start_line": 409,
+            "end_line": 409
           },
           "evidence": "VERIFIED",
           "detail": "let handle = format!(\"mint_{suffix}\");",
@@ -3689,8 +3689,8 @@
           "label": "let domain = \"bytescape.test\"",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 407,
-            "end_line": 407
+            "start_line": 410,
+            "end_line": 410
           },
           "evidence": "VERIFIED",
           "detail": "let domain = \"bytescape.test\";",
@@ -3705,8 +3705,8 @@
           "label": "// A mint must belong to a user (`ck_pds_accounts_user_id`) — same as",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 409,
-            "end_line": 409
+            "start_line": 412,
+            "end_line": 412
           },
           "evidence": "VERIFIED",
           "detail": "// A mint must belong to a user (`ck_pds_accounts_user_id`) — same as",
@@ -3721,8 +3721,8 @@
           "label": "// every real signup path.",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 410,
-            "end_line": 410
+            "start_line": 413,
+            "end_line": 413
           },
           "evidence": "VERIFIED",
           "detail": "// every real signup path.",
@@ -3737,8 +3737,8 @@
           "label": "Call crate::db::users::UserRow::create_active(&pool, &handle, \"\", \"x\", \"x\") .await .expect()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 411,
-            "end_line": 413
+            "start_line": 414,
+            "end_line": 416
           },
           "evidence": "VERIFIED",
           "detail": "let user = crate::db::users::UserRow::create_active(&pool, &handle, \"\", \"x\", \"x\") .await .expect(\"create user\");",
@@ -3761,8 +3761,8 @@
           "label": "Call PdsAccount::mint(&pool, &handle, domain, Some(user.id), &base) .await .expect()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 415,
-            "end_line": 417
+            "start_line": 418,
+            "end_line": 420
           },
           "evidence": "VERIFIED",
           "detail": "let acct = PdsAccount::mint(&pool, &handle, domain, Some(user.id), &base) .await .expect(\"mint against stub directory\");",
@@ -3787,8 +3787,8 @@
           "label": "// (1) did:plc, never did:web — no fallback exists.",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 419,
-            "end_line": 419
+            "start_line": 422,
+            "end_line": 422
           },
           "evidence": "VERIFIED",
           "detail": "// (1) did:plc, never did:web — no fallback exists.",
@@ -3803,8 +3803,8 @@
           "label": "assert!(acct.did.starts_with(\"did:plc:\"), \"minted {}\", acct.did)",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 420,
-            "end_line": 420
+            "start_line": 423,
+            "end_line": 423
           },
           "evidence": "VERIFIED",
           "detail": "assert!(acct.did.starts_with(\"did:plc:\"), \"minted {}\", acct.did)",
@@ -3819,8 +3819,8 @@
           "label": "// (2) the stored row carries the SAME key material as the minted keypair.",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 422,
-            "end_line": 422
+            "start_line": 425,
+            "end_line": 425
           },
           "evidence": "VERIFIED",
           "detail": "// (2) the stored row carries the SAME key material as the minted keypair.",
@@ -3835,8 +3835,8 @@
           "label": "Call sqlx::query_as( \"SELECT did, signing_key_public FROM pds_accounts WHERE handle = $1\", ) .bind(&handle) .fetch_one(...",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 423,
-            "end_line": 429
+            "start_line": 426,
+            "end_line": 432
           },
           "evidence": "VERIFIED",
           "detail": "let (stored_did, stored_pub): (String, String) = sqlx::query_as( \"SELECT did, signing_key_public FROM pds_accounts WHERE handle = $1\", ) .bind(&handle) .fetch_one(&pool) .await .expect(\"minted row\");",
@@ -3866,8 +3866,8 @@
           "label": "assert_eq!(stored_did, acct.did, \"row did is the minted did\")",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 430,
-            "end_line": 430
+            "start_line": 433,
+            "end_line": 433
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(stored_did, acct.did, \"row did is the minted did\")",
@@ -3882,8 +3882,8 @@
           "label": "Call encode_public_key_multibase()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 431,
-            "end_line": 431
+            "start_line": 434,
+            "end_line": 434
           },
           "evidence": "VERIFIED",
           "detail": "let minted_pub = encode_public_key_multibase(&acct.keypair);",
@@ -3904,8 +3904,8 @@
           "label": "assert_eq!(stored_pub, minted_pub, \"row public key is the minted key's\")",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 432,
-            "end_line": 432
+            "start_line": 435,
+            "end_line": 435
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!(stored_pub, minted_pub, \"row public key is the minted key's\")",
@@ -3920,8 +3920,8 @@
           "label": "Call PdsAccount::load(&pool, &acct.did) .await .expect(\"reload\") .expect()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 433,
-            "end_line": 436
+            "start_line": 436,
+            "end_line": 439
           },
           "evidence": "VERIFIED",
           "detail": "let loaded = PdsAccount::load(&pool, &acct.did) .await .expect(\"reload\") .expect(\"row reloads\");",
@@ -3946,8 +3946,8 @@
           "label": "assert_eq!( encode_public_key_multibase(&loaded.keypair), minted_pub, \"stored private byt...",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 437,
-            "end_line": 441
+            "start_line": 440,
+            "end_line": 444
           },
           "evidence": "VERIFIED",
           "detail": "assert_eq!( encode_public_key_multibase(&loaded.keypair), minted_pub, \"stored private bytes reload to the same key pair\" )",
@@ -3962,8 +3962,8 @@
           "label": "// (3) the genesis op reached the directory's CREATE route in the",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 443,
-            "end_line": 443
+            "start_line": 446,
+            "end_line": 446
           },
           "evidence": "VERIFIED",
           "detail": "// (3) the genesis op reached the directory's CREATE route in the",
@@ -3978,8 +3978,8 @@
           "label": "// accepted form (`POST /{did}` — the bare base 404s \"Cannot POST /\").",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 444,
-            "end_line": 444
+            "start_line": 447,
+            "end_line": 447
           },
           "evidence": "VERIFIED",
           "detail": "// accepted form (`POST /{did}` — the bare base 404s \"Cannot POST /\").",
@@ -3994,8 +3994,8 @@
           "label": "Call captured.lock().clone()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 445,
-            "end_line": 445
+            "start_line": 448,
+            "end_line": 448
           },
           "evidence": "VERIFIED",
           "detail": "let request = captured.lock().clone();",
@@ -4018,8 +4018,8 @@
           "label": "assert!( request.starts_with(&format!(\"POST /{} \", acct.did)), \"op POSTed to the create r...",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 446,
-            "end_line": 449
+            "start_line": 449,
+            "end_line": 452
           },
           "evidence": "VERIFIED",
           "detail": "assert!( request.starts_with(&format!(\"POST /{} \", acct.did)), \"op POSTed to the create route /{{did}}: {request}\" )",
@@ -4034,8 +4034,8 @@
           "label": "assert!( request.contains(&format!(r#\"\"at://{handle}.{domain}\"\"#)), \"genesis claims the r...",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 450,
-            "end_line": 453
+            "start_line": 453,
+            "end_line": 456
           },
           "evidence": "VERIFIED",
           "detail": "assert!( request.contains(&format!(r#\"\"at://{handle}.{domain}\"\"#)), \"genesis claims the resolvable handle: {request}\" )",
@@ -4050,8 +4050,8 @@
           "label": "assert!(request.contains(\"did:key:z\"), \"did:key method prefix: {request}\")",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 454,
-            "end_line": 454
+            "start_line": 457,
+            "end_line": 457
           },
           "evidence": "VERIFIED",
           "detail": "assert!(request.contains(\"did:key:z\"), \"did:key method prefix: {request}\")",
@@ -4066,8 +4066,8 @@
           "label": "assert!(request.contains(\"plc_operation\"), \"genesis op type: {request}\")",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 455,
-            "end_line": 455
+            "start_line": 458,
+            "end_line": 458
           },
           "evidence": "VERIFIED",
           "detail": "assert!(request.contains(\"plc_operation\"), \"genesis op type: {request}\")",
@@ -4082,8 +4082,8 @@
           "label": "assert!( request.contains(&format!(r#\"\"endpoint\":\"https://{domain}\"\"#)), \"atproto_pds ser...",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 456,
-            "end_line": 459
+            "start_line": 459,
+            "end_line": 462
           },
           "evidence": "VERIFIED",
           "detail": "assert!( request.contains(&format!(r#\"\"endpoint\":\"https://{domain}\"\"#)), \"atproto_pds service: {request}\" )",
@@ -4098,8 +4098,8 @@
           "label": "// Clean the mint's local rows (the stub directory holds nothing).",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 461,
-            "end_line": 461
+            "start_line": 464,
+            "end_line": 464
           },
           "evidence": "VERIFIED",
           "detail": "// Clean the mint's local rows (the stub directory holds nothing).",
@@ -4114,8 +4114,8 @@
           "label": "Repeat: for table in [\"pds_firehose_seq\", \"pds_indexed_records\", \"pds_repo_roots\", \"pds_accounts\"]",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 462,
-            "end_line": 467
+            "start_line": 465,
+            "end_line": 470
           },
           "evidence": "INFERRED",
           "detail": "for table in [\"pds_firehose_seq\", \"pds_indexed_records\", \"pds_repo_roots\", \"pds_accounts\"] { let _ = sqlx::query(&format!(\"DELETE FROM {table} WHERE did = $1\")) .bind(&acct.did) .execute(&pool) .await; }",
@@ -4133,8 +4133,8 @@
           "label": "Call sqlx::query(&format!(\"DELETE FROM {table} WHERE did = $1\")) .bind(&acct.did) .execute()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 463,
-            "end_line": 466
+            "start_line": 466,
+            "end_line": 469
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query(&format!(\"DELETE FROM {table} WHERE did = $1\")) .bind(&acct.did) .execute(&pool) .await;",
@@ -4159,8 +4159,8 @@
           "label": "Call sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user.id) .execute()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 468,
-            "end_line": 471
+            "start_line": 471,
+            "end_line": 474
           },
           "evidence": "VERIFIED",
           "detail": "let _ = sqlx::query(\"DELETE FROM users WHERE id = $1\") .bind(user.id) .execute(&pool) .await;",
@@ -4185,8 +4185,8 @@
           "label": "Call thread.join()",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 472,
-            "end_line": 472
+            "start_line": 475,
+            "end_line": 475
           },
           "evidence": "VERIFIED",
           "detail": "let _ = thread.join();",
@@ -4207,8 +4207,8 @@
           "label": "Complete",
           "location": {
             "path": "bytescape-server/src/pds/account.rs",
-            "start_line": 402,
-            "end_line": 473
+            "start_line": 405,
+            "end_line": 476
           },
           "evidence": "INFERRED",
           "detail": "",
