@@ -80,6 +80,16 @@ pub fn validate_temp_token(token: &str, secret: &str) -> Result<TempTokenClaims,
     .map_err(|e| AppError::BadRequest(format!("Invalid or expired temp token: {}", e)))
 }
 
+/// Per-provider native AT mint gate (identity matrix, owner ruling
+/// 2026-11-21): email/OAuth signups with no prior AT identity keep the
+/// minted did:plc + PDS repo; a Bluesky signup's identity IS its linked
+/// account — no second did:plc; Mastodon and other providers KEEP their
+/// existing behavior (their home actor is their AP identity; the native
+/// AT mint is untouched here).
+fn mints_native_at_for(provider: &str) -> bool {
+    provider != "bluesky"
+}
+
 /// Consume a temp token and create the user account with linked provider.
 /// Returns the created user and linked account.
 pub async fn consume_temp_token(
@@ -129,15 +139,19 @@ pub async fn consume_temp_token(
 
     // Publish the chosen username as a live AT Protocol handle (did:plc) so it
     // resolves on the atmosphere (.well-known/atproto-did) — same as email
-    // signup (api/auth.rs). Without this the handle is unresolvable and the
-    // user can't be found or attributed on Bluesky/the wider network. Non-fatal:
-    // a failed issuance never blocks OAuth signup.
-    match crate::pds::account::PdsAccount::create(pool, username, domain, Some(user.id), plc_base).await {
-        Ok(account) => {
-            tracing::info!("[OAUTH] Created PDS account: did={} handle={}", account.did, account.handle);
-        }
-        Err(e) => {
-            tracing::warn!("[OAUTH] PDS account creation failed (user still created): {}", e);
+    // signup (api/auth.rs). Gated per the identity matrix (owner ruling
+    // 2026-11-21): a Bluesky signup's ONE cross-protocol AT identity is its
+    // linked account's did:plc (identity spec) — minting a second native
+    // did:plc + PDS repo here would duplicate the owner's AT slot and shadow
+    // their real identity. Non-fatal: a failed issuance never blocks signup.
+    if mints_native_at_for(&claims.provider) {
+        match crate::pds::account::PdsAccount::create(pool, username, domain, Some(user.id), plc_base).await {
+            Ok(account) => {
+                tracing::info!("[OAUTH] Created PDS account: did={} handle={}", account.did, account.handle);
+            }
+            Err(e) => {
+                tracing::warn!("[OAUTH] PDS account creation failed (user still created): {}", e);
+            }
         }
     }
 
@@ -167,6 +181,16 @@ pub async fn consume_temp_token(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Identity-matrix gate: a Bluesky signup never mints a native did:plc
+    /// (its linked account is its one AT identity); every other provider
+    /// keeps the mint.
+    #[test]
+    fn native_at_mint_is_bluesky_gated() {
+        assert!(!mints_native_at_for("bluesky"), "bluesky signups must NOT mint a native did:plc");
+        assert!(mints_native_at_for("mastodon"), "mastodon signups KEEP the existing native mint");
+        assert!(mints_native_at_for("email"), "email signups KEEP the dual mint");
+    }
 
     /// Task 1.3 acceptance (chokepoint half): `consume_temp_token` for a
     /// Mastodon signup stores the home-actor reference + granted scope on the
