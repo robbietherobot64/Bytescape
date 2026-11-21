@@ -635,6 +635,13 @@ development; reopening it is a deliberate call. The remaining work is elsewhere:
    stubs, real migration tooling.
 5. Federation expansion continues (outbound AP delivery keeps broadening —
    see `DECISIONS.md` 2026-11-12/13 and `wiki/architecture/decisions.md`).
+6. **`add-identity-model` (workstream A, 2026-11-21).** Owner decisions encoded
+   in the openspec change (validated `--strict`); OQ-5 manual-migration guard +
+   both regression tests landed in `bytescape-server/src/api/settings.rs`
+   (commit `e0a2620`). Remaining: switch-account backend (tasks 6.1/6.2 —
+   quick-switch via existing session/token endpoints, logout revokes the
+   presented refresh family) + integration tests, then the bottom-right
+   switcher UI in `apps/web/` once that lane goes green.
 
 ## Open forks
 
