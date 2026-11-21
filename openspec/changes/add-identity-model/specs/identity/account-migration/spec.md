@@ -2,18 +2,19 @@
 
 ## Purpose
 
-Lets a user who signed up with an existing Bluesky or Mastodon identity migrate that identity
-to a native bytescape.social account at will, over each protocol's own established migration
-pathway, with identity continuity preserved end to end.
+Lets a user whose slot is Linked migrate that identity to become Native on their own
+Bytescape account, over each protocol's own established migration pathway, with identity
+continuity preserved end to end — converting the slot in place, never adding a third
+identity.
 
 ## ADDED Requirements
 
 ### Requirement: AT Protocol account migration to a native account
-A Bluesky-signed-up account MAY migrate to a native bytescape.social account via the AT
-Protocol account migration pathway: the account's repo is imported to the Bytescape PDS with
-records preserved, the handle is rebound to the bytescape.social domain, and the account's
-`did:plc` stays the AT identity (its PDS service endpoint becomes Bytescape), so every existing
-`at://` reference keeps resolving to the same person. Migration SHALL NOT mint a second DID.
+A Bluesky-signed-up account (Linked AT slot) MAY migrate to a Native AT identity via the AT
+Protocol account migration pathway: the repo is imported to the Bytescape PDS with records
+preserved, the handle is rebound to the bytescape.social domain, and the `did:plc` stays the
+AT identity (its PDS service endpoint becomes Bytescape) so existing `at://` references keep
+resolving. Migration SHALL NOT mint a second DID or alter the account's AP slot.
 
 #### Scenario: Successful AT migration
 - **WHEN** a Bluesky-signed-up user completes AT Protocol account migration
@@ -25,12 +26,18 @@ records preserved, the handle is rebound to the bytescape.social domain, and the
 - **WHEN** a remote dereferences an `at://` URI of a migrated account
 - **THEN** it resolves against the Bytescape PDS to the same record set as before migration
 
+#### Scenario: AP slot untouched
+- **WHEN** an account migrates its AT slot from Linked to Native
+- **THEN** its ActivityPub identity (the native actor filling the AP slot) is unchanged —
+  migration converts one slot only
+
 ### Requirement: ActivityPub account migration to a native account
-A Mastodon-signed-up account MAY migrate to a native bytescape.social account via the
+A fediverse-signed-up account (Linked AP slot) MAY migrate to a Native AP identity via the
 ActivityPub `Move` pathway: the account's ActivityPub identity becomes a native Bytescape
 actor carrying the home-instance actor as an alias (`alsoKnownAs`), a `Move` is issued so
-followers migrate, and old references to the home actor resolve to the same person through the
-alias. Migration SHALL NOT create a second live fediverse person.
+followers migrate, and old references to the home actor resolve to the same person through
+the alias. Migration SHALL NOT create a second live fediverse person and SHALL NOT alter
+the account's AT slot.
 
 #### Scenario: Move migrates followers
 - **WHEN** a Mastodon-signed-up user completes ActivityPub account migration
@@ -42,18 +49,18 @@ alias. Migration SHALL NOT create a second live fediverse person.
   migration
 - **THEN** both resolve to the one person (the native actor carries the home actor as alias)
 
-### Requirement: Migration is opt-in and single-identity
-Migration SHALL happen only on explicit user action. A protocol sign-up that never migrates
-SHALL never hold a native minted identity, and a migration SHALL NOT mint an identity for the
-protocol the user did not arrive with: the person keeps exactly the identity they migrated
-(dual apportioning remains reserved for users who arrived with neither).
+### Requirement: Migration is opt-in and slot-preserving
+Migration SHALL happen only on explicit user action. A migration SHALL convert only the slot
+it migrates — Linked to Native in place — SHALL NOT mint or remove any identity in the other
+slot, and SHALL NOT create a third identity: the person always holds exactly their two slot
+identities (one AT, one AP).
 
 #### Scenario: No silent migration
-- **WHEN** a Bluesky- or Mastodon-signed-up user never opts into migration
-- **THEN** no native identity is ever minted for them and their account keeps serving their
-  own identity
+- **WHEN** a Bluesky- or fediverse-signed-up user never opts into migration
+- **THEN** their Linked slot identity stays as-is and no new identity is ever minted
 
-#### Scenario: Migration does not dual-apportion
+#### Scenario: Migration does not touch the other slot
 - **WHEN** a Bluesky-signed-up user completes AT Protocol account migration
-- **THEN** no ActivityPub actor is minted for them (and symmetrically a Mastodon migrant
-  receives no minted AT identity)
+- **THEN** their native fediverse actor (AP slot) is unchanged, and symmetrically a
+  fediverse migrant's native `did:plc` (AT slot) is unchanged — the person still holds
+  exactly two identities
