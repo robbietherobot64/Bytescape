@@ -1,143 +1,183 @@
-# Proposal — Identity model amendment: protocol signup retention + native migration pathways
+# Proposal — Identity model: two identity slots (Linked or Native), replacement, migration, multi-account
 
 ## Why
 
-The identity model apportions a minted dual identity (native AT identity + minted AP actor) to
-every signup, including users who arrive with an identity of their own. A Bluesky OAuth signup
-today ends up with **three** identities: their real `did:plc` (linked), a minted native AT
-identity, and a minted AP actor. Audited on test 2026-11-19 (`lovingisliving` QA signup):
-the flow minted `did:web:lovingisliving.test.bytescape.social` (re-identified to a per-user
-`did:plc`) with its own PDS repo, plus `https://test.bytescape.social/@lovingisliving` whose
-`alsoKnownAs` cross-links the real account — a second AT person and a second fediverse person
-for one human, violating `One account, one person` even though `identity`'s own scenario
-("Bluesky sign-up links to existing DID") already says the existing `did:plc` **is** the AT
-identity. Owner decision (binding, 2026-11-19):
+One person should be one account with exactly one identity per network — no shadow
+identities, no empty networks. Earlier drafts of this change proposed that anyone who
+arrives with their own identity gets *nothing* minted at all, and two questions were left
+open. The owner's final model (clarified 2026-11-21) replaces that with a simpler rule: every
+account has two identity slots and both are always filled.
 
-> "If you sign up with a bluesky account, you don't need a bluesky account. Just like if you
-> sign up with a mastodon account, you don't need a mastodon account. We should enable the
-> option to migrate accounts from mastodon or bluesky to a bytescape.social account for either
-> actors if they so wish. This would use the established migration pathways for each protocol.
-> But the only user apportioned both identities should be those who did not have either in the
-> first place."
+## The final model (owner decision, 2026-11-21)
 
-### Current behavior (as-found, audited 2026-11-19 on test)
+Every Bytescape account has exactly two identity slots: one for the **AT network** (the
+Bluesky/atproto side) and one for the **ActivityPub network** (the fediverse side). Each
+slot is always filled by exactly one identity, which is either:
 
-- **Mastodon signup** (post-`add-identity-realignment`): retains their home-instance AP actor
-  as their ActivityPub identity (via the `linked_accounts` row; no local AP actor) **and**
-  receives a minted native AT identity (`did:plc`, the OQ1 verdict of 2026-11-14) with a
-  native handle (`{username}.test.bytescape.social` form at mint). Evidence: test user
-  `xxlovingislivingxx` (linked `lovingisliving@indieweb.social` + minted
-  `did:plc:yjdwwzmeuo7o4c2n3oq7jnzc`).
-- **Bluesky signup**: links the real account (`linked_accounts.external_id` = the real
-  `did:plc`, OAuth tokens against the real PDS) **and additionally mints** a native AT
-  identity — `did:web:{username}.test.bytescape.social` at signup, superseded to a per-user
-  `did:plc` by the `REIDENTIFY_DID_WEB` runner — with a full local PDS repo, plus a minted AP
-  actor cross-linked to the real DID via `alsoKnownAs`, and `posting_identities` seeded as
-  `identity_type='bytescape'` (the minted identity is the posting identity; re-pointed to
-  `'linked'` on 2026-11-19 during teardown). Evidence: test
-  user `lovingisliving` (linked `did:plc:qqjfb22jzrhijwsuiqjqntdl` = `lovingisliving.bsky.social`
-  + minted `did:web:lovingisliving.test.bytescape.social` → `did:plc:qa4nnieqp6k5bf4j7s6mu2i3`
-  + minted `https://test.bytescape.social/@lovingisliving`).
-- **Email signup**: mints both a native AT identity and an AP actor (unchanged, correct).
+- **Linked** — the person's own existing identity on that network, connected to Bytescape
+  through that network's OAuth sign-in; or
+- **Native** — an identity Bytescape creates for them on the bytescape host (a `did:plc`
+  with a repo on the Bytescape PDS for the AT side; a `@…@bytescape` actor for the fediverse
+  side).
 
-### Audit evidence (test DB, 2026-11-19/20)
+No account ever holds more than one identity per slot, and no account ever has an empty
+slot.
 
-Full sweep queries in the change's audit trail (`audit/CLEANUP.md`, snapshots
-`audit/cleanup-snapshot-*.sql`). Rows keyed to the shadow user
-`6b5fc31c-c823-4945-8ede-cdf390e255e8` / actor
-`https://test.bytescape.social/@lovingisliving` at audit time:
+### Which slot gets what, by sign-up path
 
-| Table | Rows | Disposition |
+| Sign-up path | AT slot | ActivityPub slot |
 |---|---|---|
-| `ap_activities` (authored / object-id matches) | 7 / 19 | deleted (cascade cleanup) |
-| `ap_delivery_queue` | 4 | deleted |
-| `follows` (`follower_id` / `followed_actor`) | 240 / 3 | deleted |
-| `follow_requests` | 14 | kept (account-level) |
-| `reactions` | 24 | kept |
-| `refresh_tokens` | 547 | kept |
-| `subscriptions` | 239 | kept |
-| `linked_accounts` | 1 | kept (real Bluesky linkage) |
-| `posting_identities` | 1 (`linked`) | kept, re-pointed 2026-11-19 |
-| `retired_ap_actors` | 1 | kept as tombstone (`ap/retire.rs`) |
-| `ap_inbox_rejections` | 293 | kept (log evidence) |
+| Bluesky OAuth | **Linked** — their real `did:plc`/handle | **Native** — fediverse actor minted on the bytescape host |
+| Mastodon OAuth | **Native** — `did:plc` + repo on the Bytescape PDS | **Linked** — their home-instance actor |
+| Any other fediverse OAuth (e.g. Pixelfed) | **Native** | **Linked** — their instance actor |
+| Email + password | **Native** | **Native** (unchanged) |
 
-Post-cleanup verified: `users.ap_actor_id = NULL`, `ap_enabled = f`, shadow
-`ap_activities = 0`; real linkage (`linked_accounts`, `appview_did_handle`,
-`/.well-known/atproto-did`) untouched and still serving.
+A Bluesky sign-up therefore no longer gets a *third*, extra identity: the native AT
+identity that today's code also mints is removed (their linked `did:plc` is the AT slot),
+while the native fediverse actor it already mints stays — it fills the AP slot. A Mastodon
+sign-up keeps exactly what shipped after the 2026-11-14 realignment plus the native AT
+identity the earlier draft of this change would have removed: linked home-instance actor
++ native `did:plc`. Email sign-ups are untouched.
 
-## What Changes
+### Replacement (same network only)
 
-- **Protocol signups surface their own identity as their username.** The account's username/
-  handle is the identity they arrived with (Bluesky: their handle/`did:plc`; Mastodon: their
-  `user@instance` actor), not a minted local handle. **BREAKING** for signup provisioning and
-  username resolution.
-- **No parallel mint for the protocol they arrived through.** A Bluesky signup gets no minted
-  AT identity (they already have one — their real `did:plc` is their AT identity, resolving
-  the gap between `identity`'s stated scenario and shipped behavior). A Mastodon signup gets
-  no minted AP actor (already true post-realignment).
-- **Dual apportioning reserved for email signups.** Only a user with neither identity (email
-  sign-up) is apportioned both a minted AT identity and a minted AP actor.
-- **Optional native migration via each protocol's established pathway.** A protocol signup MAY
-  migrate to a native `bytescape.social` account at will: via AT Protocol account migration
-  (PDS move / repo import + handle rebind) or the ActivityPub `Move` (alias redirect,
-  followers migrate). Until they migrate, they hold no native identity. This is the only route
-  by which a protocol signup acquires a minted identity.
-- **Bluesky signups and AP actor minting — OPEN QUESTION (see below).** Provisional model in
-  this change: no AP actor for Bluesky signups (they federate on the AT side; fediverse
-  presence arrives only via native migration or a later decision).
-- Existing accounts that were apportioned both identities (the pre-amendment cohort, e.g. the
-  audited `lovingisliving` QA account) are realigned using the established supersession
-  machinery (minted-actor retirement, native identity teardown) or their choice of the
-  migration pathways.
+A **Linked** identity can be swapped for a different identity **on the same network**: the
+new identity fills the same slot, so no extra identities ever accumulate (one link per
+network remains the rule). Unlinking revokes Bytescape's stored OAuth authorization for the
+old identity. Replacement must not destroy account content — today's unlink path deletes
+imported follows/subscriptions, which the design records as something the replacement flow
+must handle (see design.md).
 
-### Open questions for the owner (explicit, blocking final model)
+### Migration (preserved from the earlier draft)
 
-- **OQ-A — What Mastodon signups LOSE without a minted AT identity.** With no minted
-  `did:plc`/native repo, a Mastodon signup has no AT-side presence: no posts in the Bluesky
-  atmosphere (firehose/AppView), no AT-native follows/stories, no native handle
-  (`{user}.test.bytescape.social`) to hand out — Bytescape's AT surfaces must render them
-  from their home actor instead. Confirm this is acceptable, or scope an AT-side bridge for
-  this cohort. (Options: accept the loss until native migration; grant AT read-only presence;
-  keep minting AT identities for Mastodon signups — which contradicts the decision quote.)
-- **OQ-B — AP actor for Bluesky signups: federated reach vs none until migration.** Does a
-  Bluesky signup get a (single, clearly-derived) AP actor for fediverse reach — as
-  `identity`'s current scenario prescribes (`alsoKnownAs` containing their `at://did:plc`) —
-  or no AP identity at all until they opt into native migration? The decision quote ("the only
-  user apportioned both identities…") points to none-until-migration; the fediverse-reach
-  argument points to a bridged actor. This change assumes none-until-migration.
+A person who arrived **Linked** may migrate their *own* identity to become native at any
+time, using each network's established migration pathway:
+
+- **AT Protocol account migration**: repo moves to the Bytescape PDS, same `did:plc`
+  (every existing `at://` reference keeps resolving), handle rebound to bytescape.social.
+- **ActivityPub `Move`**: a native Bytescape actor is created carrying the home actor as
+  alias, a `Move` is issued, followers migrate.
+
+Migration is opt-in, never silent, and never creates a second person on either network.
+
+### Multiple accounts
+
+A person may hold more than one Bytescape account (for example, one per identity). Accounts
+are fully separate — never cross-linked to each other — and are reached through an account
+switcher: saved accounts on the device, a quick-switch dropdown, and an add-account flow.
+
+**PROPOSED placement (pending owner confirmation — not decided):** the switcher is a
+dropdown in the top-bar identity menu (Bluesky/Instagram style); the Accounts screen is the
+management surface (link / replace / migrate / remove); on mobile the top bar persists and
+no new bottom-nav item is added.
+
+### Supersession record (dated)
+
+- **2026-11-14 realignment ("Mastodon signups act as their home-instance actor, no local
+  mint"):** retained for the ActivityPub side only — a Mastodon sign-up's AP slot stays
+  Linked and no local fediverse actor is minted for them. **Superseded on 2026-11-21** in
+  that "no local mint" no longer covers the AT side: Mastodon sign-ups DO receive a native
+  AT identity under the slot rule.
+- **This change's earlier provisional draft** ("protocol sign-ups are single-identity; dual
+  apportioning is email-only") is superseded by the slot model above.
+
+### Resolved open questions (were blocking; now closed)
+
+- **OQ-A (do Mastodon sign-ups get a native AT identity?) → Yes — minted.** Their AT slot is
+  Native; their AP slot stays Linked.
+- **OQ-B (does a Bluesky sign-up get a fediverse actor?) → Yes — a native AP actor is
+  minted.** It is a Native identity filling the AP slot (not a bridge of the Bluesky
+  identity; one person, cross-referenced).
+
+## Decided UI — Connections cards (owner steering, 2026-11-21)
+
+Recorded here as **DECIDED UI, not an open question**:
+
+- Every card in the Account → Connections section uses one uniform format:
+  - **Line 1 — `Source - Handle`**: the network plus the handle — dot-form for the AT side
+    (e.g. `alice.test.bytescape.social`), `@`-form for the fediverse side (e.g.
+    `alice@instance.url`).
+  - **Line 2 — `Linked|Native - Created|Linked <YYYY-MM-DD>`**: Native identities show their
+    creation date ("Native - Created 2026-11-21"); Linked identities show the date they
+    were linked ("Linked - Linked 2026-11-21").
+- **No post statistics** on the cards.
+- Vocabulary: **Linked / Native** replaces any "Bound / Primary" wording on these cards
+  (owner-mandated). Shipped code still says "Primary · bound" in the `AccountView` doc
+  (`bytescape-server/src/api/accounts.rs`) — that wording is superseded for the cards; the
+  code/UI rename happens with implementation.
+- Cross-change note: `settings-account-ia`'s Connections spec delta currently specifies only
+  the list, the unlink action, and the one-link-per-network rule — nothing about card format
+  or vocabulary, so there is **no conflict**; the card format should be recorded in that
+  change when the Accounts surface is built.
+
+## What changes (versus today's shipped behavior)
+
+- **Bluesky OAuth sign-up**: stops minting the extra native AT identity/repo (today it ends
+  up with three identities — audited 2026-11-19 on test: linked `did:plc` + minted
+  `did:web…`/`did:plc` + minted AP actor). End state: linked `did:plc` (AT slot) + native
+  AP actor (AP slot). Username surfaces their own Bluesky handle.
+- **Mastodon / other fediverse OAuth sign-up**: unchanged end state (linked instance actor
+  + native `did:plc`), but now **specified positively** as the slot model rather than as an
+  exception, and the native AT mint is confirmed as intended (it was provisional under
+  OQ-A). Username surfaces their `user@instance` actor.
+- **Email sign-up**: unchanged — native + native.
+- **New capabilities**: same-protocol identity replacement, native migration pathways
+  (kept from the earlier draft), and multi-account switching (placement proposed).
 
 ## Capabilities
 
 ### New Capabilities
-- `identity/account-migration`: opt-in migration of a protocol signup's identity to a native
-  `bytescape.social` account over each protocol's established migration pathway (AT Protocol
-  account migration — PDS move/repo import + handle rebind; ActivityPub `Move` — alias
-  redirect + follower migration), including post-migration identity guarantees.
+- `identity/account-migration`: opt-in migration of a Linked identity to a native
+  bytescape.social identity over each protocol's established pathway (AT Protocol account
+  migration — PDS move/repo import + handle rebind; ActivityPub `Move` — alias redirect +
+  follower migration), with identity continuity preserved.
 
 ### Modified Capabilities
-- `identity`: `Dual-protocol account` and `One account, one person` amended — protocol signups
-  are single-identity (their own), dual apportioning is email-only, username surfaces the
-  arrival identity; affected scenarios rewritten for Bluesky/Mastodon signup paths.
-- `signin`: `Three sign-in paths` and `One identity per person across paths` amended — the
-  signup paths land on the arrival identity as the account identity/username; no minting on
-  protocol paths.
+- `identity`: `Dual-protocol account` and `One account, one person` reframed as the two-slot
+  model (every account: one AT identity + one AP identity, each Linked or Native; the
+  sign-up matrix above); new same-protocol replacement rule; username still surfaces the
+  arrival identity on protocol paths; supersession of superseded minted actors kept for
+  replaced/retired identities.
+- `signin`: the three sign-in paths land on the slot outcomes of the matrix; sign-in keeps
+  working as a flow (returning users, flag-off surface).
+
+## Open questions for the owner
+
+1. **Native fediverse handle collision default.** When a native AP actor's desired handle
+   (`@name`) is already taken, provisioning should fall back deterministically — proposal:
+   append a numeric increment (`name2`, `name3`, …). Confirm the default form.
+2. **Native fediverse handle for Bluesky sign-ups.** Their AP slot is Native and needs a
+   handle derived from something. Proposal: the local part of their Bluesky handle
+   (e.g. `alice.bsky.social` → `alice@…`), falling back to question 1's suffix rule on
+   collision.
+3. **Account switcher placement (PROPOSED, needs confirmation).** Top-bar identity-menu
+   dropdown (Bluesky/Instagram style) + Accounts screen as management surface; mobile top
+   bar persists, no new bottom-nav item.
+4. **Replacing a Linked AT identity — content disposition.** When a person swaps one linked
+   Bluesky account for another in the same slot, what happens to posts authored through the
+   old linked identity and to in-flight interactions? (Revoking the old OAuth token on
+   unlink is specified; the content question is open.)
 
 ## Impact
 
-- **Provisioning**: `api/auth.rs::signup`, `api/oauth.rs` (Bluesky + Mastodon OAuth signup/
-  return paths), `feed::provision_ap_actor`, PDS account/repo issuance (`pds::` createAccount
-  path, `pds_accounts` handle form), `posting_identities` seeding, `AP_ACTORS_ENABLED` gating.
+- **Provisioning**: `api/auth.rs::signup`, `api/oauth.rs` (Bluesky/Mastodon sign-up paths —
+  the AP-mint condition and the `consume_temp_token` PDS-mint gate become per-provider slot
+  gates), `ap::issue::issue_actor_for_user` (its Mastodon guard stays for the AP side but
+  must not mis-block native AT provisioning), PDS account/repo issuance,
+  `posting_identities` seeding, `AP_ACTORS_ENABLED` gating.
 - **Resolution/serving**: `users.username` semantics, handle resolution
   (`/.well-known/atproto-did`, WebFinger), `appview_did_handle`, actor-doc `alsoKnownAs`
-  rendering, frontend profile/onboarding username surfaces.
-- **Migration machinery (new)**: AT Protocol repo import + PLC/`did:plc` handle rebind;
-  ActivityPub `Move`/alias (actor doc `alsoKnownAs`, follower migration); interaction with
-  `account-lifecycle` deletion and `Retirement of superseded minted actors`.
-- **Existing cohort**: accounts already carrying both minted identities need a realignment
-  pass (supersession/teardown or migration), mirroring `add-identity-realignment`'s one-shot
-  runners; the audited `lovingisliving` QA account was torn down manually on test
-  2026-11-19 (AT side + posting re-point) with the AP-side residual rows completed
-  2026-11-20 by the owner-authorized cascade cleanup — snapshots in `audit/` — as the
-  reference end-state.
+  cross-links, frontend username surfaces.
+- **Replacement (new)**: link/unlink paths in `api/accounts.rs` (`ensure_one_per_network`,
+  `unlink_account`) gain a replace flow that preserves content and revokes the old OAuth
+  token.
+- **Migration machinery (new)**: AT repo import + PLC endpoint rotation + handle rebind;
+  ActivityPub `Move`/alias; interaction with `account-lifecycle` deletion and actor
+  retirement.
+- **Existing cohort**: accounts provisioned under earlier models are realigned with the
+  established one-shot runner machinery — Bluesky-cohort shadow native AT identities are
+  deprovisioned (their minted AP actor is KEPT under the final model; the 2026-11-19 test
+  teardown remains the reference only for the AT side), pre-realignment Mastodon-cohort
+  minted AP actors are retired as before (their minted AT identity is KEPT).
 - **Not affected**: feed ingestion, follows, import pipeline UI (`import/signup-integration`),
   content models.
