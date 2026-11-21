@@ -80,13 +80,37 @@ async fn session(
     })))
 }
 
+#[derive(Deserialize)]
+pub struct LogoutRequest {
+    #[serde(default)]
+    pub refresh_token: String,
+}
+
 /// POST /api/auth/logout — clears the family cookies (HttpOnly, so the
-/// client cannot clear them itself). localStorage tokens are the client's to
-/// clear; family-wide logout crosses the SSO hop (spec: events/session).
+/// client cannot clear them itself) and revokes the refresh family of the
+/// presented token: body `{refresh_token}` first (the account switcher's
+/// per-item remove and logout-of-current send the entry's own pair), falling
+/// back to the family cookie, so logout actually kills that saved session
+/// instead of leaving its refresh token usable (spec: account-migration
+/// switch-account 6.1). An unknown or already-revoked token is a no-op and
+/// localStorage clearing stays the client's job — logout always answers
+/// `{ok:true}` (spec: events/session).
 async fn logout(
     State(state): State<AppState>,
     headers: axum::http::HeaderMap,
+    body: axum::body::Bytes,
 ) -> impl axum::response::IntoResponse {
+    let presented = serde_json::from_slice::<LogoutRequest>(&body)
+        .ok()
+        .map(|req| req.refresh_token)
+        .filter(|t| !t.is_empty())
+        .or_else(|| cookie_value(&headers, REFRESH_COOKIE));
+    if let Some(raw) = presented {
+        let manager = auth::RefreshTokenManager { db: state.db.clone() };
+        if let Err(e) = manager.revoke_family(&raw).await {
+            tracing::warn!("logout: family revoke failed: {e}");
+        }
+    }
     let cookies = clear_session_cookies(&request_host(&headers), &state.config.domain);
     attach_cookies(Json(serde_json::json!({ "ok": true })).into_response(), cookies)
 }
@@ -902,6 +926,449 @@ mod tests {
             }
         }
     }
+
+    /// switch-account 6.1: two saved sessions on one device stay fully
+    /// isolated — each bearer sees only its own user, rows, and refresh family.
+    #[tokio::test]
+    async fn switch_account_two_sessions_do_not_expose_other_rows() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        let Ok(config) = crate::config::AppConfig::from_env() else { return };
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: Default::default(),
+        };
+        let app = axum::Router::new()
+            .merge(routes())
+            .merge(crate::api::settings::routes())
+            .with_state(state.clone());
+
+        async fn call(
+            app: axum::Router,
+            method: &str,
+            uri: &str,
+            bearer: Option<&str>,
+            body: &str,
+        ) -> (u16, serde_json::Value, Vec<String>) {
+            let mut builder = axum::http::Request::builder()
+                .method(method)
+                .uri(uri)
+                .header("content-type", "application/json");
+            if let Some(token) = bearer {
+                builder = builder.header("Authorization", format!("Bearer {token}"));
+            }
+            let req = builder
+                .body(axum::body::Body::from(body.to_string()))
+                .expect("request");
+            let response = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+            let status = response.status().as_u16();
+            let set_cookies: Vec<String> = response
+                .headers()
+                .get_all(axum::http::header::SET_COOKIE)
+                .iter()
+                .filter_map(|v| v.to_str().ok().map(str::to_string))
+                .collect();
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("body");
+            let json = serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null);
+            (status, json, set_cookies)
+        }
+
+        let suffix = crate::ap::testutil::unique();
+        let username_a = format!("swa_{suffix}");
+        let username_b = format!("swb_{suffix}");
+        let user_a = crate::db::users::UserRow::create_active(&pool, &username_a, "", "x", "x")
+            .await
+            .expect("user a");
+        let user_b = crate::db::users::UserRow::create_active(&pool, &username_b, "", "x", "x")
+            .await
+            .expect("user b");
+
+        // one saved session (refresh family) + one access JWT per user
+        let manager = auth::RefreshTokenManager { db: pool.clone() };
+        let (a_raw, _) = manager.create(user_a.id).await.expect("refresh a");
+        let (b_raw, _) = manager.create(user_b.id).await.expect("refresh b");
+        let a_jwt = auth::create_token(user_a.id, &username_a, &state.config.jwt_secret).expect("jwt a");
+        let b_jwt = auth::create_token(user_b.id, &username_b, &state.config.jwt_secret).expect("jwt b");
+
+        // one distinguishable posting identity per user: A native bytescape,
+        // B linked to its own Bluesky account — must never cross bearers
+        let did = format!("did:plc:{suffix}");
+        let handle = format!("handle_{suffix}");
+        let linked_b = crate::db::accounts::LinkedAccountRow::create(
+            &pool,
+            user_b.id,
+            "bluesky",
+            &did,
+            &handle,
+            "access-token",
+            None,
+            None,
+            None,
+            None,
+            &serde_json::json!({}),
+        )
+        .await
+        .expect("linked account B");
+        crate::db::posting_identities::PostingIdentityRow::upsert(
+            &pool, user_a.id, "atproto", "bytescape", None,
+        )
+        .await
+        .expect("pi a");
+        crate::db::posting_identities::PostingIdentityRow::upsert(
+            &pool, user_b.id, "atproto", "linked", Some(linked_b.id),
+        )
+        .await
+        .expect("pi b");
+
+        // GET /api/auth/session: each bearer resolves to its own user
+        let (status, session_a, _) =
+            call(app.clone(), "GET", "/api/auth/session", Some(&a_jwt), "").await;
+        assert_eq!(status, 200);
+        assert_eq!(session_a["user_id"], user_a.id.to_string(), "bearer A must see user A");
+        let (status, session_b, _) =
+            call(app.clone(), "GET", "/api/auth/session", Some(&b_jwt), "").await;
+        assert_eq!(status, 200);
+        assert_eq!(session_b["user_id"], user_b.id.to_string(), "bearer B must see user B");
+
+        // GET /api/settings/posting-identities: only the caller's rows
+        let (status, rows_a, _) = call(
+            app.clone(),
+            "GET",
+            "/api/settings/posting-identities",
+            Some(&a_jwt),
+            "",
+        )
+        .await;
+        assert_eq!(status, 200);
+        let items_a = rows_a.as_array().expect("identities A is an array");
+        assert_eq!(items_a.len(), 1, "bearer A must see exactly its own row");
+        let (status, rows_b, _) = call(
+            app.clone(),
+            "GET",
+            "/api/settings/posting-identities",
+            Some(&b_jwt),
+            "",
+        )
+        .await;
+        assert_eq!(status, 200);
+        let items_b = rows_b.as_array().expect("identities B is an array");
+        assert_eq!(items_b.len(), 1, "bearer B must see exactly its own row");
+        assert_ne!(items_a, items_b, "rows must come from different users");
+
+        // POST /api/auth/refresh: rotating one family leaves the other usable
+        let (status, _, _) = call(
+            app.clone(),
+            "POST",
+            "/api/auth/refresh",
+            None,
+            &serde_json::json!({ "refresh_token": b_raw }).to_string(),
+        )
+        .await;
+        assert_eq!(status, 200, "B's family must rotate independently");
+        let (status, refreshed_a, _) = call(
+            app.clone(),
+            "POST",
+            "/api/auth/refresh",
+            None,
+            &serde_json::json!({ "refresh_token": a_raw }).to_string(),
+        )
+        .await;
+        assert_eq!(status, 200, "A's family must still be valid after B's rotation");
+        assert_ne!(
+            refreshed_a["refresh_token"],
+            serde_json::json!(a_raw),
+            "body-token refresh must rotate the presented token"
+        );
+
+        for uid in [user_a.id, user_b.id] {
+            let _ = sqlx::query("DELETE FROM posting_identities WHERE user_id = $1")
+                .bind(uid)
+                .execute(&pool)
+                .await;
+            let _ = sqlx::query("DELETE FROM linked_accounts WHERE user_id = $1")
+                .bind(uid)
+                .execute(&pool)
+                .await;
+            let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+                .bind(uid)
+                .execute(&pool)
+                .await;
+        }
+    }
+
+    /// add-account 6.2: an external identity already linked to another user is
+    /// never adopted or overwritten — the lookup resolves to the owner, the
+    /// owner's rows are untouched, and logging in as someone else cannot claim it.
+    #[tokio::test]
+    async fn add_account_already_linked_elsewhere_does_not_adopt_or_overwrite() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        let Ok(config) = crate::config::AppConfig::from_env() else { return };
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: Default::default(),
+        };
+        let app = axum::Router::new().merge(routes()).with_state(state.clone());
+
+        let suffix = crate::ap::testutil::unique();
+        let username_a = format!("lka_{suffix}");
+        let username_b = format!("lkb_{suffix}");
+        let email_a = format!("lka_{suffix}@example.com");
+        let password_hash = auth::hash_password("pw12345678").expect("hash");
+        let user_a = crate::db::users::UserRow::create_active(
+            &pool, &username_a, &email_a, &password_hash, "x",
+        )
+        .await
+        .expect("user a");
+        let user_b = crate::db::users::UserRow::create_active(
+            &pool, &username_b, "", &password_hash, "x",
+        )
+        .await
+        .expect("user b");
+
+        // user B owns the Bluesky external identity
+        let did = format!("did:plc:{suffix}");
+        let account = crate::db::accounts::LinkedAccountRow::create(
+            &pool,
+            user_b.id,
+            "bluesky",
+            &did,
+            &format!("handle_{suffix}"),
+            "access-token",
+            None,
+            None,
+            None,
+            None,
+            &serde_json::json!({}),
+        )
+        .await
+        .expect("linked account for B");
+
+        // (i) the OAuth callback lookup resolves to the owner, never user A
+        let found = crate::db::accounts::LinkedAccountRow::find_user_by_external(
+            &pool, "bluesky", &did,
+        )
+        .await
+        .expect("lookup");
+        assert_eq!(found, Some(user_b.id), "must resolve to the existing owner B");
+
+        // (ii) logging in as A (who does not own it) leaves B's link untouched
+        let a_linked_before: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM linked_accounts WHERE user_id = $1",
+        )
+        .bind(user_b.id)
+        .fetch_one(&pool)
+        .await
+        .expect("count B linked before");
+        let a_pi_before: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM posting_identities WHERE user_id = $1",
+        )
+        .bind(user_b.id)
+        .fetch_one(&pool)
+        .await
+        .expect("count B pi before");
+
+        let request = axum::http::Request::builder()
+            .method("POST")
+            .uri("/api/auth/login")
+            .header("content-type", "application/json")
+            .body(axum::body::Body::from(
+                serde_json::json!({ "email": email_a, "password": "pw12345678" }).to_string(),
+            ))
+            .expect("request");
+        let response = tower::ServiceExt::oneshot(app, request).await.expect("oneshot");
+        assert_eq!(response.status().as_u16(), 200, "A must still be able to log in");
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("body");
+        let login: serde_json::Value = serde_json::from_slice(&bytes).expect("login json");
+        assert_eq!(
+            login["user_id"],
+            user_a.id.to_string(),
+            "login must return the caller's own user_id"
+        );
+
+        // (iii) owner B's rows are exactly as before; lookup still resolves to B
+        let a_linked_after: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM linked_accounts WHERE user_id = $1",
+        )
+        .bind(user_b.id)
+        .fetch_one(&pool)
+        .await
+        .expect("count B linked after");
+        let a_pi_after: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM posting_identities WHERE user_id = $1",
+        )
+        .bind(user_b.id)
+        .fetch_one(&pool)
+        .await
+        .expect("count B pi after");
+        assert_eq!(a_linked_after, a_linked_before, "linked_accounts must not change");
+        assert_eq!(a_pi_after, a_pi_before, "posting_identities must not change");
+        let row = sqlx::query_scalar::<_, Uuid>(
+            "SELECT user_id FROM linked_accounts WHERE id = $1",
+        )
+        .bind(account.id)
+        .fetch_one(&pool)
+        .await
+        .expect("fetch linked row");
+        assert_eq!(row, user_b.id, "the linked row must still belong to B");
+
+        for uid in [user_a.id, user_b.id] {
+            let _ = sqlx::query("DELETE FROM posting_identities WHERE user_id = $1")
+                .bind(uid)
+                .execute(&pool)
+                .await;
+            let _ = sqlx::query("DELETE FROM linked_accounts WHERE user_id = $1")
+                .bind(uid)
+                .execute(&pool)
+                .await;
+            let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+                .bind(uid)
+                .execute(&pool)
+                .await;
+        }
+    }
+
+    /// logout: the presented body token's family is revoked (its refresh dies,
+    /// sibling families survive), cookie fallback works, and logout is an
+    /// idempotent `{ok:true}` that always clears the session cookies.
+    #[tokio::test]
+    async fn logout_with_body_revokes_only_presented_family() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        let Ok(mut config) = crate::config::AppConfig::from_env() else { return };
+        config.domain = String::new();
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: Default::default(),
+        };
+        let app = axum::Router::new().merge(routes()).with_state(state.clone());
+
+        async fn call(
+            app: axum::Router,
+            method: &str,
+            uri: &str,
+            cookie: Option<&str>,
+            body: String,
+        ) -> (u16, serde_json::Value, Vec<String>) {
+            let mut builder = axum::http::Request::builder()
+                .method(method)
+                .uri(uri)
+                .header("content-type", "application/json");
+            if let Some(c) = cookie {
+                builder = builder.header("Cookie", c);
+            }
+            let req = builder.body(axum::body::Body::from(body)).expect("request");
+            let response = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+            let status = response.status().as_u16();
+            let set_cookies: Vec<String> = response
+                .headers()
+                .get_all(axum::http::header::SET_COOKIE)
+                .iter()
+                .filter_map(|v| v.to_str().ok().map(str::to_string))
+                .collect();
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("body");
+            let json = serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null);
+            (status, json, set_cookies)
+        }
+
+        fn clears_cookies(set_cookies: &[String]) -> bool {
+            let cleared = |name: &str| {
+                set_cookies.iter().any(|c| c.starts_with(name) && c.contains("Max-Age=0"))
+            };
+            cleared("bytescape_session=") && cleared("bytescape_refresh=")
+        }
+
+        let suffix = crate::ap::testutil::unique();
+        let username = format!("lo_{suffix}");
+        let user = crate::db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("user");
+
+        // two independent saved sessions (families) for the same user
+        let manager = auth::RefreshTokenManager { db: pool.clone() };
+        let (saved, _) = manager.create(user.id).await.expect("family saved");
+        let (active, _) = manager.create(user.id).await.expect("family active");
+
+        // unknown-token logout is an idempotent no-op that still clears cookies
+        let (status, json, set_cookies) = call(
+            app.clone(),
+            "POST",
+            "/api/auth/logout",
+            None,
+            serde_json::json!({ "refresh_token": "definitely-not-a-token" }).to_string(),
+        )
+        .await;
+        assert_eq!(status, 200);
+        assert_eq!(json, serde_json::json!({ "ok": true }));
+        assert!(clears_cookies(&set_cookies), "logout must clear session cookies");
+
+        // logout with the body token: only that family dies
+        let (status, json, set_cookies) = call(
+            app.clone(),
+            "POST",
+            "/api/auth/logout",
+            None,
+            serde_json::json!({ "refresh_token": saved.clone() }).to_string(),
+        )
+        .await;
+        assert_eq!(status, 200);
+        assert_eq!(json, serde_json::json!({ "ok": true }));
+        assert!(clears_cookies(&set_cookies), "logout must clear session cookies");
+
+        let (status, _, _) = call(
+            app.clone(),
+            "POST",
+            "/api/auth/refresh",
+            None,
+            serde_json::json!({ "refresh_token": saved }).to_string(),
+        )
+        .await;
+        assert_eq!(status, 401, "revoked family's refresh token must be dead");
+
+        let (status, rotated, _) = call(
+            app.clone(),
+            "POST",
+            "/api/auth/refresh",
+            None,
+            serde_json::json!({ "refresh_token": active }).to_string(),
+        )
+        .await;
+        assert_eq!(status, 200, "the presented family must not take siblings down");
+        assert_eq!(rotated["expires_in"], 900);
+        assert_eq!(rotated["token_type"], "Bearer");
+        let active_rotated = rotated["refresh_token"]
+            .as_str()
+            .expect("rotated refresh token")
+            .to_string();
+        assert_ne!(rotated["refresh_token"], serde_json::json!(active));
+
+        // cookie-only logout (no body) revokes the family behind the cookie
+        let (status, json, _) = call(
+            app.clone(),
+            "POST",
+            "/api/auth/logout",
+            Some(&format!("bytescape_refresh={active_rotated}")),
+            serde_json::json!({}).to_string(),
+        )
+        .await;
+        assert_eq!(status, 200);
+        assert_eq!(json, serde_json::json!({ "ok": true }));
+        let (status, _, _) = call(
+            app.clone(),
+            "POST",
+            "/api/auth/refresh",
+            None,
+            serde_json::json!({ "refresh_token": active_rotated }).to_string(),
+        )
+        .await;
+        assert_eq!(status, 401, "cookie-fallback logout must revoke that family");
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
+    }
+
 }
 
 const LOG_VIEWER_HTML: &str = r#"<!DOCTYPE html>

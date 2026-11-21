@@ -140,6 +140,27 @@ impl LinkedAccountRow {
         .await
     }
 
+    /// The OAuth returning-user lookup: the live (non-deleted) account that
+    /// already owns this provider identity. Extracted verbatim from the
+    /// Bluesky callback (`api/oauth.rs`) so the no-adoption invariant of the
+    /// add-account flow (spec: account-migration switch-account 6.2) can be
+    /// pinned to the exact query the sign-in path runs.
+    pub async fn find_user_by_external(
+        pool: &PgPool,
+        provider: &str,
+        external_id: &str,
+    ) -> Result<Option<Uuid>, sqlx::Error> {
+        sqlx::query_scalar(
+            "SELECT la.user_id FROM linked_accounts la
+             JOIN users u ON u.id = la.user_id
+             WHERE la.provider = $1 AND la.external_id = $2 AND u.deleted_at IS NULL",
+        )
+        .bind(provider)
+        .bind(external_id)
+        .fetch_optional(pool)
+        .await
+    }
+
     pub async fn find_by_user(pool: &PgPool, user_id: Uuid) -> Result<Vec<Self>, sqlx::Error> {
         sqlx::query_as(
             "SELECT * FROM linked_accounts WHERE user_id = $1 ORDER BY created_at DESC",

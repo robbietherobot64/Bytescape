@@ -212,17 +212,11 @@ async fn bluesky_callback(
     // account (rabiezaater1, rabiezaater2, …) and skips onboarding. A DID row
     // left behind by a deleted account is NOT returning — it is cleaned up on
     // the fresh-signup path below.
-    let returning_user: Option<uuid::Uuid> = sqlx::query_as::<_, (uuid::Uuid,)>(
-        "SELECT la.user_id FROM linked_accounts la
-         JOIN users u ON u.id = la.user_id
-         WHERE la.provider = 'bluesky' AND la.external_id = $1 AND u.deleted_at IS NULL"
-    )
-    .bind(did)
-    .fetch_optional(&state.db)
-    .await
-    .ok()
-    .flatten()
-    .map(|(id,)| id);
+    let returning_user: Option<uuid::Uuid> =
+        crate::db::accounts::LinkedAccountRow::find_user_by_external(&state.db, "bluesky", did)
+            .await
+            .ok()
+            .flatten();
 
     if let Some(user_id) = returning_user {
         // Returning user — update their Bluesky tokens and issue JWT directly
