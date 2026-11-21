@@ -1,5 +1,19 @@
 # Screen Spec: Notifications (v2)
 
+> **Shipped state (2026-11-19):** delivery is polling only — 30s interval,
+> paused when the tab is hidden, refetch on focus. The SSE/WebSocket
+> subscription described below is the open OQ-2, not shipped. The `notifications`
+> schema is `type`, `title`, `body`, `data`, `read` (migration 031) plus
+> `dedupe_key`, `actor_id`, `network` for cross-protocol provenance (migration
+> 101) — not the `user_did`/`actor_did`/`subject_uri` columns named in some
+> sections. Types: `like`, `repost`, `follow`, `follow_request`, `reply`,
+> `mention`, `profile_comment`, `listing_comment` — follow-request items carry
+> approve/deny endpoints (`src/api/notifications.rs`).
+> Round 11 (2026-11-21): the standalone top-bar bell is removed; its unread
+> badge + compact preview panel now live on the left-nav `Notifications` item
+> (above `Feed`) in `SidebarNav`, with a "See all notifications →" action
+> leading to this full screen.
+
 **Status:** Draft
 **Date:** 2026-08-12
 **Route:** `/notifications` (bytescape.social/notifications)
@@ -63,7 +77,7 @@ Frontend consequence: the notification UI is PDS-agnostic. No special handling f
 
 ### 1.4 Frontend stack (kept)
 
-React 19 + Vite + TypeScript with the v1 patterns retained per the 2026-08-09 stack decision: `useState`/`useEffect`, localStorage caching, and the custom DOM event bus (`bytescape:notificationsUpdated`, `bytescape:toast`, `bytescape:viewProfile`). The `NotificationBell` in the TabBar maintains its own polling/SSE subscription for the unread badge; the full screen takes over the connection when mounted.
+React 19 + Vite + TypeScript with the v1 patterns retained per the 2026-08-09 stack decision: `useState`/`useEffect`, localStorage caching, and the custom DOM event bus (`bytescape:notificationsUpdated`, `bytescape:toast`, `bytescape:viewProfile`). The left-nav `Notifications` item in `SidebarNav` maintains its own polling subscription (30s, hidden-aware) for the unread badge and compact preview panel; the full screen takes over the connection when mounted.
 
 ---
 
@@ -198,9 +212,9 @@ Same layout as desktop but the content column expands to fill the available widt
 - Props: none (route-level component; viewer context from auth).
 - State: `notifications: NotificationItem[]`, `unreadCount`, `activeFilter: NotificationType | 'all'`, `status: loading | error | ready`, `cursor` (pagination), `hasMore`, `loadingMore`.
 - Loads via `GET /api/notifications?type={filter}&cursor={cursor}&limit=20`.
-- On mount: establishes SSE/WebSocket subscription for real-time notification pushes. On unmount: tears down subscription, hands real-time back to the TabBar bell.
+- On mount: establishes SSE/WebSocket subscription for real-time notification pushes. On unmount: tears down subscription, hands real-time back to the left-nav `Notifications` item.
 - Delegates to `NotificationFilterBar` + `NotificationList`.
-- Dispatches `bytescape:notificationsUpdated` on incoming real-time events so the TabBar bell badge stays in sync.
+- Dispatches `bytescape:notificationsUpdated` on incoming real-time events so the left-nav unread badge stays in sync.
 
 ### 4.2 Filter bar
 
@@ -244,18 +258,19 @@ Same layout as desktop but the content column expands to fill the available widt
 - Hover state: `background: rgba(0,255,65,0.05)` (consistent with feed post card hover).
 - Accessibility: `role="article"`, `aria-label` describing the full notification ("@mika liked your post 2 hours ago"), `tabIndex={0}`, Enter/Space triggers navigation.
 
-### 4.5 TabBar bell (existing, refined)
+### 4.5 Nav notifications panel (round 11; TabBar bell removed)
 
-**`NotificationBell` (REFINE from v1)**
-- Purpose: unread badge in the TabBar + dropdown preview of recent notifications.
-- Kept from v1: unread badge (9+ cap), dropdown with per-item + mark-all read, 30s polling fallback.
+**Compact panel on the left-nav `Notifications` item (replaces v1 `NotificationBell`)**
+- Purpose: unread badge on the nav item + compact dropdown preview of recent notifications, positioned above `Feed` in `SidebarNav`.
+- The standalone top-bar `NotificationBell.tsx` component is deleted; its functionality is relocated into the nav item, not duplicated.
+- Kept from v1: unread badge (capped at `99+`), dropdown with per-item + mark-all read, 30s polling fallback.
 - Changed:
-  - Dropdown shows last 5 notifications (preview), with a "See all notifications →" link at the bottom that navigates to `/notifications`.
+  - Dropdown shows last 5 notifications (preview), with a "See all notifications →" button at the bottom that navigates to `/notifications` (the full screen).
   - Clicking a notification in the dropdown navigates to the target (same as the full screen).
-  - Inline styles (~115 lines) moved to CSS classes.
-  - Polling pauses when `document.hidden` is true.
-  - When the full `NotificationsScreen` is mounted, the bell's SSE/WebSocket subscription is handed off to the screen to avoid duplicate connections. The bell re-establishes its own subscription when the screen unmounts.
-  - Badge count updates in real-time from the same SSE/WebSocket stream.
+  - Dropdown styles live in CSS classes (`.sidebar-notif-dropdown`, `.notification-bell-*`).
+  - Polling pauses when `document.hidden` is true; the panel refreshes each time it opens and closes on outside click/Escape.
+  - The panel listens for `bytescape:notificationsChanged`; when the full `NotificationsScreen` is mounted it dispatches those events and the nav badge/panel update in place.
+  - Badge count updates in real-time from the `bytescape:notificationsChanged` stream.
 
 ---
 
@@ -395,7 +410,7 @@ Click flow:
 1. SSE/WebSocket delivers a new notification event.
 2. Prepend the new notification to the top of the list (with unread dot).
 3. Increment unread count.
-4. Dispatch `bytescape:notificationsUpdated` so the TabBar bell badge updates.
+4. Dispatch `bytescape:notificationsUpdated` so the left-nav `Notifications` badge updates.
 5. If the active filter is not "all" and the new notification's type doesn't match, still increment the count but don't add to the visible list.
 6. Optional: subtle slide-in animation (200ms ease-out from top, `prefers-reduced-motion` respected).
 
@@ -414,12 +429,29 @@ Click flow:
 ### 6.7 Accessibility
 
 - `aria-live="polite"` region on the notification list for new-arrivals announcement: "New notification: @mika liked your post".
-- `aria-live="assertive"` on the unread count badge in the TabBar (screen readers announce count changes).
+- `aria-live="assertive"` on the unread count badge in the left nav (screen readers announce count changes).
 - Notification items are `role="article"` with `aria-label` containing the full notification text.
 - Filter chips are `role="tab"` in a `role="tablist"`.
 - Mark-all-read button has `aria-label="Mark all notifications as read"`.
-- Focus trap: when the screen mounts, focus moves to the filter bar. When navigating away, focus returns to the trigger (bell icon).
+- Focus trap: when the screen mounts, focus moves to the filter bar. When navigating away, focus returns to the trigger (the left-nav `Notifications` item).
 - `prefers-reduced-motion`: disables the slide-in animation for new notifications; uses instant appearance instead.
+
+### 6.8 Delete (per-item)
+
+Each item carries a one-click `✕` delete control (right edge of the row, `aria-label="Delete notification"`).
+
+1. Click `✕` (no confirm dialog — deletion is only reversible by the source event re-occurring).
+2. Optimistic: the item leaves the list immediately.
+3. API call: `DELETE /api/notifications/{id}` (permanently removes the row — deleted means gone from the list, not merely read).
+4. Dispatch `bytescape:notificationsChanged` so the left-nav panel + unread badge refresh without a page reload.
+5. On failure: re-fetch the list to restore the honest state.
+
+### 6.9 Follow-request approve/deny dismisses the notification
+
+Inline Approve/Deny on a `follow_request` item resolves the underlying pending request (`POST /api/notifications/follow-requests/{id}/approve|deny` — `id` from `data.request_id`, falling back to the pending-request lookup by `data.request_actor` for legacy rows).
+
+1. On success the notification is **dismissed**: the server deletes the `follow_request` notification for that actor and the item leaves the list (not marked read, no "Approved/Denied" remnant).
+2. Dispatch `bytescape:notificationsChanged` — left-nav panel list + unread count update in place (no reload).
 
 ---
 
@@ -463,4 +495,4 @@ The bottom nav is visible on tablet and mobile (consistent with the feed and pro
 | OQ-5 | **Push notifications (browser/OS).** Should the app register a Service Worker for browser push notifications when the tab is backgrounded? | **Deferred to Phase 2.** SSE/WebSocket covers the active-tab case; browser push is a separate surface | Service Worker registration; permission prompt |
 | OQ-6 | **Notification read receipt granularity.** Should clicking a notification mark only that one as read, or should scrolling past unread notifications mark them as read (like Instagram)? | **Click-only** (explicit read). Scroll-to-read is aggressive and may cause accidental read states on fast scrolls | Read API design; user expectations |
 
-**Resolved by this spec (not questions):** notification types match FR-25 exactly (like, repost, follow, reply, mention, profile_comment); storage is the `notifications` table (app state, not PDS records); filtering by type is the primary interaction model; real-time delivery via SSE (OQ-2 default); muted actors excluded via `muted_accounts` join; bell dropdown refined as a preview linking to the full screen.
+**Resolved by this spec (not questions):** notification types match FR-25 exactly (like, repost, follow, reply, mention, profile_comment); storage is the `notifications` table (app state, not PDS records); filtering by type is the primary interaction model; real-time delivery via SSE (OQ-2 default); muted actors excluded via `muted_accounts` join; compact preview panel refined as a preview linking to the full screen (round 11: it lives on the left-nav `Notifications` item above `Feed`; the top-bar bell is removed).
