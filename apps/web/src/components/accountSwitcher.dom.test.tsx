@@ -15,7 +15,11 @@ import { getSavedAccounts } from '../utils/api';
 // entry, verifies via /api/auth/session, then disposes + reloads; (2) a 401
 // on refresh prunes the dead entry with no verify/reload; (3) remove revokes
 // remotely and only deletes locally on ok (keeps on 5xx); (4) add account
-// clears session-scoped keys, preserves the saved list, never revokes.
+// (owner QA 2026-11-22, task 6.2) opens a compact inline view without touching
+// the session, native sign-in completes inline with stash-before-overwrite, a
+// blocked popup toasts without an authorize request, and child-window
+// postMessage results are origin+source restricted (error toasts, complete
+// lands the pair atomically with the private key).
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -211,18 +215,160 @@ describe('AccountSwitcherPopup (task 6.3)', () => {
     expect(toasts).toEqual(['Could not revoke that session remotely — entry kept.']);
   });
 
-  it('add account: clears session keys, keeps saved list, no revoke, reloads', async () => {
+  it('add account: opens the compact view — session, saved list, invite untouched; no request', async () => {
     await mount(<AccountSwitcherPopup onClose={() => {}} />);
-    await click(container.querySelector<HTMLElement>('.account-switcher-add')!);
+    await click(container.querySelector<HTMLElement>('[aria-label="Add account"]')!);
     await flush();
 
-    for (const k of ['bytescape_token', 'bytescape_refresh_token', 'bytescape_enc_privkey', 'bytescape_sso_next']) {
-      expect(localStorage.getItem(k)).toBeNull();
-    }
-    expect(sessionStorage.getItem('bytescape_invite')).toBeNull();
+    expect(container.querySelector('form.account-switcher-form')).not.toBeNull();
+    expect(container.querySelector('[aria-label="Email"]')).not.toBeNull();
+    expect(container.querySelector('[aria-label="Password"]')).not.toBeNull();
+    expect(localStorage.getItem('bytescape_token')).toBe(jwt('alice'));
+    expect(localStorage.getItem('bytescape_refresh_token')).toBe('r-alice');
+    expect(localStorage.getItem('bytescape_enc_privkey')).toBe('priv');
+    expect(sessionStorage.getItem('bytescape_invite')).toBe('inv');
     expect(getSavedAccounts().map(e => e.username)).toEqual(['alice', 'bob']);
-    expect(calls.some(c => c.url.includes('/api/auth/logout'))).toBe(false);
     expect(calls).toEqual([]);
+    expect(reloadMock).not.toHaveBeenCalled();
+    expect(toasts).toEqual([]);
+  });
+
+  it('native add: completes inline — stashes the rotated current pair before landing', async () => {
+    // The active refresh has rotated since the saved list was last written.
+    localStorage.setItem('bytescape_refresh_token', 'r-alice-rotated');
+    routes.set('/api/auth/loginPOST', () => ({
+      body: { access_token: jwt('carol'), refresh_token: 'r-carol', user_id: 'did:carol', username: 'carol' },
+    }));
+
+    await mount(<AccountSwitcherPopup onClose={() => {}} />);
+    await click(container.querySelector<HTMLElement>('[aria-label="Add account"]')!);
+    await flush();
+
+    const form = container.querySelector<HTMLFormElement>('form.account-switcher-form')!;
+    const setValue = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!;
+    const emailInput = form.querySelector<HTMLInputElement>('[aria-label="Email"]')!;
+    const pwInput = form.querySelector<HTMLInputElement>('[aria-label="Password"]')!;
+    setValue.call(emailInput, 'carol@example.test');
+    emailInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+    setValue.call(pwInput, 'pw');
+    pwInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+    await flush();
+
+    await act(async () => {
+      form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+      await tick(); await tick();
+    });
+    await flush();
+
+    // alice was stashed with her ROTATED pair before carol's pair overwrote
+    // the active slot (stash-before-overwrite, no await in between).
+    const saved = getSavedAccounts();
+    expect(saved.find((e) => e.username === 'alice')!.refresh_token).toBe('r-alice-rotated');
+    expect(saved.find((e) => e.username === 'carol')).toEqual({
+      username: 'carol', access_token: jwt('carol'), refresh_token: 'r-carol',
+    });
+    expect(localStorage.getItem('bytescape_token')).toBe(jwt('carol'));
+    expect(localStorage.getItem('bytescape_refresh_token')).toBe('r-carol');
     expect(reloadMock).toHaveBeenCalledTimes(1);
+    expect(toasts).toEqual([]);
+  });
+
+  it('oauth: blocked popup toasts and never hits the authorize endpoint', async () => {
+    await mount(<AccountSwitcherPopup onClose={() => {}} />);
+    await click(container.querySelector<HTMLElement>('[aria-label="Add account"]')!);
+    await flush();
+
+    vi.spyOn(window, 'open').mockReturnValue(null);
+    await click(container.querySelector<HTMLElement>('.account-switcher-oauth-btn')!);
+    await flush();
+
+    expect(toasts).toEqual(['Pop-up blocked — allow pop-ups for this site.']);
+    expect(calls.some((c) => c.url.includes('/api/auth/bluesky/authorize'))).toBe(false);
+    expect(reloadMock).not.toHaveBeenCalled();
+    vi.mocked(window.open).mockRestore();
+  });
+
+  it('message: rejects wrong origin and wrong source; error result toasts without activating', async () => {
+    const child = { location: { href: '' }, close: vi.fn(), closed: false };
+    vi.spyOn(window, 'open').mockReturnValue(child as unknown as Window);
+    routes.set('/api/auth/bluesky/authorizeGET', () => ({ body: { url: 'https://bsky.test/oauth' } }));
+
+    await mount(<AccountSwitcherPopup onClose={() => {}} />);
+    await click(container.querySelector<HTMLElement>('[aria-label="Add account"]')!);
+    await flush();
+    await click(container.querySelector<HTMLElement>('.account-switcher-oauth-btn')!);
+    await flush();
+
+    const complete = {
+      type: 'bytescape:addAccount',
+      result: 'complete',
+      access_token: jwt('carol'),
+      refresh_token: 'r-carol',
+    };
+    const dispatch = (data: unknown, origin: string, source: Window | null) =>
+      act(async () => {
+        window.dispatchEvent(new MessageEvent('message', { data, origin, source }));
+        await tick(); await tick();
+      });
+
+    // Right window, wrong origin → ignored.
+    await dispatch(complete, 'https://evil.test', child as unknown as Window);
+    expect(localStorage.getItem('bytescape_token')).toBe(jwt('alice'));
+    expect(reloadMock).not.toHaveBeenCalled();
+
+    // Right origin, wrong source (not the child we opened) → ignored.
+    await dispatch(complete, window.location.origin, window);
+    expect(localStorage.getItem('bytescape_token')).toBe(jwt('alice'));
+    expect(reloadMock).not.toHaveBeenCalled();
+
+    // Right origin + source, error result → surfaces as a toast, still inactive.
+    await dispatch(
+      { type: 'bytescape:addAccount', result: 'error', message: 'BLUESKY_OAUTH_ERROR: Missing code or state' },
+      window.location.origin,
+      child as unknown as Window,
+    );
+    expect(toasts).toEqual(['BLUESKY_OAUTH_ERROR: Missing code or state']);
+    expect(localStorage.getItem('bytescape_token')).toBe(jwt('alice'));
+    expect(getSavedAccounts().map((e) => e.username)).toEqual(['alice', 'bob']);
+    expect(reloadMock).not.toHaveBeenCalled();
+    vi.mocked(window.open).mockRestore();
+  });
+
+  it('message complete: lands the new pair atomically with the private key', async () => {
+    const child = { location: { href: '' }, close: vi.fn(), closed: false };
+    vi.spyOn(window, 'open').mockReturnValue(child as unknown as Window);
+    routes.set('/api/auth/bluesky/authorizeGET', () => ({ body: { url: 'https://bsky.test/oauth' } }));
+
+    await mount(<AccountSwitcherPopup onClose={() => {}} />);
+    await click(container.querySelector<HTMLElement>('[aria-label="Add account"]')!);
+    await flush();
+    await click(container.querySelector<HTMLElement>('.account-switcher-oauth-btn')!);
+    await flush();
+
+    await act(async () => {
+      window.dispatchEvent(new MessageEvent('message', {
+        data: {
+          type: 'bytescape:addAccount',
+          result: 'complete',
+          access_token: jwt('carol'),
+          refresh_token: 'r-carol',
+          enc_privkey: 'priv-new',
+        },
+        origin: window.location.origin,
+        source: child as unknown as Window,
+      }));
+      await tick(); await tick();
+    });
+    await flush();
+
+    expect(localStorage.getItem('bytescape_enc_privkey')).toBe('priv-new');
+    expect(localStorage.getItem('bytescape_token')).toBe(jwt('carol'));
+    expect(localStorage.getItem('bytescape_refresh_token')).toBe('r-carol');
+    const saved = getSavedAccounts();
+    expect(saved.find((e) => e.username === 'alice')!.refresh_token).toBe('r-alice');
+    expect(saved.find((e) => e.username === 'carol')).toBeDefined();
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+    expect(toasts).toEqual([]);
+    vi.mocked(window.open).mockRestore();
   });
 });

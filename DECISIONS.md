@@ -6,6 +6,27 @@ updated: 2026-11-22
 
 One line per decision, newest first. Rationale lives in the referenced doc.
 
+## 2026-11-22
+
+- **Platform logos beside source labels on the Accounts screen (owner QA
+  2026-11-22):** every linked-account row shows the provider's mark before its
+  source label — Bluesky butterfly and Mastodon elephant as real simple-icons
+  outlines in `apps/web/src/components/brand/PlatformLogos.tsx`, the Bytescape
+  `BrandMark` for native rows, unknown sources stay text-only; switcher rows
+  carry no source label, so no logo there.
+- **Add account = compact popup, no full-page navigation (owner QA
+  2026-11-22):** the account switcher's Add account opens an inline view —
+  native email+password completes and activates inline (anonymous login, so a
+  bad password never refreshes the active session); Bluesky/Mastodon OAuth run
+  in a `window.open` child (opened synchronously in the click handler;
+  popup-blocked shows a toast) that signals its opener via origin- and
+  source-restricted `postMessage`; the opener lands the new pair atomically
+  (`activateNewAccount`: stash → setTokens with no await in between) without
+  the child ever writing shared localStorage; OAuth callback errors on the
+  server now redirect to `?oauth_error=` instead of returning raw JSON (server
+  change in `bytescape-server/src/api/oauth.rs` — needs a server deploy, not
+  covered by the web-only test lane).
+
 ## 2026-11-21
 
 - **Account switcher placement = bottom-right corner** (owner, supersedes the

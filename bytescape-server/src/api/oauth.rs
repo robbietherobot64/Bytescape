@@ -138,8 +138,17 @@ async fn bluesky_callback(
         return Ok(Redirect::to(&redirect_url).into_response());
     }
 
-    let code = query.code.ok_or_else(|| AppError::BadRequest("Missing authorization code".into()))?;
-    let state_token = query.state.ok_or_else(|| AppError::BadRequest("Missing state parameter".into()))?;
+    // Errors below redirect with `?oauth_error=` instead of returning raw
+    // JSON: the add-account popup (task 6.2b) renders the callback in a child
+    // window and must show a message, never a JSON/blank screen.
+    let (code, state_token) = match (query.code, query.state) {
+        (Some(c), Some(s)) => (c, s),
+        _ => {
+            let msg = urlencoding::encode("BLUESKY_OAUTH_ERROR: Missing code or state");
+            let redirect_url = format!("{}/?oauth_error={}", state.config.frontend_url, msg);
+            return Ok(Redirect::to(&redirect_url).into_response());
+        }
+    };
 
     let pending = match oauth::bluesky::consume_pending(&state_token) {
         Some(p) => p,
@@ -157,7 +166,7 @@ async fn bluesky_callback(
     let http = reqwest::Client::new();
     let token_url = format!("{}/oauth/token", oauth::bluesky::BSKY_AUTH);
 
-    let token = oauth::bluesky::exchange_code(
+    let token = match oauth::bluesky::exchange_code(
         &http,
         &token_url,
         &code,
@@ -167,7 +176,15 @@ async fn bluesky_callback(
         &dpop_sk,
     )
     .await
-    .map_err(|e| AppError::OAuth(format!("BLUESKY_TOKEN_EXPIRED: Token exchange failed: {}", e)))?;
+    {
+        Ok(t) => t,
+        Err(e) => {
+            tracing::error!("Bluesky token exchange failed: {e}");
+            let msg = urlencoding::encode(&format!("BLUESKY_TOKEN_EXPIRED: Token exchange failed: {}", e)).to_string();
+            let redirect_url = format!("{}/?oauth_error={}", state.config.frontend_url, msg);
+            return Ok(Redirect::to(&redirect_url).into_response());
+        }
+    };
 
     let did = token.sub.as_deref().unwrap_or("unknown");
     eprintln!("[bluesky_callback] token exchange OK — DID: {}, dpop_key_len: {}, access_token_len: {}",
@@ -834,21 +851,41 @@ async fn mastodon_callback(
     }
     let code = query.get("code").cloned().unwrap_or_default();
     let state_token = query.get("state").cloned().unwrap_or_default();
-    let pending = oauth::mastodon::consume_pending(&state_token)
-        .ok_or_else(|| AppError::BadRequest("Unknown or expired OAuth state".into()))?;
+    // Errors below redirect with `?oauth_error=` instead of returning raw
+    // JSON so the add-account popup child (task 6.2b) shows a message.
+    let pending = match oauth::mastodon::consume_pending(&state_token) {
+        Some(p) => p,
+        None => {
+            let msg = urlencoding::encode("MASTODON_AUTH_ERROR: Unknown or expired OAuth state");
+            let redirect_url = format!("{}/?oauth_error={}", state.config.frontend_url, msg);
+            return Ok(Redirect::to(&redirect_url).into_response());
+        }
+    };
 
     let http = reqwest::Client::new();
     let redirect_uri = format!(
         "{}/api/auth/mastodon/callback",
         state.config.frontend_url.trim_end_matches('/')
     );
-    let token = oauth::mastodon::exchange_code(&http, &pending, &redirect_uri, &code)
-        .await
-        .map_err(|e| AppError::OAuth(format!("Mastodon token exchange failed: {e}")))?;
+    let token = match oauth::mastodon::exchange_code(&http, &pending, &redirect_uri, &code).await {
+        Ok(t) => t,
+        Err(e) => {
+            tracing::error!("Mastodon token exchange failed: {e}");
+            let msg = urlencoding::encode(&format!("Mastodon token exchange failed: {e}")).to_string();
+            let redirect_url = format!("{}/?oauth_error={}", state.config.frontend_url, msg);
+            return Ok(Redirect::to(&redirect_url).into_response());
+        }
+    };
 
-    let me = oauth::mastodon::verify_credentials(&http, &pending.instance, &token.access_token)
-        .await
-        .map_err(|e| AppError::OAuth(format!("Mastodon verify_credentials failed: {e}")))?;
+    let me = match oauth::mastodon::verify_credentials(&http, &pending.instance, &token.access_token).await {
+        Ok(m) => m,
+        Err(e) => {
+            tracing::error!("Mastodon verify_credentials failed: {e}");
+            let msg = urlencoding::encode(&format!("Mastodon verify_credentials failed: {e}")).to_string();
+            let redirect_url = format!("{}/?oauth_error={}", state.config.frontend_url, msg);
+            return Ok(Redirect::to(&redirect_url).into_response());
+        }
+    };
 
     // The Mastodon identity is the user's real AP identity (`user@instance`).
     // `me.acct` is BARE for an account local to its own instance — the normal
