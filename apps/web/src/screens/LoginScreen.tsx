@@ -1,6 +1,63 @@
 import { useState, useEffect } from 'react';
-import { authApi, oauthApi, apiErrorDisplay, setTokens } from '../utils/api';
+import { authApi, oauthApi, apiErrorDisplay, setTokens, getSavedAccounts, saveSavedAccounts, logoutRemote, switchToAccount } from '../utils/api';
+import type { SavedAccount } from '../utils/api';
 import { generateSigningKey } from '../utils/crypto';
+import { BrandLockup } from '../components/brand/BrandArt';
+
+/** Saved per-device sessions on the login landing. Activate runs the exact
+ * switchToAccount sequence the sidebar popup uses (call-site lockstep);
+ * Remove revokes remotely (best-effort) before deleting locally. */
+function SavedAccountsSection() {
+  const [accounts, setAccounts] = useState<SavedAccount[]>(() => getSavedAccounts());
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const toastError = (message: string): void => {
+    window.dispatchEvent(new CustomEvent('bytescape:toast', { detail: { message, type: 'error' } }));
+  };
+
+  const activate = (entry: SavedAccount): void => {
+    setBusy(entry.username);
+    // Success reloads the page, so this promise effectively never settles.
+    switchToAccount(entry).catch((err: unknown) => {
+      setAccounts(getSavedAccounts());
+      setBusy(null);
+      toastError(err instanceof Error ? err.message : 'Switch failed.');
+    });
+  };
+
+  const remove = (entry: SavedAccount): void => {
+    setBusy(entry.username);
+    // logoutRemote counts ok AND 401 (family already gone) as success.
+    logoutRemote(entry.refresh_token).then((ok) => {
+      if (ok) {
+        const next = getSavedAccounts().filter((e) => e.username !== entry.username);
+        saveSavedAccounts(next);
+        setAccounts(next);
+      } else {
+        toastError('Could not revoke that session remotely — entry kept.');
+      }
+      setBusy(null);
+    });
+  };
+
+  if (accounts.length === 0) return null;
+  return (
+    <div className="saved-accounts-section">
+      <span className="saved-accounts-title">Saved accounts</span>
+      {accounts.map((entry) => (
+        <div className="saved-accounts-row" key={entry.username}>
+          <span className="saved-accounts-user">@{entry.username}</span>
+          <button className="saved-accounts-activate" disabled={busy !== null} onClick={() => activate(entry)}>
+            Activate
+          </button>
+          <button className="saved-accounts-remove" disabled={busy !== null} onClick={() => remove(entry)}>
+            Remove
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /**
  * Multi-screen login flow (first-run impression).
@@ -62,7 +119,7 @@ export default function LoginScreen({ loading: externalLoading, invite, onInvite
 
   return (
     <div className="fullscreen" style={wrapStyle}>
-      <div className="terminal-title" style={{ marginBottom: 4 }}>BYTESCAPE</div>
+      <div className="terminal-title" style={{ marginBottom: 4 }}><BrandLockup markSize={18} wordmarkHeight={13} /></div>
       <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 24, fontFamily: 'var(--font-mono)' }}>
         your home on the open web
       </p>
@@ -76,6 +133,7 @@ export default function LoginScreen({ loading: externalLoading, invite, onInvite
             onLogin={() => { setMode('login'); setError(''); if (requireInvite()) setScreen('choose'); }}
           />
         )}
+        {screen === 'landing' && <SavedAccountsSection />}
 
         {screen === 'choose' && (
           <Choose
