@@ -119,14 +119,33 @@ replaced-identity content stays bound to the authoring identity). Migration is M
   time; accounts NEVER cross-linked — no shared follows/identity references); verify an
   integration test: two accounts on one device switch cleanly and neither exposes the
   other's rows
+  - note (2026-11-22): add-account reuses the persisted-pair-first sequence via
+    `activateNewAccount` (`apps/web/src/utils/api.ts`) — stash the current pair to the
+    saved list, then `setTokens` synchronously (no await between stash and landing),
+    then restart into the new session; inline native add and the popup message path
+    both land through it.
 - [ ] 6.2 Add-account flow routes through any of the three sign-in paths onto a separate
   account (no identity merging); verify adding an account already linked elsewhere does not
   adopt or overwrite the existing account
+  - note (2026-11-22): compact popup flow implemented — inline anonymous native login
+    (`apiAnon`/`authApi.loginAnon`, never presenting or refreshing the active session);
+    Bluesky/Mastodon OAuth in a `window.open` child (opened synchronously, popup-blocked
+    toast) signaling the opener via origin- and source-restricted `postMessage`
+    (`bytescape:addAccount`); the child never writes shared localStorage — the opener
+    writes the private key and activates atomically; OAuth callback error branches in
+    `bytescape-server/src/api/oauth.rs` now redirect to `?oauth_error=` instead of raw
+    JSON (requires a server deploy; not covered by the web-only test lane).
 - [ ] 6.3 Switcher UI — DECIDED placement (owner 2026-11-21): logout relocated to the
   bottom right-hand corner of the screen; a Switch Accounts button directly above it pops
   up the device's saved sessions plus an Add account entry; the Accounts screen remains the
   management surface; mobile keeps its top bar with no new bottom-nav item; remaining
   design details are delegated (best practices); verify DOM tests for switch/add
+  - note (2026-11-22): Add account now opens a compact inline popup view inside the
+    switcher (native credentials complete inline; Bluesky/Mastodon OAuth in a child
+    window), and the Accounts screen shows platform logos beside source labels
+    (`PlatformLogos.tsx`); switcher rows carry no source label so no logo there;
+    DOM tests cover switch, remove, inline add, and popup messaging (add + message
+    flows landed 2026-11-22).
 - [ ] 6.4 OQ-5 manual-migration guard (owner decision 2026-11-21: migration is MANUAL ONLY
   — no automatic migration): in `bytescape-server/src/api/settings.rs`
   `update_posting_identity`, reject the bare upsert path (`protocol='atproto'`,

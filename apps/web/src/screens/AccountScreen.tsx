@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { accountApi, oauthApi, userFromToken, apiErrorDisplay, type LinkedAccount } from '../utils/api';
+import { PlatformLogo } from '../components/brand/PlatformLogos';
 
 function displayExternalName(username: string): string {
   return username.replace(/@https?:\/\//g, '@').replace(/https?:\/\//g, '');
@@ -152,12 +153,15 @@ export default function AccountScreen() {
             </div>
           ) : (
             <div className="accounts-list">
-              {accounts.map(acct => (
+              {accounts.map(acct => {
+                const source = sourceLabel(acct);
+                return (
                 <div key={acct.id} className="account-card">
                   <div className="account-card-top">
                     <div className="account-info">
-                      {/* Line 1: Source - Handle (protocol-native, full, untruncated). */}
-                      <span className="account-handle">{sourceLabel(acct)} - {displayExternalName(acct.external_username)}</span>
+                      {/* Line 1: Source - Handle (protocol-native, full, untruncated);
+                          platform mark sits before the source label (owner QA 2026-11-22). */}
+                      <span className="account-handle"><PlatformLogo source={source} size={13} />{source} - {displayExternalName(acct.external_username)}</span>
                       {/* Line 2: state word matches the date verb —
                           Native → Created (identity creation), Linked → Linked (link row). */}
                       <span className="account-date">
@@ -169,7 +173,8 @@ export default function AccountScreen() {
                     )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
@@ -453,7 +458,7 @@ export default function AccountScreen() {
               <h3 style={{ fontSize: 12, color: 'var(--text-primary)', marginBottom: 6 }}>What will be deleted:</h3>
               <ul style={{ color: 'var(--text-muted)', fontSize: 12, paddingLeft: 18, margin: 0, lineHeight: 1.6 }}>
                 <li>Your profile, posts, and media</li>
-                <li>All messages (E2EE)</li>
+                <li>All messages</li>
                 <li>All imported data and connections</li>
                 <li>Linked platform connections (not the accounts themselves)</li>
               </ul>

@@ -6333,6 +6333,50 @@ button.action-btn {
 .saved-accounts-remove:disabled { opacity: 0.5; cursor: default; }
 .account-switcher-add { width: 100%; margin-top: 10px; }
 
+/* Add-account popup view (task 6.2). */
+.account-switcher-form { display: flex; flex-direction: column; gap: 8px; }
+.account-switcher-form .error-text { margin-top: 0; }
+.account-switcher-form .input-field { box-sizing: border-box; }
+.account-switcher-oauth { display: flex; gap: 8px; }
+.account-switcher-oauth-btn {
+  flex: 1;
+  background: rgba(0, 255, 65, 0.08);
+  border: 1px solid var(--border-color, #1e2530);
+  border-radius: 6px;
+  color: inherit;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.account-switcher-oauth-btn:disabled { opacity: 0.5; cursor: default; }
+.account-switcher-back {
+  background: none;
+  border: none;
+  color: var(--text-secondary, #8b94a7);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 4px 0;
+  text-align: left;
+}
+
+/* Platform logo before the source label in the linked-accounts list (task 6.3). */
+.account-handle .platform-logo {
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 5px;
+}
+
+/* Popup-mode OAuth child result screens (task 6.2). */
+.popup-oauth-msg {
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+  padding: 24px;
+  font-family: var(--font-mono, monospace);
+  color: var(--text-secondary, #8b94a7);
+}
+
 /* Saved-accounts section on the login landing */
 .saved-accounts-section {
   margin-top: 14px;

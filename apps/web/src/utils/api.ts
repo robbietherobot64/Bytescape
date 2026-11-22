@@ -119,6 +119,28 @@ export async function api<T>(path: string, opts?: RequestInit): Promise<T> {
   return res.text() as any;
 }
 
+/** `api()` without the session: no Authorization header, no 401-refresh, and
+ *  no terminal-session latch. Add-account flows (task 6.2) MUST NOT present,
+ *  inherit, or rotate the active session — the anonymous Bluesky authorize is
+ *  only anonymous when the server sees no user header, and a bad password or
+ *  failed OAuth attempt must not refresh (and thereby rotate) the current
+ *  account's tokens or trip the session-expired latch. */
+export async function apiAnon<T>(path: string, opts?: RequestInit): Promise<T> {
+  const res = await fetch(`${API}${path}`, {
+    ...opts,
+    headers: { 'Content-Type': 'application/json', ...(opts?.headers as Record<string, string> || {}) },
+  });
+  if (!res.ok) {
+    let msg = await res.text();
+    try { const j = JSON.parse(msg); msg = j.message || j.error || msg; } catch {}
+    throw new Error(msg);
+  }
+  if (res.headers.get('content-type')?.includes('application/json')) {
+    return res.json();
+  }
+  return res.text() as unknown as T;
+}
+
 export async function apiRaw(path: string, opts?: RequestInit): Promise<Response> {
   if (sessionExpired) throw new Error(SESSION_EXPIRED_MSG);
   const h: Record<string, string> = {};
@@ -320,6 +342,46 @@ export async function switchToAccount(target: SavedAccount): Promise<void> {
 export async function completeSwitch(): Promise<void> {
   disposeMatrixClient();
   window.location.reload();
+}
+
+/** Activate a freshly added account (add-account popup, task 6.2): persist the
+ *  CURRENT pair first (never drop a rotation the saved list has not seen —
+ *  same ordering as `switchToAccount`), then land the new pair active — fully
+ *  synchronous up to `setTokens`, so no spurious refresh can interleave the
+ *  stash and the landing (requirement c) — then restart into the new session. */
+export async function activateNewAccount(access: string, refresh: string): Promise<void> {
+  const curAccess = localStorage.getItem('bytescape_token');
+  const curRefresh = localStorage.getItem('bytescape_refresh_token');
+  if (curAccess && curRefresh && tokenUser(curAccess)) {
+    upsertSavedAccount(curAccess, curRefresh);
+  }
+  setTokens(access, refresh);
+  await completeSwitch();
+}
+
+// ── Add-account popup messaging (task 6.2) ──
+/** Result a child OAuth window posts to its opener. Origin + source are
+ *  restricted by the receiver: same origin, and the exact window it opened. */
+export interface AddAccountMessage {
+  type: 'bytescape:addAccount';
+  result: 'complete' | 'error';
+  access_token?: string;
+  refresh_token?: string;
+  username?: string;
+  enc_privkey?: string;
+  message?: string;
+  /** Server redirect's `returning` flag: 'true' = existing account (keep its
+   *  onboarding/interests state); absent/false = freshly added account. */
+  returning?: string;
+}
+
+/** Post an add-account result to the opener window (origin-restricted). The
+ *  child may still show its own state if the opener is gone. */
+export function postAddAccount(result: Omit<AddAccountMessage, 'type'>): void {
+  try {
+    const payload: AddAccountMessage = { type: 'bytescape:addAccount', ...result };
+    window.opener?.postMessage(payload, window.location.origin);
+  } catch { /* opener may be gone — the child still renders its own result */ }
 }
 
 export function userFromToken(): { username: string; sub: string } | null {
@@ -1007,6 +1069,11 @@ export const groupsApi = {
 // ── OAuth API ──
 export const oauthApi = {
   blueskyAuthorize: () => api<{ url: string }>('/api/auth/bluesky/authorize'),
+  // Add-account (task 6.2): anonymous on purpose — the server marks
+  // is_signup / picks the returning-identity branch from the ABSENCE of an
+  // Authorization header, which is what keeps the new OAuth identity from
+  // being linked into the currently signed-in account.
+  blueskyAuthorizeAnon: () => apiAnon<{ url: string }>('/api/auth/bluesky/authorize'),
   blueskyCheck: () => api<{ linked: boolean; accounts: LinkedAccount[] }>('/api/oauth/bluesky/check'),
   blueskySignup: (inviteCode?: string) =>
     api<{ url: string }>(
@@ -1040,6 +1107,14 @@ export const authApi = {
   // Log in with an existing email + password account.
   login: (email: string, password: string) =>
     api<{ access_token: string; refresh_token: string; user_id: string; username: string }>(
+      '/api/auth/login',
+      { method: 'POST', body: JSON.stringify({ email, password }) },
+    ),
+  // Add-account popup (task 6.2): anonymous so a bad password 401s locally
+  // instead of refreshing (rotating) the active session or tripping the
+  // session-expired latch.
+  loginAnon: (email: string, password: string) =>
+    apiAnon<{ access_token: string; refresh_token: string; user_id: string; username: string }>(
       '/api/auth/login',
       { method: 'POST', body: JSON.stringify({ email, password }) },
     ),

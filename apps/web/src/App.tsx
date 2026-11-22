@@ -1,5 +1,5 @@
 import React, { useEffect, useState, Suspense } from 'react';
-import LoginFlow from './screens/LoginFlow';
+import LoginFlow, { isAddAccountPopup } from './screens/LoginFlow';
 import LandingPage from './screens/LandingPage';
 import FeedScreen from './screens/FeedScreen';
 import { api, refreshAccessToken, settingsApi, applyAppTheme, normalizeAppTheme, applyThemeOverrides, loadThemeOverrides, userOverrideClassNames, subscribeSessionExpired, clearToken, logoutRemote, setTokens, getSavedAccounts, saveSavedAccounts, clearSessionState, userFromToken } from './utils/api';
@@ -64,6 +64,11 @@ const LOCALHOST_MODE = import.meta.env.VITE_LOCALHOST_MODE === 'true';
 const SSO_NEXT_KEY = 'bytescape_sso_next';
 
 function getInitialPhase(): AppPhase {
+  // Add-account popup child (task 6.2): it shares the opener's localStorage
+  // session, but must run LoginFlow (never boot into the app) so the OAuth
+  // result is handed back to the opener — otherwise a present token yields
+  // 'app' and LoginFlow never mounts.
+  if (isAddAccountPopup()) return 'login';
   const token = localStorage.getItem('bytescape_token');
   if (token) return 'app';
   const refresh = localStorage.getItem('bytescape_refresh_token');
@@ -88,7 +93,7 @@ export default function App() {
   // query is what keeps a mid-flow reload on the auth flow (non-empty search
   // → gate off) while a bare `/` reload lands back on the landing.
   const [landingForLogin, setLandingForLogin] = React.useState(
-    () => window.location.pathname === '/' && !window.location.search && !window.location.hash,
+    () => !isAddAccountPopup() && window.location.pathname === '/' && !window.location.search && !window.location.hash,
   );
   useEffect(() => {
     const onPop = () =>

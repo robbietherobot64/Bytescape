@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { oauthApi, apiErrorDisplay, setTokens } from '../utils/api';
+import { oauthApi, apiErrorDisplay, setTokens, postAddAccount } from '../utils/api';
 import { generateSigningKey } from '../utils/crypto';
+import { BrandLockup } from '../components/brand/BrandArt';
 
 interface Props {
   tempToken: string;
@@ -10,13 +11,16 @@ interface Props {
   onDone: () => void;
   onError: (msg: string) => void;
   setLoading: (v: boolean) => void;
+  /** Add-account popup child (task 6.2): post the result to the opener instead
+   *  of writing shared session storage. */
+  popupMode?: boolean;
 }
 
 /**
  * Finish a Mastodon/Bluesky new signup: the OAuth flow returned a temp_token;
  * the user now picks a Bytescape username and we complete account creation.
  */
-export default function UsernameComplete({ tempToken, provider, error, loading, onDone, onError, setLoading }: Props) {
+export default function UsernameComplete({ tempToken, provider, error, loading, onDone, onError, setLoading, popupMode }: Props) {
   const [username, setUsername] = useState('');
   const [localError, setLocalError] = useState('');
 
@@ -37,6 +41,21 @@ export default function UsernameComplete({ tempToken, provider, error, loading, 
       // the oauth-complete invite gate (consume_temp_token) is satisfied.
       const invite = sessionStorage.getItem('bytescape_invite') || undefined;
       const res = await oauthApi.completeSignup(tempToken, name, publicKeyHex, invite);
+      if (popupMode) {
+        // Add-account popup child (task 6.2): hand the fresh pair + key to the
+        // opener and close — the child MUST NOT write shared localStorage or
+        // land tokens; the opener does it atomically in its message handler.
+        postAddAccount({
+          result: 'complete',
+          access_token: res.access_token,
+          refresh_token: res.refresh_token,
+          username: name,
+          enc_privkey: encryptedPrivateKey,
+        });
+        try { window.close(); } catch { /* fallback screen shown by onDone */ }
+        onDone();
+        return;
+      }
       localStorage.setItem('bytescape_enc_privkey', encryptedPrivateKey);
       setTokens(res.access_token, res.refresh_token);
       onDone();
@@ -54,7 +73,7 @@ export default function UsernameComplete({ tempToken, provider, error, loading, 
       className="fullscreen"
       style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', padding: 24 }}
     >
-      <div className="terminal-title" style={{ marginBottom: 4 }}>BYTESCAPE</div>
+      <div className="terminal-title" style={{ marginBottom: 4 }}><BrandLockup markSize={18} wordmarkHeight={13} /></div>
       <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 24, fontFamily: 'var(--font-mono)' }}>
         {provider ? `connected via ${provider} — ` : ''}pick your username
       </p>
