@@ -628,8 +628,9 @@ export default function PostCard({
   // attachments or visual embeds (players, story previews); link previews are
   // never media-first — they render below the text. Quote/repost embeds are
   // not media either: the added text renders first and the quoted original
-  // below it (owner 2026-11-20). Visual posts: media → reactions → text
-  // (subtle box) → quote cards → link previews (round-11 item 2). Text
+  // below it (owner 2026-11-20). Visual posts: media → text (subtle box) →
+  // quote cards → link previews → reactions (owner flip 2026-11-21,
+  // supersedes round-11 item 2's media → reactions → text). Text
   // posts: text → quote cards → link previews → reactions.
   const videoItems = post.media.filter((m) => m.mime_type?.startsWith('video'));
   const imageItems = post.media.filter((m) => !m.mime_type?.startsWith('video'));
@@ -665,10 +666,10 @@ export default function PostCard({
     hasBandcamp;
   const hasLinkPreviews = linkEmbeds.length > 0 || contentLinkUrls.length > 0;
 
-  // The interaction row: directly below the media block on visual posts
-  // (media → reactions → text — round-11 item 2), trailing after link
-  // previews on text posts (text → link preview → reactions); same live
-  // vote/comment data paths in both layouts.
+  // The interaction row: trailing the card on every post (owner flip
+  // 2026-11-21 — media → text → reactions on visual posts, text → quotes →
+  // link previews → reactions on text posts); same live vote/comment data
+  // paths in both layouts.
   const renderActions = () => (
     <div className="post-actions">
       <div className="reaction-picker" style={{ position: 'relative' }} onClick={e => e.stopPropagation()}>
@@ -1056,11 +1057,6 @@ export default function PostCard({
       </div>
       )}
 
-      {/* Media-first ordering (round-11 item 2): on visual posts the
-          interaction row sits directly below the media block, then the
-          text in a box — text posts keep it trailing after link previews. */}
-      {!hideMedia && hasVisual && renderActions()}
-
       <div className={`post-body${hasVisual ? ' post-text-box' : ''}`}>
         <div
           ref={bodyInnerRef}
@@ -1126,10 +1122,11 @@ export default function PostCard({
       {/* Link previews render below the text — never media-first. */}
       {!hideMedia && hasLinkPreviews && renderLinkPreviews()}
 
-      {/* Text posts: the interaction row closes the card (trailing after
-          link previews). Visual posts render it right after the media
-          block above — round-11 item 2. */}
-      {(hideMedia || !hasVisual) && renderActions()}
+      {/* Owner flip (2026-11-21, supersedes round-11 item 2): the
+          interaction row closes EVERY card — media → text (box) → quotes →
+          link previews → reactions on visual posts, text → quotes → link
+          previews → reactions on text posts. */}
+      {renderActions()}
 
       {lightboxIndex !== null && post.media[lightboxIndex] && (
         <MediaLightbox

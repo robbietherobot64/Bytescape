@@ -10,8 +10,8 @@ import type { FeedPost } from '../utils/api';
 // extracts bandcamp_id/bandcamp_kind) and renders a plain anchor until it
 // has one. A Bandcamp URL must also never produce a link-preview card (the
 // embed IS the preview — no duplicate card), and the interaction row must
-// trail after the text on text posts (text -> reactions) while visual posts
-// place it directly under the media block (media -> reactions -> text).
+// trail the card on both layouts: media -> text -> reactions on visual
+// posts, text -> reactions on text posts (owner flip 2026-11-21).
 //
 // Node env (same convention as quoteEmbed.test.tsx — renderToStaticMarkup,
 // no DOM). useEffect never runs in a static render, so assertions cover the
@@ -68,7 +68,7 @@ describe('bandcamp embed card (owner 2026-11-20)', () => {
     expect(html).not.toContain('post-link-card');
   });
 
-  it('renders the embed (media) before the text, with reactions under the embed', () => {
+  it('renders the embed (media) before the text, with reactions after the text', () => {
     const html = renderToStaticMarkup(createElement(PostCard, { post: bandcampPost() }));
     const urlIdx = html.indexOf(BC_URL);
     const textIdx = html.indexOf('QA bandcamp post');
@@ -76,10 +76,10 @@ describe('bandcamp embed card (owner 2026-11-20)', () => {
     expect(urlIdx).toBeGreaterThan(-1);
     expect(textIdx).toBeGreaterThan(-1);
     expect(actionsIdx).toBeGreaterThan(-1);
-    // media -> reactions -> text: round-11 item 2 media-first ordering.
+    // media -> text -> reactions: owner flip 2026-11-21 (supersedes the
+    // round-11 item 2 media -> reactions -> text order).
     expect(urlIdx).toBeLessThan(textIdx);
-    expect(actionsIdx).toBeGreaterThan(urlIdx);
-    expect(actionsIdx).toBeLessThan(textIdx);
+    expect(actionsIdx).toBeGreaterThan(textIdx);
   });
 
   it('renders a bandcamp URL found only in post content as an embed, not a link card', () => {
@@ -91,7 +91,8 @@ describe('bandcamp embed card (owner 2026-11-20)', () => {
     expect(html).toContain(BC_URL);
     expect(html).not.toContain('post-link-card');
     expect(html).not.toContain('<iframe');
-    // The interaction row still sits between embed and text.
-    expect(html.indexOf('post-actions')).toBeLessThan(html.indexOf('QA bandcamp post'));
+    // Owner flip 2026-11-21: the interaction row trails the text (media ->
+    // text -> reactions), never sitting between embed and text.
+    expect(html.indexOf('post-actions')).toBeGreaterThan(html.indexOf('QA bandcamp post'));
   });
 });
