@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { ClusteredMap, MapExclusionNote, groupPoints } from "@bytescape/map-ui";
 import { eventsApi } from "./api";
 import type { EventItem, ListParams } from "./api";
+import { eventLink } from "./preview";
 
 // Bounded map-mode fetch through the same list endpoint (D4): the whole
 // current scope/filter set under the raised server-side cap (≤ 500).
@@ -73,6 +74,7 @@ export default function EventsMap({ status, filters, onSelect, refreshKey }: Pro
       title: e.name,
       thumbnail: e.image,
       location: e.location?.name ?? e.location?.address ?? null,
+      previewUrl: e.image ? null : eventLink(e),
     }),
   );
   const hidden = items.length - points.reduce((sum, p) => sum + p.cards.length, 0);
@@ -88,7 +90,12 @@ export default function EventsMap({ status, filters, onSelect, refreshKey }: Pro
         <p className="ev-muted">None of the matching events carry coordinates.</p>
       )}
       {points.length > 0 && (
-        <ClusteredMap points={points} onCardOpen={onSelect} height="100%" />
+        <ClusteredMap
+          points={points}
+          onCardOpen={onSelect}
+          height="100%"
+          resolvePreview={(url) => eventsApi.og(url)}
+        />
       )}
       {!loading && !error && items.length > 0 && (
         <MapExclusionNote hidden={hidden} truncated={truncated} />
