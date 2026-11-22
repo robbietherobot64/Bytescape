@@ -41,6 +41,12 @@ export interface ClusteredMapProps {
   /** Map height (CSS length or px number); width fills the container. */
   height?: number | string;
   className?: string;
+  /** Resolves an OG preview for cards that carry only a `previewUrl` (no
+   *  thumbnail) — called when the popup opens, never at bind time, so a
+   *  500-pin map issues at most one fetch per opened card. */
+  resolvePreview?: (
+    url: string,
+  ) => Promise<{ image?: string | null; site_name?: string | null }>;
 }
 
 /** The popup contract: one card row per listing/event at the pin, each
@@ -52,12 +58,34 @@ function buildPopup(cards: MapCard[], onOpen: (id: string) => void): HTMLElement
     const row = document.createElement("button");
     row.type = "button";
     row.className = "mapui-card";
+    let pendingDomain: HTMLSpanElement | null = null;
     if (card.thumbnail) {
       const img = document.createElement("img");
       img.src = card.thumbnail;
       img.alt = "";
       img.className = "mapui-card-thumb";
       row.appendChild(img);
+    } else if (card.previewUrl) {
+      // Placeholder for the OG preview image — hidden until the resolver
+      // (invoked on popupopen, not here) returns an image, then unhidden.
+      const img = document.createElement("img");
+      img.alt = "";
+      img.className = "mapui-card-thumb mapui-card-pending";
+      img.hidden = true;
+      img.dataset.previewUrl = card.previewUrl;
+      row.appendChild(img);
+      // Domain fallback shown only when the preview yields no image.
+      const domain = document.createElement("span");
+      domain.className = "mapui-card-domain";
+      domain.hidden = true;
+      let host = "";
+      try {
+        host = new URL(card.previewUrl).host;
+      } catch {
+        host = card.previewUrl;
+      }
+      domain.dataset.host = host;
+      pendingDomain = domain;
     }
     const body = document.createElement("span");
     body.className = "mapui-card-body";
@@ -71,6 +99,7 @@ function buildPopup(cards: MapCard[], onOpen: (id: string) => void): HTMLElement
       loc.textContent = card.location;
       body.appendChild(loc);
     }
+    if (pendingDomain) body.appendChild(pendingDomain);
     row.appendChild(body);
     row.addEventListener("click", () => onOpen(card.id));
     root.appendChild(row);
@@ -83,6 +112,7 @@ export default function ClusteredMap({
   onCardOpen,
   height = 480,
   className,
+  resolvePreview,
 }: ClusteredMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -90,6 +120,8 @@ export default function ClusteredMap({
   // Latest callback without re-creating markers on identity churn.
   const onCardOpenRef = useRef(onCardOpen);
   onCardOpenRef.current = onCardOpen;
+  const resolvePreviewRef = useRef(resolvePreview);
+  resolvePreviewRef.current = resolvePreview;
   // Fit the viewport once per point-set, not per re-render.
   const fittedKeyRef = useRef("");
 
@@ -125,6 +157,37 @@ export default function ClusteredMap({
       const marker = L.marker([point.lat, point.lng]);
       marker.bindPopup(buildPopup(point.cards, (id) => onCardOpenRef.current(id)), {
         maxWidth: 280,
+      });
+      marker.on("popupopen", () => {
+        const resolve = resolvePreviewRef.current;
+        if (!resolve) return;
+        // One fetch per pending card, guarded by `data-preview-done` so
+        // reopening the popup never refetches.
+        for (const img of marker
+          .getPopup()
+          ?.getElement()
+          ?.querySelectorAll<HTMLImageElement>("img.mapui-card-pending") ?? []) {
+          if (img.dataset.previewDone) continue;
+          img.dataset.previewDone = "1";
+          resolve(img.dataset.previewUrl ?? "")
+            .then((data) => {
+              if (data.image) {
+                img.src = data.image;
+                img.hidden = false;
+              } else {
+                const domain = img
+                  .closest(".mapui-card")
+                  ?.querySelector<HTMLSpanElement>(".mapui-card-domain");
+                if (domain) domain.hidden = false;
+              }
+            })
+            .catch(() => {
+              const domain = img
+                .closest(".mapui-card")
+                ?.querySelector<HTMLSpanElement>(".mapui-card-domain");
+              if (domain) domain.hidden = false;
+            });
+        }
       });
       cluster.addLayer(marker);
     }

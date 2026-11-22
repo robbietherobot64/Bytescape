@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { eventsApi } from "./api";
 import type { EventComment, EventItem } from "./api";
 import { eventStatusLabel, formatEventDate } from "./format";
+import { eventLink, EventLinkPreview } from "./preview";
 
 const REACTION_CHOICES = ["❤️", "🎉", "👍", "🔥"];
 
@@ -159,6 +160,7 @@ export default function EventDetail({ uri, viewer, onRequireSignIn, onBack, onMu
       : event.mode?.endsWith("#inperson")
         ? "In person"
         : null;
+  const detailLink = eventLink(event);
 
   return (
     <section className="ev-detail">
@@ -224,6 +226,13 @@ export default function EventDetail({ uri, viewer, onRequireSignIn, onBack, onMu
       </div>
 
       {event.description && <p className="ev-detail-description">{event.description}</p>}
+
+      {/* Media slot: attached image first, else OG link preview (same rule as card). */}
+      {event.image ? (
+        <img className="ev-cover" src={event.image} alt="" loading="lazy" />
+      ) : detailLink ? (
+        <EventLinkPreview url={detailLink} />
+      ) : null}
 
       {event.uris
         .filter((u) => u.name !== "image")

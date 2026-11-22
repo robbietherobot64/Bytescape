@@ -11,6 +11,8 @@
 
 .mapui-toggle {
   display: inline-flex;
+  flex-shrink: 0;
+  min-width: fit-content;
   border: 1px solid var(--border, #3a3a44);
   border-radius: 999px;
   overflow: hidden;
@@ -92,6 +94,14 @@
 }
 
 .mapui-card-location {
+  font-size: 11px;
+  opacity: 0.75;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mapui-card-domain {
   font-size: 11px;
   opacity: 0.75;
   overflow: hidden;

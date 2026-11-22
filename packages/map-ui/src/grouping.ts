@@ -10,6 +10,8 @@ export interface MapCard {
   thumbnail?: string | null;
   /** Location line as displayed — approximate venue/city text only. */
   location?: string | null;
+  /** URL to resolve an OG preview image for when `thumbnail` is absent. */
+  previewUrl?: string | null;
 }
 
 export interface MapPoint {
