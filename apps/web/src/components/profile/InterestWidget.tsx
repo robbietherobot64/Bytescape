@@ -118,8 +118,8 @@ export default function InterestWidget({ interests: initialInterests, isOwnProfi
               style={{
                 display: 'inline-block',
                 padding: '4px 8px',
-                background: 'rgba(0, 255, 65, 0.08)',
-                border: '1px solid rgba(0, 255, 65, 0.2)',
+                background: 'color-mix(in srgb, var(--accent) 8%, transparent)',
+                border: '1px solid color-mix(in srgb, var(--accent) 20%, transparent)',
                 borderRadius: 4,
                 color: 'var(--accent)',
                 fontFamily: 'var(--font-mono)',

@@ -51,7 +51,7 @@ export default function ProfileNav({
     >
       <style>{`
         .profile-nav-item:hover { background: rgba(255,255,255,0.03); }
-        .profile-nav-item.active:hover { background: rgba(0, 255, 65, 0.06); }
+        .profile-nav-item.active:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
         .profile-nav-remove:hover { opacity: 1 !important; }
       `}</style>
       <div style={{
@@ -73,7 +73,7 @@ export default function ProfileNav({
             padding: '10px 16px',
             cursor: 'pointer',
             color: activeItem === item.id ? 'var(--accent)' : 'var(--text-secondary)',
-            background: activeItem === item.id ? 'rgba(0, 255, 65, 0.06)' : 'transparent',
+            background: activeItem === item.id ? 'color-mix(in srgb, var(--accent) 6%, transparent)' : 'transparent',
             borderLeft: activeItem === item.id ? '2px solid var(--accent)' : '2px solid transparent',
             display: 'flex',
             alignItems: 'center',

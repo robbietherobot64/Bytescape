@@ -260,7 +260,7 @@ export default function ImportStep({ onComplete, onSkip, embedded }: Props) {
         textAlign: 'center',
         marginBottom: 12,
         transition: 'border-color 0.2s',
-        background: dragOver ? 'rgba(0,255,65,0.05)' : 'transparent',
+        background: dragOver ? 'color-mix(in srgb, var(--accent) 5%, transparent)' : 'transparent',
       }}
       onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
       onDragLeave={() => setDragOver(false)}

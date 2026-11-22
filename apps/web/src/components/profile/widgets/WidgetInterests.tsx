@@ -104,7 +104,7 @@ export default function WidgetInterests({ profile, isOwnProfile }: Props) {
               style={{
                 display: 'inline-block',
                 padding: '3px 10px',
-                background: 'rgba(0, 255, 65, 0.1)',
+                background: 'color-mix(in srgb, var(--accent) 10%, transparent)',
                 border: '1px solid var(--border-dim)',
                 borderRadius: 12,
                 fontSize: 12,

@@ -277,8 +277,8 @@ export function FollowButton({ post }: { post: FeedPost }) {
       style={{
         ...baseBtnStyle,
         background: 'none',
-        border: '1px solid var(--accent-color, #4caf50)',
-        color: 'var(--accent-color, #4caf50)',
+        border: '1px solid var(--accent)',
+        color: 'var(--accent)',
       }}
     >
       {loading ? '...' : '+ Follow'}

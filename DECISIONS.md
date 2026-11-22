@@ -8,6 +8,15 @@ One line per decision, newest first. Rationale lives in the referenced doc.
 
 ## 2026-11-22
 
+- **Hardcoded hacker-green paints converted to theme tokens — every surface
+  follows the active theme (owner QA 2026-11-22):** raw `rgba(0,255,65,…)`
+  fills/borders/shadows become `color-mix(in srgb, var(--accent) N%, transparent)`,
+  green hex var() fallbacks (`#00ff41`/`#00aa22`/`#0f0`/`#4caf50`) are dropped
+  so each `var(--x)` resolves to the active preset, the exchange offer badge
+  retokenized to `--bg-secondary`/`--accent`/`--border-dim`, and
+  `WidgetThemeEditor` default swatches/placeholders read the live preset accent
+  via `readPresetEffectiveValues()`; semantic non-phosphor greens (`#2ecc71`
+  reply/boost, `#4caf50` success checkmarks) stay as deliberate fixed colors.
 - **Platform logos beside source labels on the Accounts screen (owner QA
   2026-11-22):** every linked-account row shows the provider's mark before its
   source label — Bluesky butterfly and Mastodon elephant as real simple-icons
