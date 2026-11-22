@@ -269,7 +269,7 @@ async fn group_posts(
 
 /// Stamp the viewer's standing federated vote (Like → "up", Dislike → "down")
 /// on each post, so the group card lights the right vote button (D2).
-async fn stamp_my_votes(
+pub(crate) async fn stamp_my_votes(
     db: &PgPool,
     user_id: Uuid,
     posts: &mut [crate::api::feed::FeedPost],
@@ -1149,6 +1149,12 @@ async fn vote_post(
             federated: false,
         }));
     }
+    // Standing vote BEFORE this request: the baseline for the local count
+    // transition below (a fresh up must raise upvote_count; a switch moves
+    // both columns). Erroring here matches the retraction branch's contract.
+    let before = crate::ap::bridge::ui_vote_state(&state.db, user_id, &req.post_uri)
+        .await
+        .map_err(|e| AppError::Internal(format!("AP vote state: {e}")))?;
     let (federated, my_vote) = match req.vote.as_str() {
         "up" => {
             crate::ap::bridge::ui_unlike(&state.db, user_id, &req.post_uri)
@@ -1181,9 +1187,30 @@ async fn vote_post(
             (a || b, None)
         }
     };
-    // Read the post's stored counts back (fetched-at-ingest numbers are the
-    // honest ratio; a local vote only lights `my_vote`, it never inflates the
-    // ratio — the remote's own counts are what show).
+    // Local count transition: the stored 👍/👎 totals move with the vote
+    // itself (before → after `my_vote`), so the chip row lands correctly in
+    // THIS response. Refresh-from-source later reconciles to the source's
+    // authoritative totals — this only reflects the transition, never a
+    // fabricated inflation (repeat clicks of the standing vote are no-ops).
+    let after = my_vote.as_deref();
+    let up_delta = i32::from(after == Some("up")) - i32::from(before == Some("up"));
+    let down_delta = i32::from(after == Some("down")) - i32::from(before == Some("down"));
+    if up_delta != 0 || down_delta != 0 {
+        sqlx::query(
+            "UPDATE appview_posts SET \
+               upvote_count = GREATEST(upvote_count + $2, 0), \
+               downvote_count = GREATEST(downvote_count + $3, 0) \
+             WHERE uri = $1",
+        )
+        .bind(&req.post_uri)
+        .bind(up_delta)
+        .bind(down_delta)
+        .execute(&state.db)
+        .await
+        .map_err(AppError::Database)?;
+    }
+    // Read the post's stored counts back — source-fetched totals plus the
+    // transition applied above — so the response carries the honest ratio.
     let (up, down) = sqlx::query_as::<_, (i32, i32)>(
         "SELECT upvote_count, downvote_count FROM appview_posts WHERE uri = $1",
     )
