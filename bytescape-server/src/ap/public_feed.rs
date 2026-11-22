@@ -401,18 +401,32 @@ const COMMENTS_FETCH_LIMIT: usize = 50;
 const COMMENTS_MAX_PAGES: usize = 5;
 
 /// `(host, numeric_or_slug post id)` from a Lemmy/PieFed post URL. Handles
-/// `https://host/post/{id}` and `https://host/post/{id}/slug`.
+/// `https://host/post/{id}` (Lemmy), `https://host/post/{id}/slug`, PieFed's
+/// `https://host/c/{name}/p/{id}[/slug]`, and bare PieFed `https://host/p/{id}`.
 fn post_url_to_host_and_id(post_url: &str) -> Option<(String, String)> {
     let rest = post_url.strip_prefix("https://")?;
     let (host, path) = rest.split_once('/')?;
     let host = host.to_string();
-    // /post/{id}[/slug] or /post/{id}/{slug} — take the segment after /post/.
-    let mut segs = path.split('/').skip_while(|s| *s != "post").skip(1);
-    let id = segs.next()?.to_string();
+    let segs: Vec<&str> = path.split('/').collect();
+    // Prefer the segment after a `post` marker (Lemmy `/post/{id}`).
+    let id = match segs.iter().position(|s| *s == "post") {
+        Some(i) => segs.get(i + 1).copied().unwrap_or(""),
+        // PieFed: `/p/{id}[/slug]` — but only trust a bare `p` when the next
+        // segment is all digits; Pixelfed's `/p/{handle}/{id}` carries a
+        // non-numeric handle and must not be misread as a post id.
+        None => {
+            let i = segs.iter().position(|s| *s == "p")?;
+            let cand = segs.get(i + 1).copied().unwrap_or("");
+            if cand.is_empty() || !cand.chars().all(|c| c.is_ascii_digit()) {
+                return None;
+            }
+            cand
+        }
+    };
     if id.is_empty() {
         return None;
     }
-    Some((host, id))
+    Some((host, id.to_string()))
 }
 
 /// Bridge one Lemmy/PieFed `comment_view.comment` (+ its `creator`) into a

@@ -217,6 +217,22 @@ async fn object_author(db: &PgPool, object_uri: &str) -> String {
     row.map(|(a,)| a).unwrap_or_else(|| object_uri.to_string())
 }
 
+/// The group/community actor owning `object_uri`, if it is a group post.
+/// Needed because a Lemmy/PieFed Like is only registered by the community,
+/// not the post author — addressing just the author means the upvote never
+/// lands on the source instance.
+async fn group_actor_for(db: &PgPool, object_uri: &str) -> Option<String> {
+    sqlx::query_scalar::<_, Option<String>>(
+        "SELECT group_actor_id FROM appview_posts WHERE uri = $1 AND group_actor_id IS NOT NULL",
+    )
+    .bind(object_uri)
+    .fetch_optional(db)
+    .await
+    .ok()
+    .flatten()
+    .flatten()
+}
+
 /// The audience target for an outbound Like on `object_uri`: the object's
 /// REAL author actor, dereferenced at like time via the object's own
 /// `attributedTo` (see [`crate::ap::remote::object_author_actor`]), with the
@@ -369,6 +385,47 @@ async fn store_and_index(
     }
     tx.commit().await.map_err(|e| format!("commit: {e}"))?;
     Ok(inserted)
+}
+
+/// Carry the self-indexed source row's `embeds` through to the AP bridge twin
+/// row (`…/objects/…`). The twin is written from the AP Note alone — its
+/// media/link attachments only — at record-write time, before the
+/// `appview_posts` source row exists, so a reshare's quote embed never reached
+/// the mirror and profile feeds (which may serve either row) never rendered
+/// the quote card. The merged value is a superset of both rows' entries: the
+/// source's first, the twin's own Note-derived entries after, exact duplicates
+/// collapsed. No-op when the source row has no embeds or no twin was bridged.
+pub(crate) async fn carry_embeds_to_twin(db: &PgPool, local_uri: &str) -> Result<(), sqlx::Error> {
+    let row: Option<(Option<Value>, Option<String>, Option<Value>)> = sqlx::query_as(
+        "SELECT s.embeds, a.object_id, t.embeds \
+         FROM appview_posts s \
+         JOIN ap_activities a ON a.local_uri = s.uri \
+         LEFT JOIN appview_posts t ON t.uri = a.object_id \
+         WHERE s.uri = $1 LIMIT 1",
+    )
+    .bind(local_uri)
+    .fetch_optional(db)
+    .await?;
+    let Some((Some(source), Some(twin_uri), twin)) = row else {
+        return Ok(());
+    };
+    let mut merged: Vec<Value> = source.as_array().cloned().unwrap_or_default();
+    if merged.is_empty() {
+        return Ok(());
+    }
+    if let Some(extra) = twin.and_then(|t| t.as_array().cloned()) {
+        for e in extra {
+            if !merged.contains(&e) {
+                merged.push(e);
+            }
+        }
+    }
+    sqlx::query("UPDATE appview_posts SET embeds = $1 WHERE uri = $2")
+        .bind(Value::Array(merged))
+        .bind(twin_uri)
+        .execute(db)
+        .await
+        .map(|_| ())
 }
 
 /// Phase 3: enqueue delivery of `id` to every audience inbox (sharedInbox-
@@ -739,36 +796,57 @@ pub async fn ui_like(db: &PgPool, user_id: Uuid, object_uri: &str) -> Result<Str
     // Resolved once for both the idempotent and the fresh path: the audience
     // must name the object's real author actor, not the hint's profile URL.
     let author = dereferenced_author(db, &actor.actor_id, object_uri).await;
+    // Group posts: the community (not the author) tallies the vote on
+    // Lemmy/PieFed — without it in `to`, the source instance never registers
+    // the Like (owner bug: Bytescape hearts produced no outbound upvote).
+    let community = group_actor_for(db, object_uri).await;
     if let Some((id, payload)) = active_original(db, &actor.actor_id, object_uri, "Like").await? {
         // Self-heal: pre-fix likes were stored but never queued (audience
         // resolution skipped unknown actors, silently). Re-queue the original
         // audience on the idempotent path — enqueue is ON CONFLICT DO NOTHING,
         // so this costs nothing for already-delivered likes — plus the
-        // dereferenced author, which older rows predate.
+        // dereferenced author, which older rows predate, and the community,
+        // which older payloads predate.
         let mut audience = audience_of(&payload);
         if !audience.contains(&author) {
             audience.push(author.clone());
+        }
+        if let Some(c) = &community {
+            if !audience.contains(c) {
+                audience.push(c.clone());
+            }
         }
         enqueue_audience(db, &actor.actor_id, &id, &audience).await;
         return Ok(id);
     }
     let id = ui_activity_id(&actor.actor_id, "like");
+    let mut to = vec![author.clone()];
+    if let Some(c) = &community {
+        if !to.contains(c) {
+            to.push(c.clone());
+        }
+    }
     let payload = json!({
         "@context": AS_CONTEXT,
         "id": id,
         "type": "Like",
         "actor": actor.actor_id,
         "object": object_uri,
-        "to": [author.clone()],
+        "to": to,
         "cc": [AS_PUBLIC, followers_url(&actor.actor_id)],
     });
     let domain = "";
     store_and_index(db, &actor, domain, &id, "Like", Some(object_uri), None, &payload).await?;
-    let audience = vec![
+    let mut audience = vec![
         author,
         AS_PUBLIC.to_string(),
         followers_url(&actor.actor_id),
     ];
+    if let Some(c) = community {
+        if !audience.contains(&c) {
+            audience.push(c);
+        }
+    }
     enqueue_audience(db, &actor.actor_id, &id, &audience).await;
     // Record the like locally too (owner bug: the outbound like was only
     // federated, so the local count stayed 0 until a source re-fetch). The
@@ -811,33 +889,52 @@ pub async fn ui_unlike(db: &PgPool, user_id: Uuid, object_uri: &str) -> Result<b
 pub async fn ui_dislike(db: &PgPool, user_id: Uuid, object_uri: &str) -> Result<String, String> {
     let actor = actor_for_user(db, user_id).await?;
     let author = dereferenced_author(db, &actor.actor_id, object_uri).await;
+    // Same community addressing as ui_like (see there) — the downvote must
+    // reach the group actor to register on Lemmy/PieFed.
+    let community = group_actor_for(db, object_uri).await;
     if let Some((id, payload)) = active_original(db, &actor.actor_id, object_uri, "Dislike").await? {
         // Self-heal path, mirroring ui_like: re-queue the audience (enqueue
-        // is ON CONFLICT DO NOTHING) plus the dereferenced author.
+        // is ON CONFLICT DO NOTHING) plus the dereferenced author + community.
         let mut audience = audience_of(&payload);
         if !audience.contains(&author) {
             audience.push(author.clone());
+        }
+        if let Some(c) = &community {
+            if !audience.contains(c) {
+                audience.push(c.clone());
+            }
         }
         enqueue_audience(db, &actor.actor_id, &id, &audience).await;
         return Ok(id);
     }
     let id = ui_activity_id(&actor.actor_id, "dislike");
+    let mut to = vec![author.clone()];
+    if let Some(c) = &community {
+        if !to.contains(c) {
+            to.push(c.clone());
+        }
+    }
     let payload = json!({
         "@context": AS_CONTEXT,
         "id": id,
         "type": "Dislike",
         "actor": actor.actor_id,
         "object": object_uri,
-        "to": [author.clone()],
+        "to": to,
         "cc": [AS_PUBLIC, followers_url(&actor.actor_id)],
     });
     let domain = "";
     store_and_index(db, &actor, domain, &id, "Dislike", Some(object_uri), None, &payload).await?;
-    let audience = vec![
+    let mut audience = vec![
         author,
         AS_PUBLIC.to_string(),
         followers_url(&actor.actor_id),
     ];
+    if let Some(c) = community {
+        if !audience.contains(&c) {
+            audience.push(c);
+        }
+    }
     enqueue_audience(db, &actor.actor_id, &id, &audience).await;
     Ok(id)
 }

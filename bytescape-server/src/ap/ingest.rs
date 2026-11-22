@@ -725,7 +725,9 @@ pub async fn ingest_note(
         return Ok(());
     };
     // AP objects have no CID: the object URL is the stable id (same value as
-    // uri). Interaction counts (like_count etc.) are schema defaults.
+    // uri). Vote/like/comment counts come from the fetcher when present;
+    // a fetcher that omits them falls back to schema defaults (0), and the
+    // ON CONFLICT `EXCLUDED.* <> 0` guards keep already-stored numbers.
     let mut embeds: Vec<Value> = Vec::with_capacity(note.media_urls.len() + note.link_urls.len());
     embeds.extend(
         note.media_urls
@@ -789,8 +791,8 @@ async fn write_group_and_post(
     sqlx::query(
         r#"WITH g AS (
              INSERT INTO ap_groups (actor_id, name, title, instance, kind, nsfw, updated_at)
-             SELECT $17, $18, $19, $20, $21, $22, now()
-             WHERE $17 <> ''
+             SELECT $18, $19, $20, $21, $22, $23, now()
+             WHERE $18 <> ''
              ON CONFLICT (actor_id) DO UPDATE SET
                name = EXCLUDED.name,
                title = COALESCE(EXCLUDED.title, ap_groups.title),
@@ -799,8 +801,8 @@ async fn write_group_and_post(
                nsfw = EXCLUDED.nsfw,
                updated_at = now()
            ), upserted AS (
-             INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, created_at, embeds, has_media, labels, group_actor_id, upvote_count, downvote_count, comment_count)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+             INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, created_at, embeds, has_media, labels, group_actor_id, upvote_count, downvote_count, comment_count, like_count)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
              ON CONFLICT (uri) DO UPDATE SET
                text = EXCLUDED.text,
                author_handle = COALESCE(EXCLUDED.author_handle, appview_posts.author_handle),
@@ -816,12 +818,13 @@ async fn write_group_and_post(
                upvote_count = CASE WHEN EXCLUDED.upvote_count <> 0 THEN EXCLUDED.upvote_count ELSE appview_posts.upvote_count END,
                downvote_count = CASE WHEN EXCLUDED.downvote_count <> 0 THEN EXCLUDED.downvote_count ELSE appview_posts.downvote_count END,
                comment_count = CASE WHEN EXCLUDED.comment_count <> 0 THEN EXCLUDED.comment_count ELSE appview_posts.comment_count END,
+               like_count = CASE WHEN EXCLUDED.like_count <> 0 THEN EXCLUDED.like_count ELSE appview_posts.like_count END,
                indexed_at = now()
              RETURNING uri
            )
            INSERT INTO appview_post_tags (tag, uri, created_at)
            SELECT DISTINCT t, $1, $8
-             FROM unnest($16::text[]) AS t
+             FROM unnest($17::text[]) AS t
            ON CONFLICT DO NOTHING"#,
     )
     .bind(&note.object_url)
@@ -839,6 +842,7 @@ async fn write_group_and_post(
     .bind(note.upvotes.unwrap_or(0))
     .bind(note.downvotes.unwrap_or(0))
     .bind(note.fetched_comments.unwrap_or(0))
+    .bind(note.upvotes.unwrap_or(0))
     .bind(tags)
     .bind(group.map(|g| g.actor_id.as_str()).unwrap_or(""))
     .bind(group.map(|g| g.name.as_str()).unwrap_or(""))

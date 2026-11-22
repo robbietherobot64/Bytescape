@@ -478,7 +478,17 @@ export default function PostCard({
         if (resp.upvotes > 0) next['👍'] = resp.upvotes; else delete next['👍'];
         if (resp.downvotes > 0) next['👎'] = resp.downvotes; else delete next['👎'];
         setLocalCounts(next);
+        // The heart mirrors the standing UP vote (server like_count tracks
+        // upvotes, but post.likes_count is the load-time base): move the
+        // display by the my_vote transition so the ❤️ lands live. Down↔clear
+        // never touched like_count server-side, so no delta there either.
+        const before = post.my_vote;
         post.my_vote = resp.my_vote;
+        if (resp.my_vote === 'up' && before !== 'up') {
+          setLikeDelta(d => d + 1);
+        } else if (resp.my_vote !== 'up' && before === 'up') {
+          setLikeDelta(d => d - 1);
+        }
         return;
       }
       const source = isLemmy ? 'lemmy' : post.source;
