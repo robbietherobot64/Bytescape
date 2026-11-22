@@ -3232,3 +3232,107 @@ mod label_persistence_tests {
         delete_row(&pool, &clean_uri).await;
     }
 }
+
+#[cfg(test)]
+mod default_population_tests {
+    use super::GroupScopeCtx;
+
+    /// DB-gated skip pattern: without DATABASE_URL these tests no-op rather
+    /// than fail (matches the mod.rs / label_persistence_tests pattern).
+    async fn connect_pool() -> Option<sqlx::PgPool> {
+        if std::env::var("DATABASE_URL").is_err() {
+            let _ = dotenvy::dotenv();
+        }
+        let url = std::env::var("DATABASE_URL").ok()?;
+        Some(sqlx::PgPool::connect(&url).await.expect("db connect"))
+    }
+
+    /// Owner bug (2026-11-22, live on test): the Groups tab showed regular
+    /// mastodon/bluesky feed posts for Bluesky logins instead of
+    /// lemmy/piefed group posts. Root cause: layer 2 of the default
+    /// population was the plain `fetch_appview_hashtags` stream, which is NOT
+    /// group-restricted — Bluesky logins seed rich interests from AT
+    /// preferences that rarely match group posts in layer 1, so the fill
+    /// flooded the page with non-group content while mastodon/email logins
+    /// matched group posts in layer 1 and never saw it.
+    ///
+    /// The page may be topped up by the interest/hashtag fill, but every
+    /// returned row must belong to the group pool, and content that matches
+    /// the viewer's context inside the pool must still appear (never blank
+    /// while group content exists).
+    #[tokio::test]
+    async fn default_population_never_leaks_non_group_posts() {
+        let Some(pool) = connect_pool().await else { return };
+        let u = crate::ap::testutil::unique();
+        let tag = format!("grpfill{u}");
+        let actor = format!("https://grpfill.test/c/{u}");
+        let group_uri = format!("https://grpfill.test/post/{u}");
+        // A tag-matching regular post: group_actor_id NULL — exactly the
+        // row the old hashtag fill leaked into the Groups tab.
+        let regular_uri = format!("at://did:plc:reg{u}/app.bsky.feed.post/{u}");
+
+        sqlx::query("INSERT INTO ap_groups (actor_id, name, instance) VALUES ($1, $2, 'grpfill.test')")
+            .bind(&actor)
+            .bind(format!("g{u}"))
+            .execute(&pool)
+            .await
+            .expect("group row inserts");
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at, group_actor_id) \
+             VALUES ($1, $2, $3, $4, now(), $5)",
+        )
+        .bind(&group_uri)
+        .bind(format!("cidg{u}"))
+        .bind(format!("https://grpfill.test/u/{u}"))
+        .bind(format!("group fixture #{tag}"))
+        .bind(&actor)
+        .execute(&pool)
+        .await
+        .expect("group post inserts");
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at) \
+             VALUES ($1, $2, $3, $4, now())",
+        )
+        .bind(&regular_uri)
+        .bind(format!("cidr{u}"))
+        .bind(format!("did:plc:reg{u}"))
+        .bind(format!("regular fixture #{tag}"))
+        .execute(&pool)
+        .await
+        .expect("regular post inserts");
+
+        // Bluesky-login shape: rich interest/hashtag context, no follows —
+        // the context where the old layer-2 fill dominated the page.
+        let ctx = GroupScopeCtx {
+            followed_dids: Vec::new(),
+            interest_tags: vec![tag.clone()],
+            feed_topics: Vec::new(),
+            hashtag_tags: vec![tag.clone()],
+            subscribed_groups: Vec::new(),
+        };
+
+        let out = super::fetch_group_default_population(&pool, &ctx, 50).await;
+
+        assert!(
+            out.iter().all(|p| p.id != regular_uri),
+            "the default population must never serve non-group feed posts \
+             (the regular #{} fixture leaked: {})",
+            tag,
+            out.iter().filter(|p| p.id == regular_uri).count()
+        );
+        assert!(
+            out.iter().any(|p| p.id == group_uri),
+            "group content matching the viewer's interests must still fill \
+             the page — the section is never blank while group content exists"
+        );
+
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = ANY($1::text[])")
+            .bind(vec![group_uri.clone(), regular_uri.clone()])
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM ap_groups WHERE actor_id = $1")
+            .bind(&actor)
+            .execute(&pool)
+            .await;
+    }
+}
