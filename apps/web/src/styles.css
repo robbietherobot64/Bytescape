@@ -6249,6 +6249,121 @@ button.action-btn {
 .sidebar-nav-divider { height: 1px; background: var(--border-color); margin: 8px 4px; }
 .sidebar-nav-logout { color: #e05252; }
 
+/* ═══ Account switcher (OQ-3: fixed bottom-right corner) ═══ */
+.sidebar-account-cluster {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sidebar-account-cluster .sidebar-nav-item {
+  background: var(--bg-secondary, #0b0e14);
+  border: 1px solid var(--border-color, #1e2530);
+  border-radius: 8px;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+.account-switcher-popup {
+  position: fixed;
+  right: 16px;
+  bottom: 116px;
+  z-index: 601;
+  width: 280px;
+  max-width: calc(100vw - 32px);
+  background: var(--bg-secondary, #0b0e14);
+  border: 1px solid var(--border-color, #1e2530);
+  border-radius: 10px;
+  padding: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+.account-switcher-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.account-switcher-x {
+  background: none;
+  border: none;
+  color: var(--text-secondary, #8b94a7);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+.account-switcher-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.account-switcher-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color, #1e2530);
+  border-radius: 8px;
+}
+.account-switcher-row.current { border-color: rgba(0, 255, 65, 0.35); }
+.account-switcher-user { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-switcher-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.account-switcher-actions button,
+.account-switcher-add,
+.saved-accounts-activate,
+.saved-accounts-remove {
+  background: rgba(0, 255, 65, 0.08);
+  border: 1px solid var(--border-color, #1e2530);
+  border-radius: 6px;
+  color: inherit;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.account-switcher-actions button:disabled,
+.account-switcher-add:disabled,
+.saved-accounts-activate:disabled,
+.saved-accounts-remove:disabled { opacity: 0.5; cursor: default; }
+.account-switcher-add { width: 100%; margin-top: 10px; }
+
+/* Saved-accounts section on the login landing */
+.saved-accounts-section {
+  margin-top: 14px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.saved-accounts-title {
+  font-size: 12px;
+  color: var(--text-secondary, #8b94a7);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.saved-accounts-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color, #1e2530);
+  border-radius: 8px;
+}
+.saved-accounts-user { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 900px) {
+  /* Clear the mobile bottom nav (`.mobile-bottom-nav`); the cluster is
+     reachable on mobile through the More sheet item instead. */
+  .account-switcher-popup { bottom: 96px; right: 16px; }
+  .sidebar-account-cluster { display: none; }
+}
+
 /* ═══ Feed source search dropdown (relocated Search/add) ═══ */
 .feed-search-dropdown { position: relative; }
 .feed-search-bar { width: 260px; padding: 6px 12px; }

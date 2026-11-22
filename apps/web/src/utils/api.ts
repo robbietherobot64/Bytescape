@@ -1,4 +1,8 @@
-const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
+import { disposeMatrixClient } from './matrix';
+
+const API =
+  (import.meta.env.VITE_API_BASE as string | undefined) ||
+  (window.location.hostname === 'localhost' ? 'http://localhost:8080' : '');
 
 let refreshPromise: Promise<string | null> | null = null;
 
@@ -40,6 +44,8 @@ function markSessionExpired() {
 }
 
 export async function refreshAccessToken(): Promise<string | null> {
+  // Two tabs can both attempt rotation: the loser's refresh fails with the
+  // session-expired interstitial (by design — comment only, no code guard).
   // Exactly ONE refresh attempt per expiry: after any failed attempt the
   // latch stays set until a real login (setTokens) resets it.
   if (refreshAttempted) return null;
@@ -131,6 +137,16 @@ export async function apiRaw(path: string, opts?: RequestInit): Promise<Response
   return res;
 }
 
+/** Decode username from an arbitrary JWT payload (sub + username claims). */
+function tokenUser(t: string): { username: string; sub: string } | null {
+  try {
+    const payload = JSON.parse(atob(t.split('.')[1]));
+    return typeof payload.username === 'string' && payload.username
+      ? { username: payload.username, sub: payload.sub }
+      : null;
+  } catch { return null; }
+}
+
 export function setTokens(access: string, refresh: string) {
   // A real login/refresh success restores the session: clear the terminal
   // state and its latch so future expiry behaves normally again.
@@ -138,6 +154,10 @@ export function setTokens(access: string, refresh: string) {
   refreshAttempted = false;
   localStorage.setItem('bytescape_token', access);
   localStorage.setItem('bytescape_refresh_token', refresh);
+  // Persist the new pair into its saved-accounts entry. Every login entry
+  // point, the OAuth callback, and each refresh rotation call this, so a
+  // stored refresh token never goes stale behind a live active session.
+  upsertSavedAccount(access, refresh);
 }
 export function getToken(): string | null { return localStorage.getItem('bytescape_token'); }
 export function clearToken() {
@@ -145,11 +165,166 @@ export function clearToken() {
   localStorage.removeItem('bytescape_refresh_token');
 }
 
-export function userFromToken(): { username: string; sub: string } | null {
+// ── Saved accounts (per-device quick-switch; design.md decision 8) ─────────
+// Client-local list only: no server-side device table. Each entry is one
+// credential family (username + the access/refresh pair). The key is
+// DEVICE-level: preserved across switch, and across logout minus the
+// logged-out entry.
+const SAVED_ACCOUNTS_KEY = 'bytescape_saved_accounts';
+
+export interface SavedAccount {
+  username: string;
+  access_token: string;
+  refresh_token: string;
+}
+
+export function getSavedAccounts(): SavedAccount[] {
   try {
-    const t = getToken(); if (!t) return null;
-    return JSON.parse(atob(t.split('.')[1]));
-  } catch { return null; }
+    const raw = localStorage.getItem(SAVED_ACCOUNTS_KEY);
+    if (!raw) return [];
+    const list = JSON.parse(raw);
+    if (!Array.isArray(list)) return [];
+    return list.filter(
+      (e): e is SavedAccount =>
+        Boolean(e) && typeof e.username === 'string' && e.username !== '' &&
+        typeof e.access_token === 'string' && typeof e.refresh_token === 'string',
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function saveSavedAccounts(list: SavedAccount[]): void {
+  localStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(list));
+}
+
+// (Entry removal is inlined at its call sites: each does
+// saveSavedAccounts(getSavedAccounts().filter(...)) with its own predicate.)
+
+function upsertSavedAccount(access: string, refresh: string): void {
+  const u = tokenUser(access);
+  if (!u) return; // malformed token: never save what we cannot name
+  const list = getSavedAccounts();
+  const entry: SavedAccount = { username: u.username, access_token: access, refresh_token: refresh };
+  const i = list.findIndex((e) => e.username === u.username);
+  if (i >= 0) list[i] = entry; else list.push(entry);
+  saveSavedAccounts(list);
+}
+
+// Session-scoped keys: cleared on logout / switch / add-account. Everything
+// NOT listed here is device-level and survives: saved accounts, theme,
+// feed/group/nav prefs (bytescape_feed_*, bytescape_groups_*,
+// bytescape_nav_items, bytescape_feed_sort/types/platform), overrides.
+const SESSION_LOCAL_KEYS = [
+  'bytescape_token',
+  'bytescape_refresh_token',
+  'bytescape_enc_privkey', // session signing key — MUST never outlive its session
+  'onboarding_complete',
+  'bytescape_interests',
+  'bytescape_interests_configured',
+  'bytescape_sso_next',
+  'bytescape_redirect_tab',
+  'last_linked_provider',
+] as const;
+const SESSION_SESSION_KEYS = [
+  'onboarding_route_done',
+  'bytescape_invite', // invite is per-signup (session-scoped) — cleared with it
+  'oauth_method', // OAuth flow markers: a stale one could misdirect a callback
+  'oauth_instance',
+  'oauth_pending',
+  'oauth_signup_pending',
+] as const;
+
+export function clearSessionState(): void {
+  for (const k of SESSION_LOCAL_KEYS) localStorage.removeItem(k);
+  for (const k of SESSION_SESSION_KEYS) sessionStorage.removeItem(k);
+}
+
+/**
+ * POST /api/auth/logout with the presented refresh token (amendment 2:
+ * per-item remove revokes remotely too). Returns true when the server
+ * confirmed the revoke ({ok:true}) or reported the token already gone (401);
+ * false on any other outcome (caller keeps the entry).
+ */
+export async function logoutRemote(refreshToken: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${API}/api/auth/logout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
+    if (res.ok) return true;
+    return res.status === 401;
+  } catch {
+    return false; // network failure: keep the entry
+  }
+}
+
+/**
+ * Quick-switch to a saved account (Amendment 1): persist the CURRENT pair
+ * first (switching never drops unsaved rotation), rotate the TARGET's
+ * refresh token via POST /api/auth/refresh, write the rotated pair to the
+ * active tokens AND the target entry (setTokens upserts), then verify with
+ * GET /api/auth/session, then finishes with completeSwitch() (dispose chat
+ * client + reload) so the app restarts into the target session.
+ * Two tabs can both attempt rotation for the same target: the loser's
+ * refresh fails with the session-expired interstitial (by design —
+ * comment only, no code guard).
+ */
+export async function switchToAccount(target: SavedAccount): Promise<void> {
+  const curAccess = localStorage.getItem('bytescape_token');
+  const curRefresh = localStorage.getItem('bytescape_refresh_token');
+  if (curAccess && curRefresh && tokenUser(curAccess)) {
+    upsertSavedAccount(curAccess, curRefresh);
+  }
+  let res: Response;
+  try {
+    res = await fetch(`${API}/api/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: target.refresh_token }),
+    });
+  } catch {
+    throw new Error('Could not reach the server — try again');
+  }
+  if (!res.ok) {
+    if (res.status === 401) {
+      // Server says the target family is gone — drop the dead entry locally
+      // (entries live only while the server still honours their token).
+      saveSavedAccounts(getSavedAccounts().filter((e) => e.username !== target.username));
+      throw new Error(`No session for ${target.username} — sign in again.`);
+    }
+    const body = await res.json().catch(() => null);
+    const msg = typeof body?.message === 'string' ? body.message
+      : typeof body?.error === 'string' ? body.error : null;
+    throw new Error(msg ?? `Switch failed (${res.status})`);
+  }
+  const j = await res.json().catch(() => null);
+  if (!j || typeof j.access_token !== 'string' || typeof j.refresh_token !== 'string') {
+    throw new Error('Switch failed: malformed refresh response');
+  }
+  setTokens(j.access_token, j.refresh_token);
+  try {
+    await api<{ user_id: string; username: string; dids: string[] }>('/api/auth/session');
+  } catch (e) {
+    // The rotated pair is already active; a failed verify just means a
+    // reload to retry (e.g. a just-rotated expired access token).
+    throw new Error(`Switched, but session verification failed — reload to retry${e instanceof Error && e.message ? ` (${e.message})` : ''}`);
+  }
+  await completeSwitch();
+}
+
+/** Final step of a switch: drop the live chat client, then reload into the
+ * target account. Both call sites run this exact sequence (call-site
+ * lockstep) — and tests vi.mock('../utils/matrix') to intercept it. */
+export async function completeSwitch(): Promise<void> {
+  disposeMatrixClient();
+  window.location.reload();
+}
+
+export function userFromToken(): { username: string; sub: string } | null {
+  const t = localStorage.getItem('bytescape_token');
+  return t ? tokenUser(t) : null;
 }
 
 export function currentUserHandle(): string | null {
@@ -287,11 +462,17 @@ export interface LinkedAccount {
   provider: string;
   external_username: string;
   created_at: string;
-  following: number;
-  followers: number;
-  posts: number;
+  /** OAuth-linked rows only — native (bound) rows omit stats entirely. */
+  following?: number;
+  followers?: number;
+  posts?: number;
   /** Mastodon only: home-instance follows mirrored locally at link time. */
   imported_follows: number;
+  /**
+   * Email-native identity bound to this Bytescape account (PDS handle or
+   * local AP actor). Synthesized by the API, never stored, never unlinkable.
+   */
+  is_native?: boolean;
 }
 
 export interface SocialGraphMatch {
@@ -401,7 +582,7 @@ export interface SettingsState {
 
 // ── Notifications ──
 
-/** Notification type vocabulary (FR-25 + follow_request). */
+/** Notification type vocabulary (FR-25 + follow_request + listing comments). */
 export type NotificationType =
   | 'like'
   | 'repost'
@@ -1380,6 +1561,9 @@ export const notificationsApi = {
     api<{ status: string }>(`/api/notifications/${id}/read`, { method: 'POST' }),
   markAllRead: () =>
     api<{ status: string }>('/api/notifications/read-all', { method: 'POST' }),
+  /** Permanently delete one notification (gone from the list, not just read). */
+  remove: (id: string) =>
+    api<{ status: string }>(`/api/notifications/${id}`, { method: 'DELETE' }),
   followRequests: () =>
     api<{ requests: FollowRequest[] }>('/api/notifications/follow-requests'),
   approveRequest: (id: string) =>

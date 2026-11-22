@@ -2,13 +2,15 @@ import React, { useEffect, useState, Suspense } from 'react';
 import LoginFlow from './screens/LoginFlow';
 import LandingPage from './screens/LandingPage';
 import FeedScreen from './screens/FeedScreen';
-import { api, refreshAccessToken, settingsApi, applyAppTheme, normalizeAppTheme, applyThemeOverrides, loadThemeOverrides, userOverrideClassNames, subscribeSessionExpired, clearToken } from './utils/api';
+import { api, refreshAccessToken, settingsApi, applyAppTheme, normalizeAppTheme, applyThemeOverrides, loadThemeOverrides, userOverrideClassNames, subscribeSessionExpired, clearToken, logoutRemote, setTokens, getSavedAccounts, saveSavedAccounts, clearSessionState, userFromToken } from './utils/api';
 import { configureEventsApi, eventsApi } from '@bytescape/events-ui';
 import type { EventsViewer } from '@bytescape/events-ui';
 import SidebarNav from './components/SidebarNav';
 import ChatDock from './components/ChatDock';
+import AccountSwitcherPopup from './components/AccountSwitcherPopup';
 import type { TabName } from './components/tabs';
 import MobileNav from './components/MobileNav';
+import { BrandMark, BrandLockup } from './components/brand/BrandArt';
 
 // Shared Events surface — the same package the standalone site mounts
 // (spec: events/site — one component tree, both hosts).
@@ -31,8 +33,9 @@ const ImportScreen = React.lazy(() => import('./screens/ImportScreen'));
 
 function LoadingSpinner() {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 40 }}>
-      <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>Loading...</div>
+    <div className="brand-loading">
+      <BrandMark size={16} />
+      <span>loading<span className="brand-caret"> █</span></span>
     </div>
   );
 }
@@ -113,6 +116,7 @@ export default function App() {
   const [viewedCommunity, setViewedCommunity] = useState<string | null>(null);
   const [appTheme, setAppTheme] = useState<string>('default');
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
   const [eventsViewer, setEventsViewer] = useState<EventsViewer | null>(null);
   // User theme-override classes MUST be React state: the `.app` div's
   // className is React-controlled, so imperatively-added classes are wiped on
@@ -223,8 +227,9 @@ export default function App() {
           .then((r) => (r.ok ? r.json() : null))
           .then((j) => {
             if (j && j.access_token) {
-              localStorage.setItem('bytescape_token', j.access_token);
-              localStorage.setItem('bytescape_refresh_token', j.refresh_token);
+              // Same persistence path as every login/rotation: writes the
+              // active pair AND upserts the saved-accounts entry.
+              setTokens(j.access_token, j.refresh_token);
             }
           })
           .catch(() => {})
@@ -396,7 +401,16 @@ export default function App() {
   const handleLogout = React.useCallback(async () => {
     const { disposeMatrixClient } = await import('./utils/matrix');
     disposeMatrixClient();
-    localStorage.clear();
+    // Best-effort remote revoke of the presented refresh token; a 401 means
+    // the family is already gone, which logoutRemote counts as success.
+    const refresh = localStorage.getItem('bytescape_refresh_token');
+    if (refresh) void logoutRemote(refresh);
+    // Drop this device's entry for the logged-out account, keep the rest of
+    // the saved list, and clear only SESSION-scoped keys (never the whole
+    // store: saved accounts, theme, feed/group/nav prefs are device-level).
+    const u = userFromToken();
+    if (u) saveSavedAccounts(getSavedAccounts().filter((e) => e.username !== u.username));
+    clearSessionState();
     window.location.reload();
   }, []);
 
@@ -480,7 +494,10 @@ export default function App() {
   if (phase === 'checking') {
     return (
       <div className="fullscreen" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
-        <div className="terminal-title" style={{ marginBottom: 16 }}>RESTORING SESSION</div>
+        <div className="terminal-title" style={{ marginBottom: 16 }}>
+          <BrandLockup markSize={20} wordmarkHeight={14} />
+        </div>
+        <div className="terminal-title" style={{ marginBottom: 16, fontSize: 22 }}>RESTORING SESSION</div>
         <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>Checking credentials...</div>
       </div>
     );
@@ -507,8 +524,10 @@ export default function App() {
         onNavigate={selectTab}
         eventCount={eventCount}
         onLogout={handleLogout}
+        onSwitchAccounts={() => setSwitcherOpen(true)}
       />
       <ChatDock />
+      {switcherOpen && <AccountSwitcherPopup onClose={() => setSwitcherOpen(false)} />}
       <div className="tab-content">
         <Suspense fallback={<LoadingSpinner />}>
           {activeTab === 'Feed' && (
@@ -598,6 +617,9 @@ export default function App() {
             </button>
             <button className="mobile-more-item" onClick={() => { handleInterests?.(); setMobileMoreOpen(false); }}>
               ⭐ Interests
+            </button>
+            <button className="mobile-more-item" onClick={() => { setSwitcherOpen(true); setMobileMoreOpen(false); }}>
+              🔁 Switch accounts
             </button>
             <button className="mobile-more-item logout" onClick={() => { handleLogout?.(); setMobileMoreOpen(false); }}>
               🚪 Logout

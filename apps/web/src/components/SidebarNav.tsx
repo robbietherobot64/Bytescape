@@ -10,6 +10,8 @@ interface Props {
   /** Situational events notification count (RSVPs, event updates). */
   eventCount?: number;
   onLogout: () => void;
+  /** Opens the account-switcher popup (optional: absent in isolated mounts). */
+  onSwitchAccounts?: () => void;
 }
 
 interface NavItem {
@@ -43,7 +45,7 @@ function Badge({ count }: { count?: number }) {
  * is a dedicated button pinned just above Logout (not a nav item) so it stays
  * reachable on every screen (including Profile).
  */
-export default function SidebarNav({ activeTab, onNavigate, eventCount, onLogout }: Props) {
+export default function SidebarNav({ activeTab, onNavigate, eventCount, onLogout, onSwitchAccounts }: Props) {
   const [unread, setUnread] = React.useState(0);
   React.useEffect(() => {
     const onUnread = (e: Event) => setUnread((e as CustomEvent).detail?.count || 0);
@@ -127,6 +129,7 @@ export default function SidebarNav({ activeTab, onNavigate, eventCount, onLogout
     }
   };
   return (
+    <>
     <nav className="sidebar-nav">
       <button
         className="sidebar-brand"
@@ -208,9 +211,17 @@ export default function SidebarNav({ activeTab, onNavigate, eventCount, onLogout
         <span className="chat-launcher-label"><ModuleIcon name="Chat" size={20} /> Messages</span>
         {unread > 0 && <span className="chat-launcher-badge">{unread > 99 ? '99+' : unread}</span>}
       </button>
-      <button className="sidebar-nav-item sidebar-logout" onClick={onLogout}>
-        <span className="sidebar-nav-icon"><ModuleIcon name="Logout" size={20} /></span> Logout
-      </button>
-    </nav>
+      </nav>
+      <div className="sidebar-account-cluster">
+        {onSwitchAccounts && (
+          <button className="sidebar-nav-item sidebar-switch" onClick={onSwitchAccounts}>
+            <span className="sidebar-nav-icon"><ModuleIcon name="Account" size={20} /></span> Switch Accounts
+          </button>
+        )}
+        <button className="sidebar-nav-item sidebar-logout" onClick={onLogout}>
+          <span className="sidebar-nav-icon"><ModuleIcon name="Logout" size={20} /></span> Logout
+        </button>
+      </div>
+    </>
   );
 }
