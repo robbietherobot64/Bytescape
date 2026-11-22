@@ -641,6 +641,11 @@ pub(crate) async fn enrich_with_reactions(
     if posts.is_empty() {
         return;
     }
+    // Stamp the viewer's standing federated vote (Like/Dislike in
+    // ap_activities → my_vote) so group cards light the right vote button on
+    // every feed that enriches (combined feed, group scope, snapshot
+    // rebuilds). Best-effort: a stamping failure must not blank the feed.
+    crate::api::groups::stamp_my_votes(db, user_id, posts).await;
     let post_ids: Vec<String> = posts.iter().map(|p| p.id.clone()).collect();
 
     let counts = match crate::db::reactions::ReactionRow::counts_for_posts(db, &post_ids).await {
@@ -3347,7 +3352,9 @@ async fn sources_feed_build(
 /// (`group_actor_id NOT NULL`) scoped by tab, with the default population
 /// backing the default view and any empty scope (followed authors' group
 /// posts ∪ interest topics ∪ interest hashtags, then the viewer's
-/// hashtag/interest stream, then popular community content). Mirrors the
+/// hashtag/interest matches within the group pool, then popular community
+/// content top-up — never non-group feed posts, owner fix 2026-11-22:
+/// Bluesky logins saw regular mastodon/bluesky posts here). Mirrors the
 /// main feed's category tabs and the events feed's `source` scopes (owner
 /// model: Groups is a specialized feed slice, interest-first, not
 /// subscription-gated). Each post carries its `GroupRef` header + vote counts
