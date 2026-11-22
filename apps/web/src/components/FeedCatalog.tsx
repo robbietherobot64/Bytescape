@@ -214,7 +214,7 @@ export default function FeedCatalog({ onSubscribed }: Props) {
                         display: 'flex', gap: 8, alignItems: 'flex-start', cursor: 'pointer',
                         fontSize: 13, padding: '6px 8px',
                         border: `1px solid ${isOn ? 'var(--accent)' : 'var(--border-dim)'}`,
-                        background: isOn ? 'rgba(0, 255, 65, 0.06)' : 'transparent',
+                        background: isOn ? 'color-mix(in srgb, var(--accent) 6%, transparent)' : 'transparent',
                       }}>
                         <input
                           type="checkbox"

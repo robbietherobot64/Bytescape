@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { WidgetTheme, Widget } from '../../utils/api';
+import { readPresetEffectiveValues } from '../../utils/api';
 
 interface Props {
   widget: Widget;
@@ -26,6 +27,9 @@ export default function WidgetThemeEditor({ widget, theme, themes, onSave, onClo
   const [fontFamily, setFontFamily] = useState(theme?.font_family || '');
   const [padding, setPadding] = useState(theme?.padding || '16px');
   const [shadow, setShadow] = useState(theme?.shadow || '');
+  // Live accent of the active theme: defaults + placeholders follow it instead
+  // of hardcoded hacker green (owner QA 2026-11-22).
+  const [presetAccent] = useState(() => readPresetEffectiveValues().accent);
 
   const radiusVal = parseInt(borderRadius) || 4;
   const paddingVal = parseInt(padding) || 16;
@@ -68,8 +72,8 @@ export default function WidgetThemeEditor({ widget, theme, themes, onSave, onClo
           <div className="profile-edit-field">
             <label className="profile-edit-label">Border Color</label>
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              <input type="color" value={borderColor || '#00ff41'} onChange={e => setBorderColor(e.target.value)} style={{ width: '48px', height: '36px', border: '1px solid var(--border-dim)', background: 'none', cursor: 'pointer' }} />
-              <input className="profile-edit-input" style={{ flex: 1 }} value={borderColor} onChange={e => setBorderColor(e.target.value)} placeholder="#00ff41 or rgba(...)" />
+              <input type="color" value={borderColor || presetAccent} onChange={e => setBorderColor(e.target.value)} style={{ width: '48px', height: '36px', border: '1px solid var(--border-dim)', background: 'none', cursor: 'pointer' }} />
+              <input className="profile-edit-input" style={{ flex: 1 }} value={borderColor} onChange={e => setBorderColor(e.target.value)} placeholder={`${presetAccent} or rgba(...)`} />
             </div>
           </div>
 
@@ -81,8 +85,8 @@ export default function WidgetThemeEditor({ widget, theme, themes, onSave, onClo
           <div className="profile-edit-field">
             <label className="profile-edit-label">Text Color</label>
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              <input type="color" value={textColor || '#00ff41'} onChange={e => setTextColor(e.target.value)} style={{ width: '48px', height: '36px', border: '1px solid var(--border-dim)', background: 'none', cursor: 'pointer' }} />
-              <input className="profile-edit-input" style={{ flex: 1 }} value={textColor} onChange={e => setTextColor(e.target.value)} placeholder="#00ff41 or rgba(...)" />
+              <input type="color" value={textColor || presetAccent} onChange={e => setTextColor(e.target.value)} style={{ width: '48px', height: '36px', border: '1px solid var(--border-dim)', background: 'none', cursor: 'pointer' }} />
+              <input className="profile-edit-input" style={{ flex: 1 }} value={textColor} onChange={e => setTextColor(e.target.value)} placeholder={`${presetAccent} or rgba(...)`} />
             </div>
           </div>
 

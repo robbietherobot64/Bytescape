@@ -64,7 +64,7 @@ export default function InterestStep({ onComplete, onSkip }: Props) {
                   padding: '8px 12px',
                   borderRadius: 4,
                   cursor: 'pointer',
-                  background: expandedCat === cat.id ? 'rgba(0, 255, 65, 0.05)' : 'transparent',
+                  background: expandedCat === cat.id ? 'color-mix(in srgb, var(--accent) 5%, transparent)' : 'transparent',
                   borderBottom: '1px solid var(--border-color)',
                 }}
               >

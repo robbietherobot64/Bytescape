@@ -250,7 +250,7 @@ export default function ImportResults({ sessionId, importedCount, source, onCont
                       fontSize: 10,
                       padding: '2px 6px',
                       borderRadius: 4,
-                      background: match.match_type === 'handle_match' ? 'rgba(0,255,65,0.15)' : 'rgba(0,200,255,0.15)',
+                      background: match.match_type === 'handle_match' ? 'color-mix(in srgb, var(--accent) 15%, transparent)' : 'rgba(0,200,255,0.15)',
                       color: match.match_type === 'handle_match' ? 'var(--accent)' : '#4fc3f7',
                       fontWeight: 600,
                       whiteSpace: 'nowrap',
@@ -283,7 +283,7 @@ export default function ImportResults({ sessionId, importedCount, source, onCont
             {/* Follow All button */}
             {followAllDone ? (
               <div style={{
-                background: 'rgba(0,255,65,0.1)',
+                background: 'color-mix(in srgb, var(--accent) 10%, transparent)',
                 borderRadius: 6,
                 padding: '10px 14px',
                 marginBottom: 8,

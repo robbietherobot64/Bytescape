@@ -188,7 +188,7 @@ export default function AuthorHoverCard({ handle, source, displayName, avatarUrl
                 width: 40, height: 40, borderRadius: '50%', flexShrink: 0,
                 background: 'var(--surface-hover, #2a2a2a)',
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 16, fontWeight: 700, color: 'var(--accent, #00ff41)',
+                fontSize: 16, fontWeight: 700, color: 'var(--accent)',
               }}>
                 {name[0]?.toUpperCase() || '?'}
               </span>
@@ -219,8 +219,8 @@ export default function AuthorHoverCard({ handle, source, displayName, avatarUrl
                 marginTop: 10, width: '100%', borderRadius: 4, padding: '4px 8px', fontSize: 12,
                 cursor: followPending ? 'wait' : 'pointer',
                 background: followState === 'following' ? 'var(--surface-hover, #333)' : 'transparent',
-                color: followState === 'following' ? 'var(--text-secondary, #999)' : 'var(--accent-color, #4caf50)',
-                border: followState === 'following' ? 'none' : '1px solid var(--accent-color, #4caf50)',
+                color: followState === 'following' ? 'var(--text-secondary, #999)' : 'var(--accent)',
+                border: followState === 'following' ? 'none' : '1px solid var(--accent)',
               }}
             >
               {followPending ? '...' : followState === 'following' || followState === 'pending' ? 'Following' : '+ Follow'}

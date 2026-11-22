@@ -136,7 +136,7 @@ export default function CoachMark({
           height: rect.height + 8,
           border: '2px solid var(--accent)',
           borderRadius: 6,
-          boxShadow: '0 0 16px var(--accent), 0 0 32px rgba(0, 255, 65, 0.2)',
+          boxShadow: '0 0 16px var(--accent), 0 0 32px color-mix(in srgb, var(--accent) 20%, transparent)',
           zIndex: 9999,
           pointerEvents: 'none',
           transition: 'all 0.3s ease',
