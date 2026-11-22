@@ -1238,6 +1238,14 @@ pub async fn fetch_appview_subscriptions(
 /// feed slice — same layout, filtered content).
 pub const GROUP_SCOPES: &[&str] = &["home", "following", "feeds", "hashtags", "subscriptions"];
 
+/// The tag-index predicate shared by the `feeds`/`hashtags` scope filters and
+/// the default population's group-restricted hashtag fill: the post carries at
+/// least one of the bound `$2` tags in `appview_post_tags` (migration 064's
+/// (tag, created_at) index). Group-pool restriction is the executor's own
+/// `group_actor_id IS NOT NULL` gate.
+const TAG_MATCH_WHERE: &str =
+    "AND EXISTS (SELECT 1 FROM appview_post_tags t WHERE t.uri = p.uri AND t.tag = ANY($2::text[]))";
+
 /// The viewer's context for the group-scope query: followed author DIDs,
 /// interest tags, feed topic terms, and hashtag subscription tokens. Resolved
 /// once per request, exactly like the main feed and events scopes.
@@ -1340,9 +1348,11 @@ impl GroupScopeCtx {
 /// Everything else (`home`/unknown, and any empty scope) is served the
 /// DEFAULT population ([`fetch_group_default_population`]): group-community
 /// matches for followed authors ∪ interest topics ∪ interest hashtags, then
-/// the viewer's own hashtag/interest stream, then popular community content
-/// — the section is NEVER blank by default (owner fix: "group content
-/// appears without joining anything (interests + followed users)").
+/// the viewer's hashtag/interest matches **within the group pool**, then
+/// popular community content — the section is NEVER blank by default
+/// (owner fix: "group content appears without joining anything (interests +
+/// followed users)") and NEVER leaks non-group feed posts (owner fix
+/// 2026-11-22: Bluesky logins saw regular mastodon/bluesky posts here).
 pub async fn fetch_appview_group_scope(
     db: &sqlx::PgPool,
     scope: &str,
@@ -1389,23 +1399,13 @@ async fn fetch_appview_group_scope_filtered(
                 return Vec::new();
             }
             // Topic terms match the group post's literal tag rows or text.
-            (
-                vec![
-                    "AND EXISTS (SELECT 1 FROM appview_post_tags t WHERE t.uri = p.uri AND t.tag = ANY($2::text[]))".to_string(),
-                ],
-                ctx.feed_topics.clone(),
-            )
+            (vec![TAG_MATCH_WHERE.to_string()], ctx.feed_topics.clone())
         }
         "hashtags" => {
             if ctx.hashtag_tags.is_empty() {
                 return Vec::new();
             }
-            (
-                vec![
-                    "AND EXISTS (SELECT 1 FROM appview_post_tags t WHERE t.uri = p.uri AND t.tag = ANY($2::text[]))".to_string(),
-                ],
-                ctx.hashtag_tags.clone(),
-            )
+            (vec![TAG_MATCH_WHERE.to_string()], ctx.hashtag_tags.clone())
         }
         // "subscriptions" — group posts in subscribed groups only.
         _ => {
@@ -1425,26 +1425,46 @@ async fn fetch_appview_group_scope_filtered(
 ///
 /// 1. [`fetch_home_union`] — group-community content matched by followed
 ///    authors ∪ interest topics ∪ interest hashtags (design D11);
-/// 2. the viewer's own hashtag/interest stream ([`fetch_appview_hashtags`])
-///    fills the rest of the page — "at minimum show content for the owner's
-///    followed hashtags + interests";
-/// 3. nothing matched at all (no interests, no follows) → popular content
-///    from known community sources ([`fetch_popular_group_content`]).
+/// 2. the viewer's hashtag/interest matches **restricted to the group pool**
+///    fill the rest of the page — "at minimum show content for the owner's
+///    followed hashtags + interests". (Owner bug 2026-11-22: this layer used
+///    the plain [`fetch_appview_hashtags`] stream, which is NOT
+///    group-restricted — Bluesky logins seed rich interests from AT
+///    preferences but rarely match group posts in layer 1, so the fill
+///    flooded the tab with regular mastodon/bluesky posts while
+///    mastodon/email logins matched group posts by followed AP actors and
+///    never saw the fill.);
+/// 3. still short (no context, or thin group content) → top up with popular
+///    content from known community sources ([`fetch_popular_group_content`]).
 async fn fetch_group_default_population(
     db: &sqlx::PgPool,
     ctx: &GroupScopeCtx,
     limit: i64,
 ) -> Vec<FeedPost> {
+    let cap = limit.max(0) as usize;
     let mut out = fetch_home_union(db, ctx, limit).await;
-    if out.len() < limit.max(0) as usize {
+    if out.len() < cap {
+        // Layer 2 via the shared group-scope SQL: same tag-index EXISTS as
+        // the "hashtags" scope but over `interest_tags_union`, gated by
+        // `group_actor_id IS NOT NULL` and stamped with GroupRef headers +
+        // provenance like every other group row.
         let tags = ctx.interest_tags_union();
         if !tags.is_empty() {
-            let fill = fetch_appview_hashtags(db, &tags, limit, super::sort::SortMode::New).await;
-            extend_deduped(&mut out, fill, limit.max(0) as usize);
+            let fill = fetch_appview_group_scope_sql(
+                db,
+                "home",
+                &[TAG_MATCH_WHERE.to_string()],
+                &tags,
+                ctx,
+                limit,
+            )
+            .await;
+            extend_deduped(&mut out, fill, cap);
         }
     }
-    if out.is_empty() {
-        out = fetch_popular_group_content(db, ctx, limit).await;
+    if out.len() < cap {
+        let tail = fetch_popular_group_content(db, ctx, limit).await;
+        extend_deduped(&mut out, tail, cap);
     }
     out
 }
