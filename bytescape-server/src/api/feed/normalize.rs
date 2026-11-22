@@ -946,18 +946,68 @@ pub fn source_case_sql(uri_col: &str) -> String {
 /// Display handle: plain `@name` with no PDS suffix. Unresolvable sentinels
 /// (`handle.invalid`) map to "unknown" — FeedFilters drops those posts per the
 /// long-standing "no @unknown" policy.
+///
+/// Fediverse handles (`user@instance`) keep their `@instance` domain - the
+/// 2026-11-22 bug: ingested Lemmy/Mastodon actors store the full
+/// `@user@instance` handle (`derive_handle`), but this formatter stripped the
+/// instance, so posts showed only `remy` instead of `remy@lemmy.world`.
+/// Bluesky AT handles and DIDs contain no inner `@` and are unchanged; the
+/// `handle.invalid` sentinel maps to `@unknown`.
 pub fn format_handle(raw_handle: &str) -> String {
-    let bare = raw_handle.trim_start_matches('@').split('@').next().unwrap_or("");
-    if bare.is_empty() || bare == "handle.invalid" {
-        "@unknown".to_string()
-    } else {
-        format!("@{}", bare)
+    let trimmed = raw_handle.trim_start_matches('@');
+    match trimmed.split_once('@') {
+        // Fediverse `user@instance`: keep the full `@user@instance`.
+        Some((name, domain))
+            if !name.is_empty()
+                && !domain.is_empty()
+                && name != "handle.invalid"
+                && domain != "handle.invalid" =>
+        {
+            format!("@{name}@{domain}")
+        }
+        // Sentinel anywhere (`handle.invalid`, `alice@handle.invalid`).
+        Some(_) if trimmed.contains("handle.invalid") => "@unknown".to_string(),
+        // `user@` with empty domain collapses to the bare name.
+        Some((name, _)) if !name.is_empty() => format!("@{name}"),
+        // No inner `@`: bare names, AT handles, DIDs, empty.
+        _ => {
+            if trimmed.contains("handle.invalid") {
+                return "@unknown".to_string();
+            }
+            let bare = trimmed.split('@').next().unwrap_or("");
+            if bare.is_empty() {
+                "@unknown".to_string()
+            } else {
+                format!("@{bare}")
+            }
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The 2026-11-22 bug: ingested Lemmy/Mastodon actors store the full
+    /// `@user@instance` handle (`derive_handle`), but the display formatter
+    /// stripped the instance, so posts showed only `remy` i[nstead of]
+    /// `remy@lemmy.world`.
+    #[test]
+    fn format_handle_keeps_fediverse_instance_domain() {
+        assert_eq!(format_handle("@remy@lemmy.world"), "@remy@lemmy.world");
+        assert_eq!(format_handle("remy@lemmy.world"), "@remy@lemmy.world");
+        // AT handles and DIDs have no inner `@` - unchanged.
+        assert_eq!(format_handle("alice.bsky.social"), "@alice.bsky.social");
+        assert_eq!(format_handle("did:plc:abc"), "@did:plc:abc");
+        // Bare names, empty, and sentinels keep the old contract.
+        assert_eq!(format_handle("remy"), "@remy");
+        assert_eq!(format_handle("@"), "@unknown");
+        assert_eq!(format_handle(""), "@unknown");
+        assert_eq!(format_handle("handle.invalid"), "@unknown");
+        assert_eq!(format_handle("alice@handle.invalid"), "@unknown");
+        // Empty domain collapses to the bare name.
+        assert_eq!(format_handle("remy@"), "@remy");
+    }
 
     /// The 2026-11-15 leak: a clean outer post quoting an explicitly labeled
     /// one. The shell's text carries no markers and its own labels are empty —
