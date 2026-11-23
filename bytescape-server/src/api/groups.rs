@@ -270,13 +270,14 @@ async fn group_posts(
     }))
 }
 
-/// Stamp the viewer's standing federated vote (Like → "up", Dislike → "down")
-/// on each post, so the group card lights the right vote button (D2).
-pub(crate) async fn stamp_my_votes(
+/// Standing federated vote (Like → "up", Dislike → "down") per object URI
+/// for one actor — the viewer's un-undone Like/Dislike activities. Shared by
+/// `stamp_my_votes` (group cards) and comment hydration (`my_vote`).
+pub(crate) async fn standing_votes_by_uri(
     db: &PgPool,
     user_id: Uuid,
-    posts: &mut [crate::api::feed::FeedPost],
-) {
+    uris: &[String],
+) -> std::collections::HashMap<String, String> {
     let actor_id: String = match sqlx::query_as::<_, (Option<String>,)>(
         "SELECT ap_actor_id FROM users WHERE id = $1",
     )
@@ -285,11 +286,10 @@ pub(crate) async fn stamp_my_votes(
     .await
     {
         Ok(Some((Some(a),))) => a,
-        _ => return,
+        _ => return Default::default(),
     };
-    let uris: Vec<String> = posts.iter().map(|p| p.id.clone()).collect();
     if uris.is_empty() {
-        return;
+        return Default::default();
     }
     let Ok(votes) = sqlx::query_as::<_, (String, String)>(
         "SELECT DISTINCT ON (object_id) object_id, activity_type FROM ap_activities \
@@ -298,13 +298,27 @@ pub(crate) async fn stamp_my_votes(
          ORDER BY object_id, created_at DESC, id DESC",
     )
     .bind(&actor_id)
-    .bind(&uris)
+    .bind(uris)
     .fetch_all(db)
     .await
     else {
-        return;
+        return Default::default();
     };
-    let map: std::collections::HashMap<String, String> = votes.into_iter().collect();
+    votes.into_iter().collect()
+}
+
+/// Stamp the viewer's standing federated vote (Like → "up", Dislike → "down")
+/// on each post, so the group card lights the right vote button (D2).
+pub(crate) async fn stamp_my_votes(
+    db: &PgPool,
+    user_id: Uuid,
+    posts: &mut [crate::api::feed::FeedPost],
+) {
+    let uris: Vec<String> = posts.iter().map(|p| p.id.clone()).collect();
+    if uris.is_empty() {
+        return;
+    }
+    let map = standing_votes_by_uri(db, user_id, &uris).await;
     for p in posts.iter_mut() {
         if let Some(t) = map.get(&p.id) {
             p.my_vote = Some(if t == "Like" { "up" } else { "down" }.to_string());

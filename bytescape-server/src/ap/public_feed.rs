@@ -1141,6 +1141,9 @@ fn comment_view_to_item(cv: &Value) -> Option<crate::api::feed::CommentItem> {
         author_resolved: true,
         reaction_counts: None,
         user_reaction: None,
+        upvotes: None,
+        downvotes: None,
+        my_vote: None,
     })
 }
 
