@@ -116,6 +116,36 @@ async fn bluesky_authorize(
     Ok(Json(AuthorizeResponse { url }))
 }
 
+/// First dot-delimited label of a Bluesky handle — the owner-approved native
+/// AP local part (identity model 2026-11-22): `rabiezaater.bsky.social` →
+/// `rabiezaater`, so the fediverse render is `rabiezaater@test.bytescape.social`
+/// and never the full dotted handle. Lowercased and filtered to
+/// username-safe chars (same rules as the signup username validator).
+fn bluesky_local_username(handle: &str) -> String {
+    handle
+        .split('.')
+        .next()
+        .unwrap_or("user")
+        .to_lowercase()
+        .chars()
+        .filter(|c| c.is_alphanumeric() || *c == '_' || *c == '-')
+        .collect()
+}
+
+/// `users.display_name` when importing a Bluesky profile: the profile's own
+/// displayName when present, else the USERNAME (first label of the handle,
+/// possibly uniqueness-suffixed). Regression 2026-11-23: this fallback used
+/// the FULL handle — `rabiezaater.bsky.social` — which the AP actor doc
+/// served as `name`, and lemmy rendered the author
+/// `rabiezaater.bsky.social@test.bytescape.social`.
+fn bluesky_display_name(profile_display_name: String, username: &str) -> String {
+    if profile_display_name.is_empty() {
+        username.to_string()
+    } else {
+        profile_display_name
+    }
+}
+
 #[derive(Deserialize)]
 struct BlueskyCallbackQuery {
     code: Option<String>,
@@ -236,7 +266,12 @@ async fn bluesky_callback(
             .flatten();
 
     if let Some(user_id) = returning_user {
-        // Returning user — update their Bluesky tokens and issue JWT directly
+        // Returning user — update their Bluesky tokens and issue JWT directly.
+        // Fetched up front: the username is the display-name fallback below
+        // (first label of the handle, possibly uniqueness-suffixed) and the
+        // JWT subject afterwards.
+        let user = crate::db::users::UserRow::find_by_id(&state.db, user_id).await?
+            .ok_or_else(|| AppError::Internal("User from linked account not found".into()))?;
         crate::db::accounts::LinkedAccountRow::create(
             &state.db,
             user_id,
@@ -260,7 +295,7 @@ async fn bluesky_callback(
         // Fetch and update Bluesky profile data (avatar, banner, bio, display_name)
         match bsky.get_profile_dpop(did).await {
             Ok(bsky_profile) => {
-                let display_name = if bsky_profile.display_name.is_empty() { handle.clone() } else { bsky_profile.display_name };
+                let display_name = bluesky_display_name(bsky_profile.display_name, &user.username);
                 let _ = sqlx::query(
                     "UPDATE users SET display_name = $1, bio = $2, avatar_url = $3, header_url = $4 WHERE id = $5"
                 )
@@ -297,8 +332,6 @@ async fn bluesky_callback(
             }
         }
 
-        let user = crate::db::users::UserRow::find_by_id(&state.db, user_id).await?
-            .ok_or_else(|| AppError::Internal("User from linked account not found".into()))?;
         let manager = auth::RefreshTokenManager { db: state.db.clone() };
         let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;
         let (refresh_token, _family) = manager.create(user.id).await?;
@@ -381,14 +414,7 @@ async fn bluesky_callback(
     } else {
         // New user — auto-complete signup with handle-derived username
         // Bluesky OAuth is the sole auth method, no username picker needed
-        let base_username = handle
-            .split('.')
-            .next()
-            .unwrap_or("user")
-            .to_lowercase()
-            .chars()
-            .filter(|c| c.is_alphanumeric() || *c == '_' || *c == '-')
-            .collect::<String>();
+        let base_username = bluesky_local_username(&handle);
 
         // Ensure username uniqueness
         let mut username = base_username.clone();
@@ -442,7 +468,7 @@ async fn bluesky_callback(
         // Fetch and import Bluesky profile data (avatar, banner, bio, display_name, stats)
         match bsky.get_profile_dpop(did).await {
             Ok(bsky_profile) => {
-                let display_name = if bsky_profile.display_name.is_empty() { handle.clone() } else { bsky_profile.display_name };
+                let display_name = bluesky_display_name(bsky_profile.display_name, &username);
                 let _ = sqlx::query(
                     "UPDATE users SET display_name = $1, bio = $2, avatar_url = $3, header_url = $4 WHERE id = $5"
                 )
@@ -1005,3 +1031,87 @@ async fn mastodon_callback(
     ))
     .into_response())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bluesky_local_username_is_first_label() {
+        assert_eq!(bluesky_local_username("rabiezaater.bsky.social"), "rabiezaater");
+        assert_eq!(bluesky_local_username("Example.BSKY.social"), "example");
+        assert_eq!(bluesky_local_username("alice"), "alice");
+        assert_eq!(bluesky_local_username("weird!!.bsky.social"), "weird");
+    }
+
+    #[test]
+    fn bluesky_display_name_falls_back_to_username_not_full_handle() {
+        assert_eq!(bluesky_display_name(String::new(), "rabiezaater"), "rabiezaater");
+        assert_eq!(
+            bluesky_display_name("Rabie Zaater".into(), "rabiezaater"),
+            "Rabie Zaater"
+        );
+    }
+
+    #[tokio::test]
+    async fn bluesky_signup_mints_native_actor_with_first_label_handle() {
+        crate::ap::testutil::enable_ap_flags();
+        let Some(pool) = crate::ap::testutil::connect_pool().await else {
+            return;
+        };
+        let Some(state) = crate::ap::testutil::test_state(&pool) else {
+            return;
+        };
+
+        let handle = format!("{}.bsky.social", crate::ap::testutil::unique().to_lowercase());
+        let username = bluesky_local_username(&handle);
+        assert!(!username.contains('.'), "first label must not contain dots");
+
+        let user = crate::db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create bluesky user");
+        let external_id = format!("did:plc:{}", crate::ap::testutil::unique());
+        crate::db::accounts::LinkedAccountRow::create(
+            &pool,
+            user.id,
+            "bluesky",
+            &external_id,
+            &handle,
+            "tok",
+            None,
+            None,
+            None,
+            None,
+            &serde_json::json!({ "did": external_id }),
+        )
+        .await
+        .expect("link bluesky");
+
+        crate::ap::issue::issue_actor_for_user(&state, user.id)
+            .await
+            .expect("issue actor");
+        let fresh = crate::db::users::UserRow::find_by_id(&pool, user.id)
+            .await
+            .expect("reload user")
+            .expect("user exists");
+        let actor_id = fresh.ap_actor_id.clone().expect("ap_actor_id set");
+        assert!(
+            actor_id.ends_with(&format!("/@{username}")),
+            "actor id {actor_id} must end with /@{username}"
+        );
+
+        let doc = crate::ap::actor::actor_document_json(&fresh, &actor_id, None, "bytescape.test");
+        assert_eq!(
+            doc["preferredUsername"].as_str(),
+            Some(username.as_str()),
+            "preferredUsername must be the first label"
+        );
+        assert!(!doc["preferredUsername"].as_str().unwrap().contains('.'));
+        assert_eq!(
+            doc["name"].as_str(),
+            Some(username.as_str()),
+            "name must match preferredUsername, not the full bsky handle"
+        );
+    }
+}
+
