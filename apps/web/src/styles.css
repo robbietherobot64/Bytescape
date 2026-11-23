@@ -8499,10 +8499,16 @@ html.app-no-glow,
 }
 .mlb-header {
   display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
-  padding: 12px 14px; border-bottom: 1px solid var(--border-dim, #2a2a2a);
+  /* Right padding reserves the corner occupied by the absolute .mlb-close (X),
+     so the inline follow button never slides under it. */
+  padding: 12px 48px 12px 14px; border-bottom: 1px solid var(--border-dim, #2a2a2a);
 }
 .mlb-author { display: flex; align-items: center; gap: 8px; min-width: 0; width: 100%; }
-.mlb-author-link { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; cursor: pointer; }
+/* Link sizes to content (shrinks + ellipsizes when long) so the follow button
+   sits directly beside the name/handle instead of being pushed to the far
+   right where the X lives. */
+.mlb-author-link { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 0 1 auto; cursor: pointer; }
+.mlb-author .post-author-handle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mlb-avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
 .mlb-avatar-fallback {
   display: flex; align-items: center; justify-content: center;
@@ -8538,6 +8544,9 @@ html.app-no-glow,
   .mlb-dialog { flex-direction: column; width: 100vw; height: 100vh; border-radius: 0; }
   .mlb-media { flex: 0 0 auto; height: 42vh; }
   .mlb-side { flex: 1 1 auto; min-width: 0; border-left: none; border-top: 1px solid var(--border-color, #333); overflow-y: auto; }
+  /* X floats over the media pane up top here, so the header needs no
+     corner reserve — keep the full content width on mobile. */
+  .mlb-header { padding-right: 14px; }
   .mlb-body, .mlb-comments { overflow: visible; }
   .mlb-comments-scroll { overflow: visible; }
 }
