@@ -250,7 +250,10 @@ async fn group_posts(
     )
     .await;
     if let Some(uid) = viewer {
-        stamp_my_votes(&state.db, uid, &mut posts).await;
+        // Reaction enrichment also stamps the viewer's standing vote
+        // (stamp_my_votes) and folds upvotes/downvotes into 👍/👎 chips —
+        // without it the community-page badges rendered no numbers.
+        crate::api::feed::enrich_with_reactions(&state.db, &mut posts, uid).await;
     }
     // Fire-and-forget count refresh for the community page (item: stale votes).
     let uris: Vec<String> = posts.iter().map(|p| p.id.clone()).collect();

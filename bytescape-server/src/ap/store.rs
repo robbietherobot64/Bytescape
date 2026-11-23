@@ -51,7 +51,17 @@ pub async fn insert_activity(
     Ok(r.rows_affected() > 0)
 }
 
-/// Queue one delivery row per inbox. Returns how many rows were newly created.
+/// Queue one delivery row per inbox. Returns how many rows were newly created
+/// or rearmed.
+///
+/// Re-enqueue is the self-heal path: the idempotent bridge arms (`ui_like` /
+/// `ui_dislike` re-clicks) re-submit the same `(activity_id, inbox_url)`. A
+/// row that previously hit `status = 'failed'` (terminal for the worker) is
+/// reset to `pending` with a fresh attempt budget so the retry runs against
+/// the current key material — otherwise a transient upstream failure (e.g.
+/// the pre-07a04c5 SPKI key-serve 400) permanently wedged that delivery.
+/// `delivered` and in-flight `pending` rows are untouched: the conflict
+/// update only fires `WHERE status = 'failed'`.
 pub async fn enqueue_for_inboxes(
     tx: &mut sqlx::PgConnection,
     activity_id: &str,
@@ -61,7 +71,11 @@ pub async fn enqueue_for_inboxes(
     for inbox in inboxes {
         let r = sqlx::query(
             "INSERT INTO ap_delivery_queue (activity_id, inbox_url) VALUES ($1, $2) \
-             ON CONFLICT (activity_id, inbox_url) DO NOTHING",
+             ON CONFLICT (activity_id, inbox_url) DO UPDATE \
+               SET status = 'pending', attempts = 0, next_attempt_at = now(), \
+                   updated_at = now() \
+             WHERE ap_delivery_queue.status = 'failed' \
+             RETURNING id",
         )
         .bind(activity_id)
         .bind(inbox)

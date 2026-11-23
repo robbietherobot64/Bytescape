@@ -556,6 +556,14 @@ async fn dispatch(
                 notify_post_interaction(&mut *tx, state, signer, obj, crate::ap::notify::TYPE_LIKE, activity_id).await?;
             }
         }
+        "Dislike" => {
+            // Remote downvote on a local post: tally it into the 👎 badge
+            // column (count only — dislike notifications are not a product
+            // surface yet).
+            if let Some(obj) = object_id {
+                apply_count(&mut *tx, obj, Count::Dislike, 1).await?;
+            }
+        }
         "Announce" => {
             if let Some(obj) = object_id {
                 apply_count(&mut *tx, obj, Count::Repost, 1).await?;
@@ -566,7 +574,7 @@ async fn dispatch(
             undo_effect(state, &mut *tx, signer, activity, object_id).await?;
         }
         // Everything else (Update, Delete, …) is stored but has no effect —
-        // core handling covers Create/Follow/Accept/Like/Announce/Undo.
+        // core handling covers Create/Follow/Accept/Like/Dislike/Announce/Undo.
         _ => {}
     }
     Ok(())
@@ -575,6 +583,7 @@ async fn dispatch(
 #[derive(Clone, Copy)]
 enum Count {
     Like,
+    Dislike,
     Repost,
 }
 
@@ -681,6 +690,7 @@ async fn apply_count(
 ) -> Result<(), AppError> {
     let col = match count {
         Count::Like => "like_count",
+        Count::Dislike => "downvote_count",
         Count::Repost => "repost_count",
     };
     let mapped = "(SELECT local_uri FROM ap_activities WHERE object_id = $1 \
@@ -777,6 +787,11 @@ async fn undo_effect(
         "Like" => {
             if let Some(obj) = &orig_object {
                 apply_count(&mut *tx, obj, Count::Like, -1).await?;
+            }
+        }
+        "Dislike" => {
+            if let Some(obj) = &orig_object {
+                apply_count(&mut *tx, obj, Count::Dislike, -1).await?;
             }
         }
         "Announce" => {
