@@ -8269,28 +8269,33 @@ html.app-no-glow,
   position: relative;
 }
 
-.sidebar-notif-dropdown {
-  top: calc(100% + 4px);
-  left: 0;
-  right: auto;
-  z-index: 520;
-}
-
 .notification-bell-dropdown {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
+  /* position: fixed (not absolute): an ancestor overflow clip - the rail's
+     overflow-y: auto - cuts off absolutely positioned descendants no matter
+     their z-index. Fixed escapes the clip, so the panel holds wherever
+     SidebarNav mounts. SidebarNav measures the nav item and pins top/left
+     (and a viewport-clamped max-height) inline. */
+  position: fixed;
+  display: flex;
+  flex-direction: column;
   width: 320px;
   max-width: 90vw;
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   border-radius: 6px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-  z-index: 500;
   overflow: hidden;
 }
 
+/* Declared after the base rule so it wins the cascade (both are single-class
+   selectors). Fixed in the root stacking context: paints above feed content
+   and page chrome, below modals (1000+). */
+.sidebar-notif-dropdown {
+  z-index: 520;
+}
+
 .notification-bell-header {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -8311,6 +8316,8 @@ html.app-no-glow,
 }
 
 .notification-bell-list {
+  flex: 1 1 auto;
+  min-height: 0;
   max-height: 320px;
   overflow-y: auto;
 }
@@ -8359,6 +8366,7 @@ html.app-no-glow,
 }
 
 .notification-bell-seeall {
+  flex: none;
   width: 100%;
   padding: 10px;
   background: none;

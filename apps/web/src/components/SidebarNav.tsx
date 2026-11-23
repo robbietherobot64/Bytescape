@@ -22,8 +22,8 @@ interface NavItem {
 
 /** Global left-rail order. Disabled entries are not built yet (stub slots). */
 const NAV_ITEMS: NavItem[] = [
-  { tab: 'Profile', label: 'Profile' },
   { tab: 'Notifications', label: 'Notifications' },
+  { tab: 'Profile', label: 'Profile' },
   { tab: 'Feed', label: 'Feed' },
   { tab: 'Groups', label: 'Groups' },
   { tab: 'Events', label: 'Events' },
@@ -59,6 +59,33 @@ export default function SidebarNav({ activeTab, onNavigate, eventCount, onLogout
   const [notifItems, setNotifItems] = React.useState<NotificationItem[]>([]);
   const [notifOpen, setNotifOpen] = React.useState(false);
   const notifRef = React.useRef<HTMLDivElement>(null);
+  // The panel is position:fixed so it escapes the rail's overflow-y:auto clip
+  // (an ancestor overflow clip cuts absolute descendants regardless of
+  // z-index). Its viewport coordinates are measured from the nav item wrapper:
+  // on open, and on scroll/resize while open (scroll is captured - the rail
+  // itself is the scroll container).
+  const [panelPos, setPanelPos] = React.useState<{ top: number; left: number; maxHeight: number } | null>(null);
+  const placePanel = React.useCallback(() => {
+    const wrapper = notifRef.current;
+    if (!wrapper) return;
+    const margin = 8;
+    const rect = wrapper.getBoundingClientRect();
+    const top = rect.bottom + 4;
+    // Keep the 320px panel fully inside the viewport horizontally.
+    const left = Math.min(Math.max(rect.left, margin), window.innerWidth - 320 - margin);
+    setPanelPos({ top, left, maxHeight: Math.max(240, window.innerHeight - top - margin) });
+  }, []);
+
+  React.useLayoutEffect(() => {
+    if (!notifOpen) return;
+    placePanel();
+    window.addEventListener('resize', placePanel);
+    window.addEventListener('scroll', placePanel, true);
+    return () => {
+      window.removeEventListener('resize', placePanel);
+      window.removeEventListener('scroll', placePanel, true);
+    };
+  }, [notifOpen, placePanel]);
 
   const refreshNotifs = React.useCallback(async () => {
     try {
@@ -153,7 +180,12 @@ export default function SidebarNav({ activeTab, onNavigate, eventCount, onLogout
               <Badge count={notifUnread} />
             </button>
             {notifOpen && (
-              <div className="notification-bell-dropdown sidebar-notif-dropdown" role="dialog" aria-label="Recent notifications">
+              <div
+                className="notification-bell-dropdown sidebar-notif-dropdown"
+                role="dialog"
+                aria-label="Recent notifications"
+                style={panelPos ? { top: panelPos.top, left: panelPos.left, maxHeight: panelPos.maxHeight } : undefined}
+              >
                 <div className="notification-bell-header">
                   <span>Notifications</span>
                   <button className="notification-bell-markall" onClick={markAllNotifsRead}>

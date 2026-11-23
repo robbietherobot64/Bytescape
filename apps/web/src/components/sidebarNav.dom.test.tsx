@@ -9,7 +9,7 @@ import type { NotificationItem } from '../utils/api';
 
 // jsdom DOM suite for the round-11 nav notifications cluster: real events,
 // real api() URL construction, a stubbed fetch. Covers: nav order
-// (Notifications above Feed), the unread badge on the nav item, the compact
+// (Notifications strictly first), the unread badge on the nav item, the compact
 // panel (items + Mark all read), "See all notifications ->" wiring to the
 // full notifications screen, and the read-all -> bytescape:notificationsChanged
 // -> refetch loop that clears the badge.
@@ -125,13 +125,13 @@ const notifButton = () => container.querySelector<HTMLElement>('[aria-label^="No
 const panel = () => container.querySelector('[role="dialog"][aria-label="Recent notifications"]');
 
 describe('SidebarNav notifications cluster (round 11)', () => {
-  it('orders Notifications above Feed and shows the unread badge on the nav item', async () => {
+  it('orders Notifications first and shows the unread badge on the nav item', async () => {
     await mount(<SidebarNav activeTab="Feed" onNavigate={onNavigate} onLogout={() => {}} />);
     await flush();
 
     const iNotif = findNav('Notifications');
     const iFeed = findNav('Feed');
-    expect(iNotif).toBeGreaterThanOrEqual(0);
+    expect(iNotif).toBe(0);
     expect(iFeed).toBeGreaterThan(iNotif);
 
     const btn = notifButton()!;
