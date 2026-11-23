@@ -33,6 +33,13 @@ rsync -az --chmod=D755,F644 apps/web/dist/assets/ "${REMOTE}assets/"
 #     document so its favicon/brand links can never 404.
 rsync -az --chmod=D755,F644 apps/web/dist/brand/ "${REMOTE}brand/"
 
+# 1c. OAuth client metadata for the Caddy static root (see the @oauth_meta
+#     block in the Caddyfile: /oauth/client-metadata.json is served STATICALLY
+#     from /srv/.../static/, shadowing the dynamic handler). Keep it in lockstep
+#     with deploy/client-metadata.json or the served scopes silently drift from
+#     BSKY_OAUTH_SCOPES (stale file = tokens minted without write grants).
+rsync -az --chmod=D755,F644 deploy/client-metadata.json root@test.bytescape.social:/srv/bytescape-test/static/client-metadata.json
+
 # 2. THEN the entry document — from this moment the new hashes are reachable.
 rsync -az --chmod=D755,F644 apps/web/dist/index.html "${REMOTE}"
 
