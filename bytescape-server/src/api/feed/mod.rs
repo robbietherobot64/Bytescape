@@ -239,6 +239,79 @@ pub fn tag_sources(posts: &mut [FeedPost], kind: &str, label: &str) {
     }
 }
 
+/// Group ref attach (owner bug 2026-11-22, live on test): combined-feed tiers
+/// ("follows", "hashtags", AP discover, ...) never SELECT `group_actor_id`,
+/// so group posts surfacing on feed cards carried no `GroupRef` — the community
+/// row (`/c/name@instance` + Follow) never rendered (acceptance: the community
+/// chip renders everywhere the platform chip renders). URI-keyed post-pass:
+/// one PK lookup covering every tier at once, run after the merge. Rows already
+/// carrying `group` (platform pool, source-scoped pools) are untouched, so no
+/// duplicate chip. Seed phase also flows through here (seed/full on the same
+/// endpoint).
+pub async fn attach_missing_group_refs(
+    db: &sqlx::PgPool,
+    posts: &mut [FeedPost],
+) {
+    let uris: Vec<&str> = posts
+        .iter()
+        .filter(|p| p.group.is_none() && !p.id.is_empty())
+        .map(|p| p.id.as_str())
+        .collect();
+    if uris.is_empty() {
+        return;
+    }
+    let rows: Vec<(String, String)> = sqlx::query_as(
+        "SELECT uri, group_actor_id FROM appview_posts \
+         WHERE uri = ANY($1:text[]) AND group_actor_id IS NOT NULL",
+    )
+    .bind(&uris)
+    .fetch_all(db)
+    .await
+    .unwrap_or_default();
+    if rows.is_empty() {
+        return;
+    }
+    let actor_ids: Vec<&str> = rows.iter().map(|(_, a)| a.as_str()).collect();
+    // GroupRef derives no FromRow — decode as a tuple in SELECT order and map.
+    let group_rows: Vec<(String, String, Option<String>, String, String, bool)> = sqlx::query_as(
+        "SELECT actor_id, name, title, instance, kind, nsfw FROM ap_groups \
+         WHERE actor_id = ANY($1:text[])",
+    )
+    .bind(&actor_ids)
+    .fetch_all(db)
+    .await
+    .unwrap_or_default();
+    if group_rows.is_empty() {
+        return;
+    }
+    let groups: Vec<GroupRef> = group_rows
+        .into_iter()
+        .map(|(actor_id, name, title, instance, kind, nsfw)| GroupRef {
+            actor_id,
+            name,
+            title,
+            instance,
+            kind,
+            nsfw,
+        })
+        .collect();
+    let group_map: std::collections::HashMap<String, GroupRef> = groups
+        .into_iter()
+        .map(|g| (g.actor_id.clone(), g))
+        .collect();
+    let uri_group: std::collections::HashMap<&str, &GroupRef> = rows
+        .iter()
+        .filter_map(|(uri, actor)| group_map.get(actor).map(|g| (uri.as_str(), g)))
+        .collect();
+    for p in posts.iter_mut() {
+        if p.group.is_none() {
+            if let Some(g) = uri_group.get(p.id.as_str()) {
+                p.group = Some((*g).clone());
+            }
+        }
+    }
+}
+
 /// Provenance fill: every post answers "where did this come from". Unmatched
 /// non-followed content is honestly marked Discover (it matched no
 /// subscription). Followed authors carry no chip — their follow state is the
@@ -1529,6 +1602,9 @@ async fn combined_feed(
         sources::refresh_engagement_counts(&http, &mut posts, sort, 100).await;
         sort.sort_posts_ranked(&mut posts, &demotions);
 
+        // Group posts from any tier need their GroupRef before chips render
+        // (owner bug 2026-11-22, community row missing on feed cards).
+        attach_missing_group_refs(&state.db, &mut posts).await;
         fill_provenance(&mut posts);
 
 
@@ -2183,6 +2259,7 @@ async fn combined_feed(
     filter::apply_nsfw_policy(&mut posts, viewer_nsfw_pref);
     filter::apply_source_mix(&mut posts, query.source_mix.as_deref());
     filter::apply_platform_filter(&mut posts, query.platform.as_deref());
+    attach_missing_group_refs(&state.db, &mut posts).await;
     fill_provenance(&mut posts);
 
     // Build cursor

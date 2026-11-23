@@ -1465,6 +1465,11 @@ async fn fetch_group_default_population(
     if out.len() < cap {
         let tail = fetch_popular_group_content(db, ctx, limit).await;
         extend_deduped(&mut out, tail, cap);
+        // The popular scope stamps nothing by design; re-attribute only the
+        // unstamped tail rows that genuinely match a home branch (followed
+        // author / topic / hashtag) — match-only, no else-fallback, so rows
+        // matching nothing keep their honest no-chip answer.
+        stamp_popular_group_provenance(&mut out, ctx);
     }
     out
 }
@@ -1846,31 +1851,35 @@ async fn fetch_appview_group_scope_sql(
     out
 }
 
+/// A group post matches an interest tag via its content OR its community
+/// name/title (the ingest writes the community name as a `#community` tag,
+/// so interest matches often come through the group identity, not the text).
+fn group_matches_tag(p: &super::FeedPost, tag: &str) -> bool {
+    if super::post_contains_tag_pub(p, tag) {
+        return true;
+    }
+    if let Some(g) = &p.group {
+        let t = tag.trim_start_matches('#').to_lowercase();
+        return g.name.to_lowercase() == t
+            || g.title.as_deref().map(|x| x.to_lowercase()) == Some(t.clone());
+    }
+    false
+}
+
 /// Provenance chips (owner round 3): each group post answers "where did this
 /// come from" — the branch (follow / topic feed / hashtag / subscription) that
 /// matched it, mirroring the events surface's ProvenanceView. Computed
 /// server-side per scope and rendered as `matched_sources` chips.
 fn stamp_group_provenance(posts: &mut [super::FeedPost], scope: &str, ctx: &GroupScopeCtx) {
     use super::SourceMatch;
-    // A group post matches an interest tag via its content OR its community
-    // name/title (the ingest writes the community name as a `#community` tag,
-    // so interest matches often come through the group identity, not the text).
-    let matches_tag = |p: &super::FeedPost, tag: &str| -> bool {
-        if super::post_contains_tag_pub(p, tag) {
-            return true;
-        }
-        if let Some(g) = &p.group {
-            let t = tag.trim_start_matches('#').to_lowercase();
-            return g.name.to_lowercase() == t
-                || g.title.as_deref().map(|x| x.to_lowercase()) == Some(t.clone());
-        }
-        false
-    };
+    let matches_tag = group_matches_tag;
     for p in posts.iter_mut() {
         match scope {
             // The popular default-population fallback matched no viewer
             // source — it earns NO provenance chip (chips are "truthful by
-            // construction"; an unattributed row is the honest answer).
+            // construction"; an unattributed row is the honest answer). The
+            // caller re-attributes tail rows that DO match a home branch via
+            // `stamp_popular_group_provenance` (match-only, no fallback).
             "popular" => {}
             "subscriptions" => p.matched_sources.push(SourceMatch {
                 label: "Subscriptions".into(),
@@ -1945,6 +1954,42 @@ fn stamp_group_provenance(posts: &mut [super::FeedPost], scope: &str, ctx: &Grou
                     });
                 }
             }
+        }
+        p.matched_sources.sort_by_key(|m| m.rank);
+    }
+}
+
+/// Re-attribute popular-tail rows in the default population: the popular
+/// scope's SQL never filters by viewer source, so those rows arrived with no
+/// chips — but a tail row can still genuinely match a followed author, feed
+/// topic, or hashtag (the Groups-tab default fills from popular once the home
+/// layers underfill). Push ONLY on a real branch match; a row matching
+/// nothing keeps no chip (same "truthful by construction" answer as before).
+fn stamp_popular_group_provenance(posts: &mut [super::FeedPost], ctx: &GroupScopeCtx) {
+    use super::SourceMatch;
+    for p in posts.iter_mut() {
+        if !p.matched_sources.is_empty() {
+            continue;
+        }
+        let author = p.author_external_id.as_deref().unwrap_or("");
+        if !author.is_empty() && ctx.followed_dids.iter().any(|d| d == author) {
+            p.matched_sources.push(SourceMatch {
+                label: "Following".into(),
+                kind: "following".into(),
+                rank: 2,
+            });
+        } else if let Some(topic) = ctx.feed_topics.iter().find(|t| group_matches_tag(p, t)) {
+            p.matched_sources.push(SourceMatch {
+                label: topic.clone(),
+                kind: "feeds".into(),
+                rank: 0,
+            });
+        } else if let Some(tag) = ctx.hashtag_tags.iter().find(|t| group_matches_tag(p, t)) {
+            p.matched_sources.push(SourceMatch {
+                label: tag.clone(),
+                kind: "hashtag".into(),
+                rank: 1,
+            });
         }
         p.matched_sources.sort_by_key(|m| m.rank);
     }
@@ -3328,6 +3373,89 @@ mod default_population_tests {
 
         let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = ANY($1::text[])")
             .bind(vec![group_uri.clone(), regular_uri.clone()])
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM ap_groups WHERE actor_id = $1")
+            .bind(&actor)
+            .execute(&pool)
+            .await;
+    }
+
+    /// Owner bug (2026-11-22, live on test): popular-tail rows that genuinely
+    /// match the viewer's context rendered with NO provenance chip. The default
+    /// population must attribute matching tail rows honestly — and leave rows
+    /// matching nothing chip-less (truthful by construction).
+    #[tokio::test]
+    async fn default_population_stamps_matching_tail_rows() {
+        let Some(pool) = connect_pool().await else { return };
+        let u = crate::ap::testutil::unique();
+        let tag = format!("tailfill{u}");
+        let actor = format!("https://tailfill.test/c/{u}");
+        let matched_uri = format!("https://tailfill.test/post/{u}m");
+        let other_uri = format!("https://tailfill.test/post/{u}o");
+
+        sqlx::query("INSERT INTO ap_groups (actor_id, name, instance) VALUES ($1, $2, 'tailfill.test')")
+            .bind(&actor)
+            .bind(format!("g{u}"))
+            .execute(&pool)
+            .await
+            .expect("group row inserts");
+        // Two group posts, neither followed: they land in the popular tail.
+        // One carries the viewer's topic tag in its text.
+        for (uri, cid_suffix, text) in [
+            (&matched_uri, "m", format!("matched fixture #{tag}")),
+            (&other_uri, "o", "unrelated fixture".to_string()),
+        ] {
+            sqlx::query(
+                "INSERT INTO appview_posts (uri, cid, author_did, text, created_at, group_actor_id) \
+                 VALUES ($1, $2, $3, $4, now(), $5)",
+            )
+            .bind(uri)
+            .bind(format!("cid{cid_suffix}{u}"))
+            .bind(format!("https://tailfill.test/u/{u}"))
+            .bind(&text)
+            .bind(&actor)
+            .execute(&pool)
+            .await
+            .expect("post insert");
+        }
+
+        let ctx = GroupScopeCtx {
+            followed_dids: Vec::new(),
+            interest_tags: Vec::new(),
+            feed_topics: vec![tag.clone()],
+            hashtag_tags: Vec::new(),
+            subscribed_groups: Vec::new(),
+        };
+
+        let out = super::fetch_group_default_population(&pool, &ctx, 50).await;
+
+        let matched = out
+            .iter()
+            .find(|p| p.id == matched_uri)
+            .expect("matched tail row served");
+        assert!(
+            matched
+                .matched_sources
+                .iter()
+                .any(|m| m.kind == "feeds" && m.label == tag),
+            "a tail row matching the viewer's topic must carry a feeds chip \
+             (got: {:?})",
+            matched.matched_sources
+        );
+        let other = out
+            .iter()
+            .find(|p| p.id == other_uri)
+            .expect("unmatched tail row served");
+        assert!(
+            other.matched_sources.is_empty(),
+            "a tail row matching nothing keeps no chip — truthful by \
+             construction (got: {:?})",
+            other.matched_sources
+        );
+
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = ANY($1::text[])")
+            .bind(vec![matched_uri, other_uri])
             .execute(&pool)
             .await;
         let _ = sqlx::query("DELETE FROM ap_groups WHERE actor_id = $1")
