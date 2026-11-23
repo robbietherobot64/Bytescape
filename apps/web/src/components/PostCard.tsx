@@ -3,6 +3,7 @@ import Hls from 'hls.js';
 import type { EmbedInfo, FeedPost, GroupRef, MediaAttachment } from '../utils/api';
 import { isStoryQuoteUri, api, feedApi, groupsApi, muteApi, interactionFailedToast } from '../utils/api';
 import { commentCountLabel } from '../utils/commentCount';
+import { authorNameSlot } from '../utils/authorName';
 import { communityContext } from '../utils/community';
 import { replyPrefillText } from '../utils/replyPrefill';
 import { formatSourceBadgeLabel } from '../utils/formatSource';
@@ -873,9 +874,13 @@ export default function PostCard({
                 )}
               </div>
             )}
-            <span className="post-author-name">
-              {post.display_name || post.author.display_name || post.author.handle}
-            </span>
+            {(() => {
+              const name = authorNameSlot(
+                post.display_name || post.author.display_name,
+                post.author.handle,
+              );
+              return name ? <span className="post-author-name">{name}</span> : null;
+            })()}
             <span className="post-author-handle">{post.author.handle}</span>
             <span className="post-action-chip" title="Network this post came from">
               {formatSourceBadgeLabel(post.source)}
@@ -1168,7 +1173,13 @@ export default function PostCard({
                 <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 12, background: 'var(--bg-secondary)', marginBottom: 16, opacity: 0.9 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                     {post.author?.avatar && <img src={post.author.avatar} alt="" style={{ width: 28, height: 28, borderRadius: '50%' }} />}
-                    <strong style={{ fontSize: 13 }}>{post.author?.display_name || post.display_name}</strong>
+                    {(() => {
+                      const name = authorNameSlot(
+                        post.author?.display_name || post.display_name,
+                        post.author?.handle,
+                      );
+                      return name ? <strong style={{ fontSize: 13 }}>{name}</strong> : null;
+                    })()}
                     <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>@{post.author?.handle}</span>
                   </div>
                   <p style={{ whiteSpace: 'pre-wrap', margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>{post.content}</p>

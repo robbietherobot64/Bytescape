@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PostCard, { CommunityFollowButton, FollowButton, HlsVideo, openAuthorProfile } from './PostCard';
 import type { FeedPost, GroupRef } from '../utils/api';
+import { authorNameSlot } from '../utils/authorName';
 import { communityContext } from '../utils/community';
 
 /**
@@ -176,9 +177,13 @@ export default function MediaLightbox({
                     {(post.author.handle || '?').replace(/^@/, '')[0]?.toUpperCase() || '?'}
                   </span>
                 )}
-                <span className="mlb-author-name">
-                  {post.display_name || post.author.display_name || post.author.handle}
-                </span>
+                {(() => {
+                  const name = authorNameSlot(
+                    post.display_name || post.author.display_name,
+                    post.author.handle,
+                  );
+                  return name ? <span className="mlb-author-name">{name}</span> : null;
+                })()}
                 <span className="post-author-handle">{post.author.handle}</span>
               </span>
               {!ownPost && post.author.handle && <FollowButton post={post} />}
