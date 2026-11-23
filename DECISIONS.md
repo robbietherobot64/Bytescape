@@ -8,6 +8,24 @@ One line per decision, newest first. Rationale lives in the referenced doc.
 
 ## 2026-11-22
 
+- **Group counts refresh + outbound group votes fixed (owner QA round 12):**
+  ingest writes `like_count` for group posts and the count refresh parses PieFed
+  `/p/{id}` URLs (previously `counts_refreshed_at` stayed NULL and counts stayed
+  0), local group vote transitions bump `upvote_count`/`downvote_count` with the
+  right up/down deltas, `enrich_with_reactions` stamps `my_vote`, and the group
+  vote branch in `PostCard.tsx` applies the optimistic delta — verified live:
+  `lemmy.world/post/54445462` went 0 → 1059 with a fresh
+  `counts_refreshed_at`. (commit `1f1344e`)
+- **Actor documents serve SPKI PEM, storage stays PKCS#1:** Lemmy rejected our
+  signatures with HTTP 400 `ASN.1 error: PEM error: unexpected PEM type label`
+  because both serve paths emitted the stored PKCS#1 key (`BEGIN RSA PUBLIC
+  KEY`); `ap/actor.rs` and `ap/retire.rs` now run the stored PEM through
+  `keys::spki_public_pem` (serve-time conversion — inbound `parse_public_key`
+  still accepts both). Lemmy's own stores still hold the pre-fix doc, so
+  deliveries clear as each remote's actor cache refreshes (`thelemmy.club`
+  delivered post-deploy; `lemmy.world` requeued after its cache expires).
+  (commit `07a04c5`)
+
 - **Hardcoded hacker-green paints converted to theme tokens — every surface
   follows the active theme (owner QA 2026-11-22):** raw `rgba(0,255,65,…)`
   fills/borders/shadows become `color-mix(in srgb, var(--accent) N%, transparent)`,
