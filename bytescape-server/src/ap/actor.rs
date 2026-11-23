@@ -106,7 +106,9 @@ pub(crate) fn actor_document_json_with_lock(
         "publicKey": {
             "id": format!("{}#main-key", actor_id),
             "owner": actor_id,
-            "publicKeyPem": user.ap_public_key_pem.clone().unwrap_or_default(),
+            "publicKeyPem": crate::ap::keys::spki_public_pem(
+                user.ap_public_key_pem.as_deref().unwrap_or_default(),
+            ),
         },
         "icon": user.avatar_url.as_ref().map(|u| json!({
             "type": "Image",
@@ -612,8 +614,10 @@ mod tests {
         let doc: Value = serde_json::from_slice(&bytes).expect("JSON");
         assert_eq!(doc["type"], json!("Person"), "draining actor serves a key document");
         assert!(
-            doc["publicKey"]["publicKeyPem"].as_str().is_some_and(|p| !p.is_empty()),
-            "key document carries the public key for signature verification"
+            doc["publicKey"]["publicKeyPem"]
+                .as_str()
+                .is_some_and(|p| p.starts_with("-----BEGIN PUBLIC KEY-----")),
+            "key document carries an SPKI public key (Lemmy rejects PKCS#1)"
         );
 
         // WebFinger stops resolving the handle the moment retirement starts.
