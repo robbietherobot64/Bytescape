@@ -24,7 +24,11 @@ One line per decision, newest first. Rationale lives in the referenced doc.
   still accepts both). Lemmy's own stores still hold the pre-fix doc, so
   deliveries clear as each remote's actor cache refreshes (`thelemmy.club`
   delivered post-deploy; `lemmy.world` requeued after its cache expires).
-  (commit `07a04c5`)
+  (commit `07a04c5`) — verified end-to-end 2026-11-23: a fresh Like from
+  `@logintest1` (actor never cached by lemmy.world) to a `lemmy.world/c/dogs`
+  post was `delivered` on attempt 1 with no 400; the 13 legacy
+  `@lovingisliving` rows still 400 (their cached pre-fix doc for that actor
+  persists) and will clear once lemmy.world refreshes it.
 
 - **Hardcoded hacker-green paints converted to theme tokens — every surface
   follows the active theme (owner QA 2026-11-22):** raw `rgba(0,255,65,…)`
