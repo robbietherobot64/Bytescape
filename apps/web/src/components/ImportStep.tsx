@@ -367,11 +367,6 @@ export default function ImportStep({ onComplete, onSkip, embedded }: Props) {
             <button className="btn" style={{ background: 'var(--accent)', color: '#000', border: 'none', fontWeight: 600, textAlign: 'left', padding: '10px 14px', fontSize: 13, width: '100%' }} onClick={() => setPhase('upload')}>
               📦 I already have my archive — upload it now
             </button>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
-              <button className="btn-link" onClick={onSkip} style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                Skip for now
-              </button>
-            </div>
           </div>
         )}
 
