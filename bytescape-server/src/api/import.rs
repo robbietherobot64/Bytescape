@@ -16,12 +16,24 @@ use uuid::Uuid;
 use crate::{auth, db, error::AppError, AppState};
 use sqlx::Row;
 
+/// Hard cap for archive uploads. The handler streams the archive to a temp
+/// file, so this bounds disk/bandwidth rather than memory. GDPR exports with
+/// videos can be large; the default is deliberately generous (4 GiB) but no
+/// longer unlimited, and `IMPORT_MAX_BYTES` can raise it for an operator.
+pub(crate) fn import_body_limit() -> usize {
+    std::env::var("IMPORT_MAX_BYTES")
+        .ok()
+        .and_then(|v| v.trim().parse::<usize>().ok())
+        .filter(|v| *v > 0)
+        .unwrap_or(4 * 1024 * 1024 * 1024)
+}
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/import", post(unified_import))
         .route("/api/import/stream", post(unified_import_stream))
         .route("/api/import/{session_id}/social-graph", get(social_graph_handler))
-        .layer(DefaultBodyLimit::disable())
+        .layer(DefaultBodyLimit::max(import_body_limit()))
 }
 
 fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> {
@@ -877,7 +889,7 @@ pub(crate) fn parse_contacts_from_archive(temp_path: &str, source: &str) -> Vec<
     contacts
 }
 
-/// Adapter: tokio UnboundedSender can be used as a simple sync sender from std threads
+/// Wrap a tokio sender for use from sync code
 pub struct StdSyncSender(tokio::sync::mpsc::UnboundedSender<String>);
 
 impl StdSyncSender {
@@ -889,6 +901,74 @@ impl StdSyncSender {
 /// Wrap a tokio sender for use from sync code
 pub fn tokio_to_std_sender(tx: &tokio::sync::mpsc::UnboundedSender<String>) -> StdSyncSender {
     StdSyncSender(tx.clone())
+}
+
+// ─── Tracker surface classification ─────────────────────────────────────────
+//
+// ZIP members whose names match a pattern below are reported to the import UI
+// as SSE `{"type":"tracker","category":…,"filename":…,"count":1}` events.
+// First matching category wins (table order, pattern order), matching the
+// original Facebook behavior.
+
+/// Facebook export tracker surfaces: (category, filename patterns).
+const FB_TRACKER_CATEGORIES: &[(&'static str, &'static [&'static str])] = &[
+    ("ad_preferences", &["ad_preferences", "advertisers"]),
+    ("off_facebook_activity", &["off_facebook_activity", "your_off_facebook_activity"]),
+    ("apps_and_websites", &["apps_and_websites"]),
+    ("location_history", &["location_history", "location"]),
+    ("search_history", &["search_history"]),
+    ("device_info", &["device_info"]),
+    ("account_activity", &["account_activity"]),
+];
+
+/// Instagram/Threads export tracker surfaces, consulted before the Facebook
+/// table so Instagram-specific paths get Instagram-specific categories.
+const IG_TRACKER_CATEGORIES: &[(&'static str, &'static [&'static str])] = &[
+    ("ad_views", &["ads_and_topics/ads_viewed", "ads_and_topics/in-app_message"]),
+    ("content_views", &[
+        "ads_and_topics/posts_viewed",
+        "ads_and_topics/videos_watched",
+        "ads_and_topics/posts_you're_not_interested_in",
+        "ads_and_topics/profiles_you're_not_interested_in",
+    ]),
+    ("ad_preferences", &["instagram_ads_and_businesses/ad_preferences"]),
+    ("advertisers", &[
+        "instagram_ads_and_businesses/advertisers_using_your_activity_or_information",
+        "instagram_ads_and_businesses/ads_about_meta",
+        "instagram_ads_and_businesses/other_categories_used_to_reach_you",
+    ]),
+    ("apps_and_websites", &["apps_and_websites_off_of_instagram"]),
+    ("synced_contacts", &["connections/contacts/synced_contacts"]),
+    ("search_history", &["logged_information/recent_searches/profile_searches"]),
+    ("location_history", &["personal_information/information_about_you/locations_of_interest"]),
+];
+
+/// Classify a Facebook export ZIP member name as a tracker surface.
+/// Returns `(category, matched_pattern)`.
+pub fn classify_tracker(name: &str) -> Option<(&'static str, &'static str)> {
+    match_tracker_table(FB_TRACKER_CATEGORIES, name)
+}
+
+/// Classify an Instagram/Threads export ZIP member name as a tracker surface:
+/// Instagram-specific patterns first, then the Facebook table.
+/// Returns `(category, matched_pattern)`.
+pub fn classify_tracker_instagram(name: &str) -> Option<(&'static str, &'static str)> {
+    match_tracker_table(IG_TRACKER_CATEGORIES, name)
+        .or_else(|| match_tracker_table(FB_TRACKER_CATEGORIES, name))
+}
+
+fn match_tracker_table(
+    table: &[(&'static str, &'static [&'static str])],
+    name: &str,
+) -> Option<(&'static str, &'static str)> {
+    for &(category, patterns) in table {
+        for &pattern in patterns {
+            if name.contains(pattern) {
+                return Some((category, pattern));
+            }
+        }
+    }
+    None
 }
 
 // ─── Social Graph API endpoint ──────────────────────────────────────────────
@@ -1131,5 +1211,132 @@ mod tests {
         assert_eq!(contacts[0].contact_name, "HTML Person One");
         assert_eq!(contacts[0].contact_handle.as_deref(), Some("html_person_one"));
         assert_eq!(contacts[1].contact_name, "HTML Person Two");
+    }
+
+    // ─── Tracker surface classification ─────────────────────────────────────
+
+    /// Facebook classification must be byte-identical to the original inline
+    /// table: table order, first matching pattern wins.
+    #[test]
+    fn facebook_tracker_classification_preserved() {
+        assert_eq!(
+            classify_tracker("facebook-123/some_export/ad_preferences.json"),
+            Some(("ad_preferences", "ad_preferences"))
+        );
+        assert_eq!(
+            classify_tracker("facebook-123/some_export/advertisers.json"),
+            Some(("ad_preferences", "advertisers"))
+        );
+        // `your_off_facebook_activity` contains the `off_facebook_activity`
+        // pattern, which is listed first — first pattern wins.
+        assert_eq!(
+            classify_tracker("facebook-123/your_off_facebook_activity/website_activity.json"),
+            Some(("off_facebook_activity", "off_facebook_activity"))
+        );
+        assert_eq!(
+            classify_tracker("facebook-123/apps_and_websites.json"),
+            Some(("apps_and_websites", "apps_and_websites"))
+        );
+        assert_eq!(
+            classify_tracker("facebook-123/location_history.json"),
+            Some(("location_history", "location_history"))
+        );
+        assert_eq!(
+            classify_tracker("facebook-123/search_history.json"),
+            Some(("search_history", "search_history"))
+        );
+        assert_eq!(
+            classify_tracker("facebook-123/device_info.json"),
+            Some(("device_info", "device_info"))
+        );
+        assert_eq!(
+            classify_tracker("facebook-123/account_activity.json"),
+            Some(("account_activity", "account_activity"))
+        );
+        assert_eq!(classify_tracker("facebook-123/some_export/other_file.json"), None);
+        assert_eq!(
+            classify_tracker("personal_information/information_about_you/possible_phone_numbers.json"),
+            None
+        );
+    }
+
+    #[test]
+    fn instagram_tracker_classification_specific_surfaces() {
+        assert_eq!(
+            classify_tracker_instagram("ads_information/ads_and_topics/ads_viewed.json"),
+            Some(("ad_views", "ads_and_topics/ads_viewed"))
+        );
+        assert_eq!(
+            classify_tracker_instagram("ads_information/ads_and_topics/posts_viewed.json"),
+            Some(("content_views", "ads_and_topics/posts_viewed"))
+        );
+        assert_eq!(
+            classify_tracker_instagram("ads_information/ads_and_topics/videos_watched.json"),
+            Some(("content_views", "ads_and_topics/videos_watched"))
+        );
+        assert_eq!(
+            classify_tracker_instagram("instagram_ads_and_businesses/ad_preferences.json"),
+            Some(("ad_preferences", "instagram_ads_and_businesses/ad_preferences"))
+        );
+        // IG-specific path wins over the Facebook fallback table
+        // (the FB table would classify it as `ad_preferences`).
+        assert_eq!(
+            classify_tracker_instagram(
+                "instagram_ads_and_businesses/advertisers_using_your_activity_or_information.json"
+            ),
+            Some((
+                "advertisers",
+                "instagram_ads_and_businesses/advertisers_using_your_activity_or_information"
+            ))
+        );
+        assert_eq!(
+            classify_tracker_instagram("instagram_ads_and_businesses/ads_about_meta.json"),
+            Some(("advertisers", "instagram_ads_and_businesses/ads_about_meta"))
+        );
+        assert_eq!(
+            classify_tracker_instagram(
+                "instagram_ads_and_businesses/other_categories_used_to_reach_you.json"
+            ),
+            Some((
+                "advertisers",
+                "instagram_ads_and_businesses/other_categories_used_to_reach_you"
+            ))
+        );
+        assert_eq!(
+            classify_tracker_instagram(
+                "apps_and_websites_off_of_instagram/apps_and_websites/your_activity_off_meta_technologies_settings.json"
+            ),
+            Some(("apps_and_websites", "apps_and_websites_off_of_instagram"))
+        );
+        assert_eq!(
+            classify_tracker_instagram("connections/contacts/synced_contacts.json"),
+            Some(("synced_contacts", "connections/contacts/synced_contacts"))
+        );
+        assert_eq!(
+            classify_tracker_instagram("logged_information/recent_searches/profile_searches.json"),
+            Some(("search_history", "logged_information/recent_searches/profile_searches"))
+        );
+        assert_eq!(
+            classify_tracker_instagram(
+                "personal_information/information_about_you/locations_of_interest.json"
+            ),
+            Some((
+                "location_history",
+                "personal_information/information_about_you/locations_of_interest"
+            ))
+        );
+        // Facebook-table fallback still applies to IG/Threads archives
+        assert_eq!(
+            classify_tracker_instagram(
+                "security_and_login_information/login_and_profile_creation/last_known_location.json"
+            ),
+            Some(("location_history", "location"))
+        );
+        // Non-tracker files never match
+        assert_eq!(
+            classify_tracker_instagram("personal_information/information_about_you/possible_phone_numbers.json"),
+            None
+        );
+        assert_eq!(classify_tracker_instagram("your_instagram_activity/media/posts/1.jpg"), None);
     }
 }

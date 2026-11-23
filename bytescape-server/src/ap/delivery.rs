@@ -403,7 +403,10 @@ const CYCLE_SECS: u64 = 15;
 /// deliveries survive restarts and are picked up on the first cycle. Spawned
 /// from `main` once at startup.
 pub fn spawn_worker(db: PgPool, jwt_secret: String) {
-    tokio::spawn(async move {
+    crate::worker::spawn_supervised("ap-delivery", move || {
+        let db = db.clone();
+        let jwt_secret = jwt_secret.clone();
+        async move {
         tracing::info!("[AP] delivery worker started");
         loop {
             tokio::time::sleep(std::time::Duration::from_secs(CYCLE_SECS)).await;
@@ -419,6 +422,7 @@ pub fn spawn_worker(db: PgPool, jwt_secret: String) {
                 Ok(n) => tracing::debug!("[AP] delivery worker processed {n} due item(s)"),
                 Err(e) => tracing::warn!("[AP] delivery worker scan failed: {e}"),
             }
+        }
         }
     });
 }

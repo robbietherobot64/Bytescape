@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { oauthApi, apiErrorDisplay } from '../utils/api';
+import { BrandLockup } from '../components/brand/BrandArt';
 
 interface Props {
   loading?: boolean;
@@ -33,7 +34,7 @@ export default function BlueskyLanding({ loading: externalLoading }: Props) {
 
   return (
     <div className="fullscreen" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
-      <div className="terminal-title" style={{ marginBottom: 4 }}>BYTESCAPE</div>
+      <div className="terminal-title" style={{ marginBottom: 4 }}><BrandLockup markSize={18} wordmarkHeight={13} /></div>
       <p style={{
         color: 'var(--text-muted)',
         fontSize: 14,

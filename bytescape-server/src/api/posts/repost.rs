@@ -129,9 +129,14 @@ pub(super) async fn repost_handler(
         .fetch_optional(&state.db)
         .await
         .map_err(AppError::Database)?;
-        if row.is_none() {
-            // Status cards (self-keyed records keyed by author DID) reshare
-            // the same way — derive the author from the at:// URI.
+        if row.is_none() && story_uri.contains("/app.bsky.actor.status/") {
+            // Status cards are self-keyed — `appview_status.author_did` is the
+            // PRIMARY KEY — so this author-keyed lookup is only sound for real
+            // status records (`at://<did>/app.bsky.actor.status/self`). Without
+            // the collection check ANY post by a status-card author matched
+            // here, landed in the story branch below, and the user's comment
+            // was silently dropped. Regular feed posts by such an author fall
+            // through to `reshare_appview_original`.
             let author = story_uri
                 .strip_prefix("at://")
                 .and_then(|s| s.split('/').next())
@@ -263,15 +268,18 @@ pub(super) async fn repost_handler(
         }
     };
 
-    // Truncate to fit within 300 chars (Bluesky limit)
-    let repost_text = cap_reshare_text(repost_text);
+    // The stored copy keeps the full text: `posts.content` is unbounded jsonb
+    // and the web card clamps long bodies behind a "More" toggle. The
+    // 300-grapheme cap is an outbound AT/Bluesky constraint
+    // (app.bsky.feed.post lexicon maxGraphemes), applied only below.
+    let outbound_text = cap_reshare_text(repost_text.clone());
 
     // Build content JSON with original media
     let content_json = serde_json::json!({
         "text": repost_text,
         "mentions": [],
         "hashtags": [],
-        "links": [],
+        "links": original_content["links"].as_array().cloned().unwrap_or_default(),
         "media_urls": original_content["media_urls"].as_array().cloned().unwrap_or_default(),
     });
 
@@ -324,7 +332,7 @@ pub(super) async fn repost_handler(
         if let Some((did,)) = pds_account {
             let record = serde_json::json!({
                 "$type": "app.bsky.feed.post",
-                "text": &repost_text,
+                "text": &outbound_text,
                 "createdAt": chrono::Utc::now().to_rfc3339(),
             });
 
@@ -409,17 +417,17 @@ pub(super) async fn repost_handler(
                             match hex::decode(dpop_hex) {
                                 Ok(dpop_seed) => {
                                     match oauth::bluesky::BlueskyApiClient::new(&access_token, &dpop_seed, &pds) {
-                                        Ok(client) => client.create_record(did, &repost_text, &media_urls, None).await,
+                                        Ok(client) => client.create_record(did, &outbound_text, &media_urls, None).await,
                                         Err(e) => Err(format!("Failed to create Bluesky client: {}", e)),
                                     }
                                 }
                                 Err(e) => Err(format!("Failed to decode DPoP key: {}", e)),
                             }
                         } else {
-                            oauth::bluesky::create_post(&state.db, &acct, &repost_text, &media_urls, None).await
+                            oauth::bluesky::create_post(&state.db, &acct, &outbound_text, &media_urls, None).await
                         }
                     } else {
-                        oauth::bluesky::create_post(&state.db, &acct, &repost_text, &media_urls, None).await
+                        oauth::bluesky::create_post(&state.db, &acct, &outbound_text, &media_urls, None).await
                     };
 
                     match create_result {
@@ -488,7 +496,128 @@ fn cap_reshare_text(text: String) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::cap_reshare_text;
+    use axum::{extract::State, http::HeaderMap, Json};
+    use serde_json::json;
+
+    use super::{cap_reshare_text, repost_handler, RepostRequest, RepostResponse};
+
+    struct Harness {
+        pool: sqlx::PgPool,
+        state: crate::AppState,
+        user: crate::db::users::UserRow,
+        username: String,
+        did: String,
+        token: String,
+    }
+
+    async fn connect_pool() -> Option<sqlx::PgPool> {
+        if std::env::var("DATABASE_URL").is_err() {
+            let _ = dotenvy::dotenv();
+        }
+        let url = std::env::var("DATABASE_URL").ok()?;
+        Some(sqlx::PgPool::connect(&url).await.expect("db connect"))
+    }
+
+    /// Resharer user + native PDS identity + app state + bearer token.
+    async fn setup() -> Option<Harness> {
+        let pool = connect_pool().await?;
+        let Ok(mut config) = crate::config::AppConfig::from_env() else {
+            eprintln!("config incomplete — skipping repost DB test");
+            return None;
+        };
+        // Block any real PLC/network identity minting if a path tries.
+        config.plc_directory = "http://127.0.0.1:9".to_string();
+        let state = crate::AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: Default::default(),
+        };
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let username = format!("rptest_{suffix}");
+        let did = format!("did:plc:rptest{suffix}");
+        let user = crate::db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        // Seeded identity (minting is a network write): 32-byte secp256k1 key.
+        sqlx::query(
+            "INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status, user_id) \
+             VALUES ($1, $2, $3, 'rptest-pub', 'active', $4)",
+        )
+        .bind(&did)
+        .bind(&username)
+        .bind([0x11u8; 32].as_slice())
+        .bind(user.id)
+        .execute(&pool)
+        .await
+        .expect("pds account");
+        let token = crate::auth::create_token(user.id, &username, &state.config.jwt_secret)
+            .expect("jwt");
+        Some(Harness { pool, state, user, username, did, token })
+    }
+
+    async fn call_repost(h: &Harness, post_id: &str, comment: Option<&str>) -> RepostResponse {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            "authorization",
+            format!("Bearer {}", h.token).parse().expect("header value"),
+        );
+        let req = RepostRequest {
+            post_id: post_id.to_string(),
+            source: None,
+            url: None,
+            comment: comment.map(str::to_string),
+        };
+        let resp = repost_handler(State(h.state.clone()), headers, Json(req))
+            .await
+            .expect("repost handler");
+        resp.0
+    }
+
+    /// Delete everything a test seeded: bridge twin rows (via the activity
+    /// rows first — cascades ap_delivery_queue), appview rows, optional status
+    /// card, optional `posts` rows, then the PDS identity and user.
+    async fn teardown(
+        h: &Harness,
+        appview_uris: &[String],
+        status_did: Option<&str>,
+        post_ids: &[uuid::Uuid],
+    ) {
+        let _ = sqlx::query(
+            "DELETE FROM appview_posts WHERE uri IN \
+             (SELECT object_id FROM ap_activities WHERE local_uri = ANY($1::text[]) AND object_id IS NOT NULL)",
+        )
+        .bind(appview_uris.to_vec())
+        .execute(&h.pool)
+        .await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE local_uri = ANY($1::text[])")
+            .bind(appview_uris.to_vec())
+            .execute(&h.pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = ANY($1::text[])")
+            .bind(appview_uris.to_vec())
+            .execute(&h.pool)
+            .await;
+        if let Some(did) = status_did {
+            let _ = sqlx::query("DELETE FROM appview_status WHERE author_did = $1")
+                .bind(did)
+                .execute(&h.pool)
+                .await;
+        }
+        if !post_ids.is_empty() {
+            let _ = sqlx::query("DELETE FROM posts WHERE id = ANY($1::uuid[])")
+                .bind(post_ids.to_vec())
+                .execute(&h.pool)
+                .await;
+        }
+        let _ = sqlx::query("DELETE FROM pds_accounts WHERE user_id = $1")
+            .bind(h.user.id)
+            .execute(&h.pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(h.user.id)
+            .execute(&h.pool)
+            .await;
+    }
 
     #[test]
     fn reshare_cap_never_panics_on_multibyte_text() {
@@ -511,5 +640,233 @@ mod tests {
         let capped = cap_reshare_text(long);
         assert!(capped.chars().count() <= 300);
         assert!(capped.ends_with("..."));
+    }
+
+    /// FIX (a) regression — resharing a REGULAR post by an author who has any
+    /// status card was mis-routed into the story/status branch and the user's
+    /// comment was silently dropped. `appview_status.author_did` is the table's
+    /// PRIMARY KEY, so the author-keyed fallback must only fire for real status
+    /// records (`at://…/app.bsky.actor.status/…`), not any post by a status author.
+    #[tokio::test]
+    async fn repost_routes_regular_post_by_status_card_author_as_quote() {
+        let Some(h) = setup().await else { return };
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let orig_did = format!("did:plc:orig{suffix}");
+        let orig_uri = format!("at://{orig_did}/app.bsky.feed.post/r{suffix}");
+        // The mis-route trigger: a status card for the ORIGINAL POST'S AUTHOR.
+        sqlx::query(
+            "INSERT INTO appview_status (author_did, cid, status, expires_at) \
+             VALUES ($1, 'cid-status', 'the status text', now() + interval '1 hour')",
+        )
+        .bind(&orig_did)
+        .execute(&h.pool)
+        .await
+        .expect("status card row");
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at) \
+             VALUES ($1, 'cid-orig', $2, 'the original post text', now() - interval '1 second')",
+        )
+        .bind(&orig_uri)
+        .bind(&orig_did)
+        .execute(&h.pool)
+        .await
+        .expect("original row");
+
+        let resp = call_repost(&h, &orig_uri, Some("COMMENT MUST SURVIVE")).await;
+
+        assert_eq!(resp.message, "Reshared", "a regular post must take the quote-reshare path");
+        assert!(
+            resp.post_id.starts_with(&format!("at://{}/app.bsky.feed.post/", h.did)),
+            "the copy is authored by the resharer: {}",
+            resp.post_id
+        );
+        let (text, embeds): (Option<String>, Option<serde_json::Value>) =
+            sqlx::query_as("SELECT text, embeds FROM appview_posts WHERE uri = $1")
+                .bind(&resp.post_id)
+                .fetch_one(&h.pool)
+                .await
+                .expect("copy row");
+        let text = text.unwrap_or_default();
+        assert!(text.starts_with("COMMENT MUST SURVIVE"), "the user's comment must survive: {text}");
+        assert!(text.contains("the original post text"), "the original text rides along: {text}");
+        assert_eq!(
+            embeds,
+            Some(json!([{"type": "quote", "uri": orig_uri}])),
+            "the copy quotes the original"
+        );
+
+        teardown(&h, &[resp.post_id, orig_uri], Some(&orig_did), &[]).await;
+    }
+
+    /// Companion to the FIX (a) gate: a REAL status record URI still takes the
+    /// story/status branch — the change is routing-only; story reshare behavior
+    /// is unchanged (the copy carries the status text, the comment is dropped).
+    #[tokio::test]
+    async fn repost_still_treats_real_status_uri_as_story() {
+        let Some(h) = setup().await else { return };
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let status_did = format!("did:plc:status{suffix}");
+        sqlx::query(
+            "INSERT INTO appview_status (author_did, cid, status, expires_at) \
+             VALUES ($1, 'cid-status', 'the status text', now() + interval '1 hour')",
+        )
+        .bind(&status_did)
+        .execute(&h.pool)
+        .await
+        .expect("status card row");
+        let status_uri = format!("at://{status_did}/app.bsky.actor.status/self");
+
+        let resp = call_repost(&h, &status_uri, Some("comment dropped by design")).await;
+
+        assert_eq!(resp.message, "Story reshared", "a real status record takes the story branch");
+        let (text,): (Option<String>,) = sqlx::query_as("SELECT text FROM appview_posts WHERE uri = $1")
+            .bind(&resp.post_id)
+            .fetch_one(&h.pool)
+            .await
+            .expect("story copy row");
+        assert_eq!(
+            text.as_deref(),
+            Some("the status text"),
+            "story reshares carry the status text (unchanged behavior)"
+        );
+        teardown(&h, &[resp.post_id], Some(&status_did), &[]).await;
+    }
+
+    /// A real com.bytescape.story row still reshares via the story branch — the
+    /// URI-keyed appview_stories lookup is untouched by the FIX (a) gate.
+    #[tokio::test]
+    async fn repost_still_treats_real_story_row_as_story() {
+        let Some(h) = setup().await else { return };
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let story_did = format!("did:plc:story{suffix}");
+        let story_uri = format!("at://{story_did}/com.bytescape.story/s{suffix}");
+        sqlx::query(
+            "INSERT INTO appview_stories (uri, cid, author_did, created_at, text) \
+             VALUES ($1, 'cid-story', $2, now() - interval '1 second', 'the story text')",
+        )
+        .bind(&story_uri)
+        .bind(&story_did)
+        .execute(&h.pool)
+        .await
+        .expect("story row");
+
+        let resp = call_repost(&h, &story_uri, Some("comment")).await;
+
+        assert_eq!(resp.message, "Story reshared");
+        let (text,): (Option<String>,) = sqlx::query_as("SELECT text FROM appview_posts WHERE uri = $1")
+            .bind(&resp.post_id)
+            .fetch_one(&h.pool)
+            .await
+            .expect("story copy row");
+        assert_eq!(text.as_deref(), Some("the story text"));
+        let _ = sqlx::query("DELETE FROM appview_stories WHERE uri = $1")
+            .bind(&story_uri)
+            .execute(&h.pool)
+            .await;
+        teardown(&h, &[resp.post_id], None, &[]).await;
+    }
+
+    /// FIX (b) regression — the AP bridge twin row (`https://…/@user/objects/…`)
+    /// stored `embeds` empty while the source row carried
+    /// `[{type:"quote",uri:<original>}]`, so profile feeds (which may serve the
+    /// twin) never rendered the quote card for a reshare.
+    #[tokio::test]
+    async fn repost_carries_quote_embed_into_ap_bridge_twin() {
+        crate::ap::testutil::enable_ap_flags();
+        let Some(h) = setup().await else { return };
+        // The bridge only mirrors actors with AP issued (ap_enabled + actor URL).
+        let actor_url = format!("https://bridge.test/@{}", h.username);
+        sqlx::query("UPDATE users SET ap_enabled = true, ap_actor_id = $1 WHERE id = $2")
+            .bind(&actor_url)
+            .bind(h.user.id)
+            .execute(&h.pool)
+            .await
+            .expect("ap actor issued");
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let orig_did = format!("did:plc:orig{suffix}");
+        let orig_uri = format!("at://{orig_did}/app.bsky.feed.post/r{suffix}");
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at) \
+             VALUES ($1, 'cid-orig', $2, 'the original post text', now() - interval '1 second')",
+        )
+        .bind(&orig_uri)
+        .bind(&orig_did)
+        .execute(&h.pool)
+        .await
+        .expect("original row");
+
+        let resp = call_repost(&h, &orig_uri, Some("quoted comment")).await;
+        assert_eq!(resp.message, "Reshared");
+
+        let expected = json!([{"type": "quote", "uri": orig_uri}]);
+        let (source_embeds,): (Option<serde_json::Value>,) =
+            sqlx::query_as("SELECT embeds FROM appview_posts WHERE uri = $1")
+                .bind(&resp.post_id)
+                .fetch_one(&h.pool)
+                .await
+                .expect("source row");
+        assert_eq!(source_embeds, Some(expected.clone()), "source row carries the quote embed");
+
+        let twin: Option<(Option<serde_json::Value>,)> = sqlx::query_as(
+            "SELECT t.embeds FROM appview_posts t \
+             JOIN ap_activities a ON t.uri = a.object_id \
+             WHERE a.local_uri = $1 LIMIT 1",
+        )
+        .bind(&resp.post_id)
+        .fetch_optional(&h.pool)
+        .await
+        .expect("twin query");
+        let Some((twin_embeds,)) = twin else {
+            panic!("no AP bridge twin row for {}", resp.post_id);
+        };
+        assert_eq!(twin_embeds, Some(expected), "the twin row must preserve the quote embed");
+
+        teardown(&h, &[resp.post_id, orig_uri], None, &[]).await;
+    }
+
+    /// FIX (d) regression — the local UUID repost path wrote the copy with
+    /// `"links": []` (the original's links dropped) and truncated the stored
+    /// text at 300 chars. The copy must carry the original's links and the full
+    /// text; the 300-grapheme cap is an outbound AT/Bluesky limit
+    /// (app.bsky.feed.post lexicon), not a storage limit.
+    #[tokio::test]
+    async fn reshare_carries_original_links_and_full_text() {
+        let Some(h) = setup().await else { return };
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let tail = format!("TAIL-{suffix}");
+        let long_text = format!("{}{}", "long-form body ".repeat(30), tail);
+        assert!(long_text.chars().count() > 300, "fixture must exceed the old cap");
+        let content = json!({
+            "text": long_text,
+            "mentions": [],
+            "hashtags": [],
+            "links": ["https://example.com/kept-article"],
+            "media_urls": [],
+        });
+        let original = crate::db::posts::PostRow::create(
+            &h.pool, h.user.id, "bytescape", None, None, &content, "short", None, None, None,
+            chrono::Utc::now(), false, None, "public",
+        )
+        .await
+        .expect("seed original");
+
+        let resp = call_repost(&h, &original.id.to_string(), Some("with links")).await;
+
+        let copy_id = uuid::Uuid::parse_str(&resp.post_id).expect("copy id");
+        let (copy,): (serde_json::Value,) = sqlx::query_as("SELECT content FROM posts WHERE id = $1")
+            .bind(copy_id)
+            .fetch_one(&h.pool)
+            .await
+            .expect("copy row");
+        assert_eq!(
+            copy["links"],
+            json!(["https://example.com/kept-article"]),
+            "the original's links must ride into the copy"
+        );
+        let text = copy["text"].as_str().expect("copy text");
+        assert!(text.ends_with(&tail), "the stored copy must not be truncated at 300 chars: {text}");
+        assert!(text.contains("with links"), "the user's comment rides along: {text}");
+
+        teardown(&h, &[], None, &[original.id, copy_id]).await;
     }
 }

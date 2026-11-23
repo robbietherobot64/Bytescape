@@ -9,12 +9,22 @@ interface Props {
   onSelect: (uri: string | null) => void;
   /** Bumped by the layout after mutations so the RSVP panel refetches. */
   refreshKey: number;
+  /** Toolbar location, lifted by EventsLayout — two-way synced. */
+  location: string;
+  onLocationChange: (value: string) => void;
 }
 
 /** Bottom of the right rail: the events the viewer is going to or maybe
  * attending. The "Your sources" panel above it is the same component the main
  * feed renders. */
-export default function EventsRightPanel({ signedIn, selectedUri, onSelect, refreshKey }: Props) {
+export default function EventsRightPanel({
+  signedIn,
+  selectedUri,
+  onSelect,
+  refreshKey,
+  location,
+  onLocationChange,
+}: Props) {
   const [tab, setTab] = useState<"going" | "maybe">("going");
   const [items, setItems] = useState<EventItem[] | null>(null);
   // An account without a linked identity cannot have RSVPs yet — that is a
@@ -52,6 +62,15 @@ export default function EventsRightPanel({ signedIn, selectedUri, onSelect, refr
   return (
     <section className="ev-panel ev-your-events">
       <h3 className="ev-panel-title">Your events</h3>
+      <label className="ev-filters-grow">
+        <span>Your location</span>
+        <input
+          type="text"
+          placeholder="city, venue…"
+          value={location}
+          onChange={(e) => onLocationChange(e.target.value)}
+        />
+      </label>
       {!signedIn ? (
         <p className="ev-muted">Sign in to track the events you're going to.</p>
       ) : (

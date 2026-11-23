@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>bytescape brand kit</title>
+  <meta name="theme-color" content="#0a0a0a" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --green: #00ff41;
+      --ink: #0a0a0a;
+      --luna: #4a90f7;
+      --luna-dark: #1c62d3;
+      --amber: #ffcc00;
+      --pink: #ff3ea5;
+      --cyan: #00e5ff;
+      --violet: #b388ff;
+      --dim: #3d7a3d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--ink);
+      color: var(--green);
+      font-family: 'Share Tech Mono', 'Courier New', monospace;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    body::after {
+      content: "";
+      position: fixed; inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(0deg, rgba(0,0,0,0.10) 0 1px, transparent 1px 3px);
+      z-index: 9;
+    }
+    .wrap { max-width: 880px; margin: 0 auto; padding: 32px 20px 80px; }
+    h1, h2 { font-family: 'VT323', monospace; font-weight: 400; letter-spacing: 1px; }
+    h2 { font-size: 22px; border-bottom: 1px solid var(--dim); padding-bottom: 6px; margin-top: 56px; }
+    a { color: var(--cyan); }
+    .muted { color: #4a9e4a; }
+    .blink { animation: blink 1.06s step-end infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .hero {
+      border: 1px solid var(--green);
+      padding: 36px 24px;
+      text-align: center;
+      background: #050805;
+    }
+    .hero .lockup { display: inline-flex; align-items: center; gap: 14px; }
+    .hero .tagline {
+      margin-top: 18px;
+      color: var(--amber);
+      font-family: 'VT323', monospace;
+      font-size: 22px;
+    }
+
+    .tile-grid { display: flex; flex-wrap: wrap; gap: 16px; }
+    .tile {
+      border: 1px solid var(--dim);
+      background: #0d0d0d;
+      padding: 18px;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      min-width: 150px;
+    }
+    .tile .art { display: flex; align-items: center; justify-content: center; min-height: 56px; }
+    .tile .cap { font-size: 11px; color: var(--dim); text-align: center; }
+    .tile.light { background: #f2f2ee; color: var(--ink); }
+    .tile img { display: block; image-rendering: pixelated; }
+    .tile svg img { image-rendering: pixelated; }
+
+    .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; }
+    .icon-cell { border: 1px solid var(--dim); padding: 14px 6px 8px; text-align: center; background: #0d0d0d; }
+    .icon-cell img { display: block; margin: 0 auto 8px; image-rendering: pixelated; }
+    .icon-cell .cap { font-size: 10px; color: var(--dim); }
+    .mv-icon {
+      display: block; width: 64px; height: 64px; margin: 0 auto;
+      background: var(--green);
+      -webkit-mask: var(--icon) center / contain no-repeat;
+      mask: var(--icon) center / contain no-repeat;
+    }
+
+    .swatches { display: flex; flex-wrap: wrap; gap: 12px; }
+    .swatch { width: 130px; border: 1px solid var(--dim); }
+    .swatch .chip { height: 64px; }
+    .swatch .meta { padding: 8px 10px; font-size: 11px; color: var(--green); background: #0d0d0d; }
+    .swatch .meta b { display: block; font-size: 12px; }
+
+    .badge-row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+    .badge-box { border: 1px solid var(--dim); background: #0d0d0d; padding: 16px; }
+    .badge-box img { display: block; image-rendering: pixelated; width: 176px; height: 62px; }
+    .badge-box pre {
+      margin: 12px 0 0; padding: 10px;
+      background: var(--ink); border: 1px solid var(--dim);
+      color: var(--amber); font-size: 11px; overflow-x: auto;
+    }
+
+    .rules { border-left: 3px solid var(--pink); padding: 4px 0 4px 16px; margin: 20px 0; }
+    .rules li { margin: 8px 0; }
+    .footer {
+      margin-top: 72px; border-top: 1px solid var(--dim); padding-top: 16px;
+      font-size: 12px; color: var(--dim); text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <div class="hero">
+      <div class="lockup">
+        <img src="logo-mark.svg" width="52" height="52" alt="bytescape mark" />
+        <img src="wordmark-animated.svg" height="36" alt="bytescape" />
+      </div>
+      <div class="tagline">old web, done right<span class="blink"> █</span></div>
+    </div>
+
+    <p>
+      The bytescape identity is built from the old web's best parts: MySpace
+      and GeoCities color and glitter, Windows XP-era icon craft, and the
+      phosphor-green terminal of the hacker boards. The mark is a chunky
+      pixel <b>b</b> in an app tile — your corner of the internet, signed.
+    </p>
+
+    <h2>Logo</h2>
+    <div class="tile-grid">
+      <div class="tile">
+        <div class="art"><img src="logo-mark.svg" width="64" height="64" alt="mark" /></div>
+        <div class="cap">mark — pixel b tile<br/>logo-mark.svg</div>
+      </div>
+      <div class="tile">
+        <div class="art">
+          <span class="mv-icon" style="--icon:url(logo-mark-mono.svg)"></span>
+        </div>
+        <div class="cap">mark mono (currentColor)<br/>logo-mark-mono.svg</div>
+      </div>
+      <div class="tile">
+        <div class="art"><img src="wordmark.svg" width="174" height="22" alt="wordmark" /></div>
+        <div class="cap">wordmark + cursor<br/>wordmark.svg</div>
+      </div>
+      <div class="tile">
+        <div class="art"><img src="wordmark-animated.svg" width="174" height="22" alt="wordmark animated" /></div>
+        <div class="cap">wordmark, blinking cursor<br/>wordmark-animated.svg</div>
+      </div>
+      <div class="tile">
+        <div class="art"><img src="wordmark-myspace.svg" width="180" height="24" alt="wordmark myspace" /></div>
+        <div class="cap">wordmark, glitter treatment<br/>wordmark-myspace.svg</div>
+      </div>
+      <div class="tile">
+        <div class="art"><img src="lockup.svg" width="208" height="48" alt="lockup" /></div>
+        <div class="cap">horizontal lockup<br/>lockup.svg</div>
+      </div>
+      <div class="tile">
+        <div class="art"><img src="lockup-stacked.svg" width="142" height="76" alt="lockup stacked" /></div>
+        <div class="cap">stacked lockup<br/>lockup-stacked.svg</div>
+      </div>
+      <div class="tile light">
+        <div class="art"><img src="favicon.svg" width="64" height="64" alt="favicon" /></div>
+        <div class="cap">app icon / favicon<br/>favicon.svg · favicon-32.png</div>
+      </div>
+    </div>
+
+    <h2>Palette</h2>
+    <div class="swatches">
+      <div class="swatch"><div class="chip" style="background:#4a90f7"></div><div class="meta"><b>luna blue</b>#4a90f7 · mark tile</div></div>
+      <div class="swatch"><div class="chip" style="background:#1c62d3"></div><div class="meta"><b>luna deep</b>#1c62d3 · gradient</div></div>
+      <div class="swatch"><div class="chip" style="background:#00ff41"></div><div class="meta"><b>phosphor</b>#00ff41 · terminal</div></div>
+      <div class="swatch"><div class="chip" style="background:#ffcc00"></div><div class="meta"><b>spark amber</b>#ffcc00 · accent</div></div>
+      <div class="swatch"><div class="chip" style="background:#ff3ea5"></div><div class="meta"><b>glitter pink</b>#ff3ea5 · accent</div></div>
+      <div class="swatch"><div class="chip" style="background:#00e5ff"></div><div class="meta"><b>glitter cyan</b>#00e5ff · accent</div></div>
+      <div class="swatch"><div class="chip" style="background:#b388ff"></div><div class="meta"><b>glitter violet</b>#b388ff · accent</div></div>
+      <div class="swatch"><div class="chip" style="background:#0a0a0a; border-bottom:1px solid var(--dim)"></div><div class="meta"><b>screen black</b>#0a0a0a · surface</div></div>
+    </div>
+    <p class="muted">Type: Press Start 2P (wordmark &amp; pixel UI), VT323 (terminal headings), Share Tech Mono (body).</p>
+
+    <h2>Module icons</h2>
+    <p class="muted">32×32 XP-era pixel icons with auto-beveled shading; 16×16 downscales ship as <code>icons/*-sm.svg</code>.</p>
+    <div class="icons">
+      <div class="icon-cell"><img src="icons/feed.svg" width="48" height="48" alt="" /><div class="cap">Feed</div></div>
+      <div class="icon-cell"><img src="icons/notifications.svg" width="48" height="48" alt="" /><div class="cap">Notifications</div></div>
+      <div class="icon-cell"><img src="icons/groups.svg" width="48" height="48" alt="" /><div class="cap">Groups</div></div>
+      <div class="icon-cell"><img src="icons/forums.svg" width="48" height="48" alt="" /><div class="cap">Forums</div></div>
+      <div class="icon-cell"><img src="icons/exchange.svg" width="48" height="48" alt="" /><div class="cap">Classifieds</div></div>
+      <div class="icon-cell"><img src="icons/events.svg" width="48" height="48" alt="" /><div class="cap">Events</div></div>
+      <div class="icon-cell"><img src="icons/account.svg" width="48" height="48" alt="" /><div class="cap">Account</div></div>
+      <div class="icon-cell"><img src="icons/settings.svg" width="48" height="48" alt="" /><div class="cap">Settings</div></div>
+      <div class="icon-cell"><img src="icons/profile.svg" width="48" height="48" alt="" /><div class="cap">Profile</div></div>
+      <div class="icon-cell"><img src="icons/chat.svg" width="48" height="48" alt="" /><div class="cap">Chat</div></div>
+      <div class="icon-cell"><img src="icons/vault.svg" width="48" height="48" alt="" /><div class="cap">Vault</div></div>
+      <div class="icon-cell"><img src="icons/import.svg" width="48" height="48" alt="" /><div class="cap">Import</div></div>
+      <div class="icon-cell"><img src="icons/logout.svg" width="48" height="48" alt="" /><div class="cap">Logout</div></div>
+    </div>
+
+    <h2>88×31 buttons</h2>
+    <p class="muted">
+      The old-web handshake. Put one on your bytescape profile, your blog, your
+      guestbook — anywhere. They blink, because of course they do.
+    </p>
+    <div class="badge-row">
+      <div class="badge-box">
+        <img src="badge-88x31.gif" alt="bytescape — open web" />
+        <pre>&lt;a href="https://bytescape.social"&gt;
+  &lt;img src="https://bytescape.social/brand/badge-88x31.gif"
+       alt="bytescape — open web" /&gt;
+&lt;/a&gt;</pre>
+      </div>
+      <div class="badge-box">
+        <img src="badge-88x31-made-with.gif" alt="bytescape" />
+        <pre>&lt;a href="https://bytescape.social"&gt;
+  &lt;img src="https://bytescape.social/brand/badge-88x31-made-with.gif"
+       alt="made with bytescape" /&gt;
+&lt;/a&gt;</pre>
+      </div>
+    </div>
+
+    <h2>Usage</h2>
+    <div class="rules">
+      <ul>
+        <li>Keep it small. One mark per surface — the brand is a signature, not a wallpaper.</li>
+        <li>The mark tile is fixed Luna blue; the mono <b>b</b> renders in the surface's own text color where a tile would fight the theme.</li>
+        <li>Never stretch the pixels. Scale in whole numbers where you can; <code>shape-rendering: crispEdges</code> does the rest.</li>
+        <li>Blink only in loading/idle contexts. An idle prompt invites; a blinking everything annoys.</li>
+        <li>Redraw nothing, recolor the mono variants freely. The grids are the identity — the chrome is yours.</li>
+      </ul>
+    </div>
+
+    <div class="footer">
+      <p>bytescape brand kit · generated by <code>scripts/brandkit.py</code> · Press Start 2P &amp; VT323 are OFL · best viewed with any browser · member of the open web</p>
+      <p><a href="/">← back to bytescape</a></p>
+    </div>
+
+  </div>
+</body>
+</html>

@@ -30,8 +30,14 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
     accountApi.list()
       .then((accts: LinkedAccount[]) => {
         if (!alive) return;
+        // Native (bound) identities have no `linked_accounts` row, so a
+        // provider backed only by one can't crosspost (the API answers
+        // "No … account linked") — exclude them from the toggles.
         const provs: string[] = Array.from(new Set(
-          (accts || []).map((a: LinkedAccount) => a.provider).filter((p: string) => p === 'bluesky' || p === 'mastodon'),
+          (accts || [])
+            .filter((a: LinkedAccount) => !a.is_native)
+            .map((a: LinkedAccount) => a.provider)
+            .filter((p: string) => p === 'bluesky' || p === 'mastodon'),
         ));
         setLinkedProviders(provs);
         setSelectedPlatforms(provs.length ? provs : ['bluesky']);

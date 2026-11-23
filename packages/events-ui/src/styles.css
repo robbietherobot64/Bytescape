@@ -48,7 +48,7 @@
 .ev-center .feed-tabstrip,
 .ev-center .feed-actionbar {
   box-sizing: border-box;
-  width: calc(100% - 40px);
+  width: 100%;
   max-width: 600px;
   margin-left: auto;
   margin-right: auto;
@@ -931,7 +931,7 @@
   color: var(--text-muted, #5a8a5a);
   border: 1px solid var(--border-color, #0a3a0a);
   border-radius: 999px;
-  padding: 3px 12px;
+  padding: 2px 8px;
   font-size: 12px;
   cursor: pointer;
 }
@@ -1054,6 +1054,25 @@
 .sources-item .chip-x { margin-left: auto; cursor: pointer; opacity: 0.6; }
 .sources-item .chip-x:hover { color: var(--danger, #ff3333); opacity: 1; }
 .sources-empty { padding: 2px 14px 8px; }
+/* Suggested community rows (interest-driven Groups suggestions): compact,
+   one-click follow, rendered inside the Groups section. */
+.sources-item-suggested { cursor: default; }
+.sources-item-sublabel {
+  color: var(--text-muted);
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 42%;
+  flex-shrink: 1;
+}
+.sources-follow-btn {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 3px 8px;
+}
+.sources-follow-btn:disabled { opacity: 0.6; cursor: default; }
 
 /* Source search dropdown */
 .feed-search-dropdown { position: relative; }

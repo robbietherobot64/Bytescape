@@ -51,8 +51,10 @@ echo "  bundle   : $(grep -o 'index-[A-Za-z0-9_-]*\.js' "${WT}/apps/web/dist/ind
 # Assets copy ADDITIVELY (no --delete before the flip) so old-index clients
 # keep resolving their old hashes; orphaned assets are a documented
 # follow-up (versioned dir + symlink flip supersedes both).
-rsync -az "${WT}/apps/web/dist/assets/" "${HOST}:${ROOT}/assets/"
-rsync -az "${WT}/apps/web/dist/index.html" "${HOST}:${ROOT}/"
+rsync -az --chmod=D755,F644 "${WT}/apps/web/dist/assets/" "${HOST}:${ROOT}/assets/"
+# Public extras (brand kit, favicons) — additive, before the entry document.
+rsync -az --chmod=D755,F644 "${WT}/apps/web/dist/brand/" "${HOST}:${ROOT}/brand/"
+rsync -az --chmod=D755,F644 "${WT}/apps/web/dist/index.html" "${HOST}:${ROOT}/"
 
 # Verify what is actually SERVED (content type, not just a 200 — a missing
 # asset answers with the SPA's text/html and would false-pass existence).

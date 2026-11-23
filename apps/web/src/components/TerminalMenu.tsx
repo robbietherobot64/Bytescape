@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { BrandLockup } from './brand/BrandArt';
 
 export interface MenuOption {
   id: string;
@@ -43,7 +44,9 @@ export default function TerminalMenu({ title, options, onSelect, onBack }: Props
 
   return (
     <div className="fullscreen">
-      <div className="terminal-title">BYTESCAPE</div>
+      <div className="terminal-title" style={{ marginBottom: 24 }}>
+        <BrandLockup markSize={20} wordmarkHeight={14} />
+      </div>
       {title && <div style={{ color: 'var(--text-muted)', marginBottom: 16, fontSize: 13 }}>{title}</div>}
       <div className="terminal-menu">
         {options.map((opt, i) => (

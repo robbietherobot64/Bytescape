@@ -2,9 +2,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { CSSProperties, MutableRefObject } from 'react';
 import MediaLightbox from '../MediaLightbox';
 import PostChips from '../PostChips';
-import { PostCommentThread } from '../PostCard';
+import { CommentReactionBar, flattenCommentRows, PostCommentThread } from '../PostCard';
 import { truncateToLines } from './storyItems';
-import { api, storiesApi, storyMediaUrl } from '../../utils/api';
+import { api, feedApi, storiesApi, storyMediaUrl } from '../../utils/api';
+import { replyPrefillText } from '../../utils/replyPrefill';
 import type { FeedPost, StoryComment, StoryGroup, StoryItem, StoryMediaItem } from '../../utils/api';
 import { formatSourceBadgeLabel } from '../../utils/formatSource';
 
@@ -180,6 +181,12 @@ export default function StoryViewer({
   // stream (owner follow-up: 'more'/comments open the same right column).
   const [comments, setComments] = useState<StoryComment[] | null>(null);
   const [commentText, setCommentText] = useState('');
+  const [replyTargetId, setReplyTargetId] = useState<string | null>(null);
+  // Reply prefill: the target we seeded the composer with, and its prior text —
+  // used to keep focus/selection right and to restore cleanly on cancel.
+  const [prefillTarget, setPrefillTarget] = useState<string | null>(null);
+  const prefillPrevTextRef = useRef('');
+  const replyInputRef = useRef<HTMLInputElement | null>(null);
   const [localCounts, setLocalCounts] = useState<Record<string, { like: number; repost: number; reply: number }>>({});
   const [ownReactions, setOwnReactions] = useState<Record<string, string>>({});
   const timerRef = useRef<number | null>(null);
@@ -440,7 +447,12 @@ export default function StoryViewer({
     if (!text || !item) return;
     setCommentText('');
     try {
-      await storiesApi.comment(item.uri, text);
+      if (replyTargetId) {
+        await feedApi.reply(item.uri, 'story', text, replyTargetId);
+        setReplyTargetId(null);
+      } else {
+        await storiesApi.comment(item.uri, text);
+      }
       setComments(await storiesApi.comments(item.uri));
       setLocalCounts((m) => ({
         ...m,
@@ -755,14 +767,47 @@ export default function StoryViewer({
             <>
               <div className="story-comments-list">
                 {(comments || []).length === 0 && <div className="story-comments-empty">No comments yet.</div>}
-                {(comments || []).map((c, idx) => (
-                  <div key={idx} className="story-comment">
+                {flattenCommentRows(comments || []).map(({ comment: c, depth }) => (
+                  <div key={c.id} className={`comment-item comment-depth-${depth}`}>
                     <span className="story-comment-author">{c.author_handle}</span> {c.content}
+                    <CommentReactionBar
+                      comment={c}
+                      source="story"
+                      onReply={id => setReplyTargetId(prev => {
+                        if (prev === id) {
+                          // Re-clicking the active target cancels the reply;
+                          // drop the seeded mention only if it's still there.
+                          if (prefillTarget === prev) {
+                            const seeded = replyPrefillText(c.author_handle, prefillPrevTextRef.current, true);
+                            if (seeded !== null && commentText === seeded) setCommentText(prefillPrevTextRef.current);
+                            setPrefillTarget(null);
+                          }
+                          return null;
+                        }
+                        // Fresh open: prefill "@authorhandle " only when the
+                        // composer is empty — never clobber typed text, never
+                        // fabricate a missing handle.
+                        if (commentText === '') {
+                          const seeded = replyPrefillText(c.author_handle, commentText, true);
+                          if (seeded !== null) {
+                            prefillPrevTextRef.current = commentText;
+                            setCommentText(seeded);
+                            setPrefillTarget(id);
+                            requestAnimationFrame(() => {
+                              const el = replyInputRef.current;
+                              if (el) { el.focus(); el.setSelectionRange(seeded.length, seeded.length); }
+                            });
+                          }
+                        }
+                        return id;
+                      })}
+                    />
                   </div>
                 ))}
               </div>
               <div className="story-comment-compose">
                 <input
+                  ref={replyInputRef}
                   className="story-comment-input"
                   value={commentText}
                   placeholder="Add a comment…"

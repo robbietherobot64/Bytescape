@@ -127,7 +127,7 @@ export interface ViewerSession {
 }
 
 /** The events source tabs. */
-export type SourceTab = "home" | "following" | "feeds" | "hashtags";
+export type SourceTab = "home" | "following" | "feeds" | "hashtags" | "groups";
 /** The three browsable source groups (Home is not a group). */
 export type SourceGroup = "following" | "feeds" | "hashtags";
 

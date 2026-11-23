@@ -146,6 +146,40 @@ impl NotificationRow {
             .await?;
         Ok(())
     }
+
+    /// Permanently remove one notification (deleted = gone from the list, not
+    /// merely read). Returns false when no such row belongs to the user.
+    pub async fn delete(
+        pool: &PgPool,
+        notification_id: Uuid,
+        user_id: Uuid,
+    ) -> Result<bool, sqlx::Error> {
+        let result = sqlx::query("DELETE FROM notifications WHERE id = $1 AND user_id = $2")
+            .bind(notification_id)
+            .bind(user_id)
+            .execute(pool)
+            .await?;
+        Ok(result.rows_affected() > 0)
+    }
+
+    /// Dismiss every follow-request notification from `actor_id` — called when
+    /// the request is approved or denied: the request is resolved, so its
+    /// notification leaves the list (not merely marked read).
+    pub async fn dismiss_follow_requests(
+        pool: &PgPool,
+        user_id: Uuid,
+        actor_id: &str,
+    ) -> Result<u64, sqlx::Error> {
+        let result = sqlx::query(
+            "DELETE FROM notifications \
+             WHERE user_id = $1 AND type = 'follow_request' AND actor_id = $2",
+        )
+        .bind(user_id)
+        .bind(actor_id)
+        .execute(pool)
+        .await?;
+        Ok(result.rows_affected())
+    }
 }
 #[cfg(test)]
 mod tests {

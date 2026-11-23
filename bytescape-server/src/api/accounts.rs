@@ -1,7 +1,10 @@
 //! API — Linked account management.
-//! GET    /api/accounts       — list linked accounts
+//! GET    /api/accounts       — list linked accounts, prefixed with the
+//!                              synthesized native (bound) identities that
+//!                              have no `linked_accounts` row
 //! POST   /api/accounts/link  — link account via credentials or OAuth
-//! DELETE /api/accounts/:id   — unlink an account
+//! DELETE /api/accounts/:id   — unlink an account (linked rows only; native
+//!                              bound ids are rejected with 404)
 
 use axum::{
     extract::{Path, State},
@@ -68,12 +71,22 @@ struct AccountView {
     provider: String,
     external_username: String,
     created_at: String,
-    following: u32,
-    followers: u32,
-    posts: u32,
+    /// Present only for OAuth-linked rows. A native (bound) row omits its
+    /// stats entirely — Bytescape never stores them, so they must never be
+    /// serialized as zeros the UI could render as real counts.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    following: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    followers: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    posts: Option<u32>,
     /// Mastodon only: how many home-instance follows the link-time import
     /// mirrored into `follows` (0 until an import has run).
     imported_follows: u32,
+    /// True for a synthesized row (email-native binding read from
+    /// `pds_accounts` / the local AP actor) — no `linked_accounts` row exists,
+    /// so the card is "Primary · bound" and must never offer unlink.
+    is_native: bool,
 }
 
 async fn list_accounts(
@@ -86,20 +99,76 @@ async fn list_accounts(
         .await
         .map_err(AppError::Database)?;
 
-    let accounts: Vec<AccountView> = rows
-        .into_iter()
-        .map(|r| AccountView {
-            id: r.id.to_string(),
-            provider: r.provider,
-            external_username: r.external_username,
-            created_at: r.created_at.to_rfc3339(),
-            following: r.metadata["following"].as_u64().unwrap_or(0) as u32,
-            followers: r.metadata["followers"].as_u64().unwrap_or(0) as u32,
-            posts: r.metadata["posts_count"].as_u64().unwrap_or(0) as u32,
-            imported_follows: r.metadata["mastodon_following_imported"].as_u64().unwrap_or(0)
-                as u32,
-        })
-        .collect();
+    let mut accounts: Vec<AccountView> = Vec::new();
+
+    // Native Bluesky binding: the email signup's local PDS account. It has no
+    // `linked_accounts` row, so without this synthesis the API returns []
+    // ("No accounts linked yet") for a fully provisioned account. Synthesized
+    // in the response only — never stored.
+    let pds: Option<(String, String, chrono::DateTime<chrono::Utc>)> = sqlx::query_as(
+        "SELECT did, COALESCE(NULLIF(handle, ''), did), created_at \
+         FROM pds_accounts WHERE user_id = $1",
+    )
+    .bind(user_id)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(AppError::Database)?;
+    if let Some((did, handle, created_at)) = pds {
+        accounts.push(AccountView {
+            // Synthetic, non-UUID id: a bound row has no `linked_accounts`
+            // row, and the prefix keeps it from ever colliding with one.
+            id: format!("pds:{did}"),
+            provider: "bluesky".into(),
+            external_username: handle,
+            created_at: created_at.to_rfc3339(),
+            following: None,
+            followers: None,
+            posts: None,
+            imported_follows: 0,
+            is_native: true,
+        });
+    }
+
+    // Native Mastodon binding: the local AP actor minted at signup (recorded
+    // on `users`, gated by AP_ACTORS_ENABLED — the actor is not served when
+    // the flag is off, so no bound identity exists to show). A Mastodon
+    // signup keeps its home-instance actor and never gets one minted, so this
+    // row and a linked Mastodon card are distinct identities.
+    if crate::ap::ap_actors_enabled() {
+        let user = crate::db::users::UserRow::find_by_id(&state.db, user_id)
+            .await
+            .map_err(AppError::Database)?;
+        if let Some(u) = user {
+            if u.ap_enabled && u.ap_actor_id.is_some() {
+                accounts.push(AccountView {
+                    id: format!("ap:{user_id}"),
+                    provider: "mastodon".into(),
+                    // The canonical WebFinger identity: `acct:username@domain`.
+                    external_username: format!("{}@{}", u.username, state.config.domain),
+                    created_at: u.created_at.to_rfc3339(),
+                    following: None,
+                    followers: None,
+                    posts: None,
+                    imported_follows: 0,
+                    is_native: true,
+                });
+            }
+        }
+    }
+
+    // OAuth-linked rows follow, unchanged.
+    accounts.extend(rows.into_iter().map(|r| AccountView {
+        id: r.id.to_string(),
+        provider: r.provider,
+        external_username: r.external_username,
+        created_at: r.created_at.to_rfc3339(),
+        following: Some(r.metadata["following"].as_u64().unwrap_or(0) as u32),
+        followers: Some(r.metadata["followers"].as_u64().unwrap_or(0) as u32),
+        posts: Some(r.metadata["posts_count"].as_u64().unwrap_or(0) as u32),
+        imported_follows: r.metadata["mastodon_following_imported"].as_u64().unwrap_or(0)
+            as u32,
+        is_native: false,
+    }));
 
     Ok(Json(accounts))
 }
@@ -107,9 +176,16 @@ async fn list_accounts(
 async fn unlink_account(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Path(id): Path<Uuid>,
+    Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+
+    // Native bindings (`pds:…` / `ap:…`) are synthesized rows, not
+    // `linked_accounts` rows, and are never unlinkable: a synthetic id fails
+    // this UUID parse (→ 404) and can't reach a delete, and a random UUID
+    // misses the table (→ 404 below).
+    let id = Uuid::parse_str(&id)
+        .map_err(|_| AppError::NotFound("Account not found".into()))?;
 
     // Get account info before deleting so we know the provider
     let account = crate::db::accounts::LinkedAccountRow::find_by_id(&state.db, id)
@@ -1021,6 +1097,283 @@ mod tests {
         .await;
         let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id = $1")
             .bind(&la.actor_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(la.user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    // ── Native (bound) account synthesis ──
+
+    /// Seed the email-native PDS binding a real email signup leaves behind
+    /// (`pds_accounts.user_id`, migration 052). Key bytes are inert fixtures.
+    async fn seed_pds_account(pool: &PgPool, user_id: Uuid, suffix: &str) -> String {
+        let did = format!("did:plc:{suffix}");
+        sqlx::query(
+            "INSERT INTO pds_accounts \
+             (did, handle, signing_key_private, signing_key_public, user_id) \
+             VALUES ($1, $2, $3, $4, $5)",
+        )
+        .bind(&did)
+        .bind(format!("native_{suffix}"))
+        .bind(vec![0u8; 8])
+        .bind("test-public-key")
+        .bind(user_id)
+        .execute(pool)
+        .await
+        .expect("seed pds account");
+        did
+    }
+
+    /// Authenticated `GET /api/accounts` through the real router.
+    async fn list_via_api(
+        state: &crate::AppState,
+        user_id: Uuid,
+        username: &str,
+    ) -> Vec<serde_json::Value> {
+        let jwt = crate::auth::create_token(user_id, username, &state.config.jwt_secret)
+            .expect("token");
+        let app = crate::api::routes().with_state(state.clone());
+        let req = axum::http::Request::builder()
+            .method("GET")
+            .uri("/api/accounts")
+            .header("authorization", format!("Bearer {jwt}"))
+            .body(axum::body::Body::empty())
+            .expect("list request");
+        let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+        assert_eq!(resp.status().as_u16(), 200);
+        let bytes = axum::body::to_bytes(resp.into_body(), 1024 * 1024).await.expect("body");
+        let doc: serde_json::Value = serde_json::from_slice(&bytes).expect("JSON");
+        doc.as_array().expect("accounts array").clone()
+    }
+
+    /// Task (h) acceptance: an email-native account (PDS row + issued AP
+    /// actor, zero `linked_accounts` rows) lists BOTH bound identities with
+    /// their real usernames, `is_native: true`, and NO stat keys — synthesized
+    /// in the response, stored nowhere.
+    #[tokio::test]
+    async fn native_only_user_lists_bound_rows_with_real_handles() {
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+        let la = make_local_actor(&pool, "bytescape.test").await;
+        let suffix = unique();
+        let did = seed_pds_account(&pool, la.user.id, &suffix).await;
+
+        let rows = list_via_api(&state, la.user.id, &la.username).await;
+        assert_eq!(rows.len(), 2, "native bluesky + native mastodon, nothing else");
+
+        let bsky = rows
+            .iter()
+            .find(|r| r.get("provider").and_then(|v| v.as_str()) == Some("bluesky"))
+            .expect("native bluesky row");
+        assert_eq!(bsky.get("id"), Some(&serde_json::json!(format!("pds:{did}"))));
+        assert_eq!(
+            bsky.get("external_username"),
+            Some(&serde_json::json!(format!("native_{suffix}"))),
+            "the real PDS handle, not a placeholder"
+        );
+        assert_eq!(bsky.get("is_native"), Some(&serde_json::json!(true)));
+        for key in ["posts", "following", "followers"] {
+            assert!(
+                bsky.get(key).is_none(),
+                "native row must omit `{key}` rather than fabricate 0"
+            );
+        }
+        assert_eq!(
+            bsky.get("imported_follows"),
+            Some(&serde_json::json!(0)),
+            "no home-instance import ran for a native row"
+        );
+
+        let masto = rows
+            .iter()
+            .find(|r| r.get("provider").and_then(|v| v.as_str()) == Some("mastodon"))
+            .expect("native mastodon row");
+        assert_eq!(masto.get("id"), Some(&serde_json::json!(format!("ap:{}", la.user.id))));
+        assert_eq!(
+            masto.get("external_username"),
+            Some(&serde_json::json!(format!("{}@{}", la.username, state.config.domain))),
+            "the real `username@domain` actor identity"
+        );
+        assert_eq!(masto.get("is_native"), Some(&serde_json::json!(true)));
+        for key in ["posts", "following", "followers"] {
+            assert!(masto.get(key).is_none(), "native row must omit `{key}`");
+        }
+
+        // Synthesis is read-only: no `linked_accounts` row was created.
+        let (linked,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM linked_accounts WHERE user_id = $1",
+        )
+        .bind(la.user.id)
+        .fetch_one(&pool)
+        .await
+        .expect("linked count");
+        assert_eq!(linked, 0, "GET /api/accounts must not write linked_accounts");
+
+        let _ = sqlx::query("DELETE FROM pds_accounts WHERE did = $1")
+            .bind(&did)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(la.user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    /// Both identities at once: the native rows come FIRST, and the
+    /// OAuth-linked row follows with `is_native: false` plus its stats —
+    /// linked behavior is unchanged by the synthesis.
+    #[tokio::test]
+    async fn native_rows_precede_the_linked_row_which_keeps_its_stats() {
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+        let la = make_local_actor(&pool, "bytescape.test").await;
+        let suffix = unique();
+        let did = seed_pds_account(&pool, la.user.id, &suffix).await;
+        let linked_handle = format!("linked_{suffix}.bsky.social");
+        let linked = crate::db::accounts::LinkedAccountRow::create(
+            &pool,
+            la.user.id,
+            "bluesky",
+            &format!("did:plc:linked{suffix}"),
+            &linked_handle,
+            "test-token",
+            None,
+            None,
+            None,
+            None,
+            &serde_json::json!({"followers": 7, "following": 11, "posts_count": 5}),
+        )
+        .await
+        .expect("seed linked account");
+
+        let rows = list_via_api(&state, la.user.id, &la.username).await;
+        assert_eq!(rows.len(), 3, "native bluesky, native mastodon, linked bluesky");
+
+        assert_eq!(rows[0].get("provider").and_then(|v| v.as_str()), Some("bluesky"));
+        assert_eq!(rows[0]["id"], serde_json::json!(format!("pds:{did}")));
+        assert_eq!(rows[0].get("is_native"), Some(&serde_json::json!(true)));
+        assert!(rows[0].get("posts").is_none(), "native row carries no stats");
+
+        assert_eq!(rows[1].get("provider").and_then(|v| v.as_str()), Some("mastodon"));
+        assert_eq!(rows[1].get("is_native"), Some(&serde_json::json!(true)));
+        assert!(rows[1].get("followers").is_none());
+
+        assert_eq!(rows[2]["id"], serde_json::json!(linked.id.to_string()));
+        assert_eq!(rows[2].get("provider").and_then(|v| v.as_str()), Some("bluesky"));
+        assert_eq!(rows[2].get("is_native"), Some(&serde_json::json!(false)));
+        assert_eq!(rows[2].get("external_username"), Some(&serde_json::json!(&linked_handle)));
+        assert_eq!(rows[2].get("posts"), Some(&serde_json::json!(5)));
+        assert_eq!(rows[2].get("following"), Some(&serde_json::json!(11)));
+        assert_eq!(rows[2].get("followers"), Some(&serde_json::json!(7)));
+
+        let _ = sqlx::query("DELETE FROM pds_accounts WHERE did = $1")
+            .bind(&did)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(la.user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    /// A linked-only account (no PDS binding, no issued AP actor) gets exactly
+    /// its linked row — synthesis never invents a row that isn't bound.
+    #[tokio::test]
+    async fn linked_only_user_gets_no_synthesized_rows() {
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+        let suffix = unique();
+        let username = format!("linkedonly_{suffix}");
+        let user = crate::db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        let linked_handle = format!("linked_{suffix}.bsky.social");
+        let linked = crate::db::accounts::LinkedAccountRow::create(
+            &pool,
+            user.id,
+            "bluesky",
+            &format!("did:plc:only{suffix}"),
+            &linked_handle,
+            "test-token",
+            None,
+            None,
+            None,
+            None,
+            &serde_json::json!({"followers": 3, "following": 4, "posts_count": 9}),
+        )
+        .await
+        .expect("seed linked account");
+
+        let rows = list_via_api(&state, user.id, &username).await;
+        assert_eq!(rows.len(), 1, "no native row without a PDS binding or AP actor");
+        assert_eq!(rows[0]["id"], serde_json::json!(linked.id.to_string()));
+        assert_eq!(rows[0].get("is_native"), Some(&serde_json::json!(false)));
+        assert_eq!(rows[0].get("posts"), Some(&serde_json::json!(9)));
+        assert_eq!(rows[0].get("following"), Some(&serde_json::json!(4)));
+        assert_eq!(rows[0].get("followers"), Some(&serde_json::json!(3)));
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    /// Native ids are never unlinkable: they fail the UUID parse before any
+    /// query (404), and a random UUID misses the table (404) — in every case
+    /// the bound `pds_accounts` / AP actor rows are untouched.
+    #[tokio::test]
+    async fn native_bound_ids_and_random_ids_cannot_be_unlinked() {
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+        let la = make_local_actor(&pool, "bytescape.test").await;
+        let suffix = unique();
+        let did = seed_pds_account(&pool, la.user.id, &suffix).await;
+        let jwt = crate::auth::create_token(la.user.id, &la.username, &state.config.jwt_secret)
+            .expect("token");
+
+        for id in [
+            format!("pds:{did}"),
+            format!("ap:{}", la.user.id),
+            uuid::Uuid::new_v4().to_string(),
+        ] {
+            let app = crate::api::routes().with_state(state.clone());
+            let req = axum::http::Request::builder()
+                .method("DELETE")
+                .uri(format!("/api/accounts/{id}"))
+                .header("authorization", format!("Bearer {jwt}"))
+                .body(axum::body::Body::empty())
+                .expect("delete request");
+            let resp = tower::ServiceExt::oneshot(app, req).await.expect("oneshot");
+            assert_eq!(resp.status().as_u16(), 404, "unlink must 404 for `{id}`");
+        }
+
+        let (pds_rows,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM pds_accounts WHERE did = $1",
+        )
+        .bind(&did)
+        .fetch_one(&pool)
+        .await
+        .expect("pds row count");
+        assert_eq!(pds_rows, 1, "the bound PDS account survives a delete attempt");
+
+        let (actor,): (Option<String>,) = sqlx::query_as(
+            "SELECT ap_actor_id FROM users WHERE id = $1",
+        )
+        .bind(la.user.id)
+        .fetch_one(&pool)
+        .await
+        .expect("user row");
+        assert_eq!(actor.as_deref(), Some(la.actor_id.as_str()), "AP actor untouched");
+
+        let _ = sqlx::query("DELETE FROM pds_accounts WHERE did = $1")
+            .bind(&did)
             .execute(&pool)
             .await;
         let _ = sqlx::query("DELETE FROM users WHERE id = $1")

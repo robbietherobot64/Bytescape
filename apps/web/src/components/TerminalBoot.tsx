@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { BrandLockup } from './brand/BrandArt';
 
 interface Line { text: string; delay: number }
 
@@ -45,7 +46,9 @@ export default function TerminalBoot({ onComplete }: { onComplete: () => void })
 
   return (
     <div className="fullscreen">
-      <div className="terminal-title">BYTESCAPE</div>
+      <div className="terminal-title" style={{ marginBottom: 32 }}>
+        <BrandLockup markSize={28} wordmarkHeight={22} />
+      </div>
       {lines.filter(l => l).map((l, i) => (
         <div key={i} className="line">
           {l.text}{i === lines.length - 1 && !done && <span className="cursor">▌</span>}

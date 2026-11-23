@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { SourceCategory, SourceCategoryItem } from "./sourceTypes";
+import type { SourceCategory, SourceCategoryItem, SuggestedCommunityItem } from "./sourceTypes";
 
 interface Props {
   categories: SourceCategory[];
@@ -10,6 +10,16 @@ interface Props {
   onFeedgenSubscribed?: () => void | Promise<void>;
   /** Open the interests editor (gear, top-right of the header line). */
   onInterests?: () => void;
+  /** Interest-driven community suggestions (ranked) — rendered inside the
+   *  Groups section, one-click followable. */
+  suggested?: SuggestedCommunityItem[];
+  /** Follow one suggested community. On success the caller drops the row
+   *  (the endpoint never returns already-followed groups). */
+  onFollowSuggested?: (item: SuggestedCommunityItem) => void | Promise<void>;
+  /** Open a suggested community's page (row label click). */
+  onOpenSuggested?: (item: SuggestedCommunityItem) => void;
+  /** Sections to render open on mount; default is the usual all-collapsed. */
+  initialOpenSections?: Record<string, boolean>;
 }
 
 const GROUP_KIND: Record<string, string[]> = {
@@ -32,14 +42,36 @@ const SECTIONS: { id: string; icon: string; label: string }[] = [
  * source, × to remove it (confirm-then-delete, same popup/classes as the
  * feed's source flows).
  */
-export default function SourcesPanel({ categories, onScope, onDelete, onFeedgenSubscribed, onInterests }: Props) {
+export default function SourcesPanel({
+  categories,
+  onScope,
+  onDelete,
+  onFeedgenSubscribed,
+  onInterests,
+  suggested,
+  onFollowSuggested,
+  onOpenSuggested,
+  initialOpenSections,
+}: Props) {
   // Delete-confirmation popup state, mirroring the search dropdown's flow.
   const [deleteTarget, setDeleteTarget] = useState<{ groupId: string; item: SourceCategoryItem } | null>(null);
   // Sections render collapsed by default; the header count keeps them informative.
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>(initialOpenSections ?? {});
+  // One-click follow in-flight state per suggested community.
+  const [followPending, setFollowPending] = useState<Record<string, boolean>>({});
 
   const toggleSection = (id: string) => {
     setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const followSuggested = async (item: SuggestedCommunityItem) => {
+    if (!onFollowSuggested || followPending[item.id]) return;
+    setFollowPending((p) => ({ ...p, [item.id]: true }));
+    try {
+      await onFollowSuggested(item);
+    } finally {
+      setFollowPending((p) => ({ ...p, [item.id]: false }));
+    }
   };
 
   const confirmDelete = async () => {
@@ -64,6 +96,10 @@ export default function SourcesPanel({ categories, onScope, onDelete, onFeedgenS
             GROUP_KIND[sec.id]?.some((k) => c.id.toLowerCase().includes(k)),
           );
           const items = group?.items ?? [];
+          // Interest-driven community suggestions live in the Groups section
+          // (below the groups you already follow), ranked order preserved.
+          const suggestedItems = sec.id === "groups" ? (suggested ?? []) : [];
+          const count = items.length + suggestedItems.length;
           const open = !!openSections[sec.id];
           return (
             <div key={sec.id} className="sources-section">
@@ -75,31 +111,53 @@ export default function SourcesPanel({ categories, onScope, onDelete, onFeedgenS
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleSection(sec.id); } }}
               >
                 <span className={`sources-chevron${open ? " open" : ""}`}>v</span>
-                {sec.icon} {sec.label} ({items.length})
+                {sec.icon} {sec.label} ({count})
               </div>
-              {!open ? null : items.length === 0 ? (
+              {!open ? null : count === 0 ? (
                 <div className="category-empty sources-empty">Nothing yet.</div>
               ) : (
-                items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="sources-item"
-                    onClick={() => group && onScope(item, group.id)}
-                  >
-                    {item.avatar
-                      ? <img src={item.avatar} alt="" className="sources-avatar" />
-                      : <span className="sources-dot" />}
-                    <span className="sources-item-label">{item.label}</span>
-                    <span
-                      className="chip-x"
-                      title={`Remove ${item.label}`}
-                      onClick={(e) => {
-                        e.stopPropagation(); // remove must never trigger onScope
-                        if (group) setDeleteTarget({ groupId: group.id, item });
-                      }}
-                    >×</span>
-                  </div>
-                ))
+                <>
+                  {items.map((item) => (
+                    <div
+                      key={item.id}
+                      className="sources-item"
+                      onClick={() => group && onScope(item, group.id)}
+                    >
+                      {item.avatar
+                        ? <img src={item.avatar} alt="" className="sources-avatar" />
+                        : <span className="sources-dot" />}
+                      <span className="sources-item-label">{item.label}</span>
+                      <span
+                        className="chip-x"
+                        title={`Remove ${item.label}`}
+                        onClick={(e) => {
+                          e.stopPropagation(); // remove must never trigger onScope
+                          if (group) setDeleteTarget({ groupId: group.id, item });
+                        }}
+                      >×</span>
+                    </div>
+                  ))}
+                  {suggestedItems.map((s) => (
+                    <div key={s.id} className="sources-item sources-item-suggested">
+                      <span className="sources-dot" />
+                      <span
+                        className="sources-item-label"
+                        title={s.tooltip ?? s.label}
+                        style={{ cursor: onOpenSuggested ? "pointer" : "default" }}
+                        onClick={() => onOpenSuggested?.(s)}
+                      >{s.label}</span>
+                      {s.sublabel && (
+                        <span className="sources-item-sublabel" title={s.tooltip ?? s.sublabel}>{s.sublabel}</span>
+                      )}
+                      <button
+                        className="btn sources-follow-btn"
+                        disabled={!onFollowSuggested || !!followPending[s.id]}
+                        onClick={() => followSuggested(s)}
+                        title="Follow this community"
+                      >{followPending[s.id] ? "…" : "+ Follow"}</button>
+                    </div>
+                  ))}
+                </>
               )}
             </div>
           );

@@ -687,102 +687,117 @@ export default function ExchangeScreen() {
           {showMine && <button className="btn feed-tab active">👤 Mine</button>}
         </div>
 
-        {/* Same action bar shape as the feed: filters, search, secondary
-            actions, and the accent create button pinned right. */}
+        {/* Two flex rows: search + saved/mine toggles + the accent create
+            button on row 1; category/type/sort selects and the map/list
+            toggle on row 2. */}
         <div
           className="feed-actionbar"
           style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '2px 0 8px', flexWrap: 'wrap' }}
         >
-          <select
-            className="feed-sort-select"
-            value={category}
-            onChange={(e) => {
-              setCategory(e.target.value);
-              setSelected(null);
-            }}
-            title="Category"
+          <div
+            style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '1 1 100%' }}
           >
-            <option value="">All categories</option>
-            {categories.map((c) => (
-              <option key={c.rkey} value={c.rkey}>
-                {categoryIcon(c.rkey)} {c.label}
-              </option>
-            ))}
-          </select>
-          <select
-            className="feed-sort-select"
-            value={intent}
-            onChange={(e) => {
-              setIntent(e.target.value);
-              setSelected(null);
-            }}
-            title="Type"
-          >
-            {INTENTS.map((i) => (
-              <option key={i.id} value={i.id}>{i.label}</option>
-            ))}
-          </select>
-          <input
-            className="input-field"
-            type="search"
-            placeholder="Search listings…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            style={{ flex: 1, minWidth: 140, padding: '6px 10px' }}
-          />
-          <select
-            className="feed-sort-select"
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-            title="Sort"
-          >
-            <option value="interests">For you</option>
-            <option value="newest">Newest</option>
-            <option value="price_asc">Price ↑</option>
-            <option value="price_desc">Price ↓</option>
-          </select>
-          <button
-            className={showFavorites ? 'btn active' : 'btn'}
-            onClick={() => {
-              setShowFavorites((v) => !v);
-              setShowMine(false);
-              setSelected(null);
-            }}
-            title="Saved listings"
-          >
-            ★ Saved
-          </button>
-          <button
-            className={showMine ? 'btn active' : 'btn'}
-            onClick={() => {
-              setShowMine((v) => !v);
-              setShowFavorites(false);
-              setSelected(null);
-            }}
-            title="Your listings"
-          >
-            👤 Mine
-          </button>
-          <MapListToggle value={view} onChange={setView} />
-          <button
-            ref={createButtonRef}
-            className="btn feed-compose-btn"
+            <input
+              className="input-field"
+              type="search"
+              placeholder="Search listings…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              style={{ flex: 1, minWidth: 140, padding: '6px 10px' }}
+            />
+            <button
+              className={showFavorites ? 'btn active' : 'btn'}
+              onClick={() => {
+                setShowFavorites((v) => !v);
+                setShowMine(false);
+                setSelected(null);
+              }}
+              title="Saved listings"
+            >
+              ★ Saved
+            </button>
+            <button
+              className={showMine ? 'btn active' : 'btn'}
+              onClick={() => {
+                setShowMine((v) => !v);
+                setShowFavorites(false);
+                setSelected(null);
+              }}
+              title="Your listings"
+            >
+              👤 Mine
+            </button>
+            <button
+              ref={createButtonRef}
+              className="btn feed-compose-btn"
+              style={{
+                marginLeft: 'auto',
+                background: 'var(--accent)',
+                color: '#000',
+                fontWeight: 700,
+                borderRadius: 999,
+                padding: '8px 16px',
+                border: 'none',
+                boxShadow: '0 2px 12px rgba(0,0,0,0.4)',
+                cursor: 'pointer',
+              }}
+              onClick={() => setShowCreate(true)}
+              title="New listing"
+            >
+              ✎ New listing
+            </button>
+          </div>
+          <div
             style={{
-              marginLeft: 'auto',
-              background: 'var(--accent)',
-              color: '#000',
-              fontWeight: 700,
-              borderRadius: 999,
-              padding: '8px 16px',
-              border: 'none',
-              boxShadow: '0 2px 12px rgba(0,0,0,0.4)',
-              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              flexWrap: 'wrap',
+              flex: '1 1 100%',
             }}
-            onClick={() => setShowCreate(true)}
-            title="New listing"
           >
-            ✎ New listing
-          </button>
+            <select
+              className="feed-sort-select"
+              value={category}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setSelected(null);
+              }}
+              title="Category"
+            >
+              <option value="">All categories</option>
+              {categories.map((c) => (
+                <option key={c.rkey} value={c.rkey}>
+                  {categoryIcon(c.rkey)} {c.label}
+                </option>
+              ))}
+            </select>
+            <select
+              className="feed-sort-select"
+              value={intent}
+              onChange={(e) => {
+                setIntent(e.target.value);
+                setSelected(null);
+              }}
+              title="Type"
+            >
+              {INTENTS.map((i) => (
+                <option key={i.id} value={i.id}>{i.label}</option>
+              ))}
+            </select>
+            <select
+              className="feed-sort-select"
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              title="Sort"
+            >
+              <option value="interests">For you</option>
+              <option value="newest">Newest</option>
+              <option value="price_asc">Price ↑</option>
+              <option value="price_desc">Price ↓</option>
+            </select>
+            <MapListToggle value={view} onChange={setView} />
+          </div>
         </div>
 
         {notice && <p className="listing-notice">{notice}</p>}

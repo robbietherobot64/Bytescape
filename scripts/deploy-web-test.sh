@@ -27,10 +27,14 @@ REMOTE=root@test.bytescape.social:/srv/bytescape-test/frontend/
 
 # 1. Hashed assets first, additive: new hashes exist before anything can
 #    reference them; old hashes stay for clients holding the old index.
-rsync -az apps/web/dist/assets/ "${REMOTE}assets/"
+rsync -az --chmod=D755,F644 apps/web/dist/assets/ "${REMOTE}assets/"
+
+# 1b. Public extras (brand kit, favicons) — additive, before the entry
+#     document so its favicon/brand links can never 404.
+rsync -az --chmod=D755,F644 apps/web/dist/brand/ "${REMOTE}brand/"
 
 # 2. THEN the entry document — from this moment the new hashes are reachable.
-rsync -az apps/web/dist/index.html "${REMOTE}"
+rsync -az --chmod=D755,F644 apps/web/dist/index.html "${REMOTE}"
 
 # 3. Verify what is actually SERVED, not just what was copied. A mid-copy
 #    check cannot false-pass: a missing asset answers with the SPA's

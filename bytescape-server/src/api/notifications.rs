@@ -24,6 +24,10 @@ pub fn routes() -> axum::Router<AppState> {
         .route("/api/notifications", axum::routing::get(list_notifications))
         .route("/api/notifications/unread-count", axum::routing::get(unread_count))
         .route("/api/notifications/{id}/read", axum::routing::post(mark_read))
+        .route(
+            "/api/notifications/{id}",
+            axum::routing::delete(delete_notification),
+        )
         .route("/api/notifications/read-all", axum::routing::post(mark_all_read))
         .route("/api/notifications/follow-requests", axum::routing::get(list_follow_requests))
         .route(
@@ -101,6 +105,21 @@ async fn mark_all_read(
     Ok(Json(json!({ "status": "all_read" })))
 }
 
+/// Permanently delete one notification (gone from the list — not "read").
+/// One-click by design: only the source event can recreate it.
+async fn delete_notification(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, AppError> {
+    let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let deleted = NotificationRow::delete(&state.db, id, user_id).await?;
+    if !deleted {
+        return Err(AppError::NotFound("no such notification".into()));
+    }
+    Ok(Json(json!({ "status": "deleted" })))
+}
+
 // ---------------------------------------------------------------------------
 // Follow requests (Phase 4): list + approve/deny inline actions.
 //
@@ -158,6 +177,10 @@ async fn resolve_follow_request(
     )
     .await?
     .ok_or_else(|| AppError::NotFound("no such pending follow request".into()))?;
+
+    // Resolve = dismiss: the request is answered, so its follow_request
+    // notification leaves the list (deleted, not marked read).
+    NotificationRow::dismiss_follow_requests(&state.db, user_id, &request.fan_out).await?;
 
     if request.network == "activitypub" {
         // Queue a deterministic Accept or Reject to the follower's inbox.

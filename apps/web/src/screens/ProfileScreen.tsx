@@ -565,7 +565,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
                     display: 'block',
                     width: '100%',
                     padding: '10px 14px',
-                    background: activeNav === item.id ? 'rgba(0, 255, 65, 0.06)' : 'none',
+                    background: activeNav === item.id ? 'color-mix(in srgb, var(--accent) 6%, transparent)' : 'none',
                     border: 'none',
                     borderBottom: '1px solid var(--border-color)',
                     color: activeNav === item.id ? 'var(--accent)' : 'var(--text-secondary)',
@@ -613,7 +613,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
               onClick={() => setActiveNav(item.id)}
               style={{
                 padding: '6px 12px',
-                background: activeNav === item.id ? 'rgba(0, 255, 65, 0.08)' : 'var(--surface)',
+                background: activeNav === item.id ? 'color-mix(in srgb, var(--accent) 8%, transparent)' : 'var(--surface)',
                 border: `1px solid ${activeNav === item.id ? 'var(--accent)' : 'var(--border-color)'}`,
                 borderRadius: 4,
                 color: activeNav === item.id ? 'var(--accent)' : 'var(--text-muted)',

@@ -1034,4 +1034,57 @@ mod tests {
         assert_eq!(coords_from_locations(&json!([])), None);
         assert_eq!(coords_from_locations(&json!({"name": "not an array"})), None);
     }
+
+    #[tokio::test]
+    async fn indexed_event_row_carries_mappable_coordinates() {
+        // Spec: Venue geocoding at event creation — "the derived index row
+        // carries the coordinates in its locations payload and the map view
+        // can place the event", with no schema migration (payload only).
+        let Ok(url) = std::env::var("DATABASE_URL") else {
+            eprintln!("DATABASE_URL unset — skipping DB integration test");
+            return;
+        };
+        let pool = PgPool::connect(&url).await.expect("db connect");
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis();
+        let did = format!("did:plc:geotest{}", stamp);
+        let uri = format!("at://{}/{}/geo1", did, EVENT_NSID);
+
+        // The create path's resolved-venue record shape (geo + address).
+        let record = json!({
+            "$type": EVENT_NSID,
+            "name": "Geo Index Check",
+            "createdAt": "2026-11-19T12:00:00Z",
+            "locations": [
+                {"$type": "community.lexicon.location.geo",
+                 "latitude": "52.516275", "longitude": "13.377704"},
+                {"$type": "community.lexicon.location.address", "name": "Neue Nationalgalerie"}
+            ]
+        });
+        let parsed = parse_event(&record, EVENT_NSID).expect("record parses");
+        upsert_event(&pool, &uri, "bafygeo", &did, parsed, "atproto")
+            .await
+            .expect("index write");
+
+        let (locations, location_text): (Value, Option<String>) =
+            sqlx::query_as("SELECT locations, location_text FROM calendar_events WHERE uri = $1")
+                .bind(&uri)
+                .fetch_one(&pool)
+                .await
+                .expect("row");
+        assert_eq!(location_text.as_deref(), Some("Neue Nationalgalerie"));
+        assert_eq!(
+            coords_from_locations(&locations),
+            Some((52.516275, 13.377704)),
+            "the map read path places the event from the stored payload alone"
+        );
+
+        // Cleanup.
+        let _ = sqlx::query("DELETE FROM calendar_events WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await;
+    }
 }
