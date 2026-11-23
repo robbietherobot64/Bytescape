@@ -886,8 +886,18 @@ pub(crate) async fn upsert_appview_post(
     .bind(created_at)
     .bind(embeds_json)
     .execute(pool)
-    .await
-    .map(|_| ())
+    .await?;
+    // Mirror the row's embeds through to its AP bridge twin (see
+    // `ap::bridge::carry_embeds_to_twin`): the twin is written at record-write
+    // time — before this source row exists — so the reshare's quote embed only
+    // lands here and must ride through to the mirror. Best-effort: a mirror
+    // failure never fails the source write.
+    if embeds_json.is_some() {
+        if let Err(e) = crate::ap::bridge::carry_embeds_to_twin(pool, uri).await {
+            tracing::warn!("carry_embeds_to_twin({uri}): {e}");
+        }
+    }
+    Ok(())
 }
 
 /// Upsert a story row (shared by the firehose arm, the create endpoint, and

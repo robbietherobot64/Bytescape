@@ -158,8 +158,7 @@ export default function NotificationsScreen() {
     setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
     try {
       await notificationsApi.markRead(n.id);
-      // Keep the bell + sidebar nav badges in sync (the bell refreshes on this
-      // event and rebroadcasts its count).
+      // Keep the sidebar nav badge and preview in sync.
       window.dispatchEvent(new CustomEvent('bytescape:notificationsChanged'));
     } catch {
       setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: false } : x)));
@@ -178,20 +177,33 @@ export default function NotificationsScreen() {
 
   const resolveRequest = async (n: NotificationItem, approve: boolean) => {
     const data = n.data as Record<string, unknown> | null | undefined;
-    const requestId = data?.request_id;
-    if (typeof requestId !== 'string') return;
+    let requestId = typeof data?.request_id === 'string' ? data.request_id : undefined;
+    if (!requestId) {
+      // Legacy rows predate data.request_id — resolve against the pending
+      // follow-request list by the acting actor.
+      try {
+        const res = await notificationsApi.followRequests();
+        const actor =
+          (typeof data?.request_actor === 'string' ? data.request_actor : n.actor_id) || '';
+        requestId = res.requests.find((r) => r.fan_out === actor)?.id;
+      } catch {
+        requestId = undefined;
+      }
+    }
+    if (!requestId) {
+      window.dispatchEvent(
+        new CustomEvent('bytescape:toast', {
+          detail: { message: 'Follow request no longer pending', type: 'error' },
+        }),
+      );
+      return;
+    }
     setResolving((r) => ({ ...r, [n.id]: true }));
     try {
       if (approve) await notificationsApi.approveRequest(requestId);
       else await notificationsApi.denyRequest(requestId);
-      // Reflect the resolution in the list.
-      setItems((prev) =>
-        prev.map((x) =>
-          x.id === n.id
-            ? { ...x, data: { ...(x.data || {}), resolved: approve ? 'approved' : 'denied' } }
-            : x,
-        ),
-      );
+      // Resolve = dismiss: the server deletes the notification; drop it here.
+      setItems((prev) => prev.filter((x) => x.id !== n.id));
       window.dispatchEvent(new CustomEvent('bytescape:notificationsChanged'));
     } catch (e) {
       window.dispatchEvent(
@@ -201,6 +213,19 @@ export default function NotificationsScreen() {
       );
     } finally {
       setResolving((r) => ({ ...r, [n.id]: false }));
+    }
+  };
+
+  // One-click per-item delete — permanently removes the notification (no
+  // confirm: only the source event can recreate it).
+  const dismiss = async (n: NotificationItem) => {
+    setItems((prev) => prev.filter((x) => x.id !== n.id));
+    try {
+      await notificationsApi.remove(n.id);
+      window.dispatchEvent(new CustomEvent('bytescape:notificationsChanged'));
+    } catch {
+      // Delete failed — restore the honest list.
+      load(activeFilter);
     }
   };
 
@@ -331,9 +356,7 @@ export default function NotificationsScreen() {
             <div key={group.label} className="notification-group">
               <div className="notification-group-header">{group.label}</div>
               {group.items.map((n) => {
-                const data = n.data as Record<string, unknown> | null | undefined;
-                const resolved = data?.resolved as string | undefined;
-                const isRequest = n.notification_type === 'follow_request' && !resolved;
+                const isRequest = n.notification_type === 'follow_request';
                 return (
                   <div
                     key={n.id}
@@ -394,12 +417,18 @@ export default function NotificationsScreen() {
                           </button>
                         </div>
                       )}
-                      {resolved && (
-                        <div className="notification-resolved">
-                          {resolved === 'approved' ? 'Approved' : 'Denied'}
-                        </div>
-                      )}
                     </div>
+                    <button
+                      className="notification-delete"
+                      aria-label="Delete notification"
+                      title="Delete notification"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        dismiss(n);
+                      }}
+                    >
+                      ✕
+                    </button>
                   </div>
                 );
               })}

@@ -22,20 +22,29 @@ import sys
 from pathlib import Path
 
 # Files under wiki/ (relative, posix) that must never be published.
-# - code-audit.md is a live vulnerability inventory (see add-hosted-wiki).
-# - prd.md is an archived reference superseded by VISION/mvp-scope.
-# - design/ holds internal v2 target-state screen specs (working docs).
+# - product/ holds internal product planning (PRD, MVP gates, audit inventory).
+# - design/ holds internal target-state screen specs.
 # Entries ending in "/" match a directory prefix; others match exactly.
-DENYLIST = ("product/code-audit.md", "product/prd.md", "design/")
+DENYLIST = ("product/", "design/")
 
 # Preferred sidebar section order; sections not listed sort after, alphabetically.
-SECTION_ORDER = ("Home", "Users", "Developers", "Docs", "Architecture", "Product")
+SECTION_ORDER = ("Overview", "Architecture", "Developers")
+
+# Reading order within and across sections. Unlisted pages follow these.
+PAGE_ORDER = (
+    "index.md",
+    "faq.md",
+    "architecture/README.md",
+    "developers/getting-started.md",
+    "developers/contributing.md",
+    "developers/status.md",
+)
 
 # Repository-root documents the wiki's own links reference; published at
 # these paths inside the staging tree so clamped links resolve.
 ROOT_DOCS = ("VISION.md", "STATUS.md", "DECISIONS.md", "docs/README.md")
 
-HOME_SECTION = "Home"
+HOME_SECTION = "Overview"
 HEADING_RE = re.compile(r"^#\s+(.+?)\s*$")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 SWAP_SUFFIXES = (".swp", ".swo", ".kate-swp", ".tmp", "~")
@@ -84,16 +93,17 @@ def section_of(rel: Path) -> str:
 
 
 def sort_key(entry):
-    """index.md first, then preferred section order, then alphabetical."""
+    """Reading order first, then preferred section order, then alphabetical."""
     path = entry["path"]
     section = entry["section"]
     rank = (
         SECTION_ORDER.index(section) if section in SECTION_ORDER else len(SECTION_ORDER)
     )
+    page_rank = PAGE_ORDER.index(path) if path in PAGE_ORDER else len(PAGE_ORDER)
     return (
         0 if path == "index.md" else 1,
         rank,
-        section.lower(),
+        page_rank,
         entry["title"].lower(),
         path,
     )
@@ -130,25 +140,31 @@ def build(repo_root: Path, out: Path) -> None:
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
 
-    # 3. Navigation manifest over every published .md file.
+    # 3. Navigation manifest over every published .md file. Repository-root
+    #    documents stay published so links resolve, but they are reference
+    #    targets, not wiki pages, so they are omitted from the sidebar.
     entries = []
     for md in sorted(out.rglob("*.md")):
         rel = md.relative_to(out)
         text = md.read_text(encoding="utf-8", errors="replace")
-        entries.append(
-            {
-                "path": rel.as_posix(),
-                "title": title_of(text) or md.stem,
-                "section": section_of(rel),
-            }
-        )
+        entry = {
+            "path": rel.as_posix(),
+            "title": title_of(text) or md.stem,
+            "section": section_of(rel),
+        }
+        if entry["path"] in ROOT_DOCS:
+            entry["nav"] = False
+        entries.append(entry)
     entries.sort(key=sort_key)
     (out / "pages.json").write_text(
         json.dumps(entries, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
 
     # 3b. Normalize permissions — this is a public site; a source file with
-    #     restrictive modes (e.g. 600) must not 403 once published.
+    #     restrictive modes (e.g. 600) must not 403 once published. The staging
+    #     root itself needs the traverse bit too: it is renamed to the live
+    #     document root, and a 700 root is a site-wide 403.
+    out.chmod(0o755)
     for f in out.rglob("*"):
         f.chmod(0o755 if f.is_dir() else 0o644)
 

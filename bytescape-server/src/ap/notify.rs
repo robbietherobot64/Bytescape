@@ -181,7 +181,7 @@ pub async fn notify_at_follow(
     let handle = actor_handle(pool, acting_did).await?;
     let actor = ActorRef::atproto(acting_did, &handle);
     if locked {
-        crate::db::follow_requests::FollowRequestRow::create(
+        let request_row = crate::db::follow_requests::FollowRequestRow::create(
             pool,
             acting_did,
             owner_id,
@@ -196,7 +196,7 @@ pub async fn notify_at_follow(
             TYPE_FOLLOW_REQUEST,
             "Follow request",
             Some(&format!("{} wants to follow you", handle)),
-            Some(serde_json::json!({ "request_actor": acting_did })),
+            Some(serde_json::json!({ "request_actor": acting_did, "request_id": request_row.id })),
             follow_record_uri,
             &actor,
         )

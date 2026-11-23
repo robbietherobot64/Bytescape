@@ -146,7 +146,7 @@ static PIN_IMG_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/import/facebook", post(import_facebook_archive))
-        .layer(DefaultBodyLimit::disable())
+        .layer(DefaultBodyLimit::max(crate::api::import::import_body_limit()))
 }
 
 fn extract_user_id(headers: &HeaderMap, secret: &str) -> Result<Uuid, AppError> {
@@ -1187,16 +1187,6 @@ pub fn parse_facebook_archive_sync(
         }
     };
 
-    let tracker_categories: &[(&str, &[&str])] = &[
-        ("ad_preferences", &["ad_preferences", "advertisers"]),
-        ("off_facebook_activity", &["off_facebook_activity", "your_off_facebook_activity"]),
-        ("apps_and_websites", &["apps_and_websites"]),
-        ("location_history", &["location_history", "location"]),
-        ("search_history", &["search_history"]),
-        ("device_info", &["device_info"]),
-        ("account_activity", &["account_activity"]),
-    ];
-
     let streaming_hard_skip: &[&str] = &[
         "media_used_for", "edits_you", "content_sharing", "trash",
         "posts_on_other", "places_you_have", "visual_search", "fundraiser",
@@ -1240,11 +1230,8 @@ pub fn parse_facebook_archive_sync(
 
         zip_index.insert(name.clone(), i);
 
-        for (category, patterns) in tracker_categories {
-            if patterns.iter().any(|p| name.contains(p)) {
-                send(serde_json::json!({"type":"tracker","category":category,"filename":name.clone(),"count":1}));
-                break;
-            }
+        if let Some((category, _)) = crate::api::import::classify_tracker(&name) {
+            send(serde_json::json!({"type":"tracker","category":category,"filename":name.clone(),"count":1}));
         }
 
         if name.contains("/media/") && !name.ends_with('/') && !name.contains("stickers_used/") {
@@ -1467,16 +1454,6 @@ pub async fn import_facebook_archive_streaming(
         }
     };
 
-    let tracker_categories: &[(&str, &[&str])] = &[
-        ("ad_preferences", &["ad_preferences", "advertisers"]),
-        ("off_facebook_activity", &["off_facebook_activity", "your_off_facebook_activity"]),
-        ("apps_and_websites", &["apps_and_websites"]),
-        ("location_history", &["location_history", "location"]),
-        ("search_history", &["search_history"]),
-        ("device_info", &["device_info"]),
-        ("account_activity", &["account_activity"]),
-    ];
-
     let streaming_hard_skip: &[&str] = &[
         "media_used_for", "edits_you", "content_sharing", "trash",
         "posts_on_other", "places_you_have", "visual_search", "fundraiser",
@@ -1506,11 +1483,8 @@ pub async fn import_facebook_archive_streaming(
         };
 
         // Detect trackers
-        for (category, patterns) in tracker_categories {
-            if patterns.iter().any(|p| name.contains(p)) {
-                send(serde_json::json!({"type":"tracker","category":category,"filename":name.clone(),"count":1}));
-                break;
-            }
+        if let Some((category, _)) = crate::api::import::classify_tracker(&name) {
+            send(serde_json::json!({"type":"tracker","category":category,"filename":name.clone(),"count":1}));
         }
 
         // Count media files

@@ -39,19 +39,52 @@ const SOURCE_TABS: { id: SourceTab; icon: string; label: string }[] = [
   { id: "following", icon: "👥", label: "Following" },
   { id: "feeds", icon: "📡", label: "Feeds" },
   { id: "hashtags", icon: "#️⃣", label: "Hashtags" },
+  { id: "groups", icon: "⭐", label: "Groups" },
 ];
-
-const STATUS_TABS = [
-  ["upcoming", "Upcoming"],
-  ["past", "Past"],
-  ["all", "All"],
-] as const;
 
 const groupForCategory = (categoryId: string): SourceGroup => {
   const id = categoryId.toLowerCase();
   if (id.includes("follow")) return "following";
   if (id.includes("feed")) return "feeds";
   return "hashtags";
+};
+
+const DATE_STORE_KEY = "bytescape_event_dates";
+const LOCATION_STORE_KEY = "bytescape_event_location";
+
+const localToday = (): string => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+const readPersistedDates = (): { dateFrom: string; dateTo: string } => {
+  if (typeof localStorage === "undefined") return { dateFrom: "", dateTo: "" };
+  try {
+    const raw = localStorage.getItem(DATE_STORE_KEY);
+    if (!raw) return { dateFrom: "", dateTo: "" };
+    const parsed = JSON.parse(raw) as { dateFrom?: string; dateTo?: string };
+    const dateFrom = typeof parsed.dateFrom === "string" ? parsed.dateFrom : "";
+    const dateTo = typeof parsed.dateTo === "string" ? parsed.dateTo : "";
+    // A range equal to the derived default (today, open-ended) is a rolled
+    // default, not a user choice — drop it so the default keeps rolling with
+    // the calendar (also heals a key frozen by an earlier first-visit write).
+    if (dateFrom === localToday() && dateTo === "") {
+      localStorage.removeItem(DATE_STORE_KEY);
+      return { dateFrom: "", dateTo: "" };
+    }
+    return { dateFrom, dateTo };
+  } catch {
+    return { dateFrom: "", dateTo: "" };
+  }
+};
+
+const readPersistedLocation = (): string => {
+  if (typeof localStorage === "undefined") return "";
+  try {
+    return localStorage.getItem(LOCATION_STORE_KEY) ?? "";
+  } catch {
+    return "";
+  }
 };
 
 /** The shared Events surface: the main feed's tab strip + action bar + sources
@@ -71,13 +104,11 @@ export default function EventsLayout({
     else setInternalUri(uri);
   };
 
-  const [status, setStatus] = useState<"all" | "upcoming" | "past">("upcoming");
   const [q, setQ] = useState("");
   const [appliedQ, setAppliedQ] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [location, setLocation] = useState("");
+  const [dateFrom, setDateFrom] = useState<string>(() => readPersistedDates().dateFrom || localToday());
+  const [dateTo, setDateTo] = useState<string>(() => readPersistedDates().dateTo);
+  const [location, setLocation] = useState<string>(() => readPersistedLocation());
   const [source, setSource] = useState<SourceTab>("home");
   const [scope, setScope] = useState<SourceScope | null>(null);
   const [sourceTabs, setSourceTabs] = useState<Array<{ key: string; label: string }>>([]);
@@ -93,6 +124,32 @@ export default function EventsLayout({
     const timer = setTimeout(() => setAppliedQ(q.trim()), 300);
     return () => clearTimeout(timer);
   }, [q]);
+
+  // Persist date range + location so the toolbar defaults survive reloads.
+  // Only a user-changed range is stored; when the range equals the derived
+  // default (today, open-ended) the key is removed so the default keeps
+  // rolling with the calendar instead of freezing at the first-visit date.
+  useEffect(() => {
+    if (typeof localStorage === "undefined") return;
+    try {
+      if (dateFrom === localToday() && dateTo === "") {
+        localStorage.removeItem(DATE_STORE_KEY);
+      } else {
+        localStorage.setItem(DATE_STORE_KEY, JSON.stringify({ dateFrom, dateTo }));
+      }
+    } catch {
+      /* storage unavailable — non-fatal */
+    }
+  }, [dateFrom, dateTo]);
+
+  useEffect(() => {
+    if (typeof localStorage === "undefined") return;
+    try {
+      localStorage.setItem(LOCATION_STORE_KEY, location);
+    } catch {
+      /* storage unavailable — non-fatal */
+    }
+  }, [location]);
 
   const loadSources = useCallback(() => {
     if (!viewer) {
@@ -168,7 +225,10 @@ export default function EventsLayout({
     [appliedQ, dateFrom, dateTo, location, source, scope],
   );
 
-  const advancedCount = [dateFrom, dateTo, location.trim()].filter(Boolean).length;
+  // Date filters alone decide membership (status "all" includes past +
+  // upcoming; date_from/date_to narrow the window server-side).
+  const effectiveStatus: "all" = "all";
+
   const scopeKey = scope ? `${scope.kind}:${scope.id}` : null;
 
   const pickTab = (tab: SourceTab) => {
@@ -281,100 +341,86 @@ export default function EventsLayout({
           ))}
         </div>
 
-        {/* Same action bar shape as the feed: a sort select, search, a
-            secondary action, and the accent create button pinned right. */}
+        {/* Two flex rows (same shape as the exchange action bar): search +
+            the accent create button on row 1; always-visible date range,
+            location, and map/list toggle on row 2. */}
         <div
           className="feed-actionbar"
-          style={{ display: "flex", alignItems: "center", gap: 10, padding: "2px 0 8px" }}
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: 10,
+            padding: "2px 0 8px",
+          }}
         >
-          <select
-            className="feed-sort-select"
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value as "all" | "upcoming" | "past");
-              select(null);
-            }}
-            title="Event time range"
+          <div
+            style={{ display: "flex", alignItems: "center", gap: 10, flex: "1 1 100%" }}
           >
-            {STATUS_TABS.map(([value, label]) => (
-              <option key={value} value={value}>{label}</option>
-            ))}
-          </select>
-          <input
-            className="input-field"
-            type="search"
-            placeholder="Search events…"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            style={{ flex: 1, minWidth: 140, padding: "6px 10px" }}
-          />
-          <button
-            type="button"
-            className={filtersOpen ? "btn active" : "btn"}
-            onClick={() => setFiltersOpen((v) => !v)}
-            title="Date and location filters"
-          >
-            Filters{advancedCount > 0 ? ` (${advancedCount})` : ""} {filtersOpen ? "▴" : "▾"}
-          </button>
-          <MapListToggle value={view} onChange={setView} />
-          <button
-            type="button"
-            className="btn feed-compose-btn"
-            style={{
-              marginLeft: "auto",
-              background: "var(--accent)",
-              color: "#000",
-              fontWeight: 700,
-              borderRadius: 999,
-              padding: "8px 16px",
-              border: "none",
-              boxShadow: "0 2px 12px rgba(0,0,0,0.4)",
-              cursor: "pointer",
-            }}
-            onClick={() => {
-              if (!viewer) {
-                onRequireSignIn();
-                return;
-              }
-              setShowCreate(true);
-            }}
-          >
-            + New event
-          </button>
-        </div>
-
-        {filtersOpen && (
-          <div className="ev-filters">
-            <label>
-              <span>From</span>
-              <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
-            </label>
-            <label>
-              <span>To</span>
-              <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
-            </label>
-            <label className="ev-filters-grow">
-              <span>Location</span>
-              <input
-                type="text"
-                placeholder="city, venue…"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-              />
-            </label>
+            <input
+              className="input-field"
+              type="search"
+              placeholder="Search events…"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              style={{ flex: 1, minWidth: 140, padding: "6px 10px" }}
+            />
             <button
               type="button"
-              className="btn"
+              className="btn feed-compose-btn"
+              style={{
+                marginLeft: "auto",
+                background: "var(--accent)",
+                color: "#000",
+                fontWeight: 700,
+                borderRadius: 999,
+                padding: "8px 16px",
+                border: "none",
+                boxShadow: "0 2px 12px rgba(0,0,0,0.4)",
+                cursor: "pointer",
+              }}
               onClick={() => {
-                setDateFrom("");
-                setDateTo("");
-                setLocation("");
+                if (!viewer) {
+                  onRequireSignIn();
+                  return;
+                }
+                setShowCreate(true);
               }}
             >
-              Clear
+              + New event
             </button>
           </div>
-        )}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              flexWrap: "wrap",
+              flex: "1 1 100%",
+            }}
+          >
+            <div className="ev-filters">
+              <label>
+                <span>Starting Date</span>
+                <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+              </label>
+              <label>
+                <span>Ending Date</span>
+                <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+              </label>
+              <label className="ev-filters-grow">
+                <span>Location</span>
+                <input
+                  type="text"
+                  placeholder="city, venue…"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                />
+              </label>
+            </div>
+            <MapListToggle value={view} onChange={setView} />
+          </div>
+        </div>
 
         <div className="ev-column-scroll">
           {selectedUri ? (
@@ -387,14 +433,14 @@ export default function EventsLayout({
             />
           ) : view === "map" ? (
             <EventsMap
-              status={status}
+              status={effectiveStatus}
               filters={filters}
               onSelect={select}
               refreshKey={refreshKey}
             />
           ) : (
             <EventsColumn
-              status={status}
+              status={effectiveStatus}
               filters={filters}
               selectedUri={selectedUri}
               onSelect={select}
@@ -431,6 +477,8 @@ export default function EventsLayout({
           selectedUri={selectedUri}
           onSelect={select}
           refreshKey={refreshKey}
+          location={location}
+          onLocationChange={setLocation}
         />
       </aside>
 

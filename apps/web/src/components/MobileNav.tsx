@@ -1,4 +1,5 @@
 import type { TabName } from './tabs';
+import { ModuleIcon } from './brand/BrandArt';
 
 interface Props {
   activeTab: TabName;
@@ -17,14 +18,14 @@ export default function MobileNav({ activeTab, onSelectTab, onOpenMore }: Props)
         className={`mobile-nav-item ${activeTab === 'Profile' ? 'active' : ''}`}
         onClick={() => onSelectTab('Profile')}
       >
-        <span className="mobile-nav-icon">👤</span>
+        <span className="mobile-nav-icon"><ModuleIcon name="Profile" size={22} /></span>
         <span className="mobile-nav-label">Profile</span>
       </button>
       <button
         className={`mobile-nav-item ${activeTab === 'Feed' ? 'active' : ''}`}
         onClick={() => onSelectTab('Feed')}
       >
-        <span className="mobile-nav-icon">📰</span>
+        <span className="mobile-nav-icon"><ModuleIcon name="Feed" size={22} /></span>
         <span className="mobile-nav-label">Feed</span>
       </button>
       <button
@@ -37,7 +38,7 @@ export default function MobileNav({ activeTab, onSelectTab, onOpenMore }: Props)
         className={`mobile-nav-item ${activeTab === 'Chat' ? 'active' : ''}`}
         onClick={() => onSelectTab('Chat')}
       >
-        <span className="mobile-nav-icon">💬</span>
+        <span className="mobile-nav-icon"><ModuleIcon name="Chat" size={22} /></span>
         <span className="mobile-nav-label">Chat</span>
       </button>
       <button className="mobile-nav-item" onClick={onOpenMore}>

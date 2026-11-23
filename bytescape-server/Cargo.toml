@@ -3,6 +3,7 @@ name = "bytescape-server"
 version = "0.1.0"
 edition = "2024"
 description = "bytescape.social — federated social server"
+license = "AGPL-3.0-only"
 
 [dependencies]
 # Web framework

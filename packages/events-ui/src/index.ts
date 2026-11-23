@@ -12,6 +12,7 @@ export type {
   SourceCategory,
   SourceCategoryItem,
   SourceSearchResult,
+  SuggestedCommunityItem,
   FeedgenTopic,
 } from "./sourceTypes";
 export { default as EventsColumn } from "./EventsColumn";

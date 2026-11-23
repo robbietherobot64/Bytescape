@@ -170,7 +170,7 @@ impl std::fmt::Display for VerifyError {
 pub struct ParsedSignature {
     pub key_id: String,
     pub algorithm: Option<String>,
-    /// Lowercased header names as declared, in signing-string order.
+    /// Header names as declared (case preserved), in signing-string order.
     pub signed_headers: Vec<String>,
     pub signature: Vec<u8>,
 }
@@ -213,16 +213,26 @@ pub fn check_date_fresh(date: &str, now: chrono::DateTime<chrono::Utc>) -> Resul
     Ok(())
 }
 
-fn build_signing_string(method: &str, path_and_query: &str, resolved: &[(String, String)]) -> String {
-    // Mastodon reconstructs (request-target) with a LOWERCASE method.
-    let mut out = format!(
-        "(request-target): {} {path_and_query}",
-        method.to_lowercase()
-    );
-    for (name, value) in resolved {
-        out.push_str(&format!("\n{name}: {value}"));
-    }
-    out
+/// The `(request-target)` pseudo-header value for a request (draft-cavage):
+/// lowercased method + path-and-query — Mastodon reconstructs it lowercase.
+fn request_target_value(method: &str, path_and_query: &str) -> String {
+    format!("{} {path_and_query}", method.to_lowercase())
+}
+
+/// Build the draft-cavage signing string from the resolved (name, value)
+/// pairs IN DECLARATION ORDER. The sender signs the components in the exact
+/// order of its `headers=` field — including `(request-target)` wherever it
+/// appears (Mastodon 5.0 signs `host date content-type digest (request-target)`,
+/// NOT `(request-target)` first). Rebuilding in a different order than the
+/// sender declared silently breaks every signature from such senders (owner QA
+/// 2026-11-19: real Mastodon follows died at "signature verification failed"
+/// while order-matched self-signed tests passed).
+fn build_signing_string(resolved: &[(String, String)]) -> String {
+    resolved
+        .iter()
+        .map(|(name, value)| format!("{name}: {value}"))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 fn header_value(headers: &HeaderMap, name: &str) -> Option<String> {
@@ -289,9 +299,11 @@ pub fn parse_signature_header(value: &str) -> Result<ParsedSignature, String> {
     Ok(ParsedSignature {
         key_id,
         algorithm: get("algorithm"),
+        // Names are kept AS DECLARED: the sender signs them in this order and
+        // case in its signing string (matching is done case-insensitively).
         signed_headers: headers_field
             .split_whitespace()
-            .map(|s| s.to_lowercase())
+            .map(|s| s.trim().to_string())
             .collect(),
         signature,
     })
@@ -317,8 +329,37 @@ pub fn prepare_verify(
 ) -> Result<PreparedVerify, VerifyError> {
     let sig_raw = header_value(headers, "signature")
         .ok_or(VerifyError::MissingSignature)?;
-    let parsed = parse_signature_header(&sig_raw).map_err(VerifyError::Malformed)?;
+    match parse_signature_header(&sig_raw) {
+        Ok(parsed) => prepare_verify_cavage(method, path_and_query, headers, body, now, parsed),
+        // No draft-cavage params — an RFC 9421 (HTTP Message Signatures)
+        // `Signature: label=:base64:` header paired with `Signature-Input`.
+        // Mastodon 5.0 delivers BOTH schemes as separate posts; failing to
+        // verify either variant drops real follows.
+        Err(e) => {
+            if let Some(sig_input) = header_value(headers, "signature-input") {
+                return prepare_verify_rfc9421(
+                    method,
+                    path_and_query,
+                    headers,
+                    body,
+                    now,
+                    &sig_raw,
+                    &sig_input,
+                );
+            }
+            Err(VerifyError::Malformed(e))
+        }
+    }
+}
 
+fn prepare_verify_cavage(
+    method: &str,
+    path_and_query: &str,
+    headers: &HeaderMap,
+    body: &[u8],
+    now: chrono::DateTime<chrono::Utc>,
+    parsed: ParsedSignature,
+) -> Result<PreparedVerify, VerifyError> {
     // Algorithm policy: rsa-sha256 (or hs2019 — an RSA key is verified the
     // same way). Anything else cannot be verified with our keys → reject.
     match parsed.algorithm.as_deref() {
@@ -330,7 +371,11 @@ pub fn prepare_verify(
 
     // Every mandatory header must be declared as signed.
     for req in REQUIRED_SIGNED_HEADERS {
-        if !parsed.signed_headers.iter().any(|h| h == req) {
+        if !parsed
+            .signed_headers
+            .iter()
+            .any(|h| h.eq_ignore_ascii_case(req))
+        {
             return Err(VerifyError::MissingHeader((*req).to_string()));
         }
     }
@@ -345,11 +390,16 @@ pub fn prepare_verify(
         .ok_or_else(|| VerifyError::MissingHeader("date".into()))?;
     check_date_fresh(&date, now)?;
 
-    // Rebuild the signing string over every declared header, in order, from
-    // the values actually received.
+    // Rebuild the signing string over every declared component IN THE ORDER
+    // AND CASE THE SENDER DECLARED — `(request-target)` included wherever it
+    // appears (Mastodon 4.x signs it first, Mastodon 5.0 signs it LAST).
     let mut resolved: Vec<(String, String)> = Vec::new();
     for name in &parsed.signed_headers {
-        if name == "(request-target)" {
+        if name.eq_ignore_ascii_case("(request-target)") {
+            resolved.push((
+                name.clone(),
+                request_target_value(method, path_and_query),
+            ));
             continue;
         }
         let value = header_value(headers, name)
@@ -358,8 +408,251 @@ pub fn prepare_verify(
     }
     Ok(PreparedVerify {
         key_id: parsed.key_id,
-        signing_string: build_signing_string(method, path_and_query, &resolved),
+        signing_string: build_signing_string(&resolved),
         signature: parsed.signature,
+    })
+}
+
+// ─── RFC 9421 (HTTP Message Signatures) ────────────────────────────────────
+//
+// Mastodon 5.0 (`Mastodon/5.0.0-beta`) delivers every activity TWICE: once
+// draft-cavage, once RFC 9421 (`Signature-Input: sig1=(...);created=…;keyid=…`
+// + `Signature: sig1=:base64:`). The RFC 9421 variant signs a different
+// signature base (`@method`/`@target-uri`/`content-digest` + `@signature-params`)
+// with rsa-v1_5-sha256. Verified here so neither variant can silently vanish.
+
+/// Split a top-level comma-separated list (quote- and paren-aware).
+fn split_top_level(value: &str) -> Vec<String> {
+    let mut parts: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut in_quotes = false;
+    let mut depth = 0usize;
+    for ch in value.chars() {
+        match ch {
+            '"' => {
+                in_quotes = !in_quotes;
+                cur.push(ch);
+            }
+            '(' if !in_quotes => {
+                depth += 1;
+                cur.push(ch);
+            }
+            ')' if !in_quotes => {
+                depth = depth.saturating_sub(1);
+                cur.push(ch);
+            }
+            ',' if !in_quotes && depth == 0 => parts.push(std::mem::take(&mut cur)),
+            _ => cur.push(ch),
+        }
+    }
+    if !cur.trim().is_empty() {
+        parts.push(cur);
+    }
+    parts
+}
+
+/// Parse a `Signature-Input` value into `(label, sig_params)` pairs where
+/// `sig_params` is the verbatim `(components);created=…;keyid="…"` string —
+/// exactly what the sender placed in its `@signature-params` line.
+fn parse_signature_input(value: &str) -> Vec<(String, String)> {
+    split_top_level(value)
+        .into_iter()
+        .filter_map(|entry| {
+            let (label, rest) = entry.trim().split_once('=')?;
+            let rest = rest.trim();
+            if !rest.starts_with('(') {
+                return None;
+            }
+            Some((label.trim().to_string(), rest.to_string()))
+        })
+        .collect()
+}
+
+/// Parse a RFC 9421 `Signature` value (`sig1=:base64:, sig2=:base64:`) into
+/// `(label, raw signature)` pairs.
+fn parse_rfc9421_signature(value: &str) -> Result<Vec<(String, Vec<u8>)>, String> {
+    split_top_level(value)
+        .into_iter()
+        .map(|entry| {
+            let (label, rest) = entry
+                .trim()
+                .split_once('=')
+                .ok_or_else(|| "signature entry without label".to_string())?;
+            let b64 = rest
+                .trim()
+                .strip_prefix(':')
+                .and_then(|r| r.strip_suffix(':'))
+                .ok_or_else(|| "signature value not :base64:".to_string())?;
+            let sig = base64::engine::general_purpose::STANDARD
+                .decode(b64)
+                .map_err(|e| format!("signature base64: {e}"))?;
+            Ok((label.trim().to_string(), sig))
+        })
+        .collect()
+}
+
+/// The quoted component names of a sig-params string: `("@method" "@target-uri" …)`.
+fn sig_params_components(sig_params: &str) -> Result<Vec<String>, String> {
+    let open = sig_params
+        .find('(')
+        .ok_or_else(|| "sig-params without component list".to_string())?;
+    let close = sig_params[open..]
+        .find(')')
+        .map(|i| open + i)
+        .ok_or_else(|| "unterminated component list".to_string())?;
+    Ok(sig_params[open + 1..close]
+        .split_whitespace()
+        .map(|c| c.trim_matches('"').to_string())
+        .filter(|c| !c.is_empty())
+        .collect())
+}
+
+/// A `;key=value` param of a sig-params string (values may be quoted).
+fn sig_params_param(sig_params: &str, name: &str) -> Option<String> {
+    let tail = sig_params.split_once(')')?.1;
+    for part in tail.split(';') {
+        let part = part.trim();
+        if let Some((k, v)) = part.split_once('=') {
+            if k.trim().eq_ignore_ascii_case(name) {
+                return Some(v.trim().trim_matches('"').to_string());
+            }
+        }
+    }
+    None
+}
+
+/// RFC 9530 `Content-Digest` over the exact raw bytes (e.g.
+/// `sha-256=:B64:`); accepts only sha-256.
+fn check_content_digest(body: &[u8], value: &str) -> Result<(), VerifyError> {
+    for entry in value.split(',') {
+        let entry = entry.trim();
+        if let Some((algo, rest)) = entry.split_once('=') {
+            if algo.trim().eq_ignore_ascii_case("sha-256") {
+                let b64 = rest
+                    .trim()
+                    .strip_prefix(':')
+                    .and_then(|r| r.strip_suffix(':'))
+                    .ok_or_else(|| VerifyError::Malformed("content-digest not :base64:".into()))?;
+                let want = base64::engine::general_purpose::STANDARD
+                    .decode(b64)
+                    .map_err(|e| VerifyError::Malformed(format!("content-digest base64: {e}")))?;
+                let got = Sha256::digest(body);
+                return if want == got[..] {
+                    Ok(())
+                } else {
+                    Err(VerifyError::DigestMismatch)
+                };
+            }
+        }
+    }
+    Err(VerifyError::Malformed(
+        "content-digest without sha-256".into(),
+    ))
+}
+
+fn prepare_verify_rfc9421(
+    method: &str,
+    path_and_query: &str,
+    headers: &HeaderMap,
+    body: &[u8],
+    now: chrono::DateTime<chrono::Utc>,
+    sig_raw: &str,
+    sig_input: &str,
+) -> Result<PreparedVerify, VerifyError> {
+    let inputs = parse_signature_input(sig_input);
+    let sigs = parse_rfc9421_signature(sig_raw).map_err(VerifyError::Malformed)?;
+    // Pair the Signature entry with its Signature-Input entry by label.
+    let (sig_params, signature) = sigs
+        .iter()
+        .find_map(|(label, sig)| {
+            inputs
+                .iter()
+                .find(|(l, _)| l == label)
+                .map(|(_, p)| (p.clone(), sig.clone()))
+        })
+        .ok_or_else(|| VerifyError::Malformed("signature without matching signature-input".into()))?;
+
+    let components = sig_params_components(&sig_params).map_err(VerifyError::Malformed)?;
+
+    // Mandatory coverage: method + target + body integrity.
+    for req in ["@method", "@target-uri"] {
+        if !components.iter().any(|c| c.eq_ignore_ascii_case(req)) {
+            return Err(VerifyError::MissingHeader(req.to_string()));
+        }
+    }
+    let covers_digest = components
+        .iter()
+        .any(|c| c.eq_ignore_ascii_case("content-digest"))
+        || components.iter().any(|c| c.eq_ignore_ascii_case("digest"));
+    if !covers_digest {
+        return Err(VerifyError::MissingHeader("content-digest".into()));
+    }
+
+    // Freshness: the `created` param when present, else the signed Date.
+    match sig_params_param(&sig_params, "created") {
+        Some(created) => {
+            let created: i64 = created
+                .parse()
+                .map_err(|_| VerifyError::Malformed("unparseable created".into()))?;
+            let skew = now.timestamp().abs_diff(created);
+            if skew > DATE_TOLERANCE_SECS as u64 {
+                return Err(VerifyError::StaleDate);
+            }
+        }
+        None => {
+            let date = header_value(headers, "date")
+                .ok_or_else(|| VerifyError::MissingHeader("date".into()))?;
+            check_date_fresh(&date, now)?;
+        }
+    }
+
+    // Body integrity: validate the covered digest header against the bytes.
+    if components.iter().any(|c| c.eq_ignore_ascii_case("content-digest")) {
+        let value = header_value(headers, "content-digest")
+            .ok_or_else(|| VerifyError::MissingHeader("content-digest".into()))?;
+        check_content_digest(body, &value)?;
+    } else {
+        let value = header_value(headers, "digest")
+            .ok_or_else(|| VerifyError::MissingHeader("digest".into()))?;
+        check_digest(body, &value)?;
+    }
+
+    let key_id = sig_params_param(&sig_params, "keyid")
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| VerifyError::Malformed("signature-input without keyid".into()))?;
+
+    // Build the RFC 9421 signature base: one `"name": value` line per
+    // component in declared order, then the `@signature-params` line over the
+    // sender's exact params string.
+    let host = header_value(headers, "host").unwrap_or_default();
+    let scheme = header_value(headers, "x-forwarded-proto")
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| s == "https" || s == "http")
+        .unwrap_or_else(|| "https".to_string());
+    let mut lines: Vec<String> = Vec::new();
+    for component in &components {
+        let value = if component.eq_ignore_ascii_case("@method") {
+            method.to_string()
+        } else if component.eq_ignore_ascii_case("@target-uri") {
+            format!("{scheme}://{host}{path_and_query}")
+        } else if component.eq_ignore_ascii_case("@authority") {
+            host.clone()
+        } else if component.eq_ignore_ascii_case("@request-target") {
+            request_target_value(method, path_and_query)
+        } else if component.starts_with('@') {
+            return Err(VerifyError::Unsupported(format!("component {component}")));
+        } else {
+            header_value(headers, component)
+                .ok_or_else(|| VerifyError::MissingHeader(component.clone()))?
+        };
+        lines.push(format!("\"{component}\": {value}"));
+    }
+    lines.push(format!("\"@signature-params\": {sig_params}"));
+
+    Ok(PreparedVerify {
+        key_id,
+        signing_string: lines.join("\n"),
+        signature,
     })
 }
 
@@ -400,8 +693,13 @@ pub fn sign_request(
 
     let mut resolved: Vec<(String, String)> = Vec::new();
     for name in signed_headers {
-        let lower = name.to_lowercase();
-        if lower == "(request-target)" {
+        // The signing string must mirror the emitted `headers=` field exactly:
+        // same names (verbatim), same order, `(request-target)` in place.
+        if name.eq_ignore_ascii_case("(request-target)") {
+            resolved.push((
+                (*name).to_string(),
+                request_target_value(method, path_and_query),
+            ));
             continue;
         }
         let value = headers
@@ -409,9 +707,9 @@ pub fn sign_request(
             .find(|(n, _)| n.eq_ignore_ascii_case(name))
             .map(|(_, v)| v.trim().to_string())
             .ok_or_else(|| format!("missing value for signed header {name}"))?;
-        resolved.push((lower, value));
+        resolved.push(((*name).to_string(), value));
     }
-    let signing_string = build_signing_string(method, path_and_query, &resolved);
+    let signing_string = build_signing_string(&resolved);
     let signing_key = SigningKey::<Sha256>::new(private);
     let sig = signing_key.sign(signing_string.as_bytes());
     let sig_b64 = base64::engine::general_purpose::STANDARD.encode(sig.to_bytes());
@@ -749,5 +1047,131 @@ mod verify_tests {
         headers.insert("content-type", "application/json".parse().unwrap());
         let prep = prepare_verify("POST", PATH, &headers, body, chrono::Utc::now()).expect("prepare");
         assert!(verify_signature(&prep.signing_string, &prep.signature, &kp.public_pem).is_err());
+    }
+
+    // ── Owner QA 2026-11-19 regression: real Mastodon follows were silent. ──
+    //
+    // Mastodon 5.0.0-beta (captured live at test.bytescape.social) delivers
+    // each activity TWICE: a draft-cavage request with
+    // `headers="host date content-type digest (request-target)"` —
+    // (request-target) LAST — and an RFC 9421 twin. The old verifier rebuilt
+    // the signing string with (request-target) forced first, so every real
+    // signature failed while self-signed tests passed.
+
+    /// Independent construction (never `sign_request`) mirroring the captured
+    /// Mastodon 5.0 wire request: the signing string places (request-target)
+    /// LAST and covers content-type.
+    #[test]
+    fn mastodon5_wire_shape_verifies_with_request_target_last() {
+        use base64::Engine;
+        use rsa::pkcs1::DecodeRsaPrivateKey;
+        use rsa::pkcs1v15::SigningKey;
+        use rsa::signature::Signer;
+
+        let kp = generate_keypair().expect("keygen");
+        let body = br#"{"type":"Follow","id":"https://remote.test/activities/f1"}"#;
+        let date = http_date();
+        let digest = digest_header(body);
+        let signing_string = format!(
+            "host: {HOST}\ndate: {date}\ncontent-type: application/activity+json\n\
+             digest: {digest}\n(request-target): post {PATH}"
+        );
+        let key = RsaPrivateKey::from_pkcs1_pem(&kp.private_pem).expect("pkcs1");
+        let signing_key = SigningKey::<Sha256>::new(key);
+        let sig = signing_key.sign(signing_string.as_bytes());
+        let sig_b64 = base64::engine::general_purpose::STANDARD.encode(sig.to_bytes());
+        let signature = format!(
+            r#"keyId="{KEY_ID}",algorithm="rsa-sha256",headers="host date content-type digest (request-target)",signature="{sig_b64}""#
+        );
+
+        let mut headers = headers_with(&date, &digest, HOST, &signature);
+        headers.insert("content-type", "application/activity+json".parse().unwrap());
+        let prep = prepare_verify("POST", PATH, &headers, body, chrono::Utc::now()).expect("prepare");
+        verify_signature(&prep.signing_string, &prep.signature, &kp.public_pem)
+            .expect("Mastodon-5 wire shape verifies");
+        // The reconstruction keeps the sender's declared placement.
+        assert!(
+            prep.signing_string
+                .ends_with(&format!("(request-target): post {PATH}")),
+            "request-target stays last: {}",
+            prep.signing_string
+        );
+
+        // Old Mastodon 4.x placement — (request-target) FIRST — still verifies
+        // (the reconstruction follows whatever the sender declared).
+        let signing_string_4x = format!(
+            "(request-target): post {PATH}\nhost: {HOST}\ndate: {date}\ndigest: {digest}"
+        );
+        let sig4 = signing_key.sign(signing_string_4x.as_bytes());
+        let sig4_b64 = base64::engine::general_purpose::STANDARD.encode(sig4.to_bytes());
+        let signature4 = format!(
+            r#"keyId="{KEY_ID}",algorithm="rsa-sha256",headers="(request-target) host date digest",signature="{sig4_b64}""#
+        );
+        let headers4 = headers_with(&date, &digest, HOST, &signature4);
+        let prep4 = prepare_verify("POST", PATH, &headers4, body, chrono::Utc::now()).expect("prepare");
+        verify_signature(&prep4.signing_string, &prep4.signature, &kp.public_pem)
+            .expect("Mastodon-4.x wire shape still verifies");
+    }
+
+    /// The RFC 9421 twin Mastodon 5.0 sends alongside the cavage request
+    /// (`Signature-Input: sig1=(...);created=…;keyid="…"` +
+    /// `Signature: sig1=:base64:`) must verify — it previously died with
+    /// "missing keyId" before any effect could happen.
+    #[test]
+    fn mastodon5_rfc9421_twin_verifies() {
+        use base64::Engine;
+        use rsa::pkcs1::DecodeRsaPrivateKey;
+        use rsa::pkcs1v15::SigningKey;
+        use rsa::signature::Signer;
+
+        let kp = generate_keypair().expect("keygen");
+        let body = br#"{"type":"Follow","id":"https://remote.test/activities/f1"}"#;
+        let created = chrono::Utc::now().timestamp();
+        let mut hasher = Sha256::new();
+        hasher.update(body);
+        let content_digest = format!(
+            "sha-256=:{}:",
+            base64::engine::general_purpose::STANDARD.encode(hasher.finalize())
+        );
+        let sig_params =
+            format!(r#"("@method" "@target-uri" "content-digest");created={created};keyid="{KEY_ID}""#);
+        // RFC 9421 §2.5 signature base, constructed independently here.
+        let signing_base = format!(
+            "\"@method\": POST\n\"@target-uri\": https://{HOST}{PATH}\n\
+             \"content-digest\": {content_digest}\n\"@signature-params\": {sig_params}"
+        );
+        let key = RsaPrivateKey::from_pkcs1_pem(&kp.private_pem).expect("pkcs1");
+        let sig = SigningKey::<Sha256>::new(key).sign(signing_base.as_bytes());
+        let sig_b64 = base64::engine::general_purpose::STANDARD.encode(sig.to_bytes());
+
+        let mut headers = HeaderMap::new();
+        headers.insert("host", HOST.parse().unwrap());
+        headers.insert("date", http_date().parse().unwrap());
+        headers.insert("content-digest", content_digest.parse().unwrap());
+        headers.insert("x-forwarded-proto", "https".parse().unwrap());
+        headers.insert("signature-input", format!("sig1={sig_params}").parse().unwrap());
+        headers.insert("signature", format!("sig1=:{sig_b64}:").parse().unwrap());
+
+        let prep = prepare_verify("POST", PATH, &headers, body, chrono::Utc::now()).expect("prepare");
+        assert_eq!(prep.key_id, KEY_ID);
+        verify_signature(&prep.signing_string, &prep.signature, &kp.public_pem)
+            .expect("RFC 9421 twin verifies");
+
+        // Body tamper breaks the covered content-digest.
+        let mut tampered = body.to_vec();
+        tampered[0] ^= 0x01;
+        assert!(matches!(
+            prepare_verify("POST", PATH, &headers, &tampered, chrono::Utc::now()),
+            Err(VerifyError::DigestMismatch)
+        ));
+
+        // A RFC 9421 signature without any Signature-Input stays malformed
+        // (never silently accepted without its parameters).
+        let mut no_input = headers.clone();
+        no_input.remove("signature-input");
+        assert!(matches!(
+            prepare_verify("POST", PATH, &no_input, body, chrono::Utc::now()),
+            Err(VerifyError::Malformed(_))
+        ));
     }
 }

@@ -17,6 +17,19 @@ export interface SourceCategory {
   items: SourceCategoryItem[];
 }
 
+/** One interest-driven community suggestion, already ranked by the backend.
+ *  Rendered in the panel's Groups section with a one-click follow. */
+export interface SuggestedCommunityItem {
+  /** Community actor id — the follow key. */
+  id: string;
+  /** Community name (row label). */
+  label: string;
+  /** Compact identity hint, e.g. `@sh.itjust.works · 7.3k`. */
+  sublabel?: string;
+  /** Full-detail tooltip, e.g. `Cats — c/cats@sh.itjust.works · 7.3k subscribers`. */
+  tooltip?: string;
+}
+
 /** A generated topic feed from /api/feedgen/topics. */
 export interface FeedgenTopic {
   rkey: string;
