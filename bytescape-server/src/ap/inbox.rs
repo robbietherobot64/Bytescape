@@ -407,7 +407,7 @@ async fn dispatch(
 
             if user.manually_approves_followers {
                 // Locked account: queue a pending request instead of auto-accept.
-                crate::db::follow_requests::FollowRequestRow::create(
+                let request_row = crate::db::follow_requests::FollowRequestRow::create(
                     &mut *tx,
                     &signer.actor_id,
                     user.id,
@@ -426,7 +426,7 @@ async fn dispatch(
                         "{} wants to follow you",
                         crate::ap::notify::remote_actor_ref(&state.db, &signer.actor_id).await.handle
                     )),
-                    Some(json!({ "request_actor": signer.actor_id })),
+                    Some(json!({ "request_actor": signer.actor_id, "request_id": request_row.id })),
                     activity_id,
                     &crate::ap::notify::remote_actor_ref(&state.db, &signer.actor_id).await,
                 )
@@ -1952,6 +1952,7 @@ mod tests {
         assert_eq!(st, 200, "approve endpoint: {body}");
         assert_eq!(follower_count(&pool, &r2.actor_id, target.user.id).await, 1, "approve: follower row");
         assert_eq!(request_decision(&pool, req2).await.as_deref(), Some("approved"), "approve: decision");
+        assert_eq!(notif_counts(&pool, target.user.id).await, (0, 0), "approve: request notification dismissed");
 
         // ── Locked + deny via the real API.
         let s3 = unique();
@@ -1977,6 +1978,7 @@ mod tests {
         assert_eq!(st, 200, "deny endpoint: {body}");
         assert_eq!(follower_count(&pool, &r3.actor_id, target.user.id).await, 0, "deny: still no follower");
         assert_eq!(request_decision(&pool, req3).await.as_deref(), Some("denied"), "deny: decision");
+        assert_eq!(notif_counts(&pool, target.user.id).await, (0, 0), "deny: request notification dismissed");
 
         // ── Re-follow after deny: request re-opens + a fresh notification.
         let f4 = follow_json(&r3.actor_id, &target.actor_id, &format!("{s3}b"));
@@ -1990,7 +1992,7 @@ mod tests {
         .await;
         assert_eq!(st, 202, "re-follow after deny queued: {body}");
         assert_eq!(request_decision(&pool, req3).await, None, "re-follow: request pending again");
-        assert_eq!(notif_counts(&pool, target.user.id).await, (0, 3), "one request notification per delivery");
+        assert_eq!(notif_counts(&pool, target.user.id).await, (0, 1), "resolved notifications stay dismissed; only the re-follow announces");
 
         // Cleanup.
         let actors = vec![r1.actor_id.clone(), r2.actor_id.clone(), r3.actor_id.clone()];
@@ -2060,6 +2062,311 @@ mod tests {
 
         let _ = sqlx::query("DELETE FROM ap_inbox_rejections WHERE path = $1")
             .bind(&path).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(target.user.id).execute(&pool).await;
+    }
+
+    // ── Owner QA 2026-11-19 regression: the real-Mastodon follow was silent. ─
+    //
+    // Mastodon 5.0.0-beta delivers every activity TWICE — a draft-cavage
+    // request with `headers="host date content-type digest (request-target)"`
+    // ((request-target) LAST) and an RFC 9421 twin. Both wire shapes are
+    // reproduced here from the live capture at test.bytescape.social.
+
+    /// POST a raw body with explicit headers; returns (status, json body).
+    async fn post_raw(
+        app: &axum::Router,
+        req: axum::http::Request<Body>,
+    ) -> (u16, Value) {
+        let resp = app.clone().oneshot(req).await.expect("oneshot");
+        let status = resp.status().as_u16();
+        let bytes = axum::body::to_bytes(resp.into_body(), 1024 * 1024)
+            .await
+            .unwrap_or_default();
+        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+
+    /// The captured Mastodon 5.0.0-beta delivery pair for one activity body:
+    /// (cavage request with (request-target) LAST, RFC 9421 twin). Signing
+    /// strings are built independently of `sign_request`, mirroring the wire.
+    fn mastodon5_twin_requests(
+        path: &str,
+        body: &[u8],
+        signer: &TestSigner,
+        host: &str,
+    ) -> (Request<Body>, Request<Body>) {
+        use base64::Engine;
+        use rsa::pkcs1::DecodeRsaPrivateKey;
+        use rsa::pkcs1v15::SigningKey;
+        use rsa::signature::{Signer, SignatureEncoding};
+        use rsa::RsaPrivateKey;
+        use sha2::{Digest, Sha256};
+
+        let key = RsaPrivateKey::from_pkcs1_pem(&signer.private_pem).expect("pkcs1");
+        let signing_key = SigningKey::<Sha256>::new(key);
+        let date = crate::ap::http_sig::http_date();
+        let digest = crate::ap::http_sig::digest_header(body);
+
+        // 1. draft-cavage, headers in the captured Mastodon-5 order.
+        let cavage_string = format!(
+            "host: {host}\ndate: {date}\ncontent-type: application/activity+json\n\
+             digest: {digest}\n(request-target): post {path}"
+        );
+        let cavage_sig = signing_key.sign(cavage_string.as_bytes());
+        let cavage_b64 = base64::engine::general_purpose::STANDARD.encode(cavage_sig.to_bytes());
+        let cavage_header = format!(
+            r#"keyId="{}",algorithm="rsa-sha256",headers="host date content-type digest (request-target)",signature="{cavage_b64}""#,
+            signer.key_id
+        );
+        let req1 = Request::builder()
+            .method("POST")
+            .uri(path)
+            .header("host", host)
+            .header("date", &date)
+            .header("digest", &digest)
+            .header("content-type", "application/activity+json")
+            .header("signature", cavage_header)
+            .header("user-agent", "Mastodon/5.0.0-beta.1 (http.rb/5.3.1)")
+            .body(Body::from(body.to_vec()))
+            .expect("cavage request");
+
+        // 2. RFC 9421 twin — same body, `Signature-Input` + `Signature`.
+        let created = chrono::Utc::now().timestamp();
+        let mut hasher = Sha256::new();
+        hasher.update(body);
+        let content_digest = format!(
+            "sha-256=:{}:",
+            base64::engine::general_purpose::STANDARD.encode(hasher.finalize())
+        );
+        let sig_params = format!(
+            r#"("@method" "@target-uri" "content-digest");created={created};keyid="{}""#,
+            signer.key_id
+        );
+        let signing_base = format!(
+            "\"@method\": POST\n\"@target-uri\": https://{host}{path}\n\
+             \"content-digest\": {content_digest}\n\"@signature-params\": {sig_params}"
+        );
+        let rfc_sig = signing_key.sign(signing_base.as_bytes());
+        let rfc_b64 = base64::engine::general_purpose::STANDARD.encode(rfc_sig.to_bytes());
+        let req2 = Request::builder()
+            .method("POST")
+            .uri(path)
+            .header("host", host)
+            .header("date", &date)
+            .header("content-digest", &content_digest)
+            .header("content-type", "application/activity+json")
+            .header("x-forwarded-proto", "https")
+            .header("signature-input", format!("sig1={sig_params}"))
+            .header("signature", format!("sig1=:{rfc_b64}:"))
+            .header("user-agent", "Mastodon/5.0.0-beta.1 (http.rb/5.3.1)")
+            .body(Body::from(body.to_vec()))
+            .expect("rfc9421 request");
+        (req1, req2)
+    }
+
+    /// A Mastodon-5 follow request lands exactly like a self-signed probe:
+    /// both wire variants accepted, ONE follow_request row + notification,
+    /// and the notification carries the request id the UI resolves with.
+    #[tokio::test]
+    async fn mastodon5_wire_twins_follow_queued_and_notified_once() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let domain = state.config.domain.clone();
+        let app = ap_router(state);
+
+        let target = make_local_actor(&pool, &domain).await;
+        crate::db::users::UserRow::set_manually_approves_followers(&pool, target.user.id, true)
+            .await
+            .expect("lock");
+        let s = unique();
+        let signer = make_signer(&format!("https://mast5.test/users/probe_{s}"));
+        seed_remote_actor(&pool, &signer, &format!("{}/inbox", signer.actor_id), None).await;
+
+        let follow = follow_json(&signer.actor_id, &target.actor_id, &s);
+        let raw = serde_json::to_vec(&follow).expect("serialize");
+        let path = format!("/@{}/inbox", target.username);
+        let (req1, req2) = mastodon5_twin_requests(&path, &raw, &signer, &domain);
+
+        let (st, body) = post_raw(&app, req1).await;
+        assert_eq!(st, 202, "cavage (request-target LAST) variant accepted: {body}");
+        let (st, body) = post_raw(&app, req2).await;
+        assert_eq!(st, 202, "RFC 9421 twin accepted: {body}");
+        assert_eq!(body.get("replayed"), Some(&json!(true)), "twin dedupes as replay");
+
+        // Exactly one pending request + one notification.
+        let pending: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM follow_requests WHERE fan_out = $1 AND user_id = $2 AND decision IS NULL",
+        )
+        .bind(&signer.actor_id)
+        .bind(target.user.id)
+        .fetch_one(&pool)
+        .await
+        .expect("pending");
+        assert_eq!(pending, 1, "one pending follow request");
+        assert_eq!(notif_counts(&pool, target.user.id).await, (0, 1), "one follow_request notification");
+
+        // The notification carries the request id (the UI's approve/deny key).
+        let (request_actor, request_id): (String, Option<String>) = sqlx::query_as(
+            "SELECT data->>'request_actor', data->>'request_id' FROM notifications \
+             WHERE user_id = $1 AND type = 'follow_request'",
+        )
+        .bind(target.user.id)
+        .fetch_one(&pool)
+        .await
+        .expect("notification data");
+        assert_eq!(request_actor, signer.actor_id, "data.request_actor is the signer");
+        let expected: String = sqlx::query_scalar(
+            "SELECT id::text FROM follow_requests WHERE fan_out = $1 AND user_id = $2",
+        )
+        .bind(&signer.actor_id)
+        .bind(target.user.id)
+        .fetch_one(&pool)
+        .await
+        .expect("request id");
+        assert_eq!(request_id.as_deref(), Some(expected.as_str()), "data.request_id matches the request row");
+
+        // Cleanup.
+        let _ = sqlx::query("DELETE FROM notifications WHERE user_id = $1")
+            .bind(target.user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM follow_requests WHERE user_id = $1")
+            .bind(target.user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id = $1")
+            .bind(&signer.actor_id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM ap_remote_actors WHERE actor_id = $1")
+            .bind(&signer.actor_id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(target.user.id).execute(&pool).await;
+    }
+
+    /// Delete endpoint: one notification is permanently removed (gone from the
+    /// list — not "read"), scoped to its owner.
+    #[tokio::test]
+    async fn delete_notification_endpoint_removes_row() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let api_app = axum::Router::new()
+            .merge(crate::api::notifications::routes())
+            .with_state(state.clone());
+
+        let username = format!("delnotif_{}", unique());
+        let user = crate::db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("create user");
+        let key = format!("del-{}", unique());
+        let row = crate::db::notifications::NotificationRow::create_deduped(
+            &pool, user.id, "like", "New like", Some("a liked"), None, &key,
+            Some("https://remote.test/users/a"), "activitypub",
+        )
+        .await
+        .expect("insert")
+        .expect("row");
+
+        let token = crate::auth::create_token(user.id, &username, &state.config.jwt_secret)
+            .expect("jwt");
+        let req = Request::builder()
+            .method("DELETE")
+            .uri(format!("/api/notifications/{}", row.id))
+            .header("authorization", format!("Bearer {token}"))
+            .header("host", "bytescape.test")
+            .body(Body::empty())
+            .expect("delete request");
+        let (st, body) = post_raw(&api_app, req).await;
+        assert_eq!(st, 200, "delete endpoint: {body}");
+
+        let count: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM notifications WHERE user_id = $1",
+        )
+        .bind(user.id)
+        .fetch_one(&pool)
+        .await
+        .expect("count");
+        assert_eq!(count, 0, "deleted = gone from the list");
+
+        // Second delete: 404 (idempotence for the user's own row only).
+        let req = Request::builder()
+            .method("DELETE")
+            .uri(format!("/api/notifications/{}", row.id))
+            .header("authorization", format!("Bearer {token}"))
+            .header("host", "bytescape.test")
+            .body(Body::empty())
+            .expect("delete request");
+        let (st, _) = post_raw(&api_app, req).await;
+        assert_eq!(st, 404, "already-deleted notification is a 404");
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id).execute(&pool).await;
+    }
+
+    /// Resolve = dismiss: approve and deny both REMOVE the follow_request
+    /// notification from the list (deleted server-side, not marked read).
+    #[tokio::test]
+    async fn approve_and_deny_dismiss_follow_request_notifications() {
+        let Some(pool) = connect_pool().await else { return };
+        enable_ap_flags();
+        let Some(state) = test_state(&pool) else { return };
+        let domain = state.config.domain.clone();
+        let inbox_app = ap_router(state.clone());
+        let api_app = axum::Router::new()
+            .merge(crate::api::notifications::routes())
+            .with_state(state.clone());
+
+        let target = make_local_actor(&pool, &domain).await;
+        crate::db::users::UserRow::set_manually_approves_followers(&pool, target.user.id, true)
+            .await
+            .expect("lock");
+        let token = crate::auth::create_token(target.user.id, &target.username, &state.config.jwt_secret)
+            .expect("jwt");
+
+        for (label, approve) in [("appr", true), ("deny", false)] {
+            let s = unique();
+            let r = make_signer(&format!("https://remote.test/users/dsm_{label}_{s}"));
+            seed_remote_actor(&pool, &r, &format!("{}/inbox", r.actor_id), None).await;
+            let f = follow_json(&r.actor_id, &target.actor_id, &s);
+            let (st, body) = post_signed(
+                &inbox_app,
+                &format!("/@{}/inbox", target.username),
+                &f,
+                &r,
+                &domain,
+            )
+            .await;
+            assert_eq!(st, 202, "{label}: follow queued: {body}");
+            assert_eq!(notif_counts(&pool, target.user.id).await, (0, 1), "{label}: notification present");
+
+            let req_id = request_id(&pool, &r.actor_id, target.user.id).await;
+            let (st, body) = api_post(
+                &api_app,
+                &format!(
+                    "/api/notifications/follow-requests/{req_id}/{}",
+                    if approve { "approve" } else { "deny" }
+                ),
+                &token,
+            )
+            .await;
+            assert_eq!(st, 200, "{label}: resolve endpoint: {body}");
+            assert_eq!(notif_counts(&pool, target.user.id).await, (0, 0), "{label}: notification dismissed");
+            let unread: i64 = sqlx::query_scalar(
+                "SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND read = FALSE",
+            )
+            .bind(target.user.id)
+            .fetch_one(&pool)
+            .await
+            .expect("unread");
+            assert_eq!(unread, 0, "{label}: unread count drops with the dismissed row");
+
+            let _ = sqlx::query("DELETE FROM ap_activities WHERE actor_id = $1")
+                .bind(&r.actor_id).execute(&pool).await;
+            let _ = sqlx::query("DELETE FROM ap_remote_actors WHERE actor_id = $1")
+                .bind(&r.actor_id).execute(&pool).await;
+        }
+
+        // Cleanup.
+        let _ = sqlx::query("DELETE FROM notifications WHERE user_id = $1")
+            .bind(target.user.id).execute(&pool).await;
+        let _ = sqlx::query("DELETE FROM follow_requests WHERE user_id = $1")
+            .bind(target.user.id).execute(&pool).await;
         let _ = sqlx::query("DELETE FROM users WHERE id = $1")
             .bind(target.user.id).execute(&pool).await;
     }
