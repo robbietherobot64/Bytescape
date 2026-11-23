@@ -56,6 +56,9 @@ pub const BSKY_OAUTH_SCOPES: &str = concat!(
     // transition:generic:basic and need explicit repo grants, or PDS writes
     // fail with ScopeMissingError.
     " repo:com.bytescape.story",
+    " repo:community.lexicon.calendar.event",
+    " repo:community.lexicon.calendar.rsvp",
+    " repo:com.bytescape.exchange.listing",
     " repo:app.bsky.actor.status",
     " blob:*/*",
     // Identity
@@ -2444,6 +2447,27 @@ mod scope_sync_tests {
                 v["scope"].as_str().unwrap_or_default(),
                 expected,
                 "scope drift in {f} — regenerate it from BSKY_OAUTH_SCOPES"
+            );
+        }
+    }
+
+    #[test]
+    fn custom_lexicon_repo_scopes_declared() {
+        // Regression: the calendar/listing repo grants were once absent from
+        // the constant, so freshly linked tokens were rejected by the PDS
+        // with ScopeMissingError on event/RSVP/listing writes (400 "missing
+        // write permissions"). Custom lexicons are never covered by
+        // transition:generic:basic — each must stay explicitly declared.
+        for scope in [
+            "repo:com.bytescape.story",
+            "repo:community.lexicon.calendar.event",
+            "repo:community.lexicon.calendar.rsvp",
+            "repo:com.bytescape.exchange.listing",
+            "repo:app.bsky.actor.status",
+        ] {
+            assert!(
+                super::BSKY_OAUTH_SCOPES.contains(scope),
+                "BSKY_OAUTH_SCOPES missing {scope}"
             );
         }
     }

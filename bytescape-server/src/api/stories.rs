@@ -946,17 +946,30 @@ pub(crate) async fn write_record(
                         .map(|_| ())
                         .map_err(|e| AppError::Internal(format!("external putRecord failed: {}", e)))
                 }
-                Err(e) if e.contains("ScopeMissingError") => Err(AppError::BadRequest(
-                    "Your Bluesky authorization is missing write permissions. Reconnect your Bluesky account (Accounts → Add → Bluesky) to grant them."
-                        .into(),
-                )),
-                Err(e) => Err(AppError::Internal(format!(
-                    "external createRecord failed: {}",
-                    e
-                ))),
+                Err(e) => match map_linked_write_error(&e) {
+                    Some(mapped) => Err(mapped),
+                    None => Err(AppError::Internal(format!(
+                        "external createRecord failed: {}",
+                        e
+                    ))),
+                },
             }
         }
     }
+}
+
+/// Map a PDS `repo_write` error from a linked account onto an API-facing
+/// error. `ScopeMissingError` means the OAuth token lacks a repo grant for
+/// the collection being written (see `BSKY_OAUTH_SCOPES`) — surfaced as the
+/// re-connect prompt, never an internal error. All other errors are the
+/// caller's to classify; `None` leaves them on the internal path.
+pub(crate) fn map_linked_write_error(e: &str) -> Option<AppError> {
+    e.contains("ScopeMissingError").then(|| {
+        AppError::BadRequest(
+            "Your Bluesky authorization is missing write permissions. Reconnect your Bluesky account (Accounts → Add → Bluesky) to grant them."
+                .into(),
+        )
+    })
 }
 
 /// Delete a record from the author's PDS if we hold write authorization.
@@ -1889,5 +1902,35 @@ mod tests {
             .execute(&pool)
             .await
             .unwrap();
+    }
+
+    #[test]
+    fn scope_missing_error_maps_to_reconnect_prompt() {
+        // Reject path of linked writes: PDS ScopeMissingError (token lacks a
+        // repo grant — the 400 the owner hit on POST /api/events) must land
+        // as the user-facing re-connect prompt, never an internal error.
+        let err = map_linked_write_error(
+            "XRPC error 400: ScopeMissingError: repo:community.lexicon.calendar.event not granted",
+        )
+        .expect("ScopeMissingError must map to a user-facing error");
+        let AppError::BadRequest(msg) = err else {
+            panic!("expected BadRequest, got {err:?}");
+        };
+        assert!(
+            msg.contains("Reconnect your Bluesky account"),
+            "message must tell the user to re-link: {msg}"
+        );
+    }
+
+    #[test]
+    fn non_scope_errors_stay_with_the_caller() {
+        // Everything else (already-exists handled earlier, upstream faults)
+        // must NOT be promoted to a 400 — the caller falls through to
+        // AppError::Internal.
+        assert!(map_linked_write_error("upstream timeout").is_none());
+        assert!(map_linked_write_error("").is_none());
+        // ScopeMissingError only matches as a substring token, not inside
+        // unrelated prose.
+        assert!(map_linked_write_error("scoped missing err").is_none());
     }
 }

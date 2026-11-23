@@ -109,8 +109,9 @@ pub struct EventsQuery {
     date_from: Option<String>,
     date_to: Option<String>,
     location: Option<String>,
-    /// Source tab: home | following | feeds | hashtags. Home is the whole
-    /// index; the others resolve the viewer's follow graph / subscriptions.
+    /// Source tab: home | following | feeds | hashtags | groups. Home is the
+    /// whole index; the others resolve the viewer's follow graph /
+    /// subscriptions (groups: the viewer's followed groups' author DIDs).
     source: Option<String>,
     /// Scope inside the tab: one source id from /api/events/sources. A
     /// followed DID, a feed subscription id, or a hashtag subscription id.
@@ -734,6 +735,31 @@ async fn list_events(
                         .iter()
                         .map(|t| crate::tags::sql_hashtag_pattern(t))
                         .collect();
+                }
+            } else {
+                wheres.push("AND false".to_string());
+            }
+        }
+        "groups" => {
+            // Groups tab: events authored by (or attributed to) the groups the
+            // viewer follows. The `ap_group` subscription rows carry the
+            // group's actor id in `source_id`, which doubles as the
+            // author-DID on AP — the same membership test the group feed
+            // applies to `group_actor_id`.
+            if let Some((uid, _)) = viewer.as_ref() {
+                let subs = SubscriptionRow::find_by_user_and_category(&state.db, *uid, "groups")
+                    .await
+                    .unwrap_or_default();
+                let dids: Vec<String> = subs
+                    .iter()
+                    .map(|s| s.source_id.clone())
+                    .filter(|d| !d.trim().is_empty())
+                    .collect();
+                if dids.is_empty() {
+                    wheres.push("AND false".to_string());
+                } else {
+                    wheres.push("AND e.author_did = ANY($8::text[])".to_string());
+                    source_terms = dids;
                 }
             } else {
                 wheres.push("AND false".to_string());
@@ -1778,5 +1804,249 @@ mod location_tests {
 
         let text_only = serde_json::to_value(sample_event(None, None)).expect("serializes");
         assert!(text_only["lat"].is_null() && text_only["lng"].is_null());
+    }
+}
+
+#[cfg(test)]
+mod groups_source_tests {
+    //! Hunk 1b coverage: the `source=groups` arm on the events feed.
+    //! Anonymous browse and a viewer with no group subscriptions both render
+    //! an empty list (`AND false`); a viewer with `ap_group` subscriptions
+    //! scopes the query to those group actor DIDs via `$8`.
+    use super::*;
+    use crate::ap::testutil::{connect_pool, test_state, unique};
+    use axum::body::{to_bytes, Body};
+    use axum::http::Request;
+    use tower::ServiceExt;
+
+    async fn get_events(state: AppState, query: &str) -> Vec<serde_json::Value> {
+        let app = routes().with_state(state);
+        let request = Request::builder()
+            .uri(format!("/api/events?{query}"))
+            .body(Body::empty())
+            .expect("request");
+        let response = tower::ServiceExt::oneshot(app, request).await.expect("response");
+        assert_eq!(response.status(), axum::http::StatusCode::OK);
+        let bytes = to_bytes(response.into_body(), usize::MAX).await.expect("body");
+        let json: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
+        json["items"].as_array().cloned().unwrap_or_default()
+    }
+
+    #[tokio::test]
+    async fn anonymous_groups_source_renders_empty() {
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+        let items = get_events(state, "source=groups").await;
+        assert!(items.is_empty(), "anonymous groups tab must be empty");
+    }
+
+    #[tokio::test]
+    async fn no_group_subscriptions_renders_empty() {
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+        let u = unique();
+        let username = format!("evgrp_{u}");
+        let user = db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("user");
+        let token = auth::create_token(user.id, &username, &state.config.jwt_secret)
+            .expect("token");
+        let app = routes().with_state(state);
+        let request = Request::builder()
+            .uri("/api/events?source=groups")
+            .header("authorization", format!("Bearer {token}"))
+            .body(Body::empty())
+            .expect("request");
+        let response = tower::ServiceExt::oneshot(app, request).await.expect("response");
+        assert_eq!(response.status(), axum::http::StatusCode::OK);
+        let bytes = to_bytes(response.into_body(), usize::MAX).await.expect("body");
+        let json: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
+        let items = json["items"].as_array().cloned().unwrap_or_default();
+        assert!(items.is_empty(), "no group subs → empty list (AND false)");
+
+        // Cleanup.
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    #[tokio::test]
+    async fn group_subscriptions_scope_to_author_did() {
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+        let u = unique();
+        let username = format!("evgrp2_{u}");
+        let user = db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("user");
+        let group_did = format!("https://groups.test/g/{u}");
+
+        // One group subscription (source_id = group actor id) and one
+        // unrelated event authored by another DID: the groups arm must scope
+        // the query to the subscribed group's DID, so the unrelated event is
+        // excluded. If the predicate were dropped, it would surface.
+        sqlx::query(
+            "INSERT INTO subscriptions (user_id, source, source_id, label, category, enabled)
+             VALUES ($1, 'ap_group', $2, 'Test Group', 'groups', true)",
+        )
+        .bind(user.id)
+        .bind(&group_did)
+        .execute(&pool)
+        .await
+        .expect("subscription insert");
+
+        let other_did = format!("https://groups.test/other/{u}");
+        let event_uri = format!("at://{other_did}/app.bsky.feed.event/{u}b");
+        let group_event_uri = format!("at://{group_did}/app.bsky.feed.event/{u}");
+        for (uri, cid, author) in [
+            (event_uri.clone(), format!("cid_o_{u}"), other_did.clone()),
+            (group_event_uri.clone(), format!("cid_g_{u}"), group_did.clone()),
+        ] {
+            sqlx::query(
+                "INSERT INTO calendar_events (uri, cid, author_did, name, starts_at, status, record_created_at)
+                 VALUES ($1, $2, $3, 'Scoped', now() + interval '1 day', 'confirmed', now())
+                 ON CONFLICT (uri) DO NOTHING",
+            )
+            .bind(&uri)
+            .bind(&cid)
+            .bind(&author)
+            .execute(&pool)
+            .await
+            .expect("event insert");
+        }
+
+        let token = auth::create_token(user.id, &username, &state.config.jwt_secret)
+            .expect("token");
+        let items = {
+            let app = routes().with_state(state);
+            let request = Request::builder()
+                .uri("/api/events?source=groups&status=all")
+                .header("authorization", format!("Bearer {token}"))
+                .body(Body::empty())
+                .expect("request");
+            let response = tower::ServiceExt::oneshot(app, request).await.expect("response");
+            assert_eq!(response.status(), axum::http::StatusCode::OK);
+            let bytes = to_bytes(response.into_body(), usize::MAX).await.expect("body");
+            let json: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
+            json["items"].as_array().cloned().unwrap_or_default()
+        };
+        let has = |uri: &str| items.iter().any(|i| i["id"].as_str() == Some(uri));
+        assert!(
+            !has(&event_uri),
+            "event by a non-subscribed DID must not surface on the groups tab"
+        );
+        assert!(
+            has(&group_event_uri),
+            "event authored by the subscribed group DID surfaces"
+        );
+
+        // Cleanup.
+        for uri in [&event_uri, &group_event_uri] {
+            let _ = sqlx::query("DELETE FROM calendar_events WHERE uri = $1")
+                .bind(uri)
+                .execute(&pool)
+                .await;
+        }
+        let _ = sqlx::query("DELETE FROM subscriptions WHERE user_id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
+    }
+}
+
+#[cfg(test)]
+mod create_event_tests {
+    //! Accept path for POST /api/events: a native-identity account creates a
+    //! calendar record without any OAuth scope involvement (native writes go
+    //! through `create_record_internal`, not `repo_write`). The reject path —
+    //! PDS `ScopeMissingError` on a linked account's token → 400 re-connect
+    //! prompt — is covered by
+    //! `stories::tests::scope_missing_error_maps_to_reconnect_prompt`, and
+    //! metadata↔constant agreement by
+    //! `bluesky::scope_sync_tests::client_metadata_scopes_match_constant`.
+    use super::*;
+    use crate::ap::testutil::{connect_pool, test_state, unique};
+    use axum::body::{to_bytes, Body};
+    use axum::http::Request;
+    use tower::ServiceExt;
+
+    #[tokio::test]
+    async fn native_identity_create_event_succeeds() {
+        let Some(pool) = connect_pool().await else { return };
+        let Some(state) = test_state(&pool) else { return };
+        let u = unique();
+        let username = format!("evnew_{u}");
+        let user = db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("user");
+        // Native identity: pds_accounts row present, so at_identity_for
+        // resolves Native and the write bypasses OAuth scopes entirely.
+        // Valid secp256k1 secret — the repo commit is signed with it.
+        let did = format!("did:web:evnew{u}.test");
+        sqlx::query(
+            "INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, status, user_id) \
+             VALUES ($1, $2, $3, 'test-pub', 'active', $4)",
+        )
+        .bind(&did)
+        .bind(format!("evnew{u}.test"))
+        .bind(&[0x22u8; 32][..])
+        .bind(user.id)
+        .execute(&pool)
+        .await
+        .expect("seed pds account");
+
+        let token = auth::create_token(user.id, &username, &state.config.jwt_secret)
+            .expect("token");
+        let name = format!("Accept event {u}");
+        let body = Body::from(
+            serde_json::to_vec(&serde_json::json!({ "name": name })).expect("body"),
+        );
+        let app = routes().with_state(state.clone());
+        let request = Request::builder()
+            .method("POST")
+            .uri("/api/events")
+            .header("authorization", format!("Bearer {token}"))
+            .header("content-type", "application/json")
+            .body(body)
+            .expect("request");
+        let response = app.oneshot(request).await.expect("response");
+        assert_eq!(
+            response.status(),
+            axum::http::StatusCode::OK,
+            "native create must not require OAuth scopes"
+        );
+        let bytes = to_bytes(response.into_body(), usize::MAX).await.expect("body");
+        let json: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
+        let uri = json["id"].as_str().unwrap_or("").to_string();
+        assert!(uri.starts_with(&format!("at://{did}/{}/", calendar::EVENT_NSID)),
+            "created event uri must live in the author's repo: {uri} ({json})");
+        let indexed: i64 = sqlx::query_scalar("SELECT count(*) FROM calendar_events WHERE uri = $1")
+            .bind(&uri)
+            .fetch_one(&pool)
+            .await
+            .expect("index check");
+        assert_eq!(indexed, 1, "write-through index row exists");
+
+        // Cleanup (mirror pds fixture cleanup; ipld blocks are cid-shared —
+        // never deleted).
+        let _ = sqlx::query("DELETE FROM calendar_events WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await;
+        for table in ["pds_indexed_records", "pds_repo_roots", "pds_accounts"] {
+            let _ = sqlx::query(&format!("DELETE FROM {table} WHERE did = $1"))
+                .bind(&did)
+                .execute(&pool)
+                .await;
+        }
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
     }
 }
