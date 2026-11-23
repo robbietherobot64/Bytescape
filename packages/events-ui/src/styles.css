@@ -327,8 +327,7 @@
 }
 
 .ev-link-card {
-  display: flex;
-  gap: 10px;
+  display: block;
   margin-top: 10px;
   border: 1px solid var(--border-dim, #0a3a0a);
   border-radius: 6px;
@@ -339,10 +338,9 @@
 }
 
 .ev-link-thumb {
-  width: 120px;
-  min-height: 80px;
-  object-fit: cover;
-  flex-shrink: 0;
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .ev-link-body {
@@ -351,7 +349,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .ev-link-title {
