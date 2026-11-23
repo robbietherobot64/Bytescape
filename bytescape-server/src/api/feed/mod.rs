@@ -260,27 +260,39 @@ pub async fn attach_missing_group_refs(
     if uris.is_empty() {
         return;
     }
-    let rows: Vec<(String, String)> = sqlx::query_as(
+    let rows: Vec<(String, String)> = match sqlx::query_as(
         "SELECT uri, group_actor_id FROM appview_posts \
-         WHERE uri = ANY($1:text[]) AND group_actor_id IS NOT NULL",
+         WHERE uri = ANY($1::text[]) AND group_actor_id IS NOT NULL",
     )
     .bind(&uris)
     .fetch_all(db)
     .await
-    .unwrap_or_default();
+    {
+        Ok(r) => r,
+        Err(e) => {
+            tracing::warn!("[grp-attach] uri lookup failed: {e}");
+            Vec::new()
+        }
+    };
     if rows.is_empty() {
         return;
     }
     let actor_ids: Vec<&str> = rows.iter().map(|(_, a)| a.as_str()).collect();
     // GroupRef derives no FromRow — decode as a tuple in SELECT order and map.
-    let group_rows: Vec<(String, String, Option<String>, String, String, bool)> = sqlx::query_as(
+    let group_rows: Vec<(String, String, Option<String>, String, String, bool)> = match sqlx::query_as(
         "SELECT actor_id, name, title, instance, kind, nsfw FROM ap_groups \
-         WHERE actor_id = ANY($1:text[])",
+         WHERE actor_id = ANY($1::text[])",
     )
     .bind(&actor_ids)
     .fetch_all(db)
     .await
-    .unwrap_or_default();
+    {
+        Ok(r) => r,
+        Err(e) => {
+            tracing::warn!("[grp-attach] group lookup failed: {e}");
+            Vec::new()
+        }
+    };
     if group_rows.is_empty() {
         return;
     }
