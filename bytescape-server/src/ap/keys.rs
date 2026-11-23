@@ -14,7 +14,7 @@ use base64::Engine;
 use chacha20poly1305::aead::{Aead, KeyInit, OsRng};
 use chacha20poly1305::{AeadCore, ChaCha20Poly1305, Key, Nonce};
 use rsa::pkcs1::{DecodeRsaPrivateKey, DecodeRsaPublicKey, EncodeRsaPrivateKey, EncodeRsaPublicKey};
-use rsa::pkcs8::{DecodePublicKey, LineEnding};
+use rsa::pkcs8::{DecodePublicKey, EncodePublicKey, LineEnding};
 use rsa::{RsaPrivateKey, RsaPublicKey};
 use sha2::{Digest, Sha256};
 
@@ -114,6 +114,26 @@ pub fn parse_public_key(pem: &str) -> Result<RsaPublicKey, String> {
         Ok(k) => Ok(k),
         Err(_) => rsa::RsaPublicKey::from_public_key_pem(pem)
             .map_err(|e| format!("parse pubkey: {e}")),
+    }
+}
+
+/// Convert a stored public-key PEM to SPKI (`BEGIN PUBLIC KEY`) for serving in
+/// actor documents. Our minted keys are PKCS#1 (`BEGIN RSA PUBLIC KEY`) — see
+/// [`generate_keypair`] — but Lemmy (and the AP ecosystem generally) only
+/// accepts SPKI in `publicKey.publicKeyPem`, rejecting our actor docs with
+/// `HTTP 400 ASN.1 error: PEM error`. Inbound parsing ([`parse_public_key`])
+/// still accepts both, so only the serve path needs conversion.
+///
+/// Already-SPKI, unparseable, or empty input is returned unchanged.
+pub fn spki_public_pem(pem: &str) -> String {
+    if pem.contains("BEGIN PUBLIC KEY") {
+        return pem.to_owned();
+    }
+    match RsaPublicKey::from_pkcs1_pem(pem) {
+        Ok(k) => k
+            .to_public_key_pem(LineEnding::LF)
+            .unwrap_or_else(|_| pem.to_owned()),
+        Err(_) => pem.to_owned(),
     }
 }
 
@@ -226,5 +246,27 @@ mod tests {
         let kp = generate_keypair().expect("keygen");
         assert!(parse_private_key(&kp.private_pem).is_ok());
         assert!(parse_public_key(&kp.public_pem).is_ok());
+    }
+
+    #[test]
+    fn spki_public_pem_converts_pkcs1_and_passes_others_through() {
+        // PKCS#1 (what generate_keypair mints) converts to SPKI, and the
+        // result still parses via the SPKI path Lemmy uses.
+        let kp = generate_keypair().expect("keygen");
+        assert!(kp.public_pem.contains("BEGIN RSA PUBLIC KEY"));
+        let spki = spki_public_pem(&kp.public_pem);
+        assert!(
+            spki.starts_with("-----BEGIN PUBLIC KEY-----\n"),
+            "PKCS#1 must convert to SPKI for actor documents"
+        );
+        assert!(!spki.contains("BEGIN RSA PUBLIC KEY"));
+        assert!(RsaPublicKey::from_public_key_pem(&spki).is_ok());
+
+        // Already-SPKI input passes through unchanged.
+        assert_eq!(spki_public_pem(&spki), spki);
+
+        // Non-PEM input is returned as-is, never mangled.
+        assert_eq!(spki_public_pem("not a pem"), "not a pem");
+        assert_eq!(spki_public_pem(""), "");
     }
 }

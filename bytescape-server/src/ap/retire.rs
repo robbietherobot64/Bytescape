@@ -573,7 +573,7 @@ pub fn retired_actor_document(r: &RetiredActor) -> Value {
             "publicKey": {
                 "id": format!("{}#main-key", r.actor_id.trim_end_matches('/')),
                 "owner": r.actor_id,
-                "publicKeyPem": public_key_pem,
+                "publicKeyPem": crate::ap::keys::spki_public_pem(public_key_pem),
             },
             // Honest marker: the person is gone; the document exists only so
             // in-flight retractions verify.
