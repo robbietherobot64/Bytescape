@@ -54,6 +54,12 @@ echo "  bundle   : $(grep -o 'index-[A-Za-z0-9_-]*\.js' "${WT}/apps/web/dist/ind
 rsync -az --chmod=D755,F644 "${WT}/apps/web/dist/assets/" "${HOST}:${ROOT}/assets/"
 # Public extras (brand kit, favicons) — additive, before the entry document.
 rsync -az --chmod=D755,F644 "${WT}/apps/web/dist/brand/" "${HOST}:${ROOT}/brand/"
+# OAuth client metadata for the Caddy static root (the @oauth_meta block
+# serves /oauth/client-metadata.json STATICALLY from /srv/bytescape/static/,
+# shadowing the dynamic handler). Sync it with the build or the served scopes
+# silently drift from BSKY_OAUTH_SCOPES (stale file = tokens minted without
+# write grants). Source comes from the same clean checkout as the bundle.
+rsync -az --chmod=D755,F644 "${WT}/deploy/client-metadata.json" "${HOST}:/srv/bytescape/static/client-metadata.json"
 rsync -az --chmod=D755,F644 "${WT}/apps/web/dist/index.html" "${HOST}:${ROOT}/"
 
 # Verify what is actually SERVED (content type, not just a 200 — a missing
