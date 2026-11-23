@@ -27,6 +27,9 @@ export interface CommentItem {
   likes_count: number;
   reaction_counts?: Record<string, number>;
   user_reaction?: string;
+  upvotes?: number;
+  downvotes?: number;
+  my_vote?: string;
   author_url?: string | null;
   author_following?: boolean;
   author_resolved?: boolean;
@@ -1257,14 +1260,24 @@ export function flattenCommentRows<T extends { id: string; parent_id: string | n
 export function CommentReactionBar({
   comment,
   source,
+  group,
   onReply,
 }: {
   comment: CommentItem;
   source: string;
+  /** The comment's owning group (from the parent post) — gates the 👍/👎
+   *  vote branch, mirroring PostCard's group vote routing. */
+  group?: GroupRef | null;
   onReply: (commentId: string) => void;
 }) {
   const [counts, setCounts] = useState<Record<string, number>>(comment.reaction_counts || {});
   const [userReaction, setUserReaction] = useState<string | null>(comment.user_reaction ?? null);
+  // The viewer's standing federated vote on this comment ("up" | "down" |
+  // null) — mirrored back by the server after each vote (never faked).
+  const [myVote, setMyVote] = useState<string | null>(comment.my_vote ?? null);
+  // Heart moves with the standing UP vote (server like_count doesn't track
+  // comment votes; post.likes_count is the load-time base) — mirror PostCard.
+  const [likeDelta, setLikeDelta] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resharing, setResharing] = useState(false);
@@ -1281,6 +1294,32 @@ export function CommentReactionBar({
     const prevCounts = counts;
     const prevUser = userReaction;
     try {
+      // Group comments: 👍/👎 are VOTES (owner model — votes ARE reactions),
+      // mirroring PostCard's group vote branch: a click dispatches the
+      // federated AP Like/Dislike via /api/groups/vote (works for any
+      // appview_posts URI, comment rows included), a repeat click toggles it
+      // off. The chip row below renders the counts folded into
+      // `reaction_counts`.
+      if (group && (emoji === '👍' || emoji === '👎')) {
+        const want = emoji === '👍' ? 'up' : 'down';
+        const resp = await groupsApi.vote(comment.id, myVote === want ? 'clear' : want);
+        // Server truth: rebuild the vote chips from the returned tallies.
+        const next = { ...(comment.reaction_counts || {}) };
+        if (resp.upvotes > 0) next['👍'] = resp.upvotes; else delete next['👍'];
+        if (resp.downvotes > 0) next['👎'] = resp.downvotes; else delete next['👎'];
+        setCounts(next);
+        // The heart mirrors the standing UP vote: move the display by the
+        // my_vote transition so the ❤️ lands live. Down↔clear never moved the
+        // heart server-side either, so no delta there.
+        const before = myVote;
+        setMyVote(resp.my_vote);
+        if (resp.my_vote === 'up' && before !== 'up') {
+          setLikeDelta(d => d + 1);
+        } else if (resp.my_vote !== 'up' && before === 'up') {
+          setLikeDelta(d => d - 1);
+        }
+        return;
+      }
       // Optimistic: same-emoji click clears, otherwise (re)sets the standing
       // reaction — server response below remains authoritative.
       const nextUser = emoji === userReaction ? null : emoji;
@@ -1347,7 +1386,7 @@ export function CommentReactionBar({
           title={userReaction === '❤️' ? 'Unlike' : 'Like'}
         >
           ❤️
-          <span className="action-count">{counts['❤️'] ?? comment.likes_count}</span>
+          <span className="action-count">{(counts['❤️'] ?? comment.likes_count) + likeDelta}</span>
         </button>
         <button
           className="action-btn reaction-badge"
@@ -1528,6 +1567,7 @@ export function PostCommentThread({ post }: { post: FeedPost }) {
             <CommentReactionBar
               comment={c}
               source={isLemmy ? 'lemmy' : post.source}
+              group={post.group}
               onReply={id => setReplyTargetId(prev => {
                 if (prev === id) {
                   // Re-clicking the active target cancels the reply; drop the

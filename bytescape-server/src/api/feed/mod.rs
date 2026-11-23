@@ -4614,6 +4614,18 @@ pub(crate) struct CommentItem {
     /// caller is anonymous (never faked).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) user_reaction: Option<String>,
+    /// Federated vote tallies (👍/👎) for this comment — same shape as
+    /// `FeedPost`. Folded into `reaction_counts` by
+    /// `hydrate_comment_reactions`; `None` on paths where no vote counts were
+    /// fetched (e.g. the bluesky render-before-ingest thread fetch).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) upvotes: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) downvotes: Option<i32>,
+    /// The viewer's standing federated vote (Like → "up", Dislike → "down"),
+    /// stamped for an identified viewer only (never faked).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) my_vote: Option<String>,
 }
 
 /// Reply rows whose `reply_parent` is `post_id`, normalized to the comment
@@ -4637,6 +4649,8 @@ async fn local_comment_rows(
         Option<String>,
         chrono::DateTime<chrono::Utc>,
         i64,
+        i32,
+        i32,
         Option<String>,
     );
     // One query shape for every level: `reply_parent = ANY($1)` covers both
@@ -4647,7 +4661,7 @@ async fn local_comment_rows(
         limit: i64,
     ) -> Result<Vec<CommentRow>, AppError> {
         let rows = sqlx::query_as::<_, CommentRow>(
-            "SELECT uri, author_did, author_handle, author_display_name, author_avatar, text, created_at, like_count::bigint, reply_parent
+            "SELECT uri, author_did, author_handle, author_display_name, author_avatar, text, created_at, like_count::bigint, upvote_count, downvote_count, reply_parent
              FROM appview_posts WHERE reply_parent = ANY($1) ORDER BY created_at ASC LIMIT $2",
         )
         .bind(parents)
@@ -4656,7 +4670,7 @@ async fn local_comment_rows(
         .await?;
         Ok(rows)
     }
-    let map_item = |(uri, did, handle, display, avatar, text, created, likes, reply_parent): CommentRow,
+    let map_item = |(uri, did, handle, display, avatar, text, created, likes, up, down, reply_parent): CommentRow,
                     nested: bool| {
         CommentItem {
             id: uri,
@@ -4676,6 +4690,9 @@ async fn local_comment_rows(
             author_resolved: true,
             reaction_counts: None,
             user_reaction: None,
+            upvotes: Some(up),
+            downvotes: Some(down),
+            my_vote: None,
         }
     };
     // Level 0: direct replies of the post (the row's reply_parent equals
@@ -4738,6 +4755,24 @@ async fn hydrate_comment_reactions(
         }
         Err(e) => tracing::debug!("[comments] reaction counts hydration failed: {e}"),
     }
+    // Fold the federated vote counts in as 👍/👎 chips (owner model: votes ARE
+    // reactions) — mirroring `enrich_with_reactions` exactly: a vote adds to
+    // the emoji counts when they exist, creates the map when it doesn't, and
+    // an all-zero comment keeps `reaction_counts: None` (omitted, not `{}`).
+    for it in items.iter_mut() {
+        if it.upvotes.filter(|u| *u > 0).is_none()
+            && it.downvotes.filter(|d| *d > 0).is_none()
+        {
+            continue;
+        }
+        let rc = it.reaction_counts.get_or_insert_with(Default::default);
+        if let Some(up) = it.upvotes.filter(|u| *u > 0) {
+            *rc.entry("👍".to_string()).or_default() += up.max(0) as u32;
+        }
+        if let Some(down) = it.downvotes.filter(|d| *d > 0) {
+            *rc.entry("👎".to_string()).or_default() += down.max(0) as u32;
+        }
+    }
     let Some(uid) = viewer else { return };
     match crate::db::reactions::ReactionRow::user_reactions_for_posts(db, &uris, uid).await {
         Ok(user) => {
@@ -4748,6 +4783,15 @@ async fn hydrate_comment_reactions(
             }
         }
         Err(e) => tracing::debug!("[comments] user reaction hydration failed: {e}"),
+    }
+    // Stamp the viewer's standing federated vote (Like → "up", Dislike →
+    // "down"), same query the group cards use — so the comment vote branch
+    // (👍/👎 → /api/groups/vote) can toggle correctly.
+    let votes = crate::api::groups::standing_votes_by_uri(db, uid, &uris).await;
+    for it in items.iter_mut() {
+        if let Some(t) = votes.get(&it.id) {
+            it.my_vote = Some(if t == "Like" { "up" } else { "down" }.to_string());
+        }
     }
 }
 
@@ -5161,6 +5205,9 @@ async fn fetch_bluesky_thread_items(
                 author_resolved: true,
                 reaction_counts: None,
                 user_reaction: None,
+                upvotes: None,
+                downvotes: None,
+                my_vote: None,
             });
         }
     }
@@ -9255,6 +9302,119 @@ mod tests {
         }
         let _ = sqlx::query("DELETE FROM appview_posts WHERE uri LIKE $1")
             .bind(format!("{base}/%"))
+            .execute(&pool)
+            .await;
+    }
+
+    /// Round-14 (owner: "comments show no upvote/downvote counts"): the
+    /// comment row's `upvote_count`/`downvote_count` must reach the JSON,
+    /// fold into `reaction_counts` as 👍/👎 chips (same round-13 card
+    /// treatment as posts), and the viewer's standing federated vote must
+    /// stamp `my_vote` so the comment vote branch can toggle.
+    #[tokio::test]
+    async fn comments_endpoint_folds_vote_tallies_into_chips_and_stamps_my_vote() {
+        let Some(pool) = connect_pool().await else { return };
+        let Ok(config) = crate::config::AppConfig::from_env() else {
+            eprintln!("config incomplete — skipping comment vote fold DB test");
+            return;
+        };
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: Default::default(),
+        };
+        let u = crate::ap::testutil::unique();
+        let base = format!("https://r.test/v/{u}");
+        let post_uri = format!("{base}/post");
+        let c1 = format!("{base}/c1");
+
+        // Comment row carrying federated tallies: 1 upvote, 2 downvotes.
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at, reply_parent, upvote_count, downvote_count)
+             VALUES ($1, $2, $3, 'voted comment', now(), $4, 1, 2)",
+        )
+        .bind(&c1)
+        .bind(format!("cid_v_{u}"))
+        .bind(format!("did:plc:v{u}"))
+        .bind(&post_uri)
+        .execute(&pool)
+        .await
+        .expect("comment row insert");
+
+        let username = format!("creact_v_{u}");
+        let viewer = db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("viewer");
+        // A fediverse identity + a standing Dislike on the comment — the
+        // shape `standing_votes_by_uri` reads for `my_vote`.
+        let actor = format!("https://r.test/@{username}");
+        sqlx::query("UPDATE users SET ap_actor_id = $2 WHERE id = $1")
+            .bind(viewer.id)
+            .bind(&actor)
+            .execute(&pool)
+            .await
+            .expect("actor");
+        sqlx::query(
+            "INSERT INTO ap_activities (id, actor_id, activity_type, object_id, local_uri, direction, payload, user_id)
+             VALUES ($1, $2, 'Dislike', $3, NULL, 'out', '{}', $4)",
+        )
+        .bind(format!("act_v_{u}"))
+        .bind(&actor)
+        .bind(&c1)
+        .bind(viewer.id)
+        .execute(&pool)
+        .await
+        .expect("standing dislike");
+
+        let token = auth::create_token(viewer.id, &username, &state.config.jwt_secret)
+            .expect("viewer token");
+        let uri = format!(
+            "/api/feed/comments?post_id={}&source=bluesky",
+            urlencoding::encode(&post_uri)
+        );
+        let app = Router::new().merge(routes()).with_state(state.clone());
+        let request = axum::http::Request::builder()
+            .uri(&uri)
+            .header("Authorization", format!("Bearer {token}"))
+            .body(axum::body::Body::empty())
+            .expect("auth request");
+        let response = tower::ServiceExt::oneshot(app, request).await.expect("response");
+        assert_eq!(response.status(), axum::http::StatusCode::OK);
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("body");
+        let items: Vec<serde_json::Value> = serde_json::from_slice(&bytes).expect("json");
+        let c = items
+            .iter()
+            .find(|c| c["id"].as_str() == Some(c1.as_str()))
+            .expect("comment served");
+
+        assert_eq!(c["upvotes"].as_i64(), Some(1), "upvotes surface in JSON");
+        assert_eq!(c["downvotes"].as_i64(), Some(2), "downvotes surface in JSON");
+        assert_eq!(
+            c["reaction_counts"]["👍"].as_u64(),
+            Some(1),
+            "upvote folds into a 👍 chip"
+        );
+        assert_eq!(
+            c["reaction_counts"]["👎"].as_u64(),
+            Some(2),
+            "downvote folds into a 👎 chip"
+        );
+        assert_eq!(
+            c["my_vote"].as_str(),
+            Some("down"),
+            "standing Dislike stamps my_vote"
+        );
+
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE user_id = $1")
+            .bind(viewer.id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(viewer.id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&c1)
             .execute(&pool)
             .await;
     }
