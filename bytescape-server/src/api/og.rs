@@ -157,9 +157,24 @@ async fn fetch_og(
         .unwrap_or("")
         .to_ascii_lowercase();
     if !content_type.contains("text/html") || !resp.status().is_success() {
+        // Cache the empty card only when it is durable. 5xx and 429 are
+        // transient: caching them poisons the preview until the entry is
+        // evicted. Non-HTML bodies and 4xx (except 429) are stable, so their
+        // empty result is worth caching.
+        let status = resp.status().as_u16();
+        let transient = (500..600).contains(&status) || status == 429;
+        let cacheable = if transient {
+            false
+        } else if content_type.contains("text/html") {
+            (400..500).contains(&status)
+        } else {
+            true
+        };
         let meta = empty_meta(&url);
-        if let Ok(mut cache) = state.og_cache.lock() {
-            cache.insert(url, serde_json::to_value(&meta).unwrap_or_default());
+        if cacheable {
+            if let Ok(mut cache) = state.og_cache.lock() {
+                cache.insert(url, serde_json::to_value(&meta).unwrap_or_default());
+            }
         }
         return Ok(Json(meta));
     }
@@ -167,6 +182,9 @@ async fn fetch_og(
     // Read at most OG_MAX_BYTES: a hostile page cannot make the server buffer
     // an unbounded body.
     let mut body: Vec<u8> = Vec::with_capacity(16 * 1024);
+    // A mid-stream read error may have truncated the body before og:image was
+    // reached; remember it so we never cache a possibly-incomplete parse.
+    let mut body_error = false;
     loop {
         match resp.chunk().await {
             Ok(Some(chunk)) => {
@@ -179,6 +197,7 @@ async fn fetch_og(
             Ok(None) => break,
             Err(e) => {
                 tracing::debug!("og body read failed for {url}: {e}");
+                body_error = true;
                 break;
             }
         }
@@ -198,7 +217,8 @@ async fn fetch_og(
         title: extract_meta(&body, &body_lower, "og:title").or_else(|| extract_title_tag(&body)),
         description: extract_meta(&body, &body_lower, "og:description")
             .or_else(|| extract_meta(&body, &body_lower, "description")),
-        image: extract_meta(&body, &body_lower, "og:image"),
+        image: extract_meta(&body, &body_lower, "og:image")
+            .and_then(|image| absolutize(&url, &image)),
         url: extract_meta(&body, &body_lower, "og:url").or(Some(url.clone())),
         site_name: extract_meta(&body, &body_lower, "og:site_name"),
         video: extract_meta(&body, &body_lower, "og:video"),
@@ -206,11 +226,29 @@ async fn fetch_og(
         bandcamp_kind,
     };
 
-    if let Ok(mut cache) = state.og_cache.lock() {
-        cache.insert(url, serde_json::to_value(&meta).unwrap_or_default());
+    if !body_error {
+        if let Ok(mut cache) = state.og_cache.lock() {
+            cache.insert(url, serde_json::to_value(&meta).unwrap_or_default());
+        }
     }
 
     Ok(Json(meta))
+}
+
+/// Resolve a possibly-relative `og:image` against the page URL. The preview
+/// `<img>` is rendered from a different origin than the fetched page, so a
+/// bare `/img/flyer.jpg` or `img/flyer.jpg` would never resolve there. Only
+/// http(s) results are kept; `javascript:`/`data:` values are dropped.
+/// Returns `None` when neither the value nor the base is a usable URL.
+fn absolutize(base: &str, value: &str) -> Option<String> {
+    let joined = url::Url::parse(base)
+        .ok()
+        .and_then(|b| b.join(value).ok())
+        .or_else(|| url::Url::parse(value).ok())?;
+    match joined.scheme() {
+        "http" | "https" => Some(joined.to_string()),
+        _ => None,
+    }
 }
 
 fn extract_meta(html: &str, html_lower: &str, property: &str) -> Option<String> {
@@ -308,6 +346,43 @@ mod tests {
         assert!(cache.get("b").is_none());
         assert!(cache.get("c").is_some());
         assert_eq!(cache.len(), 2);
+    }
+
+    #[test]
+    fn absolutize_relative_root_path() {
+        assert_eq!(
+            absolutize("https://example.com/events/42", "/images/flyer.jpg").as_deref(),
+            Some("https://example.com/images/flyer.jpg")
+        );
+    }
+
+    #[test]
+    fn absolutize_relative_child_path() {
+        assert_eq!(
+            absolutize("https://example.com/events/42", "flyer.jpg").as_deref(),
+            Some("https://example.com/events/flyer.jpg")
+        );
+    }
+
+    #[test]
+    fn absolutize_keeps_absolute_image() {
+        assert_eq!(
+            absolutize("https://example.com/events/42", "https://cdn.example.com/f.jpg").as_deref(),
+            Some("https://cdn.example.com/f.jpg")
+        );
+    }
+
+    #[test]
+    fn absolutize_bad_value_with_bad_base_is_none() {
+        assert_eq!(absolutize("not a url", "javascript:alert(1)"), None);
+    }
+
+    #[test]
+    fn absolutize_bad_base_keeps_absolute_value() {
+        assert_eq!(
+            absolutize("not a url", "https://cdn.example.com/f.jpg").as_deref(),
+            Some("https://cdn.example.com/f.jpg")
+        );
     }
 
     #[test]

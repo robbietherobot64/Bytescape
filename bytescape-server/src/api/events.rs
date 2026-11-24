@@ -40,9 +40,25 @@ use crate::{auth, AppState};
 #[derive(Debug, Serialize)]
 pub struct AuthorView {
     pub did: String,
+    /// Canonical profile URL: an AP actor URL links verbatim (never a bsky
+    /// guess); a DID links to its Bluesky profile. Mirrors
+    /// `api::feed::author_url_from`.
+    pub url: String,
     pub handle: String,
     pub display_name: Option<String>,
     pub avatar: Option<String>,
+}
+
+/// Source profile URL for an event/comment author: an AP actor URL links
+/// directly; a DID links to its bsky profile. Empty when neither.
+fn event_author_url(did: &str) -> String {
+    if did.starts_with("http") {
+        did.to_string()
+    } else if did.starts_with("did:") {
+        format!("https://bsky.app/profile/{}", did)
+    } else {
+        String::new()
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -69,6 +85,12 @@ pub struct EventView {
     pub lat: Option<f64>,
     pub lng: Option<f64>,
     pub image: Option<String>,
+    /// On-read preview link: first non-image http(s) `uris` entry, else the
+    /// first URL in the description (scheme-less `www.` counts, https
+    /// prepended). One source of truth for every event surface's link
+    /// preview — the client falls back to local derivation only for hosts
+    /// whose bundle predates this field.
+    pub link: Option<String>,
     pub uris: serde_json::Value,
     pub author: AuthorView,
     pub is_upcoming: bool,
@@ -354,6 +376,81 @@ async fn resolve_event_identities(
     out
 }
 
+/// On-read event image derivation: the first `uris` entry whose name marks it
+/// as the flyer — exact `"image"` (any case) or a foreign `"Event Image"`
+/// style name containing `image` — that is fetchable off-site. Reading the
+/// name case-insensitively / by containment normalizes foreign ingest shapes
+/// (e.g. Mobilizon's "Event Image") without mutating stored rows.
+fn image_from_uris(uris: &serde_json::Value) -> Option<String> {
+    uris.as_array()?.iter().find_map(|u| {
+        let name = u.get("name")?.as_str()?.to_ascii_lowercase();
+        let uri = u.get("uri")?.as_str()?;
+        let is_image = name.contains("image");
+        let fetchable = uri.starts_with("http://") || uri.starts_with("https://") || uri.starts_with('/');
+        (is_image && fetchable).then(|| uri.to_string())
+    })
+}
+
+/// On-read preview link derivation (shared by list/detail/map surfaces):
+/// first non-image http(s) `uris` entry, else the first URL in the
+/// description — `www.` bare domains included, https prepended.
+pub fn derive_event_link(uris: &serde_json::Value, description: Option<&str>) -> Option<String> {
+    if let Some(from_uris) = uris.as_array().and_then(|arr| {
+        arr.iter().find_map(|u| {
+            let name = u
+                .get("name")
+                .and_then(|n| n.as_str())
+                .map(|n| n.to_ascii_lowercase());
+            let is_image = name.as_deref().is_some_and(|n| n.contains("image"));
+            let uri = u.get("uri").and_then(|v| v.as_str())?;
+            if !is_image && (uri.starts_with("http://") || uri.starts_with("https://")) {
+                return Some(uri.to_string());
+            }
+            None
+        })
+    }) {
+        return Some(from_uris);
+    }
+    let text = description?;
+    if let Some(idx) = text.find("://") {
+        // An explicit scheme anywhere: take its URL, prefixed back to its
+        // start (the scheme itself may begin with `www.` — rare, but the
+        // https-prepend below must not double it).
+        let scheme_start = text[..idx]
+            .rfind(|c: char| c.is_whitespace() || c == '\'' || c == '"' || c == '(')
+            .map(|i| i + 1)
+            .unwrap_or(0);
+        let rest = &text[scheme_start..];
+        let end = rest
+            .find(char::is_whitespace)
+            .unwrap_or(rest.len());
+        let candidate = rest[..end].trim_end_matches(['.', ',', ';', ':', '!', ')', ']']);
+        if let Some(scheme) = candidate.split("://").next() {
+            if scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https") {
+                return Some(candidate.to_string());
+            }
+        }
+    }
+    // Scheme-less `www.` domain: prepend https:// so the preview fetch and
+    // every `<a>` target is absolute.
+    if let Some(pos) = text.find("www.") {
+        let before_ok = pos == 0
+            || text[..pos]
+                .chars()
+                .next_back()
+                .is_some_and(|c| c.is_whitespace() || c == '\'' || c == '"' || c == '(');
+        if before_ok {
+            let rest = &text[pos..];
+            let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+            let candidate = rest[..end].trim_end_matches(['.', ',', ';', ':', '!', ')', ']']);
+            if candidate.contains('.') {
+                return Some(format!("https://{}", candidate));
+            }
+        }
+    }
+    None
+}
+
 /// Attach counts/viewer state to a page of rows (one query per concern —
 /// no N+1; author identity resolution is cached and bounded).
 async fn hydrate(
@@ -422,13 +519,9 @@ async fn hydrate(
                 .map(|s| calendar::rsvp_status_to_ui(s).to_string());
             let counts = reaction_counts.get(&r.uri).cloned().unwrap_or_default();
             let likes_count: i64 = counts.values().sum();
-            let uris_array = r.uris.as_array().cloned().unwrap_or_default();
             let coords = calendar::coords_from_locations(&r.locations);
-            let image = uris_array
-                .iter()
-                .find(|u| u.get("name").and_then(|n| n.as_str()) == Some("image"))
-                .and_then(|u| u.get("uri").and_then(|v| v.as_str()))
-                .map(|s| s.to_string());
+            let image = image_from_uris(&r.uris);
+            let link = derive_event_link(&r.uris, r.description.as_deref());
             let location = {
                 // Name from any union entry — a structured geo entry carries
                 // no name; the venue name rides the address entry beside it.
@@ -451,6 +544,9 @@ async fn hydrate(
             };
             // Honest attribution: resolved handle cache → DID fallback.
             let ident = author_identities.get(&r.author_did);
+            // AP actor URL links verbatim; a DID links to its bsky profile —
+            // never a bsky.app guess for an AP actor (owner bug 2026-11-24).
+            let author_url = event_author_url(&r.author_did);
             let handle = r
                 .author_handle
                 .clone()
@@ -523,9 +619,11 @@ async fn hydrate(
                 lat: coords.map(|(lat, _)| lat),
                 lng: coords.map(|(_, lng)| lng),
                 image,
+                link,
                 uris: r.uris,
                 author: AuthorView {
                     did: r.author_did,
+                    url: author_url,
                     handle,
                     display_name,
                     avatar,
@@ -1595,12 +1693,14 @@ async fn comment_author(
     .await
     .map(|(username, display_name)| AuthorView {
         did: String::new(),
+        url: String::new(),
         handle: username.clone(),
         display_name: display_name.or(Some(username)),
         avatar: None,
     })
     .unwrap_or(AuthorView {
         did: String::new(),
+        url: String::new(),
         handle: "unknown".into(),
         display_name: Some("Unknown".into()),
         avatar: None,
@@ -1778,9 +1878,11 @@ mod location_tests {
             lat,
             lng,
             image: None,
+            link: None,
             uris: serde_json::json!([]),
             author: AuthorView {
                 did: "did:plc:x".into(),
+                url: "https://bsky.app/profile/did:plc:x".into(),
                 handle: "alice.test".into(),
                 display_name: None,
                 avatar: None,
@@ -1804,6 +1906,82 @@ mod location_tests {
 
         let text_only = serde_json::to_value(sample_event(None, None)).expect("serializes");
         assert!(text_only["lat"].is_null() && text_only["lng"].is_null());
+    }
+}
+
+#[cfg(test)]
+mod link_derivation_tests {
+    //! On-read preview-link derivation: `image_from_uris` (case-insensitive
+    //! image names, http(s) or same-origin relative) and `derive_event_link`
+    //! (non-image uri first, then description URL, then bare www. domain).
+    use super::*;
+
+    #[test]
+    fn image_from_uris_matches_name_case_insensitively() {
+        let value = serde_json::json!([
+            {"name": "Event Image", "uri": "https://cdn.example.com/flyer.jpg"}
+        ]);
+        assert_eq!(
+            image_from_uris(&value).as_deref(),
+            Some("https://cdn.example.com/flyer.jpg")
+        );
+    }
+
+    #[test]
+    fn image_from_uris_rejects_non_image_and_non_http() {
+        let non_image = serde_json::json!([
+            {"name": "Attachment", "uri": "https://example.com/page"}
+        ]);
+        assert_eq!(image_from_uris(&non_image), None);
+        let non_http = serde_json::json!([
+            {"name": "image", "uri": "magnet:?xt=urn:btih:abc"}
+        ]);
+        assert_eq!(image_from_uris(&non_http), None);
+    }
+
+    #[test]
+    fn image_from_uris_allows_same_origin_relative() {
+        let value = serde_json::json!([
+            {"name": "image", "uri": "/uploads/flyer.jpg"}
+        ]);
+        assert_eq!(image_from_uris(&value).as_deref(), Some("/uploads/flyer.jpg"));
+    }
+
+    #[test]
+    fn derive_link_prefers_non_image_http_uri() {
+        let value = serde_json::json!([
+            {"name": "Event Image", "uri": "https://cdn.example.com/flyer.jpg"},
+            {"name": "Attachment", "uri": "https://example.com/tickets"}
+        ]);
+        assert_eq!(
+            derive_event_link(&value, None).as_deref(),
+            Some("https://example.com/tickets")
+        );
+    }
+
+    #[test]
+    fn derive_link_falls_back_to_description_url() {
+        let value = serde_json::json!([]);
+        assert_eq!(
+            derive_event_link(&value, Some("RSVP: https://example.com/rsvp.")).as_deref(),
+            Some("https://example.com/rsvp")
+        );
+    }
+
+    #[test]
+    fn derive_link_prepends_https_to_bare_www_domain() {
+        let value = serde_json::json!([]);
+        assert_eq!(
+            derive_event_link(&value, Some("see www.example.com for details")).as_deref(),
+            Some("https://www.example.com")
+        );
+    }
+
+    #[test]
+    fn derive_link_none_without_any_url() {
+        let value = serde_json::json!([]);
+        assert_eq!(derive_event_link(&value, Some("no urls here")), None);
+        assert_eq!(derive_event_link(&value, None), None);
     }
 }
 
