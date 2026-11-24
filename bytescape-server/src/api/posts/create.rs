@@ -179,6 +179,11 @@ pub(super) async fn create_post_handler(
                         tracing::warn!("PDS createRecord failed (post still stored in DB): {}", e);
                     }
                 }
+            } else {
+                tracing::warn!(
+                    "[native_create] no pds_accounts row for user {user_id} — \
+                     public post stored locally only (no PDS record, no AP bridge federation)"
+                );
             }
         }
     } else if req.platforms.iter().any(|p| p == "bluesky") {

@@ -130,18 +130,49 @@ impl LocalActor {
 }
 
 /// Map a native DID to its AP-enabled local actor. `None` = no bridge for this
-/// write (no PDS account, no user, or no issued AP actor) — silently skipped.
+/// write (no PDS account, no user, or no issued AP actor) — the skip is logged
+/// so a post that never federates is diagnosable from the journal.
 async fn local_actor(db: &PgPool, did: &str) -> Option<LocalActor> {
-    let (user_id,): (Uuid,) = sqlx::query_as("SELECT user_id FROM pds_accounts WHERE did = $1")
+    let row = sqlx::query_as::<_, (Uuid,)>("SELECT user_id FROM pds_accounts WHERE did = $1")
         .bind(did)
         .fetch_optional(db)
-        .await
-        .ok()??;
-    let user = crate::db::users::UserRow::find_by_id(db, user_id).await.ok()??;
+        .await;
+    let (user_id,) = match row {
+        Ok(Some(row)) => row,
+        Ok(None) => {
+            tracing::info!("[AP bridge] skip {did}: no pds_accounts row maps this DID to a user");
+            return None;
+        }
+        Err(e) => {
+            tracing::warn!("[AP bridge] skip {did}: pds_accounts lookup failed: {e}");
+            return None;
+        }
+    };
+    let user = match crate::db::users::UserRow::find_by_id(db, user_id).await {
+        Ok(Some(user)) => user,
+        Ok(None) => {
+            tracing::info!("[AP bridge] skip {did}: pds_accounts user {user_id} not found");
+            return None;
+        }
+        Err(e) => {
+            tracing::warn!("[AP bridge] skip {did}: user lookup failed: {e}");
+            return None;
+        }
+    };
     if !user.ap_enabled {
+        tracing::info!(
+            "[AP bridge] skip {did}: user {} has ap_enabled=false (no AP actor issued)",
+            user.username,
+        );
         return None;
     }
-    let actor_id = user.ap_actor_id?;
+    let Some(actor_id) = user.ap_actor_id else {
+        tracing::info!(
+            "[AP bridge] skip {did}: user {} is ap_enabled but has no ap_actor_id",
+            user.username,
+        );
+        return None;
+    };
     Some(LocalActor {
         user_id,
         username: user.username,
@@ -1542,6 +1573,45 @@ mod tests {
         assert_eq!(count_activities(&pool, &la.actor_id, "Create").await, 0, "private record stays unbridged");
 
         cleanup(&pool, la.user.id, &la.actor_id, &did, &suffix).await;
+    }
+
+    /// A write whose DID has no `pds_accounts` row must skip every bridge
+    /// step silently-but-observably (the skip is now logged with its reason)
+    /// — no Create activity, no queue rows, no error. This is the owner-account
+    /// scenario: native posts from a user without a PDS row never federated.
+    #[tokio::test]
+    async fn bridge_skips_write_when_did_has_no_pds_account() {
+        enable_ap_flags();
+        let Some(pool) = connect_pool().await else { return };
+        let suffix = unique();
+        // A real actor + mapped DID, so any leaked activity could only land
+        // under this actor — proving the unmapped DID produced nothing.
+        let (la, _mapped_did) = fixture(&pool, &suffix).await;
+        let unmapped_did = format!("did:web:bytescape.test:aptest_nopds_{suffix}");
+
+        let rkey = format!("np{suffix}");
+        let record = serde_json::json!({
+            "$type": "app.bsky.feed.post",
+            "text": "no pds row for this did",
+            "createdAt": "2026-11-23T10:00:00Z",
+        });
+        after_write(&pool, "bytescape.test", &unmapped_did, "app.bsky.feed.post", &rkey, &record, "cidnp").await;
+        assert_eq!(
+            count_activities(&pool, &la.actor_id, "Create").await,
+            0,
+            "write for an unmapped DID stores no AP activity"
+        );
+        let (q,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_delivery_queue q \
+             JOIN ap_activities a ON a.id = q.activity_id WHERE a.actor_id = $1",
+        )
+        .bind(&la.actor_id)
+        .fetch_one(&pool)
+        .await
+        .expect("queue count");
+        assert_eq!(q, 0, "unmapped DID queues no delivery");
+
+        cleanup(&pool, la.user.id, &la.actor_id, &_mapped_did, &suffix).await;
     }
 
     /// UI reactions on an AP object: idempotent Like, then an Undo of the
