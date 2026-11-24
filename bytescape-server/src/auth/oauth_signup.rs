@@ -329,4 +329,105 @@ mod tests {
             .execute(&pool)
             .await;
     }
+
+    /// Ghost native-AT regression (owner identity matrix 2026-11-21): a
+    /// Bluesky signup takes the FIXED path end-to-end — `consume_temp_token`
+    /// creates the user + linked row, then the boot backfill (the 051
+    /// statement, re-run here exactly as every boot does) must NOT
+    /// plant a native `{atproto, bytescape}` posting identity row — while
+    /// `issue_actor_for_user` still mints the AP actor. Ruling: bluesky
+    /// signup -> linked AT + native AP actor, NO native AT. The ungated 051
+    /// SELECT used to plant a ghost {atproto, bytescape, NULL} row the boot
+    /// after signup (no pds row backs it), which made ComposerModal default
+    /// to the native target and take create.rs's non-federating warn path.
+    #[tokio::test]
+    async fn bluesky_signup_gets_no_native_at_row_but_mints_ap_actor() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else {
+            return;
+        };
+        crate::ap::testutil::enable_ap_flags();
+        let Some(state) = crate::ap::testutil::test_state(&pool) else {
+            return;
+        };
+        let suffix = crate::ap::testutil::unique();
+
+        let did = format!("did:plc:{suffix}");
+        let token = create_temp_token(
+            "test-secret",
+            "bluesky",
+            &did,
+            "tok-abc",
+            None,
+            None,
+            None,
+            false,
+            serde_json::json!({
+                "did": did.as_str(),
+                "handle": format!("ghg_{suffix}.bsky.social"),
+                "display_name": format!("ghg_{suffix}"),
+            }),
+        )
+        .expect("temp token");
+        let (user, linked) = consume_temp_token(
+            &pool,
+            &token,
+            &format!("ghg_{suffix}"),
+            "pk",
+            "test-secret",
+            false,
+            "",
+            "bytescape.test",
+            "http://127.0.0.1:9",
+        )
+        .await
+        .expect("consume");
+        assert_eq!(linked.provider, "bluesky");
+
+        let rows = crate::db::posting_identities::PostingIdentityRow::find_by_user(&pool, user.id)
+            .await
+            .expect("identities after signup");
+        assert!(
+            !rows.iter().any(|pi| pi.protocol == "atproto"),
+            "signup itself must create no native AT posting identity row"
+        );
+
+        // The fixed boot backfill: re-run exactly the 051 statement - the step
+        // that used to plant the ghost row on the boot after every Bluesky
+        // signup. Deliberately NOT run_migrations(): re-executing the whole
+        // batch's DDL mid-suite races other tests' cached plans.
+        sqlx::raw_sql(crate::db::MIGRATIONS_051)
+            .execute(&pool)
+            .await
+            .expect("rerun gated 051 backfill");
+        let rows = crate::db::posting_identities::PostingIdentityRow::find_by_user(&pool, user.id)
+            .await
+            .expect("identities after backfill");
+        assert!(
+            !rows.iter().any(|pi| pi.protocol == "atproto"),
+            "the gated 051 backfill must not plant a native AT row for a bluesky-linked user with no pds row"
+        );
+
+        crate::ap::issue::issue_actor_for_user(&state, user.id)
+            .await
+            .expect("mint AP actor for bluesky signup");
+        let fresh = crate::db::users::UserRow::find_by_id(&pool, user.id)
+            .await
+            .expect("reload")
+            .expect("row");
+        assert!(fresh.ap_actor_id.is_some(), "bluesky signup DOES get an AP actor");
+        assert!(fresh.ap_enabled, "AP actor enabled");
+
+        let rows = crate::db::posting_identities::PostingIdentityRow::find_by_user(&pool, user.id)
+            .await
+            .expect("identities after issuance");
+        assert!(
+            !rows.iter().any(|pi| pi.protocol == "atproto"),
+            "actor issuance must not create a native AT row either"
+        );
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
+    }
 }

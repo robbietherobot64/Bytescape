@@ -83,7 +83,7 @@ const MIGRATIONS_047: &str = include_str!("../../migrations/047_idx_appview_post
 const MIGRATIONS_048: &str = include_str!("../../migrations/048_appview_engagement.sql");
 const MIGRATIONS_049: &str = include_str!("../../migrations/049_muted_accounts.sql");
 const MIGRATIONS_050: &str = include_str!("../../migrations/050_posting_identities.sql");
-const MIGRATIONS_051: &str = include_str!("../../migrations/051_backfill_posting_identities.sql");
+pub(crate) const MIGRATIONS_051: &str = include_str!("../../migrations/051_backfill_posting_identities.sql");
 const MIGRATIONS_052: &str = include_str!("../../migrations/052_pds_accounts_user_id.sql");
 const MIGRATIONS_053: &str = include_str!("../../migrations/053_drop_ap_tables.sql");
 const MIGRATIONS_054: &str = include_str!("../../migrations/054_identity_fk_constraints.sql");
@@ -147,6 +147,7 @@ const MIGRATIONS_113: &str = include_str!("../../migrations/113_counts_refreshed
 const MIGRATIONS_114: &str = include_str!("../../migrations/114_group_suggestions.sql");
 const MIGRATIONS_115: &str = include_str!("../../migrations/115_appview_stories_downvote_count.sql");
 const MIGRATIONS_116: &str = include_str!("../../migrations/116_linked_identity_unique.sql");
+const MIGRATIONS_117: &str = include_str!("../../migrations/117_ghost_native_atproto_cleanup.sql");
 
 // 067_text_trgm.sql (text trigram indexes) is registered as separate
 // statements below: CREATE INDEX CONCURRENTLY cannot run inside a transaction
@@ -735,6 +736,11 @@ pub async fn run_migrations(pool: &DbPool) {
         .await
         .expect("Migration 116 failed");
 
+    sqlx::raw_sql(MIGRATIONS_117)
+        .execute(pool)
+        .await
+        .expect("Migration 117 failed");
+
     sqlx::raw_sql("CREATE EXTENSION IF NOT EXISTS pg_trgm;")
         .execute(pool)
         .await
@@ -782,6 +788,124 @@ mod migration_coverage_tests {
             }
         }
         assert!(missing.is_empty(), "migrations not registered in db/mod.rs: {missing:?}");
+    }
+}
+
+/// Ghost native-AT cleanup (migration 117) + gated backfill (migration 051):
+/// owner identity matrix rules that a Bluesky signup's ONE AT identity is its
+/// linked did:plc. 051's ungated SELECT planted {atproto, bytescape, NULL}
+/// ghosts on the boot after every Bluesky signup — no pds_accounts row backs
+/// them, so ComposerModal saw `hasNativeIdentity` and took create.rs's
+/// non-federating native path. Plants prod-shaped state (ghost row + backed
+/// email row), proves 117 deletes exactly the ghost twice (boot re-runs the
+/// whole batch every start), and proves the re-run of 051 no longer
+/// re-plants it while the email row survives.
+#[cfg(test)]
+mod ghost_native_identity_migration_tests {
+    use super::{MIGRATIONS_051, MIGRATIONS_117};
+    use crate::ap::testutil::{connect_pool, unique};
+    use crate::db::accounts::LinkedAccountRow;
+    use crate::db::posting_identities::PostingIdentityRow;
+    use crate::db::users::UserRow;
+
+    async fn native_at_row(pool: &sqlx::PgPool, user_id: uuid::Uuid) -> Option<PostingIdentityRow> {
+        PostingIdentityRow::find_by_user(pool, user_id)
+            .await
+            .expect("read posting identities")
+            .into_iter()
+            .find(|pi| pi.protocol == "atproto")
+    }
+
+    #[tokio::test]
+    async fn cleanup_removes_ghosts_and_backfill_stops_replanting_them() {
+        let Some(pool) = connect_pool().await else { return };
+        let suffix = unique();
+
+        // Ghost: bluesky-linked user, NO pds row, native bytescape row —
+        // exactly what ungated 051 planted post-signup (prod owner 47f65e2f).
+        let ghost_name = format!("ghg_{suffix}");
+        let ghost = UserRow::create_active(&pool, &ghost_name, "", "x", "x")
+            .await
+            .expect("ghost user");
+        let ghost_did = format!("did:plc:{suffix}");
+        LinkedAccountRow::create(
+            &pool,
+            ghost.id,
+            "bluesky",
+            &ghost_did,
+            &ghost_name,
+            "tok",
+            None,
+            None,
+            None,
+            None,
+            &serde_json::json!({ "did": ghost_did.as_str() }),
+        )
+        .await
+        .expect("ghost bluesky link");
+        PostingIdentityRow::upsert(&pool, ghost.id, "atproto", "bytescape", None)
+            .await
+            .expect("plant ghost row");
+
+        // Backed email account: native row + pds row — must survive both
+        // migrations (the pds row disqualifies it from the ghost predicate).
+        let email_name = format!("eml_{suffix}");
+        let email_user = UserRow::create_active(&pool, &email_name, "", "x", "x")
+            .await
+            .expect("email user");
+        PostingIdentityRow::upsert(&pool, email_user.id, "atproto", "bytescape", None)
+            .await
+            .expect("plant backed row");
+        sqlx::query(
+            "INSERT INTO pds_accounts (did, handle, signing_key_private, signing_key_public, user_id) \
+             VALUES ($1, $2, $3, $4, $5)",
+        )
+        .bind(format!("did:plc:em{suffix}"))
+        .bind(&email_name)
+        .bind(vec![0u8, 1, 2, 3])
+        .bind("did:key:z6Mktestfixture")
+        .bind(email_user.id)
+        .execute(&pool)
+        .await
+        .expect("plant pds row");
+
+        // 117 deletes the ghost, keeps the backed row — twice, because
+        // run_migrations re-runs the whole batch on every boot (idempotent).
+        for run in 1..=2 {
+            sqlx::raw_sql(MIGRATIONS_117)
+                .execute(&pool)
+                .await
+                .expect("migration 117");
+            assert!(
+                native_at_row(&pool, ghost.id).await.is_none(),
+                "run {run}: ghost native AT row deleted"
+            );
+            assert!(
+                native_at_row(&pool, email_user.id).await.is_some(),
+                "run {run}: backed email row preserved"
+            );
+        }
+
+        // Re-run the (now gated) 051 backfill: the ghost must NOT come back
+        // and the email user's row is an ON CONFLICT no-op.
+        sqlx::raw_sql(MIGRATIONS_051)
+            .execute(&pool)
+            .await
+            .expect("migration 051");
+        assert!(
+            native_at_row(&pool, ghost.id).await.is_none(),
+            "gated 051 must not re-plant the ghost"
+        );
+        assert!(
+            native_at_row(&pool, email_user.id).await.is_some(),
+            "051 leaves the backed email row alone"
+        );
+
+        sqlx::query("DELETE FROM users WHERE id = ANY($1)")
+            .bind(vec![ghost.id, email_user.id])
+            .execute(&pool)
+            .await
+            .expect("cleanup users");
     }
 }
 
