@@ -26,7 +26,7 @@ g.window = {
 g.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
 g.fetch = () => Promise.resolve({ ok: true, json: async () => ({}) });
 
-const { CommentReactionBar, flattenCommentRows } = await import('./PostCard');
+const { CommentReactionBar, flattenCommentRows, CommentBody } = await import('./PostCard');
 
 /** A comment row in the shape the API returns (nested rows carry parent_id). */
 function commentRow(id: string, parent_id: string | null = null, over: Partial<CommentItem> = {}): CommentItem {
@@ -152,5 +152,43 @@ describe('nested comment rows', () => {
     expect(html).not.toContain('comment-depth-3');
     // The rendered row never carries the dead pre-phase-2 heart span.
     expect(html).not.toContain('comment-likes');
+  });
+});
+
+// Round-15 (owner 2026-11-23): group comments render their markdown body
+// (the old thread dumped the raw string, so `**bold**` and `[text](url)` showed
+// as literal source) and image URLs that live inside that text render below the
+// text — the comment payload never carries them as media/embeds.
+describe('CommentBody (round-15)', () => {
+  const render = (content: string, over: { media?: unknown[]; embeds?: unknown[] } = {}) =>
+    renderToStaticMarkup(createElement(CommentBody, { content, ...over }));
+
+  it('renders the content as markdown, not raw text', () => {
+    const html = render('see [the docs](https://x.test/docs) now');
+    expect(html).toContain('<a href="https://x.test/docs"');
+    expect(html).toContain('the docs');
+    // The raw markdown source is no longer visible as text.
+    expect(html).not.toContain('[the docs]');
+  });
+
+  it('renders an image URL found in the content as an <img>', () => {
+    const html = render('pic: https://lemmy.world/pictrs/image/a1b2c3.webp');
+    expect(html).toContain('<img src="https://lemmy.world/pictrs/image/a1b2c3.webp"');
+  });
+
+  it('renders markdown image syntax as an <img> (owner comment case)', () => {
+    const html = render('![](https://lemmy.world/pictrs/image/owner-shot.png?width=720)');
+    expect(html).toContain('<img src="https://lemmy.world/pictrs/image/owner-shot.png?width=720"');
+  });
+
+  it('does not emit <img> for non-image links', () => {
+    const html = render('read https://lemmy.world/post/30418840 first');
+    expect(html).toContain('https://lemmy.world/post/30418840');
+    expect(html).not.toContain('<img');
+  });
+
+  it('skips content-image extraction when the row has embeds (no double render)', () => {
+    const html = render('pic https://x.test/i.png', { media: [{ url: 'https://x.test/i.png' }] });
+    expect(html).not.toContain('<img');
   });
 });
