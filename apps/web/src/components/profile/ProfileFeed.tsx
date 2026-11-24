@@ -12,6 +12,7 @@ interface ProfileFeedProps {
 export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps) {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [cursor, setCursor] = useState<string | undefined>();
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -21,13 +22,20 @@ export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps
 
   const loadPosts = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const data: FeedResponse = await profileApi.feed(username, 20, 0);
       setPosts(data.items);
       setHasMore(data.has_more);
       setCursor(data.cursor);
-    } catch {
-      // silent
+    } catch (e: unknown) {
+      // Surface the failure — a silently-empty feed is indistinguishable from
+      // "no posts yet" (owner bug: profile showed the empty state while the
+      // header still showed a non-zero count).
+      console.error('Profile feed load failed:', e);
+      setLoadError(
+        e instanceof Error && e.message ? e.message : 'Failed to load posts.',
+      );
     } finally {
       setLoading(false);
     }
@@ -186,6 +194,36 @@ export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps
       {loading && posts.length === 0 ? (
         <div style={{ color: 'var(--text-muted)', fontSize: 13, padding: '20px 0', textAlign: 'center' }}>
           Loading...
+        </div>
+      ) : loadError && posts.length === 0 ? (
+        <div
+          role="alert"
+          style={{
+            padding: '20px 0',
+            textAlign: 'center',
+            fontFamily: 'var(--font-mono)',
+            fontSize: 13,
+            lineHeight: 1.6,
+          }}
+        >
+          <div style={{ color: 'var(--danger, #e05d5d)' }}>Couldn't load posts: {loadError}</div>
+          <button
+            onClick={() => loadPosts()}
+            style={{
+              display: 'block',
+              margin: '12px auto 0',
+              padding: '8px 16px',
+              background: 'none',
+              border: '1px solid var(--border-color)',
+              borderRadius: 4,
+              color: 'var(--text-secondary)',
+              cursor: 'pointer',
+              fontFamily: 'var(--font-mono)',
+              fontSize: 12,
+            }}
+          >
+            Retry
+          </button>
         </div>
       ) : posts.length === 0 ? (
         <div style={{ color: 'var(--text-muted)', fontSize: 13, padding: '20px 0', textAlign: 'center', lineHeight: 1.6 }}>

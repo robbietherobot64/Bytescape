@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import type { NewPostData, LinkedAccount } from '../utils/api';
-import { accountApi } from '../utils/api';
+import type { NewPostData, LinkedAccount, PostingIdentityView } from '../utils/api';
+import { accountApi, settingsApi } from '../utils/api';
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
 
@@ -19,12 +19,18 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
   const [error, setError] = useState('');
   const maxChars = 300;
 
-  // Platform toggles reflect the user's LINKED accounts. A plain post should
-  // reach every linked network (owner bug: Mastodon was missing entirely — only
-  // a Bluesky toggle shipped — so posts never reached the home instance). The
-  // toggles show + default-select each linked provider, so "regular posting"
-  // reaches both Bluesky and the Mastodon home instance for an M-linked user.
+  // Platform toggles reflect the user's posting identities. The native
+  // "Bytescape" toggle comes from `GET /api/settings/posting-identities`
+  // (owner-approved model): an atproto row with `identity_type: "bytescape"`
+  // means the server's native path will run regardless of `platforms`, so the
+  // toggle is the honest surface for that identity. Linked Bluesky/Mastodon
+  // toggles come from `accountApi.list()` — a plain post should reach every
+  // linked network (owner bug: Mastodon was missing entirely — only a Bluesky
+  // toggle shipped — so posts never reached the home instance). The toggles
+  // show + default-select each linked provider plus the native identity, so
+  // "regular posting" reaches every network the account actually has.
   const [linkedProviders, setLinkedProviders] = useState<string[]>([]);
+  const [hasNativeIdentity, setHasNativeIdentity] = useState(false);
   useEffect(() => {
     let alive = true;
     accountApi.list()
@@ -41,6 +47,20 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
         ));
         setLinkedProviders(provs);
         setSelectedPlatforms(provs.length ? provs : ['bluesky']);
+      })
+      .catch(() => {});
+    settingsApi.postingIdentities()
+      .then((identities: PostingIdentityView[]) => {
+        if (!alive) return;
+        const native = (identities || []).some(
+          pi => pi.protocol === 'atproto' && pi.identity_type === 'bytescape',
+        );
+        setHasNativeIdentity(native);
+        if (native) {
+          // Default-select the native target alongside linked providers so a
+          // plain post always reaches Bytescape itself.
+          setSelectedPlatforms(prev => (prev.includes('bytescape') ? prev : [...prev, 'bytescape']));
+        }
       })
       .catch(() => {});
     return () => { alive = false; };
@@ -153,10 +173,14 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
         <div className="composer-platforms">
           <label>Post to:</label>
           <div className="platform-toggles">
-            {[
+            {(hasNativeIdentity
+              ? [{ id: 'bytescape', emoji: '\u{1F3F0}', name: 'Bytescape' }]
+              : []
+            ).concat([
               { id: 'bluesky', emoji: '\u{1F98B}', name: 'Bluesky' },
               { id: 'mastodon', emoji: '\u{1F42C}', name: 'Mastodon' },
-            ].filter(p => linkedProviders.length === 0 || linkedProviders.includes(p.id))
+            ])
+              .filter(p => p.id === 'bytescape' || linkedProviders.length === 0 || linkedProviders.includes(p.id))
               .map(({ id, emoji, name }) => (
               <button
                 key={id}

@@ -538,6 +538,14 @@ export interface LinkedAccount {
   is_native?: boolean;
 }
 
+/** One row of `GET /api/settings/posting-identities`. */
+export interface PostingIdentityView {
+  protocol: string;
+  identity_type: string;
+  linked_account_id: string | null;
+  external_username: string | null;
+}
+
 export interface SocialGraphMatch {
   user_id: string;
   display_name: string;
@@ -1633,6 +1641,8 @@ export const settingsApi = {
       method: 'PATCH',
       body: JSON.stringify({ manually_approves_followers: manuallyApprovesFollowers }),
     }),
+  /** The caller's posting identities — drives the composer's native toggle. */
+  postingIdentities: () => api<PostingIdentityView[]>('/api/settings/posting-identities'),
 };
 
 // ── Notifications API ──
