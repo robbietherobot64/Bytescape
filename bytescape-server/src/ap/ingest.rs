@@ -326,8 +326,18 @@ pub fn parse_note(v: &Value) -> Option<ApNote> {
         body_html
     } else if !title.is_empty() {
         title
-    } else {
+    } else if reply_parent_of(obj).is_none()
+        && !link.is_empty()
+        && link != object_url
+    {
+        // Bare link-only object (a top-level link share): the link becomes the
+        // content. A REPLY never falls back to a URL as its text (owner bug:
+        // comment bodies rendered as `https://…/comment/123`) — empty text
+        // below fails the validity gate, so the entry is dropped rather than
+        // displayed as its own permalink. Same for a link that IS the object.
         link
+    } else {
+        String::new()
     };
     let mut norm = obj.clone();
     if !combined.trim().is_empty() {
@@ -1636,5 +1646,78 @@ mod tests {
             row.4.as_deref(),
             Some("community.lexicon.calendar.event#inperson")
         );
+    }
+
+    // ─── Round-15: no URL-as-content on replies + bridged comment counts ──
+
+    /// Owner bug: some group comments rendered as their own permalink
+    /// (`https://lemmy.zip/comment/30418840`) — a textless reply fell through
+    /// the `combined = link` fallback and the Note's `url` (its own id) became
+    /// the content. A textless reply must be dropped, never URL-substituted.
+    #[test]
+    fn parse_note_drops_textless_reply_whose_only_url_is_its_own_id() {
+        let note = serde_json::json!({
+            "type": "Note",
+            "id": "https://lemmy.zip/comment/30418840",
+            "attributedTo": "https://lemmy.zip/u/bob",
+            "content": "",
+            "url": "https://lemmy.zip/comment/30418840",
+            "published": "2026-11-22T12:00:00Z",
+            "inReplyTo": "https://lemmy.zip/post/999"
+        });
+        assert!(
+            parse_note(&note).is_none(),
+            "a textless reply must be dropped, not displayed as its permalink"
+        );
+    }
+
+    /// Same gate for a top-level object whose only URL is its own id.
+    #[test]
+    fn parse_note_drops_textless_top_level_note_with_own_url() {
+        let note = serde_json::json!({
+            "type": "Note",
+            "id": "https://mastodon.test/users/alice/statuses/1",
+            "attributedTo": "https://mastodon.test/users/alice",
+            "content": "",
+            "url": "https://mastodon.test/users/alice/statuses/1",
+            "published": "2026-11-22T12:00:00Z"
+        });
+        assert!(parse_note(&note).is_none(), "own URL is never content");
+    }
+
+    /// The gate must NOT eat genuine bare-link posts: a top-level, textless
+    /// object whose `url` points somewhere else still keeps the link fallback.
+    #[test]
+    fn parse_note_keeps_the_bare_link_fallback_for_top_level_objects() {
+        let note = serde_json::json!({
+            "type": "Note",
+            "id": "https://mastodon.test/users/alice/statuses/2",
+            "attributedTo": "https://mastodon.test/users/alice",
+            "content": "",
+            "url": "https://example.com/article",
+            "published": "2026-11-22T12:00:00Z"
+        });
+        let parsed = parse_note(&note).expect("link-only top-level note parses");
+        assert_eq!(parsed.content, "https://example.com/article");
+    }
+
+    /// The comment bridge emits `_bytescape_counts` (no `comments` key) —
+    /// parse_note must read the vote tallies and leave fetched_comments None
+    /// (a comment row has no meaningful comment total).
+    #[test]
+    fn parse_note_reads_bridged_comment_counts() {
+        let mut note = serde_json::json!({
+            "type": "Note",
+            "id": "https://lemmy.world/comment/99001",
+            "attributedTo": "https://lemmy.world/u/alice",
+            "content": "<p>a reply with counts</p>",
+            "published": "2026-11-23T12:00:00Z",
+            "inReplyTo": "https://lemmy.world/post/1"
+        });
+        note["_bytescape_counts"] = serde_json::json!({"upvotes": 3, "downvotes": 1});
+        let parsed = parse_note(&note).expect("note parses");
+        assert_eq!(parsed.upvotes, Some(3));
+        assert_eq!(parsed.downvotes, Some(1));
+        assert_eq!(parsed.fetched_comments, None, "no comment total on a comment row");
     }
 }
