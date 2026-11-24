@@ -120,11 +120,12 @@ export async function api<T>(path: string, opts?: RequestInit): Promise<T> {
 }
 
 /** `api()` without the session: no Authorization header, no 401-refresh, and
- *  no terminal-session latch. Add-account flows (task 6.2) MUST NOT present,
- *  inherit, or rotate the active session — the anonymous Bluesky authorize is
- *  only anonymous when the server sees no user header, and a bad password or
- *  failed OAuth attempt must not refresh (and thereby rotate) the current
- *  account's tokens or trip the session-expired latch. */
+ *  no terminal-session latch — a bad password attempt must not refresh (and
+ *  thereby rotate) the current account's tokens or trip the session-expired
+ *  latch. NOTE: the add-account OAuth starts are NOT anonymous (revised task
+ *  6.2) — they go through `api()` so the server can read the session as the
+ *  invite-gate proof; see `oauthApi.blueskyAuthorizeAddAccount` /
+ *  `mastodonStart(…, addAccount)`. */
 export async function apiAnon<T>(path: string, opts?: RequestInit): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     ...opts,
@@ -1069,11 +1070,15 @@ export const groupsApi = {
 // ── OAuth API ──
 export const oauthApi = {
   blueskyAuthorize: () => api<{ url: string }>('/api/auth/bluesky/authorize'),
-  // Add-account (task 6.2): anonymous on purpose — the server marks
-  // is_signup / picks the returning-identity branch from the ABSENCE of an
-  // Authorization header, which is what keeps the new OAuth identity from
-  // being linked into the currently signed-in account.
-  blueskyAuthorizeAnon: () => apiAnon<{ url: string }>('/api/auth/bluesky/authorize'),
+  // Add-account (task 6.2, revised): the popup PRESENTS the current session —
+  // `add_account=1` reads it as proof the caller already cleared the invite
+  // gate, then deliberately ignores it for linking (a fresh user id routes the
+  // callback past the authenticated-link branch to the new-user branch), so a
+  // NEW identity creates a separate Bytescape account, an already-linked
+  // identity switches via the returning branch, and the current account is
+  // never linked in place (one Bluesky per account).
+  blueskyAuthorizeAddAccount: () =>
+    api<{ url: string }>('/api/auth/bluesky/authorize?add_account=1'),
   blueskyCheck: () => api<{ linked: boolean; accounts: LinkedAccount[] }>('/api/oauth/bluesky/check'),
   blueskySignup: (inviteCode?: string) =>
     api<{ url: string }>(
@@ -1087,10 +1092,19 @@ export const oauthApi = {
     }),
   // Mastodon / fediverse OAuth — instance-agnostic: the user supplies their
   // instance host (or a full @user@instance handle). Returns the authorize URL.
-  mastodonStart: (instance: string, inviteCode?: string, usernameHint?: string) =>
+  // `addAccount` marks the Switch-accounts flow: the server then requires the
+  // session and lets a NEW identity's signup skip the invite gate (the
+  // account is a vetted user's second account), while an already-linked
+  // identity still switches via the returning branch.
+  mastodonStart: (instance: string, inviteCode?: string, usernameHint?: string, addAccount?: boolean) =>
     api<{ url: string; state: string }>('/api/auth/mastodon/start', {
       method: 'POST',
-      body: JSON.stringify({ instance, invite_code: inviteCode ?? '', username_hint: usernameHint ?? '' }),
+      body: JSON.stringify({
+        instance,
+        invite_code: inviteCode ?? '',
+        username_hint: usernameHint ?? '',
+        add_account: addAccount ?? false,
+      }),
     }),
 };
 

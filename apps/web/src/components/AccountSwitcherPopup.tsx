@@ -72,6 +72,18 @@ export default function AccountSwitcherPopup({ onClose }: Props) {
       if (!isAddAccountMessage(e.data)) return;
       const msg = e.data;
       if (msg.result === 'complete' && typeof msg.access_token === 'string' && typeof msg.refresh_token === 'string') {
+        // Scenario (c): the identity is already linked to THIS account — the
+        // server's returning branch re-issued this session's own tokens. There
+        // is nothing to switch to: say so and leave the active account alone
+        // (activating would re-run login/onboarding for zero change).
+        if (msg.returning === 'true' && msg.username && msg.username === userFromToken()?.username) {
+          childRef.current = null;
+          setBusy(false);
+          window.dispatchEvent(new CustomEvent('bytescape:toast', {
+            detail: { message: `Already signed in as @${msg.username}`, type: 'success' },
+          }));
+          return;
+        }
         // Requirement c: everything up to setTokens is synchronous — no await
         // can interleave the key landing with the activation below.
         if (typeof msg.enc_privkey === 'string') {
@@ -153,8 +165,8 @@ export default function AccountSwitcherPopup({ onClose }: Props) {
     setBusy(true);
     try {
       const url = kind === 'bluesky'
-        ? (await oauthApi.blueskyAuthorizeAnon()).url
-        : (await oauthApi.mastodonStart(mastoInstance.trim())).url;
+        ? (await oauthApi.blueskyAuthorizeAddAccount()).url
+        : (await oauthApi.mastodonStart(mastoInstance.trim(), undefined, undefined, true)).url;
       child.location.href = url;
     } catch (err) {
       childRef.current = null;
