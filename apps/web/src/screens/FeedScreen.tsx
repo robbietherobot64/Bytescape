@@ -1,6 +1,4 @@
-import { useState, useEffect } from 'react';
 import FeedLayout from '../components/FeedLayout';
-import ComposerModal from '../components/ComposerModal';
 
 interface Props {
   onNavigate?: (tab: string) => void;
@@ -10,34 +8,19 @@ interface Props {
   interestsRequest?: number;
 }
 
+// Thin wrapper over FeedLayout. The composer modal deliberately does NOT
+// live here: this component unmounts away from the Feed tab, so its window
+// listener would miss cross-tab `bytescape:openComposer` events and its
+// open state would reset on every remount. App (always mounted) owns the
+// modal and consumes the event.
 export default function FeedScreen({ onNavigate, onLogout, onInterests, activeTab, interestsRequest }: Props) {
-  const [composerOpen, setComposerOpen] = useState(false);
-
-  useEffect(() => {
-    const handler = () => setComposerOpen(true);
-    window.addEventListener('bytescape:openComposer', handler);
-    return () => window.removeEventListener('bytescape:openComposer', handler);
-  }, []);
-
-  const handleNewPost = () => {
-    window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
-  };
-
   return (
-    <>
-      <FeedLayout
-        onNavigate={onNavigate}
-        onLogout={onLogout}
-        onInterests={onInterests}
-        activeTab={activeTab}
-        interestsRequest={interestsRequest}
-      />
-      {composerOpen && (
-        <ComposerModal
-          onClose={() => setComposerOpen(false)}
-          onPost={handleNewPost}
-        />
-      )}
-    </>
+    <FeedLayout
+      onNavigate={onNavigate}
+      onLogout={onLogout}
+      onInterests={onInterests}
+      activeTab={activeTab}
+      interestsRequest={interestsRequest}
+    />
   );
 }

@@ -5,12 +5,11 @@ interface Props {
   activeTab: TabName;
   onSelectTab: (tab: TabName) => void;
   onOpenMore: () => void;
+  /** Prop-signal compose: switches to Feed and opens ComposerModal there. */
+  onCompose: () => void;
 }
 
-export default function MobileNav({ activeTab, onSelectTab, onOpenMore }: Props) {
-  const openComposer = () => {
-    window.dispatchEvent(new CustomEvent('bytescape:openComposer'));
-  };
+export default function MobileNav({ activeTab, onSelectTab, onOpenMore, onCompose }: Props) {
 
   return (
     <div className="mobile-bottom-nav">
@@ -30,13 +29,13 @@ export default function MobileNav({ activeTab, onSelectTab, onOpenMore }: Props)
       </button>
       <button
         className="mobile-nav-item mobile-nav-composer"
-        onClick={openComposer}
+        onClick={onCompose}
       >
         <span className="mobile-nav-icon">+</span>
       </button>
       <button
-        className={`mobile-nav-item ${activeTab === 'Chat' ? 'active' : ''}`}
-        onClick={() => onSelectTab('Chat')}
+        className="mobile-nav-item"
+        onClick={() => window.dispatchEvent(new CustomEvent('bytescape:toggleChatPanel'))}
       >
         <span className="mobile-nav-icon"><ModuleIcon name="Chat" size={22} /></span>
         <span className="mobile-nav-label">Chat</span>

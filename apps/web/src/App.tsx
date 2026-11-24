@@ -8,6 +8,7 @@ import type { EventsViewer } from '@bytescape/events-ui';
 import SidebarNav from './components/SidebarNav';
 import ChatDock from './components/ChatDock';
 import AccountSwitcherPopup from './components/AccountSwitcherPopup';
+import ComposerModal from './components/ComposerModal';
 import type { TabName } from './components/tabs';
 import MobileNav from './components/MobileNav';
 import { BrandMark, BrandLockup } from './components/brand/BrandArt';
@@ -27,7 +28,6 @@ const NotificationsScreen = React.lazy(() => import('./screens/NotificationsScre
 const VaultScreen = React.lazy(() => import('./screens/VaultScreen'));
 const GroupsScreen = React.lazy(() => import('./screens/GroupsScreen'));
 const CommunityScreen = React.lazy(() => import('./screens/CommunityScreen'));
-const ForumsScreen = React.lazy(() => import('./screens/ForumsScreen'));
 const ExchangeScreen = React.lazy(() => import('./screens/ExchangeScreen'));
 const ImportScreen = React.lazy(() => import('./screens/ImportScreen'));
 
@@ -251,10 +251,12 @@ export default function App() {
       const redirectTab = localStorage.getItem('bytescape_redirect_tab');
       if (redirectTab) {
         localStorage.removeItem('bytescape_redirect_tab');
-        if (!openTabs.includes(redirectTab as TabName)) {
-          setOpenTabs(prev => [...prev, redirectTab as TabName]);
+        // Forums was renamed to Groups (stale-label cleanup 2026-11-24).
+        const restored = redirectTab === 'Forums' ? 'Groups' : redirectTab;
+        if (!openTabs.includes(restored as TabName)) {
+          setOpenTabs(prev => [...prev, restored as TabName]);
         }
-        setActiveTab(redirectTab as TabName);
+        setActiveTab(restored as TabName);
       } else {
         // Onboarding entry: route to the Import screen for accounts that have
         // not completed onboarding. The AUTHORITATIVE signal is the server
@@ -390,9 +392,32 @@ export default function App() {
     if (!openTabs.includes(tab)) {
       setOpenTabs(prev => [...prev, tab]);
     }
+    // The chat panel is a global overlay; hide it whenever the user moves
+    // to another tab (idempotent — setPanelOpen(false) when already closed).
+    window.dispatchEvent(new CustomEvent('bytescape:closeChatPanel'));
   }, [openTabs]);
 
   const [interestsRequest, setInterestsRequest] = React.useState(0);
+  // Compose from any tab: App is always mounted, so it owns the composer
+  // modal and consumes bytescape:openComposer itself. FeedScreen unmounts
+  // away from the Feed tab, so an event or prop consumed there is lost or
+  // re-fires on remount; owning the open state at the root makes compose
+  // work from any tab with a plain state set.
+  const [composerOpen, setComposerOpen] = useState(false);
+  useEffect(() => {
+    const open = () => setComposerOpen(true);
+    window.addEventListener('bytescape:openComposer', open);
+    return () => window.removeEventListener('bytescape:openComposer', open);
+  }, []);
+  const handleCompose = React.useCallback(() => {
+    // Compose posts to the feed, so land there first (mirrors handleInterests).
+    if (!openTabs.includes('Feed')) openTab('Feed');
+    setActiveTab('Feed');
+    setComposerOpen(true);
+  }, [openTabs, openTab]);
+  const handleComposerPost = React.useCallback(() => {
+    window.dispatchEvent(new CustomEvent('bytescape:refreshFeed'));
+  }, []);
   const handleInterests = React.useCallback(() => {
     if (!openTabs.includes('Feed')) openTab('Feed');
     setActiveTab('Feed');
@@ -532,6 +557,9 @@ export default function App() {
         onSwitchAccounts={() => setSwitcherOpen(true)}
       />
       <ChatDock />
+      {composerOpen && (
+        <ComposerModal onClose={() => setComposerOpen(false)} onPost={handleComposerPost} />
+      )}
       {switcherOpen && <AccountSwitcherPopup onClose={() => setSwitcherOpen(false)} />}
       <div className="tab-content">
         <Suspense fallback={<LoadingSpinner />}>
@@ -552,7 +580,6 @@ export default function App() {
               ? <ProfileScreen username={viewedProfile} onViewProfile={setViewedProfile} />
               : <ProfileScreen onViewProfile={setViewedProfile} />
           )}
-          {activeTab === 'Forums' && <ForumsScreen />}
           {activeTab === 'Groups' && (
             viewedCommunity
               ? <CommunityScreen
@@ -586,6 +613,7 @@ export default function App() {
         activeTab={activeTab}
         onSelectTab={(t) => { if (!openTabs.includes(t)) openTab(t); selectTab(t); }}
         onOpenMore={() => setMobileMoreOpen(true)}
+        onCompose={handleCompose}
       />
       {/* Mobile more sheet — slides in from right */}
       {mobileMoreOpen && (
@@ -602,11 +630,8 @@ export default function App() {
             <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Groups')) openTab('Groups'); selectTab('Groups'); setMobileMoreOpen(false); }}>
               👥 Groups
             </button>
-            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Forums')) openTab('Forums'); selectTab('Forums'); setMobileMoreOpen(false); }}>
-              💬 Forums
-            </button>
             <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Exchange')) openTab('Exchange'); selectTab('Exchange'); setMobileMoreOpen(false); }}>
-              🔁 Exchange
+              🔁 Classifieds
             </button>
             <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Events')) openTab('Events'); selectTab('Events'); setMobileMoreOpen(false); }}>
               📅 Events
@@ -619,6 +644,9 @@ export default function App() {
             </button>
             <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Settings')) openTab('Settings'); selectTab('Settings'); setMobileMoreOpen(false); }}>
               ⚙️ Settings
+            </button>
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Import')) openTab('Import'); selectTab('Import'); setMobileMoreOpen(false); }}>
+              📥 Import archive
             </button>
             <button className="mobile-more-item" onClick={() => { handleInterests?.(); setMobileMoreOpen(false); }}>
               ⭐ Interests
