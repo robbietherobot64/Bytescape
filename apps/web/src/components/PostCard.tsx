@@ -1454,6 +1454,65 @@ export function CommentReactionBar({
 }
 
 /**
+ * A comment's body: markdown text (same parser as post bodies) plus any image
+ * URLs that live inside that text, rendered below (owner round-15: group/Lemmy
+ * comment images arrive as markdown links in the content — the comment item
+ * payload never carries them as `media`/`embeds`). Extraction mirrors the post
+ * card's `contentImageUrls` rule and is skipped when the row has separately
+ * rendered embeds, so an image never shows up twice.
+ */
+export function CommentBody({
+  content,
+  media,
+  embeds,
+}: {
+  content: string;
+  media?: unknown[];
+  embeds?: unknown[];
+}) {
+  const hasEmbeds = (media?.length ?? 0) > 0 || (embeds?.length ?? 0) > 0;
+  const images = hasEmbeds
+    ? []
+    : extractUrls(content)
+        // `extractUrls` is greedy: it swallows markdown's closing `)` in
+        // `![](url)` and sentence punctuation after a link, which would ship a
+        // broken `src`. Strip only what is NOT part of the URL (a balanced
+        // paren such as `wiki/Foo_(bar)` stays).
+        .map(u => {
+          let out = u;
+          while (out.length > 0 && '.,;:!?'.includes(out[out.length - 1])) {
+            out = out.slice(0, -1);
+          }
+          while (
+            out.endsWith(')') &&
+            out.split('(').length < out.split(')').length
+          ) {
+            out = out.slice(0, -1);
+          }
+          return out;
+        })
+        .filter(u => /\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u));
+  return (
+    <div className="comment-body">
+      <SafeMarkdown text={content} />
+      {images.length > 0 && (
+        <div style={{ display: 'flex', gap: 4, marginTop: 8, flexWrap: 'wrap' }}>
+          {images.map((url, i) => (
+            <img
+              key={`cb-img-${i}`}
+              src={url}
+              alt=""
+              loading="lazy"
+              style={{ width: '100%', height: 'auto', borderRadius: 6 }}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
  * The comment thread + composer — shared by the post card's expanded section
  * and the story viewer's detail panel (owner round-11: reuse the comment
  * components from regular post cards; never fork the thread). Fetches on
@@ -1563,7 +1622,7 @@ export function PostCommentThread({ post }: { post: FeedPost }) {
               />
               <span className="comment-time">{formatTime(c.created_at)}</span>
             </div>
-            <div className="comment-body">{c.content}</div>
+            <CommentBody content={c.content} media={c.media} embeds={c.embeds} />
             <CommentReactionBar
               comment={c}
               source={isLemmy ? 'lemmy' : post.source}
