@@ -6966,6 +6966,31 @@ button.action-btn {
 .story-ring-seen .story-ring-avatar { border-color: var(--border-dim); }
 .story-ring-avatar-fallback { display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 18px; color: var(--accent); }
 .story-ring-add { border-style: dashed; display: flex; align-items: center; justify-content: center; font-size: 22px; color: var(--accent); }
+/* "Your story" tile: the compose "+" is a badge overlaid on the avatar's
+   bottom-right edge — never an in-flow second row (an unstyled + row made
+   this tile taller than its siblings, stretching the rail and opening a dead
+   gap underneath it). The button matches the sibling ring's column layout so
+   every tile is exactly avatar + gap + name tall. */
+.story-ring-own { position: relative; }
+.story-ring-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 0; cursor: pointer; }
+.story-ring-compose {
+  position: absolute;
+  top: 48px;
+  left: 56px;
+  transform: translate(-50%, -50%);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--bg-primary);
+  border: 2px solid var(--bg-primary);
+  font-size: 12px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
 .story-ring-name {
   font-family: var(--nav-font);
   font-size: calc(var(--nav-size) * 0.8);
