@@ -432,6 +432,10 @@ export default function PostCard({
     // the body's first line.
     bodyContent = metaCommunity ? lines.slice(2).join('\n') : lines.slice(1).join('\n');
   }
+  // The body box exists for text or the embedded reshare — never as an empty
+  // box under the media of a title-only group post (owner bug 3, 2026-11-23).
+  const hasReshareEmbed = post.is_reshare && !!post.original_post;
+  const showBodyBox = !!bodyContent.trim() || hasReshareEmbed;
   // Source line (unified group anatomy): the community the post came from,
   // with its own follow control — no regular-post equivalent exists for a
   // community follow, so it lives here (recorded in the commit). The
@@ -1075,6 +1079,7 @@ export default function PostCard({
       </div>
       )}
 
+      {showBodyBox && (
       <div className={`post-body${hasVisual ? ' post-text-box' : ''}`}>
         <div
           ref={bodyInnerRef}
@@ -1122,6 +1127,7 @@ export default function PostCard({
           </div>
         )}
       </div>
+      )}
 
       {/* Quote/repost cards: the added text renders FIRST, the quoted
           original below it (owner 2026-11-20 — a quote embed is a nested
