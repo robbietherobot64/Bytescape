@@ -1172,6 +1172,30 @@ async fn vote_post(
     let before = crate::ap::bridge::ui_vote_state(&state.db, user_id, &req.post_uri)
         .await
         .map_err(|e| AppError::Internal(format!("AP vote state: {e}")))?;
+    // Idempotent no-ops: re-sending the standing vote, or a redundant clear,
+    // must not re-dispatch AP activities or re-touch the stored counts — the
+    // response reports the standing state honestly with federated=false
+    // (mirrors the retraction-window contract above).
+    if (req.vote == "up" && before == Some("up"))
+        || (req.vote == "down" && before == Some("down"))
+        || (req.vote != "up" && req.vote != "down" && before.is_none())
+    {
+        let (up, down) = sqlx::query_as::<_, (i32, i32)>(
+            "SELECT upvote_count, downvote_count FROM appview_posts WHERE uri = $1",
+        )
+        .bind(&req.post_uri)
+        .fetch_optional(&state.db)
+        .await
+        .map_err(AppError::Database)?
+        .unwrap_or((0, 0));
+        return Ok(Json(VoteResp {
+            upvotes: up,
+            downvotes: down,
+            ratio: ratio(up, down),
+            my_vote: before.map(str::to_string),
+            federated: false,
+        }));
+    }
     let (federated, my_vote) = match req.vote.as_str() {
         "up" => {
             crate::ap::bridge::ui_unlike(&state.db, user_id, &req.post_uri)
@@ -1433,6 +1457,161 @@ mod tests {
             "lemmy"
         )
         .is_none());
+    }
+
+    /// S2: the vote state machine across a full click sequence. Idempotent
+    /// no-op arms (re-sending the standing vote, redundant clear) must report
+    /// the standing state with `federated=false` and leave counts untouched;
+    /// only real transitions move the stored tallies.
+    #[tokio::test]
+    async fn vote_post_state_machine_is_idempotent_and_stamps_counts() {
+        unsafe {
+            // Test env only; AP helpers are DB-only here (store + enqueue row).
+            std::env::set_var("AP_ACTORS_ENABLED", "true");
+        }
+        let Some(pool) = connect_pool().await else { return };
+        let Ok(config) = crate::config::AppConfig::from_env() else {
+            eprintln!("config incomplete — skipping vote state machine DB test");
+            return;
+        };
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: Default::default(),
+        };
+        let u = crate::ap::testutil::unique();
+        let post_uri = format!("https://r.test/sm/{u}/post");
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at, reply_parent, upvote_count, downvote_count)
+             VALUES ($1, $2, $3, 'voted post', now(), NULL, 0, 0)",
+        )
+        .bind(&post_uri)
+        .bind(format!("cid_sm_{u}"))
+        .bind(format!("did:plc:sm{u}"))
+        .execute(&pool)
+        .await
+        .expect("post row insert");
+
+        let username = format!("vsm_{u}");
+        let viewer = crate::db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+            .await
+            .expect("viewer");
+        let token = auth::create_token(viewer.id, &username, &state.config.jwt_secret)
+            .expect("viewer token");
+        let app = Router::new().merge(routes()).with_state(state.clone());
+
+        let vote = |v: &'static str, token: String| {
+            let uri = post_uri.clone();
+            let app = app.clone();
+            async move {
+                let request = axum::http::Request::builder()
+                    .method(axum::http::Method::POST)
+                    .uri("/api/groups/vote")
+                    .header("Authorization", format!("Bearer {token}"))
+                    .header("Content-Type", "application/json")
+                    .body(axum::body::Body::from(
+                        serde_json::json!({"post_uri": uri, "vote": v}).to_string(),
+                    ))
+                    .expect("vote request");
+                let response = tower::ServiceExt::oneshot(app, request)
+                    .await
+                    .expect("vote response");
+                assert_eq!(response.status(), axum::http::StatusCode::OK);
+                let bytes =
+                    axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("body");
+                serde_json::from_slice::<serde_json::Value>(&bytes).expect("json")
+            }
+        };
+        let counts = |state: &AppState| {
+            let uri = post_uri.clone();
+            let db = state.db.clone();
+            async move {
+                sqlx::query_as::<_, (i32, i32)>(
+                    "SELECT upvote_count, downvote_count FROM appview_posts WHERE uri = $1",
+                )
+                .bind(&uri)
+                .fetch_one(&db)
+                .await
+                .expect("counts")
+            }
+        };
+
+        // 1. Fresh like: stands up, count moves to 1/0, response echoes my_vote.
+        let r = vote("up", token.clone()).await;
+        assert_eq!(r["my_vote"].as_str(), Some("up"), "fresh up echoes my_vote");
+        assert_eq!(r["federated"].as_bool(), Some(true), "a real transition federates");
+        assert_eq!(r["upvotes"].as_i64(), Some(1), "up count moves in this response");
+        assert_eq!(counts(&state).await, (1, 0));
+        let likes = sqlx::query_as::<_, (String,)>(
+            "SELECT id FROM ap_activities WHERE user_id = $1 AND activity_type = 'Like' AND object_id = $2 AND local_uri IS NULL",
+        )
+        .bind(viewer.id)
+        .bind(&post_uri)
+        .fetch_all(&pool)
+        .await
+        .expect("like activities");
+        assert_eq!(likes.len(), 1, "exactly one standing Like");
+
+        // 2. Repeat up: no-op — counts untouched, no second Like dispatched.
+        let r = vote("up", token.clone()).await;
+        assert_eq!(r["my_vote"].as_str(), Some("up"), "idempotent up reports standing state");
+        assert_eq!(r["federated"].as_bool(), Some(false), "no-op does not re-federate");
+        assert_eq!(counts(&state).await, (1, 0), "no-op leaves counts untouched");
+        let likes = sqlx::query_as::<_, (String,)>(
+            "SELECT id FROM ap_activities WHERE user_id = $1 AND activity_type = 'Like' AND object_id = $2 AND local_uri IS NULL",
+        )
+        .bind(viewer.id)
+        .bind(&post_uri)
+        .fetch_all(&pool)
+        .await
+        .expect("like activities");
+        assert_eq!(likes.len(), 1, "repeat up dispatches nothing new");
+
+        // 3. Switch to down: replaces — 0/1, both tallies move.
+        let r = vote("down", token.clone()).await;
+        assert_eq!(r["my_vote"].as_str(), Some("down"), "replace echoes down");
+        assert_eq!(r["federated"].as_bool(), Some(true), "the switch federates");
+        assert_eq!(r["upvotes"].as_i64(), Some(0), "up tallies down too");
+        assert_eq!(r["downvotes"].as_i64(), Some(1), "down tallies up");
+        assert_eq!(counts(&state).await, (0, 1));
+
+        // 4. Repeat down: no-op.
+        let r = vote("down", token.clone()).await;
+        assert_eq!(r["my_vote"].as_str(), Some("down"), "idempotent down reports standing state");
+        assert_eq!(r["federated"].as_bool(), Some(false), "no-op does not re-federate");
+        assert_eq!(counts(&state).await, (0, 1));
+
+        // 5. Clear: the downvote stands down (no detour through up).
+        let r = vote("clear", token.clone()).await;
+        assert_eq!(r["my_vote"], serde_json::Value::Null, "clear leaves no standing vote");
+        assert_eq!(counts(&state).await, (0, 0), "counts return to zero");
+
+        // 6. Repeat clear: no-op.
+        let r = vote("clear", token.clone()).await;
+        assert_eq!(r["my_vote"], serde_json::Value::Null, "redundant clear reports honestly");
+        assert_eq!(r["federated"].as_bool(), Some(false), "redundant clear does not re-federate");
+        assert_eq!(counts(&state).await, (0, 0));
+
+        // Cleanup before asserts leave fixtures behind on failure.
+        let _ = sqlx::query(
+            "DELETE FROM ap_delivery_queue WHERE activity_id IN \
+             (SELECT id FROM ap_activities WHERE user_id = $1)",
+        )
+        .bind(viewer.id)
+        .execute(&pool)
+        .await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE user_id = $1")
+            .bind(viewer.id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(viewer.id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&post_uri)
+            .execute(&pool)
+            .await;
     }
 
     async fn connect_pool() -> Option<sqlx::PgPool> {

@@ -1720,4 +1720,61 @@ mod tests {
         assert_eq!(parsed.downvotes, Some(1));
         assert_eq!(parsed.fetched_comments, None, "no comment total on a comment row");
     }
+
+    /// S3: re-ingesting a Note with NO counts (the common puller shape) must
+    /// not zero tallies stored by local votes — the zero-guard in the
+    /// `ON CONFLICT` clause keeps `upvote_count`/`downvote_count`.
+    #[tokio::test]
+    async fn reingest_without_counts_preserves_local_vote_tallies() {
+        let Some(pool) = connect_pool().await else { return };
+        unsafe { std::env::set_var("AP_INGEST_ENABLED", "true") };
+
+        let suffix = uuid::Uuid::new_v4().simple().to_string()[..12].to_string();
+        let uri = format!("https://lemmy.world/comment/{suffix}");
+        let note = serde_json::json!({
+            "type": "Create",
+            "actor": "https://lemmy.world/u/alice",
+            "object": {
+                "id": uri,
+                "type": "Note",
+                "attributedTo": "https://lemmy.world/u/alice",
+                "content": "<p>reingested</p>",
+                "published": "2026-11-01T12:00:00Z",
+                "inReplyTo": "https://lemmy.world/post/1"
+            }
+        });
+        let n = ingest_activity(&pool, &note, None).await.expect("first ingest");
+        assert_eq!(n, 1);
+        // Local vote state lands (as vote_post's transition would).
+        sqlx::query(
+            "UPDATE appview_posts SET upvote_count = 4, downvote_count = 2 WHERE uri = $1",
+        )
+        .bind(&uri)
+        .execute(&pool)
+        .await
+        .expect("seed tallies");
+
+        // Re-ingest the same Note: no `_bytescape_counts`, so the upsert binds
+        // zeros — which must NOT clobber the standing 4/2.
+        let n = ingest_activity(&pool, &note, None).await.expect("re-ingest");
+        assert_eq!(n, 1, "idempotent: one row per uri");
+        let (up, down): (i32, i32) = sqlx::query_as(
+            "SELECT upvote_count, downvote_count FROM appview_posts WHERE uri = $1",
+        )
+        .bind(&uri)
+        .fetch_one(&pool)
+        .await
+        .expect("tallies after re-ingest");
+
+        let _ = sqlx::query("DELETE FROM appview_post_tags WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await;
+
+        assert_eq!((up, down), (4, 2), "zero counts from a count-less re-ingest never clobber real tallies");
+    }
 }

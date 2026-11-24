@@ -3,6 +3,9 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  test: {
+    setupFiles: ["./vitest.setup.ts"],
+  },
   build: {
     modulePreload: false,
     chunkSizeWarningLimit: 900,

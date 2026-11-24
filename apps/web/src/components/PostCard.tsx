@@ -29,7 +29,7 @@ export interface CommentItem {
   user_reaction?: string;
   upvotes?: number;
   downvotes?: number;
-  my_vote?: string;
+  my_vote?: string | null;
   author_url?: string | null;
   author_following?: boolean;
   author_resolved?: boolean;
@@ -1309,8 +1309,10 @@ export function CommentReactionBar({
       if (group && (emoji === '👍' || emoji === '👎')) {
         const want = emoji === '👍' ? 'up' : 'down';
         const resp = await groupsApi.vote(comment.id, myVote === want ? 'clear' : want);
-        // Server truth: rebuild the vote chips from the returned tallies.
-        const next = { ...(comment.reaction_counts || {}) };
+        // Server truth: rebuild the vote chips on top of the LIVE counts
+        // state (emoji hearts applied this session live only there — the
+        // `comment.reaction_counts` prop is the load-time snapshot).
+        const next = { ...counts };
         if (resp.upvotes > 0) next['👍'] = resp.upvotes; else delete next['👍'];
         if (resp.downvotes > 0) next['👎'] = resp.downvotes; else delete next['👎'];
         setCounts(next);

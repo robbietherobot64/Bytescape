@@ -4,9 +4,9 @@ import { act, createElement } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { CommentItem } from './PostCard';
-import { PostCommentThread } from './PostCard';
+import { CommentReactionBar, PostCommentThread } from './PostCard';
 import StoryViewer from './stories/StoryViewer';
-import type { FeedPost, StoryGroup, StoryItem } from '../utils/api';
+import type { FeedPost, GroupRef, StoryGroup, StoryItem } from '../utils/api';
 
 // jsdom DOM suite for the comment interaction bar (Phase B): real events,
 // real api() URL/body construction, a stubbed fetch. Covers the post-thread
@@ -254,6 +254,145 @@ describe('comment interaction bar (jsdom)', () => {
       parent_reply_id: 'B',
     });
   });
+
+// Round-16 (owner 2026-11-24): comment 👍/👎 votes are one state machine —
+// the chip row rebases on LIVE counts (not the load-time prop), the server's
+// `my_vote` echo drives the next toggle ('up' → single 'clear', never an
+// up/down detour), and down/clear are symmetric with up/clear.
+describe('CommentReactionBar vote branch (round-16)', () => {
+  const group: GroupRef = {
+    actor_id: 'https://lemmy.world/c/tech',
+    name: 'tech',
+    instance: 'lemmy.world',
+    kind: 'group',
+    nsfw: false,
+  };
+  const groupComment = (over: Partial<CommentItem> = {}): CommentItem =>
+    commentRow('https://lemmy.world/comment/1', null, over);
+
+  const votePosts = () => calls.filter(c => routeKey(c.url, c.init) === '/api/groups/votePOST');
+  const voteBodies = () => votePosts().map(c => JSON.parse(String(c.init!.body)).vote);
+  const reactionPosts = () => calls.filter(c => routeKey(c.url, c.init) === '/api/feed/reactionPOST');
+
+  // Sequence of server vote echoes, one per POST /api/groups/vote.
+  function stubVotes(resps: Array<{ upvotes: number; downvotes: number; my_vote: string | null }>) {
+    let i = 0;
+    routes.set('/api/groups/votePOST', () => {
+      const r = resps[Math.min(i, resps.length - 1)];
+      i += 1;
+      return { body: { ...r, ratio: null, federated: true } };
+    });
+  }
+
+  // jsdom's selector engine can't match astral-plane characters in attribute
+  // selectors (`[title="👍"]` never matches), so emoji titles are found by
+  // comparing getAttribute('title') instead of building a selector.
+  const btnWithTitle = (title: string) =>
+    [...container.querySelectorAll('button')].find(
+      b => b.getAttribute('title') === title,
+    );
+  const chip = (title: string) => btnWithTitle(`${title} reactions`)!;
+  const popoverBtn = (emoji: string) => btnWithTitle(emoji) as HTMLButtonElement;
+
+  async function openPicker() {
+    await click(container.querySelector('button[title="Add reaction"]') as HTMLButtonElement);
+  }
+  const heartCount = () =>
+    container.querySelector('.reaction-main .action-count')!.textContent;
+  const chipCount = (title: string) =>
+    chip(title).querySelector('.action-count')!.textContent;
+  const hasChip = (title: string) => btnWithTitle(`${title} reactions`) !== undefined;
+
+  async function mountBar(over: Partial<CommentItem> = {}) {
+    await mount(
+      createElement(CommentReactionBar, {
+        comment: groupComment(over),
+        source: 'lemmy',
+        group,
+        onReply: () => {},
+      }),
+    );
+  }
+
+  it('W1: a heart applied this session survives voting (live counts base)', async () => {
+    await mountBar({ reaction_counts: { '👍': 1 }, my_vote: null });
+    routes.set('/api/feed/reactionPOST', () => ({
+      body: { reaction_counts: { '❤️': 7, '👍': 1 }, user_reaction: '❤️' },
+    }));
+    stubVotes([{ upvotes: 2, downvotes: 0, my_vote: 'up' }]);
+    // Heart applies an emoji reaction — only live counts state sees the echo.
+    await click(container.querySelector('.reaction-main') as HTMLButtonElement);
+    expect(heartCount()).toBe('7');
+    await openPicker();
+    await click(popoverBtn('👍'));
+    // Server rebases 👍 onto the LIVE row: ❤️ 7 kept (stale prop base would
+    // have dropped it to 0 + standing-up mirror), 👍 2 from the echo.
+    expect(heartCount()).toBe('8');
+    expect(chipCount('👍')).toBe('2');
+    expect(voteBodies()).toEqual(['up']); // first click is a fresh 'up'
+  });
+
+  it('W2: like then unlike is exactly two calls — up, then a single clear', async () => {
+    await mountBar({ reaction_counts: { '❤️': 3 }, my_vote: null });
+    stubVotes([
+      { upvotes: 1, downvotes: 0, my_vote: 'up' },
+      { upvotes: 0, downvotes: 0, my_vote: null },
+    ]);
+    await openPicker();
+    await click(popoverBtn('👍'));
+    expect(voteBodies()).toEqual(['up']);
+    expect(chipCount('👍')).toBe('1');
+    expect(heartCount()).toBe('4'); // ❤️ 3 +1 standing-up mirror
+    // Re-click the standing vote → server echo stamps my_vote='up'.
+    await openPicker();
+    await click(popoverBtn('👍'));
+    expect(voteBodies()).toEqual(['up', 'clear']);
+    expect(hasChip('👍')).toBe(false);
+    expect(heartCount()).toBe('3'); // mirror released with the cleared vote
+    // The emoji-heart path never fired: 👍/👎 chips are votes, not reactions.
+    expect(reactionPosts()).toHaveLength(0);
+  });
+
+  it('W3: dislike is symmetric — down, clear, down again', async () => {
+    await mountBar({ reaction_counts: { '❤️': 3 }, my_vote: null });
+    stubVotes([
+      { upvotes: 0, downvotes: 1, my_vote: 'down' },
+      { upvotes: 0, downvotes: 0, my_vote: null },
+      { upvotes: 0, downvotes: 1, my_vote: 'down' },
+    ]);
+    await openPicker();
+    await click(popoverBtn('👎'));
+    expect(voteBodies()).toEqual(['down']);
+    expect(chipCount('👎')).toBe('1');
+    await openPicker();
+    await click(popoverBtn('👎')); // my_vote='down' echo → clear
+    expect(voteBodies()).toEqual(['down', 'clear']);
+    expect(hasChip('👎')).toBe(false);
+    await openPicker();
+    await click(popoverBtn('👎')); // cleared → fresh down again
+    expect(voteBodies()).toEqual(['down', 'clear', 'down']);
+    expect(chipCount('👎')).toBe('1');
+    expect(heartCount()).toBe('3'); // heart untouched by down/clear
+  });
+
+  it('W4: switching like → dislike replaces the standing vote in one call', async () => {
+    await mountBar({ reaction_counts: { '❤️': 3 }, my_vote: null });
+    stubVotes([
+      { upvotes: 1, downvotes: 0, my_vote: 'up' },
+      { upvotes: 0, downvotes: 1, my_vote: 'down' },
+    ]);
+    await openPicker();
+    await click(popoverBtn('👍'));
+    expect(voteBodies()).toEqual(['up']);
+    expect(heartCount()).toBe('4'); // ❤️ 3 +1 standing-up mirror
+    await openPicker();
+    await click(popoverBtn('👎')); // my_vote='up' ≠ 'down' → 'down', not clear+down
+    expect(voteBodies()).toEqual(['up', 'down']);
+    expect(hasChip('👍')).toBe(false);
+    expect(chipCount('👎')).toBe('1');
+    expect(heartCount()).toBe('3'); // ❤️ 3 +1 up −1 down
+  });
+});
 
   it('renders comment rows with the bar on the story viewer surface', async () => {
     routes.set('/api/stories/seenPOST', () => ({ status: 200, body: { ok: true } }));

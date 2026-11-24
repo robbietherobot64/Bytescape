@@ -253,8 +253,38 @@ async fn object_author(db: &PgPool, object_uri: &str) -> String {
 /// not the post author — addressing just the author means the upvote never
 /// lands on the source instance.
 async fn group_actor_for(db: &PgPool, object_uri: &str) -> Option<String> {
-    sqlx::query_scalar::<_, Option<String>>(
+    // Direct hit: the row itself carries its group (post-fetch rows do).
+    let direct = sqlx::query_scalar::<_, Option<String>>(
         "SELECT group_actor_id FROM appview_posts WHERE uri = $1 AND group_actor_id IS NOT NULL",
+    )
+    .bind(object_uri)
+    .fetch_optional(db)
+    .await
+    .ok()
+    .flatten()
+    .flatten();
+    if direct.is_some() {
+        return direct;
+    }
+    // Comment rows are ingested without `_bytescape_group`, so their
+    // `group_actor_id` is NULL. Walk the reply_parent chain (depth-capped)
+    // to the thread root, which does carry the group audience.
+    sqlx::query_scalar::<_, Option<String>>(
+        "WITH RECURSIVE chain AS (
+             SELECT uri, reply_parent, 0 AS depth
+               FROM appview_posts WHERE uri = $1
+             UNION ALL
+             SELECT p.uri, p.reply_parent, c.depth + 1
+               FROM appview_posts p
+               JOIN chain c ON p.uri = c.reply_parent
+              WHERE c.depth < 50
+         )
+         SELECT a.group_actor_id
+           FROM chain c
+           JOIN appview_posts a ON a.uri = c.uri
+          WHERE a.group_actor_id IS NOT NULL
+          ORDER BY c.depth
+          LIMIT 1",
     )
     .bind(object_uri)
     .fetch_optional(db)
