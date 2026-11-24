@@ -389,6 +389,11 @@ export default function PostCard({
     const clampPx = 5 * 21; // line-height 1.5 * 14px ≈ 21px per line
     setBodyClamped(el.scrollHeight > clampPx + 4);
   }, [post.content]);
+  const groupRef = group ?? post.group;
+  // Group posts render the heart from EXPLICIT heart picks only
+  // (`localCounts['❤️']`) — never from `likes_count`/`likeDelta`: vote-driven
+  // `like_count` bumps must not move it (owner rule 1, 2026-11-24).
+  const isGroup = !!groupRef;
   const [reacting, setReacting] = useState(false);
   const [selectedEmoji, setSelectedEmoji] = useState(post.user_reaction || '');
   const [likeDelta, setLikeDelta] = useState(0);
@@ -417,7 +422,6 @@ export default function PostCard({
     return () => document.removeEventListener('mousedown', handler);
   }, [menuOpen]);
 
-  const groupRef = group ?? post.group;
   // Group posts (Lemmy/PieFed) carry a title line above the body — the
   // unified card anatomy renders it as its own row for every group source.
   const isTitleBody = isLemmy || post.source.startsWith('piefed') || !!groupRef;
@@ -481,22 +485,20 @@ export default function PostCard({
         const want = emoji === '👍' ? 'up' : 'down';
         const vote = my === want ? 'clear' : want;
         const resp = await groupsApi.vote(post.id, vote as 'up' | 'down' | 'clear');
-        // Reflect the server's standing vote + counts in the chip row.
-        const next = { ...(post.reaction_counts || {}) };
-        if (resp.upvotes > 0) next['👍'] = resp.upvotes; else delete next['👍'];
-        if (resp.downvotes > 0) next['👎'] = resp.downvotes; else delete next['👎'];
-        setLocalCounts(next);
-        // The heart mirrors the standing UP vote (server like_count tracks
-        // upvotes, but post.likes_count is the load-time base): move the
-        // display by the my_vote transition so the ❤️ lands live. Down↔clear
-        // never touched like_count server-side, so no delta there either.
-        const before = post.my_vote;
+        // Server truth: rebuild the vote chips on top of the LIVE counts
+        // state (functional base — an emoji echo applied earlier in this
+        // session lives only there; the `post.reaction_counts` prop is the
+        // load-time snapshot) and keep the 👍/👎 fold.
+        setLocalCounts(prev => {
+          const next = { ...prev };
+          if (resp.upvotes > 0) next['👍'] = resp.upvotes; else delete next['👍'];
+          if (resp.downvotes > 0) next['👎'] = resp.downvotes; else delete next['👎'];
+          return next;
+        });
+        // The ❤️ display reads `localCounts['❤️']` on group posts — explicit
+        // heart picks only — so votes never move it (owner rule 1); only the
+        // standing-vote echo is mirrored for the next toggle.
         post.my_vote = resp.my_vote;
-        if (resp.my_vote === 'up' && before !== 'up') {
-          setLikeDelta(d => d + 1);
-        } else if (resp.my_vote !== 'up' && before === 'up') {
-          setLikeDelta(d => d - 1);
-        }
         return;
       }
       const source = isLemmy ? 'lemmy' : post.source;
@@ -510,7 +512,41 @@ export default function PostCard({
         const wantHeart = !prevServerHeart;
         optimisticHeart = true;
         setSelectedEmoji(wantHeart ? '❤️' : '');
-        setLikeDelta(d => d + (wantHeart ? 1 : 0) - (prevServerHeart ? 1 : 0));
+        if (!isGroup) setLikeDelta(d => d + (wantHeart ? 1 : 0) - (prevServerHeart ? 1 : 0));
+      }
+      // Group ❤️ write-through (owner rule 1): a heart pick also writes an
+      // upvote — one-way heart→upvote mapping. Vote FIRST so the chip ratio
+      // reflects it without waiting on the AP round-trip; heart-ON only votes
+      // when no upvote stands (a fresh 'up' is always safe), heart-OFF clears
+      // any standing vote like any other un-pick (proper clear end-to-end,
+      // NO downvote detour). Skipping a redundant up-vote also avoids the
+      // server's repeat-vote retraction window. The 👍/👎 chips then rebase
+      // from the vote response below.
+      if (isGroup && emoji === '❤️') {
+        // Heart-ON: only dispatch when no upvote stands — a fresh 'up' is
+        // always safe, a repeat 'up' would hit the server's retraction
+        // window and clear the just-placed vote. Heart-OFF: clear ANY
+        // standing vote (proper undo end-to-end, NO downvote detour); a
+        // null vote has nothing to clear.
+        const needVote = prevServerHeart ? post.my_vote !== null : post.my_vote !== 'up';
+        if (needVote) {
+          const voteWant = prevServerHeart ? 'clear' : 'up';
+          const vresp = await groupsApi.vote(post.id, voteWant);
+          setLocalCounts(prev => {
+            const next = { ...prev };
+            if (vresp.upvotes > 0) next['👍'] = vresp.upvotes; else delete next['👍'];
+            if (vresp.downvotes > 0) next['👎'] = vresp.downvotes; else delete next['👎'];
+            return next;
+          });
+          post.my_vote = vresp.my_vote;
+        }
+        // Local heartbeat follows: only THIS reaction POST mints the ❤️ row —
+        // the vote above queues an AP Like and bumps `like_count`, never a
+        // reactions row, and its federated Like collapses into the standing
+        // one via `ui_like`'s active-Like idempotency, so a vote can never
+        // inflate the heart (owner rule 1). A failed vote throws before this
+        // POST, aborting the whole heart pick (an upvote it didn't write
+        // wouldn't stand).
       }
       // api() auto-refreshes an expired token, so a refreshable 401 recovers
       // instead of surfacing a misleading "re-link" error.
@@ -531,12 +567,28 @@ export default function PostCard({
       // move the heart display optimistically (baseline: wasHeart), so a 😢/👎
       // click that displaces a standing heart still applies its -1 here.
       const shownHeart = emoji === '❤️' ? !prevServerHeart : wasHeart;
-      setLikeDelta(d => d + (nowHeart ? 1 : 0) - (shownHeart ? 1 : 0));
-      if (data.reaction_counts) setLocalCounts(data.reaction_counts);
+      if (!isGroup) setLikeDelta(d => d + (nowHeart ? 1 : 0) - (shownHeart ? 1 : 0));
+      if (data.reaction_counts) {
+        if (isGroup) {
+          // The echo is the RAW reactions-table map (votes are NOT folded
+          // in). Replace would wipe the 👍/👎 ratio chips (owner rule 2), so
+          // carry the live vote chips across; the echo is authoritative for
+          // all other reaction-row keys (incl. ❤️).
+          const echo: Record<string, number> = { ...data.reaction_counts };
+          setLocalCounts(prev => {
+            const base: Record<string, number> = { ...prev };
+            if (base['👍']) echo['👍'] = base['👍'];
+            if (base['👎']) echo['👎'] = base['👎'];
+            return echo;
+          });
+        } else {
+          setLocalCounts(data.reaction_counts);
+        }
+      }
       // An un-like that dispatched nothing federated (no original to resolve):
       // say so instead of silently pretending. Local-only emojis never
       // federate, so `undo_queued: false` is expected for them.
-      if (data.undo_queued === false && !['😢', '😡', '👎'].includes(emoji)) {
+      if (data.undo_queued === false && !['😢', '😡', '👎'].includes(emoji) && !isGroup) {
         const toast = document.createElement('div');
         toast.textContent = 'Removed here, but nothing could be sent to the fediverse — the post may still show your like remotely.';
         toast.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 20px;border-radius:8px;z-index:9999;font-size:14px;';
@@ -548,7 +600,7 @@ export default function PostCard({
       // (delta baseline: pre-flip = prevServerHeart, displayed = flipped).
       if (emoji === '❤️' && optimisticHeart) {
         setSelectedEmoji(prevServerHeart ? '❤️' : '');
-        setLikeDelta(d => d + (prevServerHeart ? 1 : 0) - (!prevServerHeart ? 1 : 0));
+        if (!isGroup) setLikeDelta(d => d + (prevServerHeart ? 1 : 0) - (!prevServerHeart ? 1 : 0));
       }
       const relink = reactionErrorToastMessage(e);
       if (relink) {
@@ -698,7 +750,10 @@ export default function PostCard({
           title={selectedEmoji === '❤️' ? 'Unlike' : 'Like'}
         >
           ❤️
-          <span className="action-count">{post.likes_count + likeDelta}</span>
+          {/* Group posts: heart = explicit ❤️ picks only (owner rule 1).
+              `likes_count` is vote-inflated (a 👍 upvote bumps it server-side),
+              so never read it for the group heart display. */}
+          <span className="action-count">{isGroup ? (localCounts['❤️'] ?? 0) : post.likes_count + likeDelta}</span>
         </button>
         {/* Small affordance for the full reaction picker */}
         <button
@@ -1281,9 +1336,6 @@ export function CommentReactionBar({
   // The viewer's standing federated vote on this comment ("up" | "down" |
   // null) — mirrored back by the server after each vote (never faked).
   const [myVote, setMyVote] = useState<string | null>(comment.my_vote ?? null);
-  // Heart moves with the standing UP vote (server like_count doesn't track
-  // comment votes; post.likes_count is the load-time base) — mirror PostCard.
-  const [likeDelta, setLikeDelta] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resharing, setResharing] = useState(false);
@@ -1310,22 +1362,17 @@ export function CommentReactionBar({
         const want = emoji === '👍' ? 'up' : 'down';
         const resp = await groupsApi.vote(comment.id, myVote === want ? 'clear' : want);
         // Server truth: rebuild the vote chips on top of the LIVE counts
-        // state (emoji hearts applied this session live only there — the
-        // `comment.reaction_counts` prop is the load-time snapshot).
-        const next = { ...counts };
-        if (resp.upvotes > 0) next['👍'] = resp.upvotes; else delete next['👍'];
-        if (resp.downvotes > 0) next['👎'] = resp.downvotes; else delete next['👎'];
-        setCounts(next);
-        // The heart mirrors the standing UP vote: move the display by the
-        // my_vote transition so the ❤️ lands live. Down↔clear never moved the
-        // heart server-side either, so no delta there.
-        const before = myVote;
+        // state (functional base — an emoji echo applied earlier in this
+        // session lives only there; the `comment.reaction_counts` prop is
+        // the load-time snapshot). Votes never move the ❤️ display (owner
+        // rule 1: heart = explicit picks only).
+        setCounts(prev => {
+          const next = { ...prev };
+          if (resp.upvotes > 0) next['👍'] = resp.upvotes; else delete next['👍'];
+          if (resp.downvotes > 0) next['👎'] = resp.downvotes; else delete next['👎'];
+          return next;
+        });
         setMyVote(resp.my_vote);
-        if (resp.my_vote === 'up' && before !== 'up') {
-          setLikeDelta(d => d + 1);
-        } else if (resp.my_vote !== 'up' && before === 'up') {
-          setLikeDelta(d => d - 1);
-        }
         return;
       }
       // Optimistic: same-emoji click clears, otherwise (re)sets the standing
@@ -1350,7 +1397,23 @@ export function CommentReactionBar({
       );
       const now = data.user_reaction ?? null;
       lastServerReaction.current = now;
-      if (data.reaction_counts) setCounts(data.reaction_counts);
+      if (data.reaction_counts) {
+        if (group) {
+          // The echo is the RAW reactions-table map (votes are NOT folded
+          // in). Replace would wipe the 👍/👎 ratio chips (owner rule 2), so
+          // carry the live vote chips across; the echo is authoritative for
+          // all other reaction-row keys (incl. ❤️).
+          const echo: Record<string, number> = { ...data.reaction_counts };
+          setCounts(prev => {
+            const base: Record<string, number> = { ...prev };
+            if (base['👍']) echo['👍'] = base['👍'];
+            if (base['👎']) echo['👎'] = base['👎'];
+            return echo;
+          });
+        } else {
+          setCounts(data.reaction_counts);
+        }
+      }
       setUserReaction(now);
     } catch (e) {
       // Roll the optimistic flip back to the last server-confirmed state.
@@ -1394,7 +1457,9 @@ export function CommentReactionBar({
           title={userReaction === '❤️' ? 'Unlike' : 'Like'}
         >
           ❤️
-          <span className="action-count">{(counts['❤️'] ?? comment.likes_count) + likeDelta}</span>
+          {/* Group comments: heart = explicit ❤️ picks only (owner rule 1) —
+              `comment.likes_count` is vote-inflated, so never read it there. */}
+          <span className="action-count">{counts['❤️'] ?? (group ? 0 : comment.likes_count)}</span>
         </button>
         <button
           className="action-btn reaction-badge"
