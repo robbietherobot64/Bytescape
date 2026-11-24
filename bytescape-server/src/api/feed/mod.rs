@@ -662,7 +662,7 @@ pub fn routes() -> Router<AppState> {
 // ---------------------------------------------------------------------------
 /// Viewer's three-state NSFW preference from users.nsfw_pref (default
 /// `exclude` = hide NSFW; unauthenticated viewers are always `exclude`).
-async fn fetch_nsfw_pref(db: &sqlx::PgPool, headers: &HeaderMap, secret: &str) -> NsfwPref {
+pub(crate) async fn fetch_nsfw_pref(db: &sqlx::PgPool, headers: &HeaderMap, secret: &str) -> NsfwPref {
     match extract_user_id(headers, secret).ok() {
         Some(uid) => crate::db::users::UserRow::find_by_id(db, uid)
             .await
@@ -2338,6 +2338,7 @@ async fn aggregated_feed(
     headers: HeaderMap,
 ) -> Result<Json<FeedResponse>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
+    let nsfw_pref = fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
 
     // Serve-stale-while-revalidate: within TTL the cached response is served
     // as-is; beyond it the previous response is still served instantly while
@@ -2347,16 +2348,19 @@ async fn aggregated_feed(
         let map = AGGREGATED_CACHE.lock();
         if let Some((at, posts)) = map.get(&user_id.to_string()) {
             if at.elapsed() < AGGREGATED_TTL {
+                let mut items = posts.clone();
+                filter::apply_nsfw_policy(&mut items, nsfw_pref);
                 return Ok(Json(FeedResponse {
                     cursor: None,
                     has_more: false,
-                    items: posts.clone(),
+                    items,
                     phase: None,
                     platform_counts: None,
                 }));
             }
             if at.elapsed() < AGGREGATED_STALE_MAX {
-                let items = posts.clone();
+                let mut items = posts.clone();
+                filter::apply_nsfw_policy(&mut items, nsfw_pref);
                 drop(map);
                 let bg_state = state.clone();
                 tokio::spawn(async move {
@@ -2373,7 +2377,8 @@ async fn aggregated_feed(
         }
     }
 
-    let items = build_aggregated(state, user_id).await;
+    let mut items = build_aggregated(state, user_id).await;
+    filter::apply_nsfw_policy(&mut items, nsfw_pref);
     Ok(Json(FeedResponse {
         cursor: None,
         has_more: false,
@@ -2857,6 +2862,10 @@ async fn discover_feed(
     headers: HeaderMap,
 ) -> Result<Json<FeedResponse>, AppError> {
     let mut resp = discover_feed_inner(&state.db).await?;
+    // NSFW policy on the discovery surface (viewer may be anonymous —
+    // `fetch_nsfw_pref` maps that to `Exclude`).
+    let nsfw_pref = fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
+    filter::apply_nsfw_policy(&mut resp.0.items, nsfw_pref);
     // Mute policy on the discovery surface (viewer may be anonymous —
     // `if let Ok` preserves that).
     if let Ok(filters) =
@@ -3901,11 +3910,13 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
             Option<String>,
             Option<String>,
             Option<String>,
+            Option<serde_json::Value>,
             Option<i32>,
         ),
     >(
         &format!(
             r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name,
+                      labels,
                       GREATEST(reply_count, comment_count)
            FROM appview_posts
            WHERE text IS NOT NULL AND text != '' AND reply_parent IS NULL
@@ -3920,7 +3931,7 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
     .await
     .unwrap_or_default();
 
-    for (uri, cid, did, text, created, embeds, author_handle, author_avatar, author_display_name, replies) in rows {
+    for (uri, cid, did, text, created, embeds, author_handle, author_avatar, author_display_name, labels_json, replies) in rows {
         let display_handle = author_handle
             .as_deref()
             .filter(|s| !s.is_empty())
@@ -3931,6 +3942,17 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
             Some(emb) => normalize::parse_bluesky_embeds(emb, &did),
             None => (vec![], vec![]),
         };
+        let content = text.unwrap_or_default();
+        let label_list: Vec<String> = labels_json
+            .as_ref()
+            .and_then(|v| v.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(|s| s.to_lowercase()))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let nsfw = filter::is_nsfw_content(&content, &label_list);
 
         all_posts.push(FeedPost {
             id: uri.clone(),
@@ -3940,7 +3962,8 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
                 display_name: author_display_name,
                 avatar: author_avatar,
             },
-            content: text.unwrap_or_default(),
+            content,
+            labels: label_list,
             content_type: if !media.is_empty() {
                 "image"
             } else {
@@ -3975,8 +3998,7 @@ async fn discover_feed_inner(pool: &sqlx::PgPool) -> Result<Json<FeedResponse>, 
             follow_pending: None,
             cross_posts: vec![],
             matched_sources: vec![],
-            labels: vec![],
-            nsfw: false,
+            nsfw,
             author_external_id: Some(did),
         });
     }

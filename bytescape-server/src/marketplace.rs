@@ -75,7 +75,7 @@ pub fn parse_at_listing(
     let tags = collect_tags(record, &raw_category);
     let labels = collect_labels(record);
     let nsfw = labels.iter().any(|label| {
-        matches!(label.as_str(), "nudity" | "sexual" | "graphic-media")
+        crate::api::feed::filter::NSFW_LABELS.contains(&label.as_str())
     });
     let (image_urls, image_cids) = collect_images(record);
     let (location_text, lat, lng) = collect_location(record);
@@ -232,7 +232,7 @@ fn collect_labels(record: &Value) -> Vec<String> {
         for value in values {
             if let Some(label) = value.get("val").and_then(Value::as_str) {
                 let label = label.to_ascii_lowercase();
-                if matches!(label.as_str(), "nudity" | "sexual" | "graphic-media")
+                if crate::api::feed::filter::NSFW_LABELS.contains(&label.as_str())
                     && !labels.contains(&label)
                 {
                     labels.push(label);

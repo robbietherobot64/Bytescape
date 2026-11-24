@@ -283,7 +283,7 @@ async fn rss_feed(
         .await
         .map_err(AppError::Database)?;
 
-    let posts: Vec<FeedPost> = items
+    let mut posts: Vec<FeedPost> = items
         .into_iter()
         .map(|item| {
             let author_name = item.author.clone().unwrap_or_else(|| item.subscription_label.clone());
@@ -347,6 +347,11 @@ async fn rss_feed(
             }
         })
         .collect();
+
+    // NSFW policy: honor the viewer's three-state pref (text-tag NSFW caught
+    // by the policy's marking pass; labels are absent for RSS rows).
+    let nsfw_pref = crate::api::feed::fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
+    crate::api::feed::filter::apply_nsfw_policy(&mut posts, nsfw_pref);
 
     let returned = posts.len() as i64;
     let has_more = returned >= limit;

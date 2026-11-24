@@ -265,7 +265,9 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
                                    ON CONFLICT (uri) DO UPDATE SET
                                      cid = EXCLUDED.cid, text = EXCLUDED.text,
                                      reply_parent = EXCLUDED.reply_parent, reply_root = EXCLUDED.reply_root,
-                                     embeds = EXCLUDED.embeds, labels = EXCLUDED.labels, has_media = EXCLUDED.has_media,
+                                     embeds = EXCLUDED.embeds,
+                                     labels = COALESCE(EXCLUDED.labels, appview_posts.labels),
+                                     has_media = EXCLUDED.has_media,
                                      indexed_at = now()"#
                             )
                             .bind(&uri).bind(&cid_str).bind(did)
@@ -1633,6 +1635,71 @@ mod tests {
         let _ = sqlx::query("DELETE FROM appview_status WHERE author_did = $1").bind(&did).execute(&pool).await;
         let _ = sqlx::query("DELETE FROM appview_posts WHERE author_did = $1").bind(&did).execute(&pool).await;
         let _ = sqlx::query("DELETE FROM appview_story_seen WHERE viewer_did = $1").bind(&did).execute(&pool).await;
+    }
+
+    /// Regression: a firehose re-ingest whose record carries no self-labels
+    /// must not clobber previously persisted `labels` (the upsert used to
+    /// write `labels = EXCLUDED.labels`, NULLing backfilled NSFW labels).
+    /// A record that DOES carry labels still overwrites. Skips without
+    /// DATABASE_URL.
+    #[tokio::test]
+    async fn frame_upsert_coalesces_labels_and_skips_null_clobber() {
+        let Ok(url) = std::env::var("DATABASE_URL") else {
+            eprintln!("DATABASE_URL unset — skipping DB integration test");
+            return;
+        };
+        let pool = PgPool::connect(&url).await.expect("db connect");
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis();
+        let did = format!("did:plc:ctestlbl{}", stamp);
+        let path = format!("app.bsky.feed.post/lbl{}", stamp);
+        let uri = format!("at://{}/{}", did, path);
+        let mut cursor = 0i64;
+
+        let labels_of = |pool: PgPool, uri: String| async move {
+            let row = sqlx::query("SELECT labels FROM appview_posts WHERE uri = $1")
+                .bind(&uri)
+                .fetch_optional(&pool)
+                .await
+                .unwrap()
+                .expect("post row indexed");
+            row.get::<Option<serde_json::Value>, _>(0)
+        };
+
+        // 1. Labeled record lands with its self-labels.
+        let labeled = json!({
+            "text": "labeled post", "createdAt": "2026-11-01T12:00:00Z",
+            "labels": {"$type": "com.atproto.label.defs#selfLabels",
+                       "values": [{"val": "porn"}]}
+        });
+        let frame = frame_for(&did, "create", &path, &labeled, 11);
+        process_frame(&pool, &frame, &mut cursor).await.expect("labeled frame");
+        let got = labels_of(pool.clone(), uri.clone()).await;
+        assert_eq!(got, Some(json!(["porn"])), "labels stored on first ingest");
+
+        // 2. Label-less re-ingest (interaction-shaped commit, no self-labels)
+        //    must preserve the stored labels — COALESCE, not clobber.
+        let bare = json!({"text": "reindexed without labels", "createdAt": "2026-11-01T12:05:00Z"});
+        let frame = frame_for(&did, "update", &path, &bare, 12);
+        process_frame(&pool, &frame, &mut cursor).await.expect("bare frame");
+        let got = labels_of(pool.clone(), uri.clone()).await;
+        assert_eq!(got, Some(json!(["porn"])), "NULL/absent labels must not clobber stored labels");
+
+        // 3. A re-ingest that carries labels still overwrites them.
+        let relabeled = json!({
+            "text": "reindexed with new label", "createdAt": "2026-11-01T12:10:00Z",
+            "labels": {"$type": "com.atproto.label.defs#selfLabels",
+                       "values": [{"val": "nsfw"}]}
+        });
+        let frame = frame_for(&did, "update", &path, &relabeled, 13);
+        process_frame(&pool, &frame, &mut cursor).await.expect("relabeled frame");
+        let got = labels_of(pool.clone(), uri.clone()).await;
+        assert_eq!(got, Some(json!(["nsfw"])), "present labels overwrite as usual");
+
+        // Cleanup.
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1").bind(&uri).execute(&pool).await;
     }
 
     #[test]

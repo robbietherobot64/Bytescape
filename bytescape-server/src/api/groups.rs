@@ -249,6 +249,11 @@ async fn group_posts(
         crate::api::feed::sort::SortMode::New,
     )
     .await;
+    // NSFW policy: the community page serves full labeled appview rows, so
+    // honor the viewer's three-state pref exactly like the combined feed
+    // (exclude drops / blur marks for the blur layer / show unmarks).
+    let nsfw_pref = crate::api::feed::fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
+    crate::api::feed::filter::apply_nsfw_policy(&mut posts, nsfw_pref);
     // Reaction enrichment folds reaction counts + upvotes/downvotes into
     // 👍/👎 chips for EVERY viewer — without it the community-page badges
     // rendered no numbers. It runs unconditionally (not only for `Some(uid)`):
