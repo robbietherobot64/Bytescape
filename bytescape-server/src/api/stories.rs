@@ -533,7 +533,9 @@ async fn rail_handler(
             .collect()
     };
     // The rail is a casual surface: hidden-flagged content stays out unless
-    // the viewer explicitly opted in.
+    // the viewer explicitly opted in (`show`). Mark first so text-tag NSFW
+    // (labels NULL at query time) is caught too; exclude/blur both drop —
+    // the rail has no blur layer yet.
     let show_nsfw: Option<String> =
         sqlx::query_scalar("SELECT nsfw_pref FROM users WHERE id = $1")
             .bind(user_id)
@@ -541,7 +543,13 @@ async fn rail_handler(
             .await
             .ok()
             .flatten();
-    if show_nsfw.as_deref() != Some("include") {
+    let pref = crate::db::users::NsfwPref::from_db(show_nsfw.as_deref().unwrap_or(""));
+    for v in videos.iter_mut() {
+        if !v.nsfw {
+            v.nsfw = crate::api::feed::filter::is_nsfw_content(&v.content, &v.labels);
+        }
+    }
+    if pref != crate::db::users::NsfwPref::Show {
         videos.retain(|p| !p.nsfw);
     }
     let dids = circle_dids(&state.db, user_id, &state.config.domain).await;

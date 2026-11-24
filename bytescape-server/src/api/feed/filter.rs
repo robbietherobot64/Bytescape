@@ -12,7 +12,7 @@ use crate::auth;
 use crate::db::users::NsfwPref;
 
 /// NSFW label values (from self-labels in appview_posts.labels JSON array).
-const NSFW_LABELS: &[&str] = &[
+pub(crate) const NSFW_LABELS: &[&str] = &[
     "nsfw",
     "porn",
     "sexual",

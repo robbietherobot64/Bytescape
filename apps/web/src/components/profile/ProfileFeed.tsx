@@ -232,37 +232,7 @@ export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {posts.map(post => (
-            <div
-              key={post.id}
-              style={{
-                padding: '12px 14px',
-                background: 'var(--surface-secondary)',
-                borderRadius: 4,
-                border: '1px solid var(--border-color)',
-              }}
-            >
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>
-                {post.author?.display_name || post.author?.handle || 'Unknown'}
-                <span style={{ marginLeft: 6, opacity: 0.6 }}>
-                  {new Date(post.created_at).toLocaleDateString()}
-                </span>
-              </div>
-              <div style={{ color: 'var(--text-secondary)', fontSize: 14, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
-                {post.content}
-              </div>
-              {post.media && post.media.length > 0 && (
-                <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-                  {post.media.slice(0, 4).map((m, i) => (
-                    <img
-                      key={i}
-                      src={m.thumbnail_url || m.url}
-                      alt={m.alt_text || ''}
-                      style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 4 }}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
+            <ProfileFeedPostCard key={post.id} post={post} />
           ))}
         </div>
       )}
@@ -303,6 +273,64 @@ export default function ProfileFeed({ username, isOwnProfile }: ProfileFeedProps
         />,
         document.body
       )}
+    </div>
+  );
+}
+
+/** Compact profile-feed row with the PostCard NSFW blur + reveal treatment
+ *  (the server only ships `nsfw: false` rows when the viewer's pref is
+ *  `exclude`; flagged rows reaching `blur`/`show` must never render clear
+ *  here while every other surface blurs them). */
+function ProfileFeedPostCard({ post }: { post: FeedPost }) {
+  const [nsfwRevealed, setNsfwRevealed] = useState(false);
+  const blurred = post.nsfw && !nsfwRevealed;
+  return (
+    <div
+      style={{
+        position: 'relative',
+        padding: '12px 14px',
+        background: 'var(--surface-secondary)',
+        borderRadius: 4,
+        border: '1px solid var(--border-color)',
+      }}
+    >
+      {blurred && (
+        <button
+          className="nsfw-reveal"
+          onClick={(e) => { e.stopPropagation(); setNsfwRevealed(true); }}
+          style={{
+            position: 'absolute', inset: 0, zIndex: 10, width: '100%',
+            height: '100%', border: 'none', background: 'rgba(0,0,0,0.75)',
+            color: 'var(--text-primary)', fontFamily: 'var(--font-mono)',
+            fontSize: 13, cursor: 'pointer',
+          }}
+        >
+          ⚠️ NSFW — click to reveal
+        </button>
+      )}
+      <div style={{ filter: blurred ? 'blur(22px)' : 'none' }}>
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>
+          {post.author?.display_name || post.author?.handle || 'Unknown'}
+          <span style={{ marginLeft: 6, opacity: 0.6 }}>
+            {new Date(post.created_at).toLocaleDateString()}
+          </span>
+        </div>
+        <div style={{ color: 'var(--text-secondary)', fontSize: 14, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
+          {post.content}
+        </div>
+        {post.media && post.media.length > 0 && (
+          <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+            {post.media.slice(0, 4).map((m, i) => (
+              <img
+                key={i}
+                src={m.thumbnail_url || m.url}
+                alt={m.alt_text || ''}
+                style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 4 }}
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

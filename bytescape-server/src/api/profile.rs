@@ -1023,7 +1023,7 @@ async fn public_feed(
 ) -> Result<Json<FeedResponse>, AppError> {
     let user = match db::users::UserRow::find_by_username(&state.db, &username).await? {
         Some(u) => u,
-        None => return remote_public_feed(&state, &username, &query).await,
+        None => return remote_public_feed(&state, &username, &query, &headers).await,
     };
 
     let viewer_id = crate::api::feed::optional_viewer(&headers, &state.config.jwt_secret)?;
@@ -1195,6 +1195,12 @@ async fn public_feed(
         seen_ids.insert(key.to_string())
     });
 
+    // NSFW policy: external (label-carrying) posts flow through this merged
+    // profile feed, so honor the viewer's pref before pagination — same
+    // pipeline as the combined feed.
+    let nsfw_pref = crate::api::feed::fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
+    crate::api::feed::filter::apply_nsfw_policy(&mut all_posts, nsfw_pref);
+
     // 5. Sort by created_at descending
     all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
 
@@ -1317,9 +1323,10 @@ async fn remote_public_profile(
 /// Remote profile feed: serve the author's public AppView feed. Reuses the
 /// same Bluesky item normalizer as the linked-account path.
 async fn remote_public_feed(
-    _state: &AppState,
+    state: &AppState,
     username: &str,
     query: &FeedQuery,
+    headers: &HeaderMap,
 ) -> Result<Json<FeedResponse>, AppError> {
     let limit = query.limit.unwrap_or(20).min(100);
     let offset = query.offset.unwrap_or(0);
@@ -1363,6 +1370,11 @@ async fn remote_public_feed(
                 .unwrap_or(true)
         });
     }
+
+    // NSFW policy: federated author-feed rows carry view-level labels, so
+    // honor the viewer's pref before pagination.
+    let nsfw_pref = crate::api::feed::fetch_nsfw_pref(&state.db, &headers, &state.config.jwt_secret).await;
+    crate::api::feed::filter::apply_nsfw_policy(&mut posts, nsfw_pref);
 
     let total = posts.len() as i64;
     let items: Vec<FeedPost> = posts.into_iter().skip(offset as usize).take(limit as usize).collect();

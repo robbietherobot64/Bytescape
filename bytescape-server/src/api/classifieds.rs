@@ -385,7 +385,7 @@ pub fn parse_record(
         for item in values {
             if let Some(label) = item.get("val").and_then(|v| v.as_str()) {
                 let label = label.to_ascii_lowercase();
-                if matches!(label.as_str(), "nudity" | "sexual" | "graphic-media") {
+                if crate::api::feed::filter::NSFW_LABELS.contains(&label.as_str()) {
                     labels.push(label);
                 }
             }
@@ -393,9 +393,9 @@ pub fn parse_record(
         labels.sort();
         labels.dedup();
     }
-    let nsfw = labels.iter().any(|l| {
-        matches!(l.as_str(), "nudity" | "sexual" | "graphic-media")
-    });
+    let nsfw = labels
+        .iter()
+        .any(|l| crate::api::feed::filter::NSFW_LABELS.contains(&l.as_str()));
 
     // Images: Bytescape media URLs (`{ "url": ... }`), spec blobs (`ref.$link`)
     // and direct URL arrays all land in one read model.
@@ -840,7 +840,10 @@ async fn create_listing(
             tags: &listing.tags,
             topics: &topics,
             labels: &listing.labels,
-            nsfw: listing.labels.iter().any(|l| matches!(l.as_str(), "nudity" | "sexual" | "graphic-media")),
+            nsfw: listing
+                .labels
+                .iter()
+                .any(|l| crate::api::feed::filter::NSFW_LABELS.contains(&l.as_str())),
             has_images: !listing.images.is_empty(),
             image_urls: &[],
             image_cids: &image_cids,
