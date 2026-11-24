@@ -220,8 +220,15 @@ export default function ChatDock() {
   }, [unread]);
   useEffect(() => {
     const toggle = () => setPanelOpen((o) => !o);
+    // Tab switches (App.selectTab) close the global panel so it never
+    // lingers over an unrelated screen.
+    const close = () => setPanelOpen(false);
     window.addEventListener('bytescape:toggleChatPanel', toggle);
-    return () => window.removeEventListener('bytescape:toggleChatPanel', toggle);
+    window.addEventListener('bytescape:closeChatPanel', close);
+    return () => {
+      window.removeEventListener('bytescape:toggleChatPanel', toggle);
+      window.removeEventListener('bytescape:closeChatPanel', close);
+    };
   }, []);
 
   const openConvo = (convo: Conversation) => {

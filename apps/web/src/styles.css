@@ -4112,234 +4112,6 @@ button.action-btn {
   color: rgba(255, 255, 255, 0.7);
 }
 
-/* ═══ Forums Screen ═══ */
-.forums-layout {
-  display: grid;
-  grid-template-columns: 220px 1fr 340px;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-.forums-sidebar {
-  background: var(--bg-secondary);
-  border-right: 1px solid var(--border-dim);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.forums-sidebar .sidebar-categories {
-  flex: 1;
-  overflow-y: auto;
-  padding: 0;
-}
-.forums-center {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--bg-primary);
-}
-.forums-topic-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 8px 12px;
-}
-.forums-topic-card {
-  padding: 12px 14px;
-  border: 1px solid var(--border-dim);
-  margin-bottom: 6px;
-  background: var(--bg-secondary);
-  cursor: pointer;
-  transition: var(--transition);
-}
-.forums-topic-card:hover {
-  border-color: var(--text-muted);
-}
-.forums-topic-active {
-  border-color: var(--accent);
-  border-left: 3px solid var(--accent);
-}
-.forums-topic-pinned {
-  border-left: 3px solid var(--warning);
-}
-.forums-topic-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-.forums-topic-title {
-  font-family: var(--font-retro);
-  font-size: 15px;
-  color: var(--text-primary);
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.forums-pinned-badge {
-  font-size: 14px;
-  flex-shrink: 0;
-}
-.forums-locked-badge {
-  font-size: 13px;
-  flex-shrink: 0;
-}
-.forums-topic-meta {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  font-size: 12px;
-  color: var(--text-muted);
-  flex-wrap: wrap;
-}
-.forums-topic-author {
-  color: var(--text-secondary);
-}
-.forums-topic-community {
-  color: var(--accent-dim);
-  font-size: 11px;
-  text-transform: uppercase;
-}
-.forums-topic-stats {
-  font-size: 11px;
-  color: var(--text-muted);
-}
-.forums-topic-time {
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--text-muted);
-}
-.forums-topic-tags {
-  display: flex;
-  gap: 6px;
-  margin-top: 6px;
-  flex-wrap: wrap;
-}
-.forums-tag {
-  font-size: 11px;
-  padding: 2px 8px;
-  border: 1px solid var(--border-dim);
-  color: var(--text-secondary);
-  background: var(--bg-tertiary);
-}
-.forums-loading, .forums-empty, .forums-error {
-  text-align: center;
-  padding: 40px 20px;
-  color: var(--text-muted);
-  font-size: 14px;
-}
-.forums-error {
-  color: var(--danger);
-}
-.forums-detail {
-  background: var(--bg-secondary);
-  border-left: 1px solid var(--border-dim);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.forums-detail-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px 20px;
-}
-.forums-detail-empty {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
-  font-size: 14px;
-  padding: 20px;
-}
-.forums-detail-header {
-  margin-bottom: 12px;
-}
-.forums-detail-header h2 {
-  font-family: var(--font-retro);
-  font-size: 22px;
-  color: var(--text-primary);
-  margin-bottom: 6px;
-}
-.forums-detail-body {
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--text-primary);
-  margin-bottom: 16px;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-.forums-replies-section {
-  margin-top: 16px;
-  border-top: 1px solid var(--border-dim);
-  padding-top: 12px;
-}
-.forums-replies-section h3 {
-  font-family: var(--font-retro);
-  font-size: 16px;
-  color: var(--text-primary);
-  margin-bottom: 12px;
-}
-.forums-composer {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--border-dim);
-  background: var(--bg-tertiary);
-  margin-bottom: 12px;
-}
-.forums-reply-input {
-  width: 100%;
-  padding: 10px 14px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-dim);
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  outline: none;
-  resize: vertical;
-  transition: var(--transition);
-}
-.forums-reply-input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 6px var(--accent-dim);
-}
-.forums-reply-input::placeholder {
-  color: var(--text-muted);
-}
-.forums-reply {
-  padding: 12px;
-  border: 1px solid var(--border-dim);
-  margin-bottom: 8px;
-  background: var(--bg-primary);
-}
-.forums-reply-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 6px;
-}
-.forums-reply-author {
-  font-family: var(--font-retro);
-  font-size: 13px;
-  color: var(--accent);
-}
-.forums-reply-time {
-  font-size: 11px;
-  color: var(--text-muted);
-}
-.forums-reply-body {
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--text-primary);
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-.forums-cat-active {
-  background: var(--bg-tertiary);
-  border-left: 3px solid var(--accent);
-}
 
 /* ═══ Exchange ═══ */
 .exchange-layout {
@@ -6935,6 +6707,40 @@ button.action-btn {
 /* Right sidebar paints above the dock: popups slide behind it on overflow. */
 .sources-column { position: relative; z-index: 50; }
 
+/* ── Mobile "Search & sources" sheet (551–900px) ──
+   In this range the sources column is hidden by the legacy
+   .feed-layout > div:last-child rule (specificity 0,4,0), so base it hidden
+   and open it via .sources-open with !important on display. ≤550px keeps the
+   existing mobile toolbar (platform/sort/compose) only — no sheet toggle. */
+.feed-sources-toggle,
+.sources-open-backdrop { display: none; }
+@media (min-width: 551px) and (max-width: 900px) {
+  .feed-sources-toggle {
+    display: inline-flex;
+    margin-bottom: 8px;
+  }
+}
+@media (max-width: 900px) {
+  .sources-open-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    border: none;
+    z-index: 996;
+  }
+  .sources-open > .sources-column {
+    position: fixed;
+    top: 48px;    /* mobile header height at ≤900px */
+    right: 0;
+    bottom: 56px; /* .mobile-bottom-nav height at ≤900px */
+    width: min(340px, 92vw);
+    display: flex !important;
+    flex-direction: column;
+    z-index: 997;
+  }
+}
+
 @media (max-width: 900px) {
   .sidebar-nav { display: none; }
   .chat-anchor-cluster { width: 100%; }
@@ -6943,7 +6749,7 @@ button.action-btn {
   .chat-anchor-panel { flex: 1; }
   .chat-selector { left: auto; right: 8px; bottom: 72px; margin-left: 0; width: min(280px, calc(100vw - 16px)); }
   .tab-content { margin-left: 0; }
-  .chat-dock { left: 8px; right: 8px; }
+  .chat-dock { left: 8px; right: 8px; bottom: 56px; }
   .chat-popup { flex-basis: min(320px, calc(100vw - 16px)); }
 }
 

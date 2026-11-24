@@ -162,6 +162,9 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   const [viewMode, setViewMode] = useState<ViewMode>('feed');
   // Opt-in FeedCatalog toggle — only ever set true by the "Discover feeds" button.
   const [showFeedCatalog, setShowFeedCatalog] = useState(false);
+  // Mobile-only "Search & sources" sheet (551–900px): the sources column is
+  // display:none in that range, so surface it as an overlay sheet instead.
+  const [sourcesOpen, setSourcesOpen] = useState(false);
   const [activeFilters, setActiveFilters] = useState<Set<string>>(new Set());
   const [selectedSources, setSelectedSources] = useState<Set<string>>(new Set(['follows', 'feeds', 'hashtags', 'subscriptions', 'rss']));
   const [contentTypes, setContentTypes] = useState<string[]>(() => {
@@ -1301,7 +1304,17 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   const showDiscoverButton = inFeedsView && !tabLoading && !error && tabPosts.length === 0;
 
   return (
-    <div className="feed-layout">
+    <div className={`feed-layout${sourcesOpen ? ' sources-open' : ''}`}>
+      {/* Sheet backdrop — CSS shows it only at ≤900px; positioned fixed so it
+          stays out of the grid flow. Not the last child (the legacy
+          .feed-layout > div:last-child hide rule would kill it). */}
+      {sourcesOpen && (
+        <button
+          className="sources-open-backdrop"
+          onClick={() => setSourcesOpen(false)}
+          aria-label="Close sources panel"
+        />
+      )}
       <div className="feed-main" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
         {/* Feed-refocus tab strip: Home (always first) / saved lenses / ephemeral tabs */}
         <div className="feed-tabstrip">
@@ -1525,6 +1538,16 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
             ✎ New post
           </button>
         </div>
+
+        {/* Mobile (551–900px): the sources column is hidden in that range —
+            surface search + sources as a sheet. Hidden elsewhere by CSS. */}
+        <button
+          className="btn feed-sources-toggle"
+          onClick={() => setSourcesOpen(true)}
+          aria-expanded={sourcesOpen}
+        >
+          🔍 Search &amp; sources
+        </button>
 
       <NewPostsPill
         count={heldNew.length + pendingNew.length}

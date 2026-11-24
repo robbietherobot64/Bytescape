@@ -207,3 +207,24 @@ describe('SidebarNav notifications cluster (round 11)', () => {
     expect(notifButton()!.querySelector('.nav-badge')?.textContent).toBe('2');
   });
 });
+
+// Stale-label cleanup (2026-11-24): nav labels use the current feature names
+// (Groups, Classifieds) and carry no legacy Forums/Exchange feature labels.
+describe('SidebarNav stale-label cleanup', () => {
+  it('labels Groups and Classifieds, with no Forums/Exchange labels', async () => {
+    await mount(<SidebarNav activeTab="Feed" onNavigate={onNavigate} onLogout={() => {}} />);
+    await flush();
+
+    const text = container.querySelector('.sidebar-nav')?.textContent ?? '';
+    expect(text).toContain('Groups');
+    expect(text).toContain('Classifieds');
+    expect(text).not.toContain('Forums');
+    // 'Exchange' must not appear as a rendered label — the tab id stays
+    // 'Exchange' internally but every visible label reads Classifieds.
+    const visible = Array.from(container.querySelectorAll<HTMLElement>('[aria-label], [title]'))
+      .flatMap(el => [el.getAttribute('aria-label') ?? '', el.getAttribute('title') ?? ''])
+      .join(' ');
+    expect(text).not.toContain('Exchange');
+    expect(visible).not.toContain('Exchange');
+  });
+});

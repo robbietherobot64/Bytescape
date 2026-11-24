@@ -1946,38 +1946,6 @@ export const muteApi = {
   list: () => api<{ accounts: MutedAccount[] }>('/api/muted'),
 };
 
-// ── Forums API ──
-export interface ForumTopicData {
-  id: string;
-  title: string;
-  content: string;
-  content_html?: string;
-  tags: string[];
-  community?: string;
-  pinned: boolean;
-  locked: boolean;
-  reply_count: number;
-  view_count: number;
-  last_reply_at?: string;
-  created_at: string;
-  author: { handle: string; display_name: string; avatar?: string };
-}
-
-export interface ForumTopicListResponse {
-  items: ForumTopicData[];
-  has_more: boolean;
-}
-
-export interface ForumReplyData {
-  id: string;
-  topic_id: string;
-  content: string;
-  content_html?: string;
-  parent_reply_id?: string;
-  created_at: string;
-  author: { handle: string; display_name: string; avatar?: string };
-}
-
 // ── Classifieds API (com.bytescape.exchange.listing) ──
 // Category/intent taxonomy is server-owned: the UI renders whatever the
 // `classified_categories` table returns, so adding a category is a DB change,
@@ -2177,19 +2145,6 @@ export const exchangeApi = {
     api<ExchangeMessageData[]>(`/api/exchange/listings/${encodeURIComponent(listingId)}/messages?${params}`),
   listInbox: (params: string) =>
     api<ExchangeMessageData[]>(`/api/exchange/messages/inbox?${params}`),
-};
-
-export const forumsApi = {
-  listTopics: (params: string) =>
-    api<ForumTopicListResponse>(`/api/forums/topics?${params}`),
-  createTopic: (data: { title: string; content: string; community?: string; tags?: string[] }) =>
-    api<ForumTopicData>('/api/forums/topics', { method: 'POST', body: JSON.stringify(data) }),
-  getTopic: (id: string) =>
-    api<ForumTopicData>(`/api/forums/topics/${encodeURIComponent(id)}`),
-  addReply: (topicId: string, data: { content: string; parent_reply_id?: string }) =>
-    api<ForumReplyData>(`/api/forums/topics/${encodeURIComponent(topicId)}/replies`, { method: 'POST', body: JSON.stringify(data) }),
-  listReplies: (topicId: string, params: string) =>
-    api<ForumReplyData[]>(`/api/forums/topics/${encodeURIComponent(topicId)}/replies?${params}`),
 };
 
 // ── Stories ──
