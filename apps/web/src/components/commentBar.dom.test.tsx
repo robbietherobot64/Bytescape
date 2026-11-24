@@ -4,7 +4,7 @@ import { act, createElement } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { CommentItem } from './PostCard';
-import { CommentReactionBar, PostCommentThread } from './PostCard';
+import PostCard, { CommentReactionBar, PostCommentThread } from './PostCard';
 import StoryViewer from './stories/StoryViewer';
 import type { FeedPost, GroupRef, StoryGroup, StoryItem } from '../utils/api';
 
@@ -326,8 +326,9 @@ describe('CommentReactionBar vote branch (round-16)', () => {
     await openPicker();
     await click(popoverBtn('👍'));
     // Server rebases 👍 onto the LIVE row: ❤️ 7 kept (stale prop base would
-    // have dropped it to 0 + standing-up mirror), 👍 2 from the echo.
-    expect(heartCount()).toBe('8');
+    // have dropped it to 0), 👍 2 from the echo. Votes never move the heart
+    // (owner rule 1: heart = explicit picks only).
+    expect(heartCount()).toBe('7');
     expect(chipCount('👍')).toBe('2');
     expect(voteBodies()).toEqual(['up']); // first click is a fresh 'up'
   });
@@ -342,13 +343,13 @@ describe('CommentReactionBar vote branch (round-16)', () => {
     await click(popoverBtn('👍'));
     expect(voteBodies()).toEqual(['up']);
     expect(chipCount('👍')).toBe('1');
-    expect(heartCount()).toBe('4'); // ❤️ 3 +1 standing-up mirror
+    expect(heartCount()).toBe('3'); // heart untouched by vote switches
     // Re-click the standing vote → server echo stamps my_vote='up'.
     await openPicker();
     await click(popoverBtn('👍'));
     expect(voteBodies()).toEqual(['up', 'clear']);
     expect(hasChip('👍')).toBe(false);
-    expect(heartCount()).toBe('3'); // mirror released with the cleared vote
+    expect(heartCount()).toBe('3'); // heart never moved either way
     // The emoji-heart path never fired: 👍/👎 chips are votes, not reactions.
     expect(reactionPosts()).toHaveLength(0);
   });
@@ -384,17 +385,170 @@ describe('CommentReactionBar vote branch (round-16)', () => {
     await openPicker();
     await click(popoverBtn('👍'));
     expect(voteBodies()).toEqual(['up']);
-    expect(heartCount()).toBe('4'); // ❤️ 3 +1 standing-up mirror
+    expect(heartCount()).toBe('3'); // heart untouched by vote switches
     await openPicker();
     await click(popoverBtn('👎')); // my_vote='up' ≠ 'down' → 'down', not clear+down
     expect(voteBodies()).toEqual(['up', 'down']);
     expect(hasChip('👍')).toBe(false);
     expect(chipCount('👎')).toBe('1');
-    expect(heartCount()).toBe('3'); // ❤️ 3 +1 up −1 down
+    expect(heartCount()).toBe('3'); // heart never moved by either vote
   });
 });
 
-  it('renders comment rows with the bar on the story viewer surface', async () => {
+// Round-17 (owner 2026-11-24): group-post reaction semantics — the heart
+// counts ONLY explicit picks (never the vote-inflated likes_count), a 👍/👎
+// vote moves the chips but never the heart, a heart pick writes an upvote
+// FIRST (vote → reaction ordering) with un-heart sending a single 'clear'
+// (no downvote detour), the retraction window is respected (no redundant
+// repeat 'up'), and non-vote emojis render alongside the 👍/👎 ratio
+// (the raw echo must never wipe the vote chips).
+describe('PostCard group reaction semantics (round-17)', () => {
+  const group: GroupRef = {
+    actor_id: 'https://lemmy.world/c/tech',
+    name: 'tech',
+    instance: 'lemmy.world',
+    kind: 'group',
+    nsfw: false,
+  };
+  const groupPost: FeedPost = {
+    ...feedPost,
+    source: 'lemmy',
+    group,
+    likes_count: 9, // vote-inflated — must NOT feed the group heart display
+    reaction_counts: { '👍': 5, '👎': 2, '🔥': 2, '[HOT]': 3 },
+    my_vote: null,
+  };
+
+  const votePosts = () => calls.filter(c => routeKey(c.url, c.init) === '/api/groups/votePOST');
+  const voteBodies = () => votePosts().map(c => JSON.parse(String(c.init!.body)).vote);
+  function stubVotes(resps: Array<{ upvotes: number; downvotes: number; my_vote: string | null }>) {
+    let i = 0;
+    routes.set('/api/groups/votePOST', () => {
+      const r = resps[Math.min(i, resps.length - 1)];
+      i += 1;
+      return { body: { ...r, ratio: null, federated: true } };
+    });
+  }
+
+  // jsdom's selector engine can't match astral-plane characters in attribute
+  // selectors, so emoji titles are compared via getAttribute instead.
+  const btnWithTitle = (title: string) =>
+    [...container.querySelectorAll('button')].find(b => b.getAttribute('title') === title);
+  const chip = (title: string) => btnWithTitle(`${title} reactions`)!;
+  const popoverBtn = (emoji: string) => btnWithTitle(emoji) as HTMLButtonElement;
+  const heartBtn = () => container.querySelector('.reaction-main') as HTMLButtonElement;
+  const heartCount = () =>
+    container.querySelector('.reaction-main .action-count')!.textContent;
+  const chipCount = (title: string) =>
+    chip(title).querySelector('.action-count')!.textContent;
+
+  async function mountCard(over: Partial<FeedPost> = {}) {
+    await mount(createElement(PostCard, { post: { ...groupPost, ...over }, group }));
+  }
+
+  it('R1: heart renders explicit picks only — vote-inflated likes_count is ignored', async () => {
+    await mountCard();
+    // likes_count is 9 (server bumped it from votes) but there are zero
+    // explicit ❤️ rows: the group heart must read 0, and every non-heart
+    // chip renders alongside it.
+    expect(heartCount()).toBe('0');
+    expect(chipCount('👍')).toBe('5');
+    expect(chipCount('🔥')).toBe('2');
+    expect(chipCount('[HOT]')).toBe('3');
+  });
+
+  it('R2: a 👍 vote moves the chips and never the heart — no reaction POST', async () => {
+    await mountCard();
+    stubVotes([{ upvotes: 6, downvotes: 0, my_vote: 'up' }]);
+    await click(chip('👍') as HTMLButtonElement);
+    expect(voteBodies()).toEqual(['up']);
+    expect(chipCount('👍')).toBe('6');
+    expect(heartCount()).toBe('0');
+    expect(reactionPosts()).toHaveLength(0);
+  });
+
+  it('R3: a heart pick votes FIRST, then reactions — upvote lands the chips live', async () => {
+    await mountCard({ user_reaction: '' });
+    stubVotes([{ upvotes: 6, downvotes: 0, my_vote: 'up' }]);
+    routes.set('/api/feed/reactionPOST', () => ({
+      body: { reaction_counts: { '❤️': 1, '🔥': 3 }, user_reaction: '❤️' },
+    }));
+    await click(heartBtn());
+    // Ordering: the vote POST must precede the reaction POST.
+    const vIdx = calls.findIndex(c => routeKey(c.url, c.init) === '/api/groups/votePOST');
+    const rIdx = calls.findIndex(c => routeKey(c.url, c.init) === '/api/feed/reactionPOST');
+    expect(vIdx).toBeGreaterThanOrEqual(0);
+    expect(rIdx).toBeGreaterThan(vIdx);
+    expect(voteBodies()).toEqual(['up']);
+    expect(reactionPosts()).toHaveLength(1);
+    expect(JSON.parse(String(reactionPosts()[0].init!.body))).toMatchObject({
+      post_id: groupPost.id,
+      reaction: HEART,
+      seen_user_reaction: '',
+    });
+    // Echo merge carried the live 👍 chip across the raw map: ❤️ 1, 👍 6.
+    expect(heartCount()).toBe('1');
+    expect(chipCount('👍')).toBe('6');
+  });
+
+  it('R4: un-heart sends a single clear (never a downvote) and toasts nothing', async () => {
+    await mountCard({
+      my_vote: 'up',
+      user_reaction: '❤️',
+      reaction_counts: { '❤️': 1, '👍': 6, '[HOT]': 3 },
+    });
+    stubVotes([{ upvotes: 5, downvotes: 0, my_vote: null }]);
+    routes.set('/api/feed/reactionPOST', () => ({
+      body: { reaction_counts: { '[HOT]': 3 }, user_reaction: null, undo_queued: false },
+    }));
+    await click(heartBtn());
+    expect(voteBodies()).toEqual(['clear']); // proper clear end-to-end, no 'down'
+    expect(reactionPosts()).toHaveLength(1);
+    expect(JSON.parse(String(reactionPosts()[0].init!.body))).toMatchObject({
+      reaction: HEART,
+      seen_user_reaction: HEART,
+    });
+    expect(heartCount()).toBe('0');
+    expect(chipCount('👍')).toBe('5'); // live vote chip carried across the echo
+    expect(toasts).toEqual([]); // group toast gate: undo_queued:false suppressed
+    expect(document.body.querySelector('[style*="z-index:9999"]')).toBeNull();
+  });
+
+  it('R5: heart-ON with a standing upvote skips the redundant vote (retraction window)', async () => {
+    await mountCard({
+      my_vote: 'up',
+      user_reaction: '',
+      reaction_counts: { '❤️': 1, '👍': 6, '[HOT]': 3 },
+    });
+    routes.set('/api/feed/reactionPOST', () => ({
+      body: { reaction_counts: { '❤️': 1, '👍': 6, '[HOT]': 3 }, user_reaction: '❤️' },
+    }));
+    await click(heartBtn());
+    expect(votePosts()).toHaveLength(0); // a repeat 'up' would clear the vote
+    expect(reactionPosts()).toHaveLength(1);
+    expect(heartCount()).toBe('1');
+    expect(chipCount('👍')).toBe('6');
+  });
+
+  it('R6: a non-vote emoji keeps the 👍/👎 ratio — chips render alongside it', async () => {
+    await mountCard();
+    routes.set('/api/feed/reactionPOST', () => ({
+      body: { reaction_counts: { '🔥': 3, '[HOT]': 4 }, user_reaction: '🔥' },
+    }));
+    await click(container.querySelector('button[title="Add reaction"]') as HTMLButtonElement);
+    await click(popoverBtn('🔥'));
+    expect(reactionPosts()).toHaveLength(1);
+    expect(votePosts()).toHaveLength(0); // non-vote emojis never vote
+    // Raw echo merged over the LIVE vote chips: ratio survives.
+    expect(chipCount('🔥')).toBe('3');
+    expect(chipCount('[HOT]')).toBe('4');
+    expect(chipCount('👍')).toBe('5');
+    expect(chipCount('👎')).toBe('2');
+    expect(heartCount()).toBe('0');
+  });
+});
+
+it('renders comment rows with the bar on the story viewer surface', async () => {
     routes.set('/api/stories/seenPOST', () => ({ status: 200, body: { ok: true } }));
     routes.set('/api/feed/commentsGET', () => ({
       body: [{

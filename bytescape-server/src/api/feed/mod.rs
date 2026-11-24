@@ -718,10 +718,16 @@ async fn get_muted_dids(db: &sqlx::PgPool, user_id: Uuid) -> Vec<String> {
 // ---------------------------------------------------------------------------
 // Reaction enrichment helper
 // ---------------------------------------------------------------------------
+/// Reaction enrichment for a feed. The `reaction_counts` fold (reaction-table
+/// counts + federated vote tallies as 👍/👎 chips) runs for EVERY viewer — the
+/// default view of a group post shows the 👍/👎 ratio and an explicit-picks-
+/// only ❤️ whether or not anyone is logged in (owner rules 1-2). Viewer state
+/// (`my_vote`, `user_reaction`) is stamped only when identified; `None` is the
+/// anonymous community page. Mirrors `hydrate_comment_reactions`.
 pub(crate) async fn enrich_with_reactions(
     db: &crate::db::DbPool,
     posts: &mut [FeedPost],
-    user_id: Uuid,
+    viewer: Option<Uuid>,
 ) {
     if posts.is_empty() {
         return;
@@ -730,7 +736,9 @@ pub(crate) async fn enrich_with_reactions(
     // ap_activities → my_vote) so group cards light the right vote button on
     // every feed that enriches (combined feed, group scope, snapshot
     // rebuilds). Best-effort: a stamping failure must not blank the feed.
-    crate::api::groups::stamp_my_votes(db, user_id, posts).await;
+    if let Some(user_id) = viewer {
+        crate::api::groups::stamp_my_votes(db, user_id, posts).await;
+    }
     let post_ids: Vec<String> = posts.iter().map(|p| p.id.clone()).collect();
 
     let counts = match crate::db::reactions::ReactionRow::counts_for_posts(db, &post_ids).await {
@@ -738,10 +746,14 @@ pub(crate) async fn enrich_with_reactions(
         Err(_) => return,
     };
 
-    let user_reactions: std::collections::HashMap<String, String> =
-        crate::db::reactions::ReactionRow::user_reactions_for_posts(db, &post_ids, user_id)
-            .await
-            .unwrap_or_default();
+    let user_reactions: std::collections::HashMap<String, String> = match viewer {
+        Some(user_id) => {
+            crate::db::reactions::ReactionRow::user_reactions_for_posts(db, &post_ids, user_id)
+                .await
+                .unwrap_or_default()
+        }
+        None => Default::default(),
+    };
 
     for post in posts.iter_mut() {
         // Start from the local reaction counts, then fold the group vote
@@ -995,9 +1007,10 @@ async fn combined_feed(
         posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
         posts.truncate(50);
         filter::apply_nsfw_policy(&mut posts, viewer_nsfw_pref);
-        if let Some(uid) = user_id {
-            enrich_with_reactions(&state.db, &mut posts, uid).await;
-        }
+        // Unconditional: this branch serves group posts only and is reachable
+        // anonymously, so the 👍/👎 fold + explicit-picks-only ❤️ must run for
+        // every viewer (owner rules 1-2); viewer-only stamps stay gated inside.
+        enrich_with_reactions(&state.db, &mut posts, user_id).await;
         sources::fill_missing_profiles(&state.db, &mut posts).await;
         spawn_count_refresh(state.db.clone(), &posts);
         let mut resp_headers = HeaderMap::new();
@@ -2165,7 +2178,7 @@ async fn combined_feed(
     sort.sort_posts_ranked(&mut posts, &demotions);
 
     if let Some(uid) = user_id {
-        enrich_with_reactions(&state.db, &mut posts, uid).await;
+        enrich_with_reactions(&state.db, &mut posts, Some(uid)).await;
     }
 
     // Set is_own based on linked accounts
@@ -2600,7 +2613,7 @@ pub(crate) async fn build_aggregated(state: AppState, user_id: Uuid) -> Vec<Feed
     all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
     all_posts.truncate(50);
 
-    enrich_with_reactions(&state.db, &mut all_posts, user_id).await;
+    enrich_with_reactions(&state.db, &mut all_posts, Some(user_id)).await;
 
     // Set is_own
     let accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
@@ -2697,7 +2710,7 @@ async fn bluesky_feed(
         .await
         .map_err(|e| AppError::Internal(format!("Failed to fetch Bluesky timeline: {}", e)))?;
 
-    enrich_with_reactions(&state.db, &mut posts, user_id).await;
+    enrich_with_reactions(&state.db, &mut posts, Some(user_id)).await;
 
     let all_accounts = crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
         .await
@@ -3063,7 +3076,7 @@ async fn interest_feed(
     all_posts.truncate(200);
 
     if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret) {
-        enrich_with_reactions(&state.db, &mut all_posts, user_id).await;
+        enrich_with_reactions(&state.db, &mut all_posts, Some(user_id)).await;
     }
 
     filter::apply_nsfw_policy(
@@ -3409,7 +3422,7 @@ async fn sources_feed_build(
     all_posts.truncate(200);
 
     if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret) {
-        enrich_with_reactions(&state.db, &mut all_posts, user_id).await;
+        enrich_with_reactions(&state.db, &mut all_posts, Some(user_id)).await;
     }
 
     filter::apply_nsfw_policy(
@@ -3669,9 +3682,10 @@ async fn group_scope_feed_build(
     let limit = query.limit.unwrap_or(50).clamp(1, 100);
     let ctx = sources::GroupScopeCtx::resolve(&state.db, user_id).await;
     let mut posts = sources::fetch_appview_group_scope(&state.db, scope, &ctx, limit).await;
-    if let Some(uid) = user_id {
-        enrich_with_reactions(&state.db, &mut posts, uid).await;
-    }
+    // Unconditional: this feed is group-posts-only and serves anonymous
+    // viewers, so the 👍/👎 chip fold + explicit-picks-only ❤️ must run for
+    // them too (owner rules 1-2); viewer-only stamps stay gated inside.
+    enrich_with_reactions(&state.db, &mut posts, user_id).await;
     filter::apply_nsfw_policy(&mut posts, viewer_nsfw_pref);
     sources::fill_missing_profiles(&state.db, &mut posts).await;
     // Filter axes (mirror the combined feed's pipeline): time window first

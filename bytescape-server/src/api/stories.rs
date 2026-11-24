@@ -521,7 +521,7 @@ async fn rail_handler(
     crate::api::feed::sources::fill_missing_profiles(&state.db, &mut videos).await;
     // Reaction state + counts, same as feed cards — the story viewer's
     // native heart must reflect the viewer's standing like.
-    crate::api::feed::enrich_with_reactions(&state.db, &mut videos, user_id).await;
+    crate::api::feed::enrich_with_reactions(&state.db, &mut videos, Some(user_id)).await;
     // Seen state for the viewed-story queue (seen rings drop their outline
     // and move to the end of the rail).
     let video_uris: Vec<String> = videos.iter().map(|p| p.id.clone()).collect();
