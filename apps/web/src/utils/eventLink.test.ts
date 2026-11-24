@@ -13,7 +13,11 @@ function makeEvent(overrides: Partial<EventItem> = {}): EventItem {
     name: "Test Event",
     status: "upcoming",
     uris: [],
-    author: { did: "did:plc:x", handle: "x.example" },
+    author: {
+      did: "did:plc:x",
+      url: "https://bsky.app/profile/did:plc:x",
+      handle: "x.example",
+    },
     is_upcoming: true,
     rsvp_counts: { going: 0, interested: 0, notgoing: 0 },
     likes_count: 0,

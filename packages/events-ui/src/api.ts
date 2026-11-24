@@ -14,6 +14,11 @@ export interface RsvpCounts {
 
 export interface EventAuthor {
   did: string;
+  /**
+   * Canonical profile URL — AP actor URLs link verbatim, never a bsky.app
+   * guess. Empty string when no URL can be derived honestly.
+   */
+  url: string;
   handle: string;
   display_name?: string | null;
   avatar?: string | null;

@@ -216,7 +216,7 @@ export default function EventDetail({ uri, viewer, onRequireSignIn, onBack, onMu
         <p>
           👤{" "}
           <a
-            href={`https://bsky.app/profile/${event.author.did}`}
+            href={event.author.url || `https://bsky.app/profile/${event.author.did}`}
             target="_blank"
             rel="noreferrer"
           >

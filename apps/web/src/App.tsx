@@ -446,7 +446,14 @@ export default function App() {
 
   useEffect(() => {
     const handler = (e: Event) => {
-      const { handle, source } = (e as CustomEvent).detail;
+      const { handle, source, url } = (e as CustomEvent).detail;
+      // Prefer the explicit profile URL the payload supplies (AP actors carry
+      // their real actor profile URL); only derive https://domain/@user as a
+      // fallback when no url was provided.
+      if (url) {
+        window.open(url, '_blank');
+        return;
+      }
       const cleanHandle = (handle || '').replace(/^@+/, '').trim();
       if (!cleanHandle) return;
       const parts = cleanHandle.split('@').filter(Boolean);
