@@ -1,10 +1,16 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { BrandMark } from '../components/brand/BrandArt';
+import feedShot from '../assets/landing/Feed.png';
+import groupsShot from '../assets/landing/Groups.png';
+import storiesShot from '../assets/landing/Stories.png';
+import customizeShot from '../assets/landing/Customization.png';
+import './landing.css';
 
-// Public landing page for logged-out visitors. One page, three visual
-// treatments for comparison: warm (recommended default), retro (the current
-// terminal direction), and myspace (early-web self-expression). The copy is
-// shared by all three so only the aesthetic changes.
+// Public landing page for logged-out visitors — a GeoCities-style personal
+// page wearing the app's Retrofuturistic theme (amber phosphor on a near-
+// black console, green chrome, CRT scanlines, chunky instrument-panel
+// borders). One direction, no variant switcher: the copy explains exactly
+// what Bytescape is and the screenshots show the real product.
 
 interface Props {
   /** Enter the existing auth flow (signup with invite field / sign in). */
@@ -15,87 +21,131 @@ const WIKI_HOME = 'https://bytescape.social/wiki/';
 const FAQ_URL = 'https://bytescape.social/wiki/#/faq.md';
 const REPO_URL = 'https://github.com/robbietherobot64/Bytescape';
 
-const VARIANTS = [
-  { id: 'warm', label: 'Warm' },
-  { id: 'retro', label: 'Retro' },
-  { id: 'myspace', label: 'MySpace' },
-] as const;
+// Honest stats only — every value here is about Bytescape itself, verified
+// against APP_THEMES in utils/api.ts and the landing copy below.
+const STATS = [
+  { value: '3 networks', label: 'Bluesky + Mastodon + Lemmy/PieFed, one wall' },
+  { value: '6 themes', label: 'Default, 1999, XP, Retrofuturistic, Light, Dark' },
+  { value: 'AGPL-3.0', label: 'open source — read the code, host it yourself' },
+];
 
-type VariantId = (typeof VARIANTS)[number]['id'];
-
-// The direction chosen from the landing comparison (2026-11-18). Version the
-// storage key so a previous Warm/Retro preview choice does not mask the new
-// default for returning testers.
-const DEFAULT_VARIANT: VariantId = 'myspace';
-const VARIANT_STORAGE_KEY = 'bytescape.landingVariant.v2';
-
-function isVariant(value: string | null): value is VariantId {
-  return value === 'warm' || value === 'retro' || value === 'myspace';
-}
-
-function initialVariant(): VariantId {
-  try {
-    const stored = window.localStorage.getItem(VARIANT_STORAGE_KEY);
-    if (isVariant(stored)) return stored;
-  } catch {
-    // Storage unavailable — use the recommended default.
-  }
-  return DEFAULT_VARIANT;
-}
-
-const PROOF = [
-  { value: '40M+', label: 'people on the network' },
-  { value: 'Verified', label: 'Instagram archive import' },
-  { value: 'Open source', label: 'self-hostable, AGPL-3.0' },
+const SHOTS = [
+  {
+    src: feedShot,
+    id: 'shot-feed',
+    className: 'lp-shot-wide',
+    caption: (
+      <>
+        <strong>The wall:</strong> one chronological feed. The <em>Mushroom</em> post is from
+        Bluesky, the one under it from Mastodon — no protocol badges needed to tell them
+        apart, and no ranking tricks deciding what you see. Story circles on top, your
+        hashtag and feed sources on the right.
+      </>
+    ),
+  },
+  {
+    src: groupsShot,
+    id: 'shot-groups',
+    className: 'lp-shot-tall',
+    caption: (
+      <>
+        <strong>Groups:</strong> Lemmy and PieFed communities (c/linux, c/nature) in the same
+        app as your microblogging. Posts keep their hearts, upvotes and reply counts.
+      </>
+    ),
+  },
+  {
+    src: storiesShot,
+    id: 'shot-stories',
+    className: 'lp-shot-mobile',
+    caption: (
+      <>
+        <strong>Stories, on your phone:</strong> vertical, full-screen, Mastodon post included.
+        The web app works at phone width — no app store required.
+      </>
+    ),
+  },
+  {
+    src: customizeShot,
+    id: 'shot-themes',
+    className: 'lp-shot-tall',
+    caption: (
+      <>
+        <strong>Themes:</strong> six presets — Default, 1999, XP, Retrofuturistic, Light, Dark —
+        plus per-color overrides you can tweak yourself. This landing page is wearing
+        Retrofuturistic.
+      </>
+    ),
+  },
 ];
 
 const FEATURES = [
   {
     number: '01',
-    title: 'Bring your history',
-    body: 'Import a Facebook, Instagram, or Threads archive. Posts, photos, videos, and the people you already know come with you.',
+    title: 'One wall, three networks',
+    body: 'Your Bluesky follow graph, your Mastodon timeline, and Lemmy/PieFed group posts arrive in a single chronological feed. Source labels tell you where each post came from.',
   },
   {
     number: '02',
-    title: 'Find your people',
-    body: 'We match your imported contacts against the network, so your friend graph comes back — with one-click follows.',
+    title: 'Post back to your own accounts',
+    body: 'Write once in Bytescape; it publishes to the Bluesky and Mastodon accounts you connected. Nobody migrates or mirrors you — posting goes to your real profiles.',
   },
   {
     number: '03',
-    title: 'Make it yours',
-    body: 'Drag-and-drop widgets, themes, music, galleries. Your profile should feel like your corner of the internet, not a template.',
+    title: 'More than a timeline',
+    body: 'Events, classifieds, stories, and a map view of what is happening where. Follows, replies, hashtags and DMs all work against the protocols themselves.',
+  },
+  {
+    number: '04',
+    title: 'Your profile, your rules',
+    body: 'A MySpace-style widget grid you can drag around: photos, music, interests, feeds. Six built-in themes, per-widget colors, and custom CSS if you want to go further.',
+  },
+  {
+    number: '05',
+    title: 'Several accounts, one login',
+    body: 'Switch between your connected accounts from the corner of the screen instead of juggling browser profiles and tabs.',
+  },
+  {
+    number: '06',
+    title: 'Bring your old posts',
+    body: 'Import a Facebook, Instagram, or Threads GDPR archive — photos, videos and posts land in your Bytescape vault.',
   },
 ];
 
 export default function LandingPage({ onJoin }: Props) {
-  const [variant, setVariant] = useState<VariantId>(initialVariant);
-  const host = window.location.hostname;
-  const showSwitcher =
-    host === 'test.bytescape.social' || host === 'localhost' || host === '127.0.0.1';
-
-  const chooseVariant = (next: VariantId) => {
-    setVariant(next);
-    try {
-      window.localStorage.setItem(VARIANT_STORAGE_KEY, next);
-    } catch {
-      // Persistence is optional.
-    }
-  };
+  // The landing renders outside the app chrome, so give the document the
+  // retrofuturistic palette for the scrollbar and overscroll areas.
+  useEffect(() => {
+    const previous = document.documentElement.style.backgroundColor;
+    document.documentElement.style.backgroundColor = '#0d0f12';
+    return () => {
+      document.documentElement.style.backgroundColor = previous;
+    };
+  }, []);
 
   return (
-    <div className={`lp lp-${variant}`} id="top" data-landing-variant={variant}>
+    <div className="lp" id="top">
       <div className="lp-shell">
+        <p className="lp-marquee" aria-hidden="true">
+          <span>
+            ★ welcome to bytescape.social ★ one wall for bluesky + mastodon + lemmy &amp; piefed
+            ★ themes! stories! a map! ★ view source, it&apos;s agpl-3.0 ★ no ads, no algorithm,
+            no venture capital ★ best viewed with your brain turned on ★
+          </span>
+        </p>
+
         <header className="lp-nav">
           <a className="lp-brand" href="#top" aria-label="Bytescape home">
             <span className="lp-brand-mark" aria-hidden="true"><BrandMark size={16} mono /></span>
-            <span>Bytescape</span>
+            <span>bytescape</span>
+            <span className="lp-cursor" aria-hidden="true">_</span>
           </a>
           <nav className="lp-nav-actions" aria-label="Account">
             <button type="button" className="lp-textbtn" onClick={onJoin}>
-              Sign in
+              sign in
             </button>
             <button type="button" className="lp-btn lp-btn-small" onClick={onJoin}>
-              Join
+              [ join ]
             </button>
           </nav>
         </header>
@@ -103,94 +153,60 @@ export default function LandingPage({ onJoin }: Props) {
         <main>
           <section className="lp-hero">
             <div className="lp-hero-copy">
-              <p className="lp-eyebrow">Open social for people leaving Facebook &amp; Instagram</p>
+              <p className="lp-eyebrow">▓▒░ bytescape // your corner of the open social web ░▒▓</p>
               <h1>
-                Your history.
+                one wall
                 <br />
-                Your people.
+                for all your
                 <br />
-                <em>Your place.</em>
+                <em>social networks.</em>
               </h1>
               <p className="lp-lede">
-                Import your archive. Find the friends you already have. Build a profile and
-                feed that feel like yours — on an open network, with no ads and no engagement
-                algorithm.
+                Bytescape is a dual-protocol social hub. Connect your Bluesky and Mastodon
+                accounts and their posts land in one chronological wall — alongside groups from
+                Lemmy and PieFed. You read everything in one place, and you post back to your
+                real Bluesky and Mastodon accounts from here.
               </p>
               <div className="lp-actions">
                 <button type="button" className="lp-btn lp-btn-primary" onClick={onJoin}>
-                  Join with an invite <span aria-hidden="true">→</span>
+                  &gt; join with an invite_
                 </button>
                 <a className="lp-btn lp-btn-ghost" href={WIKI_HOME}>
-                  How it works
+                  how it works
                 </a>
               </div>
-              <p className="lp-fine">Invite-gated for now · Bluesky + fediverse sign-in · Free</p>
+              <p className="lp-fine">
+                invite-gated for now · sign in with Bluesky or Mastodon · free · no ads, no
+                algorithm — just reverse-chronological
+              </p>
             </div>
 
             <div className="lp-visual">
               <div
                 className="lp-window"
                 role="img"
-                aria-label="Illustrative preview of a Bytescape profile and chronological feed"
+                aria-label="Screenshot of the Bytescape feed showing a Bluesky photo post and a Mastodon post in one timeline"
               >
                 <div className="lp-window-bar">
                   <span className="lp-dot" aria-hidden="true" />
                   <span className="lp-dot" aria-hidden="true" />
                   <span className="lp-dot" aria-hidden="true" />
-                  <span className="lp-window-url">bytescape.social / maya</span>
-                  <span className="lp-window-tag">preview</span>
+                  <span className="lp-window-url">bytescape.social/feed — the wall</span>
+                  <span className="lp-window-tag">real screenshot</span>
                 </div>
                 <div className="lp-window-body">
-                  <aside className="lp-rail" aria-hidden="true">
-                    <span className="lp-rail-item lp-rail-active">Feed</span>
-                    <span className="lp-rail-item">Messages</span>
-                    <span className="lp-rail-item">Vault</span>
-                    <span className="lp-rail-item">Profile</span>
-                  </aside>
-                  <div className="lp-mini">
-                    <div className="lp-mini-profile">
-                      <span className="lp-avatar">M</span>
-                      <div className="lp-mini-id">
-                        <strong>Maya</strong>
-                        <span>@maya · joined from Instagram</span>
-                      </div>
-                      <span className="lp-mini-stats">128 posts · 64 friends</span>
-                    </div>
-                    <article className="lp-mini-post">
-                      <span className="lp-mini-badge">📦 Instagram archive</span>
-                      <p>“Brought 11 years of photos with me. My 2014 self is thriving.”</p>
-                      <div className="lp-mini-actions" aria-hidden="true">
-                        <span>♥ 12</span>
-                        <span>💬 3</span>
-                        <span>↗ share</span>
-                      </div>
-                    </article>
-                    <article className="lp-mini-post">
-                      <p>Found three old friends in the first ten minutes.</p>
-                      <div className="lp-mini-actions" aria-hidden="true">
-                        <span>♥ 8</span>
-                        <span>💬 2</span>
-                        <span>↗ share</span>
-                      </div>
-                    </article>
-                    {variant === 'myspace' && (
-                      <div className="lp-mini-top8" aria-hidden="true">
-                        <span className="lp-mini-top8-label">Top 8</span>
-                        <span className="lp-mini-top8-faces">
-                          <span>A</span><span>J</span><span>R</span><span>S</span>
-                          <span>K</span><span>L</span><span>N</span><span>T</span>
-                        </span>
-                      </div>
-                    )}
-                  </div>
+                  <img src={feedShot} alt="" />
                 </div>
+              </div>
+              <div className="lp-hero-note" aria-hidden="true">
+                ← actual bytescape, actual pixels
               </div>
             </div>
           </section>
 
-          <section className="lp-proof" aria-label="Why Bytescape">
-            {PROOF.map((item) => (
-              <div key={item.value} className="lp-proof-item">
+          <section className="lp-stats" aria-label="Bytescape facts">
+            {STATS.map((item) => (
+              <div key={item.value} className="lp-stats-item">
                 <strong>{item.value}</strong>
                 <span>{item.label}</span>
               </div>
@@ -199,13 +215,13 @@ export default function LandingPage({ onJoin }: Props) {
 
           <section className="lp-features" aria-labelledby="lp-features-title">
             <div className="lp-section-head">
-              <p className="lp-kicker">The point</p>
-              <h2 id="lp-features-title">A social network that gives things back.</h2>
+              <p className="lp-kicker">what this thing actually does</p>
+              <h2 id="lp-features-title">no buzzwords. here is the whole product:</h2>
             </div>
             <div className="lp-feature-grid">
               {FEATURES.map((feature) => (
                 <article key={feature.number} className="lp-feature">
-                  <span className="lp-feature-number">{feature.number}</span>
+                  <span className="lp-feature-number">[ {feature.number} ]</span>
                   <h3>{feature.title}</h3>
                   <p>{feature.body}</p>
                 </article>
@@ -213,51 +229,72 @@ export default function LandingPage({ onJoin }: Props) {
             </div>
           </section>
 
+          <section className="lp-shots" aria-labelledby="lp-shots-title">
+            <div className="lp-section-head">
+              <p className="lp-kicker">proof, not promises</p>
+              <h2 id="lp-shots-title">screenshots of the actual app</h2>
+              <p className="lp-section-sub">
+                Not mockups. These are bytescape running, taken from our QA capture set.
+              </p>
+            </div>
+            <div className="lp-shot-grid">
+              {SHOTS.map((shot) => (
+                <figure key={shot.id} className={`lp-shot ${shot.className}`}>
+                  <div className="lp-shot-frame">
+                    <img src={shot.src} alt="" loading="lazy" />
+                  </div>
+                  <figcaption className="lp-shot-cap">
+                    <span className="lp-shot-tag">screenshot.jpg</span>
+                    {shot.caption}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+
+          <section className="lp-guestbook" aria-label="Guestbook">
+            <div className="lp-guestbook-inner">
+              <p className="lp-guestbook-title">◆ welcome, traveler ◆</p>
+              <p className="lp-guestbook-text">
+                (this page ships no tracking scripts — no cookies, no analytics, nothing
+                counting you. the code underneath is real though:{' '}
+                <a href={REPO_URL}>github.com/robbietherobot64/Bytescape</a> runs this site,
+                AGPL-3.0 — read it, fork it, host it.)
+              </p>
+            </div>
+          </section>
+
           <section className="lp-cta" aria-labelledby="lp-cta-title">
             <div>
-              <p className="lp-kicker">Move in</p>
-              <h2 id="lp-cta-title">Your corner of the internet is waiting.</h2>
+              <p className="lp-kicker">move in</p>
+              <h2 id="lp-cta-title">your corner of the internet is waiting.</h2>
               <p>
-                Bytescape is invite-gated while it grows. Bring your history, find your
-                people, and help build a better social network.
+                Bytescape is invite-gated while it grows. Connect your accounts, bring your
+                old posts, and help build a social network that gives things back.
               </p>
             </div>
             <div className="lp-actions">
               <button type="button" className="lp-btn lp-btn-primary" onClick={onJoin}>
-                Join with an invite
+                &gt; join with an invite_
               </button>
               <a className="lp-btn lp-btn-ghost" href={FAQ_URL}>
-                Read the FAQ
+                read the faq
               </a>
             </div>
           </section>
         </main>
 
         <footer className="lp-footer">
-          <span>Bytescape · Open social on the open web</span>
+          <span>
+            bytescape — © 2026 · made by hand on the open web · <a href="#top">top ↑</a>
+          </span>
           <nav aria-label="Project links">
-            <a href={WIKI_HOME}>Wiki</a>
-            <a href={REPO_URL}>GitHub</a>
-            <a href={FAQ_URL}>FAQ</a>
+            <a href={WIKI_HOME}>wiki</a>
+            <a href={REPO_URL}>github</a>
+            <a href={FAQ_URL}>faq</a>
           </nav>
         </footer>
       </div>
-
-      {showSwitcher && (
-        <div className="lp-preview" role="group" aria-label="Landing style preview">
-          <span className="lp-preview-label">Style preview</span>
-          {VARIANTS.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              aria-pressed={variant === option.id}
-              onClick={() => chooseVariant(option.id)}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
