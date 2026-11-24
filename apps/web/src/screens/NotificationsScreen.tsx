@@ -233,7 +233,13 @@ export default function NotificationsScreen() {
     const data = n.data as Record<string, unknown> | null | undefined;
     const handle = actorHandle(n);
     if (n.notification_type === 'follow' || n.notification_type === 'follow_request') {
-      window.dispatchEvent(new CustomEvent('bytescape:viewProfile', { detail: { handle } }));
+      // For AP followers `actor_id` IS the canonical actor profile URL —
+      // thread it verbatim so the click never falls back to a guessed
+      // https://domain/@user derivation. atproto actor_ids are DIDs (not
+      // URLs) and stay on the handle path.
+      const actorId = n.actor_id;
+      const url = typeof actorId === 'string' && /^https?:\/\//.test(actorId) ? actorId : undefined;
+      window.dispatchEvent(new CustomEvent('bytescape:viewProfile', { detail: { handle, url } }));
       return;
     }
     const subject = data?.subject_uri;

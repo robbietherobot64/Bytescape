@@ -1907,6 +1907,37 @@ mod location_tests {
         let text_only = serde_json::to_value(sample_event(None, None)).expect("serializes");
         assert!(text_only["lat"].is_null() && text_only["lng"].is_null());
     }
+
+    /// The reported bug: an AP actor URL must link verbatim — never be
+    /// wrapped in a `bsky.app/profile/…` guess.
+    #[test]
+    fn ap_actor_url_passes_through_verbatim() {
+        let ap = "https://chicago.askapunk.net/u/federation";
+        assert_eq!(event_author_url(ap), ap);
+
+        let mut view = sample_event(None, None);
+        view.author.did = ap.into();
+        view.author.url = event_author_url(&view.author.did);
+        let json = serde_json::to_value(&view).expect("serializes");
+        assert_eq!(json["author"]["url"], ap);
+        assert!(
+            !json["author"]["url"].as_str().unwrap().contains("bsky.app"),
+            "AP actors must never surface a bsky.app guess"
+        );
+    }
+
+    #[test]
+    fn did_author_url_targets_bsky_profile() {
+        assert_eq!(
+            event_author_url("did:plc:x"),
+            "https://bsky.app/profile/did:plc:x"
+        );
+    }
+
+    #[test]
+    fn unknown_identifier_yields_empty_url() {
+        assert_eq!(event_author_url("alice.test"), "");
+    }
 }
 
 #[cfg(test)]
