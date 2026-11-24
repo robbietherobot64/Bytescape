@@ -31,6 +31,13 @@ pub struct TempTokenClaims {
     pub scope: Option<String>,
     /// Metadata JSON
     pub metadata: serde_json::Value,
+    /// Add-account mode: the caller's session already cleared the invite gate
+    /// once, so this signup may create its (separate) account without a code.
+    /// Set only by the session-authorized add-account starts
+    /// (`bluesky/authorize?add_account=1`, `mastodon/start` with
+    /// `add_account`); the public signup endpoints never set it.
+    #[serde(default)]
+    pub invite_bypass: bool,
     pub iat: i64,
     pub exp: i64,
 }
@@ -45,6 +52,7 @@ pub fn create_temp_token(
     refresh_token: Option<String>,
     dpop_private_key: Option<String>,
     scope: Option<String>,
+    invite_bypass: bool,
     metadata: serde_json::Value,
 ) -> Result<String, AppError> {
     let now = Utc::now().timestamp();
@@ -56,6 +64,7 @@ pub fn create_temp_token(
         refresh_token,
         dpop_private_key,
         scope,
+        invite_bypass,
         metadata,
         iat: now,
         exp: now + 300, // 5 minutes
@@ -104,6 +113,11 @@ pub async fn consume_temp_token(
     plc_base: &str,
 ) -> Result<(crate::db::users::UserRow, crate::db::accounts::LinkedAccountRow), AppError> {
     let claims = validate_temp_token(token, secret)?;
+
+    // Add-account flows carry `invite_bypass` in the signed claims: their
+    // caller's session already cleared the invite gate, so the new (separate)
+    // account is created without a code. Every other signup keeps the gate.
+    let require_invite = require_invite && !claims.invite_bypass;
 
     // Validate username
     if username.len() < 2 || username.len() > 32 {
@@ -207,6 +221,7 @@ mod tests {
             None,
             None,
             Some("read write:favourites".to_string()),
+            false,
             serde_json::json!({
                 "instance": "piaille.fr",
                 "display_name": "CTT",
@@ -241,6 +256,73 @@ mod tests {
         );
         assert!(user.ap_actor_id.is_none(), "no minted AP actor for a mastodon signup");
         assert!(user.ap_private_key_pem.is_none(), "no minted RSA key for a mastodon signup");
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
+    }
+
+    /// Add-account regression (invite gate): a temp token minted with
+    /// `invite_bypass` clears the gate, while the byte-identical public flow
+    /// still dies at it — same username, secret, invite code and require flag;
+    /// only the flag differs, so a pass here can only come from the bypass.
+    #[tokio::test]
+    async fn invite_bypass_clears_gate_only_for_add_account_flows() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else {
+            return;
+        };
+        let suffix = crate::ap::testutil::unique().to_lowercase();
+        let username = format!("addac_{suffix}");
+        let did = format!("did:plc:{}", suffix);
+        async fn consume_one(
+            pool: &sqlx::PgPool,
+            token: &str,
+            username: &str,
+        ) -> Result<(crate::db::users::UserRow, crate::db::accounts::LinkedAccountRow), AppError>
+        {
+            consume_temp_token(
+                pool,
+                token,
+                username,
+                "pk",
+                "test-secret",
+                true, // invite gate ON — prod configuration
+                "",   // popup add-account flows never send a code
+                "bytescape.test",
+                "http://127.0.0.1:9",
+            )
+            .await
+        }
+        let mint = |invite_bypass: bool| {
+            create_temp_token(
+                "test-secret",
+                "bluesky",
+                &did,
+                "tok",
+                None,
+                None,
+                None,
+                invite_bypass,
+                serde_json::json!({
+                    "did": did.as_str(),
+                    "handle": format!("{suffix}.bsky.social"),
+                    "display_name": format!("{suffix}.bsky.social"),
+                }),
+            )
+            .expect("temp token")
+        };
+
+        // Public signup: the gate holds (invite code required).
+        let gated = consume_one(&pool, &mint(false), &username).await;
+        assert!(gated.is_err(), "the public flow must still require an invite code");
+
+        // Add-account: the signed bypass flag creates the separate account.
+        let (user, linked) = consume_one(&pool, &mint(true), &username)
+            .await
+            .expect("bypassed add-account signup must clear the invite gate");
+        assert_eq!(linked.provider, "bluesky");
+        assert_eq!(linked.external_id, did, "identity linked to the new account");
 
         let _ = sqlx::query("DELETE FROM users WHERE id = $1")
             .bind(user.id)

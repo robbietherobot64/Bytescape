@@ -412,4 +412,173 @@ mod tests {
             .execute(&pool)
             .await;
     }
+
+    /// Add-account regression (rule 4): an identity already linked to another
+    /// account resolves to THAT account — the returning-branch lookup (the
+    /// switch target) must return the owner's user id, never the caller's
+    /// fresh add-account id, and never a third account's.
+    #[tokio::test]
+    async fn linked_identity_resolves_to_its_owning_account() {
+        let Some(pool) = connect_pool().await else {
+            return;
+        };
+        let suffix = unique();
+        let owner =
+            crate::db::users::UserRow::create_active(&pool, &format!("own_{suffix}"), "", "x", "x")
+                .await
+                .expect("owner account");
+        let bystander =
+            crate::db::users::UserRow::create_active(&pool, &format!("by_{suffix}"), "", "x", "x")
+                .await
+                .expect("bystander account");
+        let did = format!("did:plc:{}", unique());
+        LinkedAccountRow::create(
+            &pool,
+            owner.id,
+            "bluesky",
+            &did,
+            &format!("{suffix}.bsky.social"),
+            "tok",
+            None,
+            None,
+            None,
+            None,
+            &serde_json::json!({}),
+        )
+        .await
+        .expect("link identity to owner");
+
+        let resolved = LinkedAccountRow::find_user_by_external(&pool, "bluesky", &did)
+            .await
+            .expect("lookup")
+            .expect("owner must be found");
+        assert_eq!(resolved, owner.id, "returning branch must switch to the OWNING account");
+        assert_ne!(
+            resolved,
+            bystander.id,
+            "an unlinked account must never adopt an already-linked identity"
+        );
+
+        for u in [&owner, &bystander] {
+            let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+                .bind(u.id)
+                .execute(&pool)
+                .await;
+        }
+    }
+
+    /// Add-account regression (rule 2): one external identity belongs to AT
+    /// MOST ONE Bytescape account — the (provider, external_id) unique index
+    /// (migration 116) rejects a second account's claim on the same DID.
+    #[tokio::test]
+    async fn identity_cannot_be_linked_to_two_accounts() {
+        let Some(pool) = connect_pool().await else {
+            return;
+        };
+        let suffix = unique();
+        let first =
+            crate::db::users::UserRow::create_active(&pool, &format!("fi_{suffix}"), "", "x", "x")
+                .await
+                .expect("first account");
+        let second =
+            crate::db::users::UserRow::create_active(&pool, &format!("se_{suffix}"), "", "x", "x")
+                .await
+                .expect("second account");
+        let did = format!("did:plc:{}", unique());
+        LinkedAccountRow::create(
+            &pool,
+            first.id,
+            "bluesky",
+            &did,
+            &format!("{suffix}.bsky.social"),
+            "tok",
+            None,
+            None,
+            None,
+            None,
+            &serde_json::json!({}),
+        )
+        .await
+        .expect("first link");
+
+        let duplicate = LinkedAccountRow::create(
+            &pool,
+            second.id,
+            "bluesky",
+            &did,
+            &format!("{suffix}.bsky.social"),
+            "tok",
+            None,
+            None,
+            None,
+            None,
+            &serde_json::json!({}),
+        )
+        .await;
+        assert!(
+            duplicate.is_err(),
+            "the same identity must be un-linkable from a second Bytescape account"
+        );
+
+        for u in [&first, &second] {
+            let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+                .bind(u.id)
+                .execute(&pool)
+                .await;
+        }
+    }
+
+    /// Add-account regression (rule 1): the per-account one-per-protocol guard
+    /// still rejects a second Bluesky link on the SAME account (and only that —
+    /// an unlinked provider is unaffected).
+    #[tokio::test]
+    async fn one_bluesky_link_per_account_still_enforced() {
+        let Some(pool) = connect_pool().await else {
+            return;
+        };
+        let suffix = unique();
+        let user =
+            crate::db::users::UserRow::create_active(&pool, &format!("one_{suffix}"), "", "x", "x")
+                .await
+                .expect("account");
+
+        // No link yet → the guard passes for every provider.
+        crate::api::accounts::ensure_one_per_network(&pool, user.id, "bluesky")
+            .await
+            .expect("unguarded provider must pass");
+        LinkedAccountRow::create(
+            &pool,
+            user.id,
+            "bluesky",
+            &format!("did:plc:{suffix}"),
+            &format!("{suffix}.bsky.social"),
+            "tok",
+            None,
+            None,
+            None,
+            None,
+            &serde_json::json!({}),
+        )
+        .await
+        .expect("first bluesky link");
+
+        // Second Bluesky link on the same account → rejected.
+        let err = crate::api::accounts::ensure_one_per_network(&pool, user.id, "bluesky")
+            .await
+            .expect_err("a second bluesky link on one account must be rejected");
+        assert!(
+            matches!(&err, crate::error::AppError::BadRequest(m) if m.contains("already have a Bluesky")),
+            "one-per-protocol error expected, got: {err:?}"
+        );
+
+        // The other protocol is a separate slot — still allowed.
+        crate::api::accounts::ensure_one_per_network(&pool, user.id, "mastodon")
+            .await
+            .expect("the mastodon slot must stay open");
+
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(user.id)
+            .execute(&pool)
+            .await;
+    }
 }

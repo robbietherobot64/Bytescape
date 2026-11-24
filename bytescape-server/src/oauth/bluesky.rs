@@ -93,6 +93,11 @@ pub struct PendingAuth {
     /// never be resolved as "returning user" just because the same Bluesky
     /// DID exists in linked_accounts (e.g. left over from a deleted account).
     pub is_signup: bool,
+    /// Add-account mode (`?add_account=1`, session-authorized): the new
+    /// Bytescape account is a vetted user's second account, so its signup
+    /// skips the invite gate at `consume_temp_token`. Never set from the
+    /// public signup endpoints — those stay invite-gated at the door.
+    pub invite_bypass: bool,
 }
 
 static PENDING_AUTHS: LazyLock<Mutex<HashMap<String, PendingAuth>>> =
@@ -103,6 +108,7 @@ pub fn register_pending(
     user_id: uuid::Uuid,
     invite_code: String,
     is_signup: bool,
+    invite_bypass: bool,
 ) -> (String, SigningKey, String) {
     let state = uuid::Uuid::new_v4().to_string();
     let code_verifier = uuid::Uuid::new_v4().to_string().replace('-', "") + uuid::Uuid::new_v4().to_string().replace('-', "").as_str();
@@ -115,6 +121,7 @@ pub fn register_pending(
         invite_code,
         created_at: chrono::Utc::now(),
         is_signup,
+        invite_bypass,
     };
 
     let mut store = PENDING_AUTHS.lock().expect("bluesky PENDING_AUTHS lock poisoned");
