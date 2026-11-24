@@ -429,6 +429,23 @@ fn post_url_to_host_and_id(post_url: &str) -> Option<(String, String)> {
     Some((host, id.to_string()))
 }
 
+/// `(host, id)` for a comment URL — Lemmy `/comment/{id}` and PieFed
+/// `/post/{post}/comment/{id}` — so a count refresh hits the comment REST
+/// endpoint instead of the post endpoint. The id must be all digits (a
+/// fragment such as `#context` is dropped); anything else is not treated as a
+/// comment URL and the caller falls through to the post/AP branches.
+fn comment_url_to_host_and_id(url: &str) -> Option<(String, String)> {
+    let rest = url.strip_prefix("https://")?;
+    let (host, path) = rest.split_once('/')?;
+    let segs: Vec<&str> = path.split('/').collect();
+    let i = segs.iter().position(|s| *s == "comment")?;
+    let cand = segs.get(i + 1)?.split('#').next().unwrap_or("");
+    if cand.is_empty() || !cand.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    Some((host.to_string(), cand.to_string()))
+}
+
 /// Bridge one Lemmy/PieFed `comment_view.comment` (+ its `creator`) into a
 /// `Create { object: Note }` whose `inReplyTo` is the post URL (or the parent
 /// comment for nested replies). `path` is Lemmy's thread path
@@ -470,18 +487,29 @@ fn comment_view_to_activity(comment: &Value, cv: &Value, post_url: &str) -> Opti
             }
         })
         .unwrap_or_else(|| post_url.to_string());
+    // Vote tallies ride along as `_bytescape_counts` (same convention as
+    // `post_view_to_activity`): AP Notes carry no totals of their own, so this
+    // is the only chance to persist what the remote `comment_view.counts`
+    // reported. `comments` is deliberately omitted — for a comment row it has
+    // no meaning and would clobber `comment_count` on upsert.
+    let mut object = serde_json::json!({
+        "type": "Note",
+        "id": ap_id,
+        "url": ap_id,
+        "attributedTo": actor,
+        "content": content,
+        "published": published,
+        "inReplyTo": in_reply_to,
+    });
+    if let Some(counts) = cv.pointer("/counts") {
+        let up = counts.get("upvotes").and_then(Value::as_i64).unwrap_or(0).max(0);
+        let down = counts.get("downvotes").and_then(Value::as_i64).unwrap_or(0).max(0);
+        object["_bytescape_counts"] = serde_json::json!({ "upvotes": up, "downvotes": down });
+    }
     Some(serde_json::json!({
         "type": "Create",
         "actor": actor,
-        "object": {
-            "type": "Note",
-            "id": ap_id,
-            "url": ap_id,
-            "attributedTo": actor,
-            "content": content,
-            "published": published,
-            "inReplyTo": in_reply_to,
-        }
+        "object": object
     }))
 }
 
@@ -768,6 +796,103 @@ mod tests {
         }
     }
 
+    // ── Round-15: comment vote tallies (bridge + fast path + URL parser) ──
+
+    /// A Lemmy `/api/v3/comment/list` entry — `counts` carries the vote
+    /// tallies; the `comment` row itself has no totals.
+    fn lemmy_comment_view() -> Value {
+        serde_json::json!({
+            "comment": {
+                "ap_id": "https://lemmy.world/comment/26860538",
+                "content": "a reply",
+                "published": "2026-11-16T12:00:00Z",
+                "path": "0.58857491.26860538"
+            },
+            "creator": {"actor_id": "https://lemmy.world/u/alice"},
+            "counts": {"comment_id": 26860538, "score": 4, "upvotes": 5, "downvotes": 1, "child_count": 0}
+        })
+    }
+
+    /// Owner bug 1: group comment vote counts never displayed — AP Notes carry
+    /// no totals, so the bridge must ride the REST `counts` along as
+    /// `_bytescape_counts` for the ingest upsert to read.
+    #[test]
+    fn comment_view_to_activity_bridges_vote_counts() {
+        let cv = lemmy_comment_view();
+        let a = comment_view_to_activity(&cv["comment"], &cv, "https://lemmy.world/post/58857491")
+            .expect("comment maps");
+        let counts = &a["object"]["_bytescape_counts"];
+        assert_eq!(counts["upvotes"], 5, "upvotes ride the bridged Note");
+        assert_eq!(counts["downvotes"], 1, "downvotes ride the bridged Note");
+        assert!(
+            counts.get("comments").is_none(),
+            "a comment row carries no comment total — `comments` must never be bridged"
+        );
+    }
+
+    /// Notes that arrive over the wire have no tallies — the private key must
+    /// simply be absent (ingest then leaves stored counts alone).
+    #[test]
+    fn comment_view_to_activity_omits_counts_when_the_remote_reports_none() {
+        let mut cv = lemmy_comment_view();
+        cv.as_object_mut().unwrap().remove("counts");
+        let a = comment_view_to_activity(&cv["comment"], &cv, "https://lemmy.world/post/58857491")
+            .expect("comment maps");
+        assert!(
+            a["object"].get("_bytescape_counts").is_none(),
+            "no counts reported → no _bytescape_counts key"
+        );
+    }
+
+    /// The render-before-ingest fast path never reaches
+    /// `hydrate_comment_reactions`, so its rows must arrive with tallies
+    /// folded into `reaction_counts` (👍/👎 chips) — same rule as hydration:
+    /// positive counts create the chip, an all-zero comment stays `None`.
+    #[test]
+    fn comment_view_to_item_folds_vote_tallies_for_the_fast_path() {
+        let item = comment_view_to_item(&lemmy_comment_view()).expect("item maps");
+        assert_eq!(item.upvotes, Some(5));
+        assert_eq!(item.downvotes, Some(1));
+        assert_eq!(item.likes_count, 5, "heart falls back to counts.upvotes");
+        let rc = item.reaction_counts.as_ref().expect("chips present");
+        assert_eq!(rc.get("👍"), Some(&5));
+        assert_eq!(rc.get("👎"), Some(&1));
+
+        let mut zero = lemmy_comment_view();
+        zero["counts"]["upvotes"] = serde_json::json!(0);
+        zero["counts"]["downvotes"] = serde_json::json!(0);
+        let item = comment_view_to_item(&zero).expect("item maps");
+        assert_eq!(item.upvotes, Some(0));
+        assert!(
+            item.reaction_counts.is_none(),
+            "an all-zero comment omits reaction_counts (never an empty map)"
+        );
+    }
+
+    /// Comment URIs must resolve against the comment REST endpoint — including
+    /// PieFed's nested `/post/{post}/comment/{id}` shape, which the post
+    /// parser would otherwise match and refresh the WRONG object.
+    #[test]
+    fn comment_url_parser_matches_lemmy_and_piefed_shapes() {
+        assert_eq!(
+            comment_url_to_host_and_id("https://lemmy.world/comment/30418840"),
+            Some(("lemmy.world".to_string(), "30418840".to_string()))
+        );
+        assert_eq!(
+            comment_url_to_host_and_id("https://piefed.ca/post/123/comment/456"),
+            Some(("piefed.ca".to_string(), "456".to_string()))
+        );
+        assert_eq!(
+            comment_url_to_host_and_id("https://lemmy.world/comment/7#context"),
+            Some(("lemmy.world".to_string(), "7".to_string())),
+            "an AP id fragment is dropped"
+        );
+        // Not comment URLs → the caller falls through to the post/AP branches.
+        assert_eq!(comment_url_to_host_and_id("https://lemmy.world/post/9"), None);
+        assert_eq!(comment_url_to_host_and_id("https://lemmy.world/comment/new"), None);
+        assert_eq!(comment_url_to_host_and_id("http://lemmy.world/comment/9"), None);
+    }
+
     // ── Count reconciliation (DB-gated: skipped without DATABASE_URL) ──
 
     async fn connect_pool() -> Option<sqlx::PgPool> {
@@ -832,6 +957,66 @@ mod tests {
             (up, down, com, rep),
             (9, 1, 11, 11),
             "fetched counts land; replies reconcile up; a 0 never zeroes real numbers"
+        );
+
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await;
+    }
+
+    /// A comment row's refresh writes ONLY the vote columns: `comment_count`
+    /// / `reply_count` describe the POST the comment hangs off and must not
+    /// move. Same zero-guard as the post reconciler.
+    #[tokio::test]
+    async fn update_comment_counts_writes_vote_columns_only() {
+        let Some(pool) = connect_pool().await else { return };
+        let u = crate::ap::testutil::unique();
+        let uri = format!("https://counts.test/comment/{u}");
+        let did = format!("did:plc:testcc{u}");
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at, \
+             like_count, upvote_count, downvote_count, comment_count, reply_count) \
+             VALUES ($1, $2, $3, 'comment count test', now(), 3, 5, 1, 7, 2)",
+        )
+        .bind(&uri)
+        .bind(format!("cid{u}"))
+        .bind(&did)
+        .execute(&pool)
+        .await
+        .expect("synthetic row inserts");
+
+        // Real fetch: vote columns land, freshness stamps, post columns hold.
+        assert!(super::update_comment_counts(&pool, &uri, 9, 9, 4).await);
+        let (like, up, down, com, rep, fresh): (i32, i32, i32, i32, i32, bool) = sqlx::query_as(
+            "SELECT like_count, upvote_count, downvote_count, comment_count, reply_count, \
+             counts_refreshed_at IS NOT NULL FROM appview_posts WHERE uri = $1",
+        )
+        .bind(&uri)
+        .fetch_one(&pool)
+        .await
+        .expect("row reads back");
+        assert_eq!(
+            (like, up, down, com, rep),
+            (9, 9, 4, 7, 2),
+            "vote columns land; comment_count/reply_count (the post's) never move"
+        );
+        assert!(fresh, "the freshness stamp lands");
+
+        // Zero report: never zeroes stored counts.
+        assert!(super::update_comment_counts(&pool, &uri, 0, 0, 0).await);
+        let (like, up, down, com, rep): (i32, i32, i32, i32, i32) = sqlx::query_as(
+            "SELECT like_count, upvote_count, downvote_count, comment_count, reply_count \
+             FROM appview_posts WHERE uri = $1",
+        )
+        .bind(&uri)
+        .fetch_one(&pool)
+        .await
+        .expect("row reads back");
+        assert_eq!(
+            (like, up, down, com, rep),
+            (9, 9, 4, 7, 2),
+            "an empty fetch never zeroes real counts"
         );
 
         let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
@@ -976,6 +1161,32 @@ async fn eligible_refresh_uris(pool: &sqlx::PgPool, uris: &[String]) -> Vec<Stri
 /// without `likes`/`replies` totals) is treated as UNKNOWN, never as zero —
 /// real numbers must not be zeroed by an empty fetch.
 async fn refresh_one_counts(pool: &sqlx::PgPool, uri: &str) -> bool {
+    // Comments FIRST: a PieFed comment URL (`/post/{post}/comment/{id}`) also
+    // matches the post markers below, and refreshing it against the post
+    // endpoint would stamp another object's counts onto the comment row.
+    // Comment vote tallies come from `comment?id=` (`comment_view.counts`);
+    // a host whose comment endpoint is dead (PieFed's alpha API rejects it)
+    // must leave stored counts alone rather than fall through to the post
+    // branch.
+    if let Some((host, comment_id)) = comment_url_to_host_and_id(uri) {
+        let v = match get_json(&format!("https://{host}/api/v3/comment?id={comment_id}")).await {
+            Ok(v) => Some(v),
+            Err(_) => get_json(&format!("https://{host}/api/alpha/comment?id={comment_id}"))
+                .await
+                .ok(),
+        };
+        if let Some(c) = v
+            .as_ref()
+            .and_then(|v| v.pointer("/comment_view/counts").or_else(|| v.get("counts")))
+        {
+            let up = c.get("upvotes").and_then(Value::as_i64).unwrap_or(0) as i32;
+            let down = c.get("downvotes").and_then(Value::as_i64).unwrap_or(0) as i32;
+            // ❤️ tracks the upvote total, as on posts.
+            return update_comment_counts(pool, uri, up, up, down).await;
+        }
+        tracing::debug!("[counts] comment endpoint returned no counts for {uri} — leaving stored counts");
+        return false;
+    }
     // Lemmy / PieFed: REST post counts. BOTH take `id=` on the single-post
     // endpoint — `post_id=` is silently ignored (`couldnt_find_post` from
     // Lemmy, a validation error from PieFed), which made every group count
@@ -1076,6 +1287,30 @@ async fn update_counts(
     .unwrap_or(false)
 }
 
+/// Persist refreshed vote tallies for a comment row (`like_count` mirrors
+/// upvotes, as on posts). A comment row has no meaningful `comment_count` /
+/// `reply_count` — those columns describe the *post* the comment belongs to —
+/// so they are never touched here. Same per-column non-zero guard as
+/// [`update_counts`]: a fetch reporting 0 must not zero stored counts.
+async fn update_comment_counts(pool: &sqlx::PgPool, uri: &str, like: i32, up: i32, down: i32) -> bool {
+    sqlx::query(
+        "UPDATE appview_posts SET \
+           like_count = CASE WHEN $1 <> 0 THEN $1 ELSE like_count END, \
+           upvote_count = CASE WHEN $2 <> 0 THEN $2 ELSE upvote_count END, \
+           downvote_count = CASE WHEN $3 <> 0 THEN $3 ELSE downvote_count END, \
+           counts_refreshed_at = now() \
+         WHERE uri = $4",
+    )
+    .bind(like)
+    .bind(up)
+    .bind(down)
+    .bind(uri)
+    .execute(pool)
+    .await
+    .map(|r| r.rows_affected() > 0)
+    .unwrap_or(false)
+}
+
 /// Record the comment count observed while fetching a remote thread, so the
 /// card's comment count matches the thread the lightbox renders (owner:
 /// "0 comments" shown directly above 11 rendered comments). GREATEST: a
@@ -1114,6 +1349,31 @@ fn comment_view_to_item(cv: &Value) -> Option<crate::api::feed::CommentItem> {
     // render-before-ingest fetch and the durable-ingest re-read (owner:
     // "comments load and thread identically").
     let handle = ap_handle_local(actor_id);
+    // Vote tallies live in `comment_view.counts` (Lemmy `comment/list` and
+    // `comment?id=` both carry them; the `comment` row itself has no totals).
+    // This path never reaches `hydrate_comment_reactions`, so fold the tallies
+    // into `reaction_counts` here — same 👍/👎 rule: a positive count creates
+    // the chip, an all-zero comment stays `None`.
+    let counts = cv.get("counts");
+    let count_of = |key: &str| -> Option<i32> {
+        counts
+            .and_then(|c| c.get(key))
+            .and_then(Value::as_i64)
+            .map(|n| n.clamp(0, i32::MAX as i64) as i32)
+    };
+    let upvotes = count_of("upvotes");
+    let downvotes = count_of("downvotes");
+    let mut reaction_counts: Option<std::collections::HashMap<String, u32>> = None;
+    if upvotes.filter(|u| *u > 0).is_some() || downvotes.filter(|d| *d > 0).is_some() {
+        let mut rc = std::collections::HashMap::new();
+        if let Some(up) = upvotes.filter(|u| *u > 0) {
+            rc.insert("👍".to_string(), up as u32);
+        }
+        if let Some(down) = downvotes.filter(|d| *d > 0) {
+            rc.insert("👎".to_string(), down as u32);
+        }
+        reaction_counts = Some(rc);
+    }
     Some(crate::api::feed::CommentItem {
         id,
         author_handle: handle,
@@ -1133,16 +1393,17 @@ fn comment_view_to_item(cv: &Value) -> Option<crate::api::feed::CommentItem> {
             .get("likes")
             .or_else(|| comment.get("score"))
             .and_then(Value::as_i64)
+            .or_else(|| upvotes.map(i64::from))
             .unwrap_or(0) as u32,
         media: vec![],
         embeds: vec![],
         author_url: (!actor_id.is_empty()).then(|| actor_id.to_string()),
         author_following: false,
         author_resolved: true,
-        reaction_counts: None,
+        reaction_counts,
         user_reaction: None,
-        upvotes: None,
-        downvotes: None,
+        upvotes,
+        downvotes,
         my_vote: None,
     })
 }

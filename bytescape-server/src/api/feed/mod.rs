@@ -5276,6 +5276,23 @@ async fn post_comments(
                 }
             }
         }
+        // Refresh-on-view for comment rows (owner round-15: group comment vote
+        // tallies sat at 0 — comment vote activities never arrive inbound, so
+        // the remote REST `counts` is the only source). Same fire-and-forget
+        // contract as `spawn_count_refresh`; the reconciler bounds itself with
+        // its budget + freshness window, and rows not yet indexed simply don't
+        // match.
+        let refresh_uris: Vec<String> = rows
+            .iter()
+            .map(|r| r.id.clone())
+            .filter(|id| id.starts_with("https://"))
+            .collect();
+        if !refresh_uris.is_empty() {
+            let db = state.db.clone();
+            tokio::spawn(async move {
+                crate::ap::public_feed::refresh_counts_for_posts(&db, &refresh_uris).await;
+            });
+        }
         if let Some(uid) = viewer {
             hydrate_comment_follow_state(&state.db, uid, &mut rows).await;
         }
