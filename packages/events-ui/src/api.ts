@@ -54,6 +54,10 @@ export interface EventItem {
   lat?: number | null;
   lng?: number | null;
   image?: string | null;
+  /** Server-derived preview link: first non-image http(s) `uris` entry, else
+   * the first URL in the description. Optional: older bundles/servers derive
+   * client-side in `eventLink`. */
+  link?: string | null;
   uris: EventUri[];
   author: EventAuthor;
   is_upcoming: boolean;

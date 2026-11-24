@@ -2,15 +2,24 @@ import { useEffect, useState } from "react";
 import { eventsApi } from "./api";
 import type { EventItem, LinkPreviewData } from "./api";
 
-/** The event's external link: structured `uris` first (the image entry is
- * named "image"), then the first URL in the description. */
+/** The event's external link: server-derived `event.link` first (single
+ * source of truth), then structured `uris` (image entries are matched
+ * case-insensitively by `contains("image")`, covering Mobilizon's
+ * "Event Image" rows), then the first URL in the description — `www.`
+ * bare domains included, https prepended. Kept as a client-side fallback
+ * for older bundles/servers without the `link` field. */
 export function eventLink(event: EventItem): string | null {
+  if (event.link) return event.link;
   const uri = event.uris?.find(
-    (u) => /^https?:\/\//.test(u.uri) && u.name !== "image",
+    (u) =>
+      /^https?:\/\//.test(u.uri) &&
+      !(u.name ?? "").toLowerCase().includes("image"),
   );
   if (uri) return uri.uri;
   const match = event.description?.match(/https?:\/\/[^\s)]+/);
-  return match ? match[0] : null;
+  if (match) return match[0];
+  const bare = event.description?.match(/\bwww\.[^\s)]+/);
+  return bare ? `https://${bare[0]}` : null;
 }
 
 /** Minimal HTML-entity decode for OG tags (source pages emit &amp;/&mdash;). */
