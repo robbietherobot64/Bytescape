@@ -75,6 +75,10 @@ pub struct PendingMastodon {
     /// The scope the app was registered with — the authorize URL and the token
     /// exchange must repeat it exactly.
     pub scope: String,
+    /// Add-account mode (session-authorized): stamped into the temp token so a
+    /// NEW Mastodon identity's signup skips the invite gate at
+    /// `consume_temp_token`. Never set from the public login/signup starts.
+    pub invite_bypass: bool,
 }
 
 static PENDING: LazyLock<Mutex<HashMap<String, PendingMastodon>>> =
@@ -124,6 +128,7 @@ pub async fn start(
     redirect_uri: &str,
     invite_code: &str,
     username_hint: &str,
+    invite_bypass: bool,
 ) -> Result<(String, String), String> {
     let instance = normalize_instance(instance)?;
 
@@ -188,6 +193,7 @@ pub async fn start(
             invite_code: invite_code.to_string(),
             username_hint: username_hint.to_string(),
             scope: scope.clone(),
+            invite_bypass,
         },
     );
 

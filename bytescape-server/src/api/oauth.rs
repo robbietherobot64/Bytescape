@@ -81,11 +81,28 @@ struct AuthorizeResponse {
 async fn bluesky_authorize(
     State(state): State<AppState>,
     headers: axum::http::HeaderMap,
+    Query(params): Query<std::collections::HashMap<String, String>>,
 ) -> Result<Json<AuthorizeResponse>, AppError> {
-    let user_id = get_or_temp_user_id(&headers, &state.config.jwt_secret);
-    let is_signup = extract_user_id_optional(&headers, &state.config.jwt_secret).is_none();
+    // Add-account mode (Switch accounts → Add account): the CURRENT session is
+    // presented as proof its owner already cleared the invite gate, but the
+    // flow must never link the new identity into that account (one Bluesky +
+    // one Mastodon per account). A fresh user id — unreachable in `users` —
+    // routes the callback past the authenticated-link branch straight to the
+    // new-user branch, which creates a SEPARATE account; if the identity is
+    // already linked anywhere, the returning-identity branch switches to it
+    // before this id is ever consulted.
+    let (user_id, is_signup, invite_bypass) =
+        if params.get("add_account").map(String::as_str) == Some("1") {
+            let _session = extract_user_id(&headers, &state.config.jwt_secret)?;
+            (Uuid::new_v4(), true, true)
+        } else {
+            let uid = get_or_temp_user_id(&headers, &state.config.jwt_secret);
+            let anon = extract_user_id_optional(&headers, &state.config.jwt_secret).is_none();
+            (uid, anon, false)
+        };
 
-    let (state_token, dpop_sk, code_verifier) = oauth::bluesky::register_pending(user_id, String::new(), is_signup);
+    let (state_token, dpop_sk, code_verifier) =
+        oauth::bluesky::register_pending(user_id, String::new(), is_signup, invite_bypass);
 
     let code_challenge = {
         use sha2::{Digest, Sha256};
@@ -446,6 +463,7 @@ async fn bluesky_callback(
                 token.refresh_token.clone(),
                 Some(hex::encode(&pending.dpop_private_key)),
                 None,
+                pending.invite_bypass,
                 serde_json::json!({"did": did, "display_name": handle, "handle": handle, "pds_url": pds_url, "client_id": state.config.bluesky_client_id}),
             )?,
             &username,
@@ -572,7 +590,8 @@ async fn oauth_signup_bluesky(
     let http = reqwest::Client::new();
     let temp_user_id = uuid::Uuid::new_v4(); // Temporary — real user created at oauth-complete
 
-    let (state_token, dpop_sk, code_verifier) = oauth::bluesky::register_pending(temp_user_id, invite_code, true);
+    let (state_token, dpop_sk, code_verifier) =
+        oauth::bluesky::register_pending(temp_user_id, invite_code, true, false);
 
     let code_challenge = {
         use sha2::{Digest, Sha256};
@@ -833,14 +852,30 @@ struct MastodonStartReq {
     invite_code: String,
     #[serde(default)]
     username_hint: String,
+    /// Add-account mode (Switch accounts → Add account): requires the current
+    /// session (proof its owner cleared the invite gate) and marks the pending
+    /// flow so a NEW Mastodon identity creates its separate Bytescape account
+    /// without an invite code. An already-linked identity switches instead —
+    /// the callback's returning branch ignores this flag.
+    #[serde(default)]
+    add_account: bool,
 }
 
 /// POST /api/auth/mastodon/start — register an OAuth app on the user's Mastodon
 /// instance and return the authorize URL to redirect to.
 async fn mastodon_start(
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Json(req): Json<MastodonStartReq>,
 ) -> Result<Json<serde_json::Value>, AppError> {
+    // Session first when add_account: never start (or leak) a bypassed flow
+    // for an unauthenticated caller — see `MastodonStartReq::add_account`.
+    let invite_bypass = if req.add_account {
+        let _session = extract_user_id(&headers, &state.config.jwt_secret)?;
+        true
+    } else {
+        false
+    };
     let instance = oauth::mastodon::normalize_instance(&req.instance)
         .map_err(AppError::BadRequest)?;
     let http = reqwest::Client::new();
@@ -855,6 +890,7 @@ async fn mastodon_start(
         &redirect_uri,
         &req.invite_code,
         &req.username_hint,
+        invite_bypass,
     )
     .await
     .map_err(|e| AppError::OAuth(format!("Mastodon start failed: {e}")))?;
@@ -1013,6 +1049,7 @@ async fn mastodon_callback(
         None,
         None,
         Some(token.scope.clone()),
+        pending.invite_bypass,
         serde_json::json!({
             "did": external_id.clone(),
             "display_name": me.display_name,

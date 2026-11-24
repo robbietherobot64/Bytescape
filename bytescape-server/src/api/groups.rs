@@ -1440,10 +1440,13 @@ mod tests {
             let _ = dotenvy::dotenv();
         }
         let url = std::env::var("DATABASE_URL").ok()?;
-        let pool = sqlx::PgPool::connect(&url).await.expect("db connect");
         // The cache table is migration 114 — sync the schema so a solo run of
-        // this module works on a fresh test database (idempotent).
-        crate::db::run_migrations(&pool).await;
+        // this module works on a fresh test database. Through the shared
+        // MIGRATED gate: calling run_migrations directly re-executed migration
+        // 051's backfill while concurrent tests were deleting users, tripping
+        // its user FK at random.
+        crate::ap::testutil::connect_pool().await?;
+        let pool = sqlx::PgPool::connect(&url).await.expect("db connect");
         Some(pool)
     }
 

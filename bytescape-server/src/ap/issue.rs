@@ -292,18 +292,22 @@ mod tests {
         let sky_user = crate::db::users::UserRow::create_active(&pool, &sky_name, "", "x", "x")
             .await
             .expect("create bluesky user");
+        // Unique DID per run: migration 116 enforces ONE account per external
+        // identity globally, so a hardcoded fixture DID would collide with
+        // leftovers from earlier runs.
+        let sky_did = format!("did:plc:iss{}", unique().to_lowercase());
         crate::db::accounts::LinkedAccountRow::create(
             &pool,
             sky_user.id,
             "bluesky",
-            "did:plc:testsky",
+            &sky_did,
             &sky_name,
             "tok",
             None,
             None,
             None,
             None,
-            &serde_json::json!({ "did": "did:plc:testsky" }),
+            &serde_json::json!({ "did": sky_did.as_str() }),
         )
         .await
         .expect("link bluesky");
