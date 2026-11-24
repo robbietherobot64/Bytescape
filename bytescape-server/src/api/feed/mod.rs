@@ -5227,12 +5227,19 @@ async fn post_comments(
     // comment thread attaches live (design D5).
     if query.post_id.starts_with("at://") || query.post_id.starts_with("https://") {
         let mut rows = local_comment_rows(&state.db, &query.post_id, viewer).await?;
+        // True when a render-before-ingest branch below replaces `rows` with
+        // remote-fetched items (source emoji tallies only — no 👍/👎 vote fold
+        // and no `my_vote` stamp).
+        let mut fast_path = false;
         // AP group post with no indexed comments yet → render-before-ingest
         // (owner item 2): fetch the thread and return it immediately; the
         // durable DB ingest runs in the background (no long spinner).
         if rows.is_empty() && query.post_id.starts_with("https://") {
             match crate::ap::public_feed::fetch_comment_items(&state.db, &query.post_id).await {
-                Ok(items) => rows = items,
+                Ok(items) => {
+                    rows = items;
+                    fast_path = true;
+                }
                 Err(e) => {
                     tracing::debug!("[comments] remote thread fetch for {} failed: {e}", query.post_id)
                 }
@@ -5248,6 +5255,7 @@ async fn post_comments(
             match fetch_bluesky_thread_items(&query.post_id).await {
                 Ok((items, ingest)) => {
                     rows = items;
+                    fast_path = true;
                     if !ingest.is_empty() {
                         let db = state.db.clone();
                         let parent = query.post_id.clone();
@@ -5292,6 +5300,18 @@ async fn post_comments(
             tokio::spawn(async move {
                 crate::ap::public_feed::refresh_counts_for_posts(&db, &refresh_uris).await;
             });
+        }
+        // Render-before-ingest rows skip `local_comment_rows`' hydration: the
+        // fetch mapper already folds the source vote tallies into
+        // `reaction_counts` itself, and `hydrate_comment_reactions` folds
+        // `upvotes`/`downvotes` again — reset first so the fold lands once,
+        // then stamp `user_reaction`/`my_vote` from the standing state (the
+        // vote branch can't toggle without the stamp).
+        if fast_path {
+            for r in rows.iter_mut() {
+                r.reaction_counts = None;
+            }
+            hydrate_comment_reactions(&state.db, &mut rows, viewer).await;
         }
         if let Some(uid) = viewer {
             hydrate_comment_follow_state(&state.db, uid, &mut rows).await;
