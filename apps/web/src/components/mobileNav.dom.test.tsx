@@ -13,11 +13,7 @@ import type { TabName } from './tabs';
 // more route through their props.
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
-const tick = () => {
-  const { promise, resolve } = Promise.withResolvers<void>();
-  setTimeout(resolve, 0);
-  return promise;
-};
+const tick = () => new Promise<void>(r => setTimeout(r, 0));
 
 async function flush() {
   await act(async () => { await tick(); await tick(); });
@@ -104,7 +100,10 @@ describe('MobileNav bottom bar', () => {
     expect(selected).toEqual([]);
   });
 
-  it('Feed selects the Feed tab and closes an open chat panel', async () => {
+  it('Feed selects the Feed tab without toggling chat', async () => {
+    // Chat-panel closing on tab switch is App.selectTab's single chokepoint
+    // (App.tsx dispatches bytescape:closeChatPanel there for every tab change),
+    // so MobileNav's Feed button must only route the tab.
     await mount(
       <MobileNav activeTab="Groups" onSelectTab={onSelectTab} onOpenMore={onOpenMore} onCompose={onCompose} />,
     );
@@ -112,8 +111,8 @@ describe('MobileNav bottom bar', () => {
 
     await click(byLabel('Feed')!);
     expect(selected).toEqual(['Feed']);
-    expect(events).toContain('bytescape:closeChatPanel');
     expect(events).not.toContain('bytescape:toggleChatPanel');
+    expect(events).not.toContain('bytescape:closeChatPanel');
   });
 
   it('compose and more route through their props', async () => {
