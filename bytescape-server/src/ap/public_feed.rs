@@ -173,6 +173,21 @@ async fn ingest_post_views(
 /// Bridge one Lemmy/PieFed `post_view` into the AP `Create { object: Note }`
 /// shape the ingest dispatches on.
 ///
+/// True when `url` is the media file itself, not an article that merely
+/// carries a preview thumbnail: an image/video file extension, or a pictrs
+/// path (Lemmy serves images from `/pictrs/` on the *origin* instance, so a
+/// host comparison against the thumbnail would misclassify cross-instance
+/// image posts — real Lemmy rows keep the origin host in `url` while the
+/// thumbnail lives on the serving host). Article URLs never end in an image
+/// extension nor contain `/pictrs/`.
+fn looks_like_media(url: &str) -> bool {
+    const EXT: [&str; 9] = [
+        ".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif", ".webm", ".mp4", ".mkv",
+    ];
+    let path = url.split(['?', '#']).next().unwrap_or(url).to_ascii_lowercase();
+    EXT.iter().any(|e| path.ends_with(e)) || path.contains("/pictrs/")
+}
+
 /// Title + body become the note content (the feed renders the first line as
 /// the title); the thumbnail / external URL becomes an attachment; the
 /// community plus any explicit tags become `Hashtag` entries (which the ingest
@@ -207,21 +222,28 @@ fn post_view_to_activity(post_view: &Value) -> Option<Value> {
         (true, true) => String::new(),
     };
 
-    // Media: thumbnail or the external link target. A link-only post keeps its
-    // URL as an attachment so it is not dropped as empty — the ingest records
-    // it as a `link` embed (never an image), so the feed renders a link card.
+    // Media vs link (owner bugs 1 & 2, 2026-11-23): a `url` that IS the media
+    // file (image/video extension, or a pictrs path) keeps the old image-post
+    // rendering — the thumbnail wins as media. Any other external URL is an
+    // article that merely carries an og:image preview, so it stays a `Link`
+    // (clickable link card, never a lightbox image); the web card fetches the
+    // preview via `/api/og`, exactly like a thumbless link post. A link-only
+    // post keeps its URL as an attachment so it is not dropped as empty; a
+    // thumb with no distinct URL keeps the old Image behaviour (`url == ap_id`
+    // is the post itself, not an external link).
+    let thumb = post
+        .get("thumbnail_url")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty());
+    let url = post.get("url").and_then(Value::as_str).filter(|s| !s.is_empty());
     let mut attachment = Vec::new();
-    if let Some(thumb) = post.get("thumbnail_url").and_then(Value::as_str) {
-        if !thumb.is_empty() {
-            attachment.push(serde_json::json!({ "type": "Image", "url": thumb }));
+    match (thumb, url) {
+        (Some(t), Some(u)) if u != ap_id && !looks_like_media(u) => {
+            attachment.push(serde_json::json!({ "type": "Link", "url": u }));
         }
-    }
-    if attachment.is_empty() {
-        if let Some(url) = post.get("url").and_then(Value::as_str) {
-            if !url.is_empty() {
-                attachment.push(serde_json::json!({ "type": "Link", "url": url }));
-            }
-        }
+        (Some(t), _) => attachment.push(serde_json::json!({ "type": "Image", "url": t })),
+        (None, Some(u)) => attachment.push(serde_json::json!({ "type": "Link", "url": u })),
+        (None, None) => {}
     }
 
     // Tags: the community (rendered as a #community tag) plus any explicit
@@ -756,11 +778,89 @@ mod tests {
             vec!["#piefed_meta", "#PieFed", "#Release"],
             "community + the comma-separated `post.tags`"
         );
-        // Thumbnail wins as media; the external URL is not recorded twice.
-        assert_eq!(a["object"]["attachment"][0]["type"], "Image");
+        // The article URL is a link post even though it carries an og:image
+        // thumbnail (owner bugs 1 & 2): the card must render a clickable link
+        // with the preview, never an Image attachment the lightbox opens.
+        assert_eq!(a["object"]["attachment"][0]["type"], "Link");
+        assert_eq!(
+            a["object"]["attachment"][0]["url"],
+            "https://codeberg.org/rimu/pyfedi/releases/tag/v1.9.0"
+        );
+        assert_eq!(
+            a["object"]["attachment"].as_array().unwrap().len(),
+            1,
+            "the og:image thumbnail rides along only as a thumbnail — never a second attachment"
+        );
+        assert!(
+            a["object"]["attachment"][0].get("image").is_none(),
+            "a Link carries just its url; the card fetches the preview via /api/og"
+        );
         assert_eq!(
             a["object"]["published"], "2026-11-15T00:10:49.199Z"
         );
+    }
+
+    /// A genuine image post: `url` IS the image file, so the thumbnail wins as
+    /// media and the card gets a lightbox image (round-11 media-first order).
+    #[test]
+    fn post_view_keeps_media_urls_as_images() {
+        let mut pv = lemmy_post_view();
+        pv["post"]["url"] = serde_json::json!(
+            "https://lemmy.world/pictrs/image/abc123.png?format=webp&thumbnail=256"
+        );
+        pv["post"]["thumbnail_url"] =
+            serde_json::json!("https://lemmy.world/pictrs/image/abc123.webp");
+        let a = post_view_to_activity(&pv).expect("image post maps");
+        assert_eq!(a["object"]["attachment"][0]["type"], "Image");
+        assert_eq!(
+            a["object"]["attachment"][0]["url"],
+            "https://lemmy.world/pictrs/image/abc123.webp"
+        );
+    }
+
+    /// Extension-less pictrs url is still an image post (Lemmy omits
+    /// extensions on some pictrs paths).
+    #[test]
+    fn post_view_recognizes_extension_less_pictrs_paths() {
+        let mut pv = lemmy_post_view();
+        pv["post"]["url"] = serde_json::json!("https://lemmy.world/pictrs/image/abc123");
+        pv["post"]["thumbnail_url"] =
+            serde_json::json!("https://lemmy.world/pictrs/thumb/abc123.webp");
+        let a = post_view_to_activity(&pv).expect("pictrs post maps");
+        assert_eq!(a["object"]["attachment"][0]["type"], "Image");
+        assert_eq!(
+            a["object"]["attachment"][0]["url"],
+            "https://lemmy.world/pictrs/thumb/abc123.webp"
+        );
+    }
+
+    /// A pictrs path on a *different* host than the thumbnail is still media:
+    /// Lemmy image posts keep the origin instance in `url` while the thumbnail
+    /// lives on the serving instance (verified against live Lemmy rows).
+    #[test]
+    fn post_view_treats_foreign_pictrs_paths_as_media() {
+        let mut pv = lemmy_post_view();
+        pv["post"]["url"] = serde_json::json!("https://other.host/pictrs/image/abc123");
+        pv["post"]["thumbnail_url"] =
+            serde_json::json!("https://lemmy.world/pictrs/thumb/abc123.webp");
+        let a = post_view_to_activity(&pv).expect("post maps");
+        assert_eq!(a["object"]["attachment"][0]["type"], "Image");
+        assert_eq!(
+            a["object"]["attachment"][0]["url"],
+            "https://lemmy.world/pictrs/thumb/abc123.webp"
+        );
+    }
+
+    /// A thumbnail whose `url` is the post's own `ap_id` (no external target)
+    /// stays on the old image path.
+    #[test]
+    fn post_view_self_url_keeps_thumbnail_as_image() {
+        let pv = lemmy_post_view(); // url = example.com/article, ap_id = lemmy.world/post/…
+        let mut pv = pv;
+        pv["post"]["url"] = serde_json::json!("https://lemmy.world/post/55353427");
+        pv["post"]["thumbnail_url"] = serde_json::json!("https://lemmy.world/pictrs/t.webp");
+        let a = post_view_to_activity(&pv).expect("self post maps");
+        assert_eq!(a["object"]["attachment"][0]["type"], "Image");
     }
 
     #[test]
