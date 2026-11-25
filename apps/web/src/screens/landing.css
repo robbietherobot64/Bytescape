@@ -658,3 +658,251 @@
   .lp .lp-cta { padding: 24px 20px; margin-bottom: 40px; }
   .lp .lp-footer { flex-direction: column; align-items: flex-start; }
 }
+
+/* ═══ Skin: ?theme=xp — Windows XP Luna over the same layout ═══
+   Only reachable when <html> + root .lp carry `lp-skin-xp`, so the
+   default retrofuturistic landing is untouched. */
+.lp-skin-xp.lp {
+  --lp-bg: #245edc;
+  --lp-panel: #ece9d8;
+  --lp-panel-2: #d6d2c2;
+  --lp-panel-3: #faf8f0;
+  --lp-text: #0a1f5c;
+  --lp-text-2: #173a8f;
+  --lp-muted: #3a5590;
+  --lp-faint: #6b7fb5;
+  --lp-accent: #0a318f;
+  --lp-accent-ink: #ffffff;
+  --lp-accent-2: #3a6ea5;
+  --lp-accent-2-ink: #ffffff;
+  --lp-hover: #0a318f;
+  --lp-line: #0a318f;
+  --lp-line-dim: #8fa8d4;
+  --lp-glow: rgba(255, 255, 255, 0.5);
+  --lp-display: Tahoma, 'Segoe UI', Verdana, sans-serif;
+  --lp-pixel: Tahoma, 'Segoe UI', Verdana, sans-serif;
+  --lp-body: Tahoma, 'Segoe UI', Verdana, sans-serif;
+
+  /* Bliss sky instead of starfield + kill the CRT scanline overlay. */
+  background-color: #245edc;
+  background-image: linear-gradient(#1f5ad0, #6fa8e8);
+  text-shadow: none;
+}
+.lp-skin-xp.lp::after { content: none; }
+
+/* Luna gradient titlebar instead of the amber window bar. */
+.lp-skin-xp.lp .lp-window-bar,
+.lp-skin-xp.lp .lp-theme-window .lp-window-bar {
+  background: linear-gradient(to bottom, #0a5bd7, #2474e4 8%, #0a5bd7 45%, #0847a8);
+  border-bottom: 2px solid #0a318f;
+  border-radius: 6px 6px 0 0;
+  color: #fff;
+}
+.lp-skin-xp.lp .lp-window-url { color: #dce9ff; }
+.lp-skin-xp.lp .lp-window-tag { background: #0a318f; color: #fff; }
+.lp-skin-xp.lp .lp-dot { border-color: #fff; background: #ffce54; }
+
+/* XP 3D buttons. */
+.lp-skin-xp.lp .lp-btn {
+  border: 2px solid;
+  border-color: #0a318f #061f5c #061f5c #0a318f;
+  border-radius: 3px;
+  background: linear-gradient(to bottom, #5a8fee, #3a6ea5);
+  color: #fff;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.35);
+}
+.lp-skin-xp.lp .lp-btn-primary {
+  background: linear-gradient(to bottom, #ffd75e, #f0a81e);
+  border-color: #a86e00 #6b4600 #6b4600 #a86e00;
+  color: #3a2600;
+}
+.lp-skin-xp.lp .lp-btn-primary:hover { background: linear-gradient(to bottom, #ffe487, #f5b833); border-color: #a86e00 #6b4600 #6b4600 #a86e00; }
+.lp-skin-xp.lp .lp-btn-ghost { background: linear-gradient(to bottom, #5a8fee, #3a6ea5); border-color: #0a318f #061f5c #061f5c #0a318f; color: #fff; }
+.lp-skin-xp.lp .lp-btn-ghost:hover { background: linear-gradient(to bottom, #7aa5f5, #4a7ed0); border-color: #0a318f #061f5c #061f5c #0a318f; }
+
+/* XP scrollbars (webkit). */
+.lp-skin-xp.lp::-webkit-scrollbar { width: 16px; height: 16px; }
+.lp-skin-xp.lp::-webkit-scrollbar-track { background: #d6d2c2; border-left: 1px solid #8fa8d4; }
+.lp-skin-xp.lp::-webkit-scrollbar-thumb {
+  background: linear-gradient(to right, #ece9d8, #d6d2c2 60%, #b9b4a0);
+  border: 2px solid; border-color: #fff #6b6858 #6b6858 #fff;
+}
+
+/* ═══ Skin: ?theme=myspace — 2005 profile page over the same layout ═══ */
+.lp-skin-myspace.lp {
+  --lp-bg: #ffd9f0;
+  --lp-panel: #ffffff;
+  --lp-panel-2: #ffeef8;
+  --lp-panel-3: #fff6fb;
+  --lp-text: #333333;
+  --lp-text-2: #555555;
+  --lp-muted: #8a7a86;
+  --lp-faint: #b3a3af;
+  --lp-accent: #ff00cc;
+  --lp-accent-ink: #ffffff;
+  --lp-accent-2: #003399;
+  --lp-accent-2-ink: #ffffff;
+  --lp-hover: #cc00a3;
+  --lp-line: #ff00cc;
+  --lp-line-dim: #f2a3d8;
+  --lp-glow: rgba(255, 0, 204, 0.3);
+  --lp-display: 'Comic Sans MS', 'Comic Sans', 'Chalkboard SE', cursive;
+  --lp-pixel: 'Comic Sans MS', 'Comic Sans', 'Chalkboard SE', cursive;
+  --lp-body: Verdana, Geneva, sans-serif;
+
+  /* Tiled sparkle background instead of starfield/scanlines. */
+  background-color: #ffd9f0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Ctext x='8' y='22' font-size='12' fill='%23ff99dd'%3E%26%2310022%3B%3C/text%3E%3Ctext x='44' y='52' font-size='9' fill='%23ffffff'%3E%26%2310022%3B%3C/text%3E%3C/svg%3E");
+  color: var(--lp-text);
+  text-shadow: none;
+}
+.lp-skin-myspace.lp::after { content: none; }
+
+/* Links stay 2005 blue, headings glitter pink. */
+.lp-skin-myspace.lp a,
+.lp-skin-myspace.lp .lp-brand { color: #003399; text-shadow: none; }
+.lp-skin-myspace.lp a:hover,
+.lp-skin-myspace.lp .lp-brand:hover { color: var(--lp-hover); }
+.lp-skin-myspace.lp .lp-marquee {
+  background: #003399;
+  color: #ffff00;
+  border-bottom-color: #ff00cc;
+  text-shadow: none;
+}
+.lp-skin-myspace.lp .lp-eyebrow,
+.lp-skin-myspace.lp .lp-kicker,
+.lp-skin-myspace.lp .lp-guestbook-title strong {
+  background: linear-gradient(90deg, #ff00cc, #ff9900, #ffcc00, #ff00cc);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  animation: lp-glitter 4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-skin-myspace.lp .lp-eyebrow,
+  .lp-skin-myspace.lp .lp-kicker,
+  .lp-skin-myspace.lp .lp-guestbook-title strong { animation: none; }
+}
+@keyframes lp-glitter {
+  from { background-position: 0% 0; }
+  to { background-position: 200% 0; }
+}
+
+/* Swap hardcoded retrofuturistic greens/panel tones for pink/white. */
+.lp-skin-myspace.lp .lp-window-bar,
+.lp-skin-myspace.lp .lp-theme-window .lp-window-bar { background: #ff66cc; border-bottom-color: #ff00cc; }
+.lp-skin-myspace.lp .lp-dot { border-color: #ff00cc; background: #ffffff; }
+.lp-skin-myspace.lp .lp-shot-frame { background: #ffffff; border-color: #ff00cc; }
+.lp-skin-myspace.lp .lp-guestbook-inner { background: rgba(255, 255, 255, 0.85); border-color: #003399; }
+.lp-skin-myspace.lp .lp-flow-step,
+.lp-skin-myspace.lp .lp-feature { background: rgba(255, 255, 255, 0.85); }
+.lp-skin-myspace.lp .lp-flow-icon,
+.lp-skin-myspace.lp .lp-feature-icon { background: #fff0fa; border-color: #ff00cc; color: #ff00cc; }
+.lp-skin-myspace.lp .lp-cta { background: #ffe6f7; border-color: #ff00cc; }
+
+/* Glossy outset buttons. */
+.lp-skin-myspace.lp .lp-btn {
+  border: 2px outset #ff66cc;
+  border-radius: 4px;
+  background: linear-gradient(to bottom, #ffb3e6, #ff66cc);
+  color: #33001f;
+  text-shadow: none;
+}
+.lp-skin-myspace.lp .lp-btn-primary {
+  background: linear-gradient(to bottom, #ff99e0, #ff00cc);
+  border-color: #cc00a3;
+  color: #ffffff;
+}
+.lp-skin-myspace.lp .lp-btn-ghost {
+  background: linear-gradient(to bottom, #cce0ff, #6699ff);
+  border-color: #003399;
+  color: #003399;
+}
+.lp-skin-myspace.lp .lp-btn-ghost:hover { background: linear-gradient(to bottom, #e0eeff, #88b3ff); }
+
+/* Cursor sparkle trail (spawns on <body> via JS; fixed position). */
+.lp-sparkle-trail {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  font-size: 14px;
+  transform: translate(-50%, -50%);
+  animation: lp-sparkle-fade 700ms ease-out forwards;
+}
+@keyframes lp-sparkle-fade {
+  from { opacity: 1; margin-top: 0; }
+  to { opacity: 0; margin-top: -16px; }
+}
+
+/* Hero chrome (song player + top 8) — rendered only with ?theme=myspace,
+   and scoped here so default markup stays byte-identical either way. */
+.lp-skin-myspace.lp .lp-song-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 8px 12px;
+  border: 2px outset #ff66cc;
+  border-radius: 4px;
+  background: linear-gradient(to bottom, #ffffff, #ffe6f7);
+  color: #33001f;
+  font-size: 13px;
+}
+.lp-skin-myspace.lp .lp-song-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 16px;
+}
+.lp-skin-myspace.lp .lp-song-eq i {
+  display: block;
+  width: 4px;
+  background: #ff00cc;
+  animation: lp-eq 0.8s ease-in-out infinite alternate;
+}
+.lp-skin-myspace.lp .lp-song-eq i:nth-child(1) { height: 6px; }
+.lp-skin-myspace.lp .lp-song-eq i:nth-child(2) { height: 14px; animation-delay: 0.2s; }
+.lp-skin-myspace.lp .lp-song-eq i:nth-child(3) { height: 9px; animation-delay: 0.4s; }
+.lp-skin-myspace.lp .lp-song-eq i:nth-child(4) { height: 12px; animation-delay: 0.1s; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-skin-myspace.lp .lp-song-eq i { animation: none; }
+}
+@keyframes lp-eq {
+  from { transform: scaleY(0.4); }
+  to { transform: scaleY(1); }
+}
+.lp-skin-myspace.lp .lp-song-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.lp-skin-myspace.lp .lp-top8 {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 2px dotted #ff00cc;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.9);
+}
+.lp-skin-myspace.lp .lp-top8-title {
+  margin: 0 0 8px;
+  color: #ff00cc;
+  font-family: var(--lp-display);
+  font-size: 18px;
+  text-align: center;
+  text-shadow: none;
+}
+.lp-skin-myspace.lp .lp-top8-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.lp-skin-myspace.lp .lp-top8-item b { color: #003399; font-weight: 700; }
+@media (max-width: 640px) {
+  .lp-skin-myspace.lp .lp-top8-list { grid-template-columns: 1fr; }
+}
+
+
+
