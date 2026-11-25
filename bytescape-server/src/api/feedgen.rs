@@ -381,17 +381,20 @@ pub fn combined_regex(topics: &[&TopicDef]) -> String {
     format!("(?i)({}|{})", tags.join("|"), kws.join("|"))
 }
 
-/// The ingest trigger's keyword regex (migration 068): one whole-word
-/// alternation with **the term in capture group 1** — the trigger reads
-/// `m[1]` and writes `'kw:' || <term>`. Non-capturing boundaries keep the
-/// term the only group; an earlier shape captured the boundary instead,
-/// which filled the tag table with garbage rows and left keyword matching
-/// silently dead. Boundaries match `crate::tags` (`_` is a token char).
+/// The ingest trigger's keyword regex (migrations 068 + 118): one whole-word
+/// alternation with **the leading boundary in group 1 and the term in group
+/// 2** — the trigger reads `m[1]` to tell `#`-prefixed occurrences apart
+/// (excluded from the occurrence threshold; explicit hashtags qualify via
+/// their own literal rows) and writes `'kw:' || <term>` from `m[2]`.
+/// Boundaries match `crate::tags` (`_` is a token char); the trailing
+/// boundary stays non-capturing so a later shape change cannot silently
+/// shift group indices again (an earlier bug filled the tag table with
+/// 'kw:', 'kw:#' garbage and left keyword matching dead).
 pub fn kw_regex(terms: &[String]) -> String {
     let mut parts: Vec<String> = terms.iter().map(|x| regex_escape(x)).collect();
     parts.sort_by_key(|s| std::cmp::Reverse(s.len()));
     format!(
-        "(?:^|[^[:alnum:]_])({})(?:[^[:alnum:]_]|$)",
+        "(^|[^[:alnum:]_])({})(?:[^[:alnum:]_]|$)",
         parts.join("|")
     )
 }
@@ -400,11 +403,21 @@ pub fn kw_regex(terms: &[String]) -> String {
 /// hashtag rows, keywords to 'kw:<term>' rows written by the ingest
 /// trigger. This replaces regex matching over post text (12-60s scans
 /// whose candidate set was every matching row in history).
+///
+/// Keywords ALSO appear as plain (non-`kw:`) keys: a post carrying only the
+/// literal `#camp` hashtag writes a tag row `camp`, not `kw:camp` — the
+/// plain key lets a keyword subscription find it regardless of the
+/// occurrence threshold (migrations 118) that gates the `kw:` rows. Exact
+/// key lookup only, so a plain key never widens matching beyond the exact
+/// tag token.
 pub fn topic_terms(topics: &[&TopicDef]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for t in topics {
         out.extend(t.tags.iter().map(|x| x.to_lowercase()));
-        out.extend(t.keywords.iter().map(|x| format!("kw:{}", x.to_lowercase())));
+        out.extend(t.keywords.iter().flat_map(|x| {
+            let x = x.to_lowercase();
+            [x.clone(), format!("kw:{}", x)]
+        }));
     }
     out.sort();
     out.dedup();
@@ -477,11 +490,14 @@ pub async fn sync_topic_terms(pool: &sqlx::PgPool) {
     tracing::info!("[FEEDGEN] synced {} topic keyword terms", terms.len());
 }
 
-/// Purge the garbage `kw:` rows and re-derive keyword rows for the 7-day
+/// Purge the stale `kw:` rows and re-derive keyword rows for the 7-day
 /// window readers use (`query_feed_rows`). Day-chunked so each scan is
 /// bounded and the firehose ingest trigger gets pool time between chunks —
 /// one giant scan here once froze the ingest pipeline. Out of band per
-/// migration 068; guarded by a crash-safe marker in `appview_feed_settings`.
+/// migration 068; guarded by a crash-safe marker in `appview_feed_settings`
+/// (the marker value IS the regex, so a threshold rule change re-runs this
+/// on next boot — the visible window re-scores; rows older than 7 days are
+/// never read by the feed, so nothing else needs a backfill).
 async fn repair_kw_rows(pool: &sqlx::PgPool, re: &str) {
     if let Err(e) = sqlx::query("DELETE FROM appview_post_tags WHERE tag LIKE 'kw:%'")
         .execute(pool)
@@ -498,14 +514,22 @@ async fn repair_kw_rows(pool: &sqlx::PgPool, re: &str) {
             .acquire()
             .await
             .expect("semaphore closed");
+        // Same threshold rule as the ingest trigger (migration 118): group
+        // 2 carries the term, group 1 the leading boundary (a '#' boundary
+        // marks a hashtag occurrence — excluded, hashtags qualify via their
+        // literal rows), require >= 2 bare occurrences for single-word
+        // keywords, >= 1 for multi-word phrases.
         let inserted = sqlx::query(
             r#"INSERT INTO appview_post_tags (tag, uri, created_at)
-               SELECT DISTINCT 'kw:' || lower(m[1]), p.uri, p.created_at
+               SELECT 'kw:' || lower(m[2]), p.uri, p.created_at
                FROM appview_posts p,
                     LATERAL regexp_matches(p.text, $1, 'gi') AS m
                WHERE p.text IS NOT NULL
                  AND p.created_at >= now() - ($2 + 1) * interval '1 day'
                  AND p.created_at <  now() -  $2      * interval '1 day'
+                 AND m[1] NOT LIKE '#%'
+               GROUP BY lower(m[2]), p.uri, p.created_at
+               HAVING count(*) >= CASE WHEN lower(m[2]) LIKE '% %' THEN 1 ELSE 2 END
                ON CONFLICT DO NOTHING"#,
         )
         .bind(re)
@@ -1093,17 +1117,29 @@ mod tests {
         assert!(!re.is_match("the skater landed it"));
     }
 
-    /// The trigger writes 'kw:' || m[1], so group 1 MUST be the matched
-    /// term — not the boundary (the bug that filled the tag table with
-    /// 'kw:', 'kw:#' garbage and left keyword matching dead).
+    /// The trigger writes 'kw:' || m[2] (group 2 is the term; group 1 is
+    /// the leading boundary, which the trigger reads to spot `#`-prefixed
+    /// occurrences). The trailing boundary is non-capturing so a later shape
+    /// change cannot silently shift the group indices again (an earlier bug
+    /// captured the boundary instead of the term and filled the tag table
+    /// with 'kw:', 'kw:#' garbage, leaving keyword matching dead).
     #[test]
     fn kw_regex_captures_the_term() {
         let terms: Vec<String> = vec!["outer space".to_string(), "spaceflight".to_string()];
         let re = regex::Regex::new(&kw_regex(&terms)).unwrap();
         let caps = re.captures("we love outer space tonight").unwrap();
-        assert_eq!(caps.get(1).unwrap().as_str(), "outer space");
+        assert_eq!(caps.get(1).unwrap().as_str(), " ");
+        assert_eq!(caps.get(2).unwrap().as_str(), "outer space");
         let caps = re.captures("a spaceflight launch").unwrap();
-        assert_eq!(caps.get(1).unwrap().as_str(), "spaceflight");
+        assert_eq!(caps.get(2).unwrap().as_str(), "spaceflight");
+        // A '#' boundary flags a hashtag occurrence (excluded from the
+        // threshold) while group 2 still carries the bare term.
+        let caps = re.captures("#spaceflight builders").unwrap();
+        assert_eq!(caps.get(1).unwrap().as_str(), "#");
+        assert_eq!(caps.get(2).unwrap().as_str(), "spaceflight");
+        // start-of-string boundary is the empty capture.
+        let caps = re.captures("spaceflight launch").unwrap();
+        assert_eq!(caps.get(1).unwrap().as_str(), "");
         // whole-word only
         assert!(!re.is_match("outer spaces"));
     }
@@ -1118,6 +1154,117 @@ mod tests {
         assert!(!re.is_match("adorn your space with art"));
         assert!(re.is_match("the outer space station"));
         assert!(re.is_match("#space"));
+    }
+
+    /// Keywords are emitted twice: the plain key (an exact tag token, so a
+    /// post carrying only the literal `#camp` hashtag joins a keyword
+    /// subscription) and the `kw:` key (the threshold-gated rows written by
+    /// the ingest trigger / repair).
+    #[test]
+    fn topic_terms_emit_plain_and_kw_keys() {
+        let terms = topic_terms(&[find_topic("camping").unwrap()]);
+        assert!(terms.iter().any(|x| x == "camp"), "plain keyword key");
+        assert!(terms.iter().any(|x| x == "kw:camp"), "thresholded kw: key");
+        assert!(terms.iter().any(|x| x == "camping"), "hashtag tag key stays plain");
+    }
+
+    /// End-to-end ingest-trigger precision (migration 118): one idiomatic
+    /// "camp" must not join the camping feed, two bare mentions must, and a
+    /// lone #camp hashtag qualifies through its literal tag row.
+    #[tokio::test]
+    async fn kw_threshold_gates_idioms_but_not_hashtags() {
+        let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
+        // sync_topic_terms spawns repair_kw_rows when the stored marker is
+        // stale; its global kw: purge would race these assertions (and
+        // sibling tests). Pin the marker to the current regex so the spawn
+        // is skipped — classification under test happens in the trigger.
+        let mut kw_terms: Vec<String> = TOPICS
+            .iter()
+            .flat_map(|t| t.keywords.iter().map(|x| x.to_lowercase()))
+            .collect();
+        kw_terms.sort();
+        kw_terms.dedup();
+        let re = kw_regex(&kw_terms);
+        sqlx::query(
+            "INSERT INTO appview_feed_settings (key, value) VALUES ('kw_rows_repaired', $1) \
+             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+        )
+        .bind(&re)
+        .execute(&pool)
+        .await
+        .expect("pin repair marker");
+        // The trigger reads kw_regex from appview_feed_settings — sync it so
+        // the probe inserts are classified with the current rule.
+        sync_topic_terms(&pool).await;
+
+        let u = crate::ap::testutil::unique();
+        let posts = [
+            ("idiom", "I am not really in that camp, though"),
+            ("genuine", "Camping trip: we set up camp by the lake and broke camp at dawn"),
+            ("hashtag", "#camp is where I will be all weekend"),
+        ];
+        let mut uris = Vec::new();
+        for (label, text) in posts {
+            let uri = format!("at://did:plc:kwt{u}/app.bsky.feed.post/{label}");
+            sqlx::query(
+                "INSERT INTO appview_posts (uri, cid, author_did, text, created_at) \
+                 VALUES ($1, $2, $3, $4, now())",
+            )
+            .bind(&uri)
+            .bind(format!("cid_{u}_{label}"))
+            .bind(format!("did:plc:kwt{u}"))
+            .bind(text)
+            .execute(&pool)
+            .await
+            .expect("insert probe post");
+            uris.push(uri);
+        }
+
+        // (a) single bare idiom mention: no kw:camp row.
+        let idiom_kw: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM appview_post_tags WHERE tag = 'kw:camp' AND uri = $1",
+        )
+        .bind(&uris[0])
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(idiom_kw, 0, "one idiomatic 'camp' must not qualify");
+        // (b) two bare mentions: kw:camp row exists.
+        let genuine_kw: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM appview_post_tags WHERE tag = 'kw:camp' AND uri = $1",
+        )
+        .bind(&uris[1])
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(genuine_kw, 1, "two bare mentions must qualify");
+        // (c) hashtag-only post: literal `camp` row, no kw: row.
+        let (literal, hashtag_kw): (i64, i64) = (
+            sqlx::query_scalar(
+                "SELECT count(*) FROM appview_post_tags WHERE tag = 'camp' AND uri = $1",
+            )
+            .bind(&uris[2])
+            .fetch_one(&pool)
+            .await
+            .unwrap(),
+            sqlx::query_scalar(
+                "SELECT count(*) FROM appview_post_tags WHERE tag = 'kw:camp' AND uri = $1",
+            )
+            .bind(&uris[2])
+            .fetch_one(&pool)
+            .await
+            .unwrap(),
+        );
+        assert_eq!(literal, 1, "#camp writes its literal tag row");
+        assert_eq!(hashtag_kw, 0, "a hashtag occurrence never counts as a bare mention");
+
+        // Feed level: same classification through query_feed_rows.
+        let terms = topic_terms(&[find_topic("camping").unwrap()]);
+        let rows = query_feed_rows(&pool, &terms, 100, 0).await.expect("feed query");
+        let seen = |uri: &str| rows.iter().any(|r| r.uri == uri);
+        assert!(!seen(&uris[0]), "idiom post must not join the camping feed");
+        assert!(seen(&uris[1]), "genuine post must join the camping feed");
+        assert!(seen(&uris[2]), "#camp post must join via its literal tag row");
     }
 
     #[test]

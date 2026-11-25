@@ -197,18 +197,13 @@ pub struct SourceMatch {
 }
 
 /// Tag posts with the subscribed source that produced them (feed chips).
-/// Boundary-checked `#tag` presence. The local fetch is substring-based
-/// (ILIKE), so chip assignment must verify the token end — `#cats` must not
-/// claim `#catsky` posts.
+/// Shares `crate::tags::text_has_hashtag` — the single hashtag-token rule on
+/// every other surface — so chip assignment cannot drift from subscription
+/// matching: the local fetch is substring-based (ILIKE), so the matcher must
+/// verify both token edges, including `_` (`#cats` must not claim `#catsky`
+/// posts, nor `#camp` claim `#camp_x`).
 fn post_contains_tag(p: &FeedPost, tag: &str) -> bool {
-    let lower = p.content.to_lowercase();
-    let needle = format!("#{}", tag.to_lowercase());
-    lower.match_indices(&needle).any(|(i, _)| {
-        lower
-            .as_bytes()
-            .get(i + needle.len())
-            .map_or(true, |c| !c.is_ascii_alphanumeric())
-    })
+    crate::tags::text_has_hashtag(&p.content, tag)
 }
 
 /// Crate-visible for the group-scope provenance stamping (`sources.rs`), which
