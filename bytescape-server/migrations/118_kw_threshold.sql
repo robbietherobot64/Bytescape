@@ -11,9 +11,12 @@
 --     keyword keys in `topic_terms`), so a lone `#camp` post still joins.
 -- Replaces migration 068's definition (same function, idempotent). Every
 -- write surface applies the same rule: this trigger for new posts, and
--- `repair_kw_rows` (marker `kw_regex`, recomputed at startup) for the 7-day
--- window readers query — the repair marker is the regex string, so a rule
--- change re-scores the visible window on next boot.
+-- `repair_kw_rows` (marker `kw_rows_repaired`, checked at startup) for the 7-day
+-- window readers query — the repair marker is the rule-versioned value
+-- `KW_RULE_VERSION + "|" + regex` (`v118|…`), so BOTH a vocabulary edit and
+-- a threshold-rule change alone (this migration: the regex text is
+-- unchanged) mismatch the stored marker and self-score the visible window on
+-- the next boot.
 CREATE OR REPLACE FUNCTION appview_posts_extract_tags() RETURNS trigger AS $$
 DECLARE kw_re text;
 BEGIN

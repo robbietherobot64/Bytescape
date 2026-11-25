@@ -469,12 +469,19 @@ pub async fn sync_topic_terms(pool: &sqlx::PgPool) {
         return;
     }
     // Keyword rows are derived data; re-derive whenever the regex changes
-    // (vocabulary edit). The marker makes the repair crash-safe: a boot that
-    // dies mid-repair re-runs it next time. The pre-fix regex captured the
-    // boundary instead of the term, so every historical row was garbage
-    // ('kw:', 'kw:#', …) and keyword matching silently never worked.
+    // (vocabulary edit) OR the rule-version prefix changes. The marker value
+    // is "vN|<regex>", so a threshold-rule change alone (migration 118:
+    // HAVING counts, '#' exclusion) mismatches and self-fires repair on the
+    // first boot after deploy — the regex text is identical, but the rule
+    // that derived the stored rows is not. The marker also makes the repair
+    // crash-safe: a boot that dies mid-repair re-runs it next time (the
+    // marker is written only after all day chunks complete). The pre-fix
+    // regex captured the boundary instead of the term, so every historical
+    // row was garbage ('kw:', 'kw:#', …) and keyword matching silently
+    // never worked.
     // Spawned, not awaited — it is the "one heavy scan" migration 068 keeps
     // out of band, and blocking startup here delays the bind.
+    let marker = format!("{KW_RULE_VERSION}|{re}");
     let repaired = sqlx::query_scalar::<_, String>(
         "SELECT value FROM appview_feed_settings WHERE key = 'kw_rows_repaired'",
     )
@@ -482,23 +489,36 @@ pub async fn sync_topic_terms(pool: &sqlx::PgPool) {
     .await
     .ok()
     .flatten();
-    if repaired.as_deref() != Some(re.as_str()) {
+    if repaired.as_deref() != Some(marker.as_str()) {
         let pool = pool.clone();
         let re = re.clone();
-        tokio::spawn(async move { repair_kw_rows(&pool, &re).await });
+        let marker = marker.clone();
+        tokio::spawn(async move { repair_kw_rows(&pool, &re, &marker).await });
     }
     tracing::info!("[FEEDGEN] synced {} topic keyword terms", terms.len());
 }
+
+/// Bump when the kw: row derivation RULE changes (not merely the regex
+/// text): the repair marker is `"vN|" + regex`, so a rule change alone
+/// mismatches the stored marker and self-triggers repair on the first boot
+/// after deploy — no manual DB writes. Migration 118 (>=2 bare occurrences,
+/// >=1 multi-word phrases, `#` occurrences excluded from the count) = v118.
+const KW_RULE_VERSION: &str = "v118";
 
 /// Purge the stale `kw:` rows and re-derive keyword rows for the 7-day
 /// window readers use (`query_feed_rows`). Day-chunked so each scan is
 /// bounded and the firehose ingest trigger gets pool time between chunks —
 /// one giant scan here once froze the ingest pipeline. Out of band per
 /// migration 068; guarded by a crash-safe marker in `appview_feed_settings`
-/// (the marker value IS the regex, so a threshold rule change re-runs this
-/// on next boot — the visible window re-scores; rows older than 7 days are
-/// never read by the feed, so nothing else needs a backfill).
-async fn repair_kw_rows(pool: &sqlx::PgPool, re: &str) {
+/// whose value is `KW_RULE_VERSION + "|" + regex`: a vocabulary edit (regex
+/// text change) OR a rule-version bump re-runs this on the next boot, and
+/// the version prefix is what makes a threshold-rule-only change
+/// self-trigger (migration 118 changed the HAVING rule, not the regex, so
+/// an unversioned regex marker would have matched and left the old lenient
+/// rows visible for the whole 7-day window). The visible window re-scores;
+/// rows older than 7 days are never read by the feed, so nothing else needs
+/// a backfill.
+async fn repair_kw_rows(pool: &sqlx::PgPool, re: &str, marker: &str) {
     if let Err(e) = sqlx::query("DELETE FROM appview_post_tags WHERE tag LIKE 'kw:%'")
         .execute(pool)
         .await
@@ -545,11 +565,13 @@ async fn repair_kw_rows(pool: &sqlx::PgPool, re: &str) {
         }
         tokio::time::sleep(std::time::Duration::from_millis(200)).await;
     }
+    // Written only after every day chunk succeeded: a crash mid-repair leaves
+    // the marker stale, so the next boot re-runs the whole repair.
     if let Err(e) = sqlx::query(
         "INSERT INTO appview_feed_settings (key, value) VALUES ('kw_rows_repaired', $1) \
          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
     )
-    .bind(re)
+    .bind(marker)
     .execute(pool)
     .await
     {
@@ -1176,8 +1198,9 @@ mod tests {
         let Some(pool) = crate::ap::testutil::connect_pool().await else { return };
         // sync_topic_terms spawns repair_kw_rows when the stored marker is
         // stale; its global kw: purge would race these assertions (and
-        // sibling tests). Pin the marker to the current regex so the spawn
-        // is skipped — classification under test happens in the trigger.
+        // sibling tests). Pin the marker to the current versioned value
+        // ("vN|<regex>") so the spawn is skipped — classification under test
+        // happens in the trigger.
         let mut kw_terms: Vec<String> = TOPICS
             .iter()
             .flat_map(|t| t.keywords.iter().map(|x| x.to_lowercase()))
@@ -1189,7 +1212,7 @@ mod tests {
             "INSERT INTO appview_feed_settings (key, value) VALUES ('kw_rows_repaired', $1) \
              ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
         )
-        .bind(&re)
+        .bind(format!("{KW_RULE_VERSION}|{re}"))
         .execute(&pool)
         .await
         .expect("pin repair marker");
