@@ -33,6 +33,17 @@
 }
 
 bytescape.social {
+	# Audit F-2: security headers on every response (HSTS, nosniff,
+	# frame-ancestors, referrer policy). CSP intentionally omitted — the
+	# React app relies on inline styles and Google Fonts; see
+	# docs/security-audit-2026-11-24.md owner decisions.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
 	@oauth_meta path /oauth/client-metadata.json
 	handle @oauth_meta {
 		rewrite * /client-metadata.json

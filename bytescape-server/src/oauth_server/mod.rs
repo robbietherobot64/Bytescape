@@ -105,7 +105,14 @@ async fn par_endpoint(
 
     // Fetch client metadata from client_id URL
     let client_metadata = fetch_client_metadata(&req.client_id).await
-        .map_err(|e| crate::error::AppError::Internal(format!("Failed to fetch client metadata: {e}")))?;
+        .map_err(|e| match e {
+            FetchError::Rejected(reason) => {
+                crate::error::AppError::BadRequest(format!("client_id rejected: {reason}"))
+            }
+            FetchError::Fetch(msg) => {
+                crate::error::AppError::Internal(format!("Failed to fetch client metadata: {msg}"))
+            }
+        })?;
 
     // Verify redirect_uri is in client metadata
     let redirect_uris: Vec<&str> = client_metadata
@@ -495,8 +502,26 @@ async fn handle_refresh_grant(
 
 // ─── Helpers ────────────────────────────────────────────────
 
-async fn fetch_client_metadata(client_id: &str) -> Result<Value, String> {
-    // For localhost dev clients, construct virtual metadata
+/// Outcome of a client-metadata lookup: `Rejected` = the guard refused the
+/// URL before any network call (bad input, 4xx); `Fetch` = an actual
+/// fetch/parse failure (5xx).
+#[derive(Debug)]
+enum FetchError {
+    Rejected(String),
+    Fetch(String),
+}
+
+impl std::fmt::Display for FetchError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            FetchError::Rejected(e) => write!(f, "rejected: {e}"),
+            FetchError::Fetch(e) => write!(f, "{e}"),
+        }
+    }
+}
+
+async fn fetch_client_metadata(client_id: &str) -> Result<Value, FetchError> {
+    // For localhost dev clients, construct virtual metadata (no fetch)
     if client_id.starts_with("http://localhost") {
         return Ok(json!({
             "client_id": client_id,
@@ -510,9 +535,23 @@ async fn fetch_client_metadata(client_id: &str) -> Result<Value, String> {
         }));
     }
 
-    // Fetch from URL
-    let resp = reqwest::get(client_id).await.map_err(|e| format!("HTTP error: {e}"))?;
-    let metadata: Value = resp.json().await.map_err(|e| format!("JSON parse error: {e}"))?;
+    // SSRF guard: reject loopback / private / link-local / cloud-metadata
+    // targets (and non-https) BEFORE any fetch — PAR passes attacker-
+    // controlled client_id straight through here.
+    crate::ap::remote::guard_url(client_id).map_err(FetchError::Rejected)?;
+
+    // Guarded client re-validates every redirect hop (bare reqwest::get
+    // would follow redirects to blocked addresses unguarded).
+    let client = crate::ap::remote::guarded_client().map_err(FetchError::Fetch)?;
+    let resp = client
+        .get(client_id)
+        .send()
+        .await
+        .map_err(|e| FetchError::Fetch(format!("HTTP error: {e}")))?;
+    let metadata: Value = resp
+        .json()
+        .await
+        .map_err(|e| FetchError::Fetch(format!("JSON parse error: {e}")))?;
     Ok(metadata)
 }
 
@@ -567,4 +606,94 @@ async fn issue_dpop_nonce(pool: &sqlx::PgPool) -> Result<String, sqlx::Error> {
 fn base64_url_encode(data: &[u8]) -> String {
     use base64::Engine;
     base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(data)
+}
+
+#[cfg(test)]
+mod ssrf_tests {
+    use super::fetch_client_metadata;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+
+    /// Guard rejects loopback / private / link-local / cloud-metadata targets
+    /// and non-https URLs — and does so WITHOUT opening any connection
+    /// (a local listener sees zero connections).
+    #[tokio::test]
+    async fn fetch_client_metadata_rejects_guarded_targets_without_connecting() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let conns = Arc::new(AtomicUsize::new(0));
+        let counter = conns.clone();
+        tokio::spawn(async move {
+            loop {
+                match listener.accept().await {
+                    Ok(_) => {
+                        counter.fetch_add(1, Ordering::SeqCst);
+                    }
+                    Err(_) => break,
+                }
+            }
+        });
+
+        let targets = [
+            format!("http://127.0.0.1:{port}/metadata.json"), // listener URL
+            "http://169.254.169.254/latest/meta-data/".into(),
+            "http://10.0.1.3/x".into(),
+            "http://192.168.1.1/x".into(),
+            "http://[::1]/x".into(),
+            "https://127.0.0.1/x".into(),
+            "https://10.0.0.1/x".into(),
+            "https://[fd00::1]/x".into(),
+            "non-http".into(),
+        ];
+        for url in targets {
+            let err = fetch_client_metadata(&url)
+                .await
+                .expect_err("must reject {url}");
+            assert!(
+                matches!(err, super::FetchError::Rejected(_)),
+                "{url} must be guard-rejected, got: {err}"
+            );
+        }
+
+        // No connection ever reached the listener.
+        match tokio::time::timeout(
+            std::time::Duration::from_millis(200),
+            async {
+                tokio::task::yield_now().await;
+                conns.load(Ordering::SeqCst)
+            },
+        )
+        .await
+        {
+            Ok(count) => assert_eq!(count, 0, "guard must reject before any fetch"),
+            Err(_) => panic!("timeout"),
+        }
+    }
+
+    /// Localhost dev shortcut unchanged: virtual metadata, no fetch, no guard.
+    #[tokio::test]
+    async fn fetch_client_metadata_keeps_localhost_virtual_metadata() {
+        let md = fetch_client_metadata("http://localhost:1420/oauth-client-metadata.json")
+            .await
+            .expect("localhost shortcut must stay green");
+        assert_eq!(
+            md["client_id"],
+            "http://localhost:1420/oauth-client-metadata.json"
+        );
+        assert!(md.get("redirect_uris").is_some());
+    }
+
+    /// Well-formed https URL with a literal public IP passes the guard stage
+    /// (fetch itself fails against a non-listener address — that's fine, this
+    /// asserts it is no longer a Rejection).
+    #[tokio::test]
+    async fn fetch_client_metadata_guard_passes_public_targets() {
+        let err = fetch_client_metadata("https://93.184.216.34/meta.json")
+            .await
+            .expect_err("fetch fails (no server) but must not be guard-rejected");
+        assert!(
+            matches!(err, super::FetchError::Fetch(_)),
+            "public https target must pass guard, got: {err}"
+        );
+    }
 }
