@@ -342,6 +342,11 @@ export default function LandingPage({ onJoin }: Props) {
         '--fy',
         `${(fragStartTop + e * (fragEndTop - fragStartTop)).toFixed(1)}px`,
       );
+      // Wall quads are fully faded by p >= 0.625 - from there the hero is
+      // on screen over the field, so release inert and let keyboard focus
+      // and clicks reach its controls. Re-applied if scrolling back up.
+      if (p >= 0.63) hero.removeAttribute('inert');
+      else hero.setAttribute('inert', '');
     };
     const onScroll = (): void => {
       if (!raf) raf = requestAnimationFrame(applyFrame);
@@ -352,7 +357,8 @@ export default function LandingPage({ onJoin }: Props) {
         intro.style.setProperty('--lp-runway', `${runwayPx}px`);
         // The hero (and its buttons) sits behind the opaque wall in run
         // mode: make it inert so keyboard focus can't land on invisible
-        // controls; removed again whenever run mode ends.
+        // controls; applyFrame releases it once the wall has fully opened
+        // (p >= 0.63); removed again whenever run mode ends.
         hero.setAttribute('inert', '');
       } else {
         intro.dataset.introMode = 'reduced';
