@@ -90,7 +90,15 @@ function getInitialPhase(): AppPhase {
 // stash below, which strips its query via replaceState, can never flip the
 // screen mid-session; popstate re-evaluates for back/forward navigation.
 // Gate predicate (identical at both evaluation sites):
-//   pathname === '/' && no query && no hash
+//   pathname === '/' && no query other than ?theme && no hash
+
+/** Landing gate query: true when the search string is empty apart from
+ *  `?theme` (the skin-comparison param, which must not trip the gate). */
+function landingQueryIsBare(): boolean {
+  const params = new URLSearchParams(window.location.search);
+  params.delete('theme');
+  return params.toString() === '';
+}
 
 /** Known SPA paths: landing, app shell, OAuth return, and the human profile
  *  pages (Caddy content-negotiates /@* to this SPA). */
@@ -111,11 +119,11 @@ export default function App() {
   // query is what keeps a mid-flow reload on the auth flow (non-empty search
   // → gate off) while a bare `/` reload lands back on the landing.
   const [landingForLogin, setLandingForLogin] = React.useState(
-    () => !isAddAccountPopup() && window.location.pathname === '/' && !window.location.search && !window.location.hash,
+    () => !isAddAccountPopup() && window.location.pathname === '/' && landingQueryIsBare() && !window.location.hash,
   );
   useEffect(() => {
     const onPop = () =>
-      setLandingForLogin(window.location.pathname === '/' && !window.location.search && !window.location.hash);
+      setLandingForLogin(window.location.pathname === '/' && landingQueryIsBare() && !window.location.hash);
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
