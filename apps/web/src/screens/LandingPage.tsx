@@ -89,7 +89,7 @@ const FLOW_STEPS = [
   {
     icon: 'Import',
     title: 'Upload your archive',
-    body: 'Facebook, Instagram, Threads export — we walk you through the process.',
+    body: 'Facebook, Instagram, Threads, Mastodon export - we walk you through the process',
   },
   {
     icon: 'Vault',
@@ -297,7 +297,7 @@ export default function LandingPage({ onJoin }: Props) {
                 populated with content from Bluesky, Mastodon, Lemmy, PieFed, and more.
               </p>
               <p className="lp-lede-follow">
-                Log in with Bluesky or Mastodon and your identity is linked to the wider open web.
+                Log in with Bluesky or Mastodon and your identity is linked to the wider open web,
                 with the ability for full migration of followers, media, and posts. Self-host your
                 own open source social network and reclaim your feeds today!
               </p>
@@ -369,9 +369,7 @@ export default function LandingPage({ onJoin }: Props) {
               <p className="lp-kicker">the actual mechanism - how your feed gets filled</p>
               <h2 id="lp-interests-title">you pick your interests, there&apos;s no algorithm.</h2>
               <p className="lp-section-sub">
-                This is the real interest picker from the app: pick what you&apos;re into and your
-                primary feed fills with those topics from Bluesky, Mastodon, Lemmy and more. no
-                spyware, no tracking, no black-box algorithms, no ads - you&apos;re in control.
+                we give users control - no spyware/tracking, no black-box algorithms, no ads
               </p>
             </div>
             <div className="lp-theme-window">
