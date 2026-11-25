@@ -312,6 +312,13 @@ export default function LandingPage({ onJoin }: Props) {
     let runwayPx = 0;
     let raf = 0;
     let disposed = false;
+    // Re-measure continuity (scroll-jump fix): accumulated delta of the
+    // intro's document top between re-measures, plus the last measured doc
+    // top. applyFrame adds topOffset to -rect.top so p stays continuous when
+    // fonts.ready/resize/skin swap re-measure at a different scroll. Reset to
+    // 0/null whenever run mode ends (setMode(false)).
+    let topOffset = 0;
+    let lastIntroDocTop: number | null = null;
 
     // Stage-relative anchor rects measured in measure(). Once the stage is
     // pinned (p > 0) these are constant on-screen targets, so every frame
@@ -330,9 +337,14 @@ export default function LandingPage({ onJoin }: Props) {
       raf = 0;
       if (intro.dataset.introMode !== 'run') return;
       const rect = intro.getBoundingClientRect();
-      const p = Math.min(1, Math.max(0, -rect.top / runwayPx));
+      // topOffset holds the intro's accumulated document-position delta from
+      // re-measures (see measure()), so p stays continuous across them.
+      const p = Math.min(1, Math.max(0, (-rect.top + topOffset) / runwayPx));
       const e = 1 - Math.pow(1 - p, 3); // easeOutCubic handoff
       intro.style.setProperty('--p', p.toFixed(4));
+      // Eased progress (easeOutCubic) exposed for CSS fade timing - the
+      // graffiti fades on the same curve as its --gx/--gy motion.
+      intro.style.setProperty('--eased', e.toFixed(4));
       intro.style.setProperty('--gx', `${(e * (gEndLeft - gLeft)).toFixed(1)}px`);
       intro.style.setProperty('--gy', `${(e * (gEndTop - gTop)).toFixed(1)}px`);
       intro.style.setProperty(
@@ -364,9 +376,12 @@ export default function LandingPage({ onJoin }: Props) {
       } else {
         intro.dataset.introMode = 'reduced';
         hero.removeAttribute('inert');
+        topOffset = 0;
+        lastIntroDocTop = null;
         scroller.removeEventListener('scroll', onScroll);
         intro.style.removeProperty('--lp-runway');
         intro.style.removeProperty('--p');
+        intro.style.removeProperty('--eased');
         intro.style.removeProperty('--gx');
         intro.style.removeProperty('--gy');
         intro.style.removeProperty('--fx');
@@ -392,6 +407,16 @@ export default function LandingPage({ onJoin }: Props) {
         for (const q of wallQs) q.style.removeProperty('background-position');
         return;
       }
+      // Intro-document-position continuity across re-measures (fonts.ready,
+      // resize, skin swap): the intro top is read from the same natural,
+      // strip-applied state every time. Delta it against the previous reading
+      // and compensate applyFrame's p by that delta - scroll-invariant, since
+      // p = (scrollY - introDocTop + topOffset) collapses to progress against
+      // the first-measured doc top regardless of the scroll each measure ran
+      // at. Reset to 0/null whenever run mode ends (setMode(false)).
+      const introDocTop = intro.getBoundingClientRect().top + scroller.scrollTop;
+      if (lastIntroDocTop !== null) topOffset += introDocTop - lastIntroDocTop;
+      lastIntroDocTop = introDocTop;
       const stageRect = stage.getBoundingClientRect();
       // Brick seams: each quadrant's gradient starts at its own origin, so
       // shift every tile's background back to the stage's top-left — mortar
@@ -461,6 +486,7 @@ export default function LandingPage({ onJoin }: Props) {
       delete intro.dataset.introMode;
       intro.style.removeProperty('--lp-runway');
       intro.style.removeProperty('--p');
+      intro.style.removeProperty('--eased');
       intro.style.removeProperty('--gx');
       intro.style.removeProperty('--gy');
       intro.style.removeProperty('--fx');

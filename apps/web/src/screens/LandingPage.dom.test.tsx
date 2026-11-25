@@ -134,6 +134,13 @@ describe('LandingPage intro', () => {
     expect(hint).not.toBeNull();
     expect(hint?.getAttribute('aria-hidden')).toBe('true');
     expect(hint?.textContent).toMatch(/scroll/);
+    // Hidden until run mode (default matchMedia polyfill path): the driver
+    // lands in reduced mode (jsdom reports clientHeight 0 -> runway < 60),
+    // and the hint's display is gated solely by the stylesheet's
+    // [data-intro-mode='run'] selector - no inline style may pre-show it.
+    // Presence-only: jsdom computes no CSS, so no visibility assertions.
+    expect(intro?.getAttribute('data-intro-mode')).toBe('reduced');
+    expect((hint as HTMLElement).style.display).toBe('');
   });
 
   it('nests the hero inside the intro stage and carries the pixel-art thumb', () => {

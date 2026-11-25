@@ -25,6 +25,10 @@
   --lp-accent-ink: #0d0f12;
   --lp-accent-2: #33ff66;
   --lp-accent-2-ink: #0d0f12;
+  /* Art token: skins re-theme chrome, not the art. Deliberately NOT
+     overridden in the xp/myspace blocks so graffiti art stays the same
+     green under every skin (chrome-agnostic). */
+  --lp-art-accent: #33ff66;
   --lp-hover: #66ff99;
   --lp-line: #ffb000;
   --lp-line-dim: #4a3200;
@@ -913,6 +917,16 @@
 .lp .lp-intro[data-intro-mode='run'] {
   min-height: calc(100vh + var(--lp-runway, 0px));
 }
+/* Desktop field peek (review SHOULD-FIX 1): in run mode the hero fades in
+   only during the last stretch of the scroll - starting where the graffiti
+   lands on the h1 (graffiti is gone by p~=0.293), mostly transparent at
+   mid-scroll so the pixel field (sun/sky/grass) shows through the aperture,
+   fully opaque at p=0.95 (before the fragment crossfade at 0.965).
+   Opacity only - layout untouched; reduced mode never applies this rule,
+   so the final (p=1) hero is exactly the original full-opacity layout. */
+.lp .lp-intro[data-intro-mode='run'] .lp-hero {
+  opacity: clamp(0, calc((var(--p, 0) - 0.3) / 0.65), 1);
+}
 /* Aperture: four brick quadrants translate outward and fade - transform +
    opacity only, no per-frame mask repaint. */
 .lp .lp-wall {
@@ -932,6 +946,9 @@
   position: absolute;
   width: 50%;
   height: 50%;
+  /* Transform+opacity change every frame of the aperture - promote once
+     (run mode only: display:none at rest, so harmless there). */
+  will-change: transform, opacity;
   background-color: #3a2a1a;
   background-image:
     repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.75) 0 2px, transparent 2px 26px),
@@ -943,7 +960,8 @@
 .lp .lp-wall-q-bl { bottom: 0; left: 0; transform: translate(calc(var(--p, 0) * -60vw), calc(var(--p, 0) * 60vh)); }
 .lp .lp-wall-q-br { bottom: 0; right: 0; transform: translate(calc(var(--p, 0) * 60vw), calc(var(--p, 0) * 60vh)); }
 /* Graffiti: two words, mid-screen; JS eases --gx/--gy from its measured
-   rect onto the h1's first line while it fades out (gone by p=0.667).
+   rect onto the h1's first line while it fades out on the same easeOutCubic
+   curve via --eased (gone by p=0.667).
    Dark outline (chrome-agnostic, not a skin recolor): a multi-layer ink
    text-shadow keeps navy or blue fills legible on the fixed brown wall
    under every skin. */
@@ -954,14 +972,14 @@
   top: 50vh;
   z-index: 3;
   margin: 0;
-  color: var(--lp-accent-2);
+  color: var(--lp-art-accent);
   font-family: var(--lp-display);
   font-size: clamp(40px, 8vw, 128px);
   line-height: 0.95;
   text-transform: uppercase;
   white-space: nowrap;
   text-shadow:
-    0 0 18px color-mix(in srgb, var(--lp-accent-2) 45%, transparent),
+    0 0 18px color-mix(in srgb, var(--lp-art-accent) 45%, transparent),
     -2px -2px 0 #16191d,
     2px -2px 0 #16191d,
     -2px 2px 0 #16191d,
@@ -973,7 +991,7 @@
   pointer-events: none;
   transform: translate(var(--gx, 0px), calc(var(--gy, 0px) - 50%)) scaleX(0.9);
   transform-origin: left center;
-  opacity: max(0, calc(1 - var(--p, 0) * 1.5));
+  opacity: max(0, calc(1 - var(--eased, 0) * 1.5));
 }
 .lp .lp-intro[data-intro-mode='run'] .lp-h1-graffiti {
   display: block;
