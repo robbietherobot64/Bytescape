@@ -1028,7 +1028,7 @@ async fn import_ap_listings(
         if !response.status().is_success() {
             failed.push(json!({
                 "url": url,
-                "error": format!("HTTP {}", response.status()),
+                "error": format!("Upstream server returned an error ({})", response.status()),
             }));
             continue;
         }
@@ -1157,7 +1157,7 @@ async fn import_at_listings(
         if !response.status().is_success() {
             failed.push(json!({
                 "uri": uri,
-                "error": format!("HTTP {}", response.status()),
+                "error": format!("Upstream server returned an error ({})", response.status()),
             }));
             continue;
         }
