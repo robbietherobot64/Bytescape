@@ -311,6 +311,7 @@ export default function LandingPage({ onJoin }: Props) {
         : ({ matches: true } as unknown as MediaQueryList);
     let runwayPx = 0;
     let raf = 0;
+    let disposed = false;
 
     // Stage-relative anchor rects measured in measure(). Once the stage is
     // pinned (p > 0) these are constant on-screen targets, so every frame
@@ -437,7 +438,20 @@ export default function LandingPage({ onJoin }: Props) {
     measure();
     window.addEventListener('resize', onResize);
     if (typeof motion.addEventListener === 'function') motion.addEventListener('change', onResize);
+    // The pixel webfont swaps in after first paint, growing the copy column
+    // and shifting the vertically-centered thumb; re-measure once fonts land
+    // so the fragment's end anchor still matches the thumb exactly.
+    void (async () => {
+      try {
+        await document.fonts?.ready;
+      } catch {
+        /* no font-loading API */
+      }
+      if (disposed) return;
+      measure();
+    })();
     return () => {
+      disposed = true;
       window.removeEventListener('resize', onResize);
       if (typeof motion.removeEventListener === 'function') motion.removeEventListener('change', onResize);
       scroller.removeEventListener('scroll', onScroll);
