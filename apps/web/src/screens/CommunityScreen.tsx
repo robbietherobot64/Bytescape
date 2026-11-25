@@ -6,6 +6,7 @@ import {
   type GroupView,
   type GroupRef,
 } from '../utils/api';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 
 /**
  * Community page — a Bytescape-native home for one group (Lemmy/PieFed
@@ -29,6 +30,7 @@ export default function CommunityScreen({
   const [loading, setLoading] = useState(false);
   const [following, setFollowing] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
+  useDocumentTitle('Community');
 
   const load = useCallback(async () => {
     setLoading(true);

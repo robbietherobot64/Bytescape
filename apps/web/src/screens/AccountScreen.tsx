@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { accountApi, oauthApi, userFromToken, apiErrorDisplay, type LinkedAccount } from '../utils/api';
 import { PlatformLogo } from '../components/brand/PlatformLogos';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 
 function displayExternalName(username: string): string {
   return username.replace(/@https?:\/\//g, '@').replace(/https?:\/\//g, '');
@@ -57,6 +58,7 @@ export default function AccountScreen() {
 
   // Import guide
   const [guideStep, setGuideStep] = useState(0);
+  useDocumentTitle('Account');
 
   const loadAccounts = useCallback(async () => {
     setLoading(true);

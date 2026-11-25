@@ -1,4 +1,5 @@
 import FeedLayout from '../components/FeedLayout';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 
 interface Props {
   onNavigate?: (tab: string) => void;
@@ -14,6 +15,7 @@ interface Props {
 // open state would reset on every remount. App (always mounted) owns the
 // modal and consumes the event.
 export default function FeedScreen({ onNavigate, onLogout, onInterests, activeTab, interestsRequest }: Props) {
+  useDocumentTitle('Home');
   return (
     <FeedLayout
       onNavigate={onNavigate}

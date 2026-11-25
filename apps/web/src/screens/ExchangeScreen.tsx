@@ -18,6 +18,7 @@ import {
   intentLabel,
   priceFieldApplies,
 } from '../utils/classifieds';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 
 /** Feed-shaped scopes: the same four tabs the main feed exposes. `home` is
  *  the unscoped browse; `following`/`hashtags` are viewer-scoped; `feeds`
@@ -328,6 +329,7 @@ export default function ExchangeScreen() {
   const [sensitive, setSensitive] = useState(false);
   const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [locationText, setLocationText] = useState('');
+  useDocumentTitle('Exchange');
 
   const activeCategory = useMemo(
     () => categories.find((c) => c.rkey === newCategory),

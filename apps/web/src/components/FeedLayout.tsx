@@ -5,7 +5,7 @@ import FeedCatalog from './FeedCatalog';
 import NewPostsPill from './NewPostsPill';
 import { SourceSearch, SourcesPanel, type SuggestedCommunityItem } from '@bytescape/events-ui';
 import OAuthCallback from './OAuthCallback';
-import { feedApi, storiesApi, subscriptionApi, rssApi, profileApi, feedgenApi, settingsApi, groupsApi, suggestedGroupHandle, formatSubscriberCount, api as authedFetch, type FeedPost, type StoryGroup, type Subscription, type RssSubscription, type SuggestedGroup } from '../utils/api';
+import { feedApi, storiesApi, subscriptionApi, rssApi, profileApi, feedgenApi, settingsApi, groupsApi, suggestedGroupHandle, formatSubscriberCount, api as authedFetch, apiErrorDisplay, type FeedPost, type StoryGroup, type Subscription, type RssSubscription, type SuggestedGroup } from '../utils/api';
 import StoriesRail from './stories/StoriesRail';
 import StoryViewer from './stories/StoryViewer';
 import StoryComposer from './stories/StoryComposer';
@@ -584,23 +584,18 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
   }, [sortMode]);
 
   const loadMore = useCallback(async () => {
-    console.log('[loadMore] called —', { loadingMore, hasMore, cursor, prefetchedLength: prefetchedPage?.length ?? 0, activeFiltersSize: activeFilters.size });
     if (loadingMore || !hasMore) {
-      console.log('[loadMore] guard blocked —', { loadingMore, hasMore });
       return;
     }
     setLoadingMore(true);
     try {
       // If we have a pre-fetched page from Phase 2, use it instantly
       if (prefetchedPage && prefetchedPage.length > 0) {
-        console.log('[loadMore] using pre-fetched page (' + prefetchedPage.length + ' items)');
         // Sort-aware merge (parked pages are continuation by construction, so
         // this is a dedup + append — but classify anyway, never assume).
         const plan = mergeBatch(prefetchedPage, { mode: 'page' });
-        console.log('[loadMore] after merge:', plan.append.length, 'appended out of', prefetchedPage.length);
         if (plan.append.length === 0) {
           // All pre-fetched posts are duplicates — stop pagination
-          console.log('[loadMore] no new posts in pre-fetched page, setting hasMore=false');
           setHasMore(false);
         }
         setPrefetchedPage(null);  // consumed
@@ -609,7 +604,6 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         // skip AppView posts already shown, and `cursor` for row-level pagination.
         const savedIds = await loadSavedInterests();
         const latestCursor = cursorRef.current;
-        console.log('[loadMore] pre-fetching next page with cursor:', latestCursor);
         feedApi.combined(savedIds, latestCursor, undefined, latestCursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to).then(result => {
           // Live arrivals surface now (top / held counter); only true
           // continuation is parked as the next page.
@@ -618,7 +612,6 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           setCursor(result.cursor || undefined);
           const cursorAdvanced = Boolean(result.cursor) && result.cursor !== latestCursor;
           setHasMore(result.has_more && (next.append.length > 0 || cursorAdvanced));
-          console.log('[loadMore] pre-fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length, parked: next.append.length });
         }).catch(e => {
           console.warn('[loadMore] pre-fetch failed:', e);
         });
@@ -629,7 +622,6 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           const author = authorFilters.map(f =>
             f.startsWith('author:') ? f.slice(7) : f.slice(8)
           ).join(',');
-          console.log('[loadMore] fetching author-filtered combined with cursor:', cursor, { author });
           const savedIds = await loadSavedInterests();
           const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
           const plan = mergeBatch(result.items, { mode: 'page' });
@@ -639,9 +631,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           // seed heavily, so dupes with a deeper cursor are still progress.
           const cursorAdvanced = Boolean(result.cursor) && result.cursor !== cursor;
           setHasMore(result.has_more && (plan.append.length > 0 || plan.atTop.length > 0 || plan.held.length > 0 || cursorAdvanced));
-          console.log('[loadMore] author-filtered fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length });
         } else {
-          console.log('[loadMore] fetching filtered sources with cursor:', cursor);
           const sourcesStr = Array.from(activeFilters).join(',');
           const result = await feedApi.sources(sourcesStr, cursor);
           const plan = mergeBatch(result.items, { mode: 'page' });
@@ -651,16 +641,13 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           // seed heavily, so dupes with a deeper cursor are still progress.
           const cursorAdvanced = Boolean(result.cursor) && result.cursor !== cursor;
           setHasMore(result.has_more && (plan.append.length > 0 || plan.atTop.length > 0 || plan.held.length > 0 || cursorAdvanced));
-          console.log('[loadMore] filtered fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length });
         }
       } else {
-        console.log('[loadMore] fetching normal combined with cursor:', cursor);
         const savedIds = await loadSavedInterests();
         // Pass cursor as both cursor and since to paginate past already-shown posts
         const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
         // Sort-aware merge: dedup + placement per the active sort (never raw-append)
         const plan = mergeBatch(result.items, { mode: 'page' });
-        console.log('[loadMore] combined fetch done —', { newCursor: result.cursor, hasMore: result.has_more, items: result.items.length, appended: plan.append.length });
         setCursor(result.cursor || undefined);
         // Progress = new content OR a deeper server cursor. An all-dupe page
         // must not end pagination: popular's score-sorted pages overlap the
@@ -775,7 +762,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
             setHasMore(true);
           }
         } catch (e: any) {
-          setError(e.message || 'Failed to load feed');
+          setError(apiErrorDisplay(e) || 'Failed to load feed');
           setPosts([]);
           setLoading(false);
         }
@@ -790,7 +777,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         setCursor(result.cursor || undefined);
         setHasMore(result.has_more);
       } catch (e: any) {
-        setError(e.message || 'Failed to load feed');
+        setError(apiErrorDisplay(e) || 'Failed to load feed');
         setPosts([]);
       } finally {
         setLoading(false);
@@ -827,7 +814,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     } catch (e: any) {
       // Seed failed — surface the error, never fall back to unpersonalized
       // discover/global posts (that leaked random content into the feed).
-      setError(e.message || 'Failed to load feed');
+      setError(apiErrorDisplay(e) || 'Failed to load feed');
       setPosts([]);
       setLoading(false);
       return;
@@ -876,7 +863,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
       loadFeed();
     };
     // Use loadMoreRef so the handler always calls the latest loadMore (avoids stale closure)
-    const loadMoreHandler = () => { console.log('[event] bytescape:loadMore received'); loadMoreRef.current(); };
+    const loadMoreHandler = () => { loadMoreRef.current(); };
     window.addEventListener('bytescape:accountLinked', handler);
     window.addEventListener('bytescape:refreshFeed', refreshHandler);
     window.addEventListener('bytescape:loadMore', loadMoreHandler);

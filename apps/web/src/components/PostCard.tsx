@@ -1032,19 +1032,6 @@ export default function PostCard({
                     >
                       🔇 {muting ? 'Muting...' : `Mute ${post.author.handle}`}
                     </button>
-                    <button
-                      onClick={() => { setMenuOpen(false); alert('Report coming soon'); }}
-                      style={{
-                        display: 'block', width: '100%', padding: '10px 14px',
-                        background: 'none', border: 'none', cursor: 'pointer',
-                        color: 'var(--text-secondary, #999)', fontSize: 13, textAlign: 'left',
-                        borderTop: '1px solid var(--border-color, #333)',
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--surface-hover, #333)')}
-                      onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
-                    >
-                      🚩 Report
-                    </button>
                   </div>
                 )}
               </div>
@@ -1200,7 +1187,7 @@ export default function PostCard({
                   m.mime_type?.startsWith('video') ? (
                     <video key={i} src={m.url} style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 6 }} muted />
                   ) : (
-                    <img key={i} src={m.url} style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 6 }} loading="lazy" />
+                    <img key={i} src={m.url} alt={m.alt_text || ''} style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 6 }} loading="lazy" />
                   )
                 ))}
               </div>
@@ -1277,7 +1264,7 @@ export default function PostCard({
                     <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
                       {post.media.slice(0, 4).map((m, i) => (
                         <div key={i} style={{ width: 80, height: 80, borderRadius: 6, overflow: 'hidden', background: '#000', flexShrink: 0 }}>
-                          {m.mime_type?.startsWith('video') ? <video src={m.url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <img src={m.url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                          {m.mime_type?.startsWith('video') ? <video src={m.url} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <img src={m.url} alt={m.alt_text || ''} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
                         </div>
                       ))}
                     </div>

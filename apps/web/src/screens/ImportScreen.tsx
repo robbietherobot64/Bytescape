@@ -1,5 +1,6 @@
 import ImportStep from '../components/ImportStep';
 import type { TabName } from '../components/tabs';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 
 interface Props {
   onNavigate: (tab: TabName) => void;
@@ -12,6 +13,7 @@ interface Props {
  * for later and returns to the Feed.
  */
 export default function ImportScreen({ onNavigate }: Props) {
+  useDocumentTitle('Import');
   const finish = (tab: TabName) => {
     // Completing or skipping the import finishes new-user onboarding.
     localStorage.setItem('onboarding_complete', 'true');

@@ -42,6 +42,7 @@ export default function StoriesExplorer({
           </select>
           <input
             className="stories-explorer-person"
+            aria-label="Search people"
             placeholder="Search people…"
             value={person}
             onChange={(e) => setPerson(e.target.value)}

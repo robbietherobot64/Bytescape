@@ -268,6 +268,7 @@ export default function ChatDock() {
           <div className="chat-selector-search">
             <input
               type="text"
+              aria-label="Search people to chat"
               placeholder="Search people to chat…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}

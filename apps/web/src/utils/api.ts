@@ -1,5 +1,3 @@
-import { disposeMatrixClient } from './matrix';
-
 const API =
   (import.meta.env.VITE_API_BASE as string | undefined) ||
   (window.location.hostname === 'localhost' ? 'http://localhost:8080' : '');
@@ -341,6 +339,9 @@ export async function switchToAccount(target: SavedAccount): Promise<void> {
  * target account. Both call sites run this exact sequence (call-site
  * lockstep) — and tests vi.mock('../utils/matrix') to intercept it. */
 export async function completeSwitch(): Promise<void> {
+  // Dynamic import intentionally (bundle-hygiene exception): the matrix client
+  // must not load at startup — only when a switch completes.
+  const { disposeMatrixClient } = await import('./matrix');
   disposeMatrixClient();
   window.location.reload();
 }
@@ -1173,7 +1174,10 @@ export function apiErrorDisplay(error: unknown): string {
     return error;
   }
   if (error && typeof error === 'object' && 'message' in error) {
-    return (error as any).message || 'An error occurred';
+    const msg = typeof error.message === 'string' ? error.message : '';
+    // fetch() TypeError surfaces the browser literal on network failure.
+    if (msg === 'Failed to fetch') return 'Connection problem — check your network and try again';
+    return msg || 'An error occurred';
   }
   return 'An error occurred';
 }

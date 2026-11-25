@@ -2,7 +2,7 @@ import React, { useEffect, useState, Suspense } from 'react';
 import LoginFlow, { isAddAccountPopup } from './screens/LoginFlow';
 import LandingPage from './screens/LandingPage';
 import FeedScreen from './screens/FeedScreen';
-import { api, refreshAccessToken, settingsApi, applyAppTheme, normalizeAppTheme, applyThemeOverrides, loadThemeOverrides, userOverrideClassNames, subscribeSessionExpired, clearToken, logoutRemote, setTokens, getSavedAccounts, saveSavedAccounts, clearSessionState, userFromToken } from './utils/api';
+import { api, refreshAccessToken, settingsApi, applyAppTheme, normalizeAppTheme, applyThemeOverrides, loadThemeOverrides, userOverrideClassNames, subscribeSessionExpired, clearToken, logoutRemote, setTokens, getSavedAccounts, saveSavedAccounts, clearSessionState, userFromToken, apiErrorDisplay } from './utils/api';
 import { configureEventsApi, eventsApi } from '@bytescape/events-ui';
 import type { EventsViewer } from '@bytescape/events-ui';
 import SidebarNav from './components/SidebarNav';
@@ -49,7 +49,13 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err
     if (this.state.error) return (
       <div style={{ padding: 20, color: '#ff3333', background: '#111', height: '100%', fontFamily: 'monospace' }}>
         <h2>Component Crash</h2>
-        <pre>{this.state.error.stack || this.state.error.message}</pre>
+        <p style={{ color: '#ff6666' }}>{apiErrorDisplay(this.state.error)}</p>
+        <button
+          onClick={() => window.location.reload()}
+          style={{ padding: '8px 16px', cursor: 'pointer', background: '#222', color: '#fff', border: '1px solid #444' }}
+        >
+          Reload
+        </button>
       </div>
     );
     return this.props.children;
@@ -85,6 +91,18 @@ function getInitialPhase(): AppPhase {
 // screen mid-session; popstate re-evaluates for back/forward navigation.
 // Gate predicate (identical at both evaluation sites):
 //   pathname === '/' && no query && no hash
+
+/** Known SPA paths: landing, app shell, OAuth return, and the human profile
+ *  pages (Caddy content-negotiates /@* to this SPA). */
+function isKnownPath(pathname: string): boolean {
+  return (
+    pathname === '/' ||
+    pathname === '/app' ||
+    pathname.startsWith('/app/') ||
+    pathname === '/oauth_complete' ||
+    pathname.startsWith('/@')
+  );
+}
 
 export default function App() {
   const [phase, setPhase] = React.useState<AppPhase>(getInitialPhase);
@@ -492,6 +510,22 @@ export default function App() {
         <ErrorBoundary>
           <LandingPage onJoin={enterLoginFlow} />
         </ErrorBoundary>
+      );
+    }
+    // A bare unknown path (OAuth/SSO returns always carry a query string) has
+    // no pre-auth screen — show an honest 404 instead of the login flow.
+    if (!window.location.search && !isKnownPath(window.location.pathname)) {
+      return (
+        <div style={{ padding: 40, textAlign: 'center', fontFamily: 'monospace' }}>
+          <h1 style={{ fontSize: 48, marginBottom: 8 }}>404</h1>
+          <p style={{ color: 'var(--text-muted, #999)', marginBottom: 20 }}>That page doesn't exist.</p>
+          <button
+            onClick={() => { window.location.href = '/'; }}
+            style={{ padding: '8px 16px', cursor: 'pointer', background: 'var(--bg-secondary, #111)', color: 'var(--text-primary, #fff)', border: '1px solid var(--border-color, #333)' }}
+          >
+            Go home
+          </button>
+        </div>
       );
     }
     return (
