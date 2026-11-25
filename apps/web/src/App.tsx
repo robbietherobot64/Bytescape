@@ -11,7 +11,7 @@ import AccountSwitcherPopup from './components/AccountSwitcherPopup';
 import ComposerModal from './components/ComposerModal';
 import type { TabName } from './components/tabs';
 import MobileNav from './components/MobileNav';
-import { BrandMark, BrandLockup } from './components/brand/BrandArt';
+import { BrandMark, BrandLockup, ModuleIcon } from './components/brand/BrandArt';
 
 // Shared Events surface — the same package the standalone site mounts
 // (spec: events/site — one component tree, both hosts).
@@ -620,8 +620,12 @@ export default function App() {
         activeTab={activeTab}
         onSelectTab={(t) => { if (!openTabs.includes(t)) openTab(t); selectTab(t); }}
         onOpenMore={() => setMobileMoreOpen(true)}
-        onCompose={handleCompose}
       />
+      {/* Compose FAB — bottom-right corner (owner spec: sits just above the
+          bottom nav), hidden by CSS outside the ≤900px mobile breakpoint. */}
+      <button className="mobile-compose-fab" onClick={handleCompose} aria-label="New post">
+        +
+      </button>
       {/* Mobile more sheet — slides in from right */}
       {mobileMoreOpen && (
         <>
@@ -631,29 +635,26 @@ export default function App() {
               <span>More</span>
               <button onClick={() => setMobileMoreOpen(false)}>✕</button>
             </div>
-            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Notifications')) openTab('Notifications'); selectTab('Notifications'); setMobileMoreOpen(false); }}>
-              🔔 Notifications
-            </button>
             <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Groups')) openTab('Groups'); selectTab('Groups'); setMobileMoreOpen(false); }}>
-              👥 Groups
-            </button>
-            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Exchange')) openTab('Exchange'); selectTab('Exchange'); setMobileMoreOpen(false); }}>
-              🔁 Classifieds
+              <ModuleIcon name="Groups" size={20} /> Groups
             </button>
             <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Events')) openTab('Events'); selectTab('Events'); setMobileMoreOpen(false); }}>
-              📅 Events
+              <ModuleIcon name="Events" size={20} /> Events
+            </button>
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Exchange')) openTab('Exchange'); selectTab('Exchange'); setMobileMoreOpen(false); }}>
+              <ModuleIcon name="Exchange" size={20} /> Classifieds
             </button>
             <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Vault')) openTab('Vault'); selectTab('Vault'); setMobileMoreOpen(false); }}>
-              🖼️ Vault
-            </button>
-            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Account')) openTab('Account'); selectTab('Account'); setMobileMoreOpen(false); }}>
-              🔗 Account
-            </button>
-            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Settings')) openTab('Settings'); selectTab('Settings'); setMobileMoreOpen(false); }}>
-              ⚙️ Settings
+              <ModuleIcon name="Vault" size={20} /> Vault
             </button>
             <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Import')) openTab('Import'); selectTab('Import'); setMobileMoreOpen(false); }}>
-              📥 Import archive
+              <ModuleIcon name="Import" size={20} /> Import
+            </button>
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Account')) openTab('Account'); selectTab('Account'); setMobileMoreOpen(false); }}>
+              <ModuleIcon name="Account" size={20} /> Account
+            </button>
+            <button className="mobile-more-item" onClick={() => { if (!openTabs.includes('Settings')) openTab('Settings'); selectTab('Settings'); setMobileMoreOpen(false); }}>
+              <ModuleIcon name="Settings" size={20} /> Settings
             </button>
             <button className="mobile-more-item" onClick={() => { handleInterests?.(); setMobileMoreOpen(false); }}>
               ⭐ Interests

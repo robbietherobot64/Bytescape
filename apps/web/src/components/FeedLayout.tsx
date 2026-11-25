@@ -1315,6 +1315,18 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           aria-label="Close sources panel"
         />
       )}
+      {/* Spec 4: narrow left-arrow tab on right edge; pops the mobile sources
+          drawer (search + interests). Non-div child, so the legacy
+          .feed-layout > div:last-child hide rule never matches it; CSS shows
+          it only at ≤900px and hides it while the drawer is open. */}
+      <button
+        className="sources-edge-toggle"
+        onClick={() => setSourcesOpen((v) => !v)}
+        aria-label={sourcesOpen ? 'Close search and sources' : 'Open search and sources'}
+        aria-expanded={sourcesOpen}
+      >
+        {'<'}
+      </button>
       <div className="feed-main" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
         {/* Feed-refocus tab strip: Home (always first) / saved lenses / ephemeral tabs */}
         <div className="feed-tabstrip">

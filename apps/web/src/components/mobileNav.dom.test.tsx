@@ -6,11 +6,13 @@ import { createRoot, type Root } from 'react-dom/client';
 import MobileNav from './MobileNav';
 import type { TabName } from './tabs';
 
-// jsdom DOM suite for the mobile bottom nav (mobile polish pass 2026-11-24).
-// Covers: (1) all five items render; (2) Chat toggles the global chat panel
-// via `bytescape:toggleChatPanel` instead of selecting a dead 'Chat' tab;
-// (3) Feed selects the tab and closes any open chat panel; (4) compose and
-// more route through their props.
+// jsdom DOM suite for the mobile bottom nav (mobile polish pass 2026-11-24,
+// owner re-order 2026-11-24). Covers: (1) all five items render in the owner's
+// order — Notifications, Feed, Profile, Chat, More — with NO compose item
+// (the + moved to the corner FAB in App.tsx); (2) Chat toggles the global
+// chat panel via `bytescape:toggleChatPanel` instead of selecting a dead
+// 'Chat' tab; (3) Feed selects the tab without toggling chat; (4) more routes
+// through its prop.
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
 const tick = () => new Promise<void>(r => setTimeout(r, 0));
@@ -42,21 +44,18 @@ async function mount(element: ReactElement) {
 }
 
 let selected: TabName[] = [];
-let composed = 0;
 let moreOpened = 0;
 let events: string[] = [];
 const onSelectTab = (t: TabName) => { selected.push(t); };
-const onCompose = () => { composed += 1; };
 const onOpenMore = () => { moreOpened += 1; };
 
 const record = (e: Event) => { events.push(e.type); };
 const byLabel = (label: string) =>
   Array.from(container.querySelectorAll<HTMLElement>('.mobile-nav-item'))
-    .find(b => (b.textContent ?? '').includes(label));
+    .find(b => (b.textContent ?? '').includes(label) || b.getAttribute('aria-label') === label);
 
 beforeEach(() => {
   selected = [];
-  composed = 0;
   moreOpened = 0;
   events = [];
   window.addEventListener('bytescape:toggleChatPanel', record);
@@ -75,23 +74,27 @@ afterEach(async () => {
 });
 
 describe('MobileNav bottom bar', () => {
-  it('renders Profile, Feed, compose, Chat, and More', async () => {
+  it('renders Notifications, Feed, Profile, Chat, More in order, no compose item', async () => {
     await mount(
-      <MobileNav activeTab="Feed" onSelectTab={onSelectTab} onOpenMore={onOpenMore} onCompose={onCompose} />,
+      <MobileNav activeTab="Feed" onSelectTab={onSelectTab} onOpenMore={onOpenMore} />,
     );
     await flush();
 
-    expect(byLabel('Profile')).not.toBeUndefined();
-    expect(byLabel('Feed')).not.toBeUndefined();
-    expect(byLabel('Chat')).not.toBeUndefined();
-    expect(byLabel('More')).not.toBeUndefined();
-    expect(container.querySelector('.mobile-nav-composer')).not.toBeNull();
+    const items = Array.from(container.querySelectorAll<HTMLElement>('.mobile-nav-item'));
+    // Visible label is the shortened 'Notifs' (clips at 10px mono in a 5-item
+    // row); the accessible name is the full 'Notifications'.
+    expect(items.map(b => (b.textContent ?? '').trim())).toEqual([
+      'Notifs', 'Feed', 'Profile', 'Chat', '☰More',
+    ]);
+    expect(byLabel('Notifications')).toBeTruthy();
+    // Compose lives in the corner FAB now (App.tsx), never in the bar.
+    expect(container.querySelector('.mobile-nav-composer')).toBeNull();
     expect(selected).toEqual([]);
   });
 
   it('Chat dispatches bytescape:toggleChatPanel and never selects a tab', async () => {
     await mount(
-      <MobileNav activeTab="Feed" onSelectTab={onSelectTab} onOpenMore={onOpenMore} onCompose={onCompose} />,
+      <MobileNav activeTab="Feed" onSelectTab={onSelectTab} onOpenMore={onOpenMore} />,
     );
     await flush();
 
@@ -105,7 +108,7 @@ describe('MobileNav bottom bar', () => {
     // (App.tsx dispatches bytescape:closeChatPanel there for every tab change),
     // so MobileNav's Feed button must only route the tab.
     await mount(
-      <MobileNav activeTab="Groups" onSelectTab={onSelectTab} onOpenMore={onOpenMore} onCompose={onCompose} />,
+      <MobileNav activeTab="Groups" onSelectTab={onSelectTab} onOpenMore={onOpenMore} />,
     );
     await flush();
 
@@ -115,15 +118,11 @@ describe('MobileNav bottom bar', () => {
     expect(events).not.toContain('bytescape:closeChatPanel');
   });
 
-  it('compose and more route through their props', async () => {
+  it('more routes through its prop', async () => {
     await mount(
-      <MobileNav activeTab="Feed" onSelectTab={onSelectTab} onOpenMore={onOpenMore} onCompose={onCompose} />,
+      <MobileNav activeTab="Feed" onSelectTab={onSelectTab} onOpenMore={onOpenMore} />,
     );
     await flush();
-
-    await click(container.querySelector('.mobile-nav-composer')!);
-    expect(composed).toBe(1);
-    expect(selected).toEqual([]);
 
     await click(byLabel('More')!);
     expect(moreOpened).toBe(1);
@@ -132,11 +131,21 @@ describe('MobileNav bottom bar', () => {
 
   it('Profile selects the Profile tab', async () => {
     await mount(
-      <MobileNav activeTab="Feed" onSelectTab={onSelectTab} onOpenMore={onOpenMore} onCompose={onCompose} />,
+      <MobileNav activeTab="Feed" onSelectTab={onSelectTab} onOpenMore={onOpenMore} />,
     );
     await flush();
 
     await click(byLabel('Profile')!);
     expect(selected).toEqual(['Profile']);
+  });
+
+  it('Notifications selects the Notifications tab', async () => {
+    await mount(
+      <MobileNav activeTab="Feed" onSelectTab={onSelectTab} onOpenMore={onOpenMore} />,
+    );
+    await flush();
+
+    await click(byLabel('Notifications')!);
+    expect(selected).toEqual(['Notifications']);
   });
 });
