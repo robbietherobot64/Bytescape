@@ -552,6 +552,9 @@ async fn rail_handler(
     if pref != crate::db::users::NsfwPref::Show {
         videos.retain(|p| !p.nsfw);
     }
+    // Amazon spam exclusion — the rail gates NSFW inline, not via
+    // apply_nsfw_policy, so it needs its own exclusion call.
+    videos.retain(|p| !crate::api::feed::filter::is_amazon_spam(p));
     let dids = circle_dids(&state.db, user_id, &state.config.domain).await;
     if dids.is_empty() {
         return Ok(Json(RailResponse {

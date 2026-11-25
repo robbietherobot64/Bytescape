@@ -259,6 +259,14 @@ async fn process_frame(pool: &PgPool, data: &[u8], cursor: &mut i64) -> Result<(
 
                             let created_ts = created_at.and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()).map(|dt| dt.with_timezone(&chrono::Utc));
 
+                            // Spam policy (owner rule): Amazon product-link-only
+                            // posts never enter the derived index; read-time
+                            // exclusion still guards pre-existing rows.
+                            if crate::api::feed::filter::is_amazon_spam_raw(&text, embeds_json.as_ref()) {
+                                tracing::info!("[spam-review] ingest skip (firehose): {uri}");
+                                continue;
+                            }
+
                             if let Err(e) = sqlx::query(
                                 r#"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, languages, created_at, embeds, labels, has_media)
                                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
@@ -873,6 +881,13 @@ pub(crate) async fn upsert_appview_post(
     embeds_json: Option<&serde_json::Value>,
     created_at: chrono::DateTime<chrono::Utc>,
 ) -> Result<(), sqlx::Error> {
+    // Spam policy (owner rule): an Amazon product-link-only post is never
+    // indexed here (owner rule: no ads). An existing row is left as-is —
+    // read-time exclusion still blocks it from every feed.
+    if crate::api::feed::filter::is_amazon_spam_raw(text, embeds_json) {
+        tracing::info!("[spam-review] ingest skip (appview upsert): {uri}");
+        return Ok(());
+    }
     sqlx::query(
         r#"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, created_at, embeds, has_media)
            VALUES ($1, $2, $3, NULL, $4, $5, $5, $6, $7, false)
