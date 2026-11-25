@@ -390,9 +390,9 @@ export default function PostCard({
     setBodyClamped(el.scrollHeight > clampPx + 4);
   }, [post.content]);
   const groupRef = group ?? post.group;
-  // Group posts render the heart from EXPLICIT heart picks only
-  // (`localCounts['❤️']`) — never from `likes_count`/`likeDelta`: vote-driven
-  // `like_count` bumps must not move it (owner rule 1, 2026-11-24).
+  // Group cards render NO heart element in the interaction row (owner
+  // 2026-11-24): hearts live only through the picker, whose ❤️ count reads
+  // EXPLICIT picks (`localCounts['❤️']`) — never `likes_count`/`likeDelta`.
   const isGroup = !!groupRef;
   const [reacting, setReacting] = useState(false);
   const [selectedEmoji, setSelectedEmoji] = useState(post.user_reaction || '');
@@ -495,9 +495,9 @@ export default function PostCard({
           if (resp.downvotes > 0) next['👎'] = resp.downvotes; else delete next['👎'];
           return next;
         });
-        // The ❤️ display reads `localCounts['❤️']` on group posts — explicit
-        // heart picks only — so votes never move it (owner rule 1); only the
-        // standing-vote echo is mirrored for the next toggle.
+        // The ❤️ picker count reads `localCounts['❤️']` on group posts —
+        // explicit heart picks only — so votes never move it (owner rule 1);
+        // only the standing-vote echo is mirrored for the next toggle.
         post.my_vote = resp.my_vote;
         return;
       }
@@ -743,18 +743,43 @@ export default function PostCard({
   const renderActions = () => (
     <div className="post-actions">
       <div className="reaction-picker" style={{ position: 'relative' }} onClick={e => e.stopPropagation()}>
-        <button
-          className={`action-btn reaction-main ${selectedEmoji === '❤️' ? 'has-reaction' : ''}`}
-          onClick={() => handleReaction('❤️')}
-          disabled={reacting}
-          title={selectedEmoji === '❤️' ? 'Unlike' : 'Like'}
-        >
-          ❤️
-          {/* Group posts: heart = explicit ❤️ picks only (owner rule 1).
-              `likes_count` is vote-inflated (a 👍 upvote bumps it server-side),
-              so never read it for the group heart display. */}
-          <span className="action-count">{isGroup ? (localCounts['❤️'] ?? 0) : post.likes_count + likeDelta}</span>
-        </button>
+        {/* Group cards (owner 2026-11-24): NO heart element in the row —
+            hearts stay reachable only through the picker's ❤️ — and votes
+            take the row's first slot (votes own the display): the upvote
+            count always renders (even 0), the downvote only when nonzero.
+            Regular cards keep the heart exactly as before. */}
+        {isGroup ? (
+          <>
+            <button
+              className="action-btn reaction-badge vote-chip"
+              onClick={() => handleReaction('👍')}
+              disabled={reacting}
+              title="👍 reactions"
+            >
+              👍 <span className="action-count">{localCounts['👍'] ?? 0}</span>
+            </button>
+            {(localCounts['👎'] ?? 0) > 0 && (
+              <button
+                className="action-btn reaction-badge vote-chip"
+                onClick={() => handleReaction('👎')}
+                disabled={reacting}
+                title="👎 reactions"
+              >
+                👎 <span className="action-count">{localCounts['👎']}</span>
+              </button>
+            )}
+          </>
+        ) : (
+          <button
+            className={`action-btn reaction-main ${selectedEmoji === '❤️' ? 'has-reaction' : ''}`}
+            onClick={() => handleReaction('❤️')}
+            disabled={reacting}
+            title={selectedEmoji === '❤️' ? 'Unlike' : 'Like'}
+          >
+            ❤️
+            <span className="action-count">{post.likes_count + likeDelta}</span>
+          </button>
+        )}
         {/* Small affordance for the full reaction picker */}
         <button
           className="action-btn reaction-badge"
@@ -765,9 +790,10 @@ export default function PostCard({
         >
           😊+
         </button>
-        {/* Show other reacted emojis inline next to the heart */}
+        {/* Show other reacted emojis inline (regular: next to the heart;
+            group: the vote chips above render 👍/👎 explicitly). */}
         {Object.entries(localCounts)
-          .filter(([emoji]) => emoji !== '❤️')
+          .filter(([emoji]) => emoji !== '❤️' && !(isGroup && (emoji === '👍' || emoji === '👎')))
           .sort((a, b) => b[1] - a[1])
           .map(([emoji, count]) => (
             <button
