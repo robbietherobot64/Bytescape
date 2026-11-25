@@ -2865,6 +2865,13 @@ pub(crate) async fn upsert_network_item(
     } else {
         Some(serde_json::json!(labels))
     };
+    // Spam policy (owner rule): skip indexing an Amazon product-link-only
+    // post (no ads). An existing row is left as-is — read-time exclusion
+    // still blocks it from every feed.
+    if crate::api::feed::filter::is_amazon_spam_raw(text, embeds_json.as_ref()) {
+        tracing::info!("[spam-review] ingest skip (network view): {uri}");
+        return Ok(());
+    }
     sqlx::query(
         r#"INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, reply_parent, reply_root, created_at, has_media, embeds, author_avatar, author_display_name, labels)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)

@@ -2741,6 +2741,8 @@ async fn bluesky_feed(
     }
 
     sources::fill_missing_profiles(&state.db, &mut posts).await;
+    // Amazon spam exclusion — this surface has no apply_nsfw_policy gate.
+    filter::apply_amazon_spam_exclusion(&mut posts);
     // Mute policy: `if let Ok` (not `?`) keeps the handler's auth contract.
     if let Ok(filters) =
         FeedFilters::from_user(&state.db, &headers, &state.config.jwt_secret).await

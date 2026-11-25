@@ -685,7 +685,7 @@ async fn get_feed(
 
     let limit = q.limit.unwrap_or(50).clamp(1, 100) as i64;
     let offset = decode_cursor(q.cursor.as_deref().unwrap_or("")) as i64;
-    let rows = query_feed_rows(&state.db, &topic_terms(&topics), limit, offset)
+    let mut rows = query_feed_rows(&state.db, &topic_terms(&topics), limit, offset)
         .await
         .map_err(|e| {
             (
@@ -694,6 +694,15 @@ async fn get_feed(
             )
         })?;
 
+    // Amazon spam exclusion (owner rule): never serve product-link-only posts,
+    // even in the ranked topic feed. This handler builds JSON straight from
+    // SQL rows, so the classifier runs on the raw row here.
+    rows.retain(|r| {
+        !crate::api::feed::filter::is_amazon_spam_raw(
+            r.text.as_deref().unwrap_or(""),
+            r.embeds.as_ref(),
+        )
+    });
     let feed: Vec<Value> = rows.iter().map(|r| json!({ "post": post_view(r) })).collect();
     let cursor = if rows.len() as i64 == limit {
         Some(encode_cursor((offset + limit) as usize))

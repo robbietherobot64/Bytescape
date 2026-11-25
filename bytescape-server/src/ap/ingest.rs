@@ -758,6 +758,13 @@ pub async fn ingest_note(
         .map(|t| t.trim_start_matches('#').trim().to_lowercase())
         .filter(|t| !t.is_empty())
         .collect();
+    // Spam policy (owner rule): an Amazon product-link-only note is never
+    // written, so neither the post row nor its tag rows land (no ads).
+    // Read-time exclusion still guards pre-existing rows.
+    if crate::api::feed::filter::is_amazon_spam_raw(&note.content, embeds.as_ref()) {
+        tracing::info!("[spam-review] ingest skip (ap): {}", note.object_url);
+        return Ok(());
+    }
     // Group registry upsert + post→group link (design D1): the community
     // reference comes from the Lemmy/PieFed fetchers; direct posts carry
     // `group = None` and get a NULL `group_actor_id`. Done in one statement

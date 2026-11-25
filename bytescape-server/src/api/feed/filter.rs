@@ -1,10 +1,20 @@
 //! Uniform filtering pipeline for all feed posts.
 //!
 //! Applied uniformly to ALL posts regardless of source or sort mode.
+//!
+//! Amazon spam exclusion (owner rule): posts that are only an Amazon product
+//! link and possibly the listing's own title/description text are blocked from
+//! every feed surface, even when they match an interest. [`is_amazon_spam`]
+//! implements the classifier; [`apply_nsfw_policy`] folds the exclusion in
+//! unconditionally (it is viewer-independent), so every NSFW-gated surface
+//! gates Amazon spam too. Gap surfaces without an NSFW gate call
+//! [`is_amazon_spam`] / [`apply_amazon_spam_exclusion`] directly.
 
 use std::collections::{BTreeMap, HashSet};
+use std::sync::LazyLock;
 
 use axum::http::HeaderMap;
+use regex::Regex;
 use uuid::Uuid;
 
 use super::FeedPost;
@@ -272,6 +282,10 @@ pub async fn get_interest_tags(
 /// - `Show`: treat NSFW as clean — clear the flag so nothing is blurred or
 ///   hidden.
 pub fn apply_nsfw_policy(posts: &mut Vec<FeedPost>, pref: NsfwPref) {
+    // Owner rule: Amazon product-link-only spam is viewer-independent, so it
+    // is excluded unconditionally here — the uniform pipeline chokepoint —
+    // and can never survive an interest match on any NSFW-gated surface.
+    posts.retain(|p| !is_amazon_spam(p));
     for p in posts.iter_mut() {
         if !p.nsfw && is_nsfw_content(&p.content, &p.labels) {
             p.nsfw = true;
@@ -494,6 +508,232 @@ pub fn is_nsfw_content(text: &str, labels: &[String]) -> bool {
     NSFW_TAGS.iter().any(|tag| content_lower.contains(tag))
 }
 
+// ---------------------------------------------------------------------------
+// Amazon product-link spam (owner rule: "posts that are only an amazon link
+// and possibly the text of the description of the product are considered
+// spam ... We don't need ads").
+//
+// Spam iff the post carries >= 1 Amazon product link AND no non-Amazon link
+// AND (text left after stripping URLs is empty OR near-identical to the
+// listing's title/description). Affiliate tags are irrelevant; hashtags and
+// interest matches never exempt. When preview metadata is absent and the
+// stripped text is non-empty the post stays visible and is logged for review
+// instead of blocked.
+// ---------------------------------------------------------------------------
+
+/// Any scheme-ful URL token, plus bare `amazon.…/path` and `amzn.to/…`
+/// tokens that federated text sometimes carries without a scheme.
+static URL_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r#"(?i)\b(?:https?://[^\s<>"']+|www\.[^\s<>"']+|(?:[a-z0-9-]+\.)*amazon\.[a-z]{2,3}(?:\.[a-z]{2})?/[^\s<>"']*|amzn\.to/[^\s<>"']*)"#,
+    )
+    .expect("valid URL regex")
+});
+
+/// Extract URL tokens from free text, trimming common trailing punctuation
+/// that is sentence punctuation rather than part of the URL.
+fn extract_urls(text: &str) -> Vec<String> {
+    URL_RE
+        .find_iter(text)
+        .map(|m| {
+            m.as_str()
+                .trim_end_matches([',', '.', ';', ':', '!', '?', ')', ']', '}', '\'', '"'])
+                .to_string()
+        })
+        .collect()
+}
+
+/// Amazon product link? Owner rule: product paths (`/dp/`, `/gp/product/`,
+/// `/gp/aw/d`) on any `amazon.*` host (all international TLDs, any subdomain),
+/// plus any `amzn.to` shortlink.
+fn is_amazon_link(raw: &str) -> bool {
+    let candidate = if raw.contains("://") {
+        raw.to_string()
+    } else {
+        format!("http://{raw}")
+    };
+    let Ok(u) = url::Url::parse(&candidate) else { return false };
+    let Some(host) = u.host_str() else { return false };
+    let host = host.to_lowercase();
+    // Shortlink: any path counts (the redirect resolves to a product page).
+    if host == "amzn.to" || host.ends_with(".amzn.to") {
+        return true;
+    }
+    if !host.split('.').any(|seg| seg == "amazon") {
+        return false;
+    }
+    let path = u.path();
+    path.contains("/dp/") || path.contains("/gp/product/") || path.contains("/gp/aw/d")
+}
+
+/// Post text with URLs replaced and hashtag tokens dropped: this is the text
+/// that must be empty or listing-like for the post to count as spam. Hashtags
+/// never exempt a post, so `#tag`-only residue is still "empty".
+fn visible_text(text: &str) -> String {
+    URL_RE
+        .replace_all(text, " ")
+        .split_whitespace()
+        .filter(|w| !w.starts_with('#'))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Normalized for the near-identical check: lowercase, punctuation and
+/// whitespace stripped (alphanumeric core only).
+fn normalize_for_match(s: &str) -> String {
+    s.chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(|c| c.to_lowercase())
+        .collect()
+}
+
+/// Remaining text is "near-identical" to the listing metadata when it is a
+/// meaningful (>= 10 normalized chars) substring of the title or description.
+fn near_identical(candidate: &str, haystack: &str) -> bool {
+    let a = normalize_for_match(candidate);
+    let b = normalize_for_match(haystack);
+    if a.is_empty() || b.is_empty() {
+        return false;
+    }
+    a.len() >= 10 && b.contains(&a)
+}
+
+/// Shared spam decision over an already-scanned post.
+///
+/// `amazon_count`/`non_amazon` come from both text URLs and link-card embeds;
+/// `preview_*` come from the first Amazon link card. Without preview metadata
+/// and with non-empty remaining text the post is NOT blocked — logged for
+/// review instead (spec).
+fn amazon_spam_decision(
+    stripped: &str,
+    amazon_count: usize,
+    non_amazon: bool,
+    preview_title: Option<&str>,
+    preview_desc: Option<&str>,
+) -> bool {
+    if amazon_count == 0 || non_amazon {
+        return false;
+    }
+    if stripped.is_empty() {
+        return true;
+    }
+    match (preview_title, preview_desc) {
+        (None, None) => {
+            tracing::info!(
+                "[spam-review] amazon-only candidate without preview metadata; left visible: {}",
+                stripped.chars().take(160).collect::<String>()
+            );
+            false
+        }
+        (t, d) => {
+            t.map(|v| near_identical(stripped, v)).unwrap_or(false)
+                || d.map(|v| near_identical(stripped, v)).unwrap_or(false)
+        }
+    }
+}
+
+/// Read path: Amazon product-link spam classifier over a [`FeedPost`].
+/// Link cards are the embeds whose `kind` is a link (`normalize` maps AT
+/// `embed.external` to `link`); image/video embed URLs are CDN media, not
+/// links, and never count.
+pub fn is_amazon_spam(p: &FeedPost) -> bool {
+    let mut amazon_count = 0usize;
+    let mut non_amazon = false;
+    for url in extract_urls(&p.content) {
+        if is_amazon_link(&url) {
+            amazon_count += 1;
+        } else {
+            non_amazon = true;
+        }
+    }
+    let mut preview_title: Option<String> = None;
+    let mut preview_desc: Option<String> = None;
+    for e in &p.embeds {
+        if e.kind != "link" && e.kind != "external" {
+            continue;
+        }
+        if e.url.is_empty() {
+            continue;
+        }
+        if is_amazon_link(&e.url) {
+            amazon_count += 1;
+            if preview_title.is_none() && preview_desc.is_none() {
+                preview_title = e.title.clone();
+                preview_desc = e.description.clone();
+            }
+        } else {
+            non_amazon = true;
+        }
+    }
+    amazon_spam_decision(
+        &visible_text(&p.content),
+        amazon_count,
+        non_amazon,
+        preview_title.as_deref(),
+        preview_desc.as_deref(),
+    )
+}
+
+/// Ingest path: same classifier over raw row values before they are written.
+/// `embeds` is the ingest JSON array of cards (`{"type":"link"|"external",
+/// "url"/"uri", "title", "description"}` or `{"type":"link","url":…}` from
+/// AP). Never blocks a post that carries a non-Amazon link.
+pub fn is_amazon_spam_raw(text: &str, embeds: Option<&serde_json::Value>) -> bool {
+    let mut amazon_count = 0usize;
+    let mut non_amazon = false;
+    for url in extract_urls(text) {
+        if is_amazon_link(&url) {
+            amazon_count += 1;
+        } else {
+            non_amazon = true;
+        }
+    }
+    let mut preview_title: Option<String> = None;
+    let mut preview_desc: Option<String> = None;
+    if let Some(arr) = embeds.and_then(|v| v.as_array()) {
+        for e in arr {
+            let ty = e.get("type").and_then(|t| t.as_str()).unwrap_or("");
+            if ty != "link" && ty != "external" {
+                continue;
+            }
+            let url = e
+                .get("url")
+                .or_else(|| e.get("uri"))
+                .and_then(|u| u.as_str())
+                .unwrap_or("");
+            if url.is_empty() {
+                continue;
+            }
+            if is_amazon_link(url) {
+                amazon_count += 1;
+                if preview_title.is_none() && preview_desc.is_none() {
+                    preview_title = e.get("title").and_then(|t| t.as_str()).map(str::to_string);
+                    preview_desc = e
+                        .get("description")
+                        .and_then(|t| t.as_str())
+                        .map(str::to_string);
+                }
+            } else {
+                non_amazon = true;
+            }
+        }
+    }
+    amazon_spam_decision(
+        &visible_text(text),
+        amazon_count,
+        non_amazon,
+        preview_title.as_deref(),
+        preview_desc.as_deref(),
+    )
+}
+
+/// Drop Amazon product-link spam from an assembled feed. Viewer-independent
+/// and unconditional — runs after interest/tag assembly, so an interest match
+/// can never rescue spam.
+pub fn apply_amazon_spam_exclusion(posts: &mut Vec<FeedPost>) {
+    posts.retain(|p| !is_amazon_spam(p));
+}
+
 /// Deduplicate posts by URI, then by (author + normalized content). Duplicate
 /// copies contribute their source provenance to the kept post (feed chips).
 /// Parse the `types=` query parameter into canonical filter buckets.
@@ -636,7 +876,7 @@ fn merge_matched_sources(into: &mut FeedPost, from: &mut FeedPost) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::api::feed::AuthorInfo;
+    use crate::api::feed::{AuthorInfo, EmbedInfo};
 
     #[test]
     fn nsfw_labels_mark_content() {
@@ -1121,5 +1361,130 @@ mod tests {
             nsfw: false,
             author_external_id: None,
         }
+    }
+
+    // --- Amazon product-link spam -----------------------------------------
+
+    fn link_embed(url: &str, title: Option<&str>, description: Option<&str>) -> EmbedInfo {
+        EmbedInfo {
+            kind: "link".to_string(),
+            url: url.to_string(),
+            title: title.map(str::to_string),
+            description: description.map(str::to_string),
+            thumbnail: None,
+        }
+    }
+
+    #[test]
+    fn amazon_link_only_post_blocked() {
+        assert!(is_amazon_spam(&sample_post(
+            "https://www.amazon.com/dp/B0TEST123"
+        )));
+    }
+
+    #[test]
+    fn text_without_preview_stays_visible_for_review() {
+        // Non-empty stripped text + no preview metadata -> not blocked
+        // (logged for review per spec).
+        assert!(!is_amazon_spam(&sample_post(
+            "Check this out: https://www.amazon.com/dp/B0TEST123"
+        )));
+    }
+
+    #[test]
+    fn amazon_listing_description_repost_blocked_with_preview() {
+        let mut p = sample_post("Wireless Widget 3000 https://www.amazon.com/dp/B0X");
+        p.embeds = vec![link_embed(
+            "https://www.amazon.com/dp/B0X",
+            Some("Wireless Widget 3000"),
+            Some("A widget for wireless things"),
+        )];
+        assert!(is_amazon_spam(&p));
+    }
+
+    #[test]
+    fn commentary_plus_amazon_link_stays_visible() {
+        // Real commentary is not near-identical to the listing title, so the
+        // post stays visible even with preview metadata present.
+        let mut p = sample_post(
+            "This is a scam because the seller lied https://www.amazon.com/dp/B0X",
+        );
+        p.embeds = vec![link_embed(
+            "https://www.amazon.com/dp/B0X",
+            Some("Wireless Widget 3000"),
+            None,
+        )];
+        assert!(!is_amazon_spam(&p));
+    }
+
+    #[test]
+    fn amzn_to_shortlink_only_post_blocked() {
+        assert!(is_amazon_spam(&sample_post("https://amzn.to/3xYz")));
+    }
+
+    #[test]
+    fn non_amazon_link_keeps_post_visible() {
+        assert!(!is_amazon_spam(&sample_post(
+            "cool thing https://example.com/x"
+        )));
+        assert!(!is_amazon_spam(&sample_post(
+            "amazon https://www.amazon.com/dp/B0X and https://youtube.com/watch?v=1"
+        )));
+    }
+
+    #[test]
+    fn hashtags_never_exempt_link_only_post() {
+        assert!(is_amazon_spam(&sample_post(
+            "#shopping https://www.amazon.com/dp/B0X"
+        )));
+    }
+
+    #[test]
+    fn exclusion_drops_interest_matching_spam_after_assembly() {
+        let mut posts = vec![
+            sample_post("https://www.amazon.com/dp/B0SPAM"),
+            sample_post("my cat being cute today"),
+        ];
+        apply_amazon_spam_exclusion(&mut posts);
+        assert_eq!(posts.len(), 1);
+        assert!(posts[0].content.contains("cat"));
+    }
+
+    #[test]
+    fn nsfw_policy_fold_drops_amazon_spam_in_all_prefs() {
+        for pref in [NsfwPref::Exclude, NsfwPref::Blur, NsfwPref::Show] {
+            let mut posts = vec![
+                sample_post("https://amzn.to/3xYz"),
+                sample_post("hello world"),
+            ];
+            apply_nsfw_policy(&mut posts, pref);
+            assert_eq!(posts.len(), 1);
+        }
+    }
+
+    #[test]
+    fn raw_variant_blocks_with_preview_and_spares_unverified_text() {
+        let embeds = serde_json::json!([
+            {
+                "type": "link",
+                "url": "https://www.amazon.com/dp/B0X",
+                "title": "Wireless Widget 3000",
+                "description": "desc"
+            }
+        ]);
+        // Preview metadata present + remaining text near-identical to the
+        // listing title -> blocked.
+        assert!(is_amazon_spam_raw(
+            "Wireless Widget 3000 https://www.amazon.com/dp/B0X",
+            Some(&embeds)
+        ));
+        // No preview metadata + non-empty remaining text -> not blocked
+        // (logged for review).
+        assert!(!is_amazon_spam_raw(
+            "Great deal on this https://www.amazon.com/dp/B0X",
+            None
+        ));
+        // Link-only with no preview -> blocked.
+        assert!(is_amazon_spam_raw("https://www.amazon.com/dp/B0X", None));
     }
 }
