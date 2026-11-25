@@ -108,6 +108,16 @@ bytescape.social {
 # Feed generator service (did:web) — publishes topic feeds anyone can follow.
 # The DID document is served static-first so feed lookups survive app downtime.
 feeds.bytescape.social {
+	# Audit F-2: security headers on every response (HSTS, nosniff,
+	# frame-ancestors, referrer policy). CSP intentionally omitted — the
+	# React app relies on inline styles and Google Fonts; see
+	# docs/security-audit-2026-11-24.md owner decisions.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
 	import repo_write_guard
 
 	@feedgen_did path /.well-known/did.json
@@ -128,6 +138,16 @@ feeds.bytescape.social {
 # No /oauth/client-metadata here by design: sign-in is an SSO hop to the main
 # site (events app carries no ATProto OAuth client).
 events.bytescape.social {
+	# Audit F-2: security headers on every response (HSTS, nosniff,
+	# frame-ancestors, referrer policy). CSP intentionally omitted — the
+	# React app relies on inline styles and Google Fonts; see
+	# docs/security-audit-2026-11-24.md owner decisions.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
 	import repo_write_guard
 
 	@backend path /api/* /oauth/* /uploads/* /xrpc/*
