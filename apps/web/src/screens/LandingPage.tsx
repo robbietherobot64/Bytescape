@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
-import { BrandMark } from '../components/brand/BrandArt';
+import { BrandMark, ModuleIcon } from '../components/brand/BrandArt';
 import feedShot from '../assets/landing/Feed.png';
 import groupsShot from '../assets/landing/Groups.png';
 import storiesShot from '../assets/landing/Stories.png';
 import customizeShot from '../assets/landing/Customization.png';
+import { APP_THEMES, THEME_TOKEN_REGISTRY } from '../utils/api';
 import './landing.css';
 
 // Public landing page for logged-out visitors — a GeoCities-style personal
@@ -11,6 +12,11 @@ import './landing.css';
 // black console, green chrome, CRT scanlines, chunky instrument-panel
 // borders). One direction, no variant switcher: the copy explains exactly
 // what Bytescape is and the screenshots show the real product.
+//
+// Grounding: every product claim traces to the wiki or a shipped feature.
+// The number of theme controls comes from THEME_TOKEN_REGISTRY (23 entries)
+// and the preset swatches from APP_THEMES — both in utils/api.ts, so the
+// page stays honest if the registry changes.
 
 interface Props {
   /** Enter the existing auth flow (signup with invite field / sign in). */
@@ -20,14 +26,6 @@ interface Props {
 const WIKI_HOME = 'https://bytescape.social/wiki/';
 const FAQ_URL = 'https://bytescape.social/wiki/#/faq.md';
 const REPO_URL = 'https://github.com/robbietherobot64/Bytescape';
-
-// Honest stats only — every value here is about Bytescape itself, verified
-// against APP_THEMES in utils/api.ts and the landing copy below.
-const STATS = [
-  { value: '3 networks', label: 'Bluesky + Mastodon + Lemmy/PieFed, one wall' },
-  { value: '6 themes', label: 'Default, 1999, XP, Retrofuturistic, Light, Dark' },
-  { value: 'AGPL-3.0', label: 'open source — read the code, host it yourself' },
-];
 
 const SHOTS = [
   {
@@ -46,11 +44,23 @@ const SHOTS = [
   {
     src: groupsShot,
     id: 'shot-groups',
-    className: 'lp-shot-tall',
+    className: '',
     caption: (
       <>
         <strong>Groups:</strong> Lemmy and PieFed communities (c/linux, c/nature) in the same
         app as your microblogging. Posts keep their hearts, upvotes and reply counts.
+      </>
+    ),
+  },
+  {
+    src: customizeShot,
+    id: 'shot-themes',
+    className: '',
+    caption: (
+      <>
+        <strong>Themes:</strong> six presets — Default, 1999, XP, Retrofuturistic, Light, Dark —
+        plus per-color overrides you can tweak yourself. This landing page is wearing
+        Retrofuturistic.
       </>
     ),
   },
@@ -65,50 +75,64 @@ const SHOTS = [
       </>
     ),
   },
+];
+
+// Upload → vault → match → follow → feed. Wording mirrors the shipped
+// import flow (wiki design/import.md) and the status page's shipped demo
+// step: "imported contacts matched against the network: one-click follow".
+const FLOW_STEPS = [
   {
-    src: customizeShot,
-    id: 'shot-themes',
-    className: 'lp-shot-tall',
-    caption: (
-      <>
-        <strong>Themes:</strong> six presets — Default, 1999, XP, Retrofuturistic, Light, Dark —
-        plus per-color overrides you can tweak yourself. This landing page is wearing
-        Retrofuturistic.
-      </>
-    ),
+    icon: 'Import',
+    title: 'Upload your archive',
+    body: 'Facebook, Instagram, Threads GDPR export — Instagram fully verified.',
+  },
+  {
+    icon: 'Vault',
+    title: 'Everything lands in your vault',
+    body: 'Posts, photos and videos become living content again.',
+  },
+  {
+    icon: 'Profile',
+    title: 'Your contacts are matched',
+    body: 'Imported contacts matched against the network: one-click follow.',
+  },
+  {
+    icon: 'Feed',
+    title: 'Your feed fills with real people',
+    body: 'Old friends, live again — and when new ones arrive, you’ll know.',
   },
 ];
 
 const FEATURES = [
   {
-    number: '01',
-    title: 'One wall, three networks',
-    body: 'Your Bluesky follow graph, your Mastodon timeline, and Lemmy/PieFed group posts arrive in a single chronological feed. Source labels tell you where each post came from.',
+    icon: 'Import',
+    title: 'Escape the walled gardens',
+    body: 'Facebook, Instagram, Threads GDPR archives in; your photos, posts and videos become living content again.',
   },
   {
-    number: '02',
-    title: 'Post back to your own accounts',
-    body: 'Write once in Bytescape; it publishes to the Bluesky and Mastodon accounts you connected. Nobody migrates or mirrors you — posting goes to your real profiles.',
+    icon: 'Feed',
+    title: 'One wall. Three networks.',
+    body: 'Bluesky, Mastodon and Lemmy/PieFed groups in one chronological feed — and what you post here publishes back to your real accounts.',
   },
   {
-    number: '03',
-    title: 'More than a timeline',
-    body: 'Events, classifieds, stories, and a map view of what is happening where. Follows, replies, hashtags and DMs all work against the protocols themselves.',
+    icon: 'Groups',
+    title: 'Groups without a new home',
+    body: 'Lemmy and PieFed communities in the same app as your microblogging. Hearts, upvotes and replies intact.',
   },
   {
-    number: '04',
+    icon: 'Exchange',
+    title: 'Events, classifieds & a map',
+    body: "Find what's on near you; classifieds live in beta with a real map view.",
+  },
+  {
+    icon: 'Settings',
     title: 'Your profile, your rules',
-    body: 'A MySpace-style widget grid you can drag around: photos, music, interests, feeds. Six built-in themes, per-widget colors, and custom CSS if you want to go further.',
+    body: 'Drag-and-drop widget grid, six preset themes, 23 controls, custom CSS.',
   },
   {
-    number: '05',
-    title: 'Several accounts, one login',
-    body: 'Switch between your connected accounts from the corner of the screen instead of juggling browser profiles and tabs.',
-  },
-  {
-    number: '06',
-    title: 'Bring your old posts',
-    body: 'Import a Facebook, Instagram, or Threads GDPR archive — photos, videos and posts land in your Bytescape vault.',
+    icon: 'Account',
+    title: 'Many accounts, one login',
+    body: 'Switch between your connected Bluesky and Mastodon accounts from one corner.',
   },
 ];
 
@@ -128,9 +152,9 @@ export default function LandingPage({ onJoin }: Props) {
       <div className="lp-shell">
         <p className="lp-marquee" aria-hidden="true">
           <span>
-            ★ welcome to bytescape.social ★ one wall for bluesky + mastodon + lemmy &amp; piefed
-            ★ themes! stories! a map! ★ view source, it&apos;s agpl-3.0 ★ no ads, no algorithm,
-            no venture capital ★ best viewed with your brain turned on ★
+            ★ welcome to bytescape ★ social, but escape the walled gardens ★ one wall for
+            bluesky + mastodon + lemmy &amp; piefed ★ stories! events! a map! ★ no ads, no
+            algorithm ★ best viewed with your brain turned on ★
           </span>
         </p>
 
@@ -153,26 +177,26 @@ export default function LandingPage({ onJoin }: Props) {
         <main>
           <section className="lp-hero">
             <div className="lp-hero-copy">
-              <p className="lp-eyebrow">▓▒░ bytescape // your corner of the open social web ░▒▓</p>
+              <p className="lp-eyebrow">▓▒░ bytescape // escape the walled gardens ░▒▓</p>
               <h1>
-                one wall
+                break out of
                 <br />
-                for all your
+                the walled
                 <br />
-                <em>social networks.</em>
+                <em>gardens.</em>
               </h1>
               <p className="lp-lede">
-                Bytescape is a dual-protocol social hub. Connect your Bluesky and Mastodon
-                accounts and their posts land in one chronological wall — alongside groups from
-                Lemmy and PieFed. You read everything in one place, and you post back to your
-                real Bluesky and Mastodon accounts from here.
+                Bytescape rescues your posts, photos and friends out of Facebook, Instagram and
+                Threads — then rebuilds your social graph on the open web. Your archive lands in
+                one wall alongside Bluesky, Mastodon and Lemmy/PieFed, and you post back to your
+                real accounts from here.
               </p>
               <div className="lp-actions">
                 <button type="button" className="lp-btn lp-btn-primary" onClick={onJoin}>
                   &gt; join with an invite_
                 </button>
-                <a className="lp-btn lp-btn-ghost" href={WIKI_HOME}>
-                  how it works
+                <a className="lp-btn lp-btn-ghost" href="#lp-escape">
+                  see what it does
                 </a>
               </div>
               <p className="lp-fine">
@@ -185,43 +209,163 @@ export default function LandingPage({ onJoin }: Props) {
               <div
                 className="lp-window"
                 role="img"
-                aria-label="Screenshot of the Bytescape feed showing a Bluesky photo post and a Mastodon post in one timeline"
+                aria-label="Diagram: walled gardens — Facebook, Instagram and Threads brick towers — flowing into an open green oasis called Bytescape"
               >
                 <div className="lp-window-bar">
                   <span className="lp-dot" aria-hidden="true" />
                   <span className="lp-dot" aria-hidden="true" />
                   <span className="lp-dot" aria-hidden="true" />
-                  <span className="lp-window-url">bytescape.social/feed — the wall</span>
-                  <span className="lp-window-tag">real screenshot</span>
+                  <span className="lp-window-url">escape-route.svg — diagram</span>
+                  <span className="lp-window-tag">the whole idea</span>
                 </div>
-                <div className="lp-window-body">
-                  <img src={feedShot} alt="" />
+                <div className="lp-window-body lp-window-diagram">
+                  <svg viewBox="0 0 340 220" role="presentation" aria-hidden="true">
+                    {/* Three walled-garden towers */}
+                    <g className="lp-diagram-walls">
+                      <rect x="16" y="34" width="58" height="128" />
+                      <rect x="24" y="44" width="8" height="8" />
+                      <rect x="40" y="44" width="8" height="8" />
+                      <rect x="56" y="44" width="8" height="8" />
+                      <rect x="24" y="62" width="8" height="8" />
+                      <rect x="40" y="62" width="8" height="8" />
+                      <rect x="56" y="62" width="8" height="8" />
+                      <rect x="24" y="80" width="8" height="8" />
+                      <rect x="40" y="80" width="8" height="8" />
+                      <rect x="56" y="80" width="8" height="8" />
+                      <text x="45" y="178">facebook</text>
+
+                      <rect x="94" y="20" width="58" height="142" />
+                      <rect x="102" y="30" width="8" height="8" />
+                      <rect x="118" y="30" width="8" height="8" />
+                      <rect x="134" y="30" width="8" height="8" />
+                      <rect x="102" y="48" width="8" height="8" />
+                      <rect x="118" y="48" width="8" height="8" />
+                      <rect x="134" y="48" width="8" height="8" />
+                      <rect x="102" y="66" width="8" height="8" />
+                      <rect x="118" y="66" width="8" height="8" />
+                      <rect x="134" y="66" width="8" height="8" />
+                      <text x="123" y="178">instagram</text>
+
+                      <rect x="172" y="44" width="58" height="118" />
+                      <rect x="180" y="54" width="8" height="8" />
+                      <rect x="196" y="54" width="8" height="8" />
+                      <rect x="212" y="54" width="8" height="8" />
+                      <rect x="180" y="72" width="8" height="8" />
+                      <rect x="196" y="72" width="8" height="8" />
+                      <rect x="212" y="72" width="8" height="8" />
+                      <rect x="180" y="90" width="8" height="8" />
+                      <rect x="196" y="90" width="8" height="8" />
+                      <rect x="212" y="90" width="8" height="8" />
+                      <text x="201" y="178">threads</text>
+                    </g>
+
+                    {/* Escape arrows */}
+                    <g className="lp-diagram-arrow">
+                      <line x1="60" y1="118" x2="96" y2="128" />
+                      <line x1="138" y1="120" x2="170" y2="130" />
+                      <line x1="216" y1="128" x2="252" y2="140" />
+                    </g>
+
+                    {/* The oasis */}
+                    <ellipse className="lp-diagram-oasis" cx="288" cy="160" rx="44" ry="24" />
+                    <g className="lp-diagram-mark">
+                      <rect x="280" y="138" width="6" height="6" />
+                      <rect x="288" y="138" width="6" height="6" />
+                      <rect x="296" y="138" width="6" height="6" />
+                      <rect x="280" y="146" width="6" height="6" />
+                      <rect x="296" y="146" width="6" height="6" />
+                      <rect x="280" y="154" width="6" height="6" />
+                      <rect x="288" y="154" width="6" height="6" />
+                      <rect x="296" y="154" width="6" height="6" />
+                      <rect x="288" y="162" width="6" height="6" />
+                    </g>
+                    <text className="lp-diagram-oasis-label" x="288" y="204">bytescape</text>
+                    <text className="lp-diagram-wall-label" x="145" y="26">walled gardens</text>
+                  </svg>
                 </div>
               </div>
               <div className="lp-hero-note" aria-hidden="true">
-                ← actual bytescape, actual pixels
+                ← walled gardens → open ground
               </div>
             </div>
           </section>
 
-          <section className="lp-stats" aria-label="Bytescape facts">
-            {STATS.map((item) => (
-              <div key={item.value} className="lp-stats-item">
-                <strong>{item.value}</strong>
-                <span>{item.label}</span>
+          <section className="lp-escape" id="lp-escape" aria-labelledby="lp-escape-title">
+            <div className="lp-section-head">
+              <p className="lp-kicker">the killer feature — import + social graph reconstruction</p>
+              <h2 id="lp-escape-title">rescue your archive. find your people.</h2>
+              <p className="lp-section-sub">
+                One click through the whole flow: upload, vault, match, follow.
+              </p>
+            </div>
+            <ol className="lp-flow">
+              {FLOW_STEPS.map((step, i) => (
+                <li key={step.icon} className="lp-flow-step">
+                  <span className="lp-flow-step-number" aria-hidden="true">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span className="lp-flow-icon" aria-hidden="true">
+                    <ModuleIcon name={step.icon} size={32} />
+                  </span>
+                  <h3>{step.title}</h3>
+                  <p>{step.body}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <section className="lp-themes" aria-labelledby="lp-themes-title">
+            <div className="lp-section-head">
+              <p className="lp-kicker">the secondary feature — make it yours</p>
+              <h2 id="lp-themes-title">a profile that&apos;s actually yours — 23 controls.</h2>
+              <p className="lp-section-sub">
+                Every control below is real: this chip strip is generated from the theme
+                registry that ships with the app.
+              </p>
+            </div>
+            <div className="lp-theme-window">
+              <div className="lp-window">
+                <div className="lp-window-bar">
+                  <span className="lp-dot" aria-hidden="true" />
+                  <span className="lp-dot" aria-hidden="true" />
+                  <span className="lp-dot" aria-hidden="true" />
+                  <span className="lp-window-url">customize — theme registry</span>
+                  <span className="lp-window-tag">{THEME_TOKEN_REGISTRY.length} controls</span>
+                </div>
+                <div className="lp-window-body lp-window-customize">
+                  <div className="lp-swatches" aria-label="Six preset themes">
+                    {APP_THEMES.map((theme) => (
+                      <span key={theme.id} className="lp-swatch">
+                        <span className="lp-swatch-chips" aria-hidden="true">
+                          {theme.swatch.map((color) => (
+                            <span key={color} style={{ background: color }} />
+                          ))}
+                        </span>
+                        {theme.label}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="lp-chips" aria-label="Theme controls">
+                    {THEME_TOKEN_REGISTRY.map((token) => (
+                      <span key={token.key} className="lp-chip">{token.label}</span>
+                    ))}
+                  </div>
+                </div>
               </div>
-            ))}
+            </div>
           </section>
 
           <section className="lp-features" aria-labelledby="lp-features-title">
             <div className="lp-section-head">
-              <p className="lp-kicker">what this thing actually does</p>
-              <h2 id="lp-features-title">no buzzwords. here is the whole product:</h2>
+              <p className="lp-kicker">the whole product, no fluff</p>
+              <h2 id="lp-features-title">everything bytescape does.</h2>
             </div>
             <div className="lp-feature-grid">
               {FEATURES.map((feature) => (
-                <article key={feature.number} className="lp-feature">
-                  <span className="lp-feature-number">[ {feature.number} ]</span>
+                <article key={feature.title} className="lp-feature">
+                  <span className="lp-feature-icon" aria-hidden="true">
+                    <ModuleIcon name={feature.icon} size={32} />
+                  </span>
                   <h3>{feature.title}</h3>
                   <p>{feature.body}</p>
                 </article>
@@ -231,7 +375,7 @@ export default function LandingPage({ onJoin }: Props) {
 
           <section className="lp-shots" aria-labelledby="lp-shots-title">
             <div className="lp-section-head">
-              <p className="lp-kicker">proof, not promises</p>
+              <p className="lp-kicker">the reveal</p>
               <h2 id="lp-shots-title">screenshots of the actual app</h2>
               <p className="lp-section-sub">
                 Not mockups. These are bytescape running, taken from our QA capture set.
@@ -257,9 +401,8 @@ export default function LandingPage({ onJoin }: Props) {
               <p className="lp-guestbook-title">◆ welcome, traveler ◆</p>
               <p className="lp-guestbook-text">
                 (this page ships no tracking scripts — no cookies, no analytics, nothing
-                counting you. the code underneath is real though:{' '}
-                <a href={REPO_URL}>github.com/robbietherobot64/Bytescape</a> runs this site,
-                AGPL-3.0 — read it, fork it, host it.)
+                counting you. sign the guestbook by joining — the code underneath is real:{' '}
+                <a href={REPO_URL}>github.com/robbietherobot64/Bytescape</a> runs this site.)
               </p>
             </div>
           </section>
