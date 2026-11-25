@@ -124,20 +124,85 @@ describe('LandingPage intro', () => {
     const wall = container.querySelector('.lp-wall');
     expect(wall).not.toBeNull();
     expect(wall?.getAttribute('aria-hidden')).toBe('true');
-    expect(wall?.textContent).toMatch(/break out of/);
-    expect(wall?.textContent).toMatch(/gardens/);
+    expect(wall?.querySelectorAll('.lp-wall-q').length).toBe(4);
+    expect(intro?.querySelector('.lp-field')).not.toBeNull();
+    expect(intro?.querySelector('.lp-frag')).not.toBeNull();
+    const graffiti = intro?.querySelector('.lp-h1-graffiti');
+    expect(graffiti?.textContent?.trim()).toBe('break out');
+    expect(graffiti?.querySelector('br')).toBeNull();
     const hint = container.querySelector('.lp-scroll-hint');
     expect(hint).not.toBeNull();
     expect(hint?.getAttribute('aria-hidden')).toBe('true');
     expect(hint?.textContent).toMatch(/scroll/);
   });
 
-  it('nests the hero inside the intro stage and carries the screenshot thumb', () => {
+  it('nests the hero inside the intro stage and carries the pixel-art thumb', () => {
     const intro = container.querySelector('.lp-intro');
     const stage = intro?.querySelector('.lp-intro-stage');
     expect(stage?.querySelector('.lp-hero')).not.toBeNull();
-    const img = stage?.querySelector('.lp-hero-thumb img');
-    expect(img).not.toBeNull();
-    expect(img?.getAttribute('src')).toBeTruthy();
+    const fig = stage?.querySelector('.lp-hero-thumb');
+    expect(fig).not.toBeNull();
+    expect(fig?.querySelector('img')).toBeNull();
+    expect(fig?.querySelector('svg')).not.toBeNull();
+    // Focus hygiene: the hero sits behind the opaque wall in run mode, so
+    // it must be inert while the wall covers it and fully restored here
+    // (jsdom leaves the intro in reduced mode).
+    const hero = stage?.querySelector('.lp-hero');
+    expect(hero).not.toBeNull();
+    expect(hero?.hasAttribute('inert')).toBe(false);
+    // Brick-seam fix: run mode stamps per-tile background-position offsets;
+    // reduced mode must leave no inline offsets behind.
+    for (const q of stage?.querySelectorAll('.lp-wall-q') ?? []) {
+      expect((q as HTMLElement).style.backgroundPosition).toBe('');
+    }
+  });
+});
+
+// Reduced-motion gate (should-fix 8): when the prefers-reduced-motion query
+// matches, the driver must leave the intro in reduced mode — presence-only.
+describe('LandingPage reduced motion', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  let originalMatchMedia: typeof window.matchMedia;
+
+  beforeEach(async () => {
+    window.history.replaceState({}, '', '/');
+    originalMatchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(<LandingPage onJoin={() => {}} />);
+    });
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it('stays in reduced mode when prefers-reduced-motion matches', () => {
+    const intro = container.querySelector('.lp-intro');
+    expect(intro).not.toBeNull();
+    expect(intro?.getAttribute('data-intro-mode')).toBe('reduced');
+    // Reduced mode renders the final hero exactly as before: visible and
+    // focusable (no inert left behind by the run-mode focus guard).
+    const hero = container.querySelector('.lp-hero');
+    expect(hero).not.toBeNull();
+    expect(hero?.hasAttribute('inert')).toBe(false);
+    expect(hero?.querySelector('.lp-btn-primary')).not.toBeNull();
   });
 });

@@ -116,13 +116,13 @@ const FEATURES = [
   },
   {
     icon: 'Feed',
-    title: 'One feed, every network?',
-    body: 'Bluesky, Mastodon and Lemmy/PieFed groups in one chronological feed — and what you post here publishes back to your real accounts.',
+    title: 'One feed, the whole open web',
+    body: 'One chronological feed, curated by your interests - no ads, no algorithm. Link Bluesky and Mastodon: content flows in, your posts publish back out, fed from across the open web.',
   },
   {
     icon: 'Groups',
-    title: 'Groups without a new home',
-    body: 'Lemmy and PieFed communities in the same app as your microblogging. Hearts, upvotes and replies intact.',
+    title: 'Find your communities',
+    body: 'Native groups are coming to Bytescape - communities are core to the network. Today they bridge in from Lemmy and PieFed: hearts, upvotes and replies intact.',
   },
   {
     icon: 'Exchange',
@@ -173,6 +173,47 @@ const TOP8 = [
   'new people',
   'you :)',
 ];
+
+// Broken-wall pixel-field art: the final thumb-slot visual (replaces the
+// Feed.png screenshot). Also flown in by the intro fragment, so the landing
+// crossfade swaps two identical images at the same rect.
+const THUMB_ART = (
+  <svg
+    className="lp-thumb-art"
+    viewBox="0 0 64 48"
+    preserveAspectRatio="xMidYMid slice"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <rect width="64" height="48" fill="#16233d" />
+    <rect x="46" y="4" width="8" height="8" fill="#f5d76e" />
+    <rect x="8" y="5" width="1" height="1" fill="#ffffff" />
+    <rect x="20" y="10" width="1" height="1" fill="#ffffff" />
+    <rect x="34" y="3" width="1" height="1" fill="#ffffff" />
+    <rect x="0" y="30" width="64" height="7" fill="#1b3a24" />
+    <rect x="0" y="37" width="64" height="4" fill="#234d2a" />
+    <rect x="0" y="41" width="64" height="7" fill="#16213a" />
+    {/* brick frame collapsed through the centre, field showing through */}
+    <g fill="#3a2a1a">
+      <rect x="0" y="0" width="64" height="3" />
+      <rect x="0" y="0" width="3" height="48" />
+      <rect x="61" y="0" width="3" height="48" />
+      <rect x="0" y="45" width="64" height="3" />
+      <rect x="3" y="7" width="10" height="4" />
+      <rect x="51" y="7" width="10" height="4" />
+      <rect x="3" y="14" width="6" height="4" />
+      <rect x="55" y="14" width="6" height="4" />
+      <rect x="4" y="34" width="8" height="4" />
+      <rect x="52" y="34" width="8" height="4" />
+    </g>
+    <g fill="#24170d">
+      <rect x="3" y="11" width="10" height="1" />
+      <rect x="51" y="11" width="10" height="1" />
+      <rect x="4" y="38" width="8" height="1" />
+      <rect x="52" y="38" width="8" height="1" />
+    </g>
+  </svg>
+);
 
 export default function LandingPage({ onJoin }: Props) {
   const [skin, setSkin] = useState<Skin>(readLandingSkin);
@@ -227,58 +268,160 @@ export default function LandingPage({ onJoin }: Props) {
     return () => window.removeEventListener('mousemove', onMove);
   }, [skin]);
 
-  // Scroll-driven intro: a brick wall covers the hero and a hole opens to
-  // reveal it as the user scrolls. Everything runs through CSS custom props
-  // set per-frame; without JS or under reduced motion the wall never renders
-  // and the hero shows immediately.
+  // Scroll-driven intro: four brick quadrants cover the stage and slide
+  // outward (transform/opacity only), revealing a pixel field and the hero
+  // while the graffiti and a thumb fragment interpolate from measured rects
+  // onto the h1 and the thumb slot. All per-frame work is CSS custom props;
+  // without JS or under reduced motion the wall never renders.
   useLayoutEffect(() => {
     const intro = introRef.current;
     const scroller = intro?.closest<HTMLElement>('.lp');
     const stage = intro?.querySelector<HTMLElement>('.lp-intro-stage');
+    const copy = intro?.querySelector<HTMLElement>('.lp-hero-copy');
+    const h1 = intro?.querySelector<HTMLElement>('.lp-hero-copy h1');
+    const thumb = intro?.querySelector<HTMLElement>('.lp-hero-thumb');
+    const graffiti = intro?.querySelector<HTMLElement>('.lp-h1-graffiti');
+    const frag = intro?.querySelector<HTMLElement>('.lp-frag');
     const hero = intro?.querySelector<HTMLElement>('.lp-hero');
-    if (!intro || !scroller || !stage || !hero) return;
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const wallTl = stage?.querySelector<HTMLElement>('.lp-wall-q-tl');
+    const wallTr = stage?.querySelector<HTMLElement>('.lp-wall-q-tr');
+    const wallBl = stage?.querySelector<HTMLElement>('.lp-wall-q-bl');
+    const wallBr = stage?.querySelector<HTMLElement>('.lp-wall-q-br');
+    if (
+      !intro ||
+      !scroller ||
+      !stage ||
+      !copy ||
+      !h1 ||
+      !thumb ||
+      !graffiti ||
+      !frag ||
+      !hero ||
+      !wallTl ||
+      !wallTr ||
+      !wallBl ||
+      !wallBr
+    )
+      return;
+    const wallQs = [wallTl, wallTr, wallBl, wallBr];
+    // No matchMedia at all => treat as reduced motion (safe default).
+    const motion =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : ({ matches: true } as unknown as MediaQueryList);
     let runwayPx = 0;
     let raf = 0;
+
+    // Stage-relative anchor rects measured in measure(). Once the stage is
+    // pinned (p > 0) these are constant on-screen targets, so every frame
+    // is a pure eased lerp between two fixed rects.
+    let gLeft = 0;
+    let gTop = 0;
+    let gW = 0;
+    let gEndLeft = 0;
+    let gEndTop = 0;
+    let fragStartLeft = 0;
+    let fragStartTop = 0;
+    let fragEndLeft = 0;
+    let fragEndTop = 0;
 
     const applyFrame = (): void => {
       raf = 0;
       if (intro.dataset.introMode !== 'run') return;
       const rect = intro.getBoundingClientRect();
       const p = Math.min(1, Math.max(0, -rect.top / runwayPx));
-      const maxR = Math.round(Math.hypot(scroller.clientWidth, scroller.clientHeight));
+      const e = 1 - Math.pow(1 - p, 3); // easeOutCubic handoff
       intro.style.setProperty('--p', p.toFixed(4));
-      intro.style.setProperty('--hole', `${Math.round(Math.pow(p, 0.75) * maxR)}px`);
-      intro.style.setProperty('--hole-y', `${Math.round(scroller.clientHeight * 0.45 - rect.top)}px`);
+      intro.style.setProperty('--gx', `${(e * (gEndLeft - gLeft)).toFixed(1)}px`);
+      intro.style.setProperty('--gy', `${(e * (gEndTop - gTop)).toFixed(1)}px`);
+      intro.style.setProperty(
+        '--fx',
+        `${(fragStartLeft + e * (fragEndLeft - fragStartLeft)).toFixed(1)}px`,
+      );
+      intro.style.setProperty(
+        '--fy',
+        `${(fragStartTop + e * (fragEndTop - fragStartTop)).toFixed(1)}px`,
+      );
     };
-    const onScroll = () => {
+    const onScroll = (): void => {
       if (!raf) raf = requestAnimationFrame(applyFrame);
     };
     const setMode = (on: boolean): void => {
       if (on) {
         intro.dataset.introMode = 'run';
         intro.style.setProperty('--lp-runway', `${runwayPx}px`);
+        // The hero (and its buttons) sits behind the opaque wall in run
+        // mode: make it inert so keyboard focus can't land on invisible
+        // controls; removed again whenever run mode ends.
+        hero.setAttribute('inert', '');
       } else {
         intro.dataset.introMode = 'reduced';
+        hero.removeAttribute('inert');
         scroller.removeEventListener('scroll', onScroll);
         intro.style.removeProperty('--lp-runway');
         intro.style.removeProperty('--p');
-        intro.style.removeProperty('--hole');
-        intro.style.removeProperty('--hole-y');
+        intro.style.removeProperty('--gx');
+        intro.style.removeProperty('--gy');
+        intro.style.removeProperty('--fx');
+        intro.style.removeProperty('--fy');
       }
     };
     const measure = (): void => {
-      delete intro.dataset.introMode; // strip run CSS so natural height is real
+      // Strip run CSS and transform props so every rect below is natural.
+      delete intro.dataset.introMode;
+      intro.style.removeProperty('--p');
+      intro.style.removeProperty('--gx');
+      intro.style.removeProperty('--gy');
+      intro.style.removeProperty('--fx');
+      intro.style.removeProperty('--fy');
       const vh = scroller.clientHeight;
-      runwayPx = Math.round(vh * 0.9);
-      const natural = hero.offsetHeight;
-      const run = !motion.matches && vh >= 50 && runwayPx >= 60 && natural <= vh;
+      runwayPx = Math.round(vh * 1.75); // ~275vh wrapper including the stage
+      // Gate on the copy column alone (thumb excluded) with a 20% allowance
+      // so phones and short desktops still get the intro; anything taller
+      // falls back to reduced mode (final hero shown immediately).
+      const run = !motion.matches && runwayPx >= 60 && copy.offsetHeight <= vh * 1.2;
       setMode(run);
-      if (run) {
-        scroller.removeEventListener('scroll', onScroll);
-        scroller.addEventListener('scroll', onScroll, { passive: true });
-        onScroll();
+      if (!run) {
+        for (const q of wallQs) q.style.removeProperty('background-position');
+        return;
       }
+      const stageRect = stage.getBoundingClientRect();
+      // Brick seams: each quadrant's gradient starts at its own origin, so
+      // shift every tile's background back to the stage's top-left — mortar
+      // courses then read as one continuous wall across the center cross.
+      // Run mode only; the animation itself stays transform/opacity only.
+      const halfW = `${Math.round(stageRect.width / 2)}px`;
+      const halfH = `${Math.round(stageRect.height / 2)}px`;
+      wallTl.style.backgroundPosition = '0 0';
+      wallTr.style.backgroundPosition = `-${halfW} 0`;
+      wallBl.style.backgroundPosition = `0 -${halfH}`;
+      wallBr.style.backgroundPosition = `-${halfW} -${halfH}`;
+      const gRect = graffiti.getBoundingClientRect();
+      const hRect = h1.getBoundingClientRect();
+      const tRect = thumb.getBoundingClientRect();
+      gLeft = gRect.left - stageRect.left;
+      gTop = gRect.top - stageRect.top;
+      gW = gRect.width;
+      gEndLeft = hRect.left - stageRect.left;
+      gEndTop = hRect.top - stageRect.top;
+      frag.style.width = `${tRect.width}px`;
+      const fRect = frag.getBoundingClientRect();
+      // Desktop thumb sits in the right column: start the fragment centered
+      // below the graffiti (the graffiti's slot is clear once p > 0 hides it
+      // behind the wall). Mobile thumb is full-width under the copy: start
+      // the fragment near the top instead.
+      const thumbOnRight = tRect.left - stageRect.left > stageRect.width * 0.5;
+      fragStartLeft = thumbOnRight
+        ? gLeft + gW / 2 - fRect.width / 2
+        : tRect.left - stageRect.left;
+      fragStartTop = thumbOnRight
+        ? stageRect.height * 0.78 - fRect.height / 2
+        : stageRect.height * 0.06;
+      fragEndLeft = tRect.left - stageRect.left;
+      fragEndTop = tRect.top - stageRect.top;
+      scroller.removeEventListener('scroll', onScroll);
+      scroller.addEventListener('scroll', onScroll, { passive: true });
+      applyFrame(); // set frame vars synchronously (no one-frame flash)
     };
     const onResize = (): void => {
       if (raf) cancelAnimationFrame(raf);
@@ -293,13 +436,19 @@ export default function LandingPage({ onJoin }: Props) {
       if (typeof motion.removeEventListener === 'function') motion.removeEventListener('change', onResize);
       scroller.removeEventListener('scroll', onScroll);
       if (raf) cancelAnimationFrame(raf);
+      hero.removeAttribute('inert');
+      for (const q of wallQs) q.style.removeProperty('background-position');
       delete intro.dataset.introMode;
       intro.style.removeProperty('--lp-runway');
       intro.style.removeProperty('--p');
-      intro.style.removeProperty('--hole');
-      intro.style.removeProperty('--hole-y');
+      intro.style.removeProperty('--gx');
+      intro.style.removeProperty('--gy');
+      intro.style.removeProperty('--fx');
+      intro.style.removeProperty('--fy');
     };
-  }, []);
+    // Re-measure on skin swap: the myspace skin adds the song player and
+    // Top 8 to the copy column, which changes the gate and every anchor.
+  }, [skin]);
 
   return (
     <div className={skin ? `lp lp-skin-${skin}` : 'lp'} id="top">
@@ -356,6 +505,7 @@ export default function LandingPage({ onJoin }: Props) {
         <main>
           <section className="lp-intro" ref={introRef}>
             <div className="lp-intro-stage">
+              <div className="lp-field" aria-hidden="true" />
               <section className="lp-hero">
             <div className="lp-hero-copy">
               <p className="lp-eyebrow">▓▒░ bytescape // escape the walled gardens ░▒▓</p>
@@ -415,19 +565,16 @@ export default function LandingPage({ onJoin }: Props) {
                 </div>
               )}
             </div>
-            <figure className="lp-hero-thumb">
-              <img src={feedShot} alt="" />
-            </figure>
+            <figure className="lp-hero-thumb">{THUMB_ART}</figure>
           </section>
-            </div>
             <div className="lp-wall" aria-hidden="true">
-              <p className="lp-h1-graffiti">
-                break out of
-                <br />
-                the walled
-                <br />
-                gardens.
-              </p>
+              <span className="lp-wall-q lp-wall-q-tl" />
+              <span className="lp-wall-q lp-wall-q-tr" />
+              <span className="lp-wall-q lp-wall-q-bl" />
+              <span className="lp-wall-q lp-wall-q-br" />
+            </div>
+            <div className="lp-frag" aria-hidden="true">{THUMB_ART}</div>
+            <p className="lp-h1-graffiti" aria-hidden="true">break out</p>
             </div>
             <p className="lp-scroll-hint" aria-hidden="true">
               scroll to break through &gt;

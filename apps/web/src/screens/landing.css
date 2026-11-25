@@ -873,7 +873,7 @@
 
 
 
-/* ── Sticky scroll-driven intro wall (graffiti -> hole -> hero) ─────── */
+/* ── Sticky scroll-driven intro wall (graffiti -> aperture -> hero) ──── */
 .lp .lp-intro {
   position: relative;
 }
@@ -885,48 +885,108 @@
   align-content: center;
   overflow: hidden;
 }
+/* Self-made pixel field: hard-stop gradient bands - pixel sun, sky rows,
+   grass steps - behind the wall; the opening quadrants reveal it. */
+.lp .lp-field {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  image-rendering: pixelated;
+  background-color: #16233d;
+  background-image:
+    radial-gradient(circle at 76% 20%, #5d7e6e 0 5vmin, transparent 5vmin),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.06) 0 6px, transparent 6px 36px),
+    repeating-linear-gradient(0deg, #1b3a24 0 14px, #16212a 14px 28px);
+  background-size: 100% 100%, 100% 100%, 100% 30%;
+  background-position: top, top, bottom;
+  background-repeat: no-repeat, no-repeat, no-repeat;
+}
+.lp .lp-intro[data-intro-mode='run'] .lp-field {
+  display: block;
+}
+.lp .lp-intro[data-intro-mode='run'] {
+  min-height: calc(100vh + var(--lp-runway, 0px));
+}
+/* Aperture: four brick quadrants translate outward and fade - transform +
+   opacity only, no per-frame mask repaint. */
 .lp .lp-wall {
   position: absolute;
   inset: 0;
   z-index: 2;
   display: none;
+}
+.lp .lp-intro[data-intro-mode='run'] .lp-wall {
+  display: block;
+}
+.lp .lp-wall-q {
+  position: absolute;
+  width: 50%;
+  height: 50%;
   background-color: #3a2a1a;
   background-image:
     repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.75) 0 2px, transparent 2px 26px),
     repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.75) 0 2px, transparent 2px 62px);
+  opacity: max(0, calc(1 - var(--p, 0) * 1.6));
 }
-.lp .lp-intro[data-intro-mode='run'] {
-  min-height: calc(100vh + var(--lp-runway, 0px));
-}
-.lp .lp-intro[data-intro-mode='run'] .lp-wall {
-  display: block;
-  -webkit-mask-image: radial-gradient(
-    circle at var(--hole-x, 50%) var(--hole-y, 45%),
-    transparent var(--hole, 0px),
-    #000 calc(var(--hole, 0px) + 1px)
-  );
-  mask-image: radial-gradient(
-    circle at var(--hole-x, 50%) var(--hole-y, 45%),
-    transparent var(--hole, 0px),
-    #000 calc(var(--hole, 0px) + 1px)
-  );
-}
+.lp .lp-wall-q-tl { top: 0; left: 0; transform: translate(calc(var(--p, 0) * -60vw), calc(var(--p, 0) * -60vh)); }
+.lp .lp-wall-q-tr { top: 0; right: 0; transform: translate(calc(var(--p, 0) * 60vw), calc(var(--p, 0) * -60vh)); }
+.lp .lp-wall-q-bl { bottom: 0; left: 0; transform: translate(calc(var(--p, 0) * -60vw), calc(var(--p, 0) * 60vh)); }
+.lp .lp-wall-q-br { bottom: 0; right: 0; transform: translate(calc(var(--p, 0) * 60vw), calc(var(--p, 0) * 60vh)); }
+/* Graffiti: two words, mid-screen; JS eases --gx/--gy from its measured
+   rect onto the h1's first line while it fades out (gone by p=0.667).
+   Dark outline (chrome-agnostic, not a skin recolor): a multi-layer ink
+   text-shadow keeps navy or blue fills legible on the fixed brown wall
+   under every skin. */
 .lp .lp-h1-graffiti {
+  display: none;
   position: absolute;
-  left: 50%;
-  top: 42%;
-  transform: translate(-50%, -50%);
+  left: 7vw;
+  top: 50vh;
+  z-index: 3;
   margin: 0;
   color: var(--lp-accent-2);
   font-family: var(--lp-display);
-  font-size: clamp(36px, 9vw, 128px);
-  line-height: 0.92;
+  font-size: clamp(40px, 8vw, 128px);
+  line-height: 0.95;
   text-transform: uppercase;
-  text-align: center;
   white-space: nowrap;
-  text-shadow: 0 0 18px rgba(51, 255, 102, 0.45);
+  text-shadow:
+    0 0 18px color-mix(in srgb, var(--lp-accent-2) 45%, transparent),
+    -2px -2px 0 #16191d,
+    2px -2px 0 #16191d,
+    -2px 2px 0 #16191d,
+    2px 2px 0 #16191d,
+    0 -3px 0 #16191d,
+    0 3px 0 #16191d,
+    -3px 0 0 #16191d,
+    3px 0 0 #16191d;
   pointer-events: none;
+  transform: translate(var(--gx, 0px), calc(var(--gy, 0px) - 50%)) scaleX(0.9);
+  transform-origin: left center;
   opacity: max(0, calc(1 - var(--p, 0) * 1.5));
+}
+.lp .lp-intro[data-intro-mode='run'] .lp-h1-graffiti {
+  display: block;
+}
+/* Thumb fragment: identical pixel art to the slot; flies from its measured
+   start to the slot (--fx/--fy) and crossfades out over the last 3.5%. */
+.lp .lp-frag {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  margin: 0;
+  border: 2px solid var(--lp-line);
+  background: var(--lp-panel-2);
+  overflow: hidden;
+  pointer-events: none;
+  transform: translate(var(--fx, 0px), var(--fy, 0px));
+  opacity: clamp(0, calc((0.965 - var(--p, 0)) * 28.57), 1);
+}
+.lp .lp-intro[data-intro-mode='run'] .lp-frag {
+  display: block;
 }
 .lp .lp-scroll-hint {
   display: none;
@@ -954,10 +1014,11 @@
   background: var(--lp-panel-2);
   overflow: hidden;
 }
-.lp .lp-hero-thumb img {
+.lp-thumb-art {
   display: block;
   width: 100%;
   height: auto;
+  image-rendering: pixelated;
 }
 @media (min-width: 980px) {
   .lp .lp-hero {
