@@ -42,14 +42,34 @@ describe('LandingPage copy', () => {
 
   it('carries the owner-supplied hero copy verbatim', () => {
     const t = text();
-    expect(t).toContain('rebuilding your social graph on the open web');
-    expect(t).toContain('black box algorithms');
-    expect(t).toContain('reclaim your feeds today!');
+    // P1, first paragraph, exact:
+    expect(t).toContain(
+      'Bytescape is an open-source social network that rescues your posts, photos, and ' +
+        'friends from closed platforms, rebuilding your social graph on the open web. Your ' +
+        'imported archive lands in a customizable profile feed and media vault, and your ' +
+        'primary feed is curated by your own interests, rather than black box algorithms, ' +
+        'populated with content from Bluesky, Mastodon, Lemmy, PieFed, and more.',
+    );
+    // P2 tail, second paragraph, exact:
+    expect(t).toContain(
+      'Log in with Bluesky or Mastodon and your identity is linked to the wider open web, ' +
+        'with the ability for full migration of followers, media, and posts. Self-host your ' +
+        'own open source social network and reclaim your feeds today!',
+    );
+  });
+
+  it('uses the exact owner strings for the export step and interests blurb', () => {
+    const t = text();
+    // FLOW_STEPS export step, exact (no trailing period):
+    expect(t).toContain(
+      'Facebook, Instagram, Threads, Mastodon export - we walk you through the process',
+    );
+    // Interests section blurb, exact:
+    expect(t).toContain('we give users control - no spyware/tracking, no black-box algorithms, no ads');
   });
 
   it('renders the interests section with chips from the app catalog', () => {
     expect(container.querySelector('.lp-interests')).not.toBeNull();
-    expect(text()).toMatch(/no black-box algorithms/i);
     const chips = container.querySelectorAll('.lp-chip');
     expect(chips.length).toBeGreaterThan(0);
     expect(text()).toContain('Cats');
