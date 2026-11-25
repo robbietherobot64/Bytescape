@@ -6,6 +6,19 @@ import LandingPage from './LandingPage';
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
+// jsdom ships no matchMedia; the intro driver's reduced-motion guard needs it
+// as soon as the landing mounts (same polyfill as App.dom.test.tsx).
+window.matchMedia = ((query: string) => ({
+  matches: false,
+  media: query,
+  onchange: null,
+  addListener: () => {},
+  removeListener: () => {},
+  addEventListener: () => {},
+  removeEventListener: () => {},
+  dispatchEvent: () => false,
+})) as unknown as typeof window.matchMedia;
+
 // Copy regression suite: the landing must never restate the killed metrics
 // (one wall / three networks / 23 controls / "verified") and must carry the
 // owner-supplied hero copy. Assertions are presence/absence on rendered text
@@ -79,5 +92,52 @@ describe('LandingPage copy', () => {
     expect(container.querySelector('.lp-skinswitch')).not.toBeNull();
     expect(container.querySelector('.lp-skin-xp')).toBeNull();
     expect(container.querySelector('.lp-skin-myspace')).toBeNull();
+  });
+});
+
+// Presence-only suite for the sticky scroll intro: markup must exist and be
+// structured correctly; no math or animation-frame assertions (jsdom has no
+// layout, so the driver leaves the intro in reduced mode there).
+describe('LandingPage intro', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(async () => {
+    window.history.replaceState({}, '', '/');
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(<LandingPage onJoin={() => {}} />);
+    });
+  });
+
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    container.remove();
+  });
+
+  it('renders the intro wall, stage, and scroll hint', () => {
+    const intro = container.querySelector('.lp-intro');
+    expect(intro).not.toBeNull();
+    expect(container.querySelector('.lp-intro-stage')).not.toBeNull();
+    const wall = container.querySelector('.lp-wall');
+    expect(wall).not.toBeNull();
+    expect(wall?.getAttribute('aria-hidden')).toBe('true');
+    expect(wall?.textContent).toMatch(/break out of/);
+    expect(wall?.textContent).toMatch(/gardens/);
+    const hint = container.querySelector('.lp-scroll-hint');
+    expect(hint).not.toBeNull();
+    expect(hint?.getAttribute('aria-hidden')).toBe('true');
+    expect(hint?.textContent).toMatch(/scroll/);
+  });
+
+  it('nests the hero inside the intro stage and carries the screenshot thumb', () => {
+    const intro = container.querySelector('.lp-intro');
+    const stage = intro?.querySelector('.lp-intro-stage');
+    expect(stage?.querySelector('.lp-hero')).not.toBeNull();
+    const img = stage?.querySelector('.lp-hero-thumb img');
+    expect(img).not.toBeNull();
+    expect(img?.getAttribute('src')).toBeTruthy();
   });
 });

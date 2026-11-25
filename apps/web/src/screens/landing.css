@@ -872,3 +872,103 @@
 
 
 
+
+/* ── Sticky scroll-driven intro wall (graffiti -> hole -> hero) ─────── */
+.lp .lp-intro {
+  position: relative;
+}
+.lp .lp-intro-stage {
+  position: sticky;
+  top: 0;
+  min-height: 100vh;
+  display: grid;
+  align-content: center;
+  overflow: hidden;
+}
+.lp .lp-wall {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: none;
+  background-color: #3a2a1a;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.75) 0 2px, transparent 2px 26px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.75) 0 2px, transparent 2px 62px);
+}
+.lp .lp-intro[data-intro-mode='run'] {
+  min-height: calc(100vh + var(--lp-runway, 0px));
+}
+.lp .lp-intro[data-intro-mode='run'] .lp-wall {
+  display: block;
+  -webkit-mask-image: radial-gradient(
+    circle at var(--hole-x, 50%) var(--hole-y, 45%),
+    transparent var(--hole, 0px),
+    #000 calc(var(--hole, 0px) + 1px)
+  );
+  mask-image: radial-gradient(
+    circle at var(--hole-x, 50%) var(--hole-y, 45%),
+    transparent var(--hole, 0px),
+    #000 calc(var(--hole, 0px) + 1px)
+  );
+}
+.lp .lp-h1-graffiti {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  color: var(--lp-accent-2);
+  font-family: var(--lp-display);
+  font-size: clamp(36px, 9vw, 128px);
+  line-height: 0.92;
+  text-transform: uppercase;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow: 0 0 18px rgba(51, 255, 102, 0.45);
+  pointer-events: none;
+  opacity: max(0, calc(1 - var(--p, 0) * 1.5));
+}
+.lp .lp-scroll-hint {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 7vh;
+  z-index: 3;
+  margin: 0;
+  text-align: center;
+  color: var(--lp-accent-2);
+  font-family: var(--lp-pixel);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  pointer-events: none;
+  opacity: max(0, calc(1 - var(--p, 0) * 8));
+}
+.lp .lp-intro[data-intro-mode='run'] .lp-scroll-hint {
+  display: block;
+}
+.lp .lp-hero-thumb {
+  margin: 0;
+  border: 2px solid var(--lp-line);
+  background: var(--lp-panel-2);
+  overflow: hidden;
+}
+.lp .lp-hero-thumb img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media (min-width: 980px) {
+  .lp .lp-hero {
+    grid-template-columns: 1fr minmax(300px, 380px);
+    gap: 48px;
+    align-items: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp .lp-h1-graffiti,
+  .lp .lp-scroll-hint {
+    animation: none;
+  }
+}
