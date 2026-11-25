@@ -210,6 +210,10 @@
 
 /* ── Hero ─────────────────────────────────────────────────────────── */
 .lp .lp-hero {
+  /* Positioned so the hero paints above .lp-field (a position:absolute,
+     z-index:0 decorative backdrop) - in-flow static content would otherwise
+     be painted over by the field and the final hero would be invisible. */
+  position: relative;
   display: grid;
   grid-template-columns: 1fr;
   gap: 38px;
@@ -892,6 +896,7 @@
   position: absolute;
   inset: 0;
   z-index: 0;
+  pointer-events: none;
   image-rendering: pixelated;
   background-color: #16233d;
   background-image:
@@ -915,6 +920,10 @@
   inset: 0;
   z-index: 2;
   display: none;
+  /* Decorative overlay: at p=1 its quads are translated away but the empty
+     container still covers the stage - it must not swallow clicks on the
+     revealed hero. */
+  pointer-events: none;
 }
 .lp .lp-intro[data-intro-mode='run'] .lp-wall {
   display: block;
@@ -970,7 +979,8 @@
   display: block;
 }
 /* Thumb fragment: identical pixel art to the slot; flies from its measured
-   start to the slot (--fx/--fy) and crossfades out over the last 3.5%. */
+start to the slot (--fx/--fy) and crossfades IN over the last 3.5% - hidden
+at rest so no hole/box overlaps the scroll hint before the break begins. */
 .lp .lp-frag {
   display: none;
   position: absolute;
@@ -983,7 +993,7 @@
   overflow: hidden;
   pointer-events: none;
   transform: translate(var(--fx, 0px), var(--fy, 0px));
-  opacity: clamp(0, calc((0.965 - var(--p, 0)) * 28.57), 1);
+  opacity: clamp(0, calc((var(--p, 0) - 0.965) * 28.57), 1);
 }
 .lp .lp-intro[data-intro-mode='run'] .lp-frag {
   display: block;
