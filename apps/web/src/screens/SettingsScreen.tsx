@@ -24,9 +24,11 @@ import {
   type MutedAccount,
   type VisibilitySettings,
 } from '../utils/api';
-import { INTEREST_CATEGORIES, MAX_INTERESTS } from '../utils/interests';
+import { INTEREST_CATEGORIES, MAX_INTERESTS, addCustomInterest } from '../utils/interests';
 import { useDocumentTitle } from '../utils/useDocumentTitle';
 import { cacheInterests } from '../components/FeedColumn';
+import InterestSuggestions from '../components/InterestSuggestions';
+import AddCustomInterest from '../components/AddCustomInterest';
 
 type SectionId = 'appearance' | 'moderation' | 'interests' | 'feed';
 
@@ -616,36 +618,49 @@ export default function SettingsScreen() {
       <div>
         {INTEREST_CATEGORIES.map((cat) => (
           <div key={cat.id} style={{ marginBottom: 4 }}>
-            <div
+            <button
+              type="button"
               onClick={() => setExpandedCat(expandedCat === cat.id ? null : cat.id)}
               className="settings-interest-cat"
+              aria-expanded={expandedCat === cat.id}
+              aria-controls={`interest-cat-${cat.id}`}
             >
               <span style={{ fontFamily: 'var(--font-retro)', fontSize: 14, flex: 1 }}>{cat.label}</span>
               <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>
                 {interests.filter((id) => cat.interests.some((i) => i.id === id)).length}/{cat.interests.length}
               </span>
               <span style={{ color: 'var(--text-muted)', fontSize: 10, transform: expandedCat === cat.id ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s' }}>▶</span>
-            </div>
+            </button>
             {expandedCat === cat.id && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '8px 12px' }}>
+              <div id={`interest-cat-${cat.id}`} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '8px 12px' }}>
                 {cat.interests.map((interest) => {
                   const isSelected = interests.includes(interest.id);
                   return (
-                    <span
+                    <button
                       key={interest.id}
+                      type="button"
+                      aria-pressed={isSelected}
                       onClick={() => toggleInterest(interest.id)}
                       className={`chip ${isSelected ? 'selected' : ''}`}
-                      style={{ cursor: 'pointer' }}
                     >
                       {interest.emoji} {interest.label}
-                    </span>
+                    </button>
                   );
                 })}
+                <InterestSuggestions
+                  interests={interests}
+                  categoryId={cat.id}
+                  onToggle={(id) => toggleInterest(id)}
+                />
               </div>
             )}
           </div>
         ))}
       </div>
+      <AddCustomInterest
+        interests={interests}
+        onAdd={(text) => setInterests((prev) => addCustomInterest(prev, text))}
+      />
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, borderTop: '1px solid var(--border-dim)', paddingTop: 12 }}>
         <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>{interests.length} of {MAX_INTERESTS} selected</span>
         <button className="btn" onClick={saveInterests} disabled={saving.interests}>

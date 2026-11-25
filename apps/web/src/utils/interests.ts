@@ -367,3 +367,87 @@ export const INTEREST_CATEGORIES: InterestCategory[] = [
 export function getTotalInterestCount(): number {
   return INTEREST_CATEGORIES.reduce((sum, cat) => sum + cat.interests.length, 0);
 }
+
+// ── Suggestions & custom interests ─────────────────────────────────────────
+
+// "More specific for …" suggestions surfaced when a broad interest in an
+// expanded category is selected. Keys are curated picker interest ids (never
+// category ids); values are real-world entities — authors, cartoonists/series,
+// bands, communities, crafts — beyond the fixed picker vocabulary. A
+// suggestion id IS its display text and is stored exactly like a custom
+// interest: users.interests is text[], so no schema change is needed.
+export const INTEREST_SUGGESTIONS: Record<string, string[]> = {
+  books: [
+    'Ursula K. Le Guin', 'Octavia E. Butler', 'Terry Pratchett', 'N. K. Jemisin',
+    'Frank Herbert', 'The Lord of the Rings', 'Discworld', 'Dune', 'Earthsea',
+    'The Left Hand of Darkness',
+  ],
+  manga: ['Akira', 'Berserk', 'Vagabond', 'Monster', 'Chainsaw Man', 'Nausicaä of the Valley of the Wind'],
+  anime: [
+    'Neon Genesis Evangelion', 'Cowboy Bebop', 'Spirited Away', 'Princess Mononoke',
+    'Attack on Titan', 'Fullmetal Alchemist', 'Studio Ghibli',
+  ],
+  cartoons: [
+    'Bill Watterson', 'Matt Groening', 'Genndy Tartakovsky', 'Pendleton Ward', 'Rebecca Sugar',
+    'Calvin and Hobbes', 'Adventure Time', 'SpongeBob SquarePants',
+    'Avatar: The Last Airbender', 'Batman: The Animated Series',
+  ],
+  comics: [
+    'Watchmen', 'Sandman', 'Maus', 'Saga', 'X-Men', 'Jack Kirby', 'Frank Miller',
+    'Alison Bechdel', 'Marvel Comics', 'DC Comics',
+  ],
+  movies: ['Akira Kurosawa', 'Hayao Miyazaki', 'Denis Villeneuve', 'Greta Gerwig', 'Spike Lee', 'A24'],
+  writing: ['Joan Didion', 'James Baldwin', 'Ocean Vuong', 'Mary Oliver', 'Raymond Carver', 'The Paris Review'],
+  photography: ['Fujifilm', 'Leica', 'Darkroom printing', '35mm film', 'Polaroid', 'Lomography', 'Ansel Adams', 'Dorothea Lange'],
+  art: ['Frida Kahlo', 'Jean-Michel Basquiat', 'Georgia O’Keeffe', 'Vincent van Gogh', 'Charcoal drawing', 'Urban sketching'],
+  history: ['Ancient Rome', 'World War II', 'The Cold War', 'Egyptology', 'Byzantine Empire', 'Historical reenactment'],
+  rock: ['Led Zeppelin', 'The Beatles', 'Pink Floyd', 'The Rolling Stones', 'Queen', 'Nirvana', 'Radiohead'],
+  metal: ['Black Sabbath', 'Metallica', 'Iron Maiden', 'Slayer', 'Megadeth', 'Opeth', 'Meshuggah', 'Sleep', 'Electric Wizard', 'Bolt Thrower'],
+  punk: ['Dead Kennedys', 'Black Flag', 'The Clash', 'Bad Religion', 'Rancid', 'NOFX', 'Misfits', 'Minor Threat', 'Descendents'],
+  indie: ['Arcade Fire', 'Neutral Milk Hotel', 'Belle and Sebastian', 'The National', 'Sufjan Stevens', 'Phoebe Bridgers'],
+  jazz: ['Miles Davis', 'John Coltrane', 'Bill Evans', 'Thelonious Monk', 'Charles Mingus', 'Alice Coltrane', 'Herbie Hancock'],
+  hiphop: ['Kendrick Lamar', 'OutKast', 'A Tribe Called Quest', 'Nas', 'MF DOOM', 'J Dilla', 'Little Simz', 'Tyler, the Creator'],
+  'k-pop': ['BTS', 'BLACKPINK', 'SEVENTEEN', 'Stray Kids', 'TWICE', 'NewJeans', 'SHINee', 'Red Velvet'],
+  'vinyl-records': ['Blue Note Records', 'Motown', 'Sub Pop', 'Warp Records', 'Numero Group', 'Record Store Day', 'Crate digging'],
+  tabletop: [
+    'Dungeons & Dragons', 'Pathfinder', 'Call of Cthulhu', 'Warhammer 40,000', 'Gloomhaven',
+    'Magic: The Gathering', 'Traveller', 'Shadowrun',
+  ],
+  retrogaming: ['Super Nintendo', 'Sega Genesis', 'Game Boy', 'Nintendo 64', 'PlayStation 2', 'Dreamcast', 'Arcade cabinets'],
+  chess: ['Magnus Carlsen', 'Hikaru Nakamura', 'Bobby Fischer', 'Sicilian Defense', 'Bullet chess', 'Chess960', 'Endgames', 'Fianchetto'],
+  woodworking: ['Japanese joinery', 'Hand planes', 'Dovetail joints', 'Paul Sellers', 'Roy Underhill', 'Marquetry'],
+  coffee: ['Pour-over', 'Aeropress', 'Single-origin', 'Espresso', 'Cold brew', 'Coffee cupping'],
+  gaming: ['Games Done Quick', 'Roguelikes', 'Metroidvanias', 'Game jams', 'Twitch streaming', 'Retro achievements'],
+  programming: ['Neovim', 'TypeScript', 'GitHub', 'Open source contribution', 'Vim', 'Self-hosting'],
+};
+
+/** Display label for a saved interest id: "emoji Label" when curated, the
+ *  raw string otherwise (preserves custom/suggestion capitalization). */
+export function getInterestLabel(id: string): string {
+  for (const cat of INTEREST_CATEGORIES) {
+    const found = cat.interests.find((i) => i.id === id);
+    if (found) return `${found.emoji} ${found.label}`;
+  }
+  return id;
+}
+
+/** Trim + collapse whitespace for a typed custom interest; '' when blank. */
+export function normalizeCustomInterest(raw: string): string {
+  return raw.trim().replace(/\s+/g, ' ');
+}
+
+/** Append a typed custom interest. No-op on empty input, a case-insensitive
+ *  duplicate, or when the MAX_INTERESTS cap is already reached. */
+export function addCustomInterest(list: string[], raw: string): string[] {
+  const id = normalizeCustomInterest(raw);
+  if (!id || list.length >= MAX_INTERESTS) return list;
+  if (list.some((i) => i.toLowerCase() === id.toLowerCase())) return list;
+  return [...list, id];
+}
+
+/** Toggle an interest id; adds respect the MAX_INTERESTS cap. */
+export function toggleInterest(list: string[], id: string, max: number = MAX_INTERESTS): string[] {
+  if (list.includes(id)) return list.filter((x) => x !== id);
+  if (list.length >= max) return list;
+  return [...list, id].slice(0, max);
+}

@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { cacheInterests } from '../../FeedColumn';
 import type { ProfileData } from '../../../utils/api';
 import { profileApi, subscriptionApi } from '../../../utils/api';
-import { INTEREST_CATEGORIES, MAX_INTERESTS } from '../../../utils/interests';
+import { getInterestLabel, MAX_INTERESTS } from '../../../utils/interests';
 import InterestStep from '../../InterestStep';
 
 interface Props {
@@ -31,14 +31,6 @@ export default function WidgetInterests({ profile, isOwnProfile }: Props) {
     };
     window.addEventListener('bytescape:tourAction', handler);
     return () => window.removeEventListener('bytescape:tourAction', handler);
-  }, []);
-
-  const getLabel = useCallback((id: string): string => {
-    for (const cat of INTEREST_CATEGORIES) {
-      const found = cat.interests.find(i => i.id === id);
-      if (found) return `${found.emoji} ${found.label}`;
-    }
-    return id;
   }, []);
 
   const handleSave = async (newInterests: string[]) => {
@@ -112,7 +104,7 @@ export default function WidgetInterests({ profile, isOwnProfile }: Props) {
                 fontFamily: 'var(--font-mono)',
               }}
             >
-              {getLabel(interest)}
+              {getInterestLabel(interest)}
             </span>
           ))}
         </div>

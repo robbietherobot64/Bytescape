@@ -926,6 +926,15 @@ body {
 }
 .chip:hover { border-color: var(--text-muted); color: var(--text-primary); background: var(--bg-secondary); }
 .chip.selected { border-color: var(--accent); border-width: 2px; color: var(--accent); background: var(--bg-secondary); }
+/* Chips are <button>s (keyboard/aria). Strip UA button chrome without
+   touching the visual font: .chip already wins on font-family/size/color/
+   border/background, so only inherit-able properties UA resets remain. */
+button.chip {
+  appearance: none;
+  font-weight: inherit;
+  line-height: inherit;
+  text-align: left;
+}
 .chip-avatar {
   width: 20px;
   height: 20px;
@@ -1750,6 +1759,13 @@ body {
   cursor: pointer;
   transition: var(--transition);
   user-select: none;
+  /* Headers are <button>s now; neutralize UA chrome inside the BASE rule so
+     the equal/higher-specificity :hover/.expanded/themed rules below keep
+     winning. No-ops for the divs these rules originally styled. */
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
 }
 .onboarding-cat-header:hover {
   background: var(--bg-tertiary);
@@ -7753,8 +7769,25 @@ html.app-no-glow,
   padding: 8px 12px;
   border-radius: 4px;
   cursor: pointer;
+  /* UA-button neutralization for <button> headers; border:none comes before
+     border-bottom so the row divider below still wins within this rule. */
+  color: inherit;
+  font: inherit;
+  border: none;
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border-dim);
+}
+
+/* Shared button resets for both category-header classes: strip native button
+   rendering and restore block-ish sizing. Specificity (0,1,1) beats each base
+   class rule; themed rules (.app-theme-dark .settings-interest-cat, 0,2,0)
+   still outrank it. */
+button.onboarding-cat-header,
+button.settings-interest-cat {
+  appearance: none;
+  text-align: left;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 @media (max-width: 550px) {
