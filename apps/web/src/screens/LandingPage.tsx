@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BrandMark, ModuleIcon } from '../components/brand/BrandArt';
 import feedShot from '../assets/landing/Feed.png';
 import groupsShot from '../assets/landing/Groups.png';
@@ -176,6 +176,7 @@ const TOP8 = [
 
 export default function LandingPage({ onJoin }: Props) {
   const [skin, setSkin] = useState<Skin>(readLandingSkin);
+  const introRef = useRef<HTMLElement>(null);
   useDocumentTitle('Bytescape');
 
   // The in-page skin switch rewrites ?theme= and fires popstate; re-read the
@@ -225,6 +226,80 @@ export default function LandingPage({ onJoin }: Props) {
     window.addEventListener('mousemove', onMove);
     return () => window.removeEventListener('mousemove', onMove);
   }, [skin]);
+
+  // Scroll-driven intro: a brick wall covers the hero and a hole opens to
+  // reveal it as the user scrolls. Everything runs through CSS custom props
+  // set per-frame; without JS or under reduced motion the wall never renders
+  // and the hero shows immediately.
+  useLayoutEffect(() => {
+    const intro = introRef.current;
+    const scroller = intro?.closest<HTMLElement>('.lp');
+    const stage = intro?.querySelector<HTMLElement>('.lp-intro-stage');
+    const hero = intro?.querySelector<HTMLElement>('.lp-hero');
+    if (!intro || !scroller || !stage || !hero) return;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let runwayPx = 0;
+    let raf = 0;
+
+    const applyFrame = (): void => {
+      raf = 0;
+      if (intro.dataset.introMode !== 'run') return;
+      const rect = intro.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, -rect.top / runwayPx));
+      const maxR = Math.round(Math.hypot(scroller.clientWidth, scroller.clientHeight));
+      intro.style.setProperty('--p', p.toFixed(4));
+      intro.style.setProperty('--hole', `${Math.round(Math.pow(p, 0.75) * maxR)}px`);
+      intro.style.setProperty('--hole-y', `${Math.round(scroller.clientHeight * 0.45 - rect.top)}px`);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(applyFrame);
+    };
+    const setMode = (on: boolean): void => {
+      if (on) {
+        intro.dataset.introMode = 'run';
+        intro.style.setProperty('--lp-runway', `${runwayPx}px`);
+      } else {
+        intro.dataset.introMode = 'reduced';
+        scroller.removeEventListener('scroll', onScroll);
+        intro.style.removeProperty('--lp-runway');
+        intro.style.removeProperty('--p');
+        intro.style.removeProperty('--hole');
+        intro.style.removeProperty('--hole-y');
+      }
+    };
+    const measure = (): void => {
+      delete intro.dataset.introMode; // strip run CSS so natural height is real
+      const vh = scroller.clientHeight;
+      runwayPx = Math.round(vh * 0.9);
+      const natural = hero.offsetHeight;
+      const run = !motion.matches && vh >= 50 && runwayPx >= 60 && natural <= vh;
+      setMode(run);
+      if (run) {
+        scroller.removeEventListener('scroll', onScroll);
+        scroller.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+      }
+    };
+    const onResize = (): void => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      measure();
+    };
+    measure();
+    window.addEventListener('resize', onResize);
+    if (typeof motion.addEventListener === 'function') motion.addEventListener('change', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      if (typeof motion.removeEventListener === 'function') motion.removeEventListener('change', onResize);
+      scroller.removeEventListener('scroll', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+      delete intro.dataset.introMode;
+      intro.style.removeProperty('--lp-runway');
+      intro.style.removeProperty('--p');
+      intro.style.removeProperty('--hole');
+      intro.style.removeProperty('--hole-y');
+    };
+  }, []);
 
   return (
     <div className={skin ? `lp lp-skin-${skin}` : 'lp'} id="top">
@@ -279,7 +354,9 @@ export default function LandingPage({ onJoin }: Props) {
         </div>
 
         <main>
-          <section className="lp-hero">
+          <section className="lp-intro" ref={introRef}>
+            <div className="lp-intro-stage">
+              <section className="lp-hero">
             <div className="lp-hero-copy">
               <p className="lp-eyebrow">▓▒░ bytescape // escape the walled gardens ░▒▓</p>
               <h1>
@@ -338,6 +415,23 @@ export default function LandingPage({ onJoin }: Props) {
                 </div>
               )}
             </div>
+            <figure className="lp-hero-thumb">
+              <img src={feedShot} alt="" />
+            </figure>
+          </section>
+            </div>
+            <div className="lp-wall" aria-hidden="true">
+              <p className="lp-h1-graffiti">
+                break out of
+                <br />
+                the walled
+                <br />
+                gardens.
+              </p>
+            </div>
+            <p className="lp-scroll-hint" aria-hidden="true">
+              scroll to break through &gt;
+            </p>
           </section>
 
           <section className="lp-escape" id="lp-escape" aria-labelledby="lp-escape-title">
