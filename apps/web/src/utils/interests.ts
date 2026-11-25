@@ -414,10 +414,10 @@ export const INTEREST_SUGGESTIONS: Record<string, string[]> = {
     'Magic: The Gathering', 'Traveller', 'Shadowrun',
   ],
   retrogaming: ['Super Nintendo', 'Sega Genesis', 'Game Boy', 'Nintendo 64', 'PlayStation 2', 'Dreamcast', 'Arcade cabinets'],
-  chess: ['Magnus Carlsen', 'Hikaru Nakamura', 'Bobby Fischer', 'Sicilian Defense', 'Bullet chess', 'Chess960', 'Endgames', 'Fianchetto'],
-  woodworking: ['Japanese joinery', 'Hand planes', 'Dovetail joints', 'Paul Sellers', 'Roy Underhill', 'Marquetry'],
+  chess: ['Magnus Carlsen', 'Hikaru Nakamura', 'Bobby Fischer', 'Sicilian Defense', 'Bullet chess', 'Opening theory', 'Endgame'],
+  woodworking: ['Japanese joinery', 'Hand planes', 'Dovetail joints', 'Paul Sellers', 'Roy Underhill', 'Woodturning'],
   coffee: ['Pour-over', 'Aeropress', 'Single-origin', 'Espresso', 'Cold brew', 'Coffee cupping'],
-  gaming: ['Games Done Quick', 'Roguelikes', 'Metroidvanias', 'Game jams', 'Twitch streaming', 'Retro achievements'],
+  gaming: ['Games Done Quick', 'Roguelikes', 'Metroidvania', 'Game jams', 'Twitch streaming', 'Retro achievements'],
   programming: ['Neovim', 'TypeScript', 'GitHub', 'Open source contribution', 'Vim', 'Self-hosting'],
 };
 
