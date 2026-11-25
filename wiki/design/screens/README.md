@@ -8,6 +8,17 @@
 > direction), the canon wins; the feed spec is superseded in direction by
 > `openspec/changes/feed-refocus/`. Citations of AD-07/AD-12/AD-13 refer to decisions
 > that were never recorded in `wiki/architecture/decisions.md`.
+>
+> **Updated (2026-11-19):** the specs are still target-state, but two of the
+> cross-cutting assumptions have changed. (1) **AD-00 is superseded
+> (2026-11-02)** — ActivityPub is native again: fediverse sign-in, AP actors,
+> cross-protocol follows/likes/replies/reposts, and fediverse posts in the feed
+> are live (see `wiki/architecture/decisions.md`). Spec passages saying
+> "Mastodon/AP removed" describe the brief AT-only window, not today. (2)
+> **`did:web` is superseded (2026-11-14)** — Bytescape-hosted identities are
+> minted `did:plc`; spec references to `did:web:{handle}.{domain}` describe the
+> pre-reidentify model. Also now built since the note above: the Settings and
+> Notifications screens exist in the tab shell.
 
 **Status:** 12 screen specs exist (the index below lists 13 — `groups-forums.md` was
 never written). See the status note above.
@@ -23,8 +34,7 @@ This index is the cross-cutting inventory produced by the methodical per-screen 
 rail (below the tab row, post-width-bounded), full-screen viewer with post
 interactions, composer (media + status modes), Stories explorer overlay, and
 the Vault story archive. Specs live in `openspec/changes/add-stories/specs/`
-(since synced); cross-protocol mapping in
-`wiki/architecture/stories-cross-protocol.md`.
+(since synced).
 
 | # | Screen | Route | PRD FRs | Salvage | v1 sources (lines) | Spec |
 |---|---|---|---|---|---|---|
@@ -54,8 +64,11 @@ Total v1 frontend: **~20,245 lines** (`styles.css` 6,097 + 65 `.tsx`/`.ts` files
 ## Cross-cutting v2 architecture deltas that reshape screens
 
 1. **Dual-PDS (AD-01b).** Every screen renders two user classes — Bytescape-hosted (`did:web`) and Bluesky-hosted (`did:plc`). The frontend calls one API; the split is invisible except where noted (identity edit, composer latency, account model).
-2. **Mastodon/Lemmy/AP removed (AD-00).** All five-platform UI (FollowingScreen tabs, AccountsScreen fediverse linking, PostCard Mastodon source badges, cross-post-to-Mastodon toggle) is dropped.
-3. **RSS deferred to Phase 2 (FR-7/FR-8).** RSS source category, RSS subscriptions, and RSS social-graph subscriptions leave the v2.0 surface.
+2. **Mastodon/Lemmy/AP removed (AD-00)** — **superseded 2026-11-02** (see the 2026-11-19 note above). The v1 five-platform UI (FollowingScreen tabs, AccountsScreen fediverse linking, PostCard Mastodon source badges, cross-post-to-Mastodon toggle) is still dropped, but the fediverse has returned through the dual-protocol model: source badges label posts `bluesky`/`mastodon`/`pixelfed`/… and cross-protocol engagement works.
+3. **RSS (FR-7/FR-8).** Deferred at design time, but a working RSS surface has since
+   shipped: `/api/rss/subscriptions` CRUD + `/api/rss/feed` with `rss` as a feed source
+   category (see `feed.md`'s shipped-state note). RSS social-graph subscriptions (FR-8)
+   remain unscheduled.
 4. **Chat = Bluesky DMs (AD-01d).** Matrix client is dead; 1:1 DMs ride `chat.bsky.conversation.*`.
 5. **Groups = `space.bytescape.*` (FR-20).** Forums (community topics) → Space/Room/Message structure.
 6. **Widgets/wall/comments = app-DB, not PDS records** (decision 2026-08-09). Profile customization writes to `users.*` tables, invisible to the PDS split.
@@ -68,13 +81,13 @@ The v1 TabBar (`Feed · Forums · Exchange · Events · Accounts · Profile · C
 - **Pinned primary tabs:** Feed (unclosable), Profile, Vault, Events, Exchange.
 - **Hamburger/"More" menu:** Chat, Groups, Following, Accounts, Settings.
 - **Global chrome:** NotificationBell (→ Notifications screen) + identity menu, in the top bar.
-- **Mobile:** bottom nav `Feed · Profile · ＋ · Chat · More` (v1 `MobileNav` pattern carried forward).
+- **Mobile:** bottom nav `Notifs · Feed · Profile · Chat · More` (reordered 2026-11-24), compose `+` as a fixed bottom-right FAB just above the bar, and a narrow left-arrow tab on the right screen edge opening a "Your sources" drawer (search + interests).
 
 Each spec states its own tab placement; the shell is documented inline (there is no separate shell screen in scope).
 
 ---
 
-## Where the code lives (verified 2026-10-10)
+## Where the code lives (verified 2026-11-19)
 
 The specs above are designs; this is where each area is actually implemented today.
 
@@ -82,11 +95,14 @@ The specs above are designs; this is where each area is actually implemented tod
 |---|---|---|
 | Profile & widgets | `apps/web/src/screens/ProfileScreen.tsx`, `src/components/profile/ProfileGrid.tsx`, `widgetTypes.ts`, `WidgetThemeEditor.tsx` | `bytescape-server/src/api/profile.rs` |
 | Feed | `src/components/FeedLayout.tsx`, `FeedColumn.tsx`, `PostCard.tsx` | `src/api/feed/mod.rs` + `feed/{sources,filter,normalize,sort,paginate}.rs`, `src/api/posts/` |
-| Import | `src/components/ImportStep.tsx`, `ImportResults.tsx` | `src/api/import.rs`, `import_facebook.rs`, `import_instagram.rs`, `src/db/imports.rs` |
-| Events | `src/components/EventsLayout.tsx`, `EventsColumn.tsx`, `EventsSidebar.tsx` | `src/api/events.rs`, `src/db/events.rs` |
-| Vault | `src/screens/VaultScreen.tsx` (media grid only) | `src/api/vault.rs` |
-| Accounts | `src/screens/AccountsScreen.tsx`, `src/components/OAuthCallback.tsx` | `src/api/accounts.rs`, `src/api/oauth.rs`, `src/oauth/bluesky.rs` |
-| Notifications | `src/components/NotificationBell.tsx` (bell + polling) | `src/api/notifications.rs`, `src/db/notifications.rs` |
-| Following | `src/screens/FollowingScreen.tsx` | `src/api/follow.rs`, `src/db/follows.rs` |
-| Settings | *(no screen — appearance lives in ProfileScreen/ProfileToolbar)* | `src/api/settings.rs` (posting identities only) |
+| Import | `src/screens/ImportScreen.tsx`, `src/components/ImportStep.tsx`, `ImportResults.tsx` | `src/api/import.rs`, `import_facebook.rs`, `import_instagram.rs`, `import_mastodon.rs`, `src/db/imports.rs` |
+| Events | `packages/events-ui/` (`EventsLayout`, `EventsColumn`, `EventsMap`, `EventDetail`, `SourcesPanel`) + the standalone `apps/events/` site sharing the same package | `src/api/events.rs`, `src/calendar.rs` |
+| Vault | `src/screens/VaultScreen.tsx` (media grid + story archive) | `src/api/vault.rs` |
+| Exchange (classifieds) | `src/screens/ExchangeScreen.tsx` | `src/api/classifieds.rs`, `src/marketplace.rs`, `src/ap/market.rs` |
+| Chat / DMs | `src/components/ChatDock.tsx` (no `/chat` route; docked UI) | `src/api/bluesky_chat.rs` |
+| Map view | `packages/map-ui/` (`ClusteredMap`, `MapListToggle`) shared by Events and Exchange | `src/geo.rs` (create-time geocoding) |
+| Accounts | `src/screens/AccountScreen.tsx`, `src/components/OAuthCallback.tsx` | `src/api/accounts.rs`, `src/api/oauth.rs`, `src/oauth/bluesky.rs` |
+| Notifications | `src/screens/NotificationsScreen.tsx` | `src/api/notifications.rs`, `src/db/notifications.rs` |
+| Following | management moved into the feed sources panel (`FeedLayout.tsx`); the `/following` route is gone | `src/api/follow.rs`, `src/db/follows.rs` |
+| Settings | `src/screens/SettingsScreen.tsx` | `src/api/settings.rs` |
 | Database | — | `bytescape-server/migrations/`, `src/db/` (see `wiki/architecture/database.md`) |

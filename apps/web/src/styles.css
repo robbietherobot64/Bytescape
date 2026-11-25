@@ -5245,6 +5245,9 @@ button.action-btn {
     font-size: 10px;
     font-family: var(--font-retro);
   letter-spacing: 0.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   /* Center composer "+" button */
   .mobile-nav-composer {
@@ -5287,6 +5290,8 @@ button.action-btn {
     padding-bottom: calc(16px + env(safe-area-inset-bottom, 0));
     box-shadow: 0 -4px 20px rgba(0,0,0,0.4);
     animation: slideUp 0.2s ease-out;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
   }
   @keyframes slideUp {
     from { transform: translateY(100%); }
@@ -5337,24 +5342,72 @@ button.action-btn {
   .tab-content {
     padding-bottom: 56px !important;
   }
+  /* Compose FAB — bottom-right, just above the bottom nav (owner spec 2) */
+  .mobile-compose-fab {
+    position: fixed;
+    right: 14px;
+    bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+    z-index: 999;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--accent);
+    color: var(--bg-primary);
+    border: none;
+    font-size: 30px;
+    font-weight: bold;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent);
+    transition: transform 0.15s;
+  }
+  .mobile-compose-fab:active { transform: scale(0.92); }
   /* Feed layout: hide social panel, feed takes full width */
   .feed-layout {
     grid-template-columns: 1fr !important;
   }
   .feed-layout > .sidebar-column {
+    display: none;
+  }
+  /* Spec 4: narrow left-arrow tab on right screen edge → sources drawer */
+  .sources-edge-toggle {
     position: fixed;
-    left: -280px;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 997;
+    padding: 10px 4px;
+    background: var(--bg-secondary);
+    color: var(--nav-color, var(--text-muted));
+    border: 1px solid var(--border-dim);
+    border-right: none;
+    border-radius: 6px 0 0 6px;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .sources-edge-toggle:active { background: var(--bg-tertiary); }
+  .sources-open .sources-edge-toggle { display: none; }
+  .sources-open > .sidebar-column {
+    display: flex;
+    position: fixed;
+    right: 0;
     top: 48px;
     bottom: 56px;
-    width: 280px;
-    max-width: 85vw;
-    z-index: 1000;
-    transition: left 0.2s ease-out;
-    box-shadow: 4px 0 16px rgba(0,0,0,0.3);
+    width: min(300px, 82vw);
+    z-index: 996;
     background: var(--bg-secondary);
+    border-left: 1px solid var(--border-dim);
+    box-shadow: -6px 0 18px rgba(0,0,0,.35);
+    animation: sources-drawer-in .18s ease;
   }
-  .feed-layout > .sidebar-column.mobile-open {
-    left: 0;
+  .sources-open > .sidebar-column .sources-panel {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
   }
   /* Hide social panel on mobile */
   .feed-layout > div:last-child:not(.sidebar-column):not(.feed-column) {
@@ -5380,6 +5433,12 @@ button.action-btn {
     height: 40px;
     font-size: 20px;
   }
+}
+
+/* Sources drawer slide-in (used inside ≤900px block above) */
+@keyframes sources-drawer-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
 }
 
 /* ═══ Feed Toolbar (single line) ═══ */
