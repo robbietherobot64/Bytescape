@@ -2,7 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import PostCard from './PostCard';
 import TerminalLoader from './TerminalLoader';
 import FeedSkeleton from './FeedSkeleton';
-import { INTEREST_CATEGORIES, getTotalInterestCount, MAX_INTERESTS } from '../utils/interests';
+import { INTEREST_CATEGORIES, getTotalInterestCount, MAX_INTERESTS, addCustomInterest, toggleInterest } from '../utils/interests';
+import InterestSuggestions from './InterestSuggestions';
+import AddCustomInterest from './AddCustomInterest';
 import { currentUserHandle, subscriptionApi, type FeedPost } from '../utils/api';
 import { DEFAULT_WINDOW, WINDOW_OPTIONS, type WindowPref } from '../utils/feedWindow';
 
@@ -225,8 +227,11 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
           <div className="inline-interest-picker">
             {INTEREST_CATEGORIES.map(cat => (
               <div key={cat.id} className="onboarding-cat">
-                <div
+                <button
+                  type="button"
                   className={`onboarding-cat-header ${expandedCat === cat.id ? 'expanded' : ''}`}
+                  aria-expanded={expandedCat === cat.id}
+                  aria-controls={`interest-cat-${cat.id}`}
                   onClick={() => setExpandedCat(expandedCat === cat.id ? null : cat.id)}
                 >
                   <span className="onboarding-cat-label">{cat.label}</span>
@@ -234,30 +239,37 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
                     {draftIds.filter(id => cat.interests.some(i => i.id === id)).length}/{cat.interests.length}
                   </span>
                   <span className={`onboarding-cat-arrow ${expandedCat === cat.id ? 'expanded' : ''}`}>▶</span>
-                </div>
+                </button>
                 {expandedCat === cat.id && (
-                  <div className="onboarding-cat-interests">
+                  <div id={`interest-cat-${cat.id}`} className="onboarding-cat-interests">
                     {cat.interests.map(interest => {
                       const sel = draftIds.includes(interest.id);
                       return (
-                        <span
+                        <button
                           key={interest.id}
+                          type="button"
+                          aria-pressed={sel}
                           className={`chip ${sel ? 'selected' : ''}`}
-                          onClick={() => setDraftIds(prev =>
-                            prev.includes(interest.id)
-                              ? prev.filter(id => id !== interest.id)
-                              : [...prev, interest.id]
-                          )}
+                          onClick={() => setDraftIds(prev => toggleInterest(prev, interest.id))}
                         >
                           {interest.emoji} {interest.label}
-                        </span>
+                        </button>
                       );
                     })}
+                    <InterestSuggestions
+                      interests={draftIds}
+                      categoryId={cat.id}
+                      onToggle={(id) => setDraftIds(prev => toggleInterest(prev, id))}
+                    />
                   </div>
                 )}
               </div>
             ))}
           </div>
+          <AddCustomInterest
+            interests={draftIds}
+            onAdd={(text) => setDraftIds(prev => addCustomInterest(prev, text))}
+          />
           <div className="onboarding-footer">
             <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>
               {draftIds.length} of {getTotalInterestCount()} selected · max {MAX_INTERESTS}

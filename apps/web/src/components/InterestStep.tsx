@@ -1,6 +1,13 @@
 import { useState } from 'react';
-import { INTEREST_CATEGORIES, getTotalInterestCount } from '../utils/interests';
+import {
+  INTEREST_CATEGORIES,
+  getTotalInterestCount,
+  addCustomInterest,
+  toggleInterest,
+} from '../utils/interests';
 import { saveInterests } from './FeedColumn';
+import InterestSuggestions from './InterestSuggestions';
+import AddCustomInterest from './AddCustomInterest';
 
 const TOTAL_INTERESTS = getTotalInterestCount();
 
@@ -55,7 +62,10 @@ export default function InterestStep({ onComplete, onSkip }: Props) {
         <div style={{ overflowY: 'auto', flex: 1, marginBottom: 16 }}>
           {INTEREST_CATEGORIES.map(cat => (
             <div key={cat.id} style={{ marginBottom: 4 }}>
-              <div
+              <button
+                type="button"
+                aria-expanded={expandedCat === cat.id}
+                aria-controls={`interest-cat-${cat.id}`}
                 onClick={() => setExpandedCat(expandedCat === cat.id ? null : cat.id)}
                 style={{
                   display: 'flex',
@@ -64,7 +74,14 @@ export default function InterestStep({ onComplete, onSkip }: Props) {
                   padding: '8px 12px',
                   borderRadius: 4,
                   cursor: 'pointer',
+                  appearance: 'none',
+                  font: 'inherit',
+                  color: 'inherit',
+                  textAlign: 'left',
+                  width: '100%',
+                  boxSizing: 'border-box',
                   background: expandedCat === cat.id ? 'color-mix(in srgb, var(--accent) 5%, transparent)' : 'transparent',
+                  border: 'none',
                   borderBottom: '1px solid var(--border-color)',
                 }}
               >
@@ -82,31 +99,41 @@ export default function InterestStep({ onComplete, onSkip }: Props) {
                 }}>
                   ▶
                 </span>
-              </div>
+              </button>
               {expandedCat === cat.id && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '8px 12px' }}>
+                <div
+                  id={`interest-cat-${cat.id}`}
+                  style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '8px 12px' }}
+                >
                   {cat.interests.map(interest => {
                     const isSelected = selectedInterests.includes(interest.id);
                     return (
-                      <span
+                      <button
                         key={interest.id}
-                        onClick={() => setSelectedInterests(prev =>
-                          prev.includes(interest.id)
-                            ? prev.filter(id => id !== interest.id)
-                            : [...prev, interest.id]
-                        )}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setSelectedInterests(prev => toggleInterest(prev, interest.id))}
                         className={`chip ${isSelected ? 'selected' : ''}`}
-                        style={{ cursor: 'pointer' }}
                       >
                         {interest.emoji} {interest.label}
-                      </span>
+                      </button>
                     );
                   })}
+                  <InterestSuggestions
+                    interests={selectedInterests}
+                    categoryId={cat.id}
+                    onToggle={(id) => setSelectedInterests(prev => toggleInterest(prev, id))}
+                  />
                 </div>
               )}
             </div>
           ))}
         </div>
+
+        <AddCustomInterest
+          interests={selectedInterests}
+          onAdd={(text) => setSelectedInterests(prev => addCustomInterest(prev, text))}
+        />
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid var(--border-color)', paddingTop: 12 }}>
           <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>
