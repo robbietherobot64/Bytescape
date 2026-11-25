@@ -7,8 +7,7 @@
    honest counters.
 
    EVERY selector is prefixed `.lp ` (specificity 0-2-0) so it outranks the
-   legacy `.lp-*` variant block that still lives in the shared styles.css
-   (owned by another workstream this cycle) regardless of stylesheet order. */
+   shared `.lp` block in styles.css regardless of stylesheet order. */
 
 /* `.lp.lp` (0-2-0) outranks the legacy shared `.lp` block in styles.css
    (0-1-0) so palette/scroll rules apply regardless of stylesheet order. */

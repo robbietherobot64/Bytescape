@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import StoryArchiveList from '../components/stories/StoryArchiveList';
 import { vaultApi, MediaItem } from '../utils/api';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 
 export default function VaultScreen() {
   const [items, setItems] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  useDocumentTitle('Vault');
 
   useEffect(() => {
     loadVault();

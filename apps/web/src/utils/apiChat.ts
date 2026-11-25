@@ -25,13 +25,13 @@ export interface ChatMessage {
 export const chatApi = {
   async conversations(): Promise<Conversation[]> {
     const res = await apiRaw('/api/chat/conversations');
-    if (!res.ok) throw new Error('Failed to fetch conversations');
+    if (!res.ok) throw new Error('Could not load conversations');
     return res.json();
   },
 
   async messages(convoId: string, limit = 50, offset = 0): Promise<ChatMessage[]> {
     const res = await apiRaw(`/api/chat/conversations/${convoId}/messages?limit=${limit}&offset=${offset}`);
-    if (!res.ok) throw new Error('Failed to fetch messages');
+    if (!res.ok) throw new Error('Could not load messages');
     return res.json();
   },
 

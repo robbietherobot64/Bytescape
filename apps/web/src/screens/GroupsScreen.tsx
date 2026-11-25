@@ -12,6 +12,7 @@ import {
   type Subscription,
 } from '../utils/api';
 import { WINDOW_OPTIONS, type WindowPref } from '../utils/feedWindow';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 
 /**
  * Groups view — a specialized version of the main feed (owner model): same
@@ -104,6 +105,7 @@ export default function GroupsScreen({ currentUserHandle }: { currentUserHandle?
       to: normGroupsDate(localStorage.getItem('bytescape_groups_window_to')),
     };
   });
+  useDocumentTitle('Groups');
 
   const load = useCallback(async () => {
     setLoading(true);

@@ -3,6 +3,7 @@ import TerminalBoot from '../components/TerminalBoot';
 import LoginScreen from './LoginScreen';
 import UsernameComplete from './UsernameComplete';
 import { userFromToken, apiErrorDisplay, postAddAccount } from '../utils/api';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 
 /** True when this window is the add-account OAuth child opened by the account
  *  switcher (task 6.2). `window.name` survives the redirect chain through the
@@ -27,7 +28,13 @@ class BootErrorBoundary extends Component<{ children: React.ReactNode }, { error
   render() {
     if (this.state.error) {
       console.error('[BootErrorBoundary]', this.state.error);
-      return <div className="fullscreen"><div className="terminal-title">BOOT ERROR</div><pre style={{ color: '#f33' }}>{this.state.error.message}</pre></div>;
+      return (
+        <div className="fullscreen" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+          <div className="terminal-title">BOOT ERROR</div>
+          <div style={{ color: '#f33', fontSize: 14, maxWidth: 420, textAlign: 'center' }}>{apiErrorDisplay(this.state.error)}</div>
+          <button className="btn" onClick={() => window.location.reload()}>Reload</button>
+        </div>
+      );
     }
     return this.props.children;
   }
@@ -56,6 +63,7 @@ export default function LoginFlow({ onComplete }: Props) {
   useEffect(() => {
     if (invite) sessionStorage.setItem('bytescape_invite', invite);
   }, [invite]);
+  useDocumentTitle('Sign in');
 
   // Handle OAuth callback — when Bluesky redirects back
   useEffect(() => {

@@ -25,6 +25,7 @@ import {
   type VisibilitySettings,
 } from '../utils/api';
 import { INTEREST_CATEGORIES, MAX_INTERESTS } from '../utils/interests';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 import { cacheInterests } from '../components/FeedColumn';
 
 type SectionId = 'appearance' | 'moderation' | 'interests' | 'feed';
@@ -112,6 +113,7 @@ export default function SettingsScreen() {
   const [sectionError, setSectionError] = useState<Record<SectionId, string>>({
     appearance: '', moderation: '', interests: '', feed: '',
   });
+  useDocumentTitle('Settings');
 
   const loadMuted = useCallback(async () => {
     setLoadingMuted(true);

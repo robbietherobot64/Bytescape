@@ -5,6 +5,7 @@ import {
   type NotificationItem,
   type NotificationType,
 } from '../utils/api';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 
 /**
  * Notifications screen (spec: wiki/design/screens/notifications.md).
@@ -94,6 +95,7 @@ export default function NotificationsScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [resolving, setResolving] = useState<Record<string, boolean>>({});
   const filterRef = useRef<HTMLDivElement>(null);
+  useDocumentTitle('Notifications');
 
   const load = useCallback(async (filter: 'all' | NotificationType, cursor?: string) => {
     if (cursor) setLoadingMore(true);

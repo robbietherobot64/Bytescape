@@ -7,7 +7,9 @@ import {
   type UpdateProfileRequest,
   type Widget,
   type WidgetTheme,
+  apiErrorDisplay,
 } from '../utils/api';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 import { type NavItem } from '../components/profile/ProfileNav';
 import WidgetFollowers from '../components/profile/widgets/WidgetFollowers';
 import ProfileGrid from '../components/profile/ProfileGrid';
@@ -145,6 +147,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
 
   const [followLoading, setFollowLoading] = useState(false);
   const [hamburgerOpen, setHamburgerOpen] = useState(false);
+  useDocumentTitle('Profile');
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
@@ -160,8 +163,8 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
           if (Array.isArray(parsed)) setNavItems(parsed);
         } catch {}
       }
-    } catch (e: any) {
-      setError(e.message || 'Failed to load profile');
+    } catch (e) {
+      setError(apiErrorDisplay(e) || 'Failed to load profile');
     } finally {
       setLoading(false);
     }
@@ -225,7 +228,7 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
       if (relink) {
         relinkToast(relink);
       } else {
-        setError(e instanceof Error ? e.message : 'Action failed');
+        setError(apiErrorDisplay(e));
       }
     } finally {
       setFollowLoading(false);
@@ -260,8 +263,8 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
       setPreviewMode(false);
       window.dispatchEvent(new Event('bytescape:refreshFeed'));
       window.dispatchEvent(new Event('bytescape:profileUpdated'));
-    } catch (e: any) {
-      setError(e.message || 'Save failed');
+    } catch (e) {
+      setError(apiErrorDisplay(e) || 'Save failed');
     } finally {
       setSaving(false);
     }
@@ -352,8 +355,8 @@ export default function ProfileScreen({ username, onViewProfile }: Props) {
       }
       window.dispatchEvent(new Event('bytescape:refreshFeed'));
       window.dispatchEvent(new Event('bytescape:profileUpdated'));
-    } catch (e: any) {
-      setError(e.message || 'Save failed');
+    } catch (e) {
+      setError(apiErrorDisplay(e) || 'Save failed');
     } finally {
       setEditSaving(false);
     }

@@ -5,6 +5,7 @@ import groupsShot from '../assets/landing/Groups.png';
 import storiesShot from '../assets/landing/Stories.png';
 import customizeShot from '../assets/landing/Customization.png';
 import { APP_THEMES, THEME_TOKEN_REGISTRY } from '../utils/api';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 import './landing.css';
 
 // Public landing page for logged-out visitors — a GeoCities-style personal
@@ -164,6 +165,7 @@ const TOP8 = [
 
 export default function LandingPage({ onJoin }: Props) {
   const skin = readLandingSkin();
+  useDocumentTitle('Bytescape');
 
   // The landing renders outside the app chrome, so give the document the
   // skin's palette for the scrollbar and overscroll areas, plus the skin

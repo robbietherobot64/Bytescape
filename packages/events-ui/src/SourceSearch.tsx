@@ -207,6 +207,12 @@ export default function SourceSearch({
                 )}
               </div>
             ))}
+            {query.trim() &&
+              visibleGroups.length === 0 &&
+              !showGenGroup &&
+              !(onGlobalSearch && onGlobalAdd && query.trim().length >= 2) && (
+                <div className="feed-search-more">No results for “{query.trim()}”.</div>
+            )}
             {showGenGroup && (
               <div className="feed-search-group">
                 <div className="feed-search-group-title">✨ Generated feeds</div>

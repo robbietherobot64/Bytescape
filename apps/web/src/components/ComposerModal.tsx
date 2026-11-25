@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { NewPostData, LinkedAccount, PostingIdentityView } from '../utils/api';
-import { accountApi, settingsApi } from '../utils/api';
+import { accountApi, settingsApi, apiErrorDisplay } from '../utils/api';
 
 const API = window.location.hostname === 'localhost' ? 'http://localhost:8080' : '';
 
@@ -116,9 +116,9 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
         console.error('Post creation failed:', res.status, text);
         setError(`Post failed (${res.status}): ${text}`);
       }
-    } catch (e: any) {
+    } catch (e) {
       console.error('Submit error:', e);
-      setError(typeof e === 'string' ? e : e.message || 'Post failed');
+      setError(apiErrorDisplay(e) || 'Post failed');
     } finally {
       setSubmitting(false);
     }
@@ -134,6 +134,7 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
 
         <textarea
           className="composer-textarea"
+          aria-label="Write a post"
           placeholder="What's on your mind?"
           value={content}
           onChange={e => {
@@ -149,6 +150,8 @@ export default function ComposerModal({ onClose, onPost }: ComposerModalProps) {
             {charCount}/{maxChars}
           </span>
         </div>
+
+        {error && <div className="composer-error" role="alert">{error}</div>}
 
         {mediaFiles.length > 0 && (
           <div className="composer-media-preview">
