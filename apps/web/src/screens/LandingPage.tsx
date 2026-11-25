@@ -10,8 +10,12 @@ import './landing.css';
 // Public landing page for logged-out visitors — a GeoCities-style personal
 // page wearing the app's Retrofuturistic theme (amber phosphor on a near-
 // black console, green chrome, CRT scanlines, chunky instrument-panel
-// borders). One direction, no variant switcher: the copy explains exactly
-// what Bytescape is and the screenshots show the real product.
+// borders). The copy explains exactly what Bytescape is and the screenshots
+// show the real product.
+//
+// Owner skin comparison (2026-11-25): ?theme=xp and ?theme=myspace swap
+// decorative skins over the SAME layout; retrofuturistic stays the default
+// and is byte-identical when the param is missing or unknown.
 //
 // Grounding: every product claim traces to the wiki or a shipped feature.
 // The number of theme controls comes from THEME_TOKEN_REGISTRY (23 entries)
@@ -136,19 +140,73 @@ const FEATURES = [
   },
 ];
 
+type Skin = 'xp' | 'myspace' | null;
+
+// Skins are read once per render from the URL; no param (or an unknown
+// one) means the default retrofuturistic landing, unchanged.
+function readLandingSkin(): Skin {
+  const param = new URLSearchParams(window.location.search).get('theme');
+  return param === 'xp' || param === 'myspace' ? param : null;
+}
+
+// Decorative MySpace-profile nod: a Top-8 widget. Names are networks and
+// friendly placeholders, not a real ranking or product claim.
+const TOP8 = [
+  'bytescape',
+  'bluesky',
+  'mastodon',
+  'lemmy + piefed',
+  'your archive',
+  'old friends',
+  'new people',
+  'you :)',
+];
+
 export default function LandingPage({ onJoin }: Props) {
+  const skin = readLandingSkin();
+
   // The landing renders outside the app chrome, so give the document the
-  // retrofuturistic palette for the scrollbar and overscroll areas.
+  // skin's palette for the scrollbar and overscroll areas, plus the skin
+  // class on <html> so page-level scrollbar CSS can scope to it.
   useEffect(() => {
     const previous = document.documentElement.style.backgroundColor;
-    document.documentElement.style.backgroundColor = '#0d0f12';
+    const skinBg = skin === 'xp' ? '#245edc' : skin === 'myspace' ? '#ffd9f0' : '#0d0f12';
+    document.documentElement.style.backgroundColor = skinBg;
+    if (skin) document.documentElement.classList.add(`lp-skin-${skin}`);
     return () => {
       document.documentElement.style.backgroundColor = previous;
+      if (skin) document.documentElement.classList.remove(`lp-skin-${skin}`);
     };
-  }, []);
+  }, [skin]);
+
+  // MySpace skin: sparkle cursor trail. Decorative only; skipped for
+  // reduced-motion users and torn down on unmount.
+  useEffect(() => {
+    if (skin !== 'myspace') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let lastX = -999;
+    let lastY = -999;
+    const onMove = (event: MouseEvent) => {
+      const dx = event.clientX - lastX;
+      const dy = event.clientY - lastY;
+      if (dx * dx + dy * dy < 576) return; // >24px since last sparkle
+      lastX = event.clientX;
+      lastY = event.clientY;
+      const sparkle = document.createElement('span');
+      sparkle.className = 'lp-sparkle-trail';
+      sparkle.textContent = Math.random() > 0.5 ? '✦' : '✧';
+      sparkle.style.left = `${event.clientX}px`;
+      sparkle.style.top = `${event.clientY}px`;
+      sparkle.style.color = ['#ff00cc', '#ffcc00', '#cc66ff'][Math.floor(Math.random() * 3)];
+      document.body.appendChild(sparkle);
+      window.setTimeout(() => sparkle.remove(), 700);
+    };
+    window.addEventListener('mousemove', onMove);
+    return () => window.removeEventListener('mousemove', onMove);
+  }, [skin]);
 
   return (
-    <div className="lp" id="top">
+    <div className={skin ? `lp lp-skin-${skin}` : 'lp'} id="top">
       <div className="lp-shell">
         <p className="lp-marquee" aria-hidden="true">
           <span>
@@ -203,6 +261,30 @@ export default function LandingPage({ onJoin }: Props) {
                 invite-gated for now · sign in with Bluesky or Mastodon · free · no ads, no
                 algorithm — just reverse-chronological
               </p>
+
+              {skin === 'myspace' && (
+                <div aria-hidden="true">
+                  <div className="lp-song-player">
+                    <span className="lp-song-eq">
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    <span className="lp-song-title">♫ now playing: bytescape_theme_FINAL_v2.mp3</span>
+                  </div>
+                  <div className="lp-top8">
+                    <p className="lp-top8-title">★ my top 8 ★</p>
+                    <ol className="lp-top8-list">
+                      {TOP8.map((name, i) => (
+                        <li className="lp-top8-item" key={name}>
+                          <b>{i + 1}</b> {name}
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="lp-visual">
