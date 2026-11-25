@@ -211,8 +211,8 @@
 /* ── Hero ─────────────────────────────────────────────────────────── */
 .lp .lp-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
-  gap: 48px;
+  grid-template-columns: 1fr;
+  gap: 38px;
   align-items: start;
   padding: 56px 0 44px;
 }
@@ -242,6 +242,13 @@
 }
 .lp .lp-lede {
   max-width: 560px;
+  margin: 0 0 18px;
+  color: var(--lp-text-2);
+  font-size: 16px;
+  line-height: 1.65;
+}
+.lp .lp-lede-follow {
+  max-width: 560px;
   margin: 0 0 28px;
   color: var(--lp-text-2);
   font-size: 16px;
@@ -255,8 +262,37 @@
   letter-spacing: 0.05em;
 }
 
-/* Hero window frame around the inline escape-route diagram. */
-.lp .lp-visual { position: relative; min-width: 0; }
+/* Landing skin switch (?theme=xp | ?theme=myspace). */
+.lp .lp-skinswitch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+}
+.lp .lp-skinswitch-label {
+  color: var(--lp-muted);
+  font-family: var(--lp-pixel);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.lp .lp-skinswitch-btn {
+  padding: 4px 10px;
+  border: 2px solid var(--lp-line);
+  background: var(--lp-panel);
+  color: var(--lp-text-2);
+  font-family: var(--lp-pixel);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.lp .lp-skinswitch-btn:hover { color: var(--lp-text); border-color: var(--lp-accent-2); }
+.lp .lp-skinswitch-btn[aria-pressed='true'] {
+  background: var(--lp-accent-2);
+  border-color: var(--lp-accent-2);
+  color: var(--lp-bg);
+}
+
 .lp .lp-window {
   overflow: hidden;
   border: 2px solid var(--lp-line);
@@ -302,55 +338,6 @@
   display: block;
   grid-template-columns: none;
   min-height: 0;
-}
-.lp .lp-window-body img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.lp .lp-hero-note {
-  margin-top: 10px;
-  color: var(--lp-accent-2);
-  font-size: 13px;
-  transform: rotate(-1.6deg);
-  transform-origin: left center;
-}
-
-/* ── Hero diagram: walled gardens → oasis ──────────────────────────── */
-.lp .lp-window-diagram { padding: 8px; }
-.lp .lp-window-diagram svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  background: radial-gradient(circle at 50% 40%, var(--lp-panel-2), var(--lp-bg));
-}
-.lp .lp-diagram-walls rect {
-  fill: rgba(22, 25, 29, 0.9);
-  stroke: var(--lp-line-dim);
-  stroke-width: 2;
-}
-.lp .lp-diagram-wall-label {
-  fill: var(--lp-muted);
-  font-family: var(--lp-pixel);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-}
-.lp .lp-diagram-arrow line {
-  stroke: var(--lp-accent-2);
-  stroke-width: 2;
-  stroke-dasharray: 6 5;
-}
-.lp .lp-diagram-oasis {
-  fill: rgba(51, 255, 102, 0.08);
-  stroke: var(--lp-accent-2);
-  stroke-width: 2;
-}
-.lp .lp-diagram-mark rect { fill: var(--lp-accent-2); }
-.lp .lp-diagram-oasis-label {
-  fill: var(--lp-accent-2);
-  font-family: var(--lp-pixel);
-  font-size: 13px;
-  letter-spacing: 0.1em;
 }
 
 /* ── Flow steps ────────────────────────────────────────────────────── */
@@ -402,33 +389,13 @@
   line-height: 1.6;
 }
 
-/* ── Theme window ──────────────────────────────────────────────────── */
+/* ── Interests window (still themed per skin via .lp-theme-window) ── */
 .lp .lp-theme-window { max-width: 860px; }
 .lp .lp-window-customize {
   display: flex;
   flex-direction: column;
   gap: 18px;
   padding: 20px;
-}
-.lp .lp-swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.lp .lp-swatch {
-  padding: 6px 10px;
-  border: 2px solid var(--lp-line-dim);
-  background: var(--lp-panel);
-  color: var(--lp-text-2);
-  font-family: var(--lp-pixel);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-}
-.lp .lp-swatch-chips { display: inline-flex; gap: 4px; margin-left: 8px; }
-.lp .lp-swatch-chips span {
-  width: 10px;
-  height: 10px;
-  border: 1px solid var(--lp-line);
 }
 .lp .lp-chips {
   display: flex;
@@ -447,7 +414,7 @@
 /* ── Sections ─────────────────────────────────────────────────────── */
 .lp .lp-features,
 .lp .lp-escape,
-.lp .lp-themes { padding-bottom: 72px; }
+.lp .lp-interests { padding-bottom: 72px; }
 .lp .lp-section-head { max-width: 700px; margin-bottom: 30px; }
 .lp .lp-kicker {
   margin: 0 0 10px;
@@ -651,7 +618,7 @@
   .lp .lp-shot-mobile { max-width: 100%; }
   .lp .lp-features,
   .lp .lp-escape,
-  .lp .lp-themes,
+  .lp .lp-interests,
   .lp .lp-shots,
   .lp .lp-guestbook { padding-bottom: 52px; }
   .lp .lp-cta { padding: 24px 20px; margin-bottom: 40px; }

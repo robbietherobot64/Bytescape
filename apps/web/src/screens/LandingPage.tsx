@@ -1,10 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { BrandMark, ModuleIcon } from '../components/brand/BrandArt';
 import feedShot from '../assets/landing/Feed.png';
 import groupsShot from '../assets/landing/Groups.png';
 import storiesShot from '../assets/landing/Stories.png';
 import customizeShot from '../assets/landing/Customization.png';
-import { APP_THEMES, THEME_TOKEN_REGISTRY } from '../utils/api';
+import { INTEREST_CATEGORIES } from '../utils/interests';
 import { useDocumentTitle } from '../utils/useDocumentTitle';
 import './landing.css';
 
@@ -19,9 +19,9 @@ import './landing.css';
 // and is byte-identical when the param is missing or unknown.
 //
 // Grounding: every product claim traces to the wiki or a shipped feature.
-// The number of theme controls comes from THEME_TOKEN_REGISTRY (23 entries)
-// and the preset swatches from APP_THEMES — both in utils/api.ts, so the
-// page stays honest if the registry changes.
+// The interest chips below are sliced from INTEREST_CATEGORIES in
+// utils/interests.ts — the same catalog the in-app picker renders, so the
+// page stays honest if the catalog changes.
 
 interface Props {
   /** Enter the existing auth flow (signup with invite field / sign in). */
@@ -89,7 +89,7 @@ const FLOW_STEPS = [
   {
     icon: 'Import',
     title: 'Upload your archive',
-    body: 'Facebook, Instagram, Threads GDPR export — Instagram fully verified.',
+    body: 'Facebook, Instagram, Threads export — we walk you through the process.',
   },
   {
     icon: 'Vault',
@@ -116,7 +116,7 @@ const FEATURES = [
   },
   {
     icon: 'Feed',
-    title: 'One wall. Three networks.',
+    title: 'One feed, every network?',
     body: 'Bluesky, Mastodon and Lemmy/PieFed groups in one chronological feed — and what you post here publishes back to your real accounts.',
   },
   {
@@ -132,7 +132,7 @@ const FEATURES = [
   {
     icon: 'Settings',
     title: 'Your profile, your rules',
-    body: 'Drag-and-drop widget grid, six preset themes, 23 controls, custom CSS.',
+    body: 'Drag-and-drop widget grid, six preset themes, custom CSS.',
   },
   {
     icon: 'Account',
@@ -150,6 +150,17 @@ function readLandingSkin(): Skin {
   return param === 'xp' || param === 'myspace' ? param : null;
 }
 
+// In-page skin switch: rewrite ?theme= without a reload. Other query params
+// (e.g. ?join) are preserved; reset drops only theme.
+function selectSkin(next: Skin): void {
+  const params = new URLSearchParams(window.location.search);
+  if (next) params.set('theme', next);
+  else params.delete('theme');
+  const query = params.toString();
+  window.history.replaceState({}, '', query ? `/?${query}` : '/');
+  window.dispatchEvent(new PopStateEvent('popstate'));
+}
+
 // Decorative MySpace-profile nod: a Top-8 widget. Names are networks and
 // friendly placeholders, not a real ranking or product claim.
 const TOP8 = [
@@ -164,8 +175,16 @@ const TOP8 = [
 ];
 
 export default function LandingPage({ onJoin }: Props) {
-  const skin = readLandingSkin();
+  const [skin, setSkin] = useState<Skin>(readLandingSkin);
   useDocumentTitle('Bytescape');
+
+  // The in-page skin switch rewrites ?theme= and fires popstate; re-read the
+  // skin so the layout swaps without a reload (App re-evaluates the gate too).
+  useEffect(() => {
+    const onPop = () => setSkin(readLandingSkin());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   // The landing renders outside the app chrome, so give the document the
   // skin's palette for the scrollbar and overscroll areas, plus the skin
@@ -212,7 +231,7 @@ export default function LandingPage({ onJoin }: Props) {
       <div className="lp-shell">
         <p className="lp-marquee" aria-hidden="true">
           <span>
-            ★ welcome to bytescape ★ social, but escape the walled gardens ★ one wall for
+            ★ welcome to bytescape ★ social, but escape the walled gardens ★ one feed for
             bluesky + mastodon + lemmy &amp; piefed ★ stories! events! a map! ★ no ads, no
             algorithm ★ best viewed with your brain turned on ★
           </span>
@@ -234,6 +253,31 @@ export default function LandingPage({ onJoin }: Props) {
           </nav>
         </header>
 
+        <div className="lp-skinswitch" role="group" aria-label="Compare landing skins">
+          <span className="lp-skinswitch-label" aria-hidden="true">skins:</span>
+          {(['xp', 'myspace'] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              className="lp-skinswitch-btn"
+              aria-pressed={skin === option}
+              onClick={() => selectSkin(option)}
+            >
+              {option === 'xp' ? 'windows xp' : 'myspace'}
+            </button>
+          ))}
+          {skin && (
+            <button
+              type="button"
+              className="lp-skinswitch-btn"
+              aria-pressed={false}
+              onClick={() => selectSkin(null)}
+            >
+              reset
+            </button>
+          )}
+        </div>
+
         <main>
           <section className="lp-hero">
             <div className="lp-hero-copy">
@@ -246,10 +290,16 @@ export default function LandingPage({ onJoin }: Props) {
                 <em>gardens.</em>
               </h1>
               <p className="lp-lede">
-                Bytescape rescues your posts, photos and friends out of Facebook, Instagram and
-                Threads — then rebuilds your social graph on the open web. Your archive lands in
-                one wall alongside Bluesky, Mastodon and Lemmy/PieFed, and you post back to your
-                real accounts from here.
+                Bytescape is an open-source social network that rescues your posts, photos, and
+                friends from closed platforms, rebuilding your social graph on the open web. Your
+                imported archive lands in a customizable profile feed and media vault, and your
+                primary feed is curated by your own interests, rather than black box algorithms,
+                populated with content from Bluesky, Mastodon, Lemmy, PieFed, and more.
+              </p>
+              <p className="lp-lede-follow">
+                Log in with Bluesky or Mastodon and your identity is linked to the wider open web.
+                with the ability for full migration of followers, media, and posts. Self-host your
+                own open source social network and reclaim your feeds today!
               </p>
               <div className="lp-actions">
                 <button type="button" className="lp-btn lp-btn-primary" onClick={onJoin}>
@@ -288,90 +338,6 @@ export default function LandingPage({ onJoin }: Props) {
                 </div>
               )}
             </div>
-
-            <div className="lp-visual">
-              <div
-                className="lp-window"
-                role="img"
-                aria-label="Diagram: walled gardens — Facebook, Instagram and Threads brick towers — flowing into an open green oasis called Bytescape"
-              >
-                <div className="lp-window-bar">
-                  <span className="lp-dot" aria-hidden="true" />
-                  <span className="lp-dot" aria-hidden="true" />
-                  <span className="lp-dot" aria-hidden="true" />
-                  <span className="lp-window-url">escape-route.svg — diagram</span>
-                  <span className="lp-window-tag">the whole idea</span>
-                </div>
-                <div className="lp-window-body lp-window-diagram">
-                  <svg viewBox="0 0 340 220" role="presentation" aria-hidden="true">
-                    {/* Three walled-garden towers */}
-                    <g className="lp-diagram-walls">
-                      <rect x="16" y="34" width="58" height="128" />
-                      <rect x="24" y="44" width="8" height="8" />
-                      <rect x="40" y="44" width="8" height="8" />
-                      <rect x="56" y="44" width="8" height="8" />
-                      <rect x="24" y="62" width="8" height="8" />
-                      <rect x="40" y="62" width="8" height="8" />
-                      <rect x="56" y="62" width="8" height="8" />
-                      <rect x="24" y="80" width="8" height="8" />
-                      <rect x="40" y="80" width="8" height="8" />
-                      <rect x="56" y="80" width="8" height="8" />
-                      <text x="45" y="178">facebook</text>
-
-                      <rect x="94" y="20" width="58" height="142" />
-                      <rect x="102" y="30" width="8" height="8" />
-                      <rect x="118" y="30" width="8" height="8" />
-                      <rect x="134" y="30" width="8" height="8" />
-                      <rect x="102" y="48" width="8" height="8" />
-                      <rect x="118" y="48" width="8" height="8" />
-                      <rect x="134" y="48" width="8" height="8" />
-                      <rect x="102" y="66" width="8" height="8" />
-                      <rect x="118" y="66" width="8" height="8" />
-                      <rect x="134" y="66" width="8" height="8" />
-                      <text x="123" y="178">instagram</text>
-
-                      <rect x="172" y="44" width="58" height="118" />
-                      <rect x="180" y="54" width="8" height="8" />
-                      <rect x="196" y="54" width="8" height="8" />
-                      <rect x="212" y="54" width="8" height="8" />
-                      <rect x="180" y="72" width="8" height="8" />
-                      <rect x="196" y="72" width="8" height="8" />
-                      <rect x="212" y="72" width="8" height="8" />
-                      <rect x="180" y="90" width="8" height="8" />
-                      <rect x="196" y="90" width="8" height="8" />
-                      <rect x="212" y="90" width="8" height="8" />
-                      <text x="201" y="178">threads</text>
-                    </g>
-
-                    {/* Escape arrows */}
-                    <g className="lp-diagram-arrow">
-                      <line x1="60" y1="118" x2="96" y2="128" />
-                      <line x1="138" y1="120" x2="170" y2="130" />
-                      <line x1="216" y1="128" x2="252" y2="140" />
-                    </g>
-
-                    {/* The oasis */}
-                    <ellipse className="lp-diagram-oasis" cx="288" cy="160" rx="44" ry="24" />
-                    <g className="lp-diagram-mark">
-                      <rect x="280" y="138" width="6" height="6" />
-                      <rect x="288" y="138" width="6" height="6" />
-                      <rect x="296" y="138" width="6" height="6" />
-                      <rect x="280" y="146" width="6" height="6" />
-                      <rect x="296" y="146" width="6" height="6" />
-                      <rect x="280" y="154" width="6" height="6" />
-                      <rect x="288" y="154" width="6" height="6" />
-                      <rect x="296" y="154" width="6" height="6" />
-                      <rect x="288" y="162" width="6" height="6" />
-                    </g>
-                    <text className="lp-diagram-oasis-label" x="288" y="204">bytescape</text>
-                    <text className="lp-diagram-wall-label" x="145" y="26">walled gardens</text>
-                  </svg>
-                </div>
-              </div>
-              <div className="lp-hero-note" aria-hidden="true">
-                ← walled gardens → open ground
-              </div>
-            </div>
           </section>
 
           <section className="lp-escape" id="lp-escape" aria-labelledby="lp-escape-title">
@@ -398,13 +364,14 @@ export default function LandingPage({ onJoin }: Props) {
             </ol>
           </section>
 
-          <section className="lp-themes" aria-labelledby="lp-themes-title">
+          <section className="lp-interests" aria-labelledby="lp-interests-title">
             <div className="lp-section-head">
-              <p className="lp-kicker">the secondary feature — make it yours</p>
-              <h2 id="lp-themes-title">a profile that&apos;s actually yours — 23 controls.</h2>
+              <p className="lp-kicker">the actual mechanism - how your feed gets filled</p>
+              <h2 id="lp-interests-title">you pick your interests, there&apos;s no algorithm.</h2>
               <p className="lp-section-sub">
-                Every control below is real: this chip strip is generated from the theme
-                registry that ships with the app.
+                This is the real interest picker from the app: pick what you&apos;re into and your
+                primary feed fills with those topics from Bluesky, Mastodon, Lemmy and more. no
+                spyware, no tracking, no black-box algorithms, no ads - you&apos;re in control.
               </p>
             </div>
             <div className="lp-theme-window">
@@ -413,26 +380,18 @@ export default function LandingPage({ onJoin }: Props) {
                   <span className="lp-dot" aria-hidden="true" />
                   <span className="lp-dot" aria-hidden="true" />
                   <span className="lp-dot" aria-hidden="true" />
-                  <span className="lp-window-url">customize — theme registry</span>
-                  <span className="lp-window-tag">{THEME_TOKEN_REGISTRY.length} controls</span>
+                  <span className="lp-window-url">interests - pick your topics</span>
+                  <span className="lp-window-tag">interest picker</span>
                 </div>
                 <div className="lp-window-body lp-window-customize">
-                  <div className="lp-swatches" aria-label="Six preset themes">
-                    {APP_THEMES.map((theme) => (
-                      <span key={theme.id} className="lp-swatch">
-                        <span className="lp-swatch-chips" aria-hidden="true">
-                          {theme.swatch.map((color) => (
-                            <span key={color} style={{ background: color }} />
-                          ))}
+                  <div className="lp-chips" aria-label="Interest examples">
+                    {INTEREST_CATEGORIES.flatMap((category) => category.interests.slice(0, 1))
+                      .slice(0, 12)
+                      .map((interest) => (
+                        <span key={interest.id} className="lp-chip">
+                          {interest.emoji} {interest.label}
                         </span>
-                        {theme.label}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="lp-chips" aria-label="Theme controls">
-                    {THEME_TOKEN_REGISTRY.map((token) => (
-                      <span key={token.key} className="lp-chip">{token.label}</span>
-                    ))}
+                      ))}
                   </div>
                 </div>
               </div>
