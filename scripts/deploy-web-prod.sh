@@ -64,8 +64,11 @@ rsync -az --chmod=D755,F644 "${WT}/apps/web/dist/index.html" "${HOST}:${ROOT}/"
 
 # Verify what is actually SERVED (content type, not just a 200 — a missing
 # asset answers with the SPA's text/html and would false-pass existence).
+# Fetch the APP ENTRY (/login, pre-auth and stable), not bare / — since
+# 10b1f00 the Caddy @home matcher serves static home.html (maze bundle) on
+# / by design, so root would compare the maze hash against the app build.
 PROD_URL="https://bytescape.social"
-SERVED_HTML=$(curl -fsS "${PROD_URL}/")
+SERVED_HTML=$(curl -fsS "${PROD_URL}/login")
 SERVED_INDEX=$(printf '%s' "$SERVED_HTML" | grep -o 'index-[A-Za-z0-9_-]*\.js' | head -1)
 LOCAL_INDEX=$(grep -o 'index-[A-Za-z0-9_-]*\.js' "${WT}/apps/web/dist/index.html" | head -1)
 if [ "$SERVED_INDEX" != "$LOCAL_INDEX" ]; then
