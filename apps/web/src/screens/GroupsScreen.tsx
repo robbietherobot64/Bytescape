@@ -308,6 +308,7 @@ export default function GroupsScreen({ currentUserHandle }: { currentUserHandle?
           sortMode={sortMode}
           onSortChange={changeSort}
           typeFilter={contentTypes}
+          onTypeChange={changeType}
           platform={platformFilter}
           onPlatformChange={changePlatform}
           windowPref={windowPref}

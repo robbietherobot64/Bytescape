@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState } from 'react';
 import PostCard from './PostCard';
 import TerminalLoader from './TerminalLoader';
 import FeedSkeleton from './FeedSkeleton';
@@ -27,6 +27,8 @@ interface Props {
   sortMode?: string;
   onSortChange?: (sort: string) => void;
   typeFilter?: string[];
+  /** Content-type single-select change (mobile toolbar mirrors the desktop one). */
+  onTypeChange?: (type: string) => void;
   /** Selected platform bucket ('all' | bytescape | bluesky | mastodon | lemmy | pixelfed). */
   platform?: string;
   /** Bucket key → scope-wide count, delivered with the feed response. */
@@ -147,47 +149,19 @@ const PLATFORM_LABELS: Record<string, string> = {
   lemmy: 'Lemmy/PieFed',
   pixelfed: 'Pixelfed',
 };
-/** Compact trigger text — the panel keeps the full label. */
-const PLATFORM_SHORT: Record<string, string> = {
-  all: 'Platform',
-  bytescape: 'Bytescape',
-  bluesky: 'Bluesky',
-  mastodon: 'Mastodon',
-  lemmy: 'Lemmy',
-  pixelfed: 'Pixelfed',
-};
-const PLATFORM_ORDER = Object.keys(PLATFORM_LABELS);
 
-export default function FeedColumn({ posts, loading, error, feedMode, viewMode, loadingMore, hasMore, sentinelRef, scrollRef, onRetry, onInterestsSelected, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, typeFilter, platform, platformCounts, onPlatformChange, windowPref, onWindowChange }: Props) {
+export default function FeedColumn({ posts, loading, error, feedMode, viewMode, loadingMore, hasMore, sentinelRef, scrollRef, onRetry, onInterestsSelected, onCloseInterests, activeFilters, onClearFilters, sortMode, onSortChange, typeFilter, onTypeChange, platform, windowPref, onWindowChange }: Props) {
   const [configured] = useState(hasConfiguredInterests);
   const [savedIds, setSavedIds] = useState<string[]>(loadCachedInterests);
   const [expandedCat, setExpandedCat] = useState<string | null>(INTEREST_CATEGORIES[0]?.id || null);
   const [draftIds, setDraftIds] = useState<string[]>(savedIds);
   const [bootstrapping, setBootstrapping] = useState(false);
 
-  // Mobile toolbar state. The platform selection itself is server-driven
-  // (FeedLayout owns it and sends `platform=` on the feed query); this
-  // component only renders the dropdown.
-  const [openDropdown, setOpenDropdown] = useState<'platforms' | null>(null);
-  const toolbarRef = useRef<HTMLDivElement>(null);
-
-  // Close dropdown on click outside
-  useEffect(() => {
-    if (!openDropdown) return;
-    const handler = (e: MouseEvent) => {
-      if (toolbarRef.current && !toolbarRef.current.contains(e.target as Node)) {
-        setOpenDropdown(null);
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [openDropdown]);
-
+  // The platform selection itself is server-driven (FeedLayout owns it and
+  // sends `platform=` on the feed query); the mobile toolbar no longer renders
+  // a platform picker (owner #13 — media type filter instead). This component
+  // only reads `platform` for the empty-feed copy.
   const selectedPlatform = platform || 'all';
-  const platformLabel = PLATFORM_SHORT[selectedPlatform] || 'Platforms';
-  const totalPlatformPosts = platformCounts
-    ? Object.values(platformCounts).reduce((sum, n) => sum + n, 0)
-    : undefined;
 
   // The picker opens only from explicit user actions (gear / nav) — never
   // automatically on load, regardless of cached interests or linked accounts.
@@ -333,47 +307,35 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
   return (
     <div className="feed-column">
       <div className="feed-column-header feed-chrome-mobile">
-        <div className="feed-toolbar" ref={toolbarRef}>
+        <div className="feed-toolbar">
           {/* Interests gear and sort moved to the action bar (2026-10-14) */}
 
           {/* ── Mobile toolbar (shown only at ≤550px) ── */}
           <div className="feed-mobile-toolbar">
-            {/* Platforms dropdown — mix counts + single-select bucket filter */}
-            <div className="feed-dropdown-wrapper">
-              <button
-                className={`feed-dropdown-btn${openDropdown === 'platforms' ? ' open' : ''}${selectedPlatform !== 'all' ? ' filtered' : ''}`}
-                onClick={() => setOpenDropdown(openDropdown === 'platforms' ? null : 'platforms')}
-                aria-haspopup="listbox"
-                aria-expanded={openDropdown === 'platforms'}
-              >
-                {selectedPlatform === 'all' ? 'Platform' : platformLabel} <span className="feed-dropdown-arrow">▼</span>
-              </button>
-              {openDropdown === 'platforms' && (
-                <div className="feed-dropdown-panel" role="listbox" aria-label="Filter feed by platform">
-                  {PLATFORM_ORDER.map((key) => {
-                    const selected = selectedPlatform === key;
-                    const count = key === 'all' ? totalPlatformPosts : platformCounts?.[key];
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        role="option"
-                        aria-selected={selected}
-                        className={`feed-dropdown-item feed-dropdown-option${selected ? ' selected' : ''}${key === 'all' ? ' feed-dropdown-all' : ''}`}
-                        onClick={() => {
-                          onPlatformChange?.(key);
-                          setOpenDropdown(null);
-                        }}
-                      >
-                        <span className="feed-dropdown-check">{selected ? '✓' : ''}</span>
-                        <span className="feed-dropdown-label">{PLATFORM_LABELS[key]}</span>
-                        <span className="feed-dropdown-count">{count ?? 0}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            {/* Content-type select — mirrors the desktop action bar's
+                "Filter by content type" (owner #13: media type filter, not a
+                platform picker). One bucket or all content. */}
+            <select
+              className="feed-type-select feed-type-select-mobile"
+              value={typeFilter?.[0] || 'all'}
+              onChange={(e) => onTypeChange?.(e.target.value)}
+              title="Filter by content type"
+              aria-label="Filter by content type"
+            >
+              <option value="all">✨ All content</option>
+              <option value="text">📝 Text</option>
+              <option value="blog">✏️ Blog</option>
+              <option value="image">📷 Images</option>
+              <option value="video">▶️ Videos</option>
+              <option value="link">🔗 Links</option>
+              <option value="event">📅 Events</option>
+              <option value="market">🛒 Classifieds</option>
+              <option value="live">📡 Live</option>
+              <option value="audio">🎙️ Audio</option>
+              <option value="poll">🗳️ Polls</option>
+              <option value="list">📋 Lists</option>
+              <option value="other">⚙️ Other</option>
+            </select>
 
             {/* Popular / New toggle */}
             <div className="feed-sort-toggle">
