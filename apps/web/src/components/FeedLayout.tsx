@@ -1575,6 +1575,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           sortMode={sortMode}
           onSortChange={changeSort}
           typeFilter={contentTypes}
+          onTypeChange={changeType}
           platform={platformFilter}
           platformCounts={platformCounts}
           onPlatformChange={changePlatform}

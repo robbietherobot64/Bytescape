@@ -5775,8 +5775,29 @@ button.action-btn {
 .feed-window-custom-mobile {
   display: none;
 }
+/* Mobile-only content-type select (owner #13): hidden on desktop, the
+   desktop action bar owns the full-size copy. */
+.feed-type-select-mobile {
+  display: none;
+}
 
 @media (max-width: 550px) {
+  .feed-type-select-mobile {
+    display: inline-block;
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 4px 2px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-dim);
+    border-radius: 4px;
+    color: var(--text-primary);
+    font-family: var(--font-retro);
+    font-size: 12px;
+    outline: none;
+  }
+  .feed-type-select-mobile:focus {
+    border-color: var(--accent);
+  }
   .feed-window-select-mobile {
     display: inline-block;
     flex: 0 0 auto;
