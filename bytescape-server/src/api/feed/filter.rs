@@ -790,6 +790,14 @@ pub fn deduplicate(posts: Vec<FeedPost>) -> Vec<FeedPost> {
     use std::collections::HashMap;
     let mut seen_ids: HashMap<String, usize> = HashMap::new();
     let mut seen_content: HashMap<(String, String), usize> = HashMap::new();
+    // Secondary cross-protocol key (issue #15): alias -> kept index. The same
+    // person mirrors to Bluesky and the fediverse under handles that differ
+    // only by protocol suffix (`alice.bsky.social` vs
+    // `alice.bsky.social@bridges.todon`), so `author_external_id` (a DID on
+    // one side, an actor URL on the other) never matches. Lookups still
+    // require an exact text match and a ±2 min `created_at` window before a
+    // merge, so distinct authors who post the same words are never merged.
+    let mut seen_alias: HashMap<String, (String, usize)> = HashMap::new();
     let mut kept: Vec<FeedPost> = Vec::new();
 
     for mut p in posts {
@@ -808,16 +816,85 @@ pub fn deduplicate(posts: Vec<FeedPost>) -> Vec<FeedPost> {
             .filter(|w| !w.starts_with("http"))
             .collect::<Vec<_>>()
             .join(" ");
-        let key = (author_key, normalized);
+        // Keep `normalized` owned — it is reused by the alias pass below.
+        let key = (author_key, normalized.clone());
         if let Some(&i) = seen_content.get(&key) {
             merge_matched_sources(&mut kept[i], &mut p);
             continue;
         }
+        // Cross-protocol pass: any alias of this author matching another
+        // kept post with identical normalized text inside the window.
+        let aliases = author_aliases(&p.author.handle, p.author_external_id.as_deref());
+        let mut merged = false;
+        for alias in &aliases {
+            if let Some((kept_norm, i)) = seen_alias.get(alias) {
+                if *kept_norm == normalized && within_two_minutes(&kept[*i].created_at, &p.created_at) {
+                    merge_matched_sources(&mut kept[*i], &mut p);
+                    merged = true;
+                    break;
+                }
+            }
+        }
+        if merged {
+            continue;
+        }
         seen_ids.insert(p.id.clone(), kept.len());
         seen_content.insert(key, kept.len());
+        for alias in &aliases {
+            seen_alias
+                .entry(alias.clone())
+                .or_insert((normalized.clone(), kept.len()));
+        }
         kept.push(p);
     }
     kept
+}
+
+/// Identity aliases for cross-protocol matching (issue #15). Empty when no
+/// usable alias exists — a `did:` external id carries no shared identity and
+/// a bare single-label handle is too short to correlate safely.
+fn author_aliases(handle: &str, external_id: Option<&str>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let h = handle.trim().trim_start_matches('@').to_lowercase();
+    if !h.is_empty() && h.contains('.') {
+        // Full dotted handle (`alice.bsky.social`) and, for bridge-style
+        // `local@domain` handles, the local part (which carries the dot).
+        out.push(h.clone());
+        if let Some((local, _)) = h.split_once('@') {
+            if local.contains('.') {
+                out.push(local.to_string());
+            }
+        }
+    }
+    if let Some(url) = external_id {
+        let u = url.trim().to_lowercase();
+        if u.starts_with("http") {
+            if let Some(seg) = u.rsplit('/').next() {
+                if seg.contains('.') {
+                    out.push(seg.to_string());
+                }
+            }
+        }
+    }
+    // Only dotted aliases bridge protocols — a plain username or a bare
+    // `did:` must never merge two people.
+    out.retain(|a| a.contains('.') && !a.starts_with("did:"));
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// RFC3339 window check for cross-protocol dedup: both timestamps must parse
+/// and fall within ±2 minutes. Unparseable timestamps never match (fail
+/// closed — a merge must be provable, not assumed).
+fn within_two_minutes(a: &str, b: &str) -> bool {
+    match (
+        chrono::DateTime::parse_from_rfc3339(a),
+        chrono::DateTime::parse_from_rfc3339(b),
+    ) {
+        (Ok(a), Ok(b)) => (a - b).num_seconds().abs() <= 120,
+        _ => false,
+    }
 }
 
 /// Tag posts with the interest tags they contain — without reordering. Used on
@@ -877,6 +954,122 @@ fn merge_matched_sources(into: &mut FeedPost, from: &mut FeedPost) {
 mod tests {
     use super::*;
     use crate::api::feed::{AuthorInfo, EmbedInfo};
+
+    // --- Cross-protocol dedup (#15) -------------------------------------
+
+    fn mk_post(id: &str, handle: &str, external: Option<&str>, content: &str, created: &str) -> FeedPost {
+        let mut p = sample_post(content);
+        p.id = id.to_string();
+        p.author.handle = handle.to_string();
+        p.author_external_id = external.map(str::to_string);
+        p.created_at = created.to_string();
+        p
+    }
+
+    #[test]
+    fn dedup_merges_same_author_across_protocols_within_window() {
+        // Bluesky handle `alice.bsky.social` vs fediverse mirror handle that
+        // carries the same dotted local part: aliases intersect, text is the
+        // same after normalization, created_at is 1 min apart -> merged.
+        let a = mk_post(
+            "at://did:plc:a/app.bsky.feed.post/1",
+            "@alice.bsky.social",
+            Some("did:plc:a"),
+            "Same Text Here",
+            "2026-11-30T10:00:00Z",
+        );
+        let b = mk_post(
+            "https://example.com/users/alice.bsky.social/updates/1",
+            "@alice.bsky.social@bridges.todon",
+            Some("https://example.com/users/alice.bsky.social"),
+            "same text here",
+            "2026-11-30T10:01:00Z",
+        );
+        assert_eq!(deduplicate(vec![a, b]).len(), 1);
+    }
+
+    #[test]
+    fn dedup_keeps_cross_protocol_posts_outside_time_window() {
+        let a = mk_post(
+            "at://did:plc:a/app.bsky.feed.post/1",
+            "@alice.bsky.social",
+            None,
+            "Same Text Here",
+            "2026-11-30T10:00:00Z",
+        );
+        let b = mk_post(
+            "https://example.com/users/alice.bsky.social/updates/1",
+            "@alice.bsky.social@bridges.todon",
+            None,
+            "same text here",
+            "2026-11-30T10:05:00Z", // > 2 min apart
+        );
+        assert_eq!(deduplicate(vec![a, b]).len(), 2);
+    }
+
+    #[test]
+    fn dedup_never_merges_distinct_authors_with_same_text() {
+        // No alias intersection (both authors unaliased) -> even identical
+        // text inside the window must stay two posts.
+        let a = mk_post(
+            "at://did:plc:a/app.bsky.feed.post/1",
+            "@carol.bsky.social",
+            None,
+            "Same Text Here",
+            "2026-11-30T10:00:00Z",
+        );
+        let b = mk_post(
+            "https://example.com/users/dave.bsky.social/updates/1",
+            "@dave.bsky.social",
+            None,
+            "same text here",
+            "2026-11-30T10:01:00Z",
+        );
+        assert_eq!(deduplicate(vec![a, b]).len(), 2);
+    }
+
+    #[test]
+    fn dedup_ignores_unparseable_timestamps_conservatively() {
+        let a = mk_post(
+            "at://did:plc:a/app.bsky.feed.post/1",
+            "@alice.bsky.social",
+            None,
+            "Same Text Here",
+            "not-a-timestamp",
+        );
+        let b = mk_post(
+            "https://example.com/users/alice.bsky.social/updates/1",
+            "@alice.bsky.social@bridges.todon",
+            None,
+            "same text here",
+            "2026-11-30T10:01:00Z",
+        );
+        assert_eq!(deduplicate(vec![a, b]).len(), 2);
+    }
+
+    #[test]
+    fn author_aliases_only_bridges_dotted_identities() {
+        // Dotted handle bridges; plain username and did: do not.
+        assert_eq!(
+            author_aliases("@alice.bsky.social", Some("did:plc:a")),
+            vec!["alice.bsky.social".to_string()]
+        );
+        assert!(author_aliases("@alice", Some("did:plc:a")).is_empty());
+        // Bridge-style local@domain handle contributes both full and local.
+        assert_eq!(
+            author_aliases("@alice.bsky.social@bridges.todon", None),
+            vec![
+                "alice.bsky.social".to_string(),
+                "alice.bsky.social@bridges.todon".to_string()
+            ]
+        );
+        // Actor-URL last segment, only when dotted.
+        assert_eq!(
+            author_aliases("@alice", Some("https://example.com/users/alice.bsky.social")),
+            vec!["alice.bsky.social".to_string()]
+        );
+        assert!(author_aliases("@alice", Some("https://example.com/users/alice")).is_empty());
+    }
 
     #[test]
     fn nsfw_labels_mark_content() {
