@@ -367,8 +367,8 @@ export default function PostCard({
       ownHandle.startsWith(postHandle + '@')
     );
   })();
-  const hasYouTube = post.embeds.some(e => e.kind === 'youtube' || isYouTubeUrl(e.url))
-    || isYouTubeUrl(post.content);
+  const hasYouTube = post.embeds.some(e => e.kind === 'youtube' || isYtVideo(e.url))
+    || isYtVideo(post.content);
   const hasSoundCloud = post.embeds.some(e => e.kind === 'soundcloud' || isSoundCloudUrl(e.url))
     || isSoundCloudUrl(post.content);
   const hasBandcamp = post.embeds.some(e => e.kind === 'bandcamp' || isBandcampUrl(e.url))
@@ -709,15 +709,15 @@ export default function PostCard({
   const shouldExtractContentUrls = post.media.length === 0 && post.embeds.length === 0;
   const contentUrls = shouldExtractContentUrls ? extractUrls(post.content) : [];
   const contentImageUrls = contentUrls.filter((u) => /\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u));
-  const contentYouTubeUrls = contentUrls.filter((u) => isYouTubeUrl(u));
+  const contentYouTubeUrls = contentUrls.filter((u) => isYtVideo(u));
   const contentBandcampUrls = contentUrls.filter((u) => isBandcampUrl(u));
   const contentLinkUrls = contentUrls.filter(
-    (u) => !isYouTubeUrl(u) && !isBandcampUrl(u) && !/\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u),
+    (u) => !isYtVideo(u) && !isBandcampUrl(u) && !/\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u),
   );
-  const ytEmbeds = post.embeds.filter((e) => e.kind === 'youtube' || isYouTubeUrl(e.url));
+  const ytEmbeds = post.embeds.filter((e) => e.kind === 'youtube' || isYtVideo(e.url));
   const linkEmbeds = post.embeds
     .filter((e) => !['youtube', 'soundcloud', 'bandcamp', 'quote'].includes(e.kind))
-    .filter((e) => !isYouTubeUrl(e.url) && !isBandcampUrl(e.url));
+    .filter((e) => !isYtVideo(e.url) && !isBandcampUrl(e.url));
   const quoteEmbeds = post.embeds.filter((e) => e.kind === 'quote');
   // Story preview cards are media (a reshared story IS visual content). Plain
   // quote embeds are a nested ORIGINAL, not the post's own media — they never
@@ -1876,6 +1876,13 @@ function isYouTubeUrl(url: string): boolean {
   return /youtube\.com|youtu\.be|music\.youtube\.com/.test(url);
 }
 
+// A YouTube URL only counts as an embeddable video if we can extract a video
+// id (watch/shorts/youtu.be/embed). Channel, playlist-browse, and other
+// youtube.com URLs fall through to LinkPreview instead (#24).
+function isYtVideo(url: string): boolean {
+  return isYouTubeUrl(url) && extractYouTubeId(url) !== null;
+}
+
 function isSoundCloudUrl(url: string): boolean {
   return /soundcloud\.com/.test(url);
 }
@@ -2294,7 +2301,7 @@ export function QuotePostCard({ quotedPost }: { quotedPost: QuotedPostView }) {
   // the original carries no media and no embed — no double render).
   const quoteHasMedia = quoteImages.length > 0 || !!quoteVideoUrl;
   const quoteLinkUrls = (!quoteExternal && !quoteHasMedia ? extractUrls(record.text || '') : [])
-    .filter((u) => !isYouTubeUrl(u) && !/\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u));
+    .filter((u) => !isYtVideo(u) && !/\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u));
 
   const bskyProfileUrl = `https://bsky.app/profile/${author.handle || author.did}`;
 
