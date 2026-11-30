@@ -248,13 +248,13 @@ function EmailForm({ mode, invite, busy, error, setError, setBusy, onBack }: {
     localStorage.removeItem('bytescape_interests');
     localStorage.removeItem('bytescape_interests_configured');
     sessionStorage.removeItem('onboarding_route_done');
-    window.location.href = '/';
+    window.location.href = '/app';
   };
 
   const finishLogin = (access: string, refresh: string) => {
     setTokens(access, refresh);
     sessionStorage.removeItem('onboarding_route_done');
-    window.location.href = '/';
+    window.location.href = '/app';
   };
 
   const submit = async (e: React.FormEvent) => {
