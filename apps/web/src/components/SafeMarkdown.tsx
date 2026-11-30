@@ -57,6 +57,25 @@ function renderSeg(s: Seg, i: number): React.ReactNode {
         </div>
       );
     }
+    case 'hashtag':
+      return (
+        <a
+          key={i}
+          href="#"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            window.dispatchEvent(
+              new CustomEvent('bytescape:openSourceView', {
+                detail: { kind: 'hashtag', label: s.label },
+              }),
+            );
+          }}
+          style={{ color: 'var(--accent)', textDecoration: 'underline', textUnderlineOffset: 2 }}
+        >
+          #{s.label}
+        </a>
+      );
     default:
       return null;
   }

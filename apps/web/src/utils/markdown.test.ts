@@ -99,6 +99,39 @@ describe('parseMarkdown emphasis/structure', () => {
   });
 });
 
+describe('parseMarkdown hashtags', () => {
+  it('tokenizes a hashtag at string start', () => {
+    expect(parseMarkdown('#rust')).toEqual([{ t: 'hashtag', label: 'rust' }]);
+  });
+
+  it('tokenizes a hashtag after whitespace and keeps the prefix', () => {
+    const segs = parseMarkdown('I love #rust a lot');
+    expect(segs).toContainEqual({ t: 'hashtag', label: 'rust' });
+    const text = segs.filter((s) => s.t === 'text').map((s) => (s as { v: string }).v).join('');
+    expect(text).toContain('I love');
+    expect(text).toContain(' a lot');
+  });
+
+  it('does not tokenize mid-word hashes', () => {
+    const segs = parseMarkdown('I write C# code');
+    expect(segs.some((s) => s.t === 'hashtag')).toBe(false);
+    const text = segs.map((s) => ('v' in s ? s.v : '')).join('');
+    expect(text).toContain('C#');
+  });
+
+  it('does not tokenize URL fragments as hashtags', () => {
+    const segs = parseMarkdown('see https://example.com/page#section');
+    expect(segs).toContainEqual({ t: 'link', text: 'https://example.com/page#section', href: 'https://example.com/page#section' });
+    expect(segs.some((s) => s.t === 'hashtag')).toBe(false);
+  });
+
+  it('treats "# Topic" as a heading, not a hashtag', () => {
+    const segs = parseMarkdown('# Topic heading');
+    expect(segs).toContainEqual({ t: 'heading', level: 1, v: 'Topic heading' });
+    expect(segs.some((s) => s.t === 'hashtag')).toBe(false);
+  });
+});
+
 describe('XSS through crafted markdown', () => {
   it('neutralizes script injection in link text and body', () => {
     const segs = parseMarkdown('[<script>alert(1)</script>](https://e.com)');
