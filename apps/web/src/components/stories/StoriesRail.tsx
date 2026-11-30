@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { profileApi, storiesApi } from '../../utils/api';
 import type { FeedPost, StoryGroup } from '../../utils/api';
 import { buildRailRings, storyPositionForPost, videoPostsToStoryGroups } from './storyItems';
+import { authorNameSlot } from '../../utils/authorName';
 
 export default function StoriesRail({
   onOpenGroup,
@@ -199,7 +200,7 @@ export default function StoriesRail({
               // sit at the end; unseen rings keep it at the front.
               if (ring.kind === 'story') {
                 const g = ring.group;
-                const name = g.author.display_name || g.author.handle;
+                const name = authorNameSlot(g.author.display_name, g.author.handle) ?? g.author.handle;
                 return (
                   <button
                     key={ring.key}
@@ -222,7 +223,7 @@ export default function StoriesRail({
               // enters the navigable story viewer (progress segments, next/
               // prev across authors).
               const p = ring.post;
-              const name = p.author.display_name || p.author.handle;
+              const name = authorNameSlot(p.author.display_name, p.author.handle) ?? p.author.handle;
               const vm = p.media.find((m) => (m.mime_type || '').startsWith('video'));
               const direct = !!vm && /\.(mp4|webm|mov|m4v)(\?|$)/i.test(vm.url);
               return (

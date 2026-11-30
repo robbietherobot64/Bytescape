@@ -8,6 +8,7 @@ import { api, feedApi, storiesApi, storyMediaUrl } from '../../utils/api';
 import { replyPrefillText } from '../../utils/replyPrefill';
 import type { FeedPost, StoryComment, StoryGroup, StoryItem, StoryMediaItem } from '../../utils/api';
 import { formatSourceBadgeLabel } from '../../utils/formatSource';
+import { authorNameSlot } from '../../utils/authorName';
 
 const REACTIONS = ['❤️', '🔥', '👍', '😂', '😮', '😢'];
 
@@ -376,7 +377,7 @@ export default function StoryViewer({
 
   if (!group || !item) return null;
   const counts = countsFor(item.uri);
-  const authorName = group.author.display_name || group.author.handle;
+  const authorName = authorNameSlot(group.author.display_name, group.author.handle);
 
   const react = async (emoji: string) => {
     if (!item.can_react) return;
@@ -532,11 +533,13 @@ export default function StoryViewer({
               <img src={group.author.avatar} alt="" className="story-viewer-avatar" />
             ) : (
               <span className="story-viewer-avatar story-viewer-avatar-fallback">
-                {authorName[1]?.toUpperCase() || '?'}
+                {(authorName || group.author.handle)[1]?.toUpperCase() || '?'}
               </span>
             )}
             <div className="story-viewer-author-lines">
-              <span className="story-viewer-name">{authorName}</span>
+              {/* Suppressed when display name equals the handle — handle line
+                  below already shows it (authorNameSlot, #10). */}
+              {authorName && <span className="story-viewer-name">{authorName}</span>}
               {/* Metadata line: handle + network badge + age + provenance
                   chips — wraps onto more lines when content is long so the
                   header fits the story box at every width (owner round-11). */}
