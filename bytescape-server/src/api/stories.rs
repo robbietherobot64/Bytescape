@@ -504,6 +504,18 @@ async fn fetch_seen(db: &PgPool, viewer: &str, uris: &[String]) -> std::collecti
 
 // === Handlers ===
 
+/// Text-tag NSFW gate for stories (issue #8): `exclude`/`blur` both drop —
+/// these surfaces have no blur layer — while `show` keeps. The predicate is
+/// the same [`crate::api::feed::filter::is_nsfw_content`] the videos gate
+/// uses; schema and stored labels are untouched.
+fn retain_story_nsfw_pref(pref: crate::db::users::NsfwPref, items: &mut Vec<StoryItem>) {
+    if pref != crate::db::users::NsfwPref::Show {
+        items.retain(|i| {
+            !crate::api::feed::filter::is_nsfw_content(i.text.as_deref().unwrap_or(""), &[])
+        });
+    }
+}
+
 async fn rail_handler(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -590,6 +602,8 @@ async fn rail_handler(
     let mut items = fetch_active_stories(&state.db, &dids).await?;
     let styles = status_styles(&state.db, &dids).await;
     items.extend(fetch_active_statuses(&state.db, &dids, &styles).await?);
+    // Text-tag NSFW gate (#8): same rule as the videos above.
+    retain_story_nsfw_pref(pref, &mut items);
 
     let authors = author_info(&state.db, &dids).await;
     let uris: Vec<String> = items.iter().map(|i| i.uri.clone()).collect();
@@ -624,6 +638,18 @@ async fn explorer_handler(
     let mut items = fetch_active_stories(&state.db, &dids).await?;
     let styles = status_styles(&state.db, &dids).await;
     items.extend(fetch_active_statuses(&state.db, &dids, &styles).await?);
+    // Text-tag NSFW gate (#8): the explorer is a casual surface, so load the
+    // viewer's pref exactly like the rail and drop exclude/blur items before
+    // grouping/total are computed.
+    let show_nsfw: Option<String> =
+        sqlx::query_scalar("SELECT nsfw_pref FROM users WHERE id = $1")
+            .bind(user_id)
+            .fetch_optional(&state.db)
+            .await
+            .ok()
+            .flatten();
+    let pref = crate::db::users::NsfwPref::from_db(show_nsfw.as_deref().unwrap_or(""));
+    retain_story_nsfw_pref(pref, &mut items);
     let authors = author_info(&state.db, &dids).await;
     let uris: Vec<String> = items.iter().map(|i| i.uri.clone()).collect();
     let seen_uris = fetch_seen(&state.db, &user_id.to_string(), &uris).await;
@@ -1817,6 +1843,44 @@ mod tests {
         ];
         let groups = assemble_groups(items, &HashMap::new(), &std::collections::HashSet::new());
         assert_eq!(groups[0].items[0].uri, "at://did:plc:a/com.bytescape.story/p");
+    }
+
+    #[test]
+    fn nsfw_text_gate_honors_viewer_pref() {
+        // Issue #8: text-tag NSFW story is dropped under exclude/blur (no
+        // blur layer on these surfaces) and kept under show.
+        let mk = || {
+            vec![item(
+                "story",
+                "did:plc:a",
+                "u",
+                "2026-11-01T00:00:00+00:00",
+                Some("look #nsfw"),
+            )]
+        };
+
+        let mut exclude = mk();
+        retain_story_nsfw_pref(crate::db::users::NsfwPref::Exclude, &mut exclude);
+        assert!(exclude.is_empty());
+
+        let mut blur = mk();
+        retain_story_nsfw_pref(crate::db::users::NsfwPref::Blur, &mut blur);
+        assert!(blur.is_empty());
+
+        let mut show = mk();
+        retain_story_nsfw_pref(crate::db::users::NsfwPref::Show, &mut show);
+        assert_eq!(show.len(), 1);
+
+        // Clean text survives every pref.
+        let mut clean = vec![item(
+            "story",
+            "did:plc:a",
+            "u",
+            "2026-11-01T00:00:00+00:00",
+            Some("my cat #pets"),
+        )];
+        retain_story_nsfw_pref(crate::db::users::NsfwPref::Exclude, &mut clean);
+        assert_eq!(clean.len(), 1);
     }
 
     #[test]
