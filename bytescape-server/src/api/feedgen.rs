@@ -133,7 +133,7 @@ pub static TOPICS: &[TopicDef] = &[
     TopicDef { rkey: "cats", name: "Cats", description: "Cats, always", tags: &["cats", "catsofmastodon", "caturday", "catsky"], keywords: &["cats", "kitten"] },
     TopicDef { rkey: "wildlife", name: "Wildlife", description: "Wildlife, nature, and the wild world", tags: &["wildlife", "nature", "naturephotography", "wildlifephotography"], keywords: &["wildlife"] },
     TopicDef { rkey: "science", name: "Science", description: "Science, research, and scicomm", tags: &["science", "research", "scicomm", "sciencetwitter"], keywords: &["science", "research"] },
-    TopicDef { rkey: "climate", name: "Climate", description: "Climate, environment, and sustainability", tags: &["climate", "climatechange", "environment", "sustainability"], keywords: &["climate"] },
+    TopicDef { rkey: "climate", name: "Climate", description: "Climate, environment, and sustainability", tags: &["climatechange", "environment", "sustainability"], keywords: &[] },
     TopicDef { rkey: "tech-news", name: "Tech News", description: "Technology news and discourse", tags: &["technews", "tech", "technology", "techtwitter"], keywords: &["technology"] },
     TopicDef { rkey: "open-source", name: "Open Source", description: "Open source, FOSS, and software freedom", tags: &["opensource", "foss", "github", "open"], keywords: &["open source"] },
     TopicDef { rkey: "programming", name: "Programming", description: "Programming and software craft", tags: &["programming", "coding", "dev", "software"], keywords: &["programming", "coding"] },
