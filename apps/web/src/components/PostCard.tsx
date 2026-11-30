@@ -865,10 +865,10 @@ export default function PostCard({
   // Link previews — never media-first (owner round-11): below the text.
   const renderLinkPreviews = () => (
     <>
-      {linkEmbeds.map((e, i) => (
+      {linkEmbeds.slice(0, 1).map((e, i) => (
         <LinkPreview key={`link-${i}`} url={e.url} title={e.title} description={e.description} thumbnail={e.thumbnail} />
       ))}
-      {contentLinkUrls.map((url, i) => (
+      {contentLinkUrls.slice(0, 1).map((url, i) => (
         <LinkPreview key={`ct-link-${i}`} url={url} />
       ))}
     </>
@@ -2344,7 +2344,7 @@ export function QuotePostCard({ quotedPost }: { quotedPost: QuotedPostView }) {
               thumbnail={quoteExternal.thumb}
             />
           ) : (
-            quoteLinkUrls.map((u, i) => <LinkPreview key={`q-link-${i}`} url={u} />)
+            quoteLinkUrls.slice(0, 1).map((u, i) => <LinkPreview key={`q-link-${i}`} url={u} />)
           )}
         </div>
       )}
