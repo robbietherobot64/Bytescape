@@ -18,7 +18,8 @@ export type Seg =
   | { t: 'strong'; v: string }
   | { t: 'em'; v: string }
   | { t: 'code'; v: string }
-  | { t: 'heading'; level: number; v: string };
+  | { t: 'heading'; level: number; v: string }
+  | { t: 'hashtag'; label: string };
 
 // Entity names mirror bytescape-server html_to_text (import_mastodon.rs).
 const NAMED_ENTITIES: ReadonlyArray<[string, string]> = [
@@ -86,11 +87,13 @@ function unescapeMd(s: string): string {
   return s.replace(/\\([\\`*_{}[\]()#+\-.!>])/g, '$1');
 }
 
-// Inline token order matters: code -> link -> bold -> italic -> bare URL.
-// Link URLs allow one level of balanced parens (e.g. `javascript:alert(1)` or
-// real `.../wiki/Foo_(bar)`), so the extraction below can still see them.
+// Inline token order matters: code -> link -> bold -> italic -> bare URL ->
+// hashtag. The hashtag alternative carries a prefix group so `C#` stays text
+// (a `#` must sit at string start or after whitespace, so URLs with `#`
+// fragments and words like `C#` are never tokenized as hashtags). Split
+// headings need `# ` + space, so `#tag` is never eaten as a heading either.
 const INLINE_RE =
-  /(`[^`\n]+`)|(\[[^\]\n]*\]\([^()\n]*(?:\([^()\n]*\)[^()\n]*)*\))|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*)|(_[^_\n]+_)|(https?:\/\/[^\s<>"')\]]+)/g;
+  /(`[^`\n]+`)|(\[[^\]\n]*\]\([^()\n]*(?:\([^()\n]*\)[^()\n]*)*\))|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*)|(_[^_\n]+_)|(https?:\/\/[^\s<>"')\]]+)|(^|\s)(#[\p{L}\p{N}_]+)/gu;
 
 /**
  * Parse a body string into render segments. Deterministic and pure — the
@@ -107,7 +110,7 @@ export function parseMarkdown(src: string): Seg[] {
     if (match.index > pos) {
       segs.push(...splitHeading(clean.slice(pos, match.index)));
     }
-    const [full, code, link, strong, emStar, emUnder, bareUrl] = match;
+    const [full, code, link, strong, emStar, emUnder, bareUrl, tagPrefix, hashtag] = match;
     const em = emStar ?? emUnder;
     if (code) {
       segs.push({ t: 'code', v: code.slice(1, -1) });
@@ -129,6 +132,10 @@ export function parseMarkdown(src: string): Seg[] {
       const href = sanitizeUrl(bareUrl);
       if (href) segs.push({ t: 'link', text: bareUrl, href });
       else segs.push({ t: 'text', v: bareUrl });
+    } else if (hashtag) {
+      // Keep the whitespace/line-start prefix as plain text before the tag.
+      if (tagPrefix) segs.push({ t: 'text', v: tagPrefix });
+      segs.push({ t: 'hashtag', label: hashtag.slice(1) });
     }
     pos = match.index + full.length;
   }
