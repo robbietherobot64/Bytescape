@@ -20,12 +20,48 @@ export type Seg =
   | { t: 'code'; v: string }
   | { t: 'heading'; level: number; v: string };
 
-/** Remove raw HTML: script/style bodies first, then any tag. */
+// Entity names mirror bytescape-server html_to_text (import_mastodon.rs).
+const NAMED_ENTITIES: ReadonlyArray<[string, string]> = [
+  ['&nbsp;', ' '],
+  ['&lt;', '<'],
+  ['&gt;', '>'],
+  ['&quot;', '"'],
+  ['&#39;', "'"],
+  ['&apos;', "'"],
+  ['&rsquo;', '\u2019'],
+  ['&lsquo;', '\u2018'],
+  ['&hellip;', '\u2026'],
+  ['&mdash;', '\u{2014}'],
+];
+
+function decodeEntities(s: string): string {
+  let out = s;
+  // Named entities first; `&amp;` is resolved LAST so inputs like
+  // `&amp;lt;` are not double-decoded (same ordering as html_to_text).
+  for (const [ent, ch] of NAMED_ENTITIES) out = out.split(ent).join(ch);
+  out = out.replace(/&#x([0-9a-fA-F]{1,6});/gi, (m, hex: string) => {
+    const cp = parseInt(hex, 16);
+    // Reject NUL, out-of-range, and surrogate code points (String.fromCodePoint throws on the latter two; NUL would be a control-char surprise in text).
+    if (!Number.isFinite(cp) || cp === 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) return m;
+    return String.fromCodePoint(cp);
+  });
+  out = out.replace(/&#(\d{1,6});/g, (m, dec: string) => {
+    const cp = parseInt(dec, 10);
+    if (!Number.isFinite(cp) || cp === 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) return m;
+    return String.fromCodePoint(cp);
+  });
+  return out.split('&amp;').join('&');
+}
+
+/** Remove raw HTML: script/style bodies first, then any tag, then decode entities. */
 export function stripHtml(input: string): string {
-  return input
+  const stripped = input
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
     .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
     .replace(/<[^>]*>/g, '');
+  // Decoded text is still rendered as React children (auto-escaped), so
+  // an entity that resolves to `<...>` can never execute.
+  return decodeEntities(stripped);
 }
 
 /** Reject strings containing whitespace or control characters (smuggling). */

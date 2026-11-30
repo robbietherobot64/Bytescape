@@ -32,6 +32,26 @@ describe('stripHtml', () => {
     expect(stripHtml('<b>bold</b> and <img src=x>')).toBe('bold and ');
     expect(stripHtml('<a href="javascript:alert(1)">click</a>')).toBe('click');
   });
+
+  it('decodes named entities after tag stripping', () => {
+    expect(stripHtml('don&#39;t')).toBe("don't");
+    expect(stripHtml('a &amp; b')).toBe('a & b');
+    expect(stripHtml('&quot;q&quot; &lt;tag&gt;')).toBe('"q" <tag>');
+    expect(stripHtml('it&rsquo;s\u2026 ok')).toBe('it\u2019s\u2026 ok');
+  });
+
+  it('decodes numeric entities but guards bad code points', () => {
+    expect(stripHtml('&#39;')).toBe("'");
+    expect(stripHtml('&#x1F600;')).toBe('\u{1F600}');
+    expect(stripHtml('&#0;')).toBe('&#0;'); // NUL left as-is
+    expect(stripHtml('&#x110000;')).toBe('&#x110000;'); // out of range
+    expect(stripHtml('&#xD800;')).toBe('&#xD800;'); // surrogate
+  });
+
+  it('decodes &amp; last (no double decode)', () => {
+    expect(stripHtml('&amp;lt;')).toBe('&lt;');
+    expect(stripHtml('&amp;#39;')).toBe('&#39;');
+  });
 });
 
 describe('parseMarkdown links', () => {
