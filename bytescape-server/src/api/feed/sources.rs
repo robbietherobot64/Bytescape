@@ -2669,6 +2669,11 @@ pub fn spawn_cache_warmer(pool: sqlx::PgPool) {
 /// by the label firehose consumer, so the sweep's suspect job is backlog —
 /// oldest owner-visible junk closes first (this is how the acceptance
 /// witness row gets reached early). `LIMIT` binds the per-tick tier budget.
+/// The hashtag arm is cheap against `idx_appview_posts_text_trgm`; the
+/// author arm's hashed set was a parallel seq scan over the whole table
+/// (measured 64.7s / 1.13M buffers — the tier dominated the sweep cycle)
+/// until migration 120's partial index `idx_appview_posts_labeled_author`
+/// reduced it to an index-only scan of labeled rows.
 const SWEEP_PRIORITY_URIS_SQL: &str = "SELECT uri FROM appview_posts p
     WHERE created_at < now() - interval '30 seconds'
       AND uri LIKE 'at://did:%/app.bsky.feed.post/%'
