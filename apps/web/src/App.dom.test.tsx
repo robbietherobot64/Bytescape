@@ -163,3 +163,107 @@ describe("landing gate (?theme param)", () => {
     expect(container.querySelector(".lp")).not.toBeNull();
   });
 });
+
+// More sheet (☰ hamburger) — "Report issue" entry (board item 2026-11-30).
+// Mounts the authenticated app shell so MobileNav renders, opens the sheet
+// from the bar's More button, and asserts the intake link is the LAST entry:
+// external bug-report form, new tab, noreferrer+noopener so app state survives.
+describe("mobile More sheet — Report issue", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  const mountApp = async () => {
+    window.history.replaceState({}, "", "/app");
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(createElement(App));
+      // Drain mount effects + the notification poll's fetch promise.
+      await new Promise<void>((r) => setTimeout(r, 0));
+      await new Promise<void>((r) => setTimeout(r, 0));
+    });
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    // Authenticated shell: token present ⇒ phase 'app' (never the landing).
+    localStorage.setItem("bytescape_token", "test-token");
+    // jsdom ships no matchMedia; app-shell components may probe it.
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    // jsdom ships no IntersectionObserver; FeedLayout's infinite-scroll
+    // sentinel creates one as soon as the feed mounts.
+    class IOStub {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() { return []; }
+    }
+    (globalThis as Record<string, unknown>).IntersectionObserver = IOStub;
+  });
+
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.restoreAllMocks();
+  });
+
+  it("opens the sheet from the bar's More button and lists Report issue last", async () => {
+    await mountApp();
+
+    const moreBtn = [...container.querySelectorAll<HTMLButtonElement>(".mobile-nav-item")]
+      .find((b) => b.textContent?.includes("More"));
+    expect(moreBtn).toBeDefined();
+    await act(async () => {
+      moreBtn!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    const sheet = container.querySelector(".mobile-more-sheet");
+    expect(sheet).not.toBeNull();
+
+    const items = [...sheet!.querySelectorAll<HTMLElement>(".mobile-more-item")];
+    const last = items[items.length - 1];
+    expect(last?.textContent ?? "").toContain("Report issue");
+    // Nav entries keep their order ahead of the extras + report entry.
+    expect(items.map((el) => (el.textContent ?? "").trim())).toEqual([
+      "Groups",
+      "Events",
+      "Classifieds",
+      "Vault",
+      "Import",
+      "Account",
+      "Settings",
+      "⭐ Interests",
+      "🔁 Switch accounts",
+      "🚪 Logout",
+      "🐞 Report issue",
+    ]);
+  });
+
+  it("Report issue opens the intake form in a new tab", async () => {
+    await mountApp();
+
+    const moreBtn = [...container.querySelectorAll<HTMLButtonElement>(".mobile-nav-item")]
+      .find((b) => b.textContent?.includes("More"));
+    await act(async () => {
+      moreBtn!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    const link = container.querySelector<HTMLAnchorElement>('.mobile-more-sheet a.mobile-more-item');
+    expect(link).not.toBeNull();
+    expect(link!.getAttribute("href")).toBe("https://w4wolekc6h53e.kimi.page/");
+    expect(link!.getAttribute("target")).toBe("_blank");
+    const rel = link!.getAttribute("rel") ?? "";
+    expect(rel).toContain("noopener");
+    expect(rel).toContain("noreferrer");
+  });
+});
