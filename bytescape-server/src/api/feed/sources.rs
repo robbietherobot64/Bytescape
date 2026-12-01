@@ -2644,23 +2644,38 @@ pub fn spawn_cache_warmer(pool: sqlx::PgPool) {
     });
 }
 
+/// SQL for the label sweep's candidate set (settled design): at:// post rows
+/// only, 7-day fresh window, 30s min-age floor (labelers apply labels
+/// near-real-time; younger rows are pure waste), `labels IS NULL` only — rows
+/// checked once are marked `'[]'` and never refetched, while getPosts
+/// failures leave the row NULL so the next tick retries it — newest first
+/// (feeds surface recent content, so newest-first checking minimises how long
+/// an unlabeled post can sit in a feed), bounded per tick. Extracted as a
+/// const so the predicate is unit-testable without a database.
+const SWEEP_URIS_SQL: &str = "SELECT uri FROM appview_posts
+    WHERE created_at > now() - interval '7 days'
+      AND created_at < now() - interval '30 seconds'
+      AND uri LIKE 'at://did:%/app.bsky.feed.post/%'
+      AND labels IS NULL
+    ORDER BY created_at DESC
+    LIMIT 1500";
+
+/// URI candidates for [`sweep_post_labels`]; split out so a DB-gated test can
+/// assert exactly which rows the sweep will check.
+async fn sweep_candidate_uris(pool: &sqlx::PgPool) -> Result<Vec<String>, sqlx::Error> {
+    sqlx::query_scalar(SWEEP_URIS_SQL).fetch_all(pool).await
+}
+
 /// Sweep recent at:// post rows for view-level labels the firehose never had.
 /// Bluesky's default labeler applies labels ~3s after creation and they only
 /// appear in AppView `getPosts` responses, so firehose-ingested rows keep
-/// `labels = NULL` until something re-reads their view. Strict scope: at://
-/// post rows only, 7-day fresh, newest first, bounded per tick. The UPDATE
-/// only runs for non-empty extractions; getPosts failures simply yield no
-/// views (best-effort, never fatal to the warmer).
+/// `labels = NULL` until something re-reads their view. Non-empty extractions
+/// write the labels; an empty extraction on a NULL row marks it `'[]'`
+/// (checked, no labels visible — never erases a stored label); getPosts
+/// failures yield no views, so the row stays NULL and is retried next tick.
+/// Best-effort, never fatal to the warmer.
 async fn sweep_post_labels(pool: &sqlx::PgPool, http: &reqwest::Client) {
-    let uris: Vec<String> = match sqlx::query_scalar(
-        "SELECT uri FROM appview_posts
-         WHERE created_at > now() - interval '7 days'
-           AND uri LIKE 'at://did:%/app.bsky.feed.post/%'
-         ORDER BY created_at DESC
-         LIMIT 1500",
-    )
-    .fetch_all(pool)
-    .await
+    let uris: Vec<String> = match sweep_candidate_uris(pool).await
     {
         Ok(uris) => uris,
         Err(e) => {
@@ -2689,8 +2704,11 @@ async fn sweep_post_labels(pool: &sqlx::PgPool, http: &reqwest::Client) {
 
 /// Write freshly extracted labels for a batch of URIs. Network-free by
 /// design (the caller does the getPosts) so tests can exercise it directly.
-/// Empty extractions are skipped — "no information" must never overwrite a
-/// stored label. Returns rows affected.
+/// Non-empty extraction writes the labels. An empty extraction means "the
+/// view was fetched and carried no labels": on a NULL row it writes the
+/// `'[]'` checked marker so the sweep moves on, and it NEVER touches a
+/// non-NULL row — a stored label must never be erased by an empty view.
+/// Returns rows that received real labels (marker writes are not counted).
 pub(crate) async fn apply_bluesky_labels(
     pool: &sqlx::PgPool,
     labels_by_uri: &std::collections::HashMap<String, Vec<String>>,
@@ -2698,6 +2716,13 @@ pub(crate) async fn apply_bluesky_labels(
     let mut updated = 0u64;
     for (uri, labels) in labels_by_uri {
         if labels.is_empty() {
+            sqlx::query(
+                "UPDATE appview_posts SET labels = '[]'::jsonb
+                 WHERE uri = $1 AND labels IS NULL",
+            )
+            .bind(uri)
+            .execute(pool)
+            .await?;
             continue;
         }
         let r = sqlx::query("UPDATE appview_posts SET labels = $2 WHERE uri = $1")
@@ -3230,10 +3255,13 @@ mod label_persistence_tests {
         delete_row(&pool, &uri).await;
     }
 
-    /// (c) The sweep applier: non-empty extraction writes; empty extractions
-    /// and empty maps are no-ops (never overwrite stored labels).
+    /// (c) The sweep applier: non-empty extraction writes labels. An empty
+    /// extraction on a NULL row writes the `'[]'` checked marker (so the
+    /// NULL-only sweep moves on) without counting as a label write; an empty
+    /// extraction must NEVER erase an already-stored label. Empty maps are
+    /// no-ops.
     #[tokio::test]
-    async fn apply_bluesky_labels_updates_rows_and_skips_empty() {
+    async fn apply_bluesky_labels_updates_rows_and_marks_checked() {
         let Some(pool) = connect_pool().await else { return };
         let u = crate::ap::testutil::unique();
         let did = format!("did:plc:sweep{u}");
@@ -3256,25 +3284,38 @@ mod label_persistence_tests {
         let mut labels_by_uri: std::collections::HashMap<String, Vec<String>> =
             std::collections::HashMap::new();
         labels_by_uri.insert(labeled_uri.clone(), vec!["porn".to_string()]);
-        labels_by_uri.insert(clean_uri.clone(), vec![]); // empty -> skipped
+        labels_by_uri.insert(clean_uri.clone(), vec![]); // empty -> checked marker
 
         let n = apply_bluesky_labels(&pool, &labels_by_uri).await.expect("apply");
-        assert_eq!(n, 1, "only non-empty extractions update rows");
+        assert_eq!(n, 1, "only non-empty extractions count as label writes");
         assert_eq!(
             stored_labels(&pool, &labeled_uri).await,
             Some(serde_json::json!(["porn"]))
         );
         assert_eq!(
             stored_labels(&pool, &clean_uri).await,
-            None,
-            "empty extraction must not write"
+            Some(serde_json::json!([])),
+            "empty extraction on a NULL row marks it checked ('[]')"
+        );
+
+        // Empty extraction on a row that already holds a label: untouched.
+        let mut overwrite_attempt = std::collections::HashMap::new();
+        overwrite_attempt.insert(labeled_uri.clone(), Vec::new());
+        let n2 = apply_bluesky_labels(&pool, &overwrite_attempt)
+            .await
+            .expect("marker apply");
+        assert_eq!(n2, 0, "marker writes are not counted as label writes");
+        assert_eq!(
+            stored_labels(&pool, &labeled_uri).await,
+            Some(serde_json::json!(["porn"])),
+            "an empty extraction must never erase a stored label"
         );
 
         // Empty map: no-op, stored labels untouched.
-        let n2 = apply_bluesky_labels(&pool, &std::collections::HashMap::new())
+        let n3 = apply_bluesky_labels(&pool, &std::collections::HashMap::new())
             .await
             .expect("empty apply");
-        assert_eq!(n2, 0);
+        assert_eq!(n3, 0);
         assert_eq!(
             stored_labels(&pool, &labeled_uri).await,
             Some(serde_json::json!(["porn"]))
@@ -3282,6 +3323,81 @@ mod label_persistence_tests {
 
         delete_row(&pool, &labeled_uri).await;
         delete_row(&pool, &clean_uri).await;
+    }
+
+    /// (d) The sweep SQL contract (no DB required): NULL-only drain, 30s
+    /// min-age floor, 7-day window, newest-first, bounded per tick. Guards
+    /// against silently reintroducing the two documented bugs — re-checking
+    /// already-checked rows forever, and churning rows younger than labelers
+    /// can have labelled.
+    #[test]
+    fn sweep_sql_matches_settled_design() {
+        assert!(
+            SWEEP_URIS_SQL.contains("AND labels IS NULL"),
+            "sweep must select NULL-label rows only"
+        );
+        assert!(
+            SWEEP_URIS_SQL.contains("interval '30 seconds'"),
+            "sweep must exclude rows younger than the 30s labeler floor"
+        );
+        assert!(
+            SWEEP_URIS_SQL.contains("interval '7 days'"),
+            "sweep must stay inside the 7-day fresh window"
+        );
+        assert!(
+            SWEEP_URIS_SQL.contains("ORDER BY created_at DESC"),
+            "sweep must check newest-first (minimises feed leak duration)"
+        );
+        assert!(
+            SWEEP_URIS_SQL.contains("LIMIT 1500"),
+            "sweep must stay bounded per tick"
+        );
+    }
+
+    /// (e) Sweep candidate selection (DB-gated): fresh rows (<30s) and
+    /// already-checked ('[]') rows are NOT selected; an old unlabeled row
+    /// IS; a labelled row is NOT; a row older than 7 days is NOT.
+    #[tokio::test]
+    async fn sweep_selects_old_null_rows_only() {
+        let Some(pool) = connect_pool().await else { return };
+        let u = crate::ap::testutil::unique();
+        let did = format!("did:plc:sweepq{u}");
+        // (age, labels sql fragment, suffix)
+        let fixtures = [
+            ("2 seconds", "NULL", "fresh", false),
+            ("5 minutes", "NULL", "old-null", true),
+            ("5 minutes", "'[\"porn\"]'::jsonb", "labeled", false),
+            ("5 minutes", "'[]'::jsonb", "marked", false),
+            ("8 days", "NULL", "stale", false),
+        ];
+        let mut uris = Vec::new();
+        for (age, labels_sql, suffix, _) in &fixtures {
+            let uri = format!("at://{did}/app.bsky.feed.post/{suffix}{u}");
+            sqlx::query(&format!(
+                "INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, labels, created_at)
+                 VALUES ($1, 'bafy', $2, 'sweepq.test', 'sweep selection probe', {labels_sql}, now() - interval '{age}')"
+            ))
+            .bind(&uri)
+            .bind(&did)
+            .execute(&pool)
+            .await
+            .expect("fixture insert");
+            uris.push(uri);
+        }
+
+        let selected = sweep_candidate_uris(&pool).await.expect("candidates");
+        for (age, _labels, suffix, should_select) in &fixtures {
+            let uri = format!("at://{did}/app.bsky.feed.post/{suffix}{u}");
+            assert_eq!(
+                selected.contains(&uri),
+                *should_select,
+                "row '{suffix}' (age {age}) select={should_select}"
+            );
+        }
+
+        for uri in &uris {
+            delete_row(&pool, uri).await;
+        }
     }
 }
 
