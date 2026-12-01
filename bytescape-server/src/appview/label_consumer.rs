@@ -1,5 +1,5 @@
 //! Label firehose consumer — subscribes to `com.atproto.label.subscribeLabels`
-//! (wss://bsky.network), parses `#label`... i.e. `#labels` frames, and writes
+//! (wss://mod.bsky.app), parses `#labels` frames, and writes
 //! view-level labels onto `appview_posts` rows the instant labelers apply
 //! them, instead of waiting for the next label-sweep getPosts round.
 //!
@@ -27,7 +27,9 @@ use sqlx::PgPool;
 use tokio_tungstenite::{connect_async, tungstenite::Message};
 use tracing::{error, info, warn};
 
-const LABELS_URL: &str = "wss://bsky.network/xrpc/com.atproto.label.subscribeLabels";
+/// Hosted by Bluesky's mod service (lexicon: "public endpoint implemented by
+/// mod services"); bsky.network relay answers 404 for this xrpc path.
+const LABELS_URL: &str = "wss://mod.bsky.app/xrpc/com.atproto.label.subscribeLabels";
 
 /// Flush when the buffer reaches this many pending (uri, val, neg) pairs.
 const FLUSH_AT: usize = 500;
