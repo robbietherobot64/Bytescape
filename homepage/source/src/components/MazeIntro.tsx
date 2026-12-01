@@ -573,6 +573,7 @@ export default function MazeIntro() {
       {locked && (
         <button type="button" className="replay-maze-button" aria-label="play maze again" title="Play the maze again" onClick={replayMaze}>
           <RotateCcw size={16} />
+          <span>replay maze</span>
         </button>
       )}
     </section>

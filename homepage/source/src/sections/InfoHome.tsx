@@ -1,13 +1,10 @@
 import {
-  Archive,
   ArrowDownToLine,
-  ArrowUpRight,
   CalendarDays,
   MessagesSquare,
   Repeat2,
   Rss,
   SlidersHorizontal,
-  UserCheck,
 } from 'lucide-react'
 
 // `/login` is not an app route (App.tsx isKnownPath excludes it → SPA 404);
@@ -17,13 +14,6 @@ const JOIN_URL = 'https://bytescape.social/?join=1'
 const WIKI_URL = 'https://bytescape.social/wiki/'
 const FAQ_URL = 'https://bytescape.social/wiki/#/faq.md'
 const GITHUB_URL = 'https://github.com/robbietherobot64/Bytescape'
-
-const flow = [
-  { icon: ArrowDownToLine, title: 'Upload your archive', body: 'Facebook, Instagram, Threads, Mastodon export — we walk you through the process.' },
-  { icon: Archive, title: 'Everything lands in your vault', body: 'Posts, photos and videos become living content again.' },
-  { icon: UserCheck, title: 'Your contacts are matched', body: 'Imported contacts matched against the network: one-click follow.' },
-  { icon: Rss, title: 'Your feed fills with real people', body: 'Old friends, live again — and when new ones arrive, you’ll know.' },
-]
 
 const features = [
   { icon: ArrowDownToLine, title: 'Escape the walled gardens', body: 'Facebook, Instagram, Threads GDPR archives in; your photos, posts and videos become living content again.' },
@@ -108,19 +98,6 @@ export default function InfoHome() {
           id="archive-title"
           sub="Bytescape imports your posts, photos, and videos, matches your contacts, and gives you one chronological feed. Importing doesn’t just create an archive—it lets you keep using your content and connections on the open web going forward."
         />
-        <ol className="archive-flow">
-          {flow.map((step, index) => {
-            const Icon = step.icon
-            return (
-              <li key={step.title}>
-                <span className="flow-number">{String(index + 1).padStart(2, '0')}</span>
-                <Icon className="flow-icon" aria-hidden="true" />
-                <h3>{step.title}</h3>
-                <p>{step.body}</p>
-              </li>
-            )
-          })}
-        </ol>
       </section>
 
       <section id="interests" className="info-section interests-section" aria-labelledby="interests-title">
@@ -160,9 +137,8 @@ export default function InfoHome() {
 
       <section id="screenshots" className="info-section shots-section" aria-labelledby="shots-title">
         <SectionHead
-          title="Screenshots of the actual app"
+          title="Screenshots"
           id="shots-title"
-          sub="Not mockups. These are Bytescape running, taken from the project’s QA capture set."
         />
         <div className="shot-grid">
           {shots.map((shot) => (
@@ -172,11 +148,6 @@ export default function InfoHome() {
             </figure>
           ))}
         </div>
-      </section>
-
-      <section className="guestbook" aria-label="No tracking note">
-        <p className="guestbook-title">◆ WELCOME, TRAVELER ◆</p>
-        <p>This page ships no tracking scripts — no cookies, no analytics, nothing counting you. The code underneath is real: <a href={GITHUB_URL} target="_blank" rel="noreferrer">github.com/robbietherobot64/Bytescape <ArrowUpRight size={13} /></a></p>
       </section>
 
       <section className="join-cta" aria-labelledby="join-title">
