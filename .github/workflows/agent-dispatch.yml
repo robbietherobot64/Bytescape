@@ -54,7 +54,7 @@ jobs:
 
           1. Clone \`git@gitlab.com:freeyourfeed/Bytescape.git\`, work on \`rewrite/v2\`.
           2. Branch \`fix/gh-$ISSUE_NUMBER-<slug>\` off \`rewrite/v2\`.
-          3. Open an MR against \`rewrite/v2\` filling \`.gitlab/merge_request_templates/Default.md\`: link this issue (\`https://github.com/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER\`), the Evidence checklist, and the mandatory *Produced by / Verified by* block. Fix-model config (owner-tunable): mimo-v2.6-pro @ medium effort; verifier: GLM 5.3-class per CONTRIBUTING — owner supplies verifier access.
+          3. Open an MR against \`rewrite/v2\` filling \`.gitlab/merge_request_templates/Default.md\`: link this issue (\`https://github.com/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER\`), the Evidence checklist, and the mandatory *Produced by / Verified by* block. Fix-model config (owner-corrected): mimo-v2.6-flash @ medium effort; verifier: GLM 5.3-class per CONTRIBUTING — owner supplies verifier access.
           4. Comment on this issue: what changed, files touched, commands exercised, model + verifier.
           5. Set \`status/fix-proposed\` yourself. Never touch gate labels (\`status/approved\`, \`status/fixed\`, \`status/declined\`) — they are owner-only.
 
