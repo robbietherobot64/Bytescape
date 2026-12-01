@@ -2690,15 +2690,25 @@ const SWEEP_PRIORITY_URIS_SQL: &str = "SELECT uri FROM appview_posts p
     ORDER BY created_at ASC
     LIMIT $2";
 
-/// Tier B — every remaining pending row, newest first. `created_at DESC`
-/// matches the partial index order, so `LIMIT` stops the scan: no sort, no
-/// subqueries, cost independent of backlog size.
+/// Tier B — every remaining pending row, oldest first. Newest rows are
+/// covered near-real-time by the label firehose consumer, so the sweep's
+/// remaining job is backlog: `created_at ASC` walks it monotonically —
+/// each tick resolves its oldest slice (labels set or `label_dead`) out
+/// of the candidate set, so `LIMIT` bounds a pass over a shrinking
+/// prefix. Newest-first (`DESC`) re-reads the same fresh tail every tick
+/// while rows the suspect predicate misses — including the acceptance
+/// witness `3n3f3jcgp5k2e`, 8+ days old with attempts still 0 — starve
+/// indefinitely, exactly the failure the no-7-day cap was meant to fix.
+/// Cost is unchanged vs `DESC`: the partial index `(created_at DESC)`
+/// scans backward for `ASC` and `LIMIT` stops it either way; no sort, no
+/// subqueries, pending-only entries (a newly-labeled row leaves the
+/// partial index).
 const SWEEP_PLAIN_URIS_SQL: &str = "SELECT uri FROM appview_posts
     WHERE created_at < now() - interval '30 seconds'
       AND uri LIKE 'at://did:%/app.bsky.feed.post/%'
       AND labels IS NULL
       AND NOT label_dead
-    ORDER BY created_at DESC
+    ORDER BY created_at ASC
     LIMIT $1";
 
 /// Hashtag terms for the NSFW-suspect tier of the sweep (mirrors
@@ -2726,9 +2736,10 @@ const SWEEP_BATCH: i64 = 1500;
 const SWEEP_TICK_LIMIT: i64 = 6000;
 
 /// URI candidates for [`sweep_post_labels`]: suspect tier first (oldest
-/// first), plain tier after (newest first), deduped, capped at
-/// [`SWEEP_TICK_LIMIT`]. Split out so a DB-gated test can assert exactly
-/// which rows the sweep will check.
+/// first), plain tier after (also oldest first — see
+/// [`SWEEP_PLAIN_URIS_SQL`]), deduped, capped at [`SWEEP_TICK_LIMIT`].
+/// Split out so a DB-gated test can assert exactly which rows the sweep
+/// will check.
 async fn sweep_candidate_uris(pool: &sqlx::PgPool) -> Result<Vec<String>, sqlx::Error> {
     let priority: Vec<String> = sqlx::query_scalar(SWEEP_PRIORITY_URIS_SQL)
         .bind(SWEEP_PRIORITY_TAGS)
@@ -2963,13 +2974,20 @@ async fn sweep_post_labels(pool: &sqlx::PgPool, http: &reqwest::Client) {
         }
     };
     let dead = mark_unresolved(&uris, &resolved, &outcomes, &mut attempts);
-    for (uri, n) in &attempts {
+    // One set-based UPDATE for the whole tick: a per-URI loop here is up to
+    // 6000 serial round-trips per tick (measured drain ~16.8k rows/hr vs the
+    // 90k/hr cadence ceiling — bookkeeping latency, not HTTP, was the
+    // bottleneck) and crawls whenever autovacuum holds `appview_posts`.
+    if !attempts.is_empty() {
+        let uris: Vec<String> = attempts.keys().cloned().collect();
+        let counts: Vec<i32> = uris.iter().map(|u| attempts[u]).collect();
         if let Err(e) = sqlx::query(
-            "UPDATE appview_posts SET label_check_attempts = $2 WHERE uri = $1 \
-             AND label_check_attempts <> $2",
+            "UPDATE appview_posts p SET label_check_attempts = v.n
+             FROM (SELECT unnest($1::text[]) AS uri, unnest($2::int[]) AS n) AS v
+             WHERE p.uri = v.uri AND p.label_check_attempts <> v.n",
         )
-        .bind(uri)
-        .bind(n)
+        .bind(&uris)
+        .bind(&counts)
         .execute(pool)
         .await
         {
@@ -3002,23 +3020,44 @@ pub(crate) async fn apply_bluesky_labels(
     pool: &sqlx::PgPool,
     labels_by_uri: &std::collections::HashMap<String, Vec<String>>,
 ) -> Result<u64, sqlx::Error> {
-    let mut updated = 0u64;
+    if labels_by_uri.is_empty() {
+        return Ok(0);
+    }
+    // Two set-based UPDATEs for the whole batch — a per-URI loop turns a
+    // 6000-row tick into 6000 serial round-trips (throughput killer under
+    // autovacuum contention). Semantics unchanged: marker writes only land
+    // on NULL rows; label writes refresh unconditionally.
+    let mut marker_uris: Vec<String> = Vec::new();
+    let mut labeled_uris: Vec<String> = Vec::new();
+    let mut labeled_json: Vec<String> = Vec::new();
     for (uri, labels) in labels_by_uri {
         if labels.is_empty() {
-            sqlx::query(
-                "UPDATE appview_posts SET labels = '[]'::jsonb
-                 WHERE uri = $1 AND labels IS NULL",
-            )
-            .bind(uri)
-            .execute(pool)
-            .await?;
-            continue;
+            marker_uris.push(uri.clone());
+        } else {
+            labeled_uris.push(uri.clone());
+            labeled_json.push(serde_json::json!(labels).to_string());
         }
-        let r = sqlx::query("UPDATE appview_posts SET labels = $2 WHERE uri = $1")
-            .bind(uri)
-            .bind(serde_json::json!(labels))
-            .execute(pool)
-            .await?;
+    }
+    let mut updated = 0u64;
+    if !marker_uris.is_empty() {
+        sqlx::query(
+            "UPDATE appview_posts SET labels = '[]'::jsonb
+             WHERE labels IS NULL AND uri = ANY($1::text[])",
+        )
+        .bind(&marker_uris)
+        .execute(pool)
+        .await?;
+    }
+    if !labeled_uris.is_empty() {
+        let r = sqlx::query(
+            "UPDATE appview_posts p SET labels = v.labels::jsonb
+             FROM (SELECT unnest($1::text[]) AS uri, unnest($2::text[]) AS labels) AS v
+             WHERE p.uri = v.uri",
+        )
+        .bind(&labeled_uris)
+        .bind(&labeled_json)
+        .execute(pool)
+        .await?;
         updated += r.rows_affected();
     }
     Ok(updated)
@@ -3615,8 +3654,9 @@ mod label_persistence_tests {
     }
 
     /// (d) The sweep SQL contract (no DB required): NULL-only drain, 30s
-    /// min-age floor, dead-row exclusion, suspect-first ordering, bounded
-    /// per tick, and NO 7-day cap. Guards against silently reintroducing the
+    /// min-age floor, dead-row exclusion, suspect-first then oldest-first
+    /// ordering in both tiers, bounded per tick, and NO 7-day cap. Guards
+    /// against silently reintroducing the
     /// documented bugs — re-checking already-checked rows forever, churning
     /// rows younger than labelers can have labelled, letting one
     /// persistently-failing row churn the window, and starving every row
@@ -3656,8 +3696,8 @@ mod label_persistence_tests {
             "suspect tier must drain oldest owner-visible junk first"
         );
         assert!(
-            SWEEP_PLAIN_URIS_SQL.contains("ORDER BY created_at DESC"),
-            "plain tier must tie-break newest-first (index order)"
+            SWEEP_PLAIN_URIS_SQL.contains("ORDER BY created_at ASC"),
+            "plain tier must drain oldest-first — newest-first starves rows the suspect predicate misses (the acceptance witness sat untouched for 8 days)"
         );
         assert!(
             SWEEP_PRIORITY_URIS_SQL.contains("LIMIT $2")
