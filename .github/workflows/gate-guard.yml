@@ -1,0 +1,33 @@
+name: Gate guard
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  issues: write
+
+jobs:
+  # Gate labels (owner-only): status/approved, status/declined.
+  # status/fixed is deliberately NOT guarded — it is set by the PR-verify
+  # workflow when the owner merges the fix PR (the merge IS gate 2 approval).
+  guard:
+    if: >-
+      github.event.label.name == 'status/approved' ||
+      github.event.label.name == 'status/declined'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Revert bot-applied gate label
+        if: github.event.sender.login == 'github-actions[bot]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          LABEL: ${{ github.event.label.name }}
+        run: |
+          set -euo pipefail
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER/labels/$(python3 -c 'import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1], safe=""))' "$LABEL")"
+          gh issue comment "$ISSUE_NUMBER" --body "$(cat <<EOF
+          <!-- bytescape-pipeline-gate-guard -->
+          **Gate guard:** removed \`${LABEL}\` — gate labels are owner-only. A automation attempt flipped this gate; it has been reverted. The owner must apply \`${LABEL}\` manually.
+          EOF
+          )"
