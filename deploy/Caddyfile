@@ -116,6 +116,16 @@ bytescape.social {
 		try_files /home.html
 		file_server
 	}
+	# Branded bug/feature intake page — single static file, independent of the
+	# SPA build. try_files collapses /report and /report/* onto /report.html.
+	# /api/report itself is matched by @backend above and hits the server.
+	@report path /report /report/*
+	handle @report {
+		header Cache-Control "no-cache"
+		root * /srv/bytescape/frontend
+		try_files {path} /report.html
+		file_server
+	}
 	handle {
 		header Cache-Control "no-cache"
 		root * /srv/bytescape/frontend
@@ -216,6 +226,16 @@ test.bytescape.social {
 		header Cache-Control "public, max-age=31536000, immutable"
 		root * /srv/bytescape-test/frontend
 		try_files {path} /index.html
+		file_server
+	}
+	# Branded bug/feature intake page — single static file, independent of the
+	# SPA build. try_files collapses /report and /report/* onto /report.html.
+	# /api/report itself is matched by @backend above and hits the server.
+	@report path /report /report/*
+	handle @report {
+		header Cache-Control "no-cache"
+		root * /srv/bytescape-test/frontend
+		try_files {path} /report.html
 		file_server
 	}
 	handle {
