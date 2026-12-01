@@ -194,3 +194,15 @@ Issues #8–#25 (all open, all intake-sourced, 14 unlabeled, owner-filed on the 
 | `ops/triage-digest.env.example` | digest email config template (documented in workflow) |
 
 Rollout: run `create-github-labels.sh`, push branch so workflows exist, then merge the branch to GitHub `main` (workflows live on the GitHub side only — GitLab CI untouched).
+
+---
+
+## 9. GitHub attachment upload (verified endpoint)
+
+Attaching an image asset to an issue or comment body goes through the dedicated uploads host, not the REST issues API:
+
+- **Endpoint:** `POST https://uploads.github.com/user-attachments/assets` as `multipart/form-data` with `name` (filename including extension), `content_type` (MIME type), and `repository_id` (numeric repository id — read from `GET /repos/{owner}/{repo}` → `.id`; for `robbietherobot64/Bytescape` it is `1165733649`).
+- **Result:** the response carries the asset URL `https://github.com/user-attachments/assets/<id>`; embed that URL in the issue/comment body markdown and GitHub renders it as an attachment.
+- **Content types are image-only** (e.g. `image/png`); non-image payloads are rejected with HTTP 422 — verified live: `content_type is not included in the list of allowed content types`, alongside `name has a file extension that does not match` when the filename extension and content type disagree. The 422 is field validation *after* the token check, i.e. authorization succeeded.
+- **Token classes:** `gho_` OAuth tokens, classic PATs, and fine-grained PATs are accepted; GitHub App installation tokens (`ghs_`) receive 404 on this endpoint — per cli/cli#14309.
+- **Does not exist:** `POST /repos/{owner}/{repo}/issues/{n}/attachments` — absent from GitHub's OpenAPI specification and 404s live; never target it.
