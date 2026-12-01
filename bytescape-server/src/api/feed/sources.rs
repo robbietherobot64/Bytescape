@@ -2644,41 +2644,65 @@ pub fn spawn_cache_warmer(pool: sqlx::PgPool) {
     });
 }
 
-/// SQL for the label sweep's candidate set (post-redesign): at:// post rows
-/// only — ActivityPub `https://…` rows are fediverse history and can never be
+/// Base predicate shared by both sweep candidate tiers: at:// post rows only
+/// — ActivityPub `https://…` rows are fediverse history and can never be
 /// labeled by Bluesky labelers (getPosts rejects non-at URIs), so they are
 /// out of scope for the sweep; 30s min-age floor (labelers apply labels
 /// near-real-time; younger rows are pure waste); `labels IS NULL` and not
 /// `label_dead` — rows checked once are marked `'[]'`, rows that survived
 /// `LABEL_DEAD_ATTEMPTS` getPosts rounds are marked dead, and both leave the
-/// candidate set permanently; NSFW-suspect rows first (text hashtag match,
-/// then author-prior-label heuristic) so owner-exclude-visible posts close
-/// fastest, then newest first; **no 7-day window** — the pre-redesign cap
-/// starved every row older than 7 days while LIMIT 1500 filled entirely with
+/// candidate set permanently; **no 7-day window** — the pre-redesign cap
+/// starved every row older than 7 days while the limit filled entirely with
 /// fresh rows, so the ~3M older backlog never drained. Bounded per tick.
-/// Extracted as a const so the predicate is unit-testable without a database.
-const SWEEP_URIS_SQL: &str = "SELECT uri FROM appview_posts p
+///
+/// Candidates come in two tiers instead of one global priority `ORDER BY`:
+/// a single query whose sort keys are two correlated `EXISTS` subqueries
+/// costs O(pending-rows) per batch (measured: ~6.5 min over ~3M rows on
+/// prod), which makes the sweep slower than real time no matter how the
+/// batch is bounded. Splitting on the same suspects keeps both tiers
+/// index-served: the suspect tier filters first (cost bounded by the small
+/// suspect match rate) and the plain tier is a pure partial-index scan.
+/// Consts extracted so the predicates are unit-testable without a database.
+
+/// Tier A — NSFW-suspect rows (text hashtag match OR author-prior-label
+/// heuristic), oldest first: newest suspect posts get labeled near-real-time
+/// by the label firehose consumer, so the sweep's suspect job is backlog —
+/// oldest owner-visible junk closes first (this is how the acceptance
+/// witness row gets reached early). `LIMIT` binds the per-tick tier budget.
+const SWEEP_PRIORITY_URIS_SQL: &str = "SELECT uri FROM appview_posts p
     WHERE created_at < now() - interval '30 seconds'
       AND uri LIKE 'at://did:%/app.bsky.feed.post/%'
       AND labels IS NULL
       AND NOT label_dead
-    ORDER BY
-      CASE WHEN EXISTS (
-        SELECT 1 FROM unnest($1::text[]) AS t(tag)
-        WHERE p.text ILIKE '%' || t.tag || '%'
-      ) THEN 0 ELSE 1 END,
-      CASE WHEN EXISTS (
-        SELECT 1 FROM appview_posts a2
-        WHERE a2.author_did = p.author_did
-          AND a2.labels IS NOT NULL
-          AND NOT a2.labels = '[]'::jsonb
-          AND a2.uri LIKE 'at://did:%/app.bsky.feed.post/%'
-      ) THEN 0 ELSE 1 END,
-      created_at DESC
-    LIMIT 1500";
+      AND (
+        EXISTS (
+          SELECT 1 FROM unnest($1::text[]) AS t(tag)
+          WHERE p.text ILIKE '%' || t.tag || '%'
+        )
+        OR EXISTS (
+          SELECT 1 FROM appview_posts a2
+          WHERE a2.author_did = p.author_did
+            AND a2.labels IS NOT NULL
+            AND NOT a2.labels = '[]'::jsonb
+            AND a2.uri LIKE 'at://did:%/app.bsky.feed.post/%'
+        )
+      )
+    ORDER BY created_at ASC
+    LIMIT $2";
 
-/// Hashtag terms for the NSFW-suspect priority half of the sweep ordering
-/// (mirrors [`crate::api::feed::filter::NSFW_TAGS`]; kept separate because
+/// Tier B — every remaining pending row, newest first. `created_at DESC`
+/// matches the partial index order, so `LIMIT` stops the scan: no sort, no
+/// subqueries, cost independent of backlog size.
+const SWEEP_PLAIN_URIS_SQL: &str = "SELECT uri FROM appview_posts
+    WHERE created_at < now() - interval '30 seconds'
+      AND uri LIKE 'at://did:%/app.bsky.feed.post/%'
+      AND labels IS NULL
+      AND NOT label_dead
+    ORDER BY created_at DESC
+    LIMIT $1";
+
+/// Hashtag terms for the NSFW-suspect tier of the sweep (mirrors
+/// [`crate::api::feed::filter::NSFW_TAGS`]; kept separate because
 /// the SQL matches them case-insensitively against raw post text).
 const SWEEP_PRIORITY_TAGS: &[&str] = &[
     "#nsfw", "#porn", "#adultcontent", "#sexual", "#nude", "#lewd", "#18plus", "#xxx",
@@ -2688,13 +2712,44 @@ const SWEEP_PRIORITY_TAGS: &[&str] = &[
     "#bdsm", "#sexy", "#nsfwpost", "#nsfwpic", "#afterdark", "#pornhub", "#naked", "#nudist",
 ];
 
-/// URI candidates for [`sweep_post_labels`]; split out so a DB-gated test can
-/// assert exactly which rows the sweep will check.
+/// Rows fetched from the suspect tier per query. Small enough that tier A
+/// stays bounded by suspect-match density yet large enough to fill several
+/// 25-uri getPosts chunks per merge. The plain tier is bounded by the
+/// remaining [`SWEEP_TICK_LIMIT`] budget instead — its index-served scan
+/// makes a larger page free.
+const SWEEP_BATCH: i64 = 1500;
+
+/// Per-tick row cap across both tiers (6000 / 240s = 90k rows/hour, well
+/// above the ~35k/hr needed to drain the ~3M backlog in ~24h). The per-row
+/// cost here is two cheap SELECTs + two UPDATEs, far from the AppView the
+/// HTTP fan-out bounds with [`SWEEP_CONCURRENCY`].
+const SWEEP_TICK_LIMIT: i64 = 6000;
+
+/// URI candidates for [`sweep_post_labels`]: suspect tier first (oldest
+/// first), plain tier after (newest first), deduped, capped at
+/// [`SWEEP_TICK_LIMIT`]. Split out so a DB-gated test can assert exactly
+/// which rows the sweep will check.
 async fn sweep_candidate_uris(pool: &sqlx::PgPool) -> Result<Vec<String>, sqlx::Error> {
-    sqlx::query_scalar(SWEEP_URIS_SQL)
+    let priority: Vec<String> = sqlx::query_scalar(SWEEP_PRIORITY_URIS_SQL)
         .bind(SWEEP_PRIORITY_TAGS)
+        .bind(SWEEP_BATCH)
         .fetch_all(pool)
-        .await
+        .await?;
+    let mut seen: std::collections::HashSet<String> = priority.iter().cloned().collect();
+    let plain_budget = SWEEP_TICK_LIMIT - priority.len() as i64;
+    let mut uris = priority;
+    if plain_budget > 0 {
+        let plain: Vec<String> = sqlx::query_scalar(SWEEP_PLAIN_URIS_SQL)
+            .bind(plain_budget)
+            .fetch_all(pool)
+            .await?;
+        for uri in plain {
+            if seen.insert(uri.clone()) {
+                uris.push(uri);
+            }
+        }
+    }
+    Ok(uris)
 }
 
 /// Persistently-failing getPosts rows are abandoned after this many sweep
@@ -2706,7 +2761,7 @@ async fn sweep_candidate_uris(pool: &sqlx::PgPool) -> Result<Vec<String>, sqlx::
 const LABEL_DEAD_ATTEMPTS: i32 = 8;
 
 /// Bounded worker count for one sweep tick. 8 workers × 25-uri chunks, 3s
-/// timeout: worst case ~1500 rows / round in seconds; sustained backoff
+/// timeout: worst case ~6000 rows / round in seconds; sustained backoff
 /// budget ~20 rps against the public AppView stays far under its limit —
 /// well above the ~35k rows/hour needed to drain the ~3M backlog in ~24h.
 const SWEEP_CONCURRENCY: usize = 8;
@@ -3569,36 +3624,45 @@ mod label_persistence_tests {
     #[test]
     fn sweep_sql_matches_settled_design() {
         assert!(
-            SWEEP_URIS_SQL.contains("AND labels IS NULL"),
+            SWEEP_PRIORITY_URIS_SQL.contains("AND labels IS NULL")
+                && SWEEP_PLAIN_URIS_SQL.contains("AND labels IS NULL"),
             "sweep must select NULL-label rows only"
         );
         assert!(
-            SWEEP_URIS_SQL.contains("interval '30 seconds'"),
+            SWEEP_PRIORITY_URIS_SQL.contains("interval '30 seconds'")
+                && SWEEP_PLAIN_URIS_SQL.contains("interval '30 seconds'"),
             "sweep must exclude rows younger than the 30s labeler floor"
         );
         assert!(
-            !SWEEP_URIS_SQL.contains("interval '7 days'"),
+            !SWEEP_PRIORITY_URIS_SQL.contains("interval '7 days'")
+                && !SWEEP_PLAIN_URIS_SQL.contains("interval '7 days'"),
             "sweep must NOT cap at 7 days — the cap starved the older backlog"
         );
         assert!(
-            SWEEP_URIS_SQL.contains("AND NOT label_dead"),
+            SWEEP_PRIORITY_URIS_SQL.contains("AND NOT label_dead")
+                && SWEEP_PLAIN_URIS_SQL.contains("AND NOT label_dead"),
             "sweep must exclude rows marked dead"
         );
         assert!(
-            SWEEP_URIS_SQL.contains("text ILIKE"),
+            SWEEP_PRIORITY_URIS_SQL.contains("text ILIKE"),
             "sweep must prioritise NSFW-suspect rows by text match"
         );
         assert!(
-            SWEEP_URIS_SQL.contains("author_did = p.author_did"),
+            SWEEP_PRIORITY_URIS_SQL.contains("author_did = p.author_did"),
             "sweep must prioritise author-prior-label suspects"
         );
         assert!(
-            SWEEP_URIS_SQL.contains("created_at DESC"),
-            "sweep must tie-break newest-first"
+            SWEEP_PRIORITY_URIS_SQL.contains("ORDER BY created_at ASC"),
+            "suspect tier must drain oldest owner-visible junk first"
         );
         assert!(
-            SWEEP_URIS_SQL.contains("LIMIT 1500"),
-            "sweep must stay bounded per tick"
+            SWEEP_PLAIN_URIS_SQL.contains("ORDER BY created_at DESC"),
+            "plain tier must tie-break newest-first (index order)"
+        );
+        assert!(
+            SWEEP_PRIORITY_URIS_SQL.contains("LIMIT $2")
+                && SWEEP_PLAIN_URIS_SQL.contains("LIMIT $1"),
+            "both tiers must stay bounded per tick"
         );
     }
 
