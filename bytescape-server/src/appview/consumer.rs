@@ -750,14 +750,14 @@ fn parse_rfc3339(s: &str) -> Option<chrono::DateTime<chrono::Utc>> {
     chrono::DateTime::parse_from_rfc3339(s).ok().map(|dt| dt.with_timezone(&chrono::Utc))
 }
 
-fn cbor_map_get<'a>(val: &'a CborValue, key: &str) -> Option<&'a CborValue> {
+pub(crate) fn cbor_map_get<'a>(val: &'a CborValue, key: &str) -> Option<&'a CborValue> {
     match val {
         CborValue::Map(map) => map.get(&CborValue::Text(key.to_string())),
         _ => None,
     }
 }
 
-fn cbor_bool(val: &CborValue, key: &str) -> Option<bool> {
+pub(crate) fn cbor_bool(val: &CborValue, key: &str) -> Option<bool> {
     cbor_map_get(val, key).and_then(|v| if let CborValue::Bool(b) = v { Some(*b) } else { None })
 }
 
@@ -999,14 +999,14 @@ pub(crate) async fn bump_interaction_count(pool: &PgPool, subject_uri: &str, kin
 
 // === CBOR helper functions ===
 
-fn cbor_text<'a>(val: &'a CborValue, key: &str) -> Option<&'a str> {
+pub(crate) fn cbor_text<'a>(val: &'a CborValue, key: &str) -> Option<&'a str> {
     match val {
         CborValue::Map(map) => map.get(&CborValue::Text(key.to_string())).and_then(|v| if let CborValue::Text(s) = v { Some(s.as_str()) } else { None }),
         _ => None,
     }
 }
 
-fn cbor_int(val: &CborValue, key: &str) -> Option<i64> {
+pub(crate) fn cbor_int(val: &CborValue, key: &str) -> Option<i64> {
     match val {
         CborValue::Map(map) => map.get(&CborValue::Text(key.to_string())).and_then(|v| if let CborValue::Integer(i) = v { Some(i128_to_i64(*i)) } else { None }),
         _ => None,
@@ -1052,7 +1052,7 @@ fn cbor_text_nested(val: &CborValue, key1: &str, key2: &str) -> Option<String> {
         _ => None,
     }
 }
-fn i128_to_i64(i: i128) -> i64 {
+pub(crate) fn i128_to_i64(i: i128) -> i64 {
     if i > i64::MAX as i128 { i64::MAX }
     else if i < i64::MIN as i128 { i64::MIN }
     else { i as i64 }
