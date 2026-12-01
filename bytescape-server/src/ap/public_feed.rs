@@ -468,6 +468,38 @@ fn comment_url_to_host_and_id(url: &str) -> Option<(String, String)> {
     Some((host.to_string(), cand.to_string()))
 }
 
+/// `(host, status_id)` for the unauthenticated Mastodon REST status endpoint
+/// (`GET /api/v1/statuses/{id}`) — the only public place a Mastodon status
+/// reports `favourites_count` / `replies_count`. Accepts the canonical
+/// `/users/{acct}/statuses/{id}` and web `/@{acct}/{id}` shapes only: a Lemmy
+/// `/post/{id}` tail is numeric too, but it belongs to the REST post branch
+/// and must never be probed against `/api/v1/statuses/`. `None` for anything
+/// else (Bluesky `at://`, non-numeric tails — never guessed, matching
+/// [`crate::oauth::mastodon::status_id_from_uri`]).
+fn mastodon_status_endpoint(uri: &str) -> Option<(String, String)> {
+    if !(uri.contains("/statuses/") || uri.contains("/@")) {
+        return None;
+    }
+    let rest = uri.strip_prefix("https://")?;
+    let (host, _) = rest.split_once('/')?;
+    let id = crate::oauth::mastodon::status_id_from_uri(uri)?;
+    Some((host.to_string(), id))
+}
+
+/// `(favourites, replies)` from a Mastodon status JSON. `None` when NEITHER
+/// field is present — the source reports no counts, so stored values are left
+/// alone (never treated as a zero; see the NEVER-zero contract on
+/// [`refresh_one_counts`]). A single missing field reads as `0` beside its
+/// present sibling.
+fn status_counts_from_json(v: &Value) -> Option<(i32, i32)> {
+    let fav = v.get("favourites_count").and_then(Value::as_i64);
+    let rep = v.get("replies_count").and_then(Value::as_i64);
+    if fav.is_none() && rep.is_none() {
+        return None;
+    }
+    Some((fav.unwrap_or(0) as i32, rep.unwrap_or(0) as i32))
+}
+
 /// Bridge one Lemmy/PieFed `comment_view.comment` (+ its `creator`) into a
 /// `Create { object: Note }` whose `inReplyTo` is the post URL (or the parent
 /// comment for nested replies). `path` is Lemmy's thread path
@@ -993,6 +1025,58 @@ mod tests {
         assert_eq!(comment_url_to_host_and_id("http://lemmy.world/comment/9"), None);
     }
 
+    /// Issue #25: the REST fallback must accept both Mastodon status-URI
+    /// shapes (canonical + web permalink) and nothing else — a Lemmy
+    /// `/post/{id}` tail is numeric too but belongs to the post branch, and a
+    /// non-numeric or non-https id is never guessed (per
+    /// `status_id_from_uri`'s contract).
+    #[test]
+    fn mastodon_status_endpoint_pins_host_and_status_id() {
+        assert_eq!(
+            mastodon_status_endpoint("https://mastodon.test/users/alice/statuses/12345"),
+            Some(("mastodon.test".to_string(), "12345".to_string())),
+            "canonical status URI"
+        );
+        assert_eq!(
+            mastodon_status_endpoint("https://mastodon.test/@alice/12345"),
+            Some(("mastodon.test".to_string(), "12345".to_string())),
+            "web permalink"
+        );
+        assert_eq!(
+            mastodon_status_endpoint("https://lemmy.test/post/9"),
+            None,
+            "Lemmy post tails must never probe /api/v1/statuses/"
+        );
+        assert_eq!(
+            mastodon_status_endpoint("https://mastodon.test/users/alice/statuses/abc"),
+            None,
+            "a non-numeric tail is not an id"
+        );
+        assert_eq!(
+            mastodon_status_endpoint("at://did:plc:x/app.bsky.feed.post/1"),
+            None,
+            "Bluesky at:// is reconciled separately, never probed"
+        );
+    }
+
+    /// Issue #25: the status JSON reader needs both totals present-or-absent
+    /// semantics — a source with neither field reports NO counts (never a
+    /// zero), while a single present field reads beside its absent sibling as
+    /// `0`.
+    #[test]
+    fn status_counts_reads_favourites_and_replies() {
+        let both = serde_json::json!({"favourites_count": 3, "replies_count": 1});
+        assert_eq!(status_counts_from_json(&both), Some((3, 1)));
+        let fav_only = serde_json::json!({"favourites_count": 0});
+        assert_eq!(status_counts_from_json(&fav_only), Some((0, 0)));
+        let rep_only = serde_json::json!({"replies_count": 2});
+        assert_eq!(status_counts_from_json(&rep_only), Some((0, 2)));
+        let neither = serde_json::json!({"id": "1"});
+        assert_eq!(status_counts_from_json(&neither), None, "no counts → None");
+        let nulled = serde_json::json!({"favourites_count": null, "replies_count": null});
+        assert_eq!(status_counts_from_json(&nulled), None, "nulls are absent too");
+    }
+
     // ── Count reconciliation (DB-gated: skipped without DATABASE_URL) ──
 
     async fn connect_pool() -> Option<sqlx::PgPool> {
@@ -1334,6 +1418,30 @@ async fn refresh_one_counts(pool: &sqlx::PgPool, uri: &str) -> bool {
                 .and_then(Value::as_i64)
                 .map(|v| v as i32);
             if likes.is_none() && replies.is_none() {
+                // Mastodon Notes carry NEITHER total on the AP object — the
+                // public totals live behind the REST status endpoint, so every
+                // mastodon row failed reconciliation forever and the ❤️ stayed
+                // at 0 while the source showed 3 (owner: "post says 0 likes,
+                // viewing on mastodon shows 3"). Public statuses answer an
+                // unauthenticated GET; a host that answers 401/404 (or a
+                // non-status URI that only looked like one) leaves stored
+                // counts untouched — the same NEVER-zero contract as before.
+                if let Some((host, status_id)) = mastodon_status_endpoint(uri) {
+                    let status = get_json(&format!("https://{host}/api/v1/statuses/{status_id}"))
+                        .await
+                        .ok();
+                    if let Some((fav, rep)) = status.as_ref().and_then(status_counts_from_json) {
+                        // `up`/`down` stay 0: the non-zero guards keep the
+                        // vote columns as they are — a Mastodon post has no
+                        // 👍/👎, and writing the ❤️ total into `upvote_count`
+                        // would render a duplicate vote chip beside the heart.
+                        return update_counts(pool, uri, fav, 0, 0, rep).await;
+                    }
+                    tracing::debug!(
+                        "[counts] status endpoint reported no counts for {uri} — leaving stored counts"
+                    );
+                    return false;
+                }
                 tracing::debug!("[counts] no counts on AP object for {uri} — leaving stored counts");
                 return false;
             }
