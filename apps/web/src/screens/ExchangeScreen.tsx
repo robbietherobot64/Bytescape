@@ -192,15 +192,19 @@ function ListingCard({
   categories,
   selected,
   saved,
+  revealed,
   onOpen,
   onToggleSave,
+  onReveal,
 }: {
   listing: ClassifiedListing;
   categories: ClassifiedCategory[];
   selected: boolean;
   saved: boolean;
+  revealed: boolean;
   onOpen: () => void;
   onToggleSave: () => void;
+  onReveal: () => void;
 }) {
   return (
     <article
@@ -208,6 +212,7 @@ function ListingCard({
       onClick={onOpen}
       tabIndex={0}
       role="button"
+      style={{ position: 'relative' }}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -215,6 +220,20 @@ function ListingCard({
         }
       }}
     >
+      {listing.nsfw && !revealed && (
+        <button
+          className="nsfw-reveal"
+          onClick={(e) => { e.stopPropagation(); onReveal(); }}
+          style={{
+            position: 'absolute', inset: 0, zIndex: 10, width: '100%',
+            background: 'rgba(0,0,0,0.55)', color: '#fff', border: 'none',
+            fontSize: 15, fontWeight: 700, cursor: 'pointer',
+          }}
+        >
+          ⚠️ NSFW — click to reveal
+        </button>
+      )}
+      <div style={{ filter: listing.nsfw && !revealed ? 'blur(22px)' : 'none' }}>
       <div className="post-header">
         <div className="post-avatar" aria-hidden>
           <span className="post-avatar-fallback">{categoryIcon(listing.category)}</span>
@@ -286,6 +305,7 @@ function ListingCard({
           <span className="listing-source">{listing.source}</span>
         )}
       </div>
+      </div>
     </article>
   );
 }
@@ -311,6 +331,9 @@ export default function ExchangeScreen() {
   const [showFavorites, setShowFavorites] = useState(false);
   const [showMine, setShowMine] = useState(false);
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
+  // Per-listing NSFW reveal (card and detail share the uri key), mirroring
+  // PostCard's blur-until-revealed contract for classifieds.
+  const [revealedNsfw, setRevealedNsfw] = useState<Set<string>>(new Set());
   const [retryKey, setRetryKey] = useState(0);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [nativeFollows, setNativeFollows] = useState<NativeFollow[]>([]);
@@ -510,7 +533,14 @@ export default function ExchangeScreen() {
     setSelected(listing);
     try {
       setSelected(await classifiedsApi.detail(listing.uri));
-    } catch {
+    } catch (e) {
+      // Server drops marked listings under Exclude (403); the list row is
+      // a stale pre-gate snapshot — clear it and tell the viewer why.
+      if (e instanceof Error && e.message.includes('NSFW listing hidden by your preference')) {
+        setSelected(null);
+        setNotice('This listing is hidden by your NSFW preference.');
+        return;
+      }
       // List row is enough if detail refresh fails.
     }
   };
@@ -809,7 +839,23 @@ export default function ExchangeScreen() {
           <div className="feed-column-scroll">
             {selected ? (
               <div className="post-list">
-                <article className="post-card listing-detail-card">
+                <article className="post-card listing-detail-card" style={{ position: 'relative' }}>
+                  {selected.nsfw && !revealedNsfw.has(selected.uri) && (
+                    <button
+                      className="nsfw-reveal"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setRevealedNsfw((prev) => new Set(prev).add(selected.uri));
+                      }}
+                      style={{
+                        position: 'absolute', inset: 0, zIndex: 10, width: '100%',
+                        background: 'rgba(0,0,0,0.55)', color: '#fff', border: 'none',
+                        fontSize: 15, fontWeight: 700, cursor: 'pointer',
+                      }}
+                    >
+                      ⚠️ NSFW — click to reveal
+                    </button>
+                  )}
                   <div className="post-header">
                     <button
                       className="btn"
@@ -833,7 +879,10 @@ export default function ExchangeScreen() {
                     </div>
                     <span className="post-time">{timeAgo(selected.created_at)}</span>
                   </div>
-                  <div className="post-body">
+                  <div
+                    className="post-body"
+                    style={{ filter: selected.nsfw && !revealedNsfw.has(selected.uri) ? 'blur(22px)' : 'none' }}
+                  >
                     <div className="post-body-inner">
                       <h2 className="listing-detail-title">
                         {selected.title}
@@ -1054,8 +1103,10 @@ export default function ExchangeScreen() {
                     categories={categories}
                     selected={false}
                     saved={favorites.has(listing.uri)}
+                    revealed={revealedNsfw.has(listing.uri)}
                     onOpen={() => openDetail(listing)}
                     onToggleSave={() => toggleFavorite(listing.uri)}
+                    onReveal={() => setRevealedNsfw((prev) => new Set(prev).add(listing.uri))}
                   />
                 ))}
               </div>
