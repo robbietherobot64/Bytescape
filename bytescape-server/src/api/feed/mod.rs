@@ -2964,6 +2964,73 @@ struct InterestQuery {
     ids: String,
 }
 
+/// Lowercase per-key lookup terms (`appview_post_tags.tag` values) backing
+/// the interest feed's fallback query: topic hashtags + plain keywords +
+/// thresholded `kw:` rows (see [`crate::api::feedgen::topic_terms`]).
+fn fallback_topic_terms(interest_ids: &[String]) -> Vec<String> {
+    let topics: Vec<&crate::api::feedgen::TopicDef> = interest_ids
+        .iter()
+        .filter_map(|id| crate::api::feedgen::topic_for_interest(id))
+        .collect();
+    crate::api::feedgen::topic_terms(&topics)
+}
+
+/// Extra topic predicate for the fallback query: rows must carry at least one
+/// extracted tag key, so the fill only pulls on-topic posts. Empty vocabulary
+/// (no resolvable topic) yields an empty predicate → legacy global-recent fill.
+fn fallback_topic_pred(topic_terms: &[String]) -> String {
+    if topic_terms.is_empty() {
+        return String::new();
+    }
+    "AND EXISTS (SELECT 1 FROM appview_post_tags t WHERE t.uri = appview_posts.uri AND t.tag = ANY($1::text[]))".to_string()
+}
+
+/// Interest-feed fallback query (`interest_feed`): the NSFW SQL pre-filter
+/// plus (when a vocabulary exists) the topic predicate — both in one place so
+/// regression tests can run the real query against seeded rows.
+/// `topic_terms` binds as `$1` and is only bound when the predicate is used.
+async fn fetch_fallback_posts(
+    db: &crate::db::DbPool,
+    pref: NsfwPref,
+    topic_terms: &[String],
+) -> Result<Vec<(String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<String>, Option<String>, Option<String>, Option<serde_json::Value>, Option<i64>, Option<i64>, Option<i64>)>, sqlx::Error>
+{
+    let sql = format!(
+        r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name, labels,
+                      like_count::bigint, repost_count::bigint, GREATEST(reply_count, comment_count)::bigint
+               FROM appview_posts
+               WHERE reply_parent IS NULL AND text IS NOT NULL AND text != ''
+                                  AND created_at <= now()
+                 AND {} {}
+               ORDER BY created_at DESC NULLS LAST
+               LIMIT 30"#,
+        filter::sql_labels_filter("labels", pref),
+        fallback_topic_pred(topic_terms),
+    );
+    let mut q = sqlx::query_as::<
+        _,
+        (
+            String,
+            String,
+            String,
+            Option<String>,
+            Option<chrono::DateTime<chrono::Utc>>,
+            Option<serde_json::Value>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<serde_json::Value>,
+            Option<i64>,
+            Option<i64>,
+            Option<i64>,
+        ),
+    >(&sql);
+    if !topic_terms.is_empty() {
+        q = q.bind(topic_terms);
+    }
+    q.fetch_all(db).await
+}
+
 /// GET /api/feed/interests?ids=cats,dogs,music — Feed from selected interests
 async fn interest_feed(
     State(state): State<AppState>,
@@ -3050,37 +3117,11 @@ async fn interest_feed(
 
     // Fallback: if fewer than 20 posts, fetch recent AppView posts
     if all_posts.len() < 20 {
-        let fallback_rows = sqlx::query_as::<
-            _,
-            (
-                String,
-                String,
-                String,
-                Option<String>,
-                Option<chrono::DateTime<chrono::Utc>>,
-                Option<serde_json::Value>,
-                Option<String>,
-                Option<String>,
-                Option<String>,
-                Option<serde_json::Value>,
-                Option<i64>,
-                Option<i64>,
-                Option<i64>,
-            ),
-        >(
-            &format!(
-                r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name, labels,
-                      like_count::bigint, repost_count::bigint, GREATEST(reply_count, comment_count)::bigint
-               FROM appview_posts
-               WHERE reply_parent IS NULL AND text IS NOT NULL AND text != ''
-                                  AND created_at <= now()
-                 AND {}
-               ORDER BY created_at DESC NULLS LAST
-               LIMIT 30"#,
-                filter::sql_labels_filter("labels", viewer_nsfw_pref),
-            ),
+        let fallback_rows = fetch_fallback_posts(
+            &state.db,
+            viewer_nsfw_pref,
+            &fallback_topic_terms(&interest_ids),
         )
-        .fetch_all(&state.db)
         .await;
 
         match fallback_rows {
@@ -7609,6 +7650,79 @@ mod tests {
         }
 
         for uri in burst_uris.iter().chain(std::iter::once(&uri_keep)) {
+            let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+                .bind(uri)
+                .execute(&pool)
+                .await;
+        }
+    }
+
+    /// The interest-feed fallback must apply the topic predicate: rows outside
+    /// the requested interest's vocabulary never fill the feed — even with NULL
+    /// labels (regression for `#tittytuesday` leaking into Cats via the <20-post
+    /// global fill). Empty vocabulary keeps the legacy global-recent fill.
+    #[tokio::test]
+    async fn interest_fallback_requires_topic_match() {
+        let Some(pool) = connect_pool().await else { return };
+
+        let suffix = uuid::Uuid::new_v4().simple().to_string();
+        let on_uri = format!("at://did:plc:fbtest{suffix}/app.bsky.feed.post/fbon{suffix}");
+        let off_uri = format!("at://did:plc:fbtest{suffix}/app.bsky.feed.post/fboff{suffix}");
+
+        let cats_terms = super::fallback_topic_terms(&["cats".to_string()]);
+        assert!(cats_terms.contains(&"cats".to_string()), "tags flow into terms: {cats_terms:?}");
+        assert!(cats_terms.contains(&"catsofmastodon".to_string()), "terms: {cats_terms:?}");
+
+        // On-topic row: cats text + explicit tag row; labels NULL so only the
+        // topic predicate (not the label filter) can gate it.
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at) \
+             VALUES ($1, $2, 'did:plc:fbtest', 'fbcats', 'a cats nap', now())",
+        )
+        .bind(&on_uri)
+        .bind(format!("cid_on{suffix}"))
+        .execute(&pool)
+        .await
+        .expect("on-topic post insert");
+        sqlx::query("INSERT INTO appview_post_tags (tag, uri, created_at) VALUES ('cats', $1, now())")
+            .bind(&on_uri)
+            .execute(&pool)
+            .await
+            .expect("tag insert");
+
+        // Off-topic row: no cats tags — the text trigger only extracts
+        // `tittytuesday`, so it can never match the cats vocabulary.
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at) \
+             VALUES ($1, $2, 'did:plc:fbtest', 'fbcats', 'nsfw cats nap #tittytuesday', now())",
+        )
+        .bind(&off_uri)
+        .bind(format!("cid_off{suffix}"))
+        .execute(&pool)
+        .await
+        .expect("off-topic post insert");
+
+        // Vocabulary present → off-topic row must NOT come back.
+        let rows = super::fetch_fallback_posts(&pool, crate::db::users::NsfwPref::Exclude, &cats_terms)
+            .await
+            .expect("topic fallback query");
+        let uris: Vec<&str> = rows.iter().map(|r| r.0.as_str()).collect();
+        assert!(uris.contains(&on_uri.as_str()), "on-topic row must fill the feed");
+        assert!(!uris.contains(&off_uri.as_str()), "off-topic row leaked past the topic predicate");
+
+        // Empty vocabulary (unresolvable interest) → legacy global fill still applies.
+        let rows = super::fetch_fallback_posts(&pool, crate::db::users::NsfwPref::Exclude, &[])
+            .await
+            .expect("global fallback query");
+        let uris: Vec<&str> = rows.iter().map(|r| r.0.as_str()).collect();
+        assert!(uris.contains(&on_uri.as_str()), "global fill keeps on-topic row");
+        assert!(uris.contains(&off_uri.as_str()), "global fill keeps legacy behavior");
+
+        for uri in [&on_uri, &off_uri] {
+            let _ = sqlx::query("DELETE FROM appview_post_tags WHERE uri = $1")
+                .bind(uri)
+                .execute(&pool)
+                .await;
             let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
                 .bind(uri)
                 .execute(&pool)
