@@ -707,6 +707,17 @@ export default function App() {
             <button className="mobile-more-item logout" onClick={() => { handleLogout?.(); setMobileMoreOpen(false); }}>
               🚪 Logout
             </button>
+            {/* Intake form (external, byte-verified) — new tab so the sheet
+                closes and app state survives on mobile. */}
+            <a
+              className="mobile-more-item"
+              href="https://w4wolekc6h53e.kimi.page/"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileMoreOpen(false)}
+            >
+              🐞 Report issue
+            </a>
           </div>
         </>
       )}

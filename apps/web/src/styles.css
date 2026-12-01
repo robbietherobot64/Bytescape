@@ -5350,6 +5350,8 @@ button.action-btn {
     cursor: pointer;
     text-align: left;
     transition: background 0.15s;
+    /* Anchors (Report issue) inherit the row look instead of default link blue. */
+    text-decoration: none;
   }
   .mobile-more-item:hover, .mobile-more-item:active {
     background: var(--bg-tertiary);
