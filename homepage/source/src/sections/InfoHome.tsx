@@ -10,7 +10,9 @@ import {
   UserCheck,
 } from 'lucide-react'
 
-const LOGIN_URL = 'https://bytescape.social/login'
+// `/login` is not an app route (App.tsx isKnownPath excludes it → SPA 404);
+// `/app` is the canonical app-shell deep link and renders the auth flow.
+const LOGIN_URL = 'https://bytescape.social/app'
 const JOIN_URL = 'https://bytescape.social/?join=1'
 const WIKI_URL = 'https://bytescape.social/wiki/'
 const FAQ_URL = 'https://bytescape.social/wiki/#/faq.md'
