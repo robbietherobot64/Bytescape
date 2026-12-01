@@ -277,17 +277,25 @@
 
 .replay-maze-button {
   position: fixed;
+  /* While locked the page rests at #main top: sit just below the site-nav
+     row (72px desktop / 64px mobile) so it never collides with brand or
+     account links, above the title block's empty top padding. */
+  top: 80px;
   right: 16px;
-  bottom: 16px;
   z-index: 60;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
   border: 1px solid var(--line-dim);
   border-radius: 999px;
   background: var(--panel);
   color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: 0.06em;
   cursor: pointer;
 }
 
@@ -625,44 +633,6 @@
   line-height: 1.6;
 }
 
-.archive-flow {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--line-dim);
-  border-bottom: 1px solid var(--line-dim);
-  list-style: none;
-}
-
-.archive-flow li {
-  position: relative;
-  min-width: 0;
-  padding: 26px 22px 24px;
-}
-
-.archive-flow li + li {
-  border-left: 1px solid var(--line-dim);
-}
-
-.flow-number {
-  position: absolute;
-  top: 15px;
-  right: 16px;
-  color: var(--text-faint);
-  font-family: var(--font-display);
-  font-size: 22px;
-}
-
-.flow-icon {
-  width: 30px;
-  height: 30px;
-  margin-bottom: 20px;
-  color: var(--accent);
-  stroke-width: 1.4;
-}
-
-.archive-flow h3,
 .feature-grid h3 {
   margin: 0 0 10px;
   color: var(--text);
@@ -673,7 +643,6 @@
   text-transform: uppercase;
 }
 
-.archive-flow p,
 .feature-grid p {
   margin: 0;
   color: var(--text-dim);
@@ -836,37 +805,6 @@
   margin: 0 auto;
 }
 
-.guestbook {
-  margin-bottom: 84px;
-  padding: 32px 20px;
-  border-top: 1px dashed var(--accent-dim);
-  border-bottom: 1px dashed var(--accent-dim);
-  text-align: center;
-}
-
-.guestbook-title {
-  margin: 0 0 12px;
-  color: var(--accent);
-  font-family: var(--font-display);
-  font-size: 27px;
-  letter-spacing: 0.08em;
-}
-
-.guestbook > p:last-child {
-  max-width: 72ch;
-  margin: 0 auto;
-  color: var(--text-dim);
-  font-size: 14px;
-}
-
-.guestbook a {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  color: var(--text);
-  text-underline-offset: 3px;
-}
-
 .join-cta {
   display: flex;
   align-items: center;
@@ -935,18 +873,8 @@
     grid-template-columns: 1fr auto;
   }
 
-  .archive-flow,
   .feature-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .archive-flow li:nth-child(3) {
-    border-left: 0;
-    border-top: 1px solid var(--line-dim);
-  }
-
-  .archive-flow li:nth-child(4) {
-    border-top: 1px solid var(--line-dim);
   }
 
   .join-cta {
@@ -1104,6 +1032,11 @@
     display: none;
   }
 
+  /* Site nav row is 64px here; keep the replay pill just below it. */
+  .replay-maze-button {
+    top: 72px;
+  }
+
   .site-title-block {
     padding: 58px 0 70px;
   }
@@ -1141,20 +1074,9 @@
     font-size: 14px;
   }
 
-  .archive-flow,
   .feature-grid,
   .shot-grid {
     grid-template-columns: 1fr;
-  }
-
-  .archive-flow li + li,
-  .archive-flow li:nth-child(3) {
-    border-top: 1px solid var(--line-dim);
-    border-left: 0;
-  }
-
-  .archive-flow li {
-    padding: 24px 18px;
   }
 
   .window-bar {
@@ -1185,11 +1107,6 @@
   .shot-grid .shot-wide,
   .shot-grid .shot-mobile {
     grid-column: auto;
-  }
-
-  .guestbook {
-    margin-bottom: 64px;
-    padding: 26px 8px;
   }
 
   .join-cta {
