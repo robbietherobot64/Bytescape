@@ -249,7 +249,7 @@ describe("mobile More sheet — Report issue", () => {
     ]);
   });
 
-  it("Report issue opens the intake form in a new tab", async () => {
+  it("Report issue links to the internal /report page", async () => {
     await mountApp();
 
     const moreBtn = [...container.querySelectorAll<HTMLButtonElement>(".mobile-nav-item")]
@@ -260,10 +260,7 @@ describe("mobile More sheet — Report issue", () => {
 
     const link = container.querySelector<HTMLAnchorElement>('.mobile-more-sheet a.mobile-more-item');
     expect(link).not.toBeNull();
-    expect(link!.getAttribute("href")).toBe("https://w4wolekc6h53e.kimi.page/");
-    expect(link!.getAttribute("target")).toBe("_blank");
-    const rel = link!.getAttribute("rel") ?? "";
-    expect(rel).toContain("noopener");
-    expect(rel).toContain("noreferrer");
+    expect(link!.getAttribute("href")).toBe("/report");
+    expect(link!.getAttribute("target")).toBeNull();
   });
 });
