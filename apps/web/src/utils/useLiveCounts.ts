@@ -49,15 +49,23 @@ export async function pollLiveCountsOnce(): Promise<void> {
   }
 }
 
+/** Resume handler: a hidden tab skips ticks; on return, poll immediately
+ *  instead of waiting up to LIVE_COUNTS_INTERVAL_MS for the next tick. */
+function handleVisibilityChange() {
+  if (!document.hidden) void pollLiveCountsOnce();
+}
+
 function startInterval() {
   if (interval !== null) return;
   interval = window.setInterval(() => { void pollLiveCountsOnce(); }, LIVE_COUNTS_INTERVAL_MS);
+  document.addEventListener('visibilitychange', handleVisibilityChange);
 }
 
 function stopInterval() {
   if (interval === null) return;
   window.clearInterval(interval);
   interval = null;
+  document.removeEventListener('visibilitychange', handleVisibilityChange);
 }
 
 /** Register a listener for one uri's count entries. Returns the unregister
