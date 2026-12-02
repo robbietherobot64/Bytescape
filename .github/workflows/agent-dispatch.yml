@@ -14,6 +14,11 @@ on:
         type: string
         required: false
         default: "manual re-dispatch"
+      dispatch:
+        description: Caller sets this to 'true' to explicitly re-dispatch
+        type: string
+        required: false
+        default: ''
 
 permissions:
   issues: write
@@ -22,7 +27,7 @@ jobs:
   dispatch:
     # Owner flips a gate label, or a caller (fix-loop) re-dispatches explicitly.
     if: >-
-      github.event_name == 'workflow_call' ||
+      inputs.dispatch == 'true' ||
       github.event.label.name == 'status/approved' ||
       github.event.label.name == 'status/agent-working'
     runs-on: ubuntu-latest
@@ -42,6 +47,7 @@ jobs:
       - name: Post dispatch instructions
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           ISSUE_NUMBER: ${{ github.event_name == 'workflow_call' && inputs.issue_number || github.event.issue.number }}
           REASON: ${{ github.event_name == 'workflow_call' && inputs.reason || github.event.label.name }}
         run: |

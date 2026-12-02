@@ -19,6 +19,7 @@ jobs:
         id: rounds
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           set -euo pipefail
@@ -49,7 +50,7 @@ jobs:
           <!-- bytescape-pipeline-round -->
           **Fix rejected — round $round/3.**
 
-          Gate 2 denied. Owner notes: the comment immediately above this one. Returning to the agent — re-dispatch follows.
+          Gate 2 denied. Owner notes: see the owner's notes comment on this issue (the most recent comment by the owner). Returning to the agent — re-dispatch follows.
           EOF
           )"
             labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER" \
@@ -70,6 +71,7 @@ jobs:
     with:
       issue_number: ${{ github.event.issue.number }}
       reason: ${{ needs.reject.outputs.reason }}
+      dispatch: 'true'
 
   terminal:
     if: >-
@@ -80,6 +82,7 @@ jobs:
       - name: Keep only the terminal status label, comment, close
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           TERMINAL_LABEL: ${{ github.event.label.name }}
         run: |
