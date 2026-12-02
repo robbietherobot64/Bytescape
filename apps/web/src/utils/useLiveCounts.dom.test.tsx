@@ -106,6 +106,23 @@ describe('live counts poller (gh-25)', () => {
     expect(countBody(countCalls()[0]).uris).toEqual(['u1']);
   });
 
+  it('polls immediately on visibilitychange — no waiting out the interval', async () => {
+    subscribe('u1', () => {});
+    routes.set('/api/countsPOST', () => ({ body: { counts: { u1: { likes_count: 7 } } } }));
+
+    hidden = true;
+    await vi.advanceTimersByTimeAsync(LIVE_COUNTS_INTERVAL_MS);
+    expect(countCalls()).toHaveLength(0);
+
+    // Returning to the tab fires visibilitychange once; the poll must land
+    // before any further interval tick (0 ms advance), not up to 4 s later.
+    hidden = false;
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(countCalls()).toHaveLength(1);
+    expect(countBody(countCalls()[0]).uris).toEqual(['u1']);
+  });
+
   it('unsubscribing retires that uri; the shared interval stops at zero subscribers', async () => {
     const offU1 = subscribe('u1', () => {});
     subscribe('u2', () => {});
