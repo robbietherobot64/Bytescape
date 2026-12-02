@@ -37,7 +37,7 @@ async fn authorize(
     headers: HeaderMap,
 ) -> Result<axum::response::Redirect, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let redirect_uri = "http://127.0.0.1:8080/api/google/callback";
+    let redirect_uri = &state.config.google_redirect_uri;
     let scopes = "https://www.googleapis.com/auth/photoslibrary.readonly https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/youtube.readonly";
     let mut auth_url = Url::parse("https://accounts.google.com/o/oauth2/v2/auth")
         .map_err(|e| AppError::Internal(format!("Failed to parse Google auth URL: {e}")))?;
@@ -57,10 +57,9 @@ async fn callback(
     axum::extract::Query(query): axum::extract::Query<GoogleCallbackQuery>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = Uuid::parse_str(&query.state).map_err(|_| AppError::Auth("Invalid state".into()))?;
-    let redirect_uri = "http://127.0.0.1:8080/api/google/callback";
     let token_resp = reqwest::Client::new()
         .post("https://oauth2.googleapis.com/token")
-        .form(&[("client_id", &state.config.google_client_id), ("client_secret", &state.config.google_client_secret), ("code", &query.code), ("grant_type", &"authorization_code".to_string()), ("redirect_uri", &redirect_uri.to_string())])
+        .form(&[("client_id", &state.config.google_client_id), ("client_secret", &state.config.google_client_secret), ("code", &query.code), ("grant_type", &"authorization_code".to_string()), ("redirect_uri", &state.config.google_redirect_uri)])
         .send().await.map_err(|e| AppError::Internal(format!("Token exchange failed: {}", e)))?
         .json::<serde_json::Value>().await.map_err(|e| AppError::Internal(format!("Token parse failed: {}", e)))?;
     let access_token = token_resp["access_token"].as_str().ok_or_else(|| AppError::Internal("No access_token".into()))?;

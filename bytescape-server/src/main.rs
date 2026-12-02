@@ -109,6 +109,9 @@ async fn main() {
 
     api::bluesky_chat::start_background_sync(state.clone());
 
+    // Start RSS feed sync worker (polls subscribed RSS/Atom feeds every 5 min)
+    api::rss_sync::start_rss_sync(state.clone());
+
     // Start firehose consumer (writes derived index from firehose events)
     pds::firehose_consumer::spawn(db.clone(), std::sync::Arc::new(tokio::sync::Notify::new()));
 
