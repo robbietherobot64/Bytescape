@@ -32,7 +32,7 @@ fi
 REPO="$(git rev-parse --show-toplevel)"
 SHA="$(git -C "$REPO" rev-parse HEAD)"
 WT="$(mktemp -d /tmp/bytescape-deploy.XXXXXX)"
-cleanup() { git -C "$REPO" worktree remove --force "$WT" >/dev/null 2>&1 || rm -rf "$WT"; }
+cleanup() { git -C "$REPO" worktree remove --force "$WT" >/dev/null 2>&1 || rm -rf "$WT"; rm -f ${META_JSON:+"$META_JSON"}; }
 trap cleanup EXIT
 
 echo "  commit   : ${SHA} (clean worktree build)"
@@ -59,7 +59,9 @@ rsync -az --chmod=D755,F644 "${WT}/apps/web/dist/brand/" "${HOST}:${ROOT}/brand/
 # shadowing the dynamic handler). Sync it with the build or the served scopes
 # silently drift from BSKY_OAUTH_SCOPES (stale file = tokens minted without
 # write grants). Source comes from the same clean checkout as the bundle.
-rsync -az --chmod=D755,F644 "${WT}/deploy/client-metadata.json" "${HOST}:/srv/bytescape/static/client-metadata.json"
+META_JSON="$(mktemp)"
+sed 's|__BASE_URL__|https://bytescape.social|g' "${WT}/deploy/client-metadata.json" > "$META_JSON"
+rsync -az --chmod=D755,F644 "$META_JSON" "${HOST}:/srv/bytescape/static/client-metadata.json"
 rsync -az --chmod=D755,F644 "${WT}/apps/web/dist/index.html" "${HOST}:${ROOT}/"
 
 # Verify what is actually SERVED (content type, not just a 200 — a missing

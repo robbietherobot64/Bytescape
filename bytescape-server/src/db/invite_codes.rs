@@ -1,3 +1,4 @@
+use crate::error::AppError;
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -10,8 +11,16 @@ pub struct InviteCodeRow {
 }
 
 impl InviteCodeRow {
-    /// Validate and consume an invite code. Returns Ok(()) if valid.
-    pub async fn validate_and_consume(pool: &PgPool, code: &str, user_id: Uuid) -> Result<(), sqlx::Error> {
+    /// Validate and consume an invite code. Fails closed: if the atomic
+    /// consume UPDATE matches no row (code unknown, inactive, or already at
+    /// max_uses — e.g. a concurrent request won the race after the caller's
+    /// `is_valid` pre-check), this returns BadRequest instead of letting the
+    /// signup proceed without a consumed code.
+    pub async fn validate_and_consume(
+        pool: &PgPool,
+        code: &str,
+        user_id: Uuid,
+    ) -> Result<(), AppError> {
         let result = sqlx::query(
             r#"UPDATE invite_codes
                SET use_count = use_count + 1,
@@ -28,7 +37,9 @@ impl InviteCodeRow {
         if result.rows_affected() > 0 {
             Ok(())
         } else {
-            Err(sqlx::Error::RowNotFound)
+            Err(AppError::BadRequest(
+                "Invalid or expired invite code".into(),
+            ))
         }
     }
 
@@ -87,3 +98,6 @@ fn generate_code() -> String {
     let chars: Vec<char> = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".chars().collect();
     (0..16).map(|_| chars[rand::thread_rng().gen_range(0..chars.len())]).collect()
 }
+#[cfg(test)]
+#[path = "invite_codes.tests.rs"]
+mod tests;
