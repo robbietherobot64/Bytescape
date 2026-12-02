@@ -238,6 +238,19 @@ test.bytescape.social {
 		try_files {path} /report.html
 		file_server
 	}
+	# (2026-12-01: maze homepage at bare root, mirrored from bytescape.social —
+	# home.html is the promotional maze page. Expression matcher (not `path /`)
+	# so ANY query on `/` falls through to the SPA: OAuth returns
+	# (/?oauth_complete=…, /?oauth_error=…) and the app's own enterLoginFlow
+	# pushState (/?join=1) must keep reaching the app; serving them here would
+	# strand users on the maze.)
+	@home expression `{http.request.uri.path} == "/" && {http.request.uri.query} == ""`
+	handle @home {
+		header Cache-Control "no-cache"
+		root * /srv/bytescape-test/frontend
+		try_files /home.html
+		file_server
+	}
 	handle {
 		header Cache-Control "no-cache"
 		root * /srv/bytescape-test/frontend

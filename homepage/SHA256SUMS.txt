@@ -1,4 +1,4 @@
-2460e7550347d39b9297b7b416ce3059d871c38e7d06a1b6a8cecca526979666  site/assets/index-0QKvpdfq.js
+9490b715a2d03f6b7a1810ef5695e059c150b20c9039506e09049598dbf7457b  site/assets/index-C5E19NxO.js
 f91ae91639460425217a01131bc3de5cf00cb0c3c894fe403fddbdae08cb825a  site/assets/index-DSdB23I8.css
 c2a20dcb95ec8f4d1e8db6bd01dfedb669913f5e691e7baa3981b2d88a3b9ae3  site/assets/press-start-2p-cyrillic-400-normal-DBn7fddJ.woff2
 954380ff6f96dcb0cde857bb1cb906401908729cfbdd98140174bb1965f025c7  site/assets/press-start-2p-cyrillic-ext-400-normal-CIYZrvmP.woff2
@@ -21,4 +21,4 @@ c62465668be489530a4892a0b0d8c3cc9280437c25ccf583f6a03b74574a6d32  site/images/fe
 3e7f3e7915b090303619aee7bd31ae5045ed8eb0bf5a19624ab1e47d2df53527  site/images/groups.webp
 5eac5f705775a945c6074932fb9e1cd9f91b3510ec91989c34e369d6765e0ecf  site/images/stories.webp
 62bfb1fd2b02ce33745e3e1147d38392ef111aade8fcb0808610a3e5642bcffc  site/images/themes.webp
-6346a73184bbad34caaaf1b2421e641f495bc517ee11a5b50027b40644b8bf88  site/index.html
+71e4335bfa20e37d537c92f174e8e5b21209c5ec72e5cd55576fa68eac232c5e  site/index.html
