@@ -9,10 +9,13 @@ import {
 
 // `/login` is not an app route (App.tsx isKnownPath excludes it → SPA 404);
 // `/app` is the canonical app-shell deep link and renders the auth flow.
-const LOGIN_URL = 'https://bytescape.social/app'
-const JOIN_URL = 'https://bytescape.social/?join=1'
-const WIKI_URL = 'https://bytescape.social/wiki/'
-const FAQ_URL = 'https://bytescape.social/wiki/#/faq.md'
+// Host-relative so the identical build serves bytescape.social and
+// test.bytescape.social correctly (query on / bypasses the Caddy @home maze
+// matcher, so /?join=1 reaches the SPA on both hosts).
+const LOGIN_URL = '/app'
+const JOIN_URL = '/?join=1'
+const WIKI_URL = '/wiki/'
+const FAQ_URL = '/wiki/#/faq.md'
 const GITHUB_URL = 'https://github.com/robbietherobot64/Bytescape'
 
 const features = [

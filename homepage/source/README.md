@@ -51,4 +51,4 @@ The site is frontend-only. It includes no analytics or tracking scripts.
 - Fonts: Share Tech Mono, Press Start 2P, and VT323, bundled through Fontsource
 - Icons: Lucide
 
-Join and sign-in links point to `https://test.bytescape.social/?join=1`; wiki, FAQ, and GitHub links point to the existing public project resources.
+Join and sign-in links are host-relative (`/?join=1`, `/app`) so the identical build works on both `bytescape.social` and `test.bytescape.social`; wiki and FAQ links are host-relative paths on the same host, and GitHub links point to the existing public project resource.
