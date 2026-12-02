@@ -7,6 +7,7 @@ import type { CommentItem } from './PostCard';
 import PostCard, { CommentReactionBar, PostCommentThread } from './PostCard';
 import StoryViewer from './stories/StoryViewer';
 import type { FeedPost, GroupRef, StoryGroup, StoryItem } from '../utils/api';
+import { pollLiveCountsOnce } from '../utils/useLiveCounts';
 
 // jsdom DOM suite for the comment interaction bar (Phase B): real events,
 // real api() URL/body construction, a stubbed fetch. Covers the post-thread
@@ -53,6 +54,13 @@ const tick = () => new Promise(r => setTimeout(r, 0));
 
 async function flush() {
   await act(async () => { await tick(); await tick(); });
+}
+
+// One explicit poll, flushed in act: the poll callback lands outside any
+// user event, so its setState must be flushed inside act or the DOM is stale
+// (and React warns "update not wrapped in act") at the next assertion.
+async function pollNow() {
+  await act(async () => { await pollLiveCountsOnce(); await tick(); await tick(); });
 }
 
 async function click(el: Element) {
@@ -585,6 +593,75 @@ describe('PostCard group reaction semantics (round-17)', () => {
     expect(chipCount('👍')).toBe('5');
     expect(chipCount('👎')).toBe('2');
     expect(container.querySelector('.post-actions .reaction-main')).toBeNull();
+  });
+
+  it('R11: a /api/counts poll rebases group vote chips without clobbering live emoji picks', async () => {
+    await mountCard();
+    await flush(); // mount's immediate poll 404s (no route yet) — swallowed
+    // Explicit heart pick via the picker: votes first, then the reaction.
+    stubVotes([{ upvotes: 6, downvotes: 0, my_vote: 'up' }]);
+    routes.set('/api/feed/reactionPOST', () => ({
+      body: { reaction_counts: { [HEART]: 1 }, user_reaction: HEART },
+    }));
+    await openPicker();
+    await click(popoverBtn(HEART));
+    expect(chipCount('👍')).toBe('6');
+    expect(chipCount('🔥')).toBe('2');
+    // Poll: vote fold lands through upvotes/downvotes, the reaction map
+    // replaces wholesale (🔥 moves 2→5, the picked ❤️ survives 1).
+    routes.set('/api/countsPOST', () => ({
+      body: {
+        counts: {
+          [groupPost.id]: { upvotes: 7, downvotes: 0, reaction_counts: { '🔥': 5, [HEART]: 1 } },
+        },
+      },
+    }));
+    await pollNow();
+    expect(chipCount('👍')).toBe('7');
+    expect(hasChip('👎')).toBe(false);
+    expect(chipCount('🔥')).toBe('5');
+    // Owner rule 1: the picker heart counts explicit picks only.
+    await openPicker();
+    expect(popoverBtn(HEART).querySelector('.popover-count')!.textContent).toBe('1');
+  });
+
+  it('R12: non-group heart converges on the polled likes_count; in-session toggles never double-count', async () => {
+    await mount(createElement(PostCard, { post: feedPost }));
+    await flush(); // pre-poll fallback = load snapshot (0)
+    expect(heartCount()).toBe('0');
+
+    let serverLikes = 4;
+    const gate = deferred();
+    routes.set('/api/feed/reactionPOST', () => gate.promise);
+    routes.set('/api/countsPOST', init => {
+      const { uris } = JSON.parse(String(init!.body)) as { uris: string[] };
+      return { body: { counts: { [uris[0]]: { likes_count: serverLikes } } } };
+    });
+
+    await pollNow();
+    expect(heartCount()).toBe('4');
+
+    // Heart ON with the request gated: optimistic +1 on top of the poll base.
+    await click(heartBtn());
+    expect(heartCount()).toBe('5');
+    expect(heartBtn().getAttribute('title')).toBe('Unlike');
+
+    // A poll landing mid-request rebases to source truth (not yet liked → 4).
+    await pollNow();
+    expect(heartCount()).toBe('4');
+
+    // The confirm applies only the remaining delta — never a second full flip.
+    gate.resolve({ body: { reaction_counts: { [HEART]: 1 }, user_reaction: HEART } });
+    await flush();
+    expect(heartCount()).toBe('4');
+    expect(heartBtn().getAttribute('title')).toBe('Unlike');
+
+    // Next poll carries the confirmed like: 4 → 5, no double count (a
+    // double-count bug would land on 6).
+    serverLikes = 5;
+    await pollNow();
+    expect(heartCount()).toBe('5');
+    expect(heartBtn().getAttribute('title')).toBe('Unlike');
   });
 
   it('R7: exactly one follow button on the username line and one on the community line', async () => {
