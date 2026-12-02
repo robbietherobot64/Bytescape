@@ -99,6 +99,9 @@ async fn main() {
                 db.clone(),
                 state.config.jwt_secret.clone(),
             );
+            // Live counts: 10 s loop reconciling 24 h-hot https:// rows so
+            // displayed counts converge on the source between page reads.
+            crate::ap::public_feed::spawn_counts_reconciler(db.clone());
         }
         crate::api::feedgen::sync_topic_terms(&db).await;
         crate::api::stories::spawn_story_transitions(db.clone());
@@ -114,8 +117,6 @@ async fn main() {
     if std::env::var("APPVIEW_CONSUMER").as_deref() == Ok("true") {
         eprintln!("[AppView] Starting relay firehose consumer...");
         appview::consumer::start_consumer(db.clone());
-        eprintln!("[AppView] Starting label firehose consumer (subscribeLabels)...");
-        appview::label_consumer::start_label_consumer(db.clone());
         appview::handle_resolver::start_handle_resolver(db.clone());
     } else {
         eprintln!("[AppView] Relay firehose consumer disabled (set APPVIEW_CONSUMER=true to enable)");
