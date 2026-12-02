@@ -1112,6 +1112,22 @@ mod tests {
             "same row must be eligible under a 0s window"
         );
 
+        // A URI in failure backoff drops out of the eligible set (a dead
+        // source must not re-enter every pass and starve the budget), and a
+        // recorded success clears it back into the window.
+        record_failure(&uri);
+        let blocked = eligible_refresh_uris(&pool, &uris, Some(0.0)).await;
+        assert!(
+            !blocked.contains(&uri),
+            "URI in failure backoff must be excluded from eligibility"
+        );
+        record_success(&uri);
+        let cleared = eligible_refresh_uris(&pool, &uris, Some(0.0)).await;
+        assert!(
+            cleared.contains(&uri),
+            "record_success must restore eligibility"
+        );
+
         let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
             .bind(&uri)
             .execute(&pool)
@@ -1127,6 +1143,23 @@ mod tests {
             [5u64, 10, 20, 40, 60, 60, 60],
             "5,10,20,40 then capped at 60"
         );
+    }
+
+    /// Per-URI failure backoff: arms on first failure, extends on repeat,
+    /// clears on success (idempotently). Unique key — the BACKOFF map is a
+    /// process-global static shared by parallel tests.
+    #[test]
+    fn per_uri_backoff_blocks_then_success_clears() {
+        let uri = format!("https://backoff.test/post/{}", crate::ap::testutil::unique());
+        assert!(backoff_ok(&uri), "unknown URI is immediately eligible");
+        record_failure(&uri);
+        assert!(!backoff_ok(&uri), "first failure arms a 5 s backoff");
+        record_failure(&uri);
+        assert!(!backoff_ok(&uri), "repeated failure extends the streak");
+        record_success(&uri);
+        assert!(backoff_ok(&uri), "success clears the backoff");
+        record_success(&uri); // idempotent, like release()
+        assert!(backoff_ok(&uri));
     }
 
     #[test]
@@ -1339,37 +1372,52 @@ mod tests {
 /// every served post still converges (owner: a group post below the old
 /// fixed `take(25)` window showed 4 upvotes / 0 comments forever while its
 /// home instance had 36 / 11). Fetches run with small concurrency.
+/// Returns `(updated, failed)`: rows successfully reconciled and rows whose
+/// fetch failed (each failure arms that URI's [`record_failure`] backoff;
+/// callers usually only need the first element).
 pub async fn refresh_counts_for_posts(
     pool: &sqlx::PgPool,
     uris: &[String],
     fresh_secs: Option<f64>,
-) -> usize {
+) -> (usize, usize) {
     let eligible = eligible_refresh_uris(pool, uris, fresh_secs).await;
     if eligible.is_empty() {
-        return 0;
+        return (0, 0);
     }
     // In-flight dedupe: a URI already being reconciled by a concurrent call
     // (render poll + endpoint poll + reconciler loop overlap) is skipped here
     // and re-considered by the next read / pass.
     let claimed: Vec<String> = eligible.iter().filter(|u| claim(u)).cloned().collect();
     if claimed.is_empty() {
-        return 0;
+        return (0, 0);
     }
     // Released synchronously when this future is dropped mid-await (timeout
     // cancellation), so a stalled fetch can never pin a URI forever; normal
     // completion releases per chunk below, shrinking the guard's list.
     let mut guard = ScopeGuard(claimed.clone());
     let mut updated = 0usize;
+    let mut failed = 0usize;
     for chunk in claimed.chunks(REFRESH_CONCURRENCY) {
         let mut set = tokio::task::JoinSet::new();
         for uri in chunk {
             let pool = pool.clone();
             let uri = uri.clone();
-            set.spawn(async move { refresh_one_counts(&pool, &uri).await });
+            set.spawn(async move {
+                let ok = refresh_one_counts(&pool, &uri).await;
+                (uri, ok)
+            });
         }
         while let Some(res) = set.join_next().await {
-            if matches!(res, Ok(true)) {
-                updated += 1;
+            if let Ok((uri, ok)) = res {
+                // Per-URI failure backoff: a dead source must not re-enter
+                // every pass and starve healthy rows out of the budget.
+                if ok {
+                    updated += 1;
+                    record_success(&uri);
+                } else {
+                    failed += 1;
+                    record_failure(&uri);
+                }
             }
         }
         // The chunk's tasks are done — release its claims now so concurrent
@@ -1380,7 +1428,7 @@ pub async fn refresh_counts_for_posts(
         guard.0.retain(|u| !chunk.contains(u));
     }
     tracing::debug!("[counts] refresh-on-view: {updated}/{} rows reconciled", claimed.len());
-    updated
+    (updated, failed)
 }
 
 /// Count-reconciliation freshness window: a row stamped within this many
@@ -1392,6 +1440,11 @@ const REFRESH_FRESH_SECS_YOUNG: f64 = 180.0;
 const YOUNG_POST_SECS: f64 = 1800.0;
 /// Max posts reconciled per served page.
 const REFRESH_BUDGET: usize = 40;
+/// SQL over-fetch before the backoff filter in [`eligible_refresh_uris`] —
+/// wide enough to cover every realistic caller set (reconciler hot cap 200,
+/// a rendered page ~50) so backoff-excluded dead rows never shrink the
+/// eligible pool below [`REFRESH_BUDGET`] healthy rows.
+const ELIGIBLE_OVERFETCH: usize = 200;
 /// Concurrent fetches per refresh batch (politeness toward home instances).
 const REFRESH_CONCURRENCY: usize = 8;
 
@@ -1418,6 +1471,58 @@ fn release(uri: &str) {
     IN_FLIGHT.lock().remove(uri);
 }
 
+/// Seconds after a backoff wait expires during which the entry survives so a
+/// re-failure extends its streak; untouched beyond that, it is pruned.
+const BACKOFF_PRUNE_SECS: u64 = 600;
+
+/// Per-URI refresh-failure backoff: `uri → (next_retry, streak)`. A URI whose
+/// count refresh just failed is excluded from [`eligible_refresh_uris`] until
+/// `next_retry`, so permanently-dead sources (moved instances, alpha-only
+/// PieFed endpoints, 404 objects) can no longer occupy the whole
+/// [`REFRESH_BUDGET`] and starve healthy stale rows out of every pass.
+static BACKOFF: std::sync::LazyLock<
+    parking_lot::Mutex<std::collections::HashMap<String, (std::time::Instant, u32)>>,
+> = std::sync::LazyLock::new(|| {
+    parking_lot::Mutex::new(std::collections::HashMap::new())
+});
+
+/// Drop entries whose wait expired more than [`BACKOFF_PRUNE_SECS`] ago — an
+/// actively failing URI is re-recorded every pass and keeps its streak, while
+/// a URI left unattempted for ~11 min starts a fresh streak later.
+fn prune_backoff(
+    m: &mut std::collections::HashMap<String, (std::time::Instant, u32)>,
+    now: std::time::Instant,
+) {
+    m.retain(|_, (next, _)| now < *next + std::time::Duration::from_secs(BACKOFF_PRUNE_SECS));
+}
+
+/// Is `uri` free of an active failure backoff? Prunes expired entries first
+/// (without resetting a live streak — an expired entry is eligible again but
+/// still extends on the next failure).
+fn backoff_ok(uri: &str) -> bool {
+    let mut m = BACKOFF.lock();
+    let now = std::time::Instant::now();
+    prune_backoff(&mut m, now);
+    m.get(uri).map_or(true, |&(next, _)| now >= next)
+}
+
+/// Record a failed refresh for `uri`: excluded from eligibility for
+/// [`next_backoff_secs`]`(`streak`)` seconds (5, 10, 20, 40, then 60). A
+/// repeated failure extends the streak; [`record_success`] clears it.
+fn record_failure(uri: &str) {
+    let mut m = BACKOFF.lock();
+    let now = std::time::Instant::now();
+    prune_backoff(&mut m, now);
+    let streak = m.get(uri).map_or(0, |&(_, s)| s.saturating_add(1));
+    let wait = next_backoff_secs(streak.saturating_sub(1));
+    m.insert(uri.to_string(), (now + std::time::Duration::from_secs(wait), streak));
+}
+
+/// Clear `uri`'s failure backoff after a successful reconciliation.
+fn record_success(uri: &str) {
+    BACKOFF.lock().remove(uri);
+}
+
 /// Releases every claim it was constructed with on drop: covers the early
 /// return paths of [`refresh_counts_for_posts`] AND future cancellation — a
 /// timeout dropping the refresh future mid-`join` must not leave URIs claimed.
@@ -1432,10 +1537,14 @@ impl Drop for ScopeGuard {
 }
 
 /// The subset of `uris` that needs a count reconciliation right now: rows
-/// outside their freshness window, most-stale first, bounded to
-/// [`REFRESH_BUDGET`]. `fresh_secs = Some(w)` replaces BOTH age-scaled windows
-/// with `w` (5 s for the render path / endpoint / reconciler — "displayed
-/// counts equal the source at display time"); `None` keeps the consts.
+/// outside their freshness window, most-stale first, minus URIs in failure
+/// backoff ([`backoff_ok`]), bounded to [`REFRESH_BUDGET`]. `fresh_secs =
+/// Some(w)` replaces BOTH age-scaled windows with `w` (5 s for the render
+/// path / endpoint / reconciler — "displayed counts equal the source at
+/// display time"); `None` keeps the consts. The SQL fetch over-fetches
+/// [`ELIGIBLE_OVERFETCH`] rows so backoff-filtered dead rows cannot crowd the
+/// budget window: healthy stale rows below them in the ORDER are pulled in and
+/// only then is the result sliced to [`REFRESH_BUDGET`].
 async fn eligible_refresh_uris(
     pool: &sqlx::PgPool,
     uris: &[String],
@@ -1445,7 +1554,7 @@ async fn eligible_refresh_uris(
     // the same value for both CASE arms (young window $2, old window $4).
     let young = fresh_secs.unwrap_or(REFRESH_FRESH_SECS_YOUNG);
     let old = fresh_secs.unwrap_or(REFRESH_FRESH_SECS);
-    sqlx::query_as::<_, (String,)>(
+    let mut rows: Vec<String> = sqlx::query_as::<_, (String,)>(
         "SELECT uri FROM appview_posts \
          WHERE uri = ANY($1::text[]) \
            AND (counts_refreshed_at IS NULL \
@@ -1460,16 +1569,19 @@ async fn eligible_refresh_uris(
     .bind(young)
     .bind(YOUNG_POST_SECS)
     .bind(old)
-    .bind(REFRESH_BUDGET as i64)
+    .bind(ELIGIBLE_OVERFETCH as i64)
     .fetch_all(pool)
     .await
     .unwrap_or_default()
     .into_iter()
     .map(|(uri,)| uri)
-    .collect()
+    .collect();
+    rows.retain(|u| backoff_ok(u));
+    rows.truncate(REFRESH_BUDGET);
+    rows
 }
 
-/// Failure backoff for [`spawn_counts_reconciler`]: `5 << streak` seconds,
+/// Per-URI failure backoff for [`record_failure`]: `5 << streak` seconds,
 /// capped at 60 — 5, 10, 20, 40, then 60 forever. Pure for unit testing.
 fn next_backoff_secs(streak: u32) -> u64 {
     match streak {
@@ -1484,26 +1596,19 @@ fn next_backoff_secs(streak: u32) -> u64 {
 /// Active count reconciler: every 10 s, re-reconcile the hot set — `https://`
 /// rows created within the last 24 h, most-stale (never-reconciled) first,
 /// capped at 200 — with the 5 s freshness window, so displayed counts converge
-/// on the source even when no one is viewing the post. When a pass finds
-/// eligible rows but updates none (every source fetch failed), back off through
-/// [`next_backoff_secs`] and skip passes until the window elapses; the warn
-/// fires once per failing pass, never during the silent skip. Spawned from
-/// `main` beside [`spawn_ap_public_feed_worker`] under the same
-/// `AP_INGEST_ENABLED` gate.
+/// on the source even when no one is viewing the post. Failure handling is
+/// per-URI ([`record_failure`]: a dead source drops out of eligibility for its
+/// backoff window while healthy rows keep being attempted), so there is no
+/// global pass backoff — a pass that attempted rows but updated none simply
+/// warns and the per-URI windows carry the retry timing. Spawned from `main`
+/// beside [`spawn_ap_public_feed_worker`] under the same `AP_INGEST_ENABLED`
+/// gate.
 pub fn spawn_counts_reconciler(pool: sqlx::PgPool) {
     tokio::spawn(async move {
         const PASS_INTERVAL: std::time::Duration = std::time::Duration::from_secs(10);
         let FRESH_SECS = LIVE_FRESH_SECS;
-        let mut fail_streak: u32 = 0;
-        let mut backoff_until: Option<std::time::Instant> = None;
         loop {
             tokio::time::sleep(PASS_INTERVAL).await;
-            if let Some(until) = backoff_until {
-                if std::time::Instant::now() < until {
-                    continue; // backing off — skip this pass silently
-                }
-                backoff_until = None;
-            }
             let hot: Vec<String> = sqlx::query_scalar(
                 "SELECT uri FROM appview_posts \
                  WHERE uri LIKE 'https://%' \
@@ -1519,19 +1624,25 @@ pub fn spawn_counts_reconciler(pool: sqlx::PgPool) {
             }
             let eligible = eligible_refresh_uris(&pool, &hot, Some(FRESH_SECS)).await;
             if eligible.is_empty() {
-                continue; // everything fresh — not a failure, no streak
+                continue; // everything fresh or in backoff — not a failure
             }
-            let updated = refresh_counts_for_posts(&pool, &hot, Some(FRESH_SECS)).await;
-            if updated > 0 {
-                fail_streak = 0;
-            } else {
-                fail_streak = fail_streak.saturating_add(1);
-                let wait = next_backoff_secs(fail_streak);
-                backoff_until =
-                    Some(std::time::Instant::now() + std::time::Duration::from_secs(wait));
+            let (updated, failed) =
+                refresh_counts_for_posts(&pool, &hot, Some(FRESH_SECS)).await;
+            if failed > 0 && updated == 0 {
+                // Every attempted fetch failed (per-URI backoff now arms each
+                // one); healthy rows were not among the attempts. `failed == 0`
+                // with `updated == 0` means concurrent callers held every
+                // claim — contention, not a failure, and logged silently.
                 tracing::warn!(
-                    "[counts] reconciler pass updated 0/{} eligible rows — backing off {wait}s",
-                    eligible.len()
+                    "[counts] reconciler pass: all {failed} attempted fetches failed \
+                     (0 updated) — per-URI backoff active"
+                );
+            } else if updated > 0 {
+                tracing::info!(
+                    "[counts] reconciler pass: {updated}/{eligible_len} eligible reconciled \
+                     (hot set {hot_len})",
+                    eligible_len = eligible.len(),
+                    hot_len = hot.len(),
                 );
             }
         }
