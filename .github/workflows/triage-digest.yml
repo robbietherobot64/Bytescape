@@ -17,6 +17,7 @@ jobs:
       - name: Build markdown digest of open tickets
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           now=$(date -u +%Y-%m-%d)
