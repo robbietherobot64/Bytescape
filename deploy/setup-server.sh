@@ -58,7 +58,9 @@ systemctl enable --now caddy
 
 echo "==> 3/6 Static OAuth client metadata (durable; independent of app)"
 mkdir -p "$STATIC_DIR"
-cp "$DEPLOY_DIR/client-metadata.json" "$STATIC_DIR/client-metadata.json"
+# client-metadata.json is a __BASE_URL__ template — render it for this host
+# so the statically-served OAuth metadata (Caddy @oauth_meta) matches DOMAIN.
+sed "s|__BASE_URL__|https://$DOMAIN|g" "$DEPLOY_DIR/client-metadata.json" > "$STATIC_DIR/client-metadata.json"
 chmod 644 "$STATIC_DIR/client-metadata.json"
 
 echo "==> 4/6 Caddyfile"
