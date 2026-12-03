@@ -33,7 +33,7 @@ use sqlx::PgPool;
 use tower::ServiceExt;
 use uuid::Uuid;
 
-use crate::ap::testutil::{connect_pool, make_local_actor, unique};
+use crate::ap::testutil::{connect_pool, enable_ap_flags, make_local_actor, unique};
 use crate::auth;
 use crate::AppState;
 
@@ -50,6 +50,10 @@ const CLOSED_PLC: &str = "http://127.0.0.1:9";
 /// test environment, never a silent skip (Phase C directive: no Option-None
 /// returns).
 async fn repost_harness() -> (PgPool, AppState) {
+    // AP bridge flags are process-global; set them here so this suite behaves
+    // identically standalone and inside the full `capabilities_` run (the
+    // bridge's after_write gates on `ap_actors_enabled()`).
+    enable_ap_flags();
     let Some(pool) = connect_pool().await else {
         panic!(
             "REPOST-001 parity suite requires DATABASE_URL to a live Postgres — \
@@ -115,7 +119,8 @@ async fn post_repost(
     (status, String::from_utf8_lossy(&bytes).to_string())
 }
 
-/// Reshares never federate: zero AP rows for the resharing user.
+/// Reshares never federate: spec expects zero AP rows for the resharing user;
+/// dump the offending rows on failure for diagnosis.
 async fn assert_no_ap_rows(pool: &PgPool, user_id: Uuid) {
     let activities: i64 =
         sqlx::query_scalar("SELECT count(*) FROM ap_activities WHERE user_id = $1")
@@ -123,11 +128,21 @@ async fn assert_no_ap_rows(pool: &PgPool, user_id: Uuid) {
             .fetch_one(pool)
             .await
             .expect("ap_activities count");
-    assert_eq!(
-        activities, 0,
-        "REPOST-001: a v2 reshare performs no AP federation — zero \
-         ap_activities rows (no Announce seam exists in posts/repost.rs)"
-    );
+    if activities != 0 {
+        let rows: Vec<(String, String, String, Option<String>)> = sqlx::query_as(
+            "SELECT actor_id, activity_type, direction, object_id \
+             FROM ap_activities WHERE user_id = $1",
+        )
+        .bind(user_id)
+        .fetch_all(pool)
+        .await
+        .expect("ap_activities rows");
+        panic!(
+            "REPOST-001: a v2 reshare performs no AP federation — zero \
+             ap_activities rows (no Announce seam exists in posts/repost.rs); \
+             found {activities}, rows: {rows:?}"
+        );
+    }
     let queued: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM ap_delivery_queue q \
          JOIN ap_activities a ON a.id = q.activity_id \
