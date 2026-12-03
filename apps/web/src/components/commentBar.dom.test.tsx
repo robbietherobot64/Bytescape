@@ -665,3 +665,86 @@ it('renders comment rows with the bar on the story viewer surface', async () => 
     expect(container.innerHTML).not.toContain('comment-likes');
   });
 });
+
+describe('story source-view exit (gh-23 round 2)', () => {
+  routes.set('/api/stories/seenPOST', () => ({ status: 200, body: { ok: true } }));
+
+  const storyAuthor = { did: 'did:plc:x', handle: 'story.test', display_name: 'S', avatar: null };
+  const baseStoryItem: StoryItem = {
+    kind: 'story',
+    uri: 'story://1',
+    author_did: 'did:plc:x',
+    created_at: '2026-11-20T12:00:00Z',
+    expires_at: null,
+    active_from: null,
+    pinned: false,
+    text: '',
+    media: null,
+    music_url: null,
+    is_live: false,
+    style: null,
+    can_react: true,
+    can_reply: true,
+    like_count: 0,
+    repost_count: 0,
+    reply_count: 0,
+  };
+
+  it('caption hashtag click exits the story and dispatches the hashtag feed request', async () => {
+    const item: StoryItem = { ...baseStoryItem, text: 'check #travel now' };
+    const group: StoryGroup = { author: storyAuthor, seen: false, items: [item] };
+    let closed = 0;
+    const details: unknown[] = [];
+    const capture = (e: Event) => details.push((e as CustomEvent).detail);
+    window.addEventListener('bytescape:openSourceView', capture);
+    try {
+      await mount(createElement(StoryViewer, {
+        groups: [group],
+        startGroup: 0,
+        onClose: () => { closed += 1; },
+      }));
+
+      const anchor = container.querySelector('.story-caption a[href="#"]');
+      expect(anchor).not.toBeNull();
+
+      await click(anchor!);
+    } finally {
+      window.removeEventListener('bytescape:openSourceView', capture);
+    }
+    // FeedLayout's window listener receives the same dispatch and opens the
+    // ephemeral hashtag feed; the story must close so that feed is visible.
+    expect(details).toHaveLength(1);
+    expect(details[0]).toMatchObject({ kind: 'hashtag', label: 'travel' });
+    expect(closed).toBe(1);
+  });
+
+  it('provenance chip click exits the story and dispatches the chip target request', async () => {
+    const item: StoryItem = {
+      ...baseStoryItem,
+      text: 'chip story',
+      post: { ...feedPost, matched_sources: [{ kind: 'hashtag', label: 'travel', rank: 0 }] },
+    };
+    const group: StoryGroup = { author: storyAuthor, seen: false, items: [item] };
+    let closed = 0;
+    const details: unknown[] = [];
+    const capture = (e: Event) => details.push((e as CustomEvent).detail);
+    window.addEventListener('bytescape:openSourceView', capture);
+    try {
+      await mount(createElement(StoryViewer, {
+        groups: [group],
+        startGroup: 0,
+        onClose: () => { closed += 1; },
+      }));
+
+      const chip = container.querySelector('.post-chip');
+      expect(chip).not.toBeNull();
+
+      await click(chip!);
+    } finally {
+      window.removeEventListener('bytescape:openSourceView', capture);
+    }
+    expect(details).toHaveLength(1);
+    expect(details[0]).toMatchObject({ kind: 'hashtag', label: 'travel' });
+    expect(closed).toBe(1);
+  });
+});
