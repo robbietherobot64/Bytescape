@@ -71,6 +71,10 @@ mod capabilities_comment_tests;
 #[path = "capabilities_import.tests.rs"]
 mod capabilities_import_tests;
 
+#[cfg(test)]
+#[path = "capabilities_repost.tests.rs"]
+mod capabilities_repost_tests;
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/.well-known/matrix/client", get(matrix::matrix_well_known))
