@@ -1,0 +1,235 @@
+# Bytescape capability-parity manifest — machine-parseable index of every
+# capability the parity harness tracks (DECISIONS.md:434 designates
+# docs/CAPABILITIES.md as the authoritative human index; this file is its
+# machine-readable twin and the single source of truth for the
+# parameterized REACT-001 exemplar suite).
+#
+# EXPANSION RULES
+# ---------------
+# 1. Capability IDs are "<VERB>-NNN", unique, uppercase, zero-padded.
+# 2. Every capability MUST have >= 1 [capability.case]; every case carries
+#    identity (native | at-origin | ap-origin | multi-identity), target
+#    (bytescape | at | ap-social | ap-community), optional adapter
+#    (Mastodon | Lemmy | PieFed | minted-ap-actor | linked-bluesky |
+#    linked-mastodon | pds-create-record), an expectation (spec-expected
+#    behavior — never current behavior), file:line evidence from THIS
+#    worktree only, and test_module / skip_reason.
+# 3. test_module is the Rust test module exercising the case; when empty,
+#    skip_reason MUST say why (Phase C/D scope), never silently omit.
+# 4. New capabilities and cases: append to this file AND the index table in
+#    docs/CAPABILITIES.md in the same change; the drift-guard test fails
+#    otherwise. Case identity × target combos may be added per capability
+#    when evidence for a new dispatch seam is verified (file:line here).
+
+[meta]
+version = "0.1.0"
+generated_from = "Phase B capability-parity baseline; evidence verified in worktree rewrite/v2"
+doc_index = "docs/CAPABILITIES.md"
+
+# ---------------------------------------------------------------------------
+# IMPORT-001 — Mastodon archive import
+# ---------------------------------------------------------------------------
+[[capability]]
+id = "IMPORT-001"
+name = "Mastodon archive import"
+description = "A Mastodon archive upload is parsed and re-materialized as native Bytescape posts; imports are identity-neutral (local rows only, no federation side effects from the import itself)."
+evidence = "src/api/import_mastodon.rs:922"
+evidence_note = "import_mastodon_archive_from_path at :922; route POST /api/import/mastodon at :1069; handler import_mastodon_archive at :1090"
+
+[[capability.case]]
+identity = "native"
+target = "bytescape"
+adapter = ""
+expectation = "An uploaded Mastodon archive yields native local posts for the importing user, counted in (imported_posts, session_id, errors), with zero outbound federation from the import step."
+evidence = "src/api/import_mastodon.rs:922"
+test_module = ""
+skip_reason = "Phase C: no import suite in the REACT-001 exemplar scope"
+
+# ---------------------------------------------------------------------------
+# POST-001 — Composer post identity selection
+# ---------------------------------------------------------------------------
+[[capability]]
+id = "POST-001"
+name = "Composer post identity selection"
+description = "A new post selects its pathway from posting_identities: bytescape AT identity -> local PDS write (+ AP bridge), linked Bluesky AT identity -> external PDS write, no linked AT identity -> local-only PDS write path."
+evidence = "src/api/posts/create.rs:108"
+evidence_note = "posting_identities load :108-111, at_is_bytescape gate :114-116, linked-Bluesky external write branch :189-197"
+
+[[capability.case]]
+identity = "native"
+target = "at"
+adapter = "pds-create-record"
+expectation = "With a bytescape-type AT identity and a pds_accounts row, the post lands as a PDS record (createRecord) and no silent local-only fallback occurs."
+evidence = "src/api/posts/create.rs:114-116"
+test_module = ""
+skip_reason = "Phase C: composer suite not built (REACT-001 is the Phase B exemplar)"
+
+[[capability.case]]
+identity = "at-origin"
+target = "at"
+adapter = "linked-bluesky"
+expectation = "With a linked (external) AT identity and platforms including bluesky, the post is written to the external PDS via the linked account's OAuth+DPoP token; the Bytescape PDS write is skipped."
+evidence = "src/api/posts/create.rs:189-197"
+test_module = ""
+skip_reason = "Phase C: composer suite not built"
+
+[[capability.case]]
+identity = "native"
+target = "bytescape"
+adapter = ""
+expectation = "With no pds_accounts row, the post is stored locally and the caller is warned — never reported as federated. [INFERENCE] exact response-shape contract undetermined; doc contract governs."
+evidence = "src/api/posts/create.rs:116-143"
+test_module = ""
+skip_reason = "Phase C: response contract for the not-pds path undetermined"
+
+# ---------------------------------------------------------------------------
+# REACT-001 — Post reaction (like/unlike) — Phase B exemplar, parameterized suite
+# ---------------------------------------------------------------------------
+[[capability]]
+id = "REACT-001"
+name = "Post reaction (like/unlike) across identity contexts"
+description = "POST /api/feed/reaction selects a platform pathway per identity context: negative emoji -> local-only; AP target with linked Mastodon -> home-REST first, else minted AP actor; AT target -> linked Bluesky first with fallback to minted native, or minted native; reactions metadata stamps like_identity for the pathway actually used."
+evidence = "src/api/feed/mod.rs:6087"
+evidence_note = "perform_platform_react :6087-6167; route POST /api/feed/reaction -> post_reaction :647; metadata stamp :5700-5703; reaction_target :5743-5758; NEGATIVE_REACTIONS :5573; ReactionReq :5575"
+
+[[capability.case]]
+key = "native-bytescape-at"
+identity = "native"
+target = "at"
+adapter = "pds-create-record"
+expectation = "Native user, at:// target, no linked accounts: Like lands on the Bytescape PDS via minted DID + create_record; reactions metadata stamps like_identity=\"native\" alongside bluesky_like_rkey."
+evidence = "src/api/feed/mod.rs:6138-6160"
+test_module = "capabilities_react_tests"
+skip_reason = ""
+
+[[capability.case]]
+key = "native-bytescape-ap"
+identity = "native"
+target = "ap-social"
+adapter = "minted-ap-actor"
+expectation = "Native user, https AP target: provision_ap_actor mints (or reuses) the AP actor, bridge::ui_like federates the Like, an ap_activities row and a queued delivery row are recorded, reactions metadata stamps like_identity=\"ap\"."
+evidence = "src/api/feed/mod.rs:6114-6118"
+test_module = "capabilities_react_tests"
+skip_reason = ""
+
+[[capability.case]]
+key = "at-origin-linked"
+identity = "at-origin"
+target = "at"
+adapter = "linked-bluesky"
+expectation = "User with a linked Bluesky account, at:// target with CID: the Like goes through the linked account and the reactions metadata stamps like_identity=\"linked\". Spec-correct: a reaction under a real linked identity MUST NOT silently fall back to minted."
+evidence = "src/api/feed/mod.rs:6120-6137"
+test_module = "capabilities_react_tests"
+skip_reason = ""
+
+[[capability.case]]
+key = "ap-origin-home-rest"
+identity = "ap-origin"
+target = "ap-social"
+adapter = "Mastodon"
+expectation = "Mastodon-linked user, AP target: home-REST favourite is called against metadata.instance (stubbed locally in tests), the resolved status id is stored as home_status_id, reactions metadata stamps like_identity=\"home-rest\", and zero ap_activities rows are written."
+evidence = "src/api/feed/mod.rs:6104-6110"
+test_module = "capabilities_react_tests"
+skip_reason = ""
+
+[[capability.case]]
+key = "negative-local-only"
+identity = "multi-identity"
+target = "bytescape"
+adapter = ""
+expectation = "A negative emoji (NEGATIVE_REACTIONS) is local-only: no platform call, no ap_activities row, no queued delivery, no metadata identity stamp; the reaction row itself stands."
+evidence = "src/api/feed/mod.rs:6098-6101"
+test_module = "capabilities_react_tests"
+skip_reason = ""
+
+# ---------------------------------------------------------------------------
+# VOTE-001 — Group vote federation
+# ---------------------------------------------------------------------------
+[[capability]]
+id = "VOTE-001"
+name = "Group vote federation"
+description = "vote_post unconditionally provisions the AP actor before federating group votes, so any identity context votes as the minted AP identity on the AP target group."
+evidence = "src/api/groups.rs:1139"
+evidence_note = "vote_post handler :1139; unconditional provision_ap_actor :1147"
+
+[[capability.case]]
+identity = "multi-identity"
+target = "ap-community"
+adapter = "Mastodon"
+expectation = "Any user voting in an AP group has an AP actor provisioned (gate permitting) and the vote federates as that AP identity; count stamps and idempotency follow the vote state machine."
+evidence = "src/api/groups.rs:1147"
+test_module = ""
+skip_reason = "Phase C: vote suite not built"
+
+# ---------------------------------------------------------------------------
+# FOLLOW-001 — Follow adapter dispatch
+# ---------------------------------------------------------------------------
+[[capability]]
+id = "FOLLOW-001"
+name = "Follow adapter dispatch"
+description = "pick_adapter maps target network × linked-account capabilities to one of four adapters: linked Bluesky -> AtCreateRecord, linked Mastodon -> ApHomeRest, AP without link -> ApMinted, local -> LocalRow; AT target without a Bluesky link is a hard NotFound."
+evidence = "src/api/follow.rs:105"
+evidence_note = "Adapter enum :82-87, pick_adapter match :105-111, dispatch arms :254-335"
+
+[[capability.case]]
+identity = "at-origin"
+target = "at"
+adapter = "linked-bluesky"
+expectation = "Following an AT target with a linked Bluesky account dispatches to AtCreateRecord (external PDS follow); without the link the same request errors NotFound — never a silent minted substitute."
+evidence = "src/api/follow.rs:106-107"
+test_module = ""
+skip_reason = "Phase C: follow suite not built"
+
+[[capability.case]]
+identity = "ap-origin"
+target = "ap-social"
+adapter = "Mastodon"
+expectation = "Following an AP target with a linked Mastodon account dispatches to ApHomeRest (home-REST follow against the linked instance)."
+evidence = "src/api/follow.rs:108"
+test_module = ""
+skip_reason = "Phase C: follow suite not built"
+
+[[capability.case]]
+identity = "native"
+target = "ap-community"
+adapter = "minted-ap-actor"
+expectation = "Following an AP target without a linked Mastodon account dispatches to ApMinted (minted AP actor performs the follow)."
+evidence = "src/api/follow.rs:109"
+test_module = ""
+skip_reason = "Phase C: follow suite not built"
+
+# ---------------------------------------------------------------------------
+# COMMENT-001 — Reply federation
+# ---------------------------------------------------------------------------
+[[capability]]
+id = "COMMENT-001"
+name = "Reply federation"
+description = "Reply creation dispatches through create_reply; a reply federates under the same identity-selection rules as POST-001 (docs/CAPABILITIES.md contract)."
+evidence = "src/api/feed/mod.rs:5375"
+
+[[capability.case]]
+identity = "multi-identity"
+target = "bytescape"
+adapter = ""
+expectation = "A reply posts under the same identity-selection rules as POST-001's contract; which identity wins for each context is governed by docs/CAPABILITIES.md."
+evidence = "src/api/feed/mod.rs:5375"
+test_module = ""
+skip_reason = "Phase C: create_reply dispatch internals not yet mapped (undetermined)"
+
+# ---------------------------------------------------------------------------
+# REPOST-001 — Repost federation
+# ---------------------------------------------------------------------------
+[[capability]]
+id = "REPOST-001"
+name = "Repost federation"
+description = "Repost requests dispatch through repost_handler; the federation semantics of the repost are governed by docs/CAPABILITIES.md."
+evidence = "src/api/posts/repost.rs:114"
+
+[[capability.case]]
+identity = "multi-identity"
+target = "bytescape"
+adapter = ""
+expectation = "A repost federates under the user's AP identity per the docs/CAPABILITIES.md contract; the concrete outbound activity shape is undetermined pending Phase C mapping."
+evidence = "src/api/posts/repost.rs:114"
+test_module = ""
+skip_reason = "Phase C: repost outbound activity shape undetermined"

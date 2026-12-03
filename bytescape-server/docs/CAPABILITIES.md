@@ -1,0 +1,145 @@
+# Bytescape Capability Index
+
+Authoritative capability index (DECISIONS.md:434). The machine-readable twin
+is [`capabilities.toml`](../capabilities.toml); the drift-guard test in
+`src/api/capabilities_react.tests.rs` fails if a capability ID appears in one
+and not the other.
+
+Annotation standard: AGENTS.md (`/home/korendian/Bytescape/AGENTS.md:156-166`).
+Every capability statement here names its **capability ID**, **identity
+context**, and **target group**; anything not yet evidenced says
+"undetermined" rather than being omitted.
+
+## Parity invariant
+
+For every capability below, the semantic state Bytescape records (DB rows,
+outbound activity structure, acting identity, inbound landing rows) must be
+identical regardless of which identity context or adapter carried the
+request. Tests assert semantic state — never an adapter's own success
+response. Where current code diverges from this contract, the suite failure
+**is** the confirmed parity gap; assertions are not weakened to match it.
+
+## Definitions
+
+- **Capability ID** — `<VERB>-NNN`, unique, uppercase, zero-padded. Listed in
+  the index table below and as `[[capability]]` ids in `capabilities.toml`.
+- **Identity contexts** — the identity a request acts as:
+  - `native` — Bytescape-native user (email signup; minted Bytescape PDS DID
+    or minted AP actor, no linked accounts required).
+  - `at-origin` — identity originates in AT Protocol (linked Bluesky
+    account; actions act as that linked account).
+  - `ap-origin` — identity originates in ActivityPub (linked Mastodon
+    account; actions act as the linked account, e.g. via home-REST).
+  - `multi-identity` — user has (or may be provisioned with) identities in
+    more than one context; the capability's contract states which wins.
+- **Target groups** — where the action lands:
+  - `bytescape` — local Bytescape rows only (no federation).
+  - `at` — AT Protocol network (Bytescape PDS or external Bluesky PDS).
+  - `ap-social` — AP social platforms (adapter: Mastodon).
+  - `ap-community` — AP community platforms (adapters: Lemmy, PieFed).
+
+## Capability index
+
+| Capability | Name | Identity contexts | Target groups | Evidence |
+|---|---|---|---|---|
+| IMPORT-001 | Mastodon archive import | native | bytescape | `src/api/import_mastodon.rs:922` |
+| POST-001 | Composer post identity selection | native, at-origin | at, bytescape | `src/api/posts/create.rs:108` |
+| REACT-001 | Post reaction across identity contexts | native, at-origin, ap-origin, multi-identity | at, ap-social, bytescape | `src/api/feed/mod.rs:6087` |
+| VOTE-001 | Group vote federation | multi-identity | ap-community | `src/api/groups.rs:1139` |
+| FOLLOW-001 | Follow adapter dispatch | native, at-origin, ap-origin | at, ap-social, ap-community | `src/api/follow.rs:105` |
+| COMMENT-001 | Reply federation | multi-identity | bytescape | `src/api/feed/mod.rs:5375` |
+| REPOST-001 | Repost federation | multi-identity | bytescape | `src/api/posts/repost.rs:114` |
+
+## Capability contracts
+
+### IMPORT-001 — Mastodon archive import
+- **Contexts**: `native` × `bytescape`.
+- **Contract**: an uploaded archive is re-materialized as local posts for
+  the importing user; the import step itself performs no federation.
+- **Evidence**: `src/api/import_mastodon.rs:922` (core),
+  `:1069` (route), `:1090` (handler).
+
+### POST-001 — Composer post identity selection
+- **Contexts**: `native` × `at`/`bytescape`; `at-origin` × `at`.
+- **Identity selection**: `posting_identities` decides the pathway —
+  AT identity with `identity_type = "bytescape"` → local PDS write
+  (`create.rs:114-116`); `identity_type = "linked"` and platforms include
+  bluesky → external PDS write via the linked account's OAuth+DPoP token
+  (`create.rs:189-197`); no `pds_accounts` row on the native path → stored
+  locally **with** a warn, never reported as federated (`create.rs:116-143`).
+- **Contract**: the response's reported pathway matches the row actually
+  written; no silent substitution between linked and minted.
+
+### REACT-001 — Post reaction (like/unlike)
+- **Contexts**: all four × `at`/`ap-social`/`bytescape`. Cases are the five
+  `[[capability.case]]` entries keyed `native-bytescape-at`,
+  `native-bytescape-ap`, `at-origin-linked`, `ap-origin-home-rest`,
+  `negative-local-only` in `capabilities.toml`.
+- **Identity selection** (`perform_platform_react`, `feed/mod.rs:6087-6167`):
+  - negative emoji (`NEGATIVE_REACTIONS`, `:5573`) → local-only, no
+    platform call (`:6098-6101`);
+  - AP target + linked Mastodon → home-REST favourite first
+    (`:6104-6110`), else `provision_ap_actor` + `bridge::ui_like` →
+    `like_identity="ap"` (`:6114-6118`);
+  - AT target → CID resolution (`:6120-6126`), linked Bluesky first
+    (`:6129-6130`), else minted native (`:6138-6160`).
+- **Retry/undo rules**: undo dispatches on the stamped `like_identity`
+  (`perform_platform_unreact`, `:6176-6262`); home-REST undo reuses the
+  stored numeric `home_status_id` before re-resolving; AP minted rows with
+  no enabled actor report "not federated" rather than erroring.
+- **Contract vs. current behavior**: the linked-Bluesky AT path silently
+  falls back to minted on failure with only a `tracing::warn`
+  (`feed/mod.rs:6131-6137`). The contract (identity-substitution forbidden)
+  requires `like_identity="linked"` to hold when a real linked identity was
+  selected — the `at-origin-linked` case asserts this and is a **confirmed
+  parity gap** until the code reports the substitution.
+
+### VOTE-001 — Group vote federation
+- **Contexts**: `multi-identity` × `ap-community` (Mastodon/Lemmy/PieFed).
+- **Contract**: `vote_post` provisions the AP actor unconditionally
+  (`groups.rs:1147`) before federating, so any identity context votes as
+  the AP identity on the AP target; the vote state machine's idempotency
+  and count stamps hold across contexts.
+
+### FOLLOW-001 — Follow adapter dispatch
+- **Contexts**: `at-origin` × `at`; `ap-origin` × `ap-social`; `native` ×
+  `ap-community`; plus `local` targets (LocalRow).
+- **Identity selection** (`pick_adapter`, `follow.rs:105-111`): linked
+  Bluesky → `AtCreateRecord`; linked Mastodon → `ApHomeRest`; AP target
+  without link → `ApMinted`; AT target without link → hard `NotFound`
+  ("No Bluesky account linked") — never a silent minted substitute.
+- **Undo**: unfollow mirrors the same adapter (`follow.rs:404-416`).
+
+### COMMENT-001 — Reply federation
+- **Contexts**: `multi-identity` × `bytescape`.
+- **Contract**: a reply federates under the same identity-selection rules
+  as POST-001. Dispatch seam: `create_reply` (`feed/mod.rs:5375`);
+  per-context internals **undetermined** (Phase C mapping).
+
+### REPOST-001 — Repost federation
+- **Contexts**: `multi-identity` × `bytescape`.
+- **Contract**: a repost federates under the user's AP identity; concrete
+  outbound activity shape **undetermined** (Phase C). Dispatch seam:
+  `repost_handler` (`posts/repost.rs:114`).
+
+## Change rules
+
+1. Manifest and this index move together: add/edit a `[[capability]]` or
+   case in `capabilities.toml` and the matching row/contract here in the
+   same change; the drift-guard test enforces ID bidirectional coverage.
+2. Evidence is `file:line` from **this worktree only** (branch `rewrite/v2`);
+   line numbers from other branches must be re-located before citing, and
+   unverifiable claims are marked `[INFERENCE]`.
+3. `expectation` fields state spec-expected behavior, never observed
+   behavior. A suite failure against a correct expectation is reported as a
+   confirmed parity gap — assertions are never weakened to match code.
+4. Cases with `test_module = ""` must carry a `skip_reason` naming the
+   phase and the undetermined piece; "undetermined" is preferred over
+   omission.
+
+## Phase D limitations pointer
+
+Scope limits, unverifiable findings, and open questions for this baseline
+are tracked in the Phase D limitations document (pending — see the Phase D
+plan); until it exists, `skip_reason` fields in `capabilities.toml` are the
+per-case source of what is not yet covered.

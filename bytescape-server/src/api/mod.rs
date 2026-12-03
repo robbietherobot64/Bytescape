@@ -47,6 +47,10 @@ pub mod settings;
 pub mod groups;
 pub mod report;
 
+#[cfg(test)]
+#[path = "capabilities_react.tests.rs"]
+mod capabilities_react_tests;
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/.well-known/matrix/client", get(matrix::matrix_well_known))
