@@ -100,6 +100,15 @@ response. Where current code diverges from this contract, the suite failure
   (`groups.rs:1147`) before federating, so any identity context votes as
   the AP identity on the AP target; the vote state machine's idempotency
   and count stamps hold across contexts.
+- **Contract vs. current behavior**: a Mastodon-linked identity fails
+  `vote_post` with HTTP 500 — `provision_ap_actor` (`groups.rs:1147`)
+  funnels into `issue_actor_for_user`, whose Mastodon guard
+  (`ap/issue.rs:34-130`) refuses local actor minting for a home-instance
+  identity — and `ui_vote_state` (`ap/bridge.rs:1013`) keys standing votes
+  on `users.ap_actor_id`, which is NULL for that identity, so `my_vote`
+  can never light even hypothetically. Spec expects 200 + `my_vote` for
+  every identity context → **confirmed parity gap**
+  (suite: `capabilities_vote_tests`, red assertions).
 
 ### FOLLOW-001 — Follow adapter dispatch
 - **Contexts**: `at-origin` × `at`; `ap-origin` × `ap-social`; `native` ×
