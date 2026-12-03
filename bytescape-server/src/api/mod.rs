@@ -59,6 +59,10 @@ mod capabilities_vote_tests;
 #[path = "capabilities_follow_tests.rs"]
 mod capabilities_follow_tests;
 
+#[cfg(test)]
+#[path = "capabilities_post.tests.rs"]
+mod capabilities_post_tests;
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/.well-known/matrix/client", get(matrix::matrix_well_known))

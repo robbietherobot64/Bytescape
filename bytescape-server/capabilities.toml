@@ -61,8 +61,8 @@ target = "at"
 adapter = "pds-create-record"
 expectation = "With a bytescape-type AT identity and a pds_accounts row, the post lands as a PDS record (createRecord) and no silent local-only fallback occurs."
 evidence = "src/api/posts/create.rs:114-116"
-test_module = ""
-skip_reason = "Phase C: composer suite not built (REACT-001 is the Phase B exemplar)"
+test_module = "capabilities_post_tests"
+skip_reason = ""
 
 [[capability.case]]
 identity = "at-origin"
@@ -70,8 +70,8 @@ target = "at"
 adapter = "linked-bluesky"
 expectation = "With a linked (external) AT identity and platforms including bluesky, the post is written to the external PDS via the linked account's OAuth+DPoP token; the Bytescape PDS write is skipped."
 evidence = "src/api/posts/create.rs:189-197"
-test_module = ""
-skip_reason = "Phase C: composer suite not built"
+test_module = "capabilities_post_tests"
+skip_reason = ""
 
 [[capability.case]]
 identity = "native"
@@ -79,8 +79,8 @@ target = "bytescape"
 adapter = ""
 expectation = "With no pds_accounts row, the post is stored locally and the caller is warned — never reported as federated. [INFERENCE] exact response-shape contract undetermined; doc contract governs."
 evidence = "src/api/posts/create.rs:116-143"
-test_module = ""
-skip_reason = "Phase C: response contract for the not-pds path undetermined"
+test_module = "capabilities_post_tests"
+skip_reason = ""
 
 # ---------------------------------------------------------------------------
 # REACT-001 — Post reaction (like/unlike) — Phase B exemplar, parameterized suite

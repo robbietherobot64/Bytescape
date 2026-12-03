@@ -61,6 +61,8 @@ response. Where current code diverges from this contract, the suite failure
 
 ### POST-001 — Composer post identity selection
 - **Contexts**: `native` × `at`/`bytescape`; `at-origin` × `at`.
+- **Suite**: `src/api/capabilities_post.tests.rs`
+  (`test_module = "capabilities_post_tests"`, three cases, drift guard).
 - **Identity selection**: `posting_identities` decides the pathway —
   AT identity with `identity_type = "bytescape"` → local PDS write
   (`create.rs:114-116`); `identity_type = "linked"` and platforms include
@@ -69,6 +71,20 @@ response. Where current code diverges from this contract, the suite failure
   locally **with** a warn, never reported as federated (`create.rs:116-143`).
 - **Contract**: the response's reported pathway matches the row actually
   written; no silent substitution between linked and minted.
+  - `native × at, pds-create-record`: the post lands as a PDS record —
+    `posts.ap_object_id` carries the `at://` URI written by
+    `create_record_internal` (`create.rs:138-145`), not a silent local-only
+    fallback; `cross_posts`/`errors` empty for an unrequested platform.
+  - `at-origin × at, linked-bluesky`: both the linked branch
+    (`create.rs:189-197`) and the cross-post tail (`create.rs:284-345`)
+    dispatch `createRecord` through the linked account's OAuth+DPoP token
+    (two external writes); `cross_posts` reports `ok:true` with the
+    external `at://` URI and the Bytescape PDS write is skipped —
+    `posts.ap_object_id` stays NULL.
+  - `native × bytescape, no pds row`: stored locally with a warn
+    (`create.rs:153-160`) — never reported as federated: no record
+    association, no `cross_posts` entries, no errors claiming a platform
+    post, zero AP rows (AP federation delivery was removed from create).
 
 ### REACT-001 — Post reaction (like/unlike)
 - **Contexts**: all four × `at`/`ap-social`/`bytescape`. Cases are the five
