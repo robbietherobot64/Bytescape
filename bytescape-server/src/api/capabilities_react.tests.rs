@@ -27,8 +27,8 @@ use crate::AppState;
 
 /// Machine-parseable capability manifest (crate-local so tests can embed it).
 const MANIFEST: &str = include_str!("../../capabilities.toml");
-/// Authoritative capability index (`DECISIONS.md:434`).
-const DOC: &str = include_str!("../../docs/CAPABILITIES.md");
+/// Authoritative capability index (`DECISIONS.md:434`) — repo-root `docs/`.
+const DOC: &str = include_str!("../../../docs/CAPABILITIES.md");
 
 /// Closed-port PLC directory: minting is an irreversible write to the PUBLIC
 /// directory and must never happen in tests (same convention as
