@@ -96,14 +96,24 @@ pub(crate) async fn deliver_one(
     .expect("insert queue row");
 
     let sender = RecordingSender::new();
-    let processed = crate::ap::delivery::process_due(pool, jwt_secret, &sender)
+    // `process_due` claims ALL due rows globally — route-level suites (vote,
+    // follow) enqueue due rows WITHOUT holding `due_rows_lock`, so the pass
+    // count and sender capture can legitimately include foreign rows under a
+    // full parallel run. Assert nothing global here: the caller audits the
+    // seeded activity itself (queue status + exactly one post).
+    let _ = crate::ap::delivery::process_due(pool, jwt_secret, &sender)
         .await
         .expect("process_due");
-    assert_eq!(
-        processed, 1,
-        "exactly the seeded row is due while the due-rows lock is held"
-    );
-    sender.take()
+    // Return only the posts for the seeded activity; foreign captures are
+    // dropped so callers keep their `posts.len() == 1` contract.
+    sender
+        .take()
+        .into_iter()
+        .filter(|post| {
+            serde_json::from_slice::<serde_json::Value>(&post.body)
+                .is_ok_and(|b| b["id"] == activity_id.as_str())
+        })
+        .collect()
 }
 
 /// Remove rows seeded by [`deliver_one`] (mirrors the delivery suite's
