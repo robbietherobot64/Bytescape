@@ -213,8 +213,8 @@ target = "bytescape"
 adapter = ""
 expectation = "A reply posts under the same identity-selection rules as POST-001's contract; which identity wins for each context is governed by docs/CAPABILITIES.md."
 evidence = "src/api/feed/mod.rs:5375"
-test_module = ""
-skip_reason = "Phase C: create_reply dispatch internals not yet mapped (undetermined)"
+test_module = "capabilities_comment_tests"
+skip_reason = ""
 
 # ---------------------------------------------------------------------------
 # REPOST-001 — Repost federation

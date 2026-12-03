@@ -158,9 +158,25 @@ response. Where current code diverges from this contract, the suite failure
 
 ### COMMENT-001 — Reply federation
 - **Contexts**: `multi-identity` × `bytescape`.
+- **Suite**: `src/api/capabilities_comment_tests.rs`
+  (`test_module = "capabilities_comment_tests"`, four cases, drift guard).
+- **Dispatch**: route `POST /api/feed/comments` → `create_reply`
+  (`feed/mod.rs:5375`), `CreateReplyReq { content, post_id, source, ... }`
+  (`feed/mod.rs:5371-5372`).
 - **Contract**: a reply federates under the same identity-selection rules
-  as POST-001. Dispatch seam: `create_reply` (`feed/mod.rs:5375`);
-  per-context internals **undetermined** (Phase C mapping).
+  as POST-001 — no silent minted substitute, no silent local-only success
+  claimed as federated:
+  - AP target → dispatched through `create_reply`: local reply row written,
+    `comment_count` incremented (migration `097_ap_groups.sql:46`),
+    an `ap_activities` Create row enqueued for delivery.
+  - AT story target (`at://…/app.bsky.feed.post/…`, `source="story"`) →
+    local reply written without federation: `appview_posts.reply_parent`
+    records the parent, zero AP rows.
+  - `source="bluesky"` with NO linked Bluesky account → hard `NotFound`
+    "No Bluesky account linked" (`feed/mod.rs:5468-5469`) before any
+    network — never a silent minted substitute.
+  - Unsupported `source` → `BadRequest` "Unsupported source: X"
+    (`feed/mod.rs:5562-5565`), rejected before dispatch.
 
 ### REPOST-001 — Repost federation
 - **Contexts**: `multi-identity` × `bytescape`.
