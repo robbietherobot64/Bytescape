@@ -172,25 +172,34 @@ describe('comment interaction bar (jsdom)', () => {
     expect(rows[0].querySelector<HTMLButtonElement>('button[title="Like"]')).not.toBeNull();
   });
 
-  it('flips the heart optimistically, debounces repeat clicks, then rebases from the server', async () => {
+  it('applies the click instantly, coalesces repeat clicks in flight, then rebases from the server', async () => {
     routes.set('/api/feed/commentsGET', () => ({
       body: [commentRow('A', null, { reaction_counts: { [HEART]: 3 }, user_reaction: undefined, likes_count: 99 })],
     }));
     const gate = deferred();
-    routes.set('/api/feed/reactionPOST', () => gate.promise);
+    let call = 0;
+    routes.set('/api/feed/reactionPOST', () => {
+      call += 1;
+      if (call === 1) return gate.promise;
+      return { status: 200, body: { reaction_counts: { [HEART]: 3 }, user_reaction: null } };
+    });
     await mount(createElement(PostCommentThread, { post: feedPost }));
 
     const heart = container.querySelector('.comment-actions .reaction-main') as HTMLButtonElement;
     expect(heart.querySelector('.action-count')!.textContent).toBe('3');
     await click(heart);
 
-    // Optimistic state while the POST is still pending.
+    // Optimistic state while the POST is still pending — no disabled gate:
+    // the click registers a visible change the moment it lands.
     expect(heart.querySelector('.action-count')!.textContent).toBe('4');
     expect(heart.getAttribute('title')).toBe('Unlike');
-    expect(heart.disabled).toBe(true);
+    expect(heart.disabled).toBe(false);
 
-    // Repeat click while in flight must not double-fire the POST.
+    // Repeat click while in flight registers visibly (toggle back to 3) but
+    // must not double-fire the POST: the intent queues behind the
+    // in-flight request instead of being swallowed.
     await click(container.querySelector('.comment-actions .reaction-main') as HTMLButtonElement);
+    expect(heart.querySelector('.action-count')!.textContent).toBe('3');
     expect(reactionPosts()).toHaveLength(1);
 
     const post = reactionPosts()[0];
@@ -201,11 +210,19 @@ describe('comment interaction bar (jsdom)', () => {
       seen_user_reaction: '',
     });
 
+    // First request lands; the queued intent drains its own request with
+    // the fresh server echo as `seen`, and the settled display equals server truth.
     gate.resolve({ status: 200, body: { reaction_counts: { [HEART]: 5 }, user_reaction: HEART } });
     await flush();
+    expect(reactionPosts()).toHaveLength(2);
+    expect(JSON.parse(String(reactionPosts()[1].init!.body))).toMatchObject({
+      post_id: 'A',
+      reaction: HEART,
+      seen_user_reaction: HEART,
+    });
     const heartNow = container.querySelector('.comment-actions .reaction-main') as HTMLButtonElement;
-    expect(heartNow.querySelector('.action-count')!.textContent).toBe('5');
-    expect(heartNow.getAttribute('title')).toBe('Unlike');
+    expect(heartNow.querySelector('.action-count')!.textContent).toBe('3');
+    expect(heartNow.getAttribute('title')).toBe('Like');
     expect(toasts).toEqual([]);
   });
 
@@ -229,6 +246,49 @@ describe('comment interaction bar (jsdom)', () => {
     expect(heartNow.getAttribute('title')).toBe('Like');
     expect(heartNow.disabled).toBe(false);
     expect(toasts).toEqual(['Interaction failed \u2014 the action was not saved']);
+  });
+
+  it('two rapid heart clicks send two coherent toggles and settle on server truth', async () => {
+    routes.set('/api/feed/commentsGET', () => ({
+      body: [commentRow('A', null, { reaction_counts: { [HEART]: 3 }, user_reaction: undefined })],
+    }));
+    let call = 0;
+    routes.set('/api/feed/reactionPOST', () => {
+      call += 1;
+      // Click 1 likes (3 → 4), click 2 unlikes back to the standing count.
+      if (call === 1) return { status: 200, body: { reaction_counts: { [HEART]: 4 }, user_reaction: HEART } };
+      return { status: 200, body: { reaction_counts: { [HEART]: 3 }, user_reaction: null } };
+    });
+    await mount(createElement(PostCommentThread, { post: feedPost }));
+
+    const heart = container.querySelector('.comment-actions .reaction-main') as HTMLButtonElement;
+    expect(heart.querySelector('.action-count')!.textContent).toBe('3');
+    await click(heart);
+    // Each click registers a visible change — never swallowed.
+    expect(heart.querySelector('.action-count')!.textContent).toBe('4');
+    await click(container.querySelector('.comment-actions .reaction-main') as HTMLButtonElement);
+    expect(heart.querySelector('.action-count')!.textContent).toBe('3');
+    await flush();
+
+    // Exactly two requests, FIFO; the second runs against the confirmed
+    // truth of the first (seen = HEART, not a stale '').
+    const posts = reactionPosts();
+    expect(posts).toHaveLength(2);
+    expect(JSON.parse(String(posts[0].init!.body))).toMatchObject({
+      post_id: 'A',
+      reaction: HEART,
+      seen_user_reaction: '',
+    });
+    expect(JSON.parse(String(posts[1].init!.body))).toMatchObject({
+      post_id: 'A',
+      reaction: HEART,
+      seen_user_reaction: HEART,
+    });
+    // Settled display equals server truth — no count corruption.
+    const heartNow = container.querySelector('.comment-actions .reaction-main') as HTMLButtonElement;
+    expect(heartNow.querySelector('.action-count')!.textContent).toBe('3');
+    expect(heartNow.getAttribute('title')).toBe('Like');
+    expect(toasts).toEqual([]);
   });
 
   it('sends the reply with parent_reply_id and trimmed content', async () => {
@@ -339,6 +399,30 @@ describe('CommentReactionBar vote branch (round-16)', () => {
     expect(heartCount()).toBe('7');
     expect(chipCount('👍')).toBe('2');
     expect(voteBodies()).toEqual(['up']); // first click is a fresh 'up'
+  });
+
+  it('vote: the chip flip lands instantly, then reverts with a toast when the server rejects', async () => {
+    await mountBar({ reaction_counts: { '👍': 1 }, my_vote: null });
+    const gate = deferred();
+    let call = 0;
+    routes.set('/api/groups/votePOST', () => {
+      call += 1;
+      if (call === 1) return gate.promise;
+      return { status: 200, body: { upvotes: 0, downvotes: 0, my_vote: null, ratio: null, federated: true } };
+    });
+
+    // Click is never gated: the 👍 chip and count move the moment it lands,
+    // while the POST is still pending.
+    await openPicker();
+    await click(popoverBtn('👍'));
+    expect(chipCount('👍')).toBe('2');
+    expect(voteBodies()).toEqual(['up']);
+
+    // Confirmed failure reverts the optimistic state and surfaces it.
+    gate.resolve({ status: 500, body: 'boom' });
+    await flush();
+    expect(chipCount('👍')).toBe('1');
+    expect(toasts).toEqual(['Interaction failed \u2014 the action was not saved']);
   });
 
   it('W2: like then unlike is exactly two calls — up, then a single clear', async () => {
