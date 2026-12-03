@@ -195,8 +195,11 @@ response. Where current code diverges from this contract, the suite failure
   a new `appview_posts` row + original `repost_count` bump; `https://` feed
   target → `reshare_appview_original` (`:37`), `message = "Reshared"` with
   the same local observables. v2 reshares have **no federation**: the handler
-  contains no AP Announce/Boost outbound seam (zero `ap_activities` /
-  `ap_delivery_queue` rows) — documented product gap, not a dispatch.
+  contains no AP Announce/Boost outbound seam — documented product gap, not a
+  dispatch. Observed (suite red): with AP actors enabled the reshare's own
+  quote-post record write still mirrors a generic outbound `Create` through
+  `ap::bridge::after_write` (`bridge.rs:557`, gated at `:566`); no `Announce`
+  is ever produced.
 - **Suite**: `src/api/capabilities_repost.tests.rs`
   (`test_module = "capabilities_repost_tests"`, two cases, drift guard).
 - **Evidence**: `src/api/posts/repost.rs:114` (handler),
