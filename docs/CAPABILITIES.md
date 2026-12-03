@@ -121,6 +121,12 @@ response. Where current code diverges from this contract, the suite failure
   (`feed/mod.rs:6131-6137`), so identity-substitution stays forbidden and
   the `at-origin-linked` case asserts `like_identity="linked"` against
   observed behavior.
+- **Reaction lexicon note**: REACT-001 AT-target reactions are not
+  expressible on AT until a ratified lexicon exists. Tracked candidate =
+  `community.lexicon.interaction.reaction` (Atmosphere discourse topic
+  1467, draft 2026-11; prior art: Tangled `org.tangled.feed.reaction`
+  Unicode enum, `community.lexicon.interaction.like`). **Change rule**:
+  when a reaction lexicon is ratified, add AT reaction targets for it.
 
 ### VOTE-001 — Group vote federation
 - **Contexts**: `multi-identity` × `ap-community` (Mastodon/Lemmy/PieFed).
