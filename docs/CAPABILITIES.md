@@ -55,7 +55,16 @@ response. Where current code diverges from this contract, the suite failure
 ### IMPORT-001 — Mastodon archive import
 - **Contexts**: `native` × `bytescape`.
 - **Contract**: an uploaded archive is re-materialized as local posts for
-  the importing user; the import step itself performs no federation.
+  the importing user; the import step itself performs no federation —
+  `posts.is_imported = true` tied to a completed `import_sessions` row, the
+  archive owner identity stored, zero `ap_activities` /
+  `ap_delivery_queue` rows (parse phase is ZIP-only, no network —
+  `import_mastodon.rs:936`).
+- **Suite**: `src/api/capabilities_import.tests.rs`
+  (`test_module = "capabilities_import_tests"`, one case, drift guard);
+  route `POST /api/import/mastodon` (`import_mastodon.rs:1068` →
+  `import_mastodon_archive` `:1090`), core `import_mastodon_archive_from_path`
+  (`:922`).
 - **Evidence**: `src/api/import_mastodon.rs:922` (core),
   `:1069` (route), `:1090` (handler).
 
