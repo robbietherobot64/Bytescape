@@ -343,7 +343,12 @@ export default function App() {
 
   // Situational badge: events notifications (RSVPs, event updates) on the
   // Events nav item. Message unread counts badge the chat launcher itself.
+  // Owner-reported regression: the mount-time GET /api/notifications fired
+  // 401 while the user was still on the login screen (no session yet). Gate
+  // on phase so the poll never runs unauthenticated; with a token present at
+  // mount (phase 'app') the immediate poll() still fills the badge at boot.
   useEffect(() => {
+    if (phase !== 'app') return;
     let alive = true;
     const poll = () => {
       api<Array<{ type?: string; read?: boolean }>>('/api/notifications')
@@ -364,7 +369,7 @@ export default function App() {
       clearInterval(interval);
       window.removeEventListener('bytescape:notificationsChanged', poll);
     };
-  }, []);
+  }, [phase]);
 
   useEffect(() => {
     const handler = () => {
