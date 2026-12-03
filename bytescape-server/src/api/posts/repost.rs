@@ -766,12 +766,14 @@ mod tests {
         teardown(&h, &[resp.post_id], None, &[]).await;
     }
 
-    /// FIX (b) regression — the AP bridge twin row (`https://…/@user/objects/…`)
-    /// stored `embeds` empty while the source row carried
-    /// `[{type:"quote",uri:<original>}]`, so profile feeds (which may serve the
-    /// twin) never rendered the quote card for a reshare.
+    /// FIX (b) regression + REPOST-001 — the source row must carry the
+    /// quote embed `[{type:"quote",uri:<original>}]` (profile/quote feeds
+    /// render the card from it). The reshare itself is local-only: it must
+    /// NOT mirror an AP bridge twin `Create` for the reshare record, even
+    /// for a fully AP-issued actor (contract: v2 reshares have no
+    /// federation; Announce/Boost is out of scope entirely).
     #[tokio::test]
-    async fn repost_carries_quote_embed_into_ap_bridge_twin() {
+    async fn repost_is_local_only_and_carries_quote_embed() {
         crate::ap::testutil::enable_ap_flags();
         let Some(h) = setup().await else { return };
         // The bridge only mirrors actors with AP issued (ap_enabled + actor URL).
@@ -805,21 +807,23 @@ mod tests {
                 .fetch_one(&h.pool)
                 .await
                 .expect("source row");
-        assert_eq!(source_embeds, Some(expected.clone()), "source row carries the quote embed");
+        assert_eq!(source_embeds, Some(expected), "source row carries the quote embed");
 
-        let twin: Option<(Option<serde_json::Value>,)> = sqlx::query_as(
-            "SELECT t.embeds FROM appview_posts t \
-             JOIN ap_activities a ON t.uri = a.object_id \
-             WHERE a.local_uri = $1 LIMIT 1",
+        // REPOST-001: the bridge must not mirror the reshare. `after_write`
+        // is gated off for reshares, so no `ap_activities` Create exists
+        // whose object is the reshare record — with AP actors fully issued.
+        let (mirrored,): (i64,) = sqlx::query_as(
+            "SELECT count(*) FROM ap_activities WHERE local_uri = $1",
         )
         .bind(&resp.post_id)
-        .fetch_optional(&h.pool)
+        .fetch_one(&h.pool)
         .await
-        .expect("twin query");
-        let Some((twin_embeds,)) = twin else {
-            panic!("no AP bridge twin row for {}", resp.post_id);
-        };
-        assert_eq!(twin_embeds, Some(expected), "the twin row must preserve the quote embed");
+        .expect("mirrored query");
+        assert_eq!(
+            mirrored, 0,
+            "reshare must stay local-only: no AP bridge twin for {}",
+            resp.post_id
+        );
 
         teardown(&h, &[resp.post_id, orig_uri], None, &[]).await;
     }
