@@ -57,8 +57,40 @@ fi
 systemctl enable --now caddy
 
 echo "==> 3/6 Static OAuth client metadata (durable; independent of app)"
+# Generated from $DOMAIN at provision time: every host's client_id and URIs
+# must share its own origin or Bluesky's PAR rejects the client as
+# origin-mismatched (a verbatim prod copy breaks login on any non-prod host,
+# which is what happened on test.bytescape.social). The field set/shapes
+# below are byte-identical to deploy/client-metadata.json for
+# DOMAIN=bytescape.social; "scope" must stay byte-identical to
+# oauth::bluesky::BSKY_OAUTH_SCOPES or authorization fails with
+# "Scope ... is not declared in the client metadata".
 mkdir -p "$STATIC_DIR"
-cp "$DEPLOY_DIR/client-metadata.json" "$STATIC_DIR/client-metadata.json"
+cat > "$STATIC_DIR/client-metadata.json" <<EOF
+{
+ "client_id": "https://$DOMAIN/oauth/client-metadata.json",
+ "client_name": "Bytescape",
+ "client_uri": "https://$DOMAIN",
+ "logo_uri": "https://$DOMAIN/logo.png",
+ "tos_uri": "https://$DOMAIN/tos",
+ "policy_uri": "https://$DOMAIN/privacy",
+ "redirect_uris": [
+  "http://127.0.0.1:8080/api/auth/bluesky/callback",
+  "https://$DOMAIN/api/auth/bluesky/callback"
+ ],
+ "scope": "atproto transition:generic:basic rpc:app.bsky.actor.getProfile?aud=did:web:api.bsky.app%23bsky_appview rpc:app.bsky.actor.getPreferences?aud=did:web:api.bsky.app%23bsky_appview rpc:app.bsky.actor.putPreferences?aud=did:web:api.bsky.app%23bsky_appview rpc:app.bsky.actor.getProfiles?aud=did:web:api.bsky.app%23bsky_appview rpc:app.bsky.graph.getFollows?aud=did:web:api.bsky.app%23bsky_appview rpc:app.bsky.graph.getFollowers?aud=did:web:api.bsky.app%23bsky_appview rpc:app.bsky.feed.getTimeline?aud=did:web:api.bsky.app%23bsky_appview rpc:app.bsky.feed.getAuthorFeed?aud=did:web:api.bsky.app%23bsky_appview rpc:app.bsky.feed.getFeed?aud=did:web:api.bsky.app%23bsky_appview rpc:app.bsky.feed.getFeedGenerator?aud=did:web:api.bsky.app%23bsky_appview rpc:app.bsky.feed.searchActors?aud=did:web:api.bsky.app%23bsky_appview rpc:app.bsky.feed.searchPosts?aud=did:web:api.bsky.app%23bsky_appview rpc:app.bsky.feed.post?aud=did:web:api.bsky.app%23bsky_appview repo:app.bsky.feed.post repo:app.bsky.feed.like repo:app.bsky.feed.repost repo:app.bsky.graph.follow repo:app.bsky.feed.generator repo:com.bytescape.story repo:community.lexicon.calendar.event repo:community.lexicon.calendar.rsvp repo:com.bytescape.exchange.listing repo:app.bsky.actor.status blob:*/* rpc:com.atproto.identity.resolveHandle?aud=did:web:api.bsky.app%23bsky_appview rpc:chat.bsky.convo.getConvoForMembers?aud=did:web:api.bsky.chat%23bsky_chat rpc:chat.bsky.convo.getConvo?aud=did:web:api.bsky.chat%23bsky_chat rpc:chat.bsky.convo.listConvos?aud=did:web:api.bsky.chat%23bsky_chat rpc:chat.bsky.convo.getMessages?aud=did:web:api.bsky.chat%23bsky_chat rpc:chat.bsky.convo.sendMessage?aud=did:web:api.bsky.chat%23bsky_chat repo:app.bsky.feed.post?action=create",
+ "grant_types": [
+  "authorization_code",
+  "refresh_token"
+ ],
+ "response_types": [
+  "code"
+ ],
+ "token_endpoint_auth_method": "none",
+ "application_type": "native",
+ "dpop_bound_access_tokens": true
+}
+EOF
 chmod 644 "$STATIC_DIR/client-metadata.json"
 
 echo "==> 4/6 Caddyfile"
