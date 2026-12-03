@@ -12,13 +12,14 @@
 //! * AP target WITH a Mastodon link → `ApHomeRest` (`follow.rs:108`) — the
 //!   home-REST follow runs against the linked instance (loopback stub).
 //!
-//! The linked-Bluesky sub-case (`AtCreateRecord`, `follow.rs:106`) is asserted
-//! spec-expected — HTTP 200 + a `bluesky_import` row — but stays RED offline:
-//! dispatch reaches `oauth::bluesky::resolve_handle`, which hardcodes
-//! `https://api.bsky.app` (`src/oauth/bluesky.rs:1884`) with no offline seam,
-//! so the request fails with HTTP 500 before any record is written. The
-//! assertion encodes the manifest `expectation` — never observed behavior —
-//! per Phase C directive: red with mapping evidence, never a silent skip.
+//! The linked-Bluesky sub-case (`AtCreateRecord`, `follow.rs:106`) dispatches
+//! through `oauth::bluesky::resolve_handle` (identity resolve) and
+//! `repo_write` (createRecord). Both are served by loopback stubs offline:
+//! `resolve_handle` reads its base from the `BYTESCAPE_BLUESKY_RESOLVE_BASE`
+//! seam (production default unchanged: `https://api.bsky.app`), and the PDS
+//! base comes from the linked account's `metadata.pds_url`. Assertions encode
+//! the manifest `expectation` — HTTP 200 + a `bluesky_import` row carrying the
+//! caller's DID as identity — never observed behavior.
 
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
@@ -33,6 +34,7 @@ use crate::ap::testutil::{
 };
 use crate::auth;
 use crate::db;
+use crate::pds::test_support::{stub_http_seq, StubReply};
 use crate::AppState;
 
 /// Machine-parseable capability manifest (crate-local so tests can embed it).
@@ -43,13 +45,11 @@ const DOC: &str = include_str!("../../../docs/CAPABILITIES.md");
 /// PUBLIC directory and must never happen in tests (REACT exemplar
 /// convention).
 const CLOSED_PLC: &str = "http://127.0.0.1:9";
-/// Refused loopback port used as `HTTPS_PROXY` while the linked-Bluesky case
-/// runs: `resolve_handle` hardcodes `https://api.bsky.app`
-/// (`src/oauth/bluesky.rs:1884`), and reqwest 0.12 reads env proxies at
-/// client-build time (`feed_http`, `feed/mod.rs:2315`). Proxied to a refused
-/// port, the outbound attempt fails fast and deterministically whether or not
-/// this environment has internet — no external network, no nondeterminism.
-const CLOSED_HOST: &str = "http://127.0.0.1:1";
+/// Env seam read by `oauth::bluesky::resolve_handle` (production default
+/// `https://api.bsky.app`, unchanged when unset). The linked-Bluesky case
+/// points it at a loopback stub for the duration of one request — deterministic
+/// offline, no external network, no `HTTPS_PROXY` client-build race.
+const RESOLVE_BASE_ENV: &str = "BYTESCAPE_BLUESKY_RESOLVE_BASE";
 
 /// Panic harness — a missing DATABASE_URL / incomplete config is a broken
 /// test environment, never a silent skip (Phase C directive: no Option-None
@@ -169,12 +169,9 @@ async fn follow_case_at_target_without_bluesky_link_404s() {
 // Case (at-origin × at, linked-bluesky → AtCreateRecord, follow.rs:106): the
 // spec expects dispatch to the external PDS follow — HTTP 200 and a
 // `bluesky_import` row with the caller's DID recorded as identity.
-// RED offline: dispatch reaches oauth::bluesky::resolve_handle, which
-// hardcodes https://api.bsky.app (src/oauth/bluesky.rs:1884) with no offline
-// seam; HTTPS_PROXY points at a refused port so the attempt fails fast and
-// deterministically (no external network regardless of environment), the
-// handler maps it to HTTP 500 (follow.rs:261-263), and no row is written —
-// confirmed parity gap with mapping evidence, never a silent skip.
+// Both outbound hops run against loopback stubs offline: the identity resolve
+// via the BYTESCAPE_BLUESKY_RESOLVE_BASE seam (production default unchanged)
+// and the createRecord write via the linked account's metadata.pds_url.
 // ---------------------------------------------------------------------------
 #[tokio::test]
 async fn follow_case_at_linked_bluesky_dispatches_at_create_record() {
@@ -185,6 +182,27 @@ async fn follow_case_at_linked_bluesky_dispatches_at_create_record() {
         .await
         .expect("create native user");
     let did = format!("did:plc:capflink{u}");
+
+    // Loopback stub serving BOTH hops, one reply per connection (the stub
+    // closes each): GET resolveHandle → the subject DID, POST createRecord →
+    // the follow record written into the caller's repo.
+    let subject_did = format!("did:plc:capfsubj{u}");
+    let follow_uri = format!("at://{did}/app.bsky.graph.follow/follow{u}");
+    let (base, _seen, stub) = stub_http_seq(vec![
+        StubReply::Respond(
+            "HTTP/1.1 200 OK".to_string(),
+            json!({ "did": subject_did }).to_string(),
+        ),
+        StubReply::Respond(
+            "HTTP/1.1 200 OK".to_string(),
+            json!({ "uri": follow_uri, "cid": "bafyfollowstub" }).to_string(),
+        ),
+    ]);
+
+    // Linked Bluesky account: fresh token (now+1h ⇒ fresh_token never
+    // refreshes), decodable 32-byte DPoP hex, metadata carries the stub PDS
+    // url (the createRecord target).
+    let dpop_hex = "11".repeat(32);
     db::accounts::LinkedAccountRow::create(
         &pool,
         user.id,
@@ -193,20 +211,18 @@ async fn follow_case_at_linked_bluesky_dispatches_at_create_record() {
         &format!("{u}.bsky.social"),
         "tok",
         None,
+        Some(chrono::Utc::now() + chrono::Duration::hours(1)),
+        Some(&dpop_hex),
         None,
-        None,
-        None,
-        &json!({ "pds_url": "https://pds.test" }),
+        &json!({ "pds_url": base, "did": did }),
     )
     .await
     .expect("link bluesky account");
     let token = auth::create_token(user.id, &username, &state.config.jwt_secret).expect("token");
 
-    // Deterministic offline dispatch: proxy the hardcoded https://api.bsky.app
-    // resolve at a refused loopback port for the duration of this request
-    // only (reqwest reads env proxies when feed_http builds the client).
-    let prior = std::env::var("HTTPS_PROXY").ok();
-    unsafe { std::env::set_var("HTTPS_PROXY", CLOSED_HOST) };
+    // Point the identity-resolve seam at the stub for this request only.
+    let prior = std::env::var(RESOLVE_BASE_ENV).ok();
+    unsafe { std::env::set_var(RESOLVE_BASE_ENV, &base) };
     let (status, body) = post_follow(
         &state,
         &token,
@@ -214,8 +230,8 @@ async fn follow_case_at_linked_bluesky_dispatches_at_create_record() {
     )
     .await;
     match prior {
-        Some(v) => unsafe { std::env::set_var("HTTPS_PROXY", v) },
-        None => unsafe { std::env::remove_var("HTTPS_PROXY") },
+        Some(v) => unsafe { std::env::set_var(RESOLVE_BASE_ENV, v) },
+        None => unsafe { std::env::remove_var(RESOLVE_BASE_ENV) },
     }
 
     assert_eq!(
@@ -223,22 +239,25 @@ async fn follow_case_at_linked_bluesky_dispatches_at_create_record() {
         StatusCode::OK,
         "FOLLOW-001 (capabilities.toml, at-origin × at, linked-bluesky): \
          \"Following an AT target with a linked Bluesky account dispatches to \
-         AtCreateRecord (external PDS follow)\" — spec expects 200; observed \
-         divergence: oauth::bluesky::resolve_handle hardcodes \
-         https://api.bsky.app (src/oauth/bluesky.rs:1884), no offline seam, \
-         follow.rs:261-263 maps the connection failure to HTTP 500 \
-         (confirmed parity gap): {body}"
+         AtCreateRecord (external PDS follow)\" — spec expects 200: {body}"
     );
     let rows = db::follows::FollowRow::list_by_user(&pool, user.id)
         .await
         .expect("follow rows");
-    assert!(
-        rows.iter().any(|r| r.follow_type == "bluesky_import"),
-        "FOLLOW-001: AtCreateRecord dispatch must record a bluesky_import \
-         row with identity = the caller's DID ({did}), got: {rows:?}"
+    let imported = rows.iter().find(|r| r.follow_type == "bluesky_import")
+        .unwrap_or_else(|| panic!(
+            "FOLLOW-001: AtCreateRecord dispatch must record a bluesky_import \
+             row, got: {rows:?}"
+        ));
+    assert_eq!(
+        imported.source_platform.as_deref(),
+        Some(did.as_str()),
+        "FOLLOW-001: the bluesky_import row must carry the caller's DID as \
+         identity: {imported:?}"
     );
 
     cleanup_user(&pool, user.id).await;
+    stub.join().expect("stub thread");
 }
 
 // ---------------------------------------------------------------------------

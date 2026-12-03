@@ -1880,9 +1880,23 @@ pub async fn unfollow_user(
     delete_record(db, acct, "app.bsky.graph.follow", follow_rkey).await
 }
 
+/// Testability seam for [`resolve_handle`]: the identity-resolve base URL.
+/// Production default is the hardcoded public AppView (`https://api.bsky.app`)
+/// — byte-identical to the pre-seam behavior. Offline parity suites point it at
+/// a loopback stub via `BYTESCAPE_BLUESKY_RESOLVE_BASE` instead of racing the
+/// process-global `HTTPS_PROXY` at reqwest client-build time. Read per call
+/// (handle resolution is a cold, user-initiated path) so a suite can set and
+/// restore the variable without a cache holding the stub past its lifetime.
+fn resolve_base() -> String {
+    std::env::var("BYTESCAPE_BLUESKY_RESOLVE_BASE")
+        .unwrap_or_else(|_| "https://api.bsky.app".to_string())
+        .trim_end_matches('/')
+        .to_string()
+}
+
 /// Resolve a Bluesky handle to a DID using the public API.
 pub async fn resolve_handle(http: &reqwest::Client, handle: &str) -> Result<String, String> {
-    let url = format!("https://api.bsky.app/xrpc/com.atproto.identity.resolveHandle?handle={}", urlencoding(handle));
+    let url = format!("{}/xrpc/com.atproto.identity.resolveHandle?handle={}", resolve_base(), urlencoding(handle));
     let resp = http.get(&url).send().await
         .map_err(|e| format!("Bluesky resolve failed: {}", e))?;
     let json: serde_json::Value = resp.json().await

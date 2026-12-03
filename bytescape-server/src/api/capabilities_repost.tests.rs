@@ -18,8 +18,7 @@
 //!   exists).
 //!
 //! Fully offline: seeding uses direct row inserts (did:plc minting and PDS
-//! network writes are never exercised), no `HTTPS_PROXY` mutation (races
-//! FOLLOW's proxy flip under threaded `cargo test`).
+//! network writes are never exercised), no env-var mutation.
 //!
 //! Convention reference: COMMENT suite head
 //! (`capabilities_comment_tests.rs` lines 27-120) — panic harness (no

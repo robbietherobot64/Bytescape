@@ -16,8 +16,7 @@
 //! (`import_instagram.rs:1077`, `FixtureZip` `:1061`, `mod fixtures` is
 //! `pub(crate)`) — same precedent as the module's own tests. The archive
 //! carries a minimal `outbox.json` (one well-formed Create) + `actor.json`;
-//! no network, no `HTTPS_PROXY` mutation (races FOLLOW's proxy flip under
-//! threaded `cargo test`).
+//! no network, no env-var mutation (resolve seams are per-suite loopback).
 //!
 //! Convention reference: COMMENT suite head
 //! (`capabilities_comment_tests.rs` lines 27-120) — panic harness (no
