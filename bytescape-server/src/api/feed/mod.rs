@@ -5696,10 +5696,15 @@ async fn post_reaction(
         if let Some((rkey, identity)) = result {
             // Home-REST rows also record the resolved home status id in its
             // own slot: `home_rest_unreact` prefers it over the record-id slot
-            // (the 089 migration's field for legacy rows).
-            let mut meta = serde_json::json!({"bluesky_like_rkey": rkey, "like_identity": identity});
-            if identity == "home-rest" {
-                meta["home_status_id"] = rkey.clone().into();
+            // (the 089 migration's field for legacy rows). An empty id slot
+            // (identity selected, dispatch failed → nothing federated) stamps
+            // only the identity — undo then has no rkey and no-ops honestly.
+            let mut meta = serde_json::json!({"like_identity": identity});
+            if let Some(rkey) = rkey.filter(|r| !r.is_empty()) {
+                meta["bluesky_like_rkey"] = rkey.clone().into();
+                if identity == "home-rest" {
+                    meta["home_status_id"] = rkey.into();
+                }
             }
             crate::db::reactions::update_metadata(&state.db, user_id, &req.post_id, "bluesky", meta)
                 .await?;
@@ -6034,6 +6039,13 @@ pub(crate) async fn provision_ap_actor(state: &AppState, user_id: Uuid) -> Resul
     if user.ap_enabled && user.ap_actor_id.is_some() {
         return Ok(());
     }
+    // Mastodon signups: the home-instance actor IS this account's AP identity
+    // (realignment 2026-11-14) — issuance would refuse to mint (ap/issue.rs
+    // guard) and fail the caller. A vote/reaction by such an identity is still
+    // an AP action (VOTE-001), so treat it as provisioned, never mint.
+    if linked_mastodon_account(&state.db, user_id).await?.is_some() {
+        return Ok(());
+    }
     crate::ap::issue::issue_actor_for_user(state, user_id)
         .await
         .map_err(|e| AppError::Internal(format!("AP actor issuance failed: {e}")))?;
@@ -6045,7 +6057,9 @@ pub(crate) async fn provision_ap_actor(state: &AppState, user_id: Uuid) -> Resul
 /// switching to a negative emoji (or clearing the reaction) undoes it.
 /// `existing_rkey` is the metadata `bluesky_like_rkey` on the current row, if
 /// any — its presence is what "already federated" means. Returns the new
-/// `(rkey, identity)` when a Like was just created, for the caller to persist.
+/// `(record id slot, identity)` when a Like was dispatched or an identity was
+/// selected but its dispatch failed (`None` id slot), for the caller to
+/// persist.
 pub(crate) async fn sync_federated_like(
     source: &str,
     state: &AppState,
@@ -6054,7 +6068,7 @@ pub(crate) async fn sync_federated_like(
     user_id: Uuid,
     cid: Option<&str>,
     existing_rkey: Option<&str>,
-) -> Result<Option<(String, &'static str)>, AppError> {
+) -> Result<Option<(Option<String>, &'static str)>, AppError> {
     match (is_negative, existing_rkey) {
         (false, None) => {
             perform_platform_react(source, state, post_id, false, None, user_id, cid).await
@@ -6080,10 +6094,13 @@ pub(crate) async fn sync_federated_like(
 
 /// Federate a reaction on `post_id`. Routing is by the target's own URI scheme
 /// ([`reaction_target`]); identity provisioning is on demand so every account
-/// shape can react. Returns `(record id, identity)` where `identity` names
-/// where the record lives — `"ap"` (AP actor), `"linked"` (the user's real
-/// Bluesky account), `"native"` (their minted Bytescape PDS) — so
-/// [`perform_platform_unreact`] undoes it on the same identity.
+/// shape can react. Returns `(record id slot, identity)` where `identity`
+/// names where the record lives — `"ap"` (AP actor), `"linked"` (the user's
+/// real Bluesky account), `"native"` (their minted Bytescape PDS) — so
+/// [`perform_platform_unreact`] undoes it on the same identity. The record-id
+/// slot is `None` when the selected identity could not dispatch: the reaction
+/// stays local, nothing was federated (undo is then a no-op), and the identity
+/// stamp still names the selected identity — never a minted substitute.
 pub(crate) async fn perform_platform_react(
     source: &str,
     state: &AppState,
@@ -6092,7 +6109,7 @@ pub(crate) async fn perform_platform_react(
     _status_url: Option<&str>,
     user_id: Uuid,
     cid: Option<&str>,
-) -> Result<Option<(String, &'static str)>, AppError> {
+) -> Result<Option<(Option<String>, &'static str)>, AppError> {
     let target = reaction_target(post_id, source)
         .ok_or_else(|| AppError::BadRequest(format!("unsupported reaction source: {source}")))?;
     if is_negative {
@@ -6106,7 +6123,9 @@ pub(crate) async fn perform_platform_react(
             // cutover, no minted-actor path for this cohort. Stale read-only
             // grants fail loudly with a re-link error (1.2), never silently.
             if let Some(acct) = linked_mastodon_account(&state.db, user_id).await? {
-                return home_rest_react(state, user_id, &acct, post_id).await;
+                return home_rest_react(state, user_id, &acct, post_id)
+                    .await
+                    .map(|opt| opt.map(|(id, identity)| (Some(id), identity)));
             }
             // Bluesky/email signups: the minted AP actor IS their fediverse
             // presence — issue it on demand if signup-era issuance never ran
@@ -6115,7 +6134,7 @@ pub(crate) async fn perform_platform_react(
             let id = crate::ap::bridge::ui_like(&state.db, user_id, post_id)
                 .await
                 .map_err(|e| AppError::Internal(format!("AP like failed: {e}")))?;
-            Ok(Some((id, "ap")))
+            Ok(Some((Some(id), "ap")))
         }
         ReactionTarget::At => {
             let cid = match crate::oauth::bluesky::canonical_cid(cid.unwrap_or("")) {
@@ -6129,12 +6148,20 @@ pub(crate) async fn perform_platform_react(
             // back to their minted Bytescape PDS identity (created on demand),
             // the only option for accounts without a Bluesky link.
             if let Some(acct) = linked_bluesky_account(&state.db, user_id).await? {
-                match oauth::bluesky::like_post(&state.db, &acct, post_id, &cid).await {
-                    Ok(rkey) => return Ok(Some((rkey, "linked"))),
-                    Err(e) => tracing::warn!(
-                        "[react] linked Bluesky like failed ({e}); falling back to minted identity"
-                    ),
-                }
+                return match oauth::bluesky::like_post(&state.db, &acct, post_id, &cid).await {
+                    Ok(rkey) => Ok(Some((Some(rkey), "linked"))),
+                    Err(e) => {
+                        // Identity-substitution forbidden: a real linked
+                        // identity was selected, so never fall back to the
+                        // minted PDS. The reaction stays local (nothing
+                        // federated → undo is a no-op) and the stamp still
+                        // names the identity that owns it.
+                        tracing::warn!(
+                            "[react] linked Bluesky like failed ({e}); reaction stays local under the linked identity"
+                        );
+                        Ok(Some((None, "linked")))
+                    }
+                };
             }
             let did = minted_pds_did(state, user_id).await?;
             let rkey = {
@@ -6155,7 +6182,7 @@ pub(crate) async fn perform_platform_react(
                 Some(&state.config.domain),
             )
             .await?;
-            Ok(Some((rkey, "native")))
+            Ok(Some((Some(rkey), "native")))
         }
     }
 }

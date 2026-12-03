@@ -1628,12 +1628,16 @@ async fn add_reaction(
     .await?;
     db::reactions::ReactionRow::upsert(&state.db, &body.uri, user_id, &body.emoji).await?;
     if let Some((rkey, identity)) = result {
+        let mut meta = serde_json::json!({"like_identity": identity});
+        if let Some(rkey) = rkey.filter(|r| !r.is_empty()) {
+            meta["bluesky_like_rkey"] = rkey.into();
+        }
         db::reactions::update_metadata(
             &state.db,
             user_id,
             &body.uri,
             "bluesky",
-            serde_json::json!({"bluesky_like_rkey": rkey, "like_identity": identity}),
+            meta,
         )
         .await?;
     }
