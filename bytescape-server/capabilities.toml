@@ -42,8 +42,8 @@ target = "bytescape"
 adapter = ""
 expectation = "An uploaded Mastodon archive yields native local posts for the importing user, counted in (imported_posts, session_id, errors), with zero outbound federation from the import step."
 evidence = "src/api/import_mastodon.rs:922"
-test_module = ""
-skip_reason = "Phase C: no import suite in the REACT-001 exemplar scope"
+test_module = "capabilities_import_tests"
+skip_reason = ""
 
 # ---------------------------------------------------------------------------
 # POST-001 — Composer post identity selection
