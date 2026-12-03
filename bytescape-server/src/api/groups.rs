@@ -260,13 +260,12 @@ async fn group_posts(
     // logged-out visitors get the same default 👍/👎 ratio and explicit-picks-
     // only ❤️ as logged-in ones (owner rules 1-2); `stamp_my_votes` /
     // `user_reaction` remain viewer-only inside.
+    // Issue #25: reconcile source counts and patch them in FIRST — the fold
+    // below must see source-true numbers on this response, not the ones the
+    // old fire-and-forget refresh (which landed after the render) would have
+    // corrected on the NEXT load, mid-view.
+    crate::api::feed::refresh_counts_for_render(&state.db, &mut posts).await;
     crate::api::feed::enrich_with_reactions(&state.db, &mut posts, viewer).await;
-    // Fire-and-forget count refresh for the community page (item: stale votes).
-    let uris: Vec<String> = posts.iter().map(|p| p.id.clone()).collect();
-    let db = state.db.clone();
-    tokio::spawn(async move {
-        crate::ap::public_feed::refresh_counts_for_posts(&db, &uris).await;
-    });
     Ok(Json(crate::api::feed::FeedResponse {
         cursor: None,
         has_more: posts.len() as i64 >= limit,

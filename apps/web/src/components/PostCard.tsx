@@ -7,6 +7,7 @@ import { authorNameSlot } from '../utils/authorName';
 import { communityContext } from '../utils/community';
 import { replyPrefillText } from '../utils/replyPrefill';
 import { formatSourceBadgeLabel } from '../utils/formatSource';
+import { useLiveCounts, type LiveCountEntry } from '../utils/useLiveCounts';
 import StoryPreviewCard from './stories/StoryPreviewCard';
 import PostChips from './PostChips';
 import SafeMarkdown from './SafeMarkdown';
@@ -398,6 +399,15 @@ export default function PostCard({
   const [selectedEmoji, setSelectedEmoji] = useState(post.user_reaction || '');
   const [likeDelta, setLikeDelta] = useState(0);
   const [localCounts, setLocalCounts] = useState<Record<string, number>>(post.reaction_counts || {});
+  // Live counts (gh-25): the last `likes_count` a /api/counts poll delivered.
+  // Until the first poll lands, the heart renders `post.likes_count + likeDelta`
+  // (load-time snapshot + in-session deltas); afterwards the poll value is the
+  // base and in-session toggles adjust it directly.
+  const [serverLikes, setServerLikes] = useState<number | null>(null);
+  // In-handler mirror of `serverLikes`: async handlers must read the LIVE
+  // polled value, not the closure's render-time snapshot (a poll can land
+  // while a reaction request is in flight).
+  const serverLikesRef = useRef<number | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [resharing, setResharing] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -407,6 +417,42 @@ export default function PostCard({
   const [menuOpen, setMenuOpen] = useState(false);
   const [muting, setMuting] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  // Live counts (gh-25): subscribe this post's uri (post.id IS the uri) to the
+  // shared ~4s /api/counts poll. Every entry is fresher source truth: fold it
+  // in wholesale — fetch failures never reach here (the hook swallows them),
+  // so displayed counts converge and are never clobbered.
+  useLiveCounts(post.id, (entry: LiveCountEntry) => {
+    if (typeof entry.likes_count === 'number') {
+      serverLikesRef.current = entry.likes_count;
+      setServerLikes(entry.likes_count);
+    }
+    if (entry.reaction_counts) {
+      const next: Record<string, number> = { ...entry.reaction_counts };
+      // Group 👍/👎 chips read `localCounts`; expose the vote fold through the
+      // optional upvote/downvote fields with the same fold the vote handler
+      // uses, so chips stay correct whether or not the map carries 👍/👎.
+      if (isGroup && typeof entry.upvotes === 'number') {
+        if (entry.upvotes > 0) next['👍'] = entry.upvotes; else delete next['👍'];
+      }
+      if (isGroup && typeof entry.downvotes === 'number') {
+        if (entry.downvotes > 0) next['👎'] = entry.downvotes; else delete next['👎'];
+      }
+      setLocalCounts(next);
+    } else if (isGroup && (typeof entry.upvotes === 'number' || typeof entry.downvotes === 'number')) {
+      // Vote-only entry (no reaction map): keep live emoji picks, fold votes.
+      setLocalCounts(prev => {
+        const next = { ...prev };
+        if (typeof entry.upvotes === 'number') {
+          if (entry.upvotes > 0) next['👍'] = entry.upvotes; else delete next['👍'];
+        }
+        if (typeof entry.downvotes === 'number') {
+          if (entry.downvotes > 0) next['👎'] = entry.downvotes; else delete next['👎'];
+        }
+        return next;
+      });
+    }
+  });
 
   const isLemmy = post.source.startsWith('lemmy');
 
@@ -462,6 +508,20 @@ export default function PostCard({
   // True while a reaction request for this post is in flight (double-click guard).
   const reactionInFlight = useRef(false);
 
+  // Heart count adjustment for one toggle step. Before the first live poll
+  // lands, the display is the load-time snapshot + likeDelta; afterwards the
+  // polled `likes_count` is the base and toggles adjust it directly — so an
+  // in-session toggle is never double-counted when the next poll arrives.
+  const bumpHeart = (diff: number) => {
+    if (serverLikesRef.current !== null) {
+      const next = serverLikesRef.current + diff;
+      serverLikesRef.current = next;
+      setServerLikes(next);
+    } else {
+      setLikeDelta(d => d + diff);
+    }
+  };
+
   const handleReaction = async (emoji: string) => {
     // Double-click guard: ignore duplicate toggles while a request for this
     // post is in flight (state `reacting` disables the buttons; the ref also
@@ -512,7 +572,7 @@ export default function PostCard({
         const wantHeart = !prevServerHeart;
         optimisticHeart = true;
         setSelectedEmoji(wantHeart ? '❤️' : '');
-        if (!isGroup) setLikeDelta(d => d + (wantHeart ? 1 : 0) - (prevServerHeart ? 1 : 0));
+        if (!isGroup) bumpHeart((wantHeart ? 1 : 0) - (prevServerHeart ? 1 : 0));
       }
       // Group ❤️ write-through (owner rule 1): a heart pick also writes an
       // upvote — one-way heart→upvote mapping. Vote FIRST so the chip ratio
@@ -567,19 +627,27 @@ export default function PostCard({
       // move the heart display optimistically (baseline: wasHeart), so a 😢/👎
       // click that displaces a standing heart still applies its -1 here.
       const shownHeart = emoji === '❤️' ? !prevServerHeart : wasHeart;
-      if (!isGroup) setLikeDelta(d => d + (nowHeart ? 1 : 0) - (shownHeart ? 1 : 0));
+      if (!isGroup) bumpHeart((nowHeart ? 1 : 0) - (shownHeart ? 1 : 0));
       if (data.reaction_counts) {
         if (isGroup) {
-          // The echo is the RAW reactions-table map (votes are NOT folded
-          // in). Replace would wipe the 👍/👎 ratio chips (owner rule 2), so
-          // carry the live vote chips across; the echo is authoritative for
-          // all other reaction-row keys (incl. ❤️).
+          // The echo is the RAW reactions-table map: votes are NOT folded
+          // in, and rows this click didn't touch may be omitted. It is
+          // authoritative for every key it carries, but an omitted key that
+          // isn't the emoji just picked is a live row this click never
+          // touched — carry it across instead of wiping it (clicks never
+          // clobber live emoji picks; the /api/counts poll still rebases
+          // the whole map wholesale within its interval). The 👍/👎 ratio
+          // chips are never in the echo: carry the live values across
+          // (owner rule 2), same precedence as before. An omitted PICKED
+          // emoji is a real clear (an un-heart returns no row) — it must
+          // drop to 0, not linger from prev.
           const echo: Record<string, number> = { ...data.reaction_counts };
           setLocalCounts(prev => {
-            const base: Record<string, number> = { ...prev };
-            if (base['👍']) echo['👍'] = base['👍'];
-            if (base['👎']) echo['👎'] = base['👎'];
-            return echo;
+            const next: Record<string, number> = { ...prev, ...echo };
+            if (prev['👍']) next['👍'] = prev['👍'];
+            if (prev['👎']) next['👎'] = prev['👎'];
+            if (!(emoji in echo)) delete next[emoji];
+            return next;
           });
         } else {
           setLocalCounts(data.reaction_counts);
@@ -600,7 +668,7 @@ export default function PostCard({
       // (delta baseline: pre-flip = prevServerHeart, displayed = flipped).
       if (emoji === '❤️' && optimisticHeart) {
         setSelectedEmoji(prevServerHeart ? '❤️' : '');
-        if (!isGroup) setLikeDelta(d => d + (prevServerHeart ? 1 : 0) - (!prevServerHeart ? 1 : 0));
+        if (!isGroup) bumpHeart((prevServerHeart ? 1 : 0) - (!prevServerHeart ? 1 : 0));
       }
       const relink = reactionErrorToastMessage(e);
       if (relink) {
@@ -777,7 +845,7 @@ export default function PostCard({
             title={selectedEmoji === '❤️' ? 'Unlike' : 'Like'}
           >
             ❤️
-            <span className="action-count">{post.likes_count + likeDelta}</span>
+            <span className="action-count">{serverLikes ?? (post.likes_count + likeDelta)}</span>
           </button>
         )}
         {/* Small affordance for the full reaction picker */}

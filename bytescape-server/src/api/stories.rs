@@ -888,6 +888,8 @@ pub(crate) async fn load_media_bytes(url: &str) -> Result<(Vec<u8>, String), App
             .to_string();
         return Ok((bytes, mime));
     }
+    crate::ap::remote::guard_url_with_policy(url, true)
+        .map_err(|e| AppError::BadRequest(format!("invalid media URL: {e}")))?;
     let resp = reqwest::get(url)
         .await
         .map_err(|e| AppError::BadRequest(format!("media fetch failed: {}", e)))?;
@@ -1482,6 +1484,10 @@ async fn fetch_blob_for_archive(db: &PgPool, did: &str, cid: &str) -> Option<(St
             urlencoding::encode(did),
             urlencoding::encode(cid)
         );
+        // Base comes from account metadata — skip unreachable/private targets.
+        if crate::ap::remote::guard_url_with_policy(&url, true).is_err() {
+            continue;
+        }
         let Ok(resp) = reqwest::Client::new()
             .get(&url)
             .timeout(std::time::Duration::from_secs(300))
@@ -1740,6 +1746,13 @@ async fn catchup_one(db: &PgPool, did: String, self_port: u16) {
             .await
             .unwrap_or_else(|_| "https://bsky.social".to_string())
     };
+    // Native base is our own loopback listener; guard only remote targets
+    // (DID-document-derived PDS URLs are attacker-influenced).
+    if !base.starts_with("http://127.0.0.1")
+        && crate::ap::remote::guard_url_with_policy(&base, true).is_err()
+    {
+        return;
+    }
     let url = format!(
         "{}/xrpc/com.atproto.repo.listRecords?repo={}&collection=com.bytescape.story&limit=50",
         base, did

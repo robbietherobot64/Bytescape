@@ -1139,6 +1139,11 @@ async fn import_at_listings(
                 continue;
             }
         };
+        // DID-document-derived — skip private/unreachable targets.
+        if let Err(error) = crate::ap::remote::guard_url_with_policy(&pds, true) {
+            failed.push(json!({"uri": uri, "error": error}));
+            continue;
+        }
         let response = match http
             .get(format!(
                 "{}/xrpc/com.atproto.repo.getRecord",
@@ -1314,16 +1319,7 @@ async fn update_listing_status(
     let updated = classifieds::find_listing(&state.db, &body.uri)
         .await?
         .ok_or_else(|| AppError::Internal("listing vanished after status update".into()))?;
-    let pref = listing_nsfw_pref(
-        &state,
-        extract_user_id(&headers, &state.config.jwt_secret).ok(),
-    )
-    .await;
-    let mut view = ListingView::from(updated);
-    // Owner keeps their row under every preference; Show unmarks it so the
-    // author's own view matches what Show means everywhere else.
-    apply_listing_nsfw_pref(&mut view, pref, true);
-    Ok(Json(view))
+    Ok(Json(ListingView::from(updated)))
 }
 
 #[derive(Debug, Deserialize)]
@@ -1457,14 +1453,7 @@ async fn edit_listing(
     let updated = classifieds::find_listing(&state.db, &body.uri)
         .await?
         .ok_or_else(|| AppError::Internal("listing vanished after edit".into()))?;
-    let pref = listing_nsfw_pref(
-        &state,
-        extract_user_id(&headers, &state.config.jwt_secret).ok(),
-    )
-    .await;
-    let mut view = ListingView::from(updated);
-    apply_listing_nsfw_pref(&mut view, pref, true);
-    Ok(Json(view))
+    Ok(Json(ListingView::from(updated)))
 }
 
 async fn renew_listing(
@@ -1527,14 +1516,7 @@ async fn renew_listing(
     let updated = classifieds::find_listing(&state.db, &body.uri)
         .await?
         .ok_or_else(|| AppError::Internal("listing vanished after renew".into()))?;
-    let pref = listing_nsfw_pref(
-        &state,
-        extract_user_id(&headers, &state.config.jwt_secret).ok(),
-    )
-    .await;
-    let mut view = ListingView::from(updated);
-    apply_listing_nsfw_pref(&mut view, pref, true);
-    Ok(Json(json!({ "status": "active", "listing": view })))
+    Ok(Json(json!({ "status": "active", "listing": ListingView::from(updated) })))
 }
 
 async fn delete_listing(
@@ -1705,58 +1687,6 @@ async fn require_listing(state: &AppState, uri: &str) -> Result<(), AppError> {
     Ok(())
 }
 
-// ---------------------------------------------------------------------------
-// Viewer-facing NSFW pass for listing payloads. Mirrors the feed's
-// `apply_nsfw_policy`: Exclude drops marked rows for everyone but the
-// author (the author keeps their own rows - the web still blurs them
-// until revealed), Blur keeps rows marked, Show keeps rows and unmarks
-// them. `ListingView::nsfw` already folds in `NSFW_LABELS`, so a pass
-// over the view cannot be fooled by a stale `nsfw` column.
-fn apply_listing_nsfw_pref(
-    view: &mut ListingView,
-    pref: crate::db::users::NsfwPref,
-    own: bool,
-) -> bool {
-    use crate::db::users::NsfwPref;
-    match pref {
-        // Author rows pass through under Exclude; the web blurs them
-        // until revealed (PostCard contract).
-        NsfwPref::Exclude => !(view.nsfw && !own),
-        NsfwPref::Blur => true,
-        NsfwPref::Show => {
-            view.nsfw = false;
-            true
-        }
-    }
-}
-
-/// Which DIDs the viewer controls - used to test per-row ownership under
-/// the Exclude preference (native `did:plc:` rows plus linked-account
-/// external IDs for federated listings).
-async fn viewer_listing_dids(pool: &sqlx::PgPool, user_id: Uuid) -> Vec<String> {
-    sqlx::query_scalar(
-        "SELECT did FROM pds_accounts WHERE user_id = $1 \
-         UNION SELECT external_id FROM linked_accounts WHERE user_id = $1 AND external_id IS NOT NULL",
-    )
-    .bind(user_id)
-    .fetch_all(pool)
-    .await
-    .unwrap_or_default()
-}
-
-/// Viewer preference, defaulting to `Exclude` (anonymous or unreadable).
-async fn listing_nsfw_pref(state: &AppState, viewer: Option<Uuid>) -> crate::db::users::NsfwPref {
-    match viewer {
-        Some(uid) => crate::db::users::UserRow::find_by_id(&state.db, uid)
-            .await
-            .ok()
-            .flatten()
-            .map(|u| crate::db::users::NsfwPref::from_db(&u.nsfw_pref))
-            .unwrap_or(crate::db::users::NsfwPref::Exclude),
-        None => crate::db::users::NsfwPref::Exclude,
-    }
-}
-
 async fn add_favorite(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -1784,13 +1714,6 @@ async fn list_favorites(
     Query(query): Query<ListQuery>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let user_id = extract_user_id(&headers, &state.config.jwt_secret)?;
-    let pref = listing_nsfw_pref(&state, Some(user_id)).await;
-    // Favorites are browsed, not authored: ownership only rescues rows
-    // under Exclude.
-    let dids = match pref {
-        crate::db::users::NsfwPref::Exclude => viewer_listing_dids(&state.db, user_id).await,
-        _ => Vec::new(),
-    };
     let rows = classifieds::list_favorites(
         &state.db,
         user_id,
@@ -1798,16 +1721,7 @@ async fn list_favorites(
         query.offset.unwrap_or(0),
     )
     .await?;
-    let items: Vec<ListingView> = rows
-        .into_iter()
-        .filter_map(|row| {
-            // `author_did` on native rows is the local `did:plc:`; federated
-            // rows carry their canonical actor URL, which never matches a DID.
-            let own = dids.contains(&row.author_did);
-            let mut view = ListingView::from(row);
-            apply_listing_nsfw_pref(&mut view, pref, own).then_some(view)
-        })
-        .collect();
+    let items: Vec<ListingView> = rows.into_iter().map(ListingView::from).collect();
     Ok(Json(json!({ "items": items })))
 }
 
@@ -2015,8 +1929,15 @@ async fn list_listings(
         _ => (None, None, None, None),
     };
     let viewer_id = extract_user_id(&headers, &state.config.jwt_secret).ok();
-    let pref = listing_nsfw_pref(&state, viewer_id).await;
-    let include_nsfw = pref != crate::db::users::NsfwPref::Exclude;
+    let include_nsfw = match viewer_id {
+        Some(uid) => crate::db::users::UserRow::find_by_id(&state.db, uid)
+            .await
+            .ok()
+            .flatten()
+            .map(|u| u.nsfw_pref != "exclude")
+            .unwrap_or(false),
+        None => false,
+    };
     let sort = match query.sort.as_deref() {
         Some("price_asc") => "price_asc",
         Some("price_desc") => "price_desc",
@@ -2054,23 +1975,7 @@ async fn list_listings(
         offset: query.offset.unwrap_or(0),
     };
     let rows = classifieds::search(&state.db, &filter).await?;
-    // SQL gates on the `nsfw` column only; `ListingView` also folds in
-    // `labels`, so re-apply the preference over the final view. Ownership
-    // rescues the author's own rows under Exclude.
-    let dids = match (pref, viewer_id) {
-        (crate::db::users::NsfwPref::Exclude, Some(uid)) => {
-            viewer_listing_dids(&state.db, uid).await
-        }
-        _ => Vec::new(),
-    };
-    let items: Vec<ListingView> = rows
-        .into_iter()
-        .filter_map(|row| {
-            let own = dids.contains(&row.author_did);
-            let mut view = ListingView::from(row);
-            apply_listing_nsfw_pref(&mut view, pref, own).then_some(view)
-        })
-        .collect();
+    let items: Vec<ListingView> = rows.into_iter().map(ListingView::from).collect();
     Ok(Json(json!({ "items": items })))
 }
 
@@ -2168,6 +2073,9 @@ async fn get_listing_image(
     if !is_public_https_endpoint(&pds) {
         return Err(AppError::Internal("author's PDS endpoint is not usable".into()));
     }
+    // DNS-resolving guard on top of the literal check above (defence in depth).
+    crate::ap::remote::guard_url_with_policy(&pds, false)
+        .map_err(|e| AppError::Internal(format!("author's PDS refused: {e}")))?;
     let upstream = http
         .get(format!(
             "{}/xrpc/com.atproto.sync.getBlob",
@@ -2262,7 +2170,6 @@ async fn get_listing(
     let viewer = extract_user_id(&headers, &state.config.jwt_secret).ok();
     let comments = classifieds::comments_for_listing(&state.db, uri, 200).await?;
     let comments_count = classifieds::count_comments(&state.db, uri).await?;
-    let author_did = row.author_did.clone();
     let mut view = ListingView::from(row);
     view.view_count += 1;
     view.comments = Some(
@@ -2272,21 +2179,6 @@ async fn get_listing(
             .collect(),
     );
     view.comments_count = comments_count;
-    // Detail reads the row directly (no SQL NSFW gate), so enforce the
-    // preference here: Exclude hides marked listings from anyone but the
-    // author with a 403 (the browse surface already drops them).
-    let pref = listing_nsfw_pref(&state, viewer).await;
-    let own = match viewer {
-        Some(uid) => viewer_listing_dids(&state.db, uid)
-            .await
-            .contains(&author_did),
-        None => false,
-    };
-    if !apply_listing_nsfw_pref(&mut view, pref, own) {
-        return Err(AppError::Forbidden(
-            "NSFW listing hidden by your preference".into(),
-        ));
-    }
     Ok(Json(view))
 }
 
@@ -2389,64 +2281,6 @@ mod tests {
             .expect("valid");
         assert_eq!(parsed.labels, vec!["nudity"]);
         assert!(parsed.nsfw);
-    }
-
-    fn listing_view(nsfw: bool) -> ListingView {
-        ListingView {
-            uri: "at://did:plc:x/com.bytescape.exchange.listing/1".into(),
-            author: "x".into(),
-            author_url: None,
-            category: "free".into(),
-            intent: "offer".into(),
-            title: "Thing".into(),
-            description: None,
-            price: None,
-            currency: None,
-            status: "active".into(),
-            source: "bytescape".into(),
-            tags: vec![],
-            labels: if nsfw { vec!["nudity".into()] } else { vec![] },
-            nsfw,
-            has_images: false,
-            images: vec![],
-            location_text: None,
-            lat: None,
-            lng: None,
-            view_count: 0,
-            created_at: None,
-            expires_at: None,
-            comments: None,
-            comments_count: 0,
-        }
-    }
-
-    #[test]
-    fn listing_nsfw_pref_matches_feed_policy() {
-        use crate::db::users::NsfwPref;
-
-        // Exclude: marked rows drop for everyone but the author.
-        let mut view = listing_view(true);
-        assert!(!apply_listing_nsfw_pref(&mut view, NsfwPref::Exclude, false));
-        assert!(view.nsfw, "dropped row is not mutated");
-
-        let mut view = listing_view(true);
-        assert!(apply_listing_nsfw_pref(&mut view, NsfwPref::Exclude, true));
-        assert!(view.nsfw, "author keeps the row still marked");
-
-        // Exclude: unmarked rows always pass.
-        let mut view = listing_view(false);
-        assert!(apply_listing_nsfw_pref(&mut view, NsfwPref::Exclude, false));
-        assert!(!view.nsfw);
-
-        // Blur: marked rows pass, still marked (the web blurs them).
-        let mut view = listing_view(true);
-        assert!(apply_listing_nsfw_pref(&mut view, NsfwPref::Blur, false));
-        assert!(view.nsfw);
-
-        // Show: marked rows pass and are unmarked (the web renders plain).
-        let mut view = listing_view(true);
-        assert!(apply_listing_nsfw_pref(&mut view, NsfwPref::Show, false));
-        assert!(!view.nsfw);
     }
 
     #[test]

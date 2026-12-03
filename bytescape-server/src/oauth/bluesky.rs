@@ -282,6 +282,12 @@ async fn fetch_did_document(http: &reqwest::Client, did: &str) -> Result<Value, 
 
     let mut last_err = format!("DID resolve failed for {}", did);
     for url in candidates {
+        // did:web hosts are attacker-controlled — https only, no private
+        // addresses (plc.directory and configured hosts are unaffected).
+        if crate::ap::remote::guard_url_with_policy(&url, false).is_err() {
+            last_err = format!("DID resolve refused by SSRF guard: {}", url);
+            continue;
+        }
         let resp = match http.get(&url).send().await {
             Ok(r) => r,
             Err(e) => {
