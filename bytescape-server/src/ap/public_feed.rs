@@ -1180,8 +1180,10 @@ mod tests {
 /// * Lemmy/PieFed `/post/{id}` → REST `post_view/counts` (upvotes/downvotes/
 ///   comments); `like_count` (the ❤️) tracks the upvotes.
 /// * Mastodon/AP `/statuses/…` (and any `https://` object) → the AP object's
-///   `likes.totalItems` (❤️) / `replies.totalItems`.
-/// Updates `like_count` AND `upvote_count`/`downvote_count`/`comment_count`, so
+///   `likes.totalItems` (❤️) / `replies.totalItems` — ❤️ only; an AP favourite
+///   never touches `upvote_count` (home platform is canon for votes, see
+///   [`refresh_one_counts`]).
+/// Updates `like_count` (and vote columns only from vote-canon sources), so
 /// the heart + votes never render a stale 0. Called fire-and-forget (async
 /// spawn) so the first render is never blocked (refresh-on-view).
 ///
@@ -1337,11 +1339,30 @@ async fn refresh_one_counts(pool: &sqlx::PgPool, uri: &str) -> bool {
                 tracing::debug!("[counts] no counts on AP object for {uri} — leaving stored counts");
                 return false;
             }
+            // Canonicality ruling (DECISIONS.md 2026-12-03): the post's home
+            // platform is canon for votes — Lemmy/PieFed owns the 👍/👎 vote
+            // canon; a Mastodon favourite (AP `Like`) is a ❤️ ONLY and must
+            // never land in `upvote_count` (it rendered spurious upvote
+            // markers on non-discussion posts). A Lemmy-shaped URI that fell
+            // through (REST endpoints dead) keeps AP-Like ≈ upvote: its home
+            // platform still owns the vote canon. Non-Lemmy rows polluted by
+            // the old mapping are actively cleared — the shared non-zero
+            // guard would otherwise freeze them at the wrong value forever.
+            let lemmish = post_url_to_host_and_id(uri).is_some()
+                || comment_url_to_host_and_id(uri).is_some();
+            if !lemmish {
+                let _ = sqlx::query(
+                    "UPDATE appview_posts SET upvote_count = 0, downvote_count = 0 WHERE uri = $1",
+                )
+                .bind(uri)
+                .execute(pool)
+                .await;
+            }
             return update_counts(
                 pool,
                 uri,
                 likes.unwrap_or(0),
-                likes.unwrap_or(0),
+                if lemmish { likes.unwrap_or(0) } else { 0 },
                 0,
                 replies.unwrap_or(0),
             )
