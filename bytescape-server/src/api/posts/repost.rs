@@ -83,7 +83,7 @@ async fn reshare_appview_original(
         use rsky_common::tid::Ticker;
         Ticker::new().next(None).0
     };
-    crate::api::stories::write_record(&state.db, state, &id, "app.bsky.feed.post", &rkey, &record)
+    crate::api::stories::write_record(&state.db, state, &id, "app.bsky.feed.post", &rkey, &record, false)
         .await?;
     let uri = format!("at://{}/app.bsky.feed.post/{}", did, rkey);
     let embeds = serde_json::json!([{"type": "quote", "uri": req.post_id}]);
@@ -192,7 +192,7 @@ pub(super) async fn repost_handler(
             Ticker::new().next(None).0
         };
         crate::api::stories::write_record(
-            &state.db, &state, &id, "app.bsky.feed.post", &rkey, &record,
+            &state.db, &state, &id, "app.bsky.feed.post", &rkey, &record, false,
         )
         .await?;
         let uri = format!("at://{}/app.bsky.feed.post/{}", did, rkey);
@@ -344,7 +344,7 @@ pub(super) async fn repost_handler(
                 Ticker::new().next(None).0
             };
             match crate::pds::create_record_internal(
-                &state.db, &did, "app.bsky.feed.post", Some(&rkey), &record, Some(&state.config.domain),
+                &state.db, &did, "app.bsky.feed.post", Some(&rkey), &record, Some(&state.config.domain), false,
             ).await {
                 Ok((uri, cid, _rev)) => {
                     tracing::info!("PDS createRecord (repost): {} (cid={})", uri, cid);

@@ -1252,7 +1252,7 @@ mod tests {
             "text": text,
             "createdAt": "2026-11-21T12:00:00Z",
         });
-        crate::pds::create_record_internal(pool, did, "app.bsky.feed.post", Some(rkey), &record, Some("bytescape.test"))
+        crate::pds::create_record_internal(pool, did, "app.bsky.feed.post", Some(rkey), &record, Some("bytescape.test"), true)
             .await
             .expect("seed record");
         drop_index_tail(pool, rkey).await;

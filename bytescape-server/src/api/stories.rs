@@ -947,17 +947,19 @@ pub(crate) async fn write_record(
     collection: &str,
     rkey: &str,
     record: &serde_json::Value,
+    federate: bool,
 ) -> Result<(), AppError> {
     match id {
         AtId::Native(did) => {
             match crate::pds::create_record_internal(
-                db, did, collection, Some(rkey), record, Some(&state.config.domain),
+                db, did, collection, Some(rkey), record, Some(&state.config.domain), federate,
             )
             .await
             {
                 Ok(_) => Ok(()),
                 Err(e) if e.to_string().contains("already a value") => {
-                    crate::pds::put_record_internal(db, did, collection, rkey, record).await?;
+                    crate::pds::put_record_internal(db, did, collection, rkey, record, federate)
+                        .await?;
                     Ok(())
                 }
                 Err(e) => Err(e),
@@ -1120,7 +1122,7 @@ async fn create_story_handler(
         AtId::Native(d) => d.clone(),
         AtId::Linked(a) => a.external_id.clone(),
     };
-    write_record(&state.db, &state, &id, "com.bytescape.story", &rkey, &record).await?;
+    write_record(&state.db, &state, &id, "com.bytescape.story", &rkey, &record, true).await?;
     let uri = format!("at://{}/com.bytescape.story/{}", author_did, rkey);
 
     // Self-index (firehose loopback is not guaranteed for our own PDS).
@@ -1179,7 +1181,7 @@ async fn create_story_handler(
             "createdAt": now.to_rfc3339(),
             "durationMinutes": 1440,
         });
-        if let Err(e) = write_record(&state.db, &state, &id, "app.bsky.actor.status", "self", &status_record).await {
+        if let Err(e) = write_record(&state.db, &state, &id, "app.bsky.actor.status", "self", &status_record, true).await {
             warn!("[STORIES] caption mirror failed for {}: {}", uri, e);
         } else {
             let expires = now + chrono::Duration::minutes(1440);
@@ -1241,7 +1243,7 @@ async fn set_status_handler(
             "external": {"uri": uri, "title": "", "description": ""}
         });
     }
-    write_record(&state.db, &state, &id, "app.bsky.actor.status", "self", &record).await?;
+    write_record(&state.db, &state, &id, "app.bsky.actor.status", "self", &record, true).await?;
 
     let author_did = match &id {
         AtId::Native(d) => d.clone(),
