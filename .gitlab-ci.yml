@@ -71,10 +71,10 @@ events-check:
       - node_modules/
     policy: pull-push
 
-# ── Capability parity: internal suite + parity report (non-blocking, mirrors
+# ── Capability parity: internal suite + parity report (blocking, mirrors
 #    backend-check shape). The report is generated even when tests fail so
-#    parity gaps surface as artifacts + a red (allow_failure) job, never as
-#    silently green. ──
+#    parity gaps surface as artifacts + a red job, never as silently
+#    green. ──
 capability-internal-tests:
   stage: check
   image: rust:$RUST_VERSION
@@ -95,7 +95,7 @@ capability-internal-tests:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "schedule"
-  allow_failure: true
+  allow_failure: false
   artifacts:
     when: always
     paths:
@@ -117,6 +117,10 @@ capability-internal-tests:
 capability-smoke-nightly:
   stage: check
   image: rust:$RUST_VERSION
+  variables:
+    BYTESCAPE_SMOKE_MASTODON_BASE: "https://mastodon.social"
+    BYTESCAPE_SMOKE_BSKY_PDS: "https://bsky.social"
+    BYTESCAPE_SMOKE_AP_ACTOR_URL: "https://mastodon.social/users/Gargron"
   services:
     - name: postgres:16
       alias: postgres

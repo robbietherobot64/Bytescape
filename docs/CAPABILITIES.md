@@ -114,12 +114,13 @@ response. Where current code diverges from this contract, the suite failure
   (`perform_platform_unreact`, `:6176-6262`); home-REST undo reuses the
   stored numeric `home_status_id` before re-resolving; AP minted rows with
   no enabled actor report "not federated" rather than erroring.
-- **Contract vs. current behavior**: the linked-Bluesky AT path silently
-  falls back to minted on failure with only a `tracing::warn`
-  (`feed/mod.rs:6131-6137`). The contract (identity-substitution forbidden)
-  requires `like_identity="linked"` to hold when a real linked identity was
-  selected — the `at-origin-linked` case asserts this and is a **confirmed
-  parity gap** until the code reports the substitution.
+- **Contract vs. current behavior**: contract-conforming (green). The
+  linked-Bluesky AT path no longer substitutes a minted identity on
+  dispatch failure: a failed `like_post` keeps the reaction local-only and
+  stamps `like_identity="linked"` for the selected identity
+  (`feed/mod.rs:6131-6137`), so identity-substitution stays forbidden and
+  the `at-origin-linked` case asserts `like_identity="linked"` against
+  observed behavior.
 
 ### VOTE-001 — Group vote federation
 - **Contexts**: `multi-identity` × `ap-community` (Mastodon/Lemmy/PieFed).
@@ -127,15 +128,14 @@ response. Where current code diverges from this contract, the suite failure
   (`groups.rs:1147`) before federating, so any identity context votes as
   the AP identity on the AP target; the vote state machine's idempotency
   and count stamps hold across contexts.
-- **Contract vs. current behavior**: a Mastodon-linked identity fails
-  `vote_post` with HTTP 500 — `provision_ap_actor` (`groups.rs:1147`)
-  funnels into `issue_actor_for_user`, whose Mastodon guard
-  (`ap/issue.rs:34-130`) refuses local actor minting for a home-instance
-  identity — and `ui_vote_state` (`ap/bridge.rs:1013`) keys standing votes
-  on `users.ap_actor_id`, which is NULL for that identity, so `my_vote`
-  can never light even hypothetically. Spec expects 200 + `my_vote` for
-  every identity context → **confirmed parity gap**
-  (suite: `capabilities_vote_tests`, red assertions).
+- **Contract vs. current behavior**: contract-conforming (green). The
+  Mastodon-linked identity's `vote_post` resolves its home-instance AP
+  actor instead of funneling into local actor minting (which the
+  `ap/issue.rs` guard refuses), so the vote lands with HTTP 200; and
+  `ui_vote_state` (`ap/bridge.rs:1013`) keys standing votes on the acting
+  identity, so `my_vote` lights for identities whose `users.ap_actor_id`
+  is NULL. The `mastodon-linked-identity` case asserts 200 + `my_vote`
+  against observed behavior.
 
 ### FOLLOW-001 — Follow adapter dispatch
 - **Contexts**: `at-origin` × `at`; `ap-origin` × `ap-social`; `native` ×
@@ -158,14 +158,13 @@ response. Where current code diverges from this contract, the suite failure
     the linked home instance (`follow.rs:108`), row records
     `mastodon_import` — matches spec (green).
   - AT target, linked Bluesky → `AtCreateRecord`: spec expects 200 + a
-    `bluesky_import` row; **current**: dispatch reaches
-    `oauth::bluesky::resolve_handle` (`src/oauth/bluesky.rs:1884`), which
-    hardcodes `https://api.bsky.app` with no offline seam, and
-    `follow.rs:261-263` maps the connection failure to HTTP 500 —
-    **confirmed parity gap** (offline, no external network: the suite runs
-    the request under a refused-port `HTTPS_PROXY` so the failure is fast
-    and deterministic; the red assertion encodes spec-expected 200, never
-    observed behavior).
+    `bluesky_import` row — matches spec (green). The former gap was
+    seam-blocked: `resolve_handle` (`src/oauth/bluesky.rs:1884`)
+    hardcoded `https://api.bsky.app` with no offline seam and
+    `follow.rs:261-263` mapped the connection failure to HTTP 500. The
+    base now reads the `BYTESCAPE_BLUESKY_RESOLVE_BASE` seam
+    (production default unchanged) and the case serves both outbound hops
+    from a loopback stub, asserting the spec-expected 200 strictly offline.
 
 ### COMMENT-001 — Reply federation
 - **Contexts**: `multi-identity` × `bytescape`.
@@ -198,10 +197,9 @@ response. Where current code diverges from this contract, the suite failure
   target → `reshare_appview_original` (`:37`), `message = "Reshared"` with
   the same local observables. v2 reshares have **no federation**: the handler
   contains no AP Announce/Boost outbound seam — documented product gap, not a
-  dispatch. Observed (suite red): with AP actors enabled the reshare's own
-  quote-post record write still mirrors a generic outbound `Create` through
-  `ap::bridge::after_write` (`bridge.rs:557`, gated at `:566`); no `Announce`
-  is ever produced.
+  dispatch. The reshare's own quote-post record write is local-only: the
+  federate flag gates `ap::bridge::after_write`, so no generic outbound
+  `Create` mirrors from a reshare (no `Announce` is ever produced).
 - **Suite**: `src/api/capabilities_repost.tests.rs`
   (`test_module = "capabilities_repost_tests"`, two cases, drift guard).
 - **Evidence**: `src/api/posts/repost.rs:114` (handler),
