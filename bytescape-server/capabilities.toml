@@ -373,3 +373,63 @@ expectation = "A federated AP actor document fetches with a 2xx under the activi
 evidence = "src/capabilities/smoke.tests.rs (Phase D branch)"
 test_module = "capabilities_smoke_tests"
 skip_reason = "External smoke requires BYTESCAPE_SMOKE_AP_ACTOR_URL (env-gated live credentials); absent, the case renders NOT-RUN — never a silent pass (Phase D: designed, not exercised)."
+
+# ---------------------------------------------------------------------------
+# LOGIN-001 — Login & signup parity
+# ---------------------------------------------------------------------------
+[[capability]]
+id = "LOGIN-001"
+name = "Login & signup parity"
+description = "All five login surfaces behave per contract: Matrix JWT login accepts only org.matrix.login.jwt, email login is atomic 401 on bad credentials, signup enforces the invite gate before any account creation, Mastodon OAuth start normalizes/validates the instance offline-first, and Bluesky OAuth signup maps an unreachable PAR endpoint to a 502 oauth_upstream_error."
+evidence = "src/api/auth.rs:336"
+evidence_note = "signup :336-409; login :519-616; oauth signup bluesky src/api/oauth.rs:575-636; mastodon start :866-899; matrix login src/api/matrix.rs:44-84; error mapping src/api/error.rs:54-63"
+
+[[capability.case]]
+key = "matrix-jwt-login"
+identity = "native"
+target = "bytescape"
+adapter = ""
+expectation = "POST /_matrix/client/v3/login rejects any type other than org.matrix.login.jwt with 400, rejects missing/invalid tokens with 401, and on a valid JWT returns 200 with user_id (@sub:domain), access_token, device_id bytescape_web and home_server."
+evidence = "src/api/matrix.rs:44-84"
+test_module = "capabilities_login_tests"
+skip_reason = ""
+
+[[capability.case]]
+key = "email-login"
+identity = "native"
+target = "bytescape"
+adapter = ""
+expectation = "POST /api/auth/login returns 401 Invalid email or password for unknown email or bad password indistinguishably, and 200 with access_token/refresh_token/expires_in:900/token_type Bearer/user_id/username/actor_url on success."
+evidence = "src/api/auth.rs:519-616"
+test_module = "capabilities_login_tests"
+skip_reason = ""
+
+[[capability.case]]
+key = "invite-gated-signup"
+identity = "native"
+target = "bytescape"
+adapter = ""
+expectation = "With require_invite_code on, POST /api/auth/signup enforces the gate first (missing -> 400 Invite code required, invalid/expired -> 400 Invalid or expired invite code) and on a valid code consumes it and returns 200 status active with tokens."
+evidence = "src/api/auth.rs:336-409"
+test_module = "capabilities_login_tests"
+skip_reason = ""
+
+[[capability.case]]
+key = "mastodon-oauth-start"
+identity = "native"
+target = "ap-social"
+adapter = "Mastodon"
+expectation = "POST /api/auth/mastodon/start rejects a non-normalizable instance with 400 and maps an unreachable instance's app-registration failure to 502 oauth_upstream_error (deterministic offline via closed-loopback instance)."
+evidence = "src/api/oauth.rs:866-899"
+test_module = "capabilities_login_tests"
+skip_reason = ""
+
+[[capability.case]]
+key = "bluesky-oauth-signup"
+identity = "native"
+target = "at"
+adapter = "linked-bluesky"
+expectation = "POST /api/auth/oauth-signup/bluesky applies the same invite gate as email signup (400s) and maps an unreachable PAR endpoint to 502 oauth_upstream_error whose message names Bluesky PAR failed — deterministic offline via the BYTESCAPE_BLUESKY_PAR_BASE env seam pointed at a closed loopback port."
+evidence = "src/api/oauth.rs:575-636"
+test_module = "capabilities_login_tests"
+skip_reason = ""

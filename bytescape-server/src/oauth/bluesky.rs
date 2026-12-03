@@ -169,7 +169,7 @@ pub async fn send_par_request(
     code_challenge: &str,
     dpop_sk: &ed25519_dalek::SigningKey,
 ) -> Result<String, String> {
-    let par_url = format!("{}/oauth/par", BSKY_AUTH);
+    let par_url = format!("{}/oauth/par", par_base());
 
     let params = [
         ("client_id", client_id),
@@ -216,7 +216,20 @@ pub async fn send_par_request(
         .ok_or_else(|| format!("No request_uri in PAR response: {}", text))
 }
 
-/// Build the Bluesky OAuth authorize URL using a PAR-obtained request_uri.
+/// PAR (Pushed Authorization Request) base, mirroring [`resolve_base`]: an
+/// env seam (`BYTESCAPE_BLUESKY_PAR_BASE`) so parity suites can point the one
+/// outbound PAR hop at a loopback stub - deterministic offline, no external
+/// network. Production default unchanged (`https://bsky.social`), read per
+/// call so a suite can set and restore the variable without a cache holding
+/// the stub past its lifetime.
+fn par_base() -> String {
+    std::env::var("BYTESCAPE_BLUESKY_PAR_BASE")
+        .unwrap_or_else(|_| BSKY_AUTH.to_string())
+        .trim_end_matches('/')
+        .to_string()
+}
+
+/// Build the Bluesky OAuth authorize URL using a PAR-obtained `request_uri`.
 pub fn authorize_url_par(
     client_id: &str,
     request_uri: &str,

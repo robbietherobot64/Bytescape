@@ -15,14 +15,14 @@ use crate::error::AppError;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
-        .route("/{api_version}/login", post(login))
-        .route("/{api_version}/account/whoami", get(whoami))
-        .route("/{api_version}/createRoom", post(create_room))
-        .route("/{api_version}/rooms/{room_id}/join", post(join_room))
-        .route("/{api_version}/rooms/{room_id}/invite", post(invite))
-        .route("/{api_version}/rooms/{room_id}/messages", get(room_messages))
-        .route("/{api_version}/rooms/{room_id}/send/{event_type}/{txn_id}", put(send_message))
-        .route("/{api_version}/sync", get(sync))
+        .route("/client/{api_version}/login", post(login))
+        .route("/client/{api_version}/account/whoami", get(whoami))
+        .route("/client/{api_version}/createRoom", post(create_room))
+        .route("/client/{api_version}/rooms/{room_id}/join", post(join_room))
+        .route("/client/{api_version}/rooms/{room_id}/invite", post(invite))
+        .route("/client/{api_version}/rooms/{room_id}/messages", get(room_messages))
+        .route("/client/{api_version}/rooms/{room_id}/send/{event_type}/{txn_id}", put(send_message))
+        .route("/client/{api_version}/sync", get(sync))
 }
 
 // === Well-Known ===
