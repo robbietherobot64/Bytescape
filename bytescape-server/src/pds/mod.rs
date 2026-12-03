@@ -689,6 +689,9 @@ async fn get_blob(
             urlencoding::encode(&q.did),
             urlencoding::encode(&q.cid)
         );
+        // PDS URL comes from the author's DID document — attacker-influenced.
+        crate::ap::remote::guard_url_with_policy(&url, true)
+            .map_err(|e| crate::error::AppError::BadRequest(format!("unusable blob endpoint: {e}")))?;
         let mut req = reqwest::Client::builder()
             .connect_timeout(std::time::Duration::from_secs(10))
             .timeout(std::time::Duration::from_secs(300))
@@ -1511,12 +1514,12 @@ async fn create_account(
     // Consume the invite now that the account is real (bound to its owner).
     if state.config.require_invite_code {
         if let Some(code) = req.invite_code.as_deref() {
-            let _ = crate::db::invite_codes::InviteCodeRow::validate_and_consume(
+            crate::db::invite_codes::InviteCodeRow::validate_and_consume(
                 &state.db,
                 code.trim(),
                 owner.id,
             )
-            .await;
+            .await?;
         }
     }
 

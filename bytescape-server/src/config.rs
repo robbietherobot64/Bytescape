@@ -19,6 +19,9 @@ pub struct AppConfig {
     pub log_level: String,
     pub google_client_id: String,
     pub google_client_secret: String,
+    /// Google OAuth redirect URI (must match the URI registered in Google
+    /// Cloud Console). Default preserves local dev.
+    pub google_redirect_uri: String,
 
     // Bluesky OAuth — registered client for the AT Protocol OAuth flow
     pub bluesky_client_id: String,
@@ -142,6 +145,8 @@ impl AppConfig {
             log_level: env::var("RUST_LOG").unwrap_or_else(|_| "info".to_string()),
             google_client_id: env::var("GOOGLE_CLIENT_ID").unwrap_or_default(),
             google_client_secret: env::var("GOOGLE_CLIENT_SECRET").unwrap_or_default(),
+            google_redirect_uri: env::var("GOOGLE_REDIRECT_URI")
+                .unwrap_or_else(|_| "http://127.0.0.1:8080/api/google/callback".to_string()),
 
             bluesky_client_id: env::var("BLUESKY_CLIENT_ID")
                 .unwrap_or_else(|_| "http://127.0.0.1:8080/oauth/client-metadata.json".to_string()),

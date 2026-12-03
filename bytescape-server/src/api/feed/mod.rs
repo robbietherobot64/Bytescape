@@ -645,6 +645,8 @@ pub fn routes() -> Router<AppState> {
             get(post_comments).post(create_reply),
         )
         .route("/api/feed/reaction", post(post_reaction))
+        // Live-count poll (issue #25): anonymous, no viewer state.
+        .route("/api/counts", post(counts_endpoint))
         .route("/api/feed/follow", post(feed_follow))
         .route("/api/feed/unfollow", post(feed_unfollow))
         .route("/api/feed/follows", get(list_follows))
@@ -751,29 +753,45 @@ pub(crate) async fn enrich_with_reactions(
     };
 
     for post in posts.iter_mut() {
-        // Start from the local reaction counts, then fold the group vote
-        // counts in as 👍/👎 chips (owner model: votes ARE reactions — the
-        // federated upvote/downvote counts render through the standard
-        // reaction UI and combine honestly with local 👍/👎 reacts).
-        let mut rc: std::collections::HashMap<String, u32> = std::collections::HashMap::new();
-        if let Some(post_counts) = counts.get(&post.id) {
-            for (emoji, cnt) in post_counts {
-                rc.insert(emoji.clone(), *cnt as u32);
-            }
-        }
-        if let Some(up) = post.upvotes.filter(|u| *u > 0) {
-            *rc.entry("👍".to_string()).or_default() += up.max(0) as u32;
-        }
-        if let Some(down) = post.downvotes.filter(|d| *d > 0) {
-            *rc.entry("👎".to_string()).or_default() += down.max(0) as u32;
-        }
-        if !rc.is_empty() {
+        // Single source of truth with POST /api/counts: local reaction-table
+        // counts + federated vote tallies folded in as 👍/👎 chips.
+        if let Some(rc) = fold_reaction_counts(
+            counts.get(&post.id),
+            post.upvotes,
+            post.downvotes,
+        ) {
             post.reaction_counts = Some(rc);
         }
         if let Some(emoji) = user_reactions.get(&post.id) {
             post.user_reaction = Some(emoji.clone());
         }
     }
+}
+
+/// The per-post `reaction_counts` fold — reaction-table counts plus the
+/// federated vote tallies as 👍/👎 chips — as the SINGLE source of truth
+/// shared by [`enrich_with_reactions` and the `POST /api/counts` endpoint],
+/// so the feed view and the live poll can never diverge: a vote adds to the
+/// emoji counts when they exist, creates the map when it doesn't, and an
+/// all-zero post yields `None` (omitted from JSON, not `{}`).
+pub(crate) fn fold_reaction_counts(
+    local: Option<&std::collections::HashMap<String, i64>>,
+    upvotes: Option<i32>,
+    downvotes: Option<i32>,
+) -> Option<std::collections::HashMap<String, u32>> {
+    let mut rc: std::collections::HashMap<String, u32> = std::collections::HashMap::new();
+    if let Some(post_counts) = local {
+        for (emoji, cnt) in post_counts {
+            rc.insert(emoji.clone(), *cnt as u32);
+        }
+    }
+    if let Some(up) = upvotes.filter(|u| *u > 0) {
+        *rc.entry("👍".to_string()).or_default() += up.max(0) as u32;
+    }
+    if let Some(down) = downvotes.filter(|d| *d > 0) {
+        *rc.entry("👎".to_string()).or_default() += down.max(0) as u32;
+    }
+    (!rc.is_empty()).then_some(rc)
 }
 
 // ---------------------------------------------------------------------------
@@ -906,15 +924,30 @@ async fn enrich_with_follow_status(
 // Combined Feed Handler (clean rewrite)
 // ---------------------------------------------------------------------------
 
-/// Fire-and-forget count refresh for served AP posts (owner bug: Mastodon likes
-/// showed 0 while the source had N). Refreshes `like_count` + vote counts from
-/// the home instance so a reload shows the real number ("refresh on view,
-/// never a stale 0"). The reconciler bounds its own work (budget + freshness
-/// window), so EVERY served post is offered — the old `take(25)` here left
-/// posts past position 25 permanently stale (owner: 4 upvotes vs 36 at
-/// source). The response is already built, so it never blocks the render.
-fn spawn_count_refresh(db: crate::db::DbPool, items: &[FeedPost]) {
-    let uris: Vec<String> = items
+/// How long a render waits on source count reconciliation before responding
+/// with what landed — the rest converge via the 10 s reconciler loop and the
+/// client's ~4 s counts poll, never a background spill.
+const REFRESH_RENDER_TIMEOUT: Duration = Duration::from_millis(800);
+
+/// Render-time count reconciliation (issue #25: group 👍/👎 + ❤️ counts served
+/// stale, then jumped to the fresh total the moment the viewer voted —
+/// "3 likes, liked by user, 10 likes"). Replaces the old fire-and-forget
+/// [`tokio::spawn`] (`spawn_count_refresh`), which only corrected the NEXT
+/// load: the fold below ran on the stale values first response. This awaits
+/// [`crate::ap::public_feed::refresh_counts_for_posts`] with a bounded wait,
+/// then patches every served post's count fields from the DB — the fields the
+/// 👍/👎 fold inside [`enrich_with_reactions`] and the ❤️/comment reads
+/// consume — so the FIRST paint is source-true and a later vote adds its
+/// delta on top of a fresh base instead of a stale one. The reconciler bounds
+/// its own work (budget + freshness window), so rows inside the window only
+/// pay two small SELECTs; the timeout guards the cold path. On timeout the
+/// pass ends without a spill task — the 10 s reconciler loop and the client's
+/// ~4 s `POST /api/counts` poll retry the rows this pass missed, and a dropped
+/// refresh future releases its in-flight claims. Only `https://` (fediverse) rows
+/// are offered: Bluesky `at://` counts are reconciled separately from the
+/// AppView and must never be probed here.
+pub(crate) async fn refresh_counts_for_render(db: &crate::db::DbPool, posts: &mut [FeedPost]) {
+    let uris: Vec<String> = posts
         .iter()
         .filter(|p| p.id.starts_with("https://"))
         .map(|p| p.id.clone())
@@ -922,9 +955,72 @@ fn spawn_count_refresh(db: crate::db::DbPool, items: &[FeedPost]) {
     if uris.is_empty() {
         return;
     }
-    tokio::spawn(async move {
-        crate::ap::public_feed::refresh_counts_for_posts(&db, &uris).await;
-    });
+    // On timeout the pass simply ends — no spill task. Rows this pass missed
+    // are retried by the next read, the 10 s reconciler loop, or the client's
+    // ~4 s `POST /api/counts` poll; and a dropped future releases its
+    // in-flight claims (drop-guard), so nothing is pinned.
+    if tokio::time::timeout(
+        REFRESH_RENDER_TIMEOUT,
+        crate::ap::public_feed::refresh_counts_for_posts(db, &uris, Some(crate::ap::public_feed::LIVE_FRESH_SECS)),
+    )
+    .await
+    .is_err()
+    {
+        tracing::warn!(
+            "[counts] render refresh exceeded {REFRESH_RENDER_TIMEOUT:?} — {} uris left for the reconciler / counts poll",
+            uris.len()
+        );
+    }
+    patch_render_counts(db, posts, &uris).await;
+}
+
+/// The shared `SELECT` behind [`patch_render_counts`] and the `POST /api/counts`
+/// endpoint: `(upvotes, downvotes, likes_count, replies_count)` per URI,
+/// NULL counts coalesced to 0 so downstream reads are plain integers.
+async fn fetch_count_rows(
+    db: &crate::db::DbPool,
+    uris: &[String],
+) -> Result<HashMap<String, (i32, i32, i32, i32)>, sqlx::Error> {
+    let rows = sqlx::query_as::<_, (String, i32, i32, i32, i32)>(
+        "SELECT uri, COALESCE(upvote_count, 0), COALESCE(downvote_count, 0), \
+                COALESCE(like_count, 0), \
+                GREATEST(COALESCE(reply_count, 0), COALESCE(comment_count, 0)) \
+           FROM appview_posts \
+          WHERE uri = ANY($1::text[])",
+    )
+    .bind(uris)
+    .fetch_all(db)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(uri, up, down, like, replies)| (uri, (up, down, like, replies)))
+        .collect())
+}
+
+/// Overwrite the served posts' count fields from the DB rows the reconciler
+/// just wrote. Downstream reads only these fields — the 👍/👎 fold inside
+/// [`enrich_with_reactions`], the ❤️ heart (`likes_count`), the comment count
+/// (`replies_count`) — so patching them BEFORE the fold (or before the
+/// response is built on snapshot paths) is what makes the first render fresh.
+/// Rows absent from the DB (deleted between fetch and patch) keep their
+/// fetched values. Query failure leaves the page intact rather than failing
+/// the render — stale counts still beat an error page.
+async fn patch_render_counts(db: &crate::db::DbPool, posts: &mut [FeedPost], uris: &[String]) {
+    let fresh = match fetch_count_rows(db, uris).await {
+        Ok(fresh) => fresh,
+        Err(e) => {
+            tracing::warn!("[counts] render patch query failed: {e}");
+            return;
+        }
+    };
+    for post in posts.iter_mut() {
+        if let Some((up, down, like, replies)) = fresh.get(&post.id) {
+            post.upvotes = Some(*up);
+            post.downvotes = Some(*down);
+            post.likes_count = (*like).max(0) as u32;
+            post.replies_count = (*replies).max(0) as u32;
+        }
+    }
 }
 
 /// GET /api/feed/combined — The main combined feed endpoint.
@@ -1002,12 +1098,16 @@ async fn combined_feed(
         posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
         posts.truncate(50);
         filter::apply_nsfw_policy(&mut posts, viewer_nsfw_pref);
+        // Issue #25: reconcile source counts and patch them in FIRST, so the
+        // fold below renders source-true 👍/👎 numbers on the first paint (the
+        // old fire-and-forget refresh landed after the response and the stale
+        // fold jumped to the fresh total when the viewer voted).
+        refresh_counts_for_render(&state.db, &mut posts).await;
         // Unconditional: this branch serves group posts only and is reachable
         // anonymously, so the 👍/👎 fold + explicit-picks-only ❤️ must run for
         // every viewer (owner rules 1-2); viewer-only stamps stay gated inside.
         enrich_with_reactions(&state.db, &mut posts, user_id).await;
         sources::fill_missing_profiles(&state.db, &mut posts).await;
-        spawn_count_refresh(state.db.clone(), &posts);
         let mut resp_headers = HeaderMap::new();
         resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
         return Ok((
@@ -1070,7 +1170,11 @@ async fn combined_feed(
                 sources::fill_missing_profiles(&state.db, &mut resp_body.items).await;
                 let mut resp_headers = HeaderMap::new();
                 resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
-                spawn_count_refresh(state.db.clone(), &resp_body.items);
+                // Issue #25: the stored payload may be older than the
+                // freshness window — patch counts from the DB (post-reconcile)
+                // so the served ❤️/👍/👎 numbers are current instead of the
+                // snapshot's build-time values.
+                refresh_counts_for_render(&state.db, &mut resp_body.items).await;
                 return Ok((resp_headers, Json(resp_body)));
             }
             // Corrupt row: fall through — the inline computation re-stores.
@@ -1633,6 +1737,10 @@ async fn combined_feed(
         tracing::debug!("[FEED-T] rest-after-personal {:?}", ft_tail.elapsed());
         tracing::info!("[FEED] seed phase returning {} posts", posts.len());
         sources::fill_missing_profiles(&state.db, &mut posts).await;
+        // Issue #25: reconcile + patch BEFORE the snapshot is built, so the
+        // stored payload carries fresh counts instead of baking the stale
+        // fetch-time values into every later serve.
+        refresh_counts_for_render(&state.db, &mut posts).await;
         let mut resp_headers = HeaderMap::new();
         resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
         let resp_body = FeedResponse {
@@ -1650,7 +1758,6 @@ async fn combined_feed(
                 snapshots::store(&state.db, &snap_key, &value).await;
             }
         }
-        spawn_count_refresh(state.db.clone(), &resp_body.items);
         return Ok((resp_headers, Json(resp_body)));
     }
 
@@ -2172,6 +2279,10 @@ async fn combined_feed(
     sources::refresh_engagement_counts(&http, &mut posts, sort, 100).await;
     sort.sort_posts_ranked(&mut posts, &demotions);
 
+    // Issue #25: reconcile source counts and patch them in BEFORE the fold, so
+    // the full-phase page (and the snapshot it stores) renders source-true
+    // 👍/👎 + ❤️ numbers on the first paint instead of refreshing after it.
+    refresh_counts_for_render(&state.db, &mut posts).await;
     if let Some(uid) = user_id {
         enrich_with_reactions(&state.db, &mut posts, Some(uid)).await;
     }
@@ -2288,7 +2399,6 @@ async fn combined_feed(
 
     tracing::info!("[FEED] full phase returning {} posts", posts.len());
     sources::fill_missing_profiles(&state.db, &mut posts).await;
-    spawn_count_refresh(state.db.clone(), &posts);
     let mut resp_headers = HeaderMap::new();
     resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
     Ok((
@@ -2881,6 +2991,73 @@ struct InterestQuery {
     ids: String,
 }
 
+/// Lowercase per-key lookup terms (`appview_post_tags.tag` values) backing
+/// the interest feed's fallback query: topic hashtags + plain keywords +
+/// thresholded `kw:` rows (see [`crate::api::feedgen::topic_terms`]).
+fn fallback_topic_terms(interest_ids: &[String]) -> Vec<String> {
+    let topics: Vec<&crate::api::feedgen::TopicDef> = interest_ids
+        .iter()
+        .filter_map(|id| crate::api::feedgen::topic_for_interest(id))
+        .collect();
+    crate::api::feedgen::topic_terms(&topics)
+}
+
+/// Extra topic predicate for the fallback query: rows must carry at least one
+/// extracted tag key, so the fill only pulls on-topic posts. Empty vocabulary
+/// (no resolvable topic) yields an empty predicate → legacy global-recent fill.
+fn fallback_topic_pred(topic_terms: &[String]) -> String {
+    if topic_terms.is_empty() {
+        return String::new();
+    }
+    "AND EXISTS (SELECT 1 FROM appview_post_tags t WHERE t.uri = appview_posts.uri AND t.tag = ANY($1::text[]))".to_string()
+}
+
+/// Interest-feed fallback query (`interest_feed`): the NSFW SQL pre-filter
+/// plus (when a vocabulary exists) the topic predicate — both in one place so
+/// regression tests can run the real query against seeded rows.
+/// `topic_terms` binds as `$1` and is only bound when the predicate is used.
+async fn fetch_fallback_posts(
+    db: &crate::db::DbPool,
+    pref: NsfwPref,
+    topic_terms: &[String],
+) -> Result<Vec<(String, String, String, Option<String>, Option<chrono::DateTime<chrono::Utc>>, Option<serde_json::Value>, Option<String>, Option<String>, Option<String>, Option<serde_json::Value>, Option<i64>, Option<i64>, Option<i64>)>, sqlx::Error>
+{
+    let sql = format!(
+        r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name, labels,
+                      like_count::bigint, repost_count::bigint, GREATEST(reply_count, comment_count)::bigint
+               FROM appview_posts
+               WHERE reply_parent IS NULL AND text IS NOT NULL AND text != ''
+                                  AND created_at <= now()
+                 AND {} {}
+               ORDER BY created_at DESC NULLS LAST
+               LIMIT 30"#,
+        filter::sql_labels_filter("labels", pref),
+        fallback_topic_pred(topic_terms),
+    );
+    let mut q = sqlx::query_as::<
+        _,
+        (
+            String,
+            String,
+            String,
+            Option<String>,
+            Option<chrono::DateTime<chrono::Utc>>,
+            Option<serde_json::Value>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<serde_json::Value>,
+            Option<i64>,
+            Option<i64>,
+            Option<i64>,
+        ),
+    >(&sql);
+    if !topic_terms.is_empty() {
+        q = q.bind(topic_terms);
+    }
+    q.fetch_all(db).await
+}
+
 /// GET /api/feed/interests?ids=cats,dogs,music — Feed from selected interests
 async fn interest_feed(
     State(state): State<AppState>,
@@ -2967,37 +3144,11 @@ async fn interest_feed(
 
     // Fallback: if fewer than 20 posts, fetch recent AppView posts
     if all_posts.len() < 20 {
-        let fallback_rows = sqlx::query_as::<
-            _,
-            (
-                String,
-                String,
-                String,
-                Option<String>,
-                Option<chrono::DateTime<chrono::Utc>>,
-                Option<serde_json::Value>,
-                Option<String>,
-                Option<String>,
-                Option<String>,
-                Option<serde_json::Value>,
-                Option<i64>,
-                Option<i64>,
-                Option<i64>,
-            ),
-        >(
-            &format!(
-                r#"SELECT uri, cid, author_did, text, created_at, embeds, author_handle, author_avatar, author_display_name, labels,
-                      like_count::bigint, repost_count::bigint, GREATEST(reply_count, comment_count)::bigint
-               FROM appview_posts
-               WHERE reply_parent IS NULL AND text IS NOT NULL AND text != ''
-                                  AND created_at <= now()
-                 AND {}
-               ORDER BY created_at DESC NULLS LAST
-               LIMIT 30"#,
-                filter::sql_labels_filter("labels", viewer_nsfw_pref),
-            ),
+        let fallback_rows = fetch_fallback_posts(
+            &state.db,
+            viewer_nsfw_pref,
+            &fallback_topic_terms(&interest_ids),
         )
-        .fetch_all(&state.db)
         .await;
 
         match fallback_rows {
@@ -3688,6 +3839,10 @@ async fn group_scope_feed_build(
     let limit = query.limit.unwrap_or(50).clamp(1, 100);
     let ctx = sources::GroupScopeCtx::resolve(&state.db, user_id).await;
     let mut posts = sources::fetch_appview_group_scope(&state.db, scope, &ctx, limit).await;
+    // Issue #25: reconcile source counts and patch them in FIRST — the fold
+    // below must see source-true numbers on this response, not the ones a
+    // fire-and-forget refresh would have corrected on the NEXT load.
+    refresh_counts_for_render(&state.db, &mut posts).await;
     // Unconditional: this feed is group-posts-only and serves anonymous
     // viewers, so the 👍/👎 chip fold + explicit-picks-only ❤️ must run for
     // them too (owner rules 1-2); viewer-only stamps stay gated inside.
@@ -3719,14 +3874,6 @@ async fn group_scope_feed_build(
             mode.sort_posts(&mut posts);
         }
     }
-    // Fire-and-forget count refresh (item: stale votes): re-fetch the source's
-    // real upvote/downvote/comment counts for the displayed posts so the next
-    // load shows them. Never blocks this render.
-    let uris: Vec<String> = posts.iter().map(|p| p.id.clone()).collect();
-    let db = state.db.clone();
-    tokio::spawn(async move {
-        crate::ap::public_feed::refresh_counts_for_posts(&db, &uris).await;
-    });
     // Mute policy (`if let Ok`: the wrapper's viewer may be anonymous).
     if let Ok(filters) =
         FeedFilters::from_user(&state.db, &headers, &state.config.jwt_secret).await
@@ -5319,9 +5466,10 @@ async fn post_comments(
         }
         // Refresh-on-view for comment rows (owner round-15: group comment vote
         // tallies sat at 0 — comment vote activities never arrive inbound, so
-        // the remote REST `counts` is the only source). Same fire-and-forget
-        // contract as `spawn_count_refresh`; the reconciler bounds itself with
-        // its budget + freshness window, and rows not yet indexed simply don't
+        // the remote REST `counts` is the only source). Unlike post cards
+        // (issue #25's awaited `refresh_counts_for_render`), comment rows keep
+        // the fire-and-forget contract: the reconciler bounds itself with its
+        // budget + freshness window, and rows not yet indexed simply don't
         // match.
         let refresh_uris: Vec<String> = rows
             .iter()
@@ -5331,7 +5479,7 @@ async fn post_comments(
         if !refresh_uris.is_empty() {
             let db = state.db.clone();
             tokio::spawn(async move {
-                crate::ap::public_feed::refresh_counts_for_posts(&db, &refresh_uris).await;
+                crate::ap::public_feed::refresh_counts_for_posts(&db, &refresh_uris, None).await;
             });
         }
         // Render-before-ingest rows skip `local_comment_rows`' hydration: the
@@ -5554,6 +5702,7 @@ async fn create_reply(
                 crate::ap::public_feed::refresh_counts_for_posts(
                     &db,
                     std::slice::from_ref(&uri),
+                    None,
                 )
                 .await;
             });
@@ -5564,6 +5713,130 @@ async fn create_reply(
             req.source
         ))),
     }
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/counts — live count polling
+// ---------------------------------------------------------------------------
+
+/// Request body for [`counts_endpoint`]: the URIs to report counts for and an
+/// optional freshness window in seconds (clamped 0..=60; default
+/// [`crate::ap::public_feed::LIVE_FRESH_SECS`]).
+#[derive(Debug, Deserialize)]
+struct CountsReq {
+    uris: Vec<String>,
+    fresh_secs: Option<f64>,
+}
+
+/// One URI's counts. `upvotes`/`downvotes` are omitted when the URI has no
+/// `appview_posts` row; `reaction_counts` is omitted when the fold is empty.
+#[derive(Debug, Serialize)]
+struct CountEntry {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    upvotes: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    downvotes: Option<i32>,
+    likes_count: u32,
+    replies_count: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reaction_counts: Option<HashMap<String, u32>>,
+}
+
+#[derive(Debug, Serialize)]
+struct CountsResp {
+    counts: HashMap<String, CountEntry>,
+}
+
+/// POST /api/counts — the client's ~4 s live-count poll (issue #25): every
+/// requested URI reports DB truth at response time. `https://` rows are
+/// source-reconciled FIRST under a 2.5 s budget (the `fresh_secs` freshness
+/// window, in-flight deduped against the render path and reconciler), then
+/// served through the SAME SELECT the render path patches with plus the
+/// shared vote fold — so displayed counts equal the source count at display
+/// time. `at://` rows are DB-only: Bluesky counts are firehose-maintained and
+/// the AppView is never probed from here. Anonymous — no auth, no viewer
+/// state. URIs are deduped, restricted to `https://` and `at://`, capped 100;
+/// a URI with neither an `appview_posts` row nor reactions is omitted.
+async fn counts_endpoint(
+    State(state): State<AppState>,
+    Json(req): Json<CountsReq>,
+) -> Json<CountsResp> {
+    let fresh = req
+        .fresh_secs
+        .unwrap_or(crate::ap::public_feed::LIVE_FRESH_SECS)
+        .clamp(0.0, 60.0);
+    let mut seen = HashSet::new();
+    let uris: Vec<String> = req
+        .uris
+        .into_iter()
+        .filter(|u| {
+            (u.starts_with("https://") || u.starts_with("at://")) && seen.insert(u.clone())
+        })
+        .take(100)
+        .collect();
+
+    // 1. Source-reconcile the fediverse rows first — bounded; a timeout just
+    //    serves last-known DB truth and the next poll retries.
+    let https_uris: Vec<String> = uris
+        .iter()
+        .filter(|u| u.starts_with("https://"))
+        .cloned()
+        .collect();
+    if !https_uris.is_empty() {
+        let _ = tokio::time::timeout(
+            Duration::from_millis(2500),
+            crate::ap::public_feed::refresh_counts_for_posts(
+                &state.db,
+                &https_uris,
+                Some(fresh),
+            ),
+        )
+        .await;
+    }
+
+    // 2. DB truth through the render path's SELECT + the shared reaction fold.
+    let rows = match fetch_count_rows(&state.db, &uris).await {
+        Ok(rows) => rows,
+        Err(e) => {
+            tracing::warn!("[counts] /api/counts query failed: {e}");
+            HashMap::new()
+        }
+    };
+    let reactions = match crate::db::reactions::ReactionRow::counts_for_posts(&state.db, &uris)
+        .await
+    {
+        Ok(reactions) => reactions,
+        Err(e) => {
+            tracing::warn!("[counts] /api/counts reactions query failed: {e}");
+            HashMap::new()
+        }
+    };
+
+    let mut counts = HashMap::new();
+    for uri in uris {
+        let row = rows.get(&uri);
+        let rc = fold_reaction_counts(reactions.get(&uri), row.map(|r| r.0), row.map(|r| r.1));
+        if row.is_none() && rc.is_none() {
+            continue; // no DB row and no local reactions — omit entirely
+        }
+        let (upvotes, downvotes, likes_count, replies_count) = match row {
+            Some((up, down, like, replies)) => {
+                (Some(*up), Some(*down), (*like).max(0) as u32, (*replies).max(0) as u32)
+            }
+            None => (None, None, 0, 0),
+        };
+        counts.insert(
+            uri,
+            CountEntry {
+                upvotes,
+                downvotes,
+                likes_count,
+                replies_count,
+                reaction_counts: rc,
+            },
+        );
+    }
+    Json(CountsResp { counts })
 }
 
 // ---------------------------------------------------------------------------
@@ -6639,6 +6912,103 @@ mod tests {
             .await;
     }
 
+    /// FeedPost fixture for the render-patch test — the complete field list
+    /// (mirrors `filter.rs`'s `sample_post`) with every count zeroed/absent,
+    /// so any asserted count must have come from the DB patch.
+    fn blank_counted_post(id: &str) -> FeedPost {
+        FeedPost {
+            id: id.to_string(),
+            source: "fediverse".to_string(),
+            author: AuthorInfo {
+                handle: "@alice@mastodon.test".to_string(),
+                display_name: None,
+                avatar: None,
+            },
+            content: "render patch test".to_string(),
+            content_type: "short".to_string(),
+            media: vec![],
+            embeds: vec![],
+            likes_count: 0,
+            shares_count: 0,
+            replies_count: 0,
+            created_at: String::new(),
+            url: None,
+            thread_id: None,
+            start_time: None,
+            end_time: None,
+            location: None,
+            display_name: None,
+            action_text: None,
+            group_name: None, group: None, upvotes: None, downvotes: None, my_vote: None,
+            reaction_counts: None,
+            user_reaction: None,
+            cid: None,
+            author_url: None,
+            reposted_by: None,
+            boosted_by: None,
+            quoted_post_uri: None,
+            is_reshare: None,
+            original_post: None,
+            is_own: None,
+            is_following: None,
+            follow_pending: None,
+            cross_posts: vec![],
+            matched_sources: vec![],
+            labels: vec![],
+            nsfw: false,
+            author_external_id: None,
+        }
+    }
+
+    /// Issue #25's render path: after the reconciler runs, the served page's
+    /// count fields are overwritten from the DB rows — the exact fields the
+    /// 👍/👎 fold and the ❤️/comment reads consume — so the FIRST paint carries
+    /// the fresh numbers instead of the stale fetch-time ones. Isolates
+    /// `patch_render_counts` (no network): `refresh_counts_for_render` wraps
+    /// this with the bounded reconcile. `comment_count` (11) beating
+    /// `reply_count` (4) proves the GREATEST fold the cards depend on.
+    #[tokio::test]
+    async fn render_patch_surfaces_db_counts_onto_the_page() {
+        let Some(pool) = connect_pool().await else {
+            eprintln!("DATABASE_URL unavailable — skipping render patch test");
+            return;
+        };
+        let u = crate::ap::testutil::unique();
+        let uri = format!("https://counts.test/post/render-{u}");
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at, \
+             upvote_count, downvote_count, like_count, reply_count, comment_count) \
+             VALUES ($1, $2, $3, 'render patch test', now(), 7, 2, 5, 4, 11)",
+        )
+        .bind(&uri)
+        .bind(format!("cid{u}"))
+        .bind(format!("did:plc:testrender{u}"))
+        .execute(&pool)
+        .await
+        .expect("post row inserts");
+
+        // The patched row, plus one absent from the DB: absent rows must keep
+        // their fetched values untouched.
+        let absent_uri = format!("https://counts.test/post/render-absent-{u}");
+        let mut posts = vec![blank_counted_post(&uri), blank_counted_post(&absent_uri)];
+        patch_render_counts(&pool, &mut posts, &[uri.clone()]).await;
+
+        assert_eq!(posts[0].upvotes, Some(7), "upvote_count surfaces");
+        assert_eq!(posts[0].downvotes, Some(2), "downvote_count surfaces");
+        assert_eq!(posts[0].likes_count, 5, "like_count feeds the ❤️ heart");
+        assert_eq!(
+            posts[0].replies_count, 11,
+            "the comment count must be GREATEST(reply_count, comment_count)"
+        );
+        assert_eq!(posts[1].upvotes, None, "absent rows keep fetched values");
+        assert_eq!(posts[1].likes_count, 0, "absent rows keep fetched values");
+
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await;
+    }
+
     /// Owner bug (group feed pollution): clicking a subscribed group as an
     /// individual feed must show ONLY that community's posts — never posts
     /// matching the group's NAME from unrelated authors. The `groups:` source
@@ -7460,6 +7830,79 @@ mod tests {
         }
 
         for uri in burst_uris.iter().chain(std::iter::once(&uri_keep)) {
+            let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+                .bind(uri)
+                .execute(&pool)
+                .await;
+        }
+    }
+
+    /// The interest-feed fallback must apply the topic predicate: rows outside
+    /// the requested interest's vocabulary never fill the feed — even with NULL
+    /// labels (regression for `#tittytuesday` leaking into Cats via the <20-post
+    /// global fill). Empty vocabulary keeps the legacy global-recent fill.
+    #[tokio::test]
+    async fn interest_fallback_requires_topic_match() {
+        let Some(pool) = connect_pool().await else { return };
+
+        let suffix = uuid::Uuid::new_v4().simple().to_string();
+        let on_uri = format!("at://did:plc:fbtest{suffix}/app.bsky.feed.post/fbon{suffix}");
+        let off_uri = format!("at://did:plc:fbtest{suffix}/app.bsky.feed.post/fboff{suffix}");
+
+        let cats_terms = super::fallback_topic_terms(&["cats".to_string()]);
+        assert!(cats_terms.contains(&"cats".to_string()), "tags flow into terms: {cats_terms:?}");
+        assert!(cats_terms.contains(&"catsofmastodon".to_string()), "terms: {cats_terms:?}");
+
+        // On-topic row: cats text + explicit tag row; labels NULL so only the
+        // topic predicate (not the label filter) can gate it.
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at) \
+             VALUES ($1, $2, 'did:plc:fbtest', 'fbcats', 'a cats nap', now())",
+        )
+        .bind(&on_uri)
+        .bind(format!("cid_on{suffix}"))
+        .execute(&pool)
+        .await
+        .expect("on-topic post insert");
+        sqlx::query("INSERT INTO appview_post_tags (tag, uri, created_at) VALUES ('cats', $1, now())")
+            .bind(&on_uri)
+            .execute(&pool)
+            .await
+            .expect("tag insert");
+
+        // Off-topic row: no cats tags — the text trigger only extracts
+        // `tittytuesday`, so it can never match the cats vocabulary.
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, created_at) \
+             VALUES ($1, $2, 'did:plc:fbtest', 'fbcats', 'nsfw cats nap #tittytuesday', now())",
+        )
+        .bind(&off_uri)
+        .bind(format!("cid_off{suffix}"))
+        .execute(&pool)
+        .await
+        .expect("off-topic post insert");
+
+        // Vocabulary present → off-topic row must NOT come back.
+        let rows = super::fetch_fallback_posts(&pool, crate::db::users::NsfwPref::Exclude, &cats_terms)
+            .await
+            .expect("topic fallback query");
+        let uris: Vec<&str> = rows.iter().map(|r| r.0.as_str()).collect();
+        assert!(uris.contains(&on_uri.as_str()), "on-topic row must fill the feed");
+        assert!(!uris.contains(&off_uri.as_str()), "off-topic row leaked past the topic predicate");
+
+        // Empty vocabulary (unresolvable interest) → legacy global fill still applies.
+        let rows = super::fetch_fallback_posts(&pool, crate::db::users::NsfwPref::Exclude, &[])
+            .await
+            .expect("global fallback query");
+        let uris: Vec<&str> = rows.iter().map(|r| r.0.as_str()).collect();
+        assert!(uris.contains(&on_uri.as_str()), "global fill keeps on-topic row");
+        assert!(uris.contains(&off_uri.as_str()), "global fill keeps legacy behavior");
+
+        for uri in [&on_uri, &off_uri] {
+            let _ = sqlx::query("DELETE FROM appview_post_tags WHERE uri = $1")
+                .bind(uri)
+                .execute(&pool)
+                .await;
             let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
                 .bind(uri)
                 .execute(&pool)
@@ -9398,6 +9841,107 @@ mod tests {
         for uid in [viewer.id, other.id] {
             let _ = sqlx::query("DELETE FROM users WHERE id = $1").bind(uid).execute(&pool).await;
         }
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri LIKE $1")
+            .bind(format!("{base}/%"))
+            .execute(&pool)
+            .await;
+    }
+
+    /// `POST /api/counts` (issue #25's ~4 s poll): seeded DB truth + the
+    /// shared 👍/👎 + emoji fold reach an ANONYMOUS caller; a URI with no row
+    /// and no reactions is omitted entirely; non-`https://`/`at://` URIs are
+    /// dropped by sanitization. `counts_refreshed_at = now()` makes the row
+    /// ineligible under the 5 s window, so no source probe runs in-test.
+    #[tokio::test]
+    async fn counts_endpoint_serves_db_truth_and_folds_votes() {
+        let Some(pool) = connect_pool().await else { return };
+        let Ok(config) = crate::config::AppConfig::from_env() else {
+            eprintln!("config incomplete — skipping counts endpoint DB test");
+            return;
+        };
+        let state = AppState {
+            config: std::sync::Arc::new(config),
+            db: pool.clone(),
+            og_cache: Default::default(),
+        };
+        let u = crate::ap::testutil::unique();
+        let base = format!("https://r.test/counts/{u}");
+        let post_uri = format!("{base}/post");
+        let unknown_uri = format!("{base}/missing");
+
+        sqlx::query(
+            "INSERT INTO appview_posts \
+             (uri, cid, author_did, text, created_at, upvote_count, downvote_count, like_count, reply_count, counts_refreshed_at) \
+             VALUES ($1, $2, $3, 'counts endpoint test', now(), 3, 1, 5, 2, now())",
+        )
+        .bind(&post_uri)
+        .bind(format!("cid_counts_{u}"))
+        .bind(format!("did:plc:counts{u}"))
+        .execute(&pool)
+        .await
+        .expect("post row insert");
+
+        let viewer = db::users::UserRow::create_active(&pool, &format!("counts_ep_{u}"), "", "x", "x")
+            .await
+            .expect("viewer");
+        crate::db::reactions::ReactionRow::upsert(&pool, &post_uri, viewer.id, "[HOT]")
+            .await
+            .expect("reaction");
+
+        let app = Router::new().merge(routes()).with_state(state.clone());
+        let body = serde_json::json!({
+            "uris": [post_uri, unknown_uri, post_uri, "not-a-uri"]
+        });
+        let request = axum::http::Request::builder()
+            .method(axum::http::Method::POST)
+            .uri("/api/counts")
+            .header("content-type", "application/json")
+            .body(axum::body::Body::from(body.to_string()))
+            .expect("counts request");
+        let response = tower::ServiceExt::oneshot(app, request).await.expect("counts response");
+        assert_eq!(response.status(), axum::http::StatusCode::OK);
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.expect("body");
+        let resp: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
+        let counts = resp["counts"].as_object().expect("counts map");
+
+        let entry = &counts[&post_uri];
+        assert_eq!(entry["upvotes"].as_i64(), Some(3), "upvotes served from DB truth");
+        assert_eq!(entry["downvotes"].as_i64(), Some(1), "downvotes served from DB truth");
+        assert_eq!(entry["likes_count"].as_u64(), Some(5), "like count served");
+        assert_eq!(entry["replies_count"].as_u64(), Some(2), "reply count served");
+        assert_eq!(
+            entry["reaction_counts"]["[HOT]"].as_u64(),
+            Some(1),
+            "local reaction folded"
+        );
+        assert_eq!(
+            entry["reaction_counts"]["👍"].as_u64(),
+            Some(3),
+            "upvote tallies fold in as a 👍 chip"
+        );
+        assert_eq!(
+            entry["reaction_counts"]["👎"].as_u64(),
+            Some(1),
+            "downvote tallies fold in as a 👎 chip"
+        );
+        assert!(
+            !counts.contains_key(&unknown_uri),
+            "a URI with no row and no reactions is omitted"
+        );
+        assert_eq!(
+            counts.len(),
+            1,
+            "dedupe + scheme filter leave exactly the one real URI"
+        );
+
+        let _ = sqlx::query("DELETE FROM reactions WHERE post_id = $1")
+            .bind(&post_uri)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM users WHERE id = $1")
+            .bind(viewer.id)
+            .execute(&pool)
+            .await;
         let _ = sqlx::query("DELETE FROM appview_posts WHERE uri LIKE $1")
             .bind(format!("{base}/%"))
             .execute(&pool)

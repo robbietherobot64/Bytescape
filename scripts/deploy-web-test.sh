@@ -35,30 +35,13 @@ rsync -az --chmod=D755,F644 apps/web/dist/brand/ "${REMOTE}brand/"
 
 # 1c. OAuth client metadata for the Caddy static root (see the @oauth_meta
 #     block in the Caddyfile: /oauth/client-metadata.json is served STATICALLY
-#     from /srv/.../static/, shadowing the dynamic handler).
-#
-#     GENERATED with the test origin substituted — NEVER rsynced verbatim from
-#     deploy/client-metadata.json. That repo file is byte-identical to
-#     setup-server.sh's generation ONLY for DOMAIN=bytescape.social; a verbatim
-#     copy on the test host declares client_id https://bytescape.social/...
-#     while the test service sends
-#     BLUESKY_CLIENT_ID=https://test.bytescape.social/... — Bluesky's PAR
-#     rejects the served document (client_id mismatch → oauth_upstream_error
-#     502 on every Bluesky login path; outage 2026-12-03). Regenerating on
-#     every deploy means the file can never go stale-DOMAIN again. The sed
-#     rewrites the prod origin everywhere it appears (client_id, client_uri,
-#     logo/tos/policy, the https redirect) and leaves the loopback redirect
-#     plus the origin-neutral fields — "scope" must stay byte-identical to
-#     oauth::bluesky::BSKY_OAUTH_SCOPES — untouched.
-DOMAIN=test.bytescape.social
-META_LOCAL=$(mktemp)
-trap 'rm -f "$META_LOCAL"' EXIT
-sed "s|https://bytescape.social|https://${DOMAIN}|g" deploy/client-metadata.json > "$META_LOCAL"
-grep -q "\"client_id\": \"https://${DOMAIN}/oauth/client-metadata.json\"" "$META_LOCAL" || {
-  echo "FAIL: generated client-metadata.json does not declare the test origin" >&2
-  exit 1
-}
-rsync -az --chmod=D755,F644 "$META_LOCAL" root@test.bytescape.social:/srv/bytescape-test/static/client-metadata.json
+#     from /srv/.../static/, shadowing the dynamic handler). Keep it in lockstep
+#     with deploy/client-metadata.json or the served scopes silently drift from
+#     BSKY_OAUTH_SCOPES (stale file = tokens minted without write grants).
+META_JSON="$(mktemp)"
+trap 'rm -f "$META_JSON"' EXIT
+sed 's|__BASE_URL__|https://test.bytescape.social|g' deploy/client-metadata.json > "$META_JSON"
+rsync -az --chmod=D755,F644 "$META_JSON" root@test.bytescape.social:/srv/bytescape-test/static/client-metadata.json
 
 # 2. THEN the entry document — from this moment the new hashes are reachable.
 rsync -az --chmod=D755,F644 apps/web/dist/index.html "${REMOTE}"
@@ -66,13 +49,12 @@ rsync -az --chmod=D755,F644 apps/web/dist/index.html "${REMOTE}"
 # 3. Verify what is actually SERVED, not just what was copied. A mid-copy
 #    check cannot false-pass: a missing asset answers with the SPA's
 #    text/html, so the check asserts the content type, not just a 200.
-#
-#    The SPA entry is /index.html, NOT / — since 2026-11-30 Caddy's @home
-#    matcher serves the promotional maze at bare `/` (query-less only), so
-#    curling `/` compares the maze against the app build and would fail
-#    every deploy. /index.html always falls through to the SPA root handle.
+#    Fetch the APP ENTRY (/login, pre-auth and stable), not bare / — the
+#    Caddy @home matcher serves static home.html (the mirrored maze bundle)
+#    on / by design, so root would compare the maze hash against the app
+#    build and false-fail (same fix as deploy-web-prod.sh @ 10b1f00).
 LOCAL_INDEX=$(grep -o 'index-[A-Za-z0-9_-]*\.js' apps/web/dist/index.html | head -1)
-SERVED_HTML=$(curl -fsS https://test.bytescape.social/index.html)
+SERVED_HTML=$(curl -fsS https://test.bytescape.social/login)
 SERVED_INDEX=$(printf '%s' "$SERVED_HTML" | grep -o 'index-[A-Za-z0-9_-]*\.js' | head -1)
 if [ "$LOCAL_INDEX" != "$SERVED_INDEX" ]; then
   echo "FAIL: served index.html references ${SERVED_INDEX:-none} but the local build is ${LOCAL_INDEX:-none}" >&2

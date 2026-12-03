@@ -249,6 +249,11 @@ async fn bluesky_callback(
             "https://bsky.social".to_string()
         }
     };
+    // DID-document-derived — refuse private/unreachable targets before use.
+    if let Err(e) = crate::ap::remote::guard_url_with_policy(&pds_url, true) {
+        eprintln!("[bluesky_callback] WARN: refusing PDS {}: {}", pds_url, e);
+        return Err(AppError::BadRequest("unusable PDS endpoint".into()));
+    }
 
     let existing_user = crate::db::users::UserRow::find_by_id(&state.db, pending.user_id).await?;
 

@@ -402,7 +402,7 @@ async fn signup(
 
     // Consume invite code after successful user creation
     if state.config.require_invite_code && !req.invite_code.is_empty() {
-        let _ = crate::db::invite_codes::InviteCodeRow::validate_and_consume(&state.db, &req.invite_code, user.id).await;
+        crate::db::invite_codes::InviteCodeRow::validate_and_consume(&state.db, &req.invite_code, user.id).await?;
     }
 
     // Create PDS account (v2.0 — DID + secp256k1 signing key + repo)
@@ -690,7 +690,7 @@ async fn google_auth(
     }
     let user = crate::db::users::UserRow::create(&state.db, &username, email, &password_hash, &public_key_hex).await?;
     if state.config.require_invite_code && !req.invite_code.is_empty() {
-        let _ = crate::db::invite_codes::InviteCodeRow::validate_and_consume(&state.db, &req.invite_code, user.id).await;
+        crate::db::invite_codes::InviteCodeRow::validate_and_consume(&state.db, &req.invite_code, user.id).await?;
     }
 
     let access_token = auth::create_token(user.id, &user.username, &state.config.jwt_secret)?;

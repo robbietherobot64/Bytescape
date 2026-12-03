@@ -6,6 +6,10 @@ use sqlx::PgPool;
 use std::sync::Arc;
 use tokio::sync::Notify;
 
+/// Consecutive failures on the same event before it's treated as poison and
+/// skipped (offset advanced) so one bad event can't stall the consumer.
+const MAX_CONSECUTIVE_FAILURES: u32 = 5;
+
 /// Spawn the firehose consumer as a background task.
 /// It reads from pds_firehose_seq, processes events, and writes to pds_indexed_records.
 pub fn spawn(pool: PgPool, shutdown: Arc<Notify>) {
@@ -26,6 +30,7 @@ pub fn spawn(pool: PgPool, shutdown: Arc<Notify>) {
         tracing::info!("Firehose consumer starting from seq {}", last_seq);
 
         let mut current_seq = last_seq;
+        let mut consecutive_failures: u32 = 0;
 
         loop {
             tokio::select! {
@@ -43,12 +48,26 @@ pub fn spawn(pool: PgPool, shutdown: Arc<Notify>) {
                             for event in events {
                                 match process_event(&pool, &event).await {
                                     Ok(_) => {
+                                        consecutive_failures = 0;
                                         current_seq = event.seq;
                                         update_offset(&pool, current_seq).await.ok();
                                     }
                                     Err(e) => {
                                         tracing::error!("Firehose consumer error processing seq {}: {}", event.seq, e);
+                                        consecutive_failures += 1;
+                                        if consecutive_failures >= MAX_CONSECUTIVE_FAILURES {
+                                            tracing::error!(
+                                                "Firehose consumer: skipping poison event seq {} after {} consecutive failures",
+                                                event.seq,
+                                                consecutive_failures
+                                            );
+                                            consecutive_failures = 0;
+                                            current_seq = event.seq;
+                                            update_offset(&pool, current_seq).await.ok();
+                                            continue;
+                                        }
                                         // Don't advance offset on error — retry next poll
+                                        // (bounded by MAX_CONSECUTIVE_FAILURES above)
                                         break;
                                     }
                                 }
