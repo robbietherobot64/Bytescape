@@ -18,9 +18,8 @@
 //!
 //! Convention reference: FOLLOW suite head (`capabilities_follow_tests.rs`
 //! lines 1-90) — panic harness (no Option-None returns), oneshot routing,
-//! hand-rolled manifest line parser. POST stubs are loopback-only (no env
-//! mutation), so this suite never races FOLLOW's `HTTPS_PROXY` flip under
-//! threaded `cargo test`.
+/// hand-rolled manifest line parser. POST stubs are loopback-only (no env
+/// mutation).
 
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
