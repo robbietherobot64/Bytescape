@@ -4,6 +4,7 @@
 mod api;
 mod ap;
 mod appview;
+mod capabilities;
 pub mod auth;
 mod calendar;
 mod config;
