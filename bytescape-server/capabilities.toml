@@ -37,6 +37,7 @@ evidence = "src/api/import_mastodon.rs:922"
 evidence_note = "import_mastodon_archive_from_path at :922; route POST /api/import/mastodon at :1069; handler import_mastodon_archive at :1090"
 
 [[capability.case]]
+key = "archive-rematerialized-as-local"
 identity = "native"
 target = "bytescape"
 adapter = ""
@@ -56,6 +57,7 @@ evidence = "src/api/posts/create.rs:108"
 evidence_note = "posting_identities load :108-111, at_is_bytescape gate :114-116, linked-Bluesky external write branch :189-197"
 
 [[capability.case]]
+key = "native-at-pds-create-record"
 identity = "native"
 target = "at"
 adapter = "pds-create-record"
@@ -65,6 +67,7 @@ test_module = "capabilities_post_tests"
 skip_reason = ""
 
 [[capability.case]]
+key = "linked-bluesky-external-pds"
 identity = "at-origin"
 target = "at"
 adapter = "linked-bluesky"
@@ -74,6 +77,7 @@ test_module = "capabilities_post_tests"
 skip_reason = ""
 
 [[capability.case]]
+key = "native-bytescape-no-pds-row"
 identity = "native"
 target = "bytescape"
 adapter = ""
@@ -153,10 +157,21 @@ evidence = "src/api/groups.rs:1139"
 evidence_note = "vote_post handler :1139; unconditional provision_ap_actor :1147"
 
 [[capability.case]]
+key = "mastodon-linked-identity"
 identity = "multi-identity"
 target = "ap-community"
 adapter = "Mastodon"
-expectation = "Any user voting in an AP group has an AP actor provisioned (gate permitting) and the vote federates as that AP identity; count stamps and idempotency follow the vote state machine."
+expectation = "Any user voting in an AP group has an AP actor provisioned (gate permitting) and the vote federates as that AP identity; a Mastodon-linked identity must vote successfully (count stamps and idempotency follow the vote state machine)."
+evidence = "src/api/groups.rs:1147"
+test_module = "capabilities_vote_tests"
+skip_reason = ""
+
+[[capability.case]]
+key = "native-ap-community"
+identity = "native"
+target = "ap-community"
+adapter = "minted-ap-actor"
+expectation = "A native user voting in an AP group has an AP actor provisioned (gate permitting) and the vote federates as the minted AP identity; count stamps and idempotency follow the vote state machine."
 evidence = "src/api/groups.rs:1147"
 test_module = "capabilities_vote_tests"
 skip_reason = ""
@@ -172,6 +187,7 @@ evidence = "src/api/follow.rs:105"
 evidence_note = "Adapter enum :82-87, pick_adapter match :105-111, dispatch arms :254-335"
 
 [[capability.case]]
+key = "at-linked-bluesky"
 identity = "at-origin"
 target = "at"
 adapter = "linked-bluesky"
@@ -181,6 +197,7 @@ test_module = "capabilities_follow_tests"
 skip_reason = ""
 
 [[capability.case]]
+key = "ap-with-mastodon-link"
 identity = "ap-origin"
 target = "ap-social"
 adapter = "Mastodon"
@@ -190,6 +207,7 @@ test_module = "capabilities_follow_tests"
 skip_reason = ""
 
 [[capability.case]]
+key = "ap-without-link"
 identity = "native"
 target = "ap-community"
 adapter = "minted-ap-actor"
@@ -208,6 +226,7 @@ description = "Reply creation dispatches through create_reply; a reply federates
 evidence = "src/api/feed/mod.rs:5375"
 
 [[capability.case]]
+key = "local-reply"
 identity = "multi-identity"
 target = "bytescape"
 adapter = ""
@@ -226,10 +245,21 @@ description = "Repost requests dispatch through repost_handler; the federation s
 evidence = "src/api/posts/repost.rs:114"
 
 [[capability.case]]
+key = "story-reshare-writes-local-record"
 identity = "multi-identity"
 target = "bytescape"
 adapter = ""
-expectation = "A repost dispatches through repost_handler as a local-only quote reshare under the user's native AT identity (story target reports \"Story reshared\", feed target reports \"Reshared\", each writing a local appview row and bumping the original's repost_count); v2 reshares perform no AP federation — no Announce/Boost outbound seam exists in posts/repost.rs (product gap documented in docs/CAPABILITIES.md)."
+expectation = "A story repost dispatches through repost_handler as a local-only quote reshare under the user's native AT identity (reports \"Story reshared\", writing a local appview row and bumping the original's repost_count); v2 reshares perform no AP federation — no Announce/Boost outbound seam exists in posts/repost.rs (product gap documented in docs/CAPABILITIES.md)."
+evidence = "src/api/posts/repost.rs:114"
+test_module = "capabilities_repost_tests"
+skip_reason = ""
+
+[[capability.case]]
+key = "feed-reshare-dispatches-local-quote"
+identity = "multi-identity"
+target = "bytescape"
+adapter = ""
+expectation = "A feed repost dispatches through repost_handler as a local-only quote reshare under the user's native AT identity (reports \"Reshared\", writing a local appview row and bumping the original's repost_count); v2 reshares perform no AP federation — no Announce/Boost outbound seam exists in posts/repost.rs (product gap documented in docs/CAPABILITIES.md)."
 evidence = "src/api/posts/repost.rs:114"
 test_module = "capabilities_repost_tests"
 skip_reason = ""
