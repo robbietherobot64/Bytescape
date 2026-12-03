@@ -118,6 +118,27 @@ response. Where current code diverges from this contract, the suite failure
   without link → `ApMinted`; AT target without link → hard `NotFound`
   ("No Bluesky account linked") — never a silent minted substitute.
 - **Undo**: unfollow mirrors the same adapter (`follow.rs:404-416`).
+- **Suite**: `capabilities_follow_tests`
+  (`src/api/capabilities_follow_tests.rs`), route `POST /api/feed/follow`
+  (`feed/mod.rs:648` → `feed_follow` `feed/mod.rs:6311` →
+  `api::follow::follow`), asserted level: route oneshot.
+- **Contract vs. current behavior**:
+  - AT target, no link → 404 `NotFound` naming the missing link, zero rows
+    of any type — matches spec (green).
+  - AP target, no link → `ApMinted` — minted AP actor's Follow is enqueued
+    for delivery — matches spec (green).
+  - AP target, linked Mastodon → `ApHomeRest` — lookup + follow run against
+    the linked home instance (`follow.rs:108`), row records
+    `mastodon_import` — matches spec (green).
+  - AT target, linked Bluesky → `AtCreateRecord`: spec expects 200 + a
+    `bluesky_import` row; **current**: dispatch reaches
+    `oauth::bluesky::resolve_handle` (`src/oauth/bluesky.rs:1884`), which
+    hardcodes `https://api.bsky.app` with no offline seam, and
+    `follow.rs:261-263` maps the connection failure to HTTP 500 —
+    **confirmed parity gap** (offline, no external network: the suite runs
+    the request under a refused-port `HTTPS_PROXY` so the failure is fast
+    and deterministic; the red assertion encodes spec-expected 200, never
+    observed behavior).
 
 ### COMMENT-001 — Reply federation
 - **Contexts**: `multi-identity` × `bytescape`.
