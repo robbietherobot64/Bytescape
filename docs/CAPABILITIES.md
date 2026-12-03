@@ -49,6 +49,7 @@ response. Where current code diverges from this contract, the suite failure
 | FOLLOW-001 | Follow adapter dispatch | native, at-origin, ap-origin | at, ap-social, ap-community | `src/api/follow.rs:105` |
 | COMMENT-001 | Reply federation | multi-identity | bytescape | `src/api/feed/mod.rs:5375` |
 | REPOST-001 | Repost federation | multi-identity | bytescape | `src/api/posts/repost.rs:114` |
+| LOGIN-001 | Login & signup parity | native | at, ap-social, bytescape | `src/api/auth.rs:336` |
 | TRANSPORT-001 | Outbound transport + provider wire contracts | native, at-origin, ap-origin | at, ap-social | `src/ap/delivery.rs:158` |
 | SMOKE-001 | External smoke (designed, env-gated, NOT run) | native | at, ap-social | `src/capabilities/smoke.tests.rs` (Phase D branch) |
 
@@ -142,6 +143,31 @@ response. Where current code diverges from this contract, the suite failure
   identity, so `my_vote` lights for identities whose `users.ap_actor_id`
   is NULL. The `mastodon-linked-identity` case asserts 200 + `my_vote`
   against observed behavior.
+
+### LOGIN-001 — Login & signup parity
+- **Contexts**: `native` × `bytescape` (Matrix login, email login,
+  invite-gated signup); `native` × `ap-social` (Mastodon OAuth start);
+  `native` × `at` (Bluesky OAuth signup).
+- **Contract**: all five login surfaces enforce their contract statuses —
+  Matrix `/_matrix/client/v3/login` accepts only `org.matrix.login.jwt`
+  (400 otherwise) and maps missing/invalid tokens to 401 (`matrix.rs:44-84`);
+  email `POST /api/auth/login` is an indistinguishable 401 for unknown
+  email vs. bad password (`auth.rs:519-616`); with `require_invite_code` on,
+  `POST /api/auth/signup` gates before any account creation — missing code
+  400 "Invite code required", invalid/expired 400 "Invalid or expired invite
+  code", valid code consumed and 200 `status: active` with tokens
+  (`auth.rs:336-409`); `POST /api/auth/mastodon/start` rejects a
+  non-normalizable instance with 400 and maps an unreachable instance's
+  app-registration failure to 502 `oauth_upstream_error`
+  (`oauth.rs:866-899`); `POST /api/auth/oauth-signup/bluesky` applies the
+  same invite gate and maps an unreachable PAR endpoint to 502
+  `oauth_upstream_error` naming "Bluesky PAR failed"
+  (`oauth.rs:575-636`, error mapping `error.rs:54-63`).
+- **Suite**: `capabilities_login_tests`
+  (`src/api/capabilities_login_tests.rs`), route oneshot over the real
+  auth/oauth/matrix routers; the Mastodon and Bluesky upstream-failure
+  cases are deterministic offline (closed-loopback instance / `BYTESCAPE_
+  BLUESKY_PAR_BASE` env seam), no network in CI.
 
 ### FOLLOW-001 — Follow adapter dispatch
 - **Contexts**: `at-origin` × `at`; `ap-origin` × `ap-social`; `native` ×
