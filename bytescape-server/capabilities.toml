@@ -177,8 +177,8 @@ target = "at"
 adapter = "linked-bluesky"
 expectation = "Following an AT target with a linked Bluesky account dispatches to AtCreateRecord (external PDS follow); without the link the same request errors NotFound — never a silent minted substitute."
 evidence = "src/api/follow.rs:106-107"
-test_module = ""
-skip_reason = "Phase C: follow suite not built"
+test_module = "capabilities_follow_tests"
+skip_reason = ""
 
 [[capability.case]]
 identity = "ap-origin"
@@ -186,8 +186,8 @@ target = "ap-social"
 adapter = "Mastodon"
 expectation = "Following an AP target with a linked Mastodon account dispatches to ApHomeRest (home-REST follow against the linked instance)."
 evidence = "src/api/follow.rs:108"
-test_module = ""
-skip_reason = "Phase C: follow suite not built"
+test_module = "capabilities_follow_tests"
+skip_reason = ""
 
 [[capability.case]]
 identity = "native"
@@ -195,8 +195,8 @@ target = "ap-community"
 adapter = "minted-ap-actor"
 expectation = "Following an AP target without a linked Mastodon account dispatches to ApMinted (minted AP actor performs the follow)."
 evidence = "src/api/follow.rs:109"
-test_module = ""
-skip_reason = "Phase C: follow suite not built"
+test_module = "capabilities_follow_tests"
+skip_reason = ""
 
 # ---------------------------------------------------------------------------
 # COMMENT-001 — Reply federation
