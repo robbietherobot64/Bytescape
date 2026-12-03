@@ -158,8 +158,8 @@ target = "ap-community"
 adapter = "Mastodon"
 expectation = "Any user voting in an AP group has an AP actor provisioned (gate permitting) and the vote federates as that AP identity; count stamps and idempotency follow the vote state machine."
 evidence = "src/api/groups.rs:1147"
-test_module = ""
-skip_reason = "Phase C: vote suite not built"
+test_module = "capabilities_vote_tests"
+skip_reason = ""
 
 # ---------------------------------------------------------------------------
 # FOLLOW-001 — Follow adapter dispatch
