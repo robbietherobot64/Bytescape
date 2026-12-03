@@ -5414,7 +5414,7 @@ async fn create_reply(
                 Ticker::new().next(None).0
             };
             crate::api::stories::write_record(
-                &state.db, &state, &id, "app.bsky.feed.post", &rkey, &record,
+                &state.db, &state, &id, "app.bsky.feed.post", &rkey, &record, true,
             )
             .await?;
             let uri = format!("at://{}/app.bsky.feed.post/{}", did, rkey);
@@ -6180,6 +6180,7 @@ pub(crate) async fn perform_platform_react(
                 Some(&rkey),
                 &record,
                 Some(&state.config.domain),
+                true,
             )
             .await?;
             Ok(Some((Some(rkey), "native")))

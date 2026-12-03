@@ -804,7 +804,7 @@ async fn create_listing(
         use rsky_common::tid::Ticker;
         Ticker::new().next(None).0
     };
-    write_record(&state.db, &state, &id, LISTING_NSID, &rkey, &record).await?;
+    write_record(&state.db, &state, &id, LISTING_NSID, &rkey, &record, true).await?;
     let uri = format!("at://{}/{}/{}", author_did, LISTING_NSID, rkey);
 
     let author_handle: Option<String> = sqlx::query_scalar(
@@ -1300,7 +1300,7 @@ async fn update_listing_status(
     let mut record = load_listing_record(&state, &id, &listing.author_did, &body.uri).await?;
     record["status"] = json!(new_status);
 
-    write_record(&state.db, &state, &id, LISTING_NSID, uri_parts(&body.uri).unwrap().2, &record)
+    write_record(&state.db, &state, &id, LISTING_NSID, uri_parts(&body.uri).unwrap().2, &record, true)
         .await?;
     index_record(
         &state.db,
@@ -1443,7 +1443,7 @@ async fn edit_listing(
         }
     }
 
-    write_record(&state.db, &state, &id, LISTING_NSID, uri_parts(&body.uri).unwrap().2, &record)
+    write_record(&state.db, &state, &id, LISTING_NSID, uri_parts(&body.uri).unwrap().2, &record, true)
         .await?;
     index_record(
         &state.db,
@@ -1513,7 +1513,7 @@ async fn renew_listing(
     let mut record = load_listing_record(&state, &id, &listing.author_did, &body.uri).await?;
     record["status"] = json!("active");
     record["expiresAt"] = json!(expires.to_rfc3339());
-    write_record(&state.db, &state, &id, LISTING_NSID, uri_parts(&body.uri).unwrap().2, &record)
+    write_record(&state.db, &state, &id, LISTING_NSID, uri_parts(&body.uri).unwrap().2, &record, true)
         .await?;
     index_record(
         &state.db,
