@@ -1,9 +1,9 @@
 # Bytescape Capability Index
 
 Authoritative capability index (DECISIONS.md:434). The machine-readable twin
-is [`capabilities.toml`](../capabilities.toml); the drift-guard test in
-`src/api/capabilities_react.tests.rs` fails if a capability ID appears in one
-and not the other.
+is [`capabilities.toml`](../bytescape-server/capabilities.toml); the drift-guard test in
+`bytescape-server/src/api/capabilities_react.tests.rs` fails if a capability
+ID appears in one and not the other.
 
 Annotation standard: AGENTS.md (`/home/korendian/Bytescape/AGENTS.md:156-166`).
 Every capability statement here names its **capability ID**, **identity
@@ -128,6 +128,8 @@ response. Where current code diverges from this contract, the suite failure
    case in `capabilities.toml` and the matching row/contract here in the
    same change; the drift-guard test enforces ID bidirectional coverage.
 2. Evidence is `file:line` from **this worktree only** (branch `rewrite/v2`);
+   paths are relative to `bytescape-server/` (the crate root), regardless of
+   this document's own location under repo-root `docs/`;
    line numbers from other branches must be re-located before citing, and
    unverifiable claims are marked `[INFERENCE]`.
 3. `expectation` fields state spec-expected behavior, never observed
