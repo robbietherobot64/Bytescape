@@ -189,9 +189,18 @@ response. Where current code diverges from this contract, the suite failure
 
 ### REPOST-001 — Repost federation
 - **Contexts**: `multi-identity` × `bytescape`.
-- **Contract**: a repost federates under the user's AP identity; concrete
-  outbound activity shape **undetermined** (Phase C). Dispatch seam:
-  `repost_handler` (`posts/repost.rs:114`).
+- **Contract**: a repost dispatches through `repost_handler`
+  (`posts/repost.rs:114`) as a **local-only** quote reshare under the user's
+  native AT identity: `at://` story target → `message = "Story reshared"` +
+  a new `appview_posts` row + original `repost_count` bump; `https://` feed
+  target → `reshare_appview_original` (`:37`), `message = "Reshared"` with
+  the same local observables. v2 reshares have **no federation**: the handler
+  contains no AP Announce/Boost outbound seam (zero `ap_activities` /
+  `ap_delivery_queue` rows) — documented product gap, not a dispatch.
+- **Suite**: `src/api/capabilities_repost.tests.rs`
+  (`test_module = "capabilities_repost_tests"`, two cases, drift guard).
+- **Evidence**: `src/api/posts/repost.rs:114` (handler),
+  `:37` (feed reshare), route `posts/mod.rs:26`.
 
 ## Change rules
 
