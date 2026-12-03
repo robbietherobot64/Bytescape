@@ -49,6 +49,8 @@ response. Where current code diverges from this contract, the suite failure
 | FOLLOW-001 | Follow adapter dispatch | native, at-origin, ap-origin | at, ap-social, ap-community | `src/api/follow.rs:105` |
 | COMMENT-001 | Reply federation | multi-identity | bytescape | `src/api/feed/mod.rs:5375` |
 | REPOST-001 | Repost federation | multi-identity | bytescape | `src/api/posts/repost.rs:114` |
+| TRANSPORT-001 | Outbound transport + provider wire contracts | native, at-origin, ap-origin | at, ap-social | `src/ap/delivery.rs:158` |
+| SMOKE-001 | External smoke (designed, env-gated, NOT run) | native | at, ap-social | `src/capabilities/smoke.tests.rs` (Phase D branch) |
 
 ## Capability contracts
 
@@ -204,6 +206,68 @@ response. Where current code diverges from this contract, the suite failure
   (`test_module = "capabilities_repost_tests"`, two cases, drift guard).
 - **Evidence**: `src/api/posts/repost.rs:114` (handler),
   `:37` (feed reshare), route `posts/mod.rs:26`.
+
+### TRANSPORT-001 — Outbound transport + provider wire contracts
+- **Contexts**: `native` × `ap-social`/`at`; `at-origin` × `at`;
+  `ap-origin` × `ap-social`.
+- **Contract**: every outbound seam shapes a contract-conforming wire
+  request (spec-expected behavior; no live remote call is asserted — all
+  three suites run against local stubs or a recorded sender):
+  - **AP delivery** (`ap-outbound-delivery-signed`, suite
+    `capabilities_ap_outbound_tests` on the Phase D branch): the delivery
+    worker (`ap/delivery.rs:158`) posts the queued activity verbatim —
+    host/path derived from the inbox URL, `Digest` over the exact body,
+    `Signature` keyId `<actor>#main-key` verifying under the actor's
+    published key, queue row records `delivered`.
+  - **AT crawl ping** (`at-outbound-crawl-ping`, suite
+    `capabilities_at_outbound_tests`): `request_crawl_to`
+    (`pds/account.rs:19`) POSTs `/xrpc/com.atproto.sync.requestCrawl`
+    naming the local hostname; relay answers 200.
+  - **AT linked write** (`at-outbound-linked-create-record`, suite
+    `capabilities_at_outbound_tests`): `BlueskyApiClient::create_record`
+    (`oauth/bluesky.rs:1194`) POSTs `/xrpc/com.atproto.repo.createRecord`
+    DPoP-bound with `repo` = linked DID and collection
+    `app.bsky.feed.post`; the PDS's AT URI is returned to the caller.
+  - **Mastodon provider contracts** (`mastodon-favourite-contract`,
+    `mastodon-lookup-contract`, `mastodon-resolve-contract`, suite
+    `capabilities_provider_contract_tests`): favourite dispatches
+    `POST /api/v1/statuses/{id}/favourite` Bearer-authenticated and
+    reports the home instance's favourited state;
+    lookup dispatches `GET /api/v1/statuses/lookup?uri=…` with the remote
+    URI query-encoded and returns the home-local id; resolve tries lookup
+    first and falls back to `GET /api/v2/search?q=…&resolve=true` on 404,
+    in that order, without loose-match guessing.
+- **Suites**: `src/capabilities/{ap_outbound,at_outbound,provider_contract}.tests.rs`
+  (`test_module` per case, six cases, Phase D branch; the suites mount at
+  `src/capabilities/mod.rs` so each module path's last segment equals its
+  `test_module`).
+- **Evidence**: `src/ap/delivery.rs:158`, `src/pds/account.rs:19`,
+  `src/oauth/bluesky.rs:1194`, `src/oauth/mastodon.rs:546,657,733`.
+
+### SMOKE-001 — External smoke (designed, env-gated, NOT run)
+- **Contexts**: `native` × `at`/`ap-social`.
+- **Contract**: env-gated live checks against real external endpoints,
+  designed but **not exercised** in the Phase D baseline
+  (`docs/limitations.md` on the Phase D branch): every case is
+  `#[ignore]`, an absent env var prints a visible `SMOKE <key>: NOT-RUN`
+  sentinel and returns early — never a silent pass — and a
+  contract-conforming endpoint prints `SMOKE <key>: PASS`, which
+  `parity_report --smoke-log` consumes (anything else stays NOT-RUN/FAIL
+  in the report, never pass):
+  - `smoke-mastodon-instance`: `GET /api/v2/instance` (needs
+    `BYTESCAPE_SMOKE_MASTODON_BASE`) reports a version.
+  - `smoke-bluesky-describe-server`: `GET /xrpc/com.atproto.server.describeServer`
+    (needs `BYTESCAPE_SMOKE_BSKY_PDS`) returns a server description object.
+  - `smoke-ap-actor-document`: the AP actor document (needs
+    `BYTESCAPE_SMOKE_AP_ACTOR_URL`) fetches 2xx under the activity
+    `Accept` header and carries an id.
+- **Suite**: `src/capabilities/smoke.tests.rs`
+  (`test_module = "capabilities_smoke_tests"`, three cases, Phase D
+  branch); each case's `skip_reason` in `capabilities.toml` names its
+  env var — the per-case source of what is not yet covered.
+- **Evidence**: `src/capabilities/smoke.tests.rs`, `docs/limitations.md`
+  (Phase D branch; `src/capabilities/` does not exist on
+  `rewrite/parity-c` until the branches merge).
 
 ## Change rules
 

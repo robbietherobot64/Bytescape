@@ -233,3 +233,113 @@ expectation = "A repost dispatches through repost_handler as a local-only quote 
 evidence = "src/api/posts/repost.rs:114"
 test_module = "capabilities_repost_tests"
 skip_reason = ""
+
+# ---------------------------------------------------------------------------
+# TRANSPORT-001 — Outbound transport + provider wire contracts
+# ---------------------------------------------------------------------------
+[[capability]]
+id = "TRANSPORT-001"
+name = "Outbound transport + provider wire contracts"
+description = "Every outbound seam shapes a contract-conforming wire request: the AP delivery worker signs and posts the queued activity verbatim, the AT seams ping the relay and write through the external PDS, and the Mastodon provider implements the favourite/lookup/resolve REST contracts."
+evidence = "src/ap/delivery.rs:158"
+evidence_note = "process_due src/ap/delivery.rs:158; requestCrawl src/pds/account.rs:19; linked create_record src/oauth/bluesky.rs:1194; Mastodon favourite/lookup/resolve src/oauth/mastodon.rs:546,657,733; suite src/capabilities/{ap_outbound,at_outbound,provider_contract}.tests.rs (Phase D branch)"
+
+[[capability.case]]
+key = "ap-outbound-delivery-signed"
+identity = "native"
+target = "ap-social"
+adapter = "minted-ap-actor"
+expectation = "A queued outbound Create is delivered as one signed HTTP post: verbatim payload, Digest over the exact body, Signature keyId <actor>#main-key verifying under the actor's published key, addressing (host/path) derived from the inbox URL, and the queue row recording delivered."
+evidence = "src/ap/delivery.rs:158"
+test_module = "capabilities_ap_outbound_tests"
+skip_reason = ""
+
+[[capability.case]]
+key = "at-outbound-crawl-ping"
+identity = "native"
+target = "at"
+adapter = "pds-create-record"
+expectation = "POST-001 native seam: the crawl ping reaches the relay as POST /xrpc/com.atproto.sync.requestCrawl naming the local hostname, and the relay answers 200."
+evidence = "src/pds/account.rs:19"
+test_module = "capabilities_at_outbound_tests"
+skip_reason = ""
+
+[[capability.case]]
+key = "at-outbound-linked-create-record"
+identity = "at-origin"
+target = "at"
+adapter = "linked-bluesky"
+expectation = "POST-001 at-origin seam: a linked AT identity writes through the external PDS as POST /xrpc/com.atproto.repo.createRecord (DPoP-bound, repo = linked DID, collection app.bsky.feed.post) and the PDS's AT URI is returned to the caller."
+evidence = "src/oauth/bluesky.rs:1194"
+test_module = "capabilities_at_outbound_tests"
+skip_reason = ""
+
+[[capability.case]]
+key = "mastodon-favourite-contract"
+identity = "ap-origin"
+target = "ap-social"
+adapter = "Mastodon"
+expectation = "Favourite dispatches POST /api/v1/statuses/{id}/favourite against the home instance, Bearer-authenticated, and the home instance's favourited state is reported to the caller."
+evidence = "src/oauth/mastodon.rs:546"
+test_module = "capabilities_provider_contract_tests"
+skip_reason = ""
+
+[[capability.case]]
+key = "mastodon-lookup-contract"
+identity = "ap-origin"
+target = "ap-social"
+adapter = "Mastodon"
+expectation = "Lookup dispatches GET /api/v1/statuses/lookup?uri=… (remote URI query-encoded), Bearer-authenticated, and resolves the URI to the home-local status id."
+evidence = "src/oauth/mastodon.rs:657"
+test_module = "capabilities_provider_contract_tests"
+skip_reason = ""
+
+[[capability.case]]
+key = "mastodon-resolve-contract"
+identity = "ap-origin"
+target = "ap-social"
+adapter = "Mastodon"
+expectation = "Resolve tries lookup first and falls back to GET /api/v2/search?q=…&resolve=true when lookup is gone (404), in that order, returning the search-resolved id — no loose-match guessing."
+evidence = "src/oauth/mastodon.rs:733"
+test_module = "capabilities_provider_contract_tests"
+skip_reason = ""
+
+# ---------------------------------------------------------------------------
+# SMOKE-001 — External smoke (designed, env-gated, NOT run)
+# ---------------------------------------------------------------------------
+[[capability]]
+id = "SMOKE-001"
+name = "External smoke (designed, env-gated, NOT run)"
+description = "Env-gated live checks against real external endpoints (Mastodon instance, Bluesky/AT PDS describeServer, federated AP actor document). Designed but NOT exercised in the Phase D baseline: each case is #[ignore], an absent env var renders a visible NOT-RUN sentinel (never a silent pass), and a contract-conforming endpoint prints the SMOKE <key>: PASS sentinel that parity_report --smoke-log consumes."
+evidence = "src/capabilities/smoke.tests.rs (Phase D branch); docs/limitations.md"
+evidence_note = "Live calls are designed, NOT exercised in Phase D (docs/limitations.md); suite mounts at src/capabilities/mod.rs with test_module per case"
+
+[[capability.case]]
+key = "smoke-mastodon-instance"
+identity = "native"
+target = "ap-social"
+adapter = "Mastodon"
+expectation = "The Mastodon home instance answers GET /api/v2/instance with JSON reporting a version (spec: the instance endpoint reports a version)."
+evidence = "src/capabilities/smoke.tests.rs (Phase D branch)"
+test_module = "capabilities_smoke_tests"
+skip_reason = "External smoke requires BYTESCAPE_SMOKE_MASTODON_BASE (env-gated live credentials); absent, the case renders NOT-RUN — never a silent pass (Phase D: designed, not exercised)."
+
+[[capability.case]]
+key = "smoke-bluesky-describe-server"
+identity = "native"
+target = "at"
+adapter = "linked-bluesky"
+expectation = "The Bluesky/AT PDS answers GET /xrpc/com.atproto.server.describeServer with a server description object (spec: describeServer returns a server description object)."
+evidence = "src/capabilities/smoke.tests.rs (Phase D branch)"
+test_module = "capabilities_smoke_tests"
+skip_reason = "External smoke requires BYTESCAPE_SMOKE_BSKY_PDS (env-gated live credentials); absent, the case renders NOT-RUN — never a silent pass (Phase D: designed, not exercised)."
+
+[[capability.case]]
+key = "smoke-ap-actor-document"
+identity = "native"
+target = "ap-social"
+adapter = "minted-ap-actor"
+expectation = "A federated AP actor document fetches with a 2xx under the activity Accept header and carries an id (spec: the actor document fetches with 2xx and carries an id)."
+evidence = "src/capabilities/smoke.tests.rs (Phase D branch)"
+test_module = "capabilities_smoke_tests"
+skip_reason = "External smoke requires BYTESCAPE_SMOKE_AP_ACTOR_URL (env-gated live credentials); absent, the case renders NOT-RUN — never a silent pass (Phase D: designed, not exercised)."
