@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { act, createElement } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -907,5 +908,141 @@ describe('story source-view exit (gh-23 round 2)', () => {
     expect(details).toHaveLength(1);
     expect(details[0]).toMatchObject({ kind: 'hashtag', label: 'travel' });
     expect(closed).toBe(1);
+  });
+});
+
+describe('story caption tap backstop (owner issue #23, round 3)', () => {
+  routes.set('/api/stories/seenPOST', () => ({ status: 200, body: { ok: true } }));
+
+  const storyAuthor = { did: 'did:plc:x', handle: 'story.test', display_name: 'S', avatar: null };
+  const baseStoryItem: StoryItem = {
+    kind: 'story',
+    uri: 'story://23',
+    author_did: 'did:plc:x',
+    created_at: '2026-12-04T09:00:00Z',
+    expires_at: null,
+    active_from: null,
+    pinned: false,
+    text: 'check #travel now',
+    media: null,
+    music_url: null,
+    is_live: false,
+    style: null,
+    can_react: true,
+    can_reply: true,
+    like_count: 0,
+    repost_count: 0,
+    reply_count: 0,
+  };
+
+  let styleEl: HTMLStyleElement | null = null;
+  afterEach(() => {
+    styleEl?.remove();
+    styleEl = null;
+    vi.restoreAllMocks();
+  });
+
+  it('caption anchors are tap-reachable under the real stylesheet (pointer-events: auto)', async () => {
+    // Real stylesheet under test: jsdom computes from <style> content, so the
+    // pointer-events rule that makes caption anchors tappable is exercised.
+    const css = readFileSync('src/styles.css', 'utf8');
+    styleEl = document.createElement('style');
+    styleEl.textContent = css;
+    document.head.appendChild(styleEl);
+
+    const group: StoryGroup = { author: storyAuthor, seen: false, items: [baseStoryItem] };
+    await mount(createElement(StoryViewer, { groups: [group], startGroup: 0, onClose: () => {} }));
+
+    const anchor = container.querySelector('.story-caption a[href="#"]') as HTMLAnchorElement | null;
+    expect(anchor).not.toBeNull();
+    // RED today: `.story-caption` sets pointer-events: none and no anchor rule
+    // re-enables it, so in a real browser the tap sails past the hashtag
+    // handler onto the story body's tap-to-pause zone (owner: "tapping pauses
+    // video").
+    expect(getComputedStyle(anchor!).pointerEvents).toBe('auto');
+  });
+
+  // Mounts a story with video media and stubs the body's rect so the
+  // click-zone math (left/middle/right thirds) is exercisable in jsdom
+  // (real rects are all zeros there, making the middle zone unreachable).
+  async function mountVideoStory(): Promise<HTMLElement> {
+    const videoItem: StoryItem = {
+      ...baseStoryItem,
+      media: [{ type: 'video', cid: 'bafyvid', mime_type: 'video/mp4', alt: '', duration: 12, url: 'https://cdn.test/v.mp4' }],
+    };
+    const group: StoryGroup = { author: storyAuthor, seen: false, items: [videoItem] };
+    await mount(createElement(StoryViewer, { groups: [group], startGroup: 0, onClose: () => {} }));
+
+    const video = container.querySelector('video') as HTMLVideoElement;
+    expect(video).not.toBeNull();
+    // jsdom never loads media, so force the "playing" state that makes the
+    // body handler take the pause branch deterministically.
+    Object.defineProperty(video, 'paused', { value: false, configurable: true });
+
+    const body = container.querySelector('.story-viewer-body') as HTMLElement;
+    vi.spyOn(body, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, width: 300, height: 600, right: 300, bottom: 600, x: 0, y: 0,
+      toJSON: () => ({}),
+    } as DOMRect);
+    return body;
+  }
+
+  // Tap at clientX 150 = the middle third of the stubbed 300px body →
+  // togglePlayPause() in the zone handler.
+  async function tapMiddle(el: Element) {
+    await act(async () => {
+      el.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, clientX: 150, clientY: 300 }));
+      await tick();
+      await tick();
+    });
+  }
+
+  it('hashtag tap navigates without invoking tap-to-pause; body tap still pauses', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+    const pauseSpy = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+
+    const body = await mountVideoStory();
+    const details: unknown[] = [];
+    const capture = (e: Event) => details.push((e as CustomEvent).detail);
+    window.addEventListener('bytescape:openSourceView', capture);
+    try {
+      const anchor = container.querySelector('.story-caption a[href="#"]') as HTMLAnchorElement;
+      expect(anchor).not.toBeNull();
+
+      await click(anchor);
+      // The hashtag handler owns the tap: feed request dispatched, never pause.
+      expect(details).toHaveLength(1);
+      expect(details[0]).toMatchObject({ kind: 'hashtag', label: 'travel' });
+      expect(pauseSpy).not.toHaveBeenCalled();
+
+      // Control: a plain middle tap on the body still toggles pause.
+      await tapMiddle(body);
+      expect(pauseSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener('bytescape:openSourceView', capture);
+    }
+  });
+
+  it('body tap-to-pause never fires for a tap landing on an anchor (backstop)', async () => {
+    // Owner round-3 rejection: "hashtag text clickable but tapping pauses
+    // video; needs backstop between tap handlers". An anchor inside the body
+    // whose tap reaches the zone handler (no stopPropagation of its own)
+    // must never toggle play/pause — the handler bails on closest('a').
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+    const pauseSpy = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+
+    const body = await mountVideoStory();
+    const stray = document.createElement('a');
+    stray.setAttribute('href', '#');
+    stray.textContent = 'anchor in body';
+    body.appendChild(stray);
+
+    await tapMiddle(stray);
+    // RED today: the zone handler runs for anchor taps and pauses the video.
+    expect(pauseSpy).not.toHaveBeenCalled();
+
+    // Control: the same middle tap on the body itself still pauses.
+    await tapMiddle(body);
+    expect(pauseSpy).toHaveBeenCalledTimes(1);
   });
 });

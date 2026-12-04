@@ -693,6 +693,11 @@ export default function StoryViewer({
               swipedRef.current = false;
               return;
             }
+            // Backstop between tap handlers (owner issue #23, round 3): an
+            // anchor inside the body owns its tap (hashtag feed, link) —
+            // never let it drive prev/next/tap-to-pause.
+            const t = e.target as HTMLElement | null;
+            if (t?.closest?.('a')) return;
             const rect = e.currentTarget.getBoundingClientRect();
             const x = e.clientX - rect.left;
             if (x < rect.width / 3) prev();
