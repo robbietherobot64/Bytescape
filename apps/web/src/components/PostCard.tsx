@@ -594,6 +594,12 @@ export default function PostCard({
     const truthHeart = truth === '❤️';
     setSelectedEmoji(truth);
     shownReactionRef.current = truth;
+    // Vote mirror too: the optimistic flip lives only in shownVoteRef, so a
+    // failed vote must restore it from `post.my_vote` (server truth) —
+    // otherwise the stale flip makes the NEXT click's toggle math and count
+    // revert disagree with what stands (the chip "unselects" wrong / counts
+    // jump the wrong way on the retry).
+    shownVoteRef.current = post.my_vote ?? null;
     if (!isGroup) bumpHeart((truthHeart ? 1 : 0) - (shownHeart ? 1 : 0));
     setLocalCounts({ ...truthCountsRef.current });
   };
