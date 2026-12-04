@@ -1168,6 +1168,283 @@ mod tests {
             .await;
     }
 
+    // ── Vote-bounce freeze (DECISIONS.md 2026-12-03): write-path guards ──
+
+    /// Symptom 3, arm 1 (race TOCTOU): a vote interaction stamps
+    /// `counts_vote_at` and the optimistic delta lands first; a reconciliation
+    /// that slips in after the stamp must NOT overwrite it (the N+1 → N
+    /// bounce). The pre-guard `update_counts` wrote unconditionally.
+    #[tokio::test]
+    async fn counts_write_honors_vote_stamp_race() {
+        let Some(pool) = connect_pool().await else { return };
+        let u = crate::ap::testutil::unique();
+        let uri = format!("https://race.test/post/{u}");
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at, \
+             counts_refreshed_at, counts_vote_at, like_count, upvote_count, downvote_count) \
+             VALUES ($1, $2, $3, 'vote stamp race', now(), now(), now(), 5, 5, 0)",
+        )
+        .bind(&uri)
+        .bind(format!("cidrace{u}"))
+        .bind(format!("did:plc:race{u}"))
+        .execute(&pool)
+        .await
+        .expect("row insert");
+
+        let wrote = update_counts(&pool, &uri, 9, 9, 0, 0).await;
+        assert!(
+            !wrote,
+            "a fresh vote stamp must block the count write (TOCTOU race)"
+        );
+        let (like, up): (i32, i32) = sqlx::query_as(
+            "SELECT like_count, upvote_count FROM appview_posts WHERE uri = $1",
+        )
+        .bind(&uri)
+        .fetch_one(&pool)
+        .await
+        .expect("read back");
+        assert_eq!(
+            (like, up),
+            (5, 5),
+            "a blocked write must leave the optimistic vote counts untouched"
+        );
+
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await;
+    }
+
+    /// Symptom 3, arms 2+3 (queue-aware freeze): with the stamp already
+    /// lapsed, a local vote whose outbound delivery is still PENDING keeps the
+    /// freeze armed — on BOTH the write path (`update_counts` refuses) and the
+    /// read path (`eligible_refresh_uris` excludes). Delivery (`delivered`) or
+    /// a dead-letter (`failed`) releases it: the source has either ingested
+    /// the vote or given up on it.
+    #[tokio::test]
+    async fn counts_write_freeze_arms_against_pending_deliveries() {
+        let Some(pool) = connect_pool().await else { return };
+        let u = crate::ap::testutil::unique();
+        let uri = format!("https://queue.test/post/{u}");
+        // Stamp already lapsed: only the pending-queue arm can block.
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at, \
+             counts_refreshed_at, counts_vote_at, like_count, upvote_count, downvote_count) \
+             VALUES ($1, $2, $3, 'queue freeze test', now(), now(), \
+                     now() - make_interval(secs => $4), 3, 3, 0)",
+        )
+        .bind(&uri)
+        .bind(format!("cidqueue{u}"))
+        .bind(format!("did:plc:queue{u}"))
+        .bind(VOTE_REFRESH_GRACE_SECS + 10.0)
+        .execute(&pool)
+        .await
+        .expect("row insert");
+
+        let activity_id = format!("https://bytescape.social/activities/freeze-{u}");
+        sqlx::query(
+            "INSERT INTO ap_activities (id, actor_id, activity_type, object_id, \
+             direction, payload) VALUES ($1, $2, 'Like', $3, 'out', '{}')",
+        )
+        .bind(&activity_id)
+        .bind("https://bytescape.social/users/freeze-test/serviceActor")
+        .bind(&uri)
+        .execute(&pool)
+        .await
+        .expect("activity insert");
+        sqlx::query(
+            "INSERT INTO ap_delivery_queue (activity_id, inbox_url, status) \
+             VALUES ($1, $2, 'pending')",
+        )
+        .bind(&activity_id)
+        .bind(format!("https://queue.test/inbox/{u}"))
+        .execute(&pool)
+        .await
+        .expect("queue insert");
+
+        let uris = vec![uri.clone()];
+        // Read path: a pending outbound vote keeps the row ineligible.
+        let pending = eligible_refresh_uris(&pool, &uris, Some(0.0)).await;
+        assert!(
+            !pending.contains(&uri),
+            "a row with a pending outbound vote must stay ineligible for refresh"
+        );
+        // Write path: the count write is refused too.
+        let wrote = update_counts(&pool, &uri, 7, 7, 0, 0).await;
+        assert!(
+            !wrote,
+            "a pending (non-delivered) outbound vote must block the count write"
+        );
+        let (up,): (i32,) = sqlx::query_as(
+            "SELECT upvote_count FROM appview_posts WHERE uri = $1",
+        )
+        .bind(&uri)
+        .fetch_one(&pool)
+        .await
+        .expect("read back");
+        assert_eq!(up, 3, "a blocked write must leave stored counts untouched");
+
+        // Delivered: the source ingested the Like — both paths release.
+        sqlx::query("UPDATE ap_delivery_queue SET status = 'delivered' WHERE activity_id = $1")
+            .bind(&activity_id)
+            .execute(&pool)
+            .await
+            .expect("mark delivered");
+        let delivered = eligible_refresh_uris(&pool, &uris, Some(0.0)).await;
+        assert!(
+            delivered.contains(&uri),
+            "a delivered vote must restore refresh eligibility"
+        );
+        assert!(
+            update_counts(&pool, &uri, 7, 7, 0, 0).await,
+            "a delivered vote must release the count write"
+        );
+
+        // Dead-letter: delivery gave up (`failed`) — likewise releases.
+        sqlx::query("UPDATE ap_delivery_queue SET status = 'failed' WHERE activity_id = $1")
+            .bind(&activity_id)
+            .execute(&pool)
+            .await
+            .expect("mark failed");
+        assert!(
+            update_counts(&pool, &uri, 8, 8, 0, 0).await,
+            "a dead-lettered vote must release the count write"
+        );
+
+        let _ = sqlx::query("DELETE FROM ap_delivery_queue WHERE activity_id = $1")
+            .bind(&activity_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM ap_activities WHERE id = $1")
+            .bind(&activity_id)
+            .execute(&pool)
+            .await;
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await;
+    }
+
+    /// Pollution zeroing rides the same freeze ([`freeze_lapsed`]): a
+    /// non-Lemmy row with a fresh vote stamp or a pending outbound vote keeps
+    /// its optimistic counts (zeroing under the stamp would clobber the live
+    /// delta); only a lapsed, queue-clean row is cleared. Lemmy-shaped rows
+    /// are never zeroed — home platform owns the vote canon — regardless of
+    /// stamp. The stamp/queue arms are the same predicate proven RED by
+    /// `counts_write_honors_vote_stamp_race` /
+    /// `counts_write_freeze_arms_against_pending_deliveries`.
+    #[tokio::test]
+    async fn clear_vote_pollution_honors_freeze() {
+        let Some(pool) = connect_pool().await else { return };
+        let u = crate::ap::testutil::unique();
+        let uri = format!("https://pollute.test/{u}");
+        let lemmish_uri = format!("https://pollute.test/post/{u}");
+        for (row_uri, stamp) in [(&uri, "now()"), (&lemmish_uri, "now()")] {
+            sqlx::query(
+                "INSERT INTO appview_posts (uri, cid, author_did, text, created_at, \
+                 counts_refreshed_at, counts_vote_at, like_count, upvote_count, downvote_count) \
+                 VALUES ($1, $2, $3, 'pollution test', now(), now(), \
+                         ($4::text)::timestamptz, 4, 4, 1)",
+            )
+            .bind(row_uri)
+            .bind(format!("cidpoll{u}"))
+            .bind(format!("did:plc:poll{u}"))
+            .bind(stamp)
+            .execute(&pool)
+            .await
+            .expect("row insert");
+        }
+
+        // Fresh stamp, non-Lemmy: zeroing blocked, counts untouched.
+        assert!(
+            !clear_vote_pollution(&pool, &uri, false).await,
+            "a fresh vote stamp must block pollution zeroing"
+        );
+        let (up,): (i32,) =
+            sqlx::query_as("SELECT upvote_count FROM appview_posts WHERE uri = $1")
+                .bind(&uri)
+                .fetch_one(&pool)
+                .await
+                .expect("read back");
+        assert_eq!(up, 4, "a blocked zeroing must leave the optimistic delta intact");
+
+        // Lemmy-shaped: never zeroed, stamp or not.
+        assert!(
+            !clear_vote_pollution(&pool, &lemmish_uri, true).await,
+            "a lemmish row must never be zeroed"
+        );
+
+        // Stamp lapsed + no pending outbound vote: the stale pollution clears.
+        sqlx::query(
+            "UPDATE appview_posts SET counts_vote_at = now() - make_interval(secs => $2) \
+             WHERE uri = $1",
+        )
+        .bind(&uri)
+        .bind(VOTE_REFRESH_GRACE_SECS + 1.0)
+        .execute(&pool)
+        .await
+        .expect("stamp expiry");
+        assert!(
+            clear_vote_pollution(&pool, &uri, false).await,
+            "a lapsed stamp with a clean queue must release the zeroing"
+        );
+        let (up,): (i32,) =
+            sqlx::query_as("SELECT upvote_count FROM appview_posts WHERE uri = $1")
+                .bind(&uri)
+                .fetch_one(&pool)
+                .await
+                .expect("read back after clear");
+        assert_eq!(up, 0, "the stale AP-Like pollution must be zeroed");
+
+        for row_uri in [&uri, &lemmish_uri] {
+            let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+                .bind(row_uri)
+                .execute(&pool)
+                .await;
+        }
+    }
+
+    /// N2 test (a): an `at://` row has no fetchable counts source —
+    /// `refresh_one_counts` returns false WITHOUT touching the network or the
+    /// stored counts (the pollution zeroing lives behind the https fetch).
+    #[tokio::test]
+    async fn refresh_one_counts_at_scheme_no_network_no_zero() {
+        let Some(pool) = connect_pool().await else { return };
+        let u = crate::ap::testutil::unique();
+        let uri = format!("at://did:plc:testat{u}/app.bsky.feed.post/{u}");
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at, \
+             like_count, upvote_count, downvote_count) \
+             VALUES ($1, $2, $3, 'at scheme refresh', now(), 4, 4, 1)",
+        )
+        .bind(&uri)
+        .bind(format!("cidat{u}"))
+        .bind(format!("did:plc:at{u}"))
+        .execute(&pool)
+        .await
+        .expect("row insert");
+
+        let refreshed = refresh_one_counts(&pool, &uri).await;
+        assert!(!refreshed, "an at:// row has no fetchable counts source");
+        let (like, up, down): (i32, i32, i32) = sqlx::query_as(
+            "SELECT like_count, upvote_count, downvote_count FROM appview_posts WHERE uri = $1",
+        )
+        .bind(&uri)
+        .fetch_one(&pool)
+        .await
+        .expect("read back");
+        assert_eq!(
+            (like, up, down),
+            (4, 4, 1),
+            "an unfetchable row's stored counts must be untouched"
+        );
+
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await;
+    }
+
     // ── Pure unit tests (no DB) ──
 
     #[test]
@@ -1585,6 +1862,46 @@ impl Drop for ScopeGuard {
 /// scale with poller preference.
 pub const VOTE_REFRESH_GRACE_SECS: f64 = 45.0;
 
+/// The write-path half of the vote freeze, as a SQL predicate fragment for
+/// use in a `WHERE` over `appview_posts`. True while the row's optimistic
+/// counts must survive source reconciliation:
+///
+/// * the row's vote stamp (`counts_vote_at`) is still within
+///   [`VOTE_REFRESH_GRACE_SECS`] (or was never stamped), OR — the write-path
+///   arm added for symptom 3 — the row has an **undelivered outbound queue
+///   entry**, i.e. a local vote (`Like`/`Dislike`, or an `Undo` of one, linked
+///   through `ap_activities.object_id`) whose `ap_delivery_queue` row is still
+///   `pending` with attempts remaining. A delivered or dead-lettered row no
+///   longer freezes writes: the source has either ingested the vote or given
+///   up on it.
+///
+/// `$grace` is the placeholder position carrying `VOTE_REFRESH_GRACE_SECS`.
+/// Correlated on `appview_posts.uri` — usable from any statement over that
+/// table (both the eligibility SELECT and the count UPDATEs).
+fn freeze_lapsed(grace_param: u32) -> String {
+    format!(
+        "(counts_vote_at IS NULL \
+         OR counts_vote_at < now() - make_interval(secs => ${grace})) \
+         AND NOT EXISTS (SELECT 1 FROM ap_delivery_queue q \
+           JOIN ap_activities a ON a.id = q.activity_id \
+           WHERE q.status = 'pending' \
+             AND q.attempts < q.max_attempts \
+             AND ( \
+               (a.direction = 'out' \
+                AND a.activity_type IN ('Like', 'Dislike') \
+                AND a.object_id = appview_posts.uri) \
+               OR \
+               (a.direction = 'out' \
+                AND a.activity_type = 'Undo' \
+                AND EXISTS (SELECT 1 FROM ap_activities o \
+                            WHERE o.id = a.object_id \
+                              AND o.activity_type IN ('Like', 'Dislike') \
+                              AND o.object_id = appview_posts.uri)) \
+             ))",
+        grace = grace_param
+    )
+}
+
 /// The subset of `uris` that needs a count reconciliation right now: rows
 /// outside their freshness window, most-stale first, minus URIs in failure
 /// backoff ([`backoff_ok`]), bounded to [`REFRESH_BUDGET`]. `fresh_secs =
@@ -1601,24 +1918,27 @@ async fn eligible_refresh_uris(
 ) -> Vec<String> {
     // With a caller-supplied window the young/old distinction collapses: bind
     // the same value for both CASE arms (young window $2, old window $4).
-    // $6 is the fixed vote-grace window: a post stamped by any local vote
-    // interaction stays ineligible until the source has had time to ingest
-    // the Like/Undo, so reconciliation cannot clobber the local +/-1 delta
-    // (the N+1 → N bounce). Not caller-derived — see VOTE_REFRESH_GRACE_SECS.
+    // The freeze predicate ($6 = VOTE_REFRESH_GRACE_SECS) keeps a post with a
+    // fresh vote stamp — or an undelivered outbound vote — ineligible until
+    // the source has had time to ingest the Like/Undo, so reconciliation
+    // cannot clobber the local +/-1 delta (the N+1 → N bounce). See
+    // [`freeze_lapsed`] / VOTE_REFRESH_GRACE_SECS; not caller-derived.
     let young = fresh_secs.unwrap_or(REFRESH_FRESH_SECS_YOUNG);
     let old = fresh_secs.unwrap_or(REFRESH_FRESH_SECS);
     let mut rows: Vec<String> = sqlx::query_as::<_, (String,)>(
-        "SELECT uri FROM appview_posts \
-         WHERE uri = ANY($1::text[]) \
-           AND (counts_refreshed_at IS NULL \
-                OR counts_refreshed_at < now() - CASE \
-                     WHEN created_at > now() - make_interval(secs => $3) \
-                     THEN make_interval(secs => $2) \
-                     ELSE make_interval(secs => $4) END) \
-           AND (counts_vote_at IS NULL \
-                OR counts_vote_at < now() - make_interval(secs => $6)) \
-         ORDER BY counts_refreshed_at NULLS FIRST \
-         LIMIT $5",
+        &format!(
+            "SELECT uri FROM appview_posts \
+             WHERE uri = ANY($1::text[]) \
+               AND (counts_refreshed_at IS NULL \
+                    OR counts_refreshed_at < now() - CASE \
+                         WHEN created_at > now() - make_interval(secs => $3) \
+                         THEN make_interval(secs => $2) \
+                         ELSE make_interval(secs => $4) END) \
+               AND {freeze} \
+             ORDER BY counts_refreshed_at NULLS FIRST \
+             LIMIT $5",
+            freeze = freeze_lapsed(6),
+        ),
     )
     .bind(uris)
     .bind(young)
@@ -1823,14 +2143,7 @@ async fn refresh_one_counts(pool: &sqlx::PgPool, uri: &str) -> bool {
             // guard would otherwise freeze them at the wrong value forever.
             let lemmish = post_url_to_host_and_id(uri).is_some()
                 || comment_url_to_host_and_id(uri).is_some();
-            if !lemmish {
-                let _ = sqlx::query(
-                    "UPDATE appview_posts SET upvote_count = 0, downvote_count = 0 WHERE uri = $1",
-                )
-                .bind(uri)
-                .execute(pool)
-                .await;
-            }
+            let _ = clear_vote_pollution(pool, uri, lemmish).await;
             return update_counts(
                 pool,
                 uri,
@@ -1852,6 +2165,13 @@ async fn refresh_one_counts(pool: &sqlx::PgPool, uri: &str) -> bool {
 /// and stamp `counts_refreshed_at` so the reconciler knows this row is fresh.
 /// Per-column non-zero guard (same convention as the ingest upsert): a fetch
 /// that reports 0 where the row has real numbers must not zero them.
+///
+/// Symptom 3 (vote-bounce freeze): a fresh vote stamp or an undelivered
+/// outbound vote blocks the whole write — [`freeze_lapsed`] — and this returns
+/// `false`. Returning false means "not written", NOT "fetch failed": the
+/// caller's `record_failure` backoff never arms on it (benign — it just means
+/// the row re-attempts eligibility next pass instead of re-fetching during the
+/// freeze window).
 async fn update_counts(
     pool: &sqlx::PgPool,
     uri: &str,
@@ -1860,21 +2180,25 @@ async fn update_counts(
     down: i32,
     comment: i32,
 ) -> bool {
+    let freeze = freeze_lapsed(6);
     sqlx::query(
-        "UPDATE appview_posts SET \
-           like_count = CASE WHEN $1 <> 0 THEN $1 ELSE like_count END, \
-           upvote_count = CASE WHEN $2 <> 0 THEN $2 ELSE upvote_count END, \
-           downvote_count = CASE WHEN $3 <> 0 THEN $3 ELSE downvote_count END, \
-           comment_count = CASE WHEN $4 <> 0 THEN $4 ELSE comment_count END, \
-           reply_count = GREATEST(COALESCE(reply_count, 0), $4), \
-           counts_refreshed_at = now() \
-         WHERE uri = $5",
+        &format!(
+            "UPDATE appview_posts SET \
+               like_count = CASE WHEN $1 <> 0 THEN $1 ELSE like_count END, \
+               upvote_count = CASE WHEN $2 <> 0 THEN $2 ELSE upvote_count END, \
+               downvote_count = CASE WHEN $3 <> 0 THEN $3 ELSE downvote_count END, \
+               comment_count = CASE WHEN $4 <> 0 THEN $4 ELSE comment_count END, \
+               reply_count = GREATEST(COALESCE(reply_count, 0), $4), \
+               counts_refreshed_at = now() \
+             WHERE uri = $5 AND {freeze}",
+        ),
     )
     .bind(like)
     .bind(up)
     .bind(down)
     .bind(comment)
     .bind(uri)
+    .bind(VOTE_REFRESH_GRACE_SECS)
     .execute(pool)
     .await
     .map(|r| r.rows_affected() > 0)
@@ -1899,6 +2223,39 @@ async fn update_comment_counts(pool: &sqlx::PgPool, uri: &str, like: i32, up: i3
     .bind(up)
     .bind(down)
     .bind(uri)
+    .execute(pool)
+    .await
+    .map(|r| r.rows_affected() > 0)
+    .unwrap_or(false)
+}
+
+/// Zero stale AP-Like → `upvote_count` pollution left behind by the old
+/// canonicality mapping on a NON-Lemmy row (DECISIONS.md 2026-12-03: the home
+/// platform is canon for votes, so a Mastodon favourite is a ❤️ only). Lemmy/
+/// PieFed-shaped rows keep their home-platform vote canon untouched — for them
+/// this is a no-op.
+///
+/// Self-gating on `lemmish` (the caller parses the URI shape once and passes
+/// it in), and the freeze rides inside the UPDATE ([`freeze_lapsed`]): a fresh
+/// local vote stamp or an undelivered outbound vote keeps the row's optimistic
+/// counts alive until the source has ingested the Like/Undo — zeroing a
+/// polluting value under a fresh stamp would clobber the live optimistic delta.
+/// Returns whether the row was actually cleared.
+async fn clear_vote_pollution(
+    pool: &sqlx::PgPool,
+    uri: &str,
+    lemmish: bool,
+) -> bool {
+    if lemmish {
+        return false; // home-platform vote canon — never zeroed here
+    }
+    let freeze = freeze_lapsed(2);
+    sqlx::query(&format!(
+        "UPDATE appview_posts SET upvote_count = 0, downvote_count = 0 \
+         WHERE uri = $1 AND {freeze}",
+    ))
+    .bind(uri)
+    .bind(VOTE_REFRESH_GRACE_SECS)
     .execute(pool)
     .await
     .map(|r| r.rows_affected() > 0)
