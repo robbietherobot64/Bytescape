@@ -3,9 +3,9 @@ import type { CSSProperties, MutableRefObject } from 'react';
 import MediaLightbox from '../MediaLightbox';
 import PostChips from '../PostChips';
 import SafeMarkdown from '../SafeMarkdown';
-import { CommentReactionBar, flattenCommentRows, PostCommentThread } from '../PostCard';
+import { CommentReactionBar, flattenCommentRows, PostCommentThread, reactionErrorToastMessage, relinkToast } from '../PostCard';
 import { truncateToLines } from './storyItems';
-import { api, feedApi, storiesApi, storyMediaUrl } from '../../utils/api';
+import { api, feedApi, interactionFailedToast, storiesApi, storyMediaUrl } from '../../utils/api';
 import { replyPrefillText } from '../../utils/replyPrefill';
 import type { FeedPost, StoryComment, StoryGroup, StoryItem, StoryMediaItem } from '../../utils/api';
 import { formatSourceBadgeLabel } from '../../utils/formatSource';
@@ -219,7 +219,20 @@ export default function StoryViewer({
   // post via the same reaction API the cards use. Per-item so navigation
   // preserves each item's state.
   const [likeState, setLikeState] = useState<Map<string, { liked: boolean; delta: number }>>(new Map());
-  const [liking, setLiking] = useState(false);
+  // Optimistic queues (gh-25): every click flips the display synchronously
+  // (no in-flight guard, no `disabled` gate), and intents drain one request
+  // at a time — FIFO, each send reading fresh truth so N clicks = N
+  // coherent toggles; a confirmed failure reverts to truth and toasts.
+  const pendingLike = useRef<Array<{ uri: string; p: FeedPost }>>([]);
+  const likeInFlight = useRef(false);
+  const likeTruthRef = useRef<Map<string, { liked: boolean; delta: number }>>(new Map());
+  // Display mirrors (exactly what the JSX renders) — optimistic flips read
+  // these so a click mid-flight always registers a visible change.
+  const shownLikeRef = useRef<Map<string, { liked: boolean; delta: number }>>(new Map());
+  const shownOwnRef = useRef<Map<string, string>>(new Map());
+  const pendingReact = useRef<Array<{ uri: string; emoji: string; likeCount: number }>>([]);
+  const reactInFlight = useRef(false);
+  const reactTruthRef = useRef<Map<string, { own: string; like: number }>>(new Map());
 
   const handleTime = useCallback((t: number, d: number) => {
     setMt(t);
@@ -389,16 +402,66 @@ export default function StoryViewer({
   const counts = countsFor(item.uri);
   const authorName = authorNameSlot(group.author.display_name, group.author.handle);
 
-  const react = async (emoji: string) => {
+  // Absorb server truth into the story reaction display (queue empty or
+  // failure revert): state, display mirror, and count rebase together.
+  const applyReactTruth = (uri: string) => {
+    const truth = reactTruthRef.current.get(uri);
+    if (!truth) return;
+    shownOwnRef.current.set(uri, truth.own);
+    setOwnReactions((m) => ({ ...m, [uri]: truth.own }));
+    setLocalCounts((m) => ({ ...m, [uri]: { like: truth.like, repost: 0, reply: 0 } }));
+  };
+
+  const pumpReact = () => {
+    if (reactInFlight.current) return;
+    const intent = pendingReact.current.shift();
+    if (!intent) return;
+    reactInFlight.current = true;
+    const { uri, emoji, likeCount } = intent;
+    void (async () => {
+      try {
+        const res = await storiesApi.react(uri, emoji);
+        const total = Object.values(res.reaction_counts || {}).reduce((a, b) => a + b, 0);
+        reactTruthRef.current.set(uri, { own: res.user_reaction || '', like: total - likeCount });
+        // Mid-queue confirms keep the optimistic display (more clicks are
+        // already queued); only the last settled request rebases the shown UI.
+        if (pendingReact.current.length === 0) applyReactTruth(uri);
+      } catch (e) {
+        pendingReact.current.length = 0;
+        applyReactTruth(uri);
+        const relink = reactionErrorToastMessage(e);
+        if (relink) relinkToast(relink);
+        else interactionFailedToast();
+      } finally {
+        reactInFlight.current = false;
+        if (pendingReact.current.length > 0) pumpReact();
+      }
+    })();
+  };
+
+  // Instant reaction: flip the display synchronously, queue exactly one
+  // request behind whatever is in flight (repeat clicks are never swallowed).
+  // The server toggles echo-less clients off when the standing emoji matches
+  // the payload, so the optimistic flip mirrors that contract.
+  const react = (emoji: string) => {
     if (!item.can_react) return;
-    try {
-      const res = await storiesApi.react(item.uri, emoji);
-      const total = Object.values(res.reaction_counts || {}).reduce((a, b) => a + b, 0);
-      setLocalCounts((m) => ({ ...m, [item.uri]: { like: total - item.like_count, repost: 0, reply: 0 } }));
-      setOwnReactions((m) => ({ ...m, [item.uri]: res.user_reaction || '' }));
-    } catch {
-      /* keep viewing */
-    }
+    const uri = item.uri;
+    const likeCount = item.like_count;
+    if (!reactTruthRef.current.has(uri)) reactTruthRef.current.set(uri, { own: ownReactions[uri] ?? '', like: localCounts[uri]?.like ?? 0 });
+    if (!shownOwnRef.current.has(uri)) shownOwnRef.current.set(uri, ownReactions[uri] ?? '');
+    const shownOwn = shownOwnRef.current.get(uri)!;
+    const want = shownOwn === emoji ? '' : emoji;
+    // Switch between non-like emoji is net-zero for the like delta; add +1,
+    // clear -1 — same total-minus-like_count accounting the confirm uses.
+    const flip = want ? (shownOwn ? 0 : 1) : -1;
+    shownOwnRef.current.set(uri, want);
+    setOwnReactions((m) => ({ ...m, [uri]: want }));
+    setLocalCounts((m) => ({
+      ...m,
+      [uri]: { like: (m[uri]?.like ?? 0) + flip, repost: m[uri]?.repost ?? 0, reply: m[uri]?.reply ?? 0 },
+    }));
+    pendingReact.current.push({ uri, emoji, likeCount });
+    pumpReact();
   };
 
   // Native like (owner round-11): writes through to the underlying post via
@@ -408,38 +471,84 @@ export default function StoryViewer({
   const likeEntry = item ? likeState.get(item.uri) : undefined;
   const liked = backing ? (likeEntry ? likeEntry.liked : backing.user_reaction === '❤️') : false;
   const likeCount = backing ? backing.likes_count + (likeEntry?.delta ?? 0) : 0;
-  const toggleLike = async () => {
-    const p = item?.post;
-    if (!p || !item || liking) return;
-    setLiking(true);
-    const prev = likeState.get(item.uri);
-    const wasLiked = prev ? prev.liked : p.user_reaction === '❤️';
-    try {
-      const data = await api<{ user_reaction?: string | null }>('/api/feed/reaction', {
-        method: 'POST',
-        body: JSON.stringify({
-          post_id: p.id,
-          source: p.source,
-          reaction: '❤️',
-          url: p.url,
-          cid: p.cid,
-          seen_user_reaction: wasLiked ? '❤️' : '',
-        }),
-      });
-      const now = data.user_reaction ?? '';
-      setLikeState((m) => {
-        const next = new Map(m);
-        next.set(item.uri, {
-          liked: now === '❤️',
-          delta: (prev?.delta ?? 0) + (now === '❤️' ? 1 : 0) - (wasLiked ? 1 : 0),
+  // Absorb the server's like truth into the display (queue empty or failure
+  // revert): state map and display mirror rebase together.
+  const applyLikeTruth = (uri: string) => {
+    const truth = likeTruthRef.current.get(uri);
+    if (!truth) return;
+    shownLikeRef.current.set(uri, { ...truth });
+    setLikeState((m) => {
+      const next = new Map(m);
+      next.set(uri, { ...truth });
+      return next;
+    });
+  };
+
+  const pumpLike = () => {
+    if (likeInFlight.current) return;
+    const intent = pendingLike.current.shift();
+    if (!intent) return;
+    likeInFlight.current = true;
+    const { uri, p } = intent;
+    // Fresh truth decides the `seen` echo, so coalesced repeat clicks toggle
+    // correctly instead of racing on a stale one.
+    const truthPrev = likeTruthRef.current.get(uri) ?? { liked: p.user_reaction === '❤️', delta: 0 };
+    void (async () => {
+      try {
+        const data = await api<{ user_reaction?: string | null }>('/api/feed/reaction', {
+          method: 'POST',
+          body: JSON.stringify({
+            post_id: p.id,
+            source: p.source,
+            reaction: '❤️',
+            url: p.url,
+            cid: p.cid,
+            seen_user_reaction: truthPrev.liked ? '❤️' : '',
+          }),
         });
-        return next;
-      });
-    } catch {
-      /* keep viewing */
-    } finally {
-      setLiking(false);
+        const now = data.user_reaction ?? '';
+        likeTruthRef.current.set(uri, {
+          liked: now === '❤️',
+          delta: truthPrev.delta + (now === '❤️' ? 1 : 0) - (truthPrev.liked ? 1 : 0),
+        });
+        // Mid-queue confirms keep the optimistic display; only the last
+        // settled request rebases the shown heart.
+        if (pendingLike.current.length === 0) applyLikeTruth(uri);
+      } catch (e) {
+        pendingLike.current.length = 0;
+        applyLikeTruth(uri);
+        const relink = reactionErrorToastMessage(e);
+        if (relink) relinkToast(relink);
+        else interactionFailedToast();
+      } finally {
+        likeInFlight.current = false;
+        if (pendingLike.current.length > 0) pumpLike();
+      }
+    })();
+  };
+
+  // Instant like: flip the heart synchronously (no in-flight guard, no
+  // `disabled` gate), queue exactly one request behind whatever is in flight.
+  const toggleLike = () => {
+    const p = item?.post;
+    if (!p || !item) return;
+    const uri = item.uri;
+    if (!likeTruthRef.current.has(uri)) likeTruthRef.current.set(uri, { liked: p.user_reaction === '❤️', delta: 0 });
+    if (!shownLikeRef.current.has(uri)) {
+      const entry = likeState.get(uri);
+      shownLikeRef.current.set(uri, entry ? { ...entry } : { liked: p.user_reaction === '❤️', delta: 0 });
     }
+    const shown = shownLikeRef.current.get(uri)!;
+    const want = !shown.liked;
+    const next = { liked: want, delta: shown.delta + (want ? 1 : 0) - (shown.liked ? 1 : 0) };
+    shownLikeRef.current.set(uri, next);
+    setLikeState((m) => {
+      const n = new Map(m);
+      n.set(uri, { ...next });
+      return n;
+    });
+    pendingLike.current.push({ uri, p });
+    pumpLike();
   };
 
   // The right column is the one deep surface (owner round-11 follow-up):
@@ -669,7 +778,6 @@ export default function StoryViewer({
               <button
                 className={`action-btn reaction-main${liked ? ' has-reaction' : ''}`}
                 onClick={(e) => { e.stopPropagation(); toggleLike(); }}
-                disabled={liking}
                 title={liked ? 'Unlike' : 'Like'}
               >
                 ❤️
@@ -749,7 +857,6 @@ export default function StoryViewer({
                 <button
                   className={`action-btn reaction-main${liked ? ' has-reaction' : ''}`}
                   onClick={(e) => { e.stopPropagation(); toggleLike(); }}
-                  disabled={liking}
                   title={liked ? 'Unlike' : 'Like'}
                 >
                   ❤️ <span className="action-count">{likeCount}</span>
