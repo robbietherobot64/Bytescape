@@ -1128,6 +1128,40 @@ mod tests {
             "record_success must restore eligibility"
         );
 
+        // The vote-freeze gate (migration 121): a fresh vote stamp excludes
+        // the row even under a 0s freshness window, an expired stamp (past
+        // VOTE_REFRESH_GRACE_SECS) does not, and clearing back to NULL keeps
+        // the pre-stamp behavior.
+        sqlx::query("UPDATE appview_posts SET counts_vote_at = now() WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await
+            .expect("vote stamp");
+        let frozen = eligible_refresh_uris(&pool, &uris, Some(0.0)).await;
+        assert!(
+            !frozen.contains(&uri),
+            "a freshly vote-stamped row must be ineligible until the grace passes"
+        );
+        sqlx::query(
+            "UPDATE appview_posts \
+             SET counts_vote_at = now() - make_interval(secs => $2) WHERE uri = $1",
+        )
+        .bind(&uri)
+        .bind(VOTE_REFRESH_GRACE_SECS + 1.0)
+        .execute(&pool)
+        .await
+        .expect("grace expiry");
+        let expired = eligible_refresh_uris(&pool, &uris, Some(0.0)).await;
+        assert!(
+            expired.contains(&uri),
+            "an expired vote stamp must not block reconciliation"
+        );
+        sqlx::query("UPDATE appview_posts SET counts_vote_at = NULL WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await
+            .expect("stamp clear");
+
         let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
             .bind(&uri)
             .execute(&pool)
@@ -1538,6 +1572,19 @@ impl Drop for ScopeGuard {
     }
 }
 
+/// After any local vote interaction on a post, source reconciliation is
+/// frozen for this many seconds ([`groups::stamp_vote_window`] writes the
+/// stamp into `appview_posts.counts_vote_at`). The vote applies a local +1
+/// delta immediately, but the Like/Undo needs seconds-to-minutes to federate
+/// into the source; without the freeze the next counts poll (5 s) re-fetches
+/// source totals that predate our vote and clobbers the delta — the chip
+/// visibly bounces N+1 → N right after clicking. 45 s covers typical
+/// federation ingest with margin; after it, the source has ingested the vote
+/// and reconciliation converges to source truth, which now includes it.
+/// Independent of the caller's freshness window: freeze semantics never
+/// scale with poller preference.
+pub const VOTE_REFRESH_GRACE_SECS: f64 = 45.0;
+
 /// The subset of `uris` that needs a count reconciliation right now: rows
 /// outside their freshness window, most-stale first, minus URIs in failure
 /// backoff ([`backoff_ok`]), bounded to [`REFRESH_BUDGET`]. `fresh_secs =
@@ -1554,6 +1601,10 @@ async fn eligible_refresh_uris(
 ) -> Vec<String> {
     // With a caller-supplied window the young/old distinction collapses: bind
     // the same value for both CASE arms (young window $2, old window $4).
+    // $6 is the fixed vote-grace window: a post stamped by any local vote
+    // interaction stays ineligible until the source has had time to ingest
+    // the Like/Undo, so reconciliation cannot clobber the local +/-1 delta
+    // (the N+1 → N bounce). Not caller-derived — see VOTE_REFRESH_GRACE_SECS.
     let young = fresh_secs.unwrap_or(REFRESH_FRESH_SECS_YOUNG);
     let old = fresh_secs.unwrap_or(REFRESH_FRESH_SECS);
     let mut rows: Vec<String> = sqlx::query_as::<_, (String,)>(
@@ -1564,6 +1615,8 @@ async fn eligible_refresh_uris(
                      WHEN created_at > now() - make_interval(secs => $3) \
                      THEN make_interval(secs => $2) \
                      ELSE make_interval(secs => $4) END) \
+           AND (counts_vote_at IS NULL \
+                OR counts_vote_at < now() - make_interval(secs => $6)) \
          ORDER BY counts_refreshed_at NULLS FIRST \
          LIMIT $5",
     )
@@ -1572,6 +1625,7 @@ async fn eligible_refresh_uris(
     .bind(YOUNG_POST_SECS)
     .bind(old)
     .bind(ELIGIBLE_OVERFETCH as i64)
+    .bind(VOTE_REFRESH_GRACE_SECS)
     .fetch_all(pool)
     .await
     .unwrap_or_default()
