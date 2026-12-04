@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { CSSProperties, MutableRefObject } from 'react';
 import MediaLightbox from '../MediaLightbox';
 import PostChips from '../PostChips';
+import SafeMarkdown from '../SafeMarkdown';
 import { CommentReactionBar, flattenCommentRows, PostCommentThread } from '../PostCard';
 import { truncateToLines } from './storyItems';
 import { api, feedApi, storiesApi, storyMediaUrl } from '../../utils/api';
@@ -110,7 +111,7 @@ function StatusCardBody({ item }: { item: StoryItem }) {
       {item.is_live ? (
         <div className="story-status-text">🔴 Live · started {ageOf(item.created_at)} ago</div>
       ) : (
-        <div className="story-status-text">{item.text || '…'}</div>
+        <div className="story-status-text"><SafeMarkdown text={item.text || '…'} /></div>
       )}
       {item.is_live && item.text && item.text !== 'Live now' && (
         <div className="story-status-title">{item.text}</div>
@@ -375,6 +376,15 @@ export default function StoryViewer({
     return () => window.removeEventListener('keydown', onKey);
   }, [next, prev, onClose, fullPost, detailOpen]);
 
+  // Any source-view request from inside the story (caption hashtag, status
+  // hashtag, detail-panel hashtag, provenance chip) exits the story so the
+  // FeedLayout listener can open the target feed behind it — same contract
+  // as a hashtag/chip click on a regular feed post.
+  useEffect(() => {
+    window.addEventListener('bytescape:openSourceView', onClose);
+    return () => window.removeEventListener('bytescape:openSourceView', onClose);
+  }, [onClose]);
+
   if (!group || !item) return null;
   const counts = countsFor(item.uri);
   const authorName = authorNameSlot(group.author.display_name, group.author.handle);
@@ -629,7 +639,7 @@ export default function StoryViewer({
               <div ref={captionRef} className="story-caption">
                 {captionTrunc !== null ? (
                   <>
-                    {captionTrunc}…{' '}
+                    <SafeMarkdown text={`${captionTrunc}…`} />{' '}
                     <button
                       className="story-more-btn"
                       onClick={(e) => { e.stopPropagation(); openDetail(); }}
@@ -639,7 +649,7 @@ export default function StoryViewer({
                     </button>
                   </>
                 ) : (
-                  item.text
+                  <SafeMarkdown text={item.text} />
                 )}
               </div>
               {/* Measurement mirror: same class = same typography as the
@@ -732,7 +742,7 @@ export default function StoryViewer({
               ×
             </button>
           </div>
-          <div className="story-detail-text">{item.post ? item.post.content : item.text}</div>
+          <div className="story-detail-text">{item.post ? <SafeMarkdown text={item.post.content} /> : item.text ? <SafeMarkdown text={item.text} /> : null}</div>
           <div className="story-detail-actions">
             {item.post ? (
               <>
