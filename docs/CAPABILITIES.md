@@ -135,14 +135,16 @@ response. Where current code diverges from this contract, the suite failure
   (`groups.rs:1147`) before federating, so any identity context votes as
   the AP identity on the AP target; the vote state machine's idempotency
   and count stamps hold across contexts.
-- **Contract vs. current behavior**: contract-conforming (green). The
-  Mastodon-linked identity's `vote_post` resolves its home-instance AP
-  actor instead of funneling into local actor minting (which the
-  `ap/issue.rs` guard refuses), so the vote lands with HTTP 200; and
-  `ui_vote_state` (`ap/bridge.rs:1013`) keys standing votes on the acting
-  identity, so `my_vote` lights for identities whose `users.ap_actor_id`
-  is NULL. The `mastodon-linked-identity` case asserts 200 + `my_vote`
-  against observed behavior.
+- **Contract vs. current behavior**: contract-conforming (green).
+  `provision_ap_actor` (`feed/mod.rs`) mints unconditionally through the
+  guard-bypassing `issue_actor_for_provision` (`ap/issue.rs`), so the
+  Mastodon-linked identity gets a local AP actor at vote time and its
+  Like federates under that verifiable local identity; `actor_for_user`
+  (`ap/bridge.rs`) prefers the minted local actor (home-actor fallback
+  only for pre-provision legacy rows), so `ui_vote_state` keys standing
+  votes on the same identity the Like was stored under. The
+  `mastodon-linked-identity` case asserts 200 + `my_vote` + a stored Like
+  authored by the minted local actor.
 
 ### LOGIN-001 — Login & signup parity
 - **Contexts**: `native` × `bytescape` (Matrix login, email login,

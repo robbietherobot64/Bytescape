@@ -814,11 +814,21 @@ async fn actor_for_user(db: &PgPool, user_id: Uuid) -> Result<LocalActor, String
         .await
         .map_err(|e| format!("db: {e}"))?
         .ok_or_else(|| "no such user".to_string())?;
-    // A Mastodon signup's AP identity IS its home-instance actor
-    // (`ap::issue::ap_identity_for_user`, realignment 2026-11-14): no local
-    // actor is ever minted, so `users.ap_actor_id` stays NULL — standing
-    // votes must key on the home actor, or `my_vote` can never light for
-    // that identity (VOTE-001).
+    // Prefer the minted local actor whenever it exists — it signs and
+    // verifies under this deployment's origin, so stored activities key on
+    // the identity provision_ap_actor just minted (VOTE-001). Fall back to
+    // the Mastodon-linked home actor only when no local actor is issued yet
+    // (pre-provision legacy rows key on it; `ap_identity_for_user`,
+    // realignment 2026-11-14). Error only when neither exists.
+    if user.ap_enabled {
+        if let Some(actor_id) = user.ap_actor_id {
+            return Ok(LocalActor {
+                user_id,
+                username: user.username,
+                actor_id,
+            });
+        }
+    }
     if let Ok(links) = crate::db::accounts::LinkedAccountRow::find_by_user(db, user_id).await {
         if links.iter().any(|la| la.provider == "mastodon") {
             if let Some(home) = crate::ap::issue::ap_identity_for_user(db, "", &user).await {
@@ -830,17 +840,7 @@ async fn actor_for_user(db: &PgPool, user_id: Uuid) -> Result<LocalActor, String
             }
         }
     }
-    if !user.ap_enabled {
-        return Err("no AP actor issued for this account".into());
-    }
-    let actor_id = user
-        .ap_actor_id
-        .ok_or_else(|| "no AP actor issued for this account".to_string())?;
-    Ok(LocalActor {
-        user_id,
-        username: user.username,
-        actor_id,
-    })
+    Err("no AP actor issued for this account".into())
 }
 
 /// Most recent stored activity of `activity_type` on `object_uri` by this
