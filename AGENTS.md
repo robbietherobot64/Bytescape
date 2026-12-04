@@ -31,6 +31,9 @@ No stages, checkpoints, or memlogs. The user's explicit instruction always wins.
 - **Outputs go to their domain home:** status/decisions/vision → repo root; CE
   plans/learnings → `docs/`; specs → `openspec/`; product docs → `wiki/`. No
   scattered ad-hoc locations.
+- **Merge-on-done (2026-12-04):** completed work merges into `rewrite/v2` immediately —
+  no long-lived side branches. One canonical checkout (`/home/korendian/Bytescape`);
+  temporary worktrees are removed when their branch merges.
 <!-- process:end -->
 
 ## Hands-on development protocol (MANDATORY)
