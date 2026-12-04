@@ -1,0 +1,103 @@
+name: Fix loop
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  issues: write
+
+jobs:
+  reject:
+    if: github.event.label.name == 'status/fix-rejected'
+    runs-on: ubuntu-latest
+    outputs:
+      parked: ${{ steps.rounds.outputs.parked }}
+      reason: ${{ steps.rounds.outputs.reason }}
+    steps:
+      - name: Count rounds; post deny template or park at triage
+        id: rounds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+
+          # Each deny comment carries a marker; markers already present =
+          # rounds already burned. This rejection is round (count + 1).
+          count=$(gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER/comments?per_page=100" \
+            | jq '[.[] | select(.body | contains("bytescape-pipeline-round"))] | length')
+          round=$((count + 1))
+
+          if [ "$round" -gt 3 ]; then
+            # Cap reached: park at status/triage, human intervention required.
+            labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER" \
+              | jq '(.labels | map(.name | select(startswith("status/") | not))) + ["status/triage"] | unique')
+            args=()
+            while IFS= read -r l; do args+=(-f "labels[]=$l"); done < <(jq -r '.[]' <<<"$labels")
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER" "${args[@]}"
+            gh issue comment "$ISSUE_NUMBER" --body "$(cat <<'EOF'
+          **Parked — too many rounds.**
+
+          Three `fix-proposed` → `fix-rejected` cycles are spent. The ticket is back at `status/triage` and needs human intervention (direct owner action or a reworked brief) before any further agent dispatch.
+          EOF
+          )"
+            echo "parked=true" >> "$GITHUB_OUTPUT"
+            echo "reason=" >> "$GITHUB_OUTPUT"
+          else
+            gh issue comment "$ISSUE_NUMBER" --body "$(cat <<EOF
+          <!-- bytescape-pipeline-round -->
+          **Fix rejected — round $round/3.**
+
+          Gate 2 denied. Owner notes: see the owner's notes comment on this issue (the most recent comment by the owner). Returning to the agent — re-dispatch follows.
+          EOF
+          )"
+            labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER" \
+              | jq '(.labels | map(.name | select(startswith("status/") | not))) + ["status/agent-working"] | unique')
+            args=()
+            while IFS= read -r l; do args+=(-f "labels[]=$l"); done < <(jq -r '.[]' <<<"$labels")
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER" "${args[@]}"
+            echo "parked=false" >> "$GITHUB_OUTPUT"
+            echo "reason=re-dispatch after fix-rejected (round $round/3)" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Label added via GITHUB_TOKEN never re-triggers the labeled event
+  # (GitHub recursion guard), so the re-dispatch is invoked explicitly.
+  dispatch:
+    needs: reject
+    if: needs.reject.outputs.parked == 'false'
+    uses: ./.github/workflows/agent-dispatch.yml
+    with:
+      issue_number: ${{ github.event.issue.number }}
+      reason: ${{ needs.reject.outputs.reason }}
+      dispatch: 'true'
+
+  terminal:
+    if: >-
+      github.event.label.name == 'status/fixed' ||
+      github.event.label.name == 'status/declined'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Keep only the terminal status label, comment, close
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          TERMINAL_LABEL: ${{ github.event.label.name }}
+        run: |
+          set -euo pipefail
+          labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER" \
+            | jq --arg t "$TERMINAL_LABEL" \
+              '(.labels | map(.name | select(startswith("status/") | not))) + [$t] | unique')
+          args=()
+          while IFS= read -r l; do args+=(-f "labels[]=$l"); done < <(jq -r '.[]' <<<"$labels")
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER" "${args[@]}"
+
+          if [ "$TERMINAL_LABEL" = "status/fixed" ]; then
+            body="**Ticket fixed — gate 2 passed.** Closing. (If a merged PR already linked this issue, its \`Fixes #\` reference was verified by the PR-verify workflow.)"
+          else
+            body="**Declined — gate 1 denied.** Owner notes are in the comment(s) above. Closing as won't-do."
+          fi
+          gh issue comment "$ISSUE_NUMBER" --body "$body"
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER" -f state=closed
