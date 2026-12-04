@@ -1215,6 +1215,52 @@ mod tests {
             .await;
     }
 
+    /// Comment-row mirror of `counts_write_honors_vote_stamp_race`: comment
+    /// tally rows are stamped by the same `/api/groups/vote` path, so the
+    /// comment write (`update_comment_counts`) must refuse a reconciliation
+    /// that slips in while the row's optimistic counts are frozen — the same
+    /// ms-scale race the post-path write already guards.
+    #[tokio::test]
+    async fn comment_counts_write_honors_vote_stamp_race() {
+        let Some(pool) = connect_pool().await else { return };
+        let u = crate::ap::testutil::unique();
+        let uri = format!("https://race.test/comment/{u}");
+        sqlx::query(
+            "INSERT INTO appview_posts (uri, cid, author_did, text, created_at, \
+             counts_refreshed_at, counts_vote_at, like_count, upvote_count, downvote_count) \
+             VALUES ($1, $2, $3, 'comment vote stamp race', now(), now(), now(), 5, 5, 0)",
+        )
+        .bind(&uri)
+        .bind(format!("cidcrace{u}"))
+        .bind(format!("did:plc:crace{u}"))
+        .execute(&pool)
+        .await
+        .expect("row insert");
+
+        let wrote = update_comment_counts(&pool, &uri, 9, 9, 0).await;
+        assert!(
+            !wrote,
+            "a fresh vote stamp must block the comment count write (TOCTOU race)"
+        );
+        let (like, up): (i32, i32) = sqlx::query_as(
+            "SELECT like_count, upvote_count FROM appview_posts WHERE uri = $1",
+        )
+        .bind(&uri)
+        .fetch_one(&pool)
+        .await
+        .expect("read back");
+        assert_eq!(
+            (like, up),
+            (5, 5),
+            "a blocked write must leave the optimistic comment vote counts untouched"
+        );
+
+        let _ = sqlx::query("DELETE FROM appview_posts WHERE uri = $1")
+            .bind(&uri)
+            .execute(&pool)
+            .await;
+    }
+
     /// Symptom 3, arms 2+3 (queue-aware freeze): with the stamp already
     /// lapsed, a local vote whose outbound delivery is still PENDING keeps the
     /// freeze armed — on BOTH the write path (`update_counts` refuses) and the
@@ -2210,19 +2256,29 @@ async fn update_counts(
 /// `reply_count` — those columns describe the *post* the comment belongs to —
 /// so they are never touched here. Same per-column non-zero guard as
 /// [`update_counts`]: a fetch reporting 0 must not zero stored counts.
+///
+/// Symptom 3 (vote-bounce freeze): comment tally rows are stamped by the same
+/// `/api/groups/vote` path, so the identical write-time guard applies — a fresh
+/// vote stamp or an undelivered outbound vote blocks the whole write via
+/// [`freeze_lapsed`], and this returns `false` ("not written", not "fetch
+/// failed"; the caller's `record_failure` backoff never arms on it).
 async fn update_comment_counts(pool: &sqlx::PgPool, uri: &str, like: i32, up: i32, down: i32) -> bool {
+    let freeze = freeze_lapsed(5);
     sqlx::query(
-        "UPDATE appview_posts SET \
-           like_count = CASE WHEN $1 <> 0 THEN $1 ELSE like_count END, \
-           upvote_count = CASE WHEN $2 <> 0 THEN $2 ELSE upvote_count END, \
-           downvote_count = CASE WHEN $3 <> 0 THEN $3 ELSE downvote_count END, \
-           counts_refreshed_at = now() \
-         WHERE uri = $4",
+        &format!(
+            "UPDATE appview_posts SET \
+               like_count = CASE WHEN $1 <> 0 THEN $1 ELSE like_count END, \
+               upvote_count = CASE WHEN $2 <> 0 THEN $2 ELSE upvote_count END, \
+               downvote_count = CASE WHEN $3 <> 0 THEN $3 ELSE downvote_count END, \
+               counts_refreshed_at = now() \
+             WHERE uri = $4 AND {freeze}",
+        ),
     )
     .bind(like)
     .bind(up)
     .bind(down)
     .bind(uri)
+    .bind(VOTE_REFRESH_GRACE_SECS)
     .execute(pool)
     .await
     .map(|r| r.rows_affected() > 0)
