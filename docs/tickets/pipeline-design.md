@@ -206,3 +206,13 @@ Attaching an image asset to an issue or comment body goes through the dedicated 
 - **Content types are image-only** (e.g. `image/png`); non-image payloads are rejected with HTTP 422 — verified live: `content_type is not included in the list of allowed content types`, alongside `name has a file extension that does not match` when the filename extension and content type disagree. The 422 is field validation *after* the token check, i.e. authorization succeeded.
 - **Token classes:** `gho_` OAuth tokens, classic PATs, and fine-grained PATs are accepted; GitHub App installation tokens (`ghs_`) receive 404 on this endpoint — per cli/cli#14309.
 - **Does not exist:** `POST /repos/{owner}/{repo}/issues/{n}/attachments` — absent from GitHub's OpenAPI specification and 404s live; never target it.
+
+---
+
+## 10. Issue-state truth (enforced)
+
+1. `status/agent-working` may ONLY be set together with a `dispatch started <session> <timestamp>` comment on the issue, and MUST be advanced when the dispatch ends: `status/fix-proposed` + an evidence comment citing commit hashes, deploy status, and the capability IDs + identity contexts exercised (per `docs/CAPABILITIES.md`), or an explicit no-fix-found comment. The label flip is an acceptance criterion of every dispatch.
+2. Before ANY issue work: dedup gate — check for existing fix evidence (commits on `rewrite/v2` + test-deploy proof); close/annotate instead of redoing.
+3. Never touch owner-only gate labels (`status/approved`, `status/fixed`, `status/declined`).
+
+Mechanical enforcement: `scripts/issue-truth-sweep.sh` (hourly systemd timer on test.bytescape.social) auto-clears a stale `status/agent-working` with no `dispatch started` marker within 2h and comments on unconsumed dispatch markers (>4h).
