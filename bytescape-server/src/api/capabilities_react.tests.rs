@@ -452,7 +452,8 @@ async fn react_case_ap_origin_home_rest() {
     );
 
     // Clean cutover: the home-REST cohort writes zero AP rows and mints no
-    // second identity (case 4 has a linked Mastodon → provision skipped).
+    // second identity (case 4 has a linked Mastodon → the AP-target react
+    // path returns home-REST before provision_ap_actor, so no mint runs).
     assert_eq!(ap_row_count(&pool, user.id).await, 0, "zero ap_activities rows for this cohort");
     assert_eq!(queue_row_count(&pool, user.id).await, 0, "nothing queued for this cohort");
     let me = db::users::UserRow::find_by_id(&pool, user.id)

@@ -6302,6 +6302,13 @@ async fn minted_pds_did(state: &AppState, user_id: Uuid) -> Result<String, AppEr
 /// accounts whose issuance failed reach reactions without one. Idempotent.
 /// `pub(crate)`: the groups surface (`api::groups`) mints an actor before a
 /// federated vote the same way the reaction surface does.
+///
+/// Unconditional (VOTE-001): every identity context — Mastodon-linked
+/// included — gets a minted local actor here, bypassing the signup-time
+/// guard in `issue_actor_for_user`. The AP action is authored by our
+/// verifiable local identity; the home-instance actor is reserved for
+/// display (realignment 2026-11-14) and its emission path is undeliverable
+/// (`bec3c3f7`: 91 stuck deliveries keyed on the home actor).
 pub(crate) async fn provision_ap_actor(state: &AppState, user_id: Uuid) -> Result<(), AppError> {
     if !crate::ap::ap_actors_enabled() {
         return Err(AppError::BadRequest("ActivityPub is disabled".into()));
@@ -6312,14 +6319,7 @@ pub(crate) async fn provision_ap_actor(state: &AppState, user_id: Uuid) -> Resul
     if user.ap_enabled && user.ap_actor_id.is_some() {
         return Ok(());
     }
-    // Mastodon signups: the home-instance actor IS this account's AP identity
-    // (realignment 2026-11-14) — issuance would refuse to mint (ap/issue.rs
-    // guard) and fail the caller. A vote/reaction by such an identity is still
-    // an AP action (VOTE-001), so treat it as provisioned, never mint.
-    if linked_mastodon_account(&state.db, user_id).await?.is_some() {
-        return Ok(());
-    }
-    crate::ap::issue::issue_actor_for_user(state, user_id)
+    crate::ap::issue::issue_actor_for_provision(state, user_id)
         .await
         .map_err(|e| AppError::Internal(format!("AP actor issuance failed: {e}")))?;
     Ok(())

@@ -7,12 +7,13 @@
 //! identity, and count stamps + idempotency follow the vote state machine.
 //!
 //! Assertions encode the manifest `expectation` — never observed behavior:
-//! the Mastodon-linked context currently fails with HTTP 500
-//! (`provision_ap_actor` → `issue_actor_for_user` mastodon guard,
-//! `ap/issue.rs:34-130`) and `ui_vote_state` (`ap/bridge.rs:1013`) keys
-//! standing votes on `users.ap_actor_id`, which is NULL for a home-instance
-//! identity — both are asserted as the spec-expected 200 + `my_vote`, so this
-//! suite stays RED until the parity gap closes.
+//! `provision_ap_actor` mints unconditionally (VOTE-001), so the
+//! Mastodon-linked context gets a local AP actor at vote time and its Like
+//! federates under that verifiable local identity — never the home actor,
+//! whose emission path is undeliverable (`bec3c3f7`, 91 stuck deliveries).
+//! `ui_vote_state` (`ap/bridge.rs`) keys standing votes on the minted actor
+//! (home-actor fallback only for pre-provision legacy rows), so `my_vote`
+//! lights for every identity context.
 
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
@@ -233,12 +234,11 @@ async fn vote_case_native_ap_community() {
 // Case (Mastodon-linked identity context, adapter Mastodon — the manifest's
 // multi-identity × ap-community case): the spec expects the same 200 + my_vote
 // for EVERY identity context ("any identity context votes as the AP
-// identity"). Current behavior: provision_ap_actor (groups.rs:1147) funnels
-// into issue_actor_for_user, whose Mastodon guard (ap/issue.rs:34-130)
-// refuses local minting for a home-instance identity -> HTTP 500, and even a
-// hypothetical 200 could not report my_vote because ui_vote_state
-// (ap/bridge.rs:1013) keys on users.ap_actor_id, NULL for that identity.
-// Both gaps asserted RED here — exact failure messages name the spec.
+// identity"), and VOTE-001's provision is unconditional — so the vote mints a
+// local AP actor for the Mastodon-linked user and the stored Like must carry
+// that verifiable local actor, never the home-instance actor (whose emission
+// is undeliverable: bec3c3f7's 91 stuck deliveries). RED→GREEN: this case
+// failed pre-fix (home-actor keying); it now pins the mint + local keying.
 // ---------------------------------------------------------------------------
 #[tokio::test]
 async fn vote_case_mastodon_linked_identity() {
@@ -278,18 +278,66 @@ async fn vote_case_mastodon_linked_identity() {
         "VOTE-001 (capabilities.toml, multi-identity × ap-community): \"any \
          user voting in an AP group has an AP actor provisioned (gate \
          permitting) and the vote federates\" — a Mastodon-linked identity \
-         must vote successfully (observed divergence: provision_ap_actor \
-         groups.rs:1147 -> issue_actor_for_user mastodon guard ap/issue.rs \
-         yields HTTP 500, a confirmed parity gap): {body}"
+         must vote successfully: {body}"
     );
 
     let doc: serde_json::Value = serde_json::from_str(&body).expect("JSON vote response");
     assert_eq!(
         doc["my_vote"], json!("up"),
         "VOTE-001 (capabilities.toml): the standing vote must be reported for \
-         every identity context — ui_vote_state (ap/bridge.rs:1013) keys on \
-         users.ap_actor_id, which is NULL for a home-instance (Mastodon) \
-         identity, so my_vote can never light (confirmed parity gap)"
+         every identity context — ui_vote_state keys on the actor resolved \
+         for the user (minted local actor post-provision)"
+    );
+    assert_eq!(
+        doc["federated"], json!(true),
+        "VOTE-001: a fresh upvote dispatches the Like (federated=true)"
+    );
+    assert_eq!(
+        doc["upvotes"], json!(1),
+        "VOTE-001: count stamp — fresh up raises upvote_count 0 -> 1"
+    );
+    assert_eq!(
+        like_row_count(&pool, &post).await,
+        1,
+        "VOTE-001: exactly one non-undone Like stored for the object"
+    );
+
+    // VOTE-001's provision mints unconditionally: the Mastodon-linked user
+    // gets a local AP actor at vote time, and the stored Like carries that
+    // verifiable local identity — never the home-instance actor (whose
+    // emission path cannot sign for our origin: bec3c3f7).
+    let (ap_actor_id,): (Option<String>,) =
+        sqlx::query_as("SELECT ap_actor_id FROM users WHERE id = $1")
+            .bind(user.id)
+            .fetch_one(&pool)
+            .await
+            .expect("user row");
+    let ap_actor_id = ap_actor_id.unwrap_or_else(|| {
+        panic!("VOTE-001: provision_ap_actor must mint a local AP actor for a Mastodon-linked voter")
+    });
+    let (like_actor,): (String,) = sqlx::query_as(
+        "SELECT actor_id FROM ap_activities \
+         WHERE activity_type = 'Like' AND object_id = $1 AND undone_at IS NULL \
+         ORDER BY created_at DESC, id DESC LIMIT 1",
+    )
+    .bind(&post)
+    .fetch_one(&pool)
+    .await
+    .expect("stored Like actor");
+    assert_eq!(
+        like_actor, ap_actor_id,
+        "VOTE-001: the federated Like must be authored by the minted local \
+         AP actor (users.ap_actor_id), not the home-instance actor"
+    );
+    assert!(
+        like_actor.contains(&state.config.domain),
+        "VOTE-001: stored Like actor is local to this deployment (domain = \
+         config.domain): {like_actor}"
+    );
+    assert!(
+        !like_actor.contains("mastodon.test"),
+        "VOTE-001: stored Like actor must NOT be the home-instance identity \
+         (undeliverable emission, bec3c3f7): {like_actor}"
     );
 
     cleanup_user(&pool, user.id).await;
