@@ -158,15 +158,20 @@ response. Where current code diverges from this contract, the suite failure
   code", valid code consumed and 200 `status: active` with tokens
   (`auth.rs:336-409`); `POST /api/auth/mastodon/start` rejects a
   non-normalizable instance with 400 and maps an unreachable instance's
-  app-registration failure to 502 `oauth_upstream_error`
-  (`oauth.rs:866-899`); `POST /api/auth/oauth-signup/bluesky` applies the
+  app-registration failure to 502 `oauth_upstream_error` with a clean
+  actionable message — transient transport/5xx failures retried with
+  bounded backoff, 429 answered with an honest wait-a-minute message, no
+  request internals or OAuth mapping keywords in any message
+  (`oauth.rs:866-899`, retry helper `oauth/mastodon.rs:185-289`);
+  `POST /api/auth/oauth-signup/bluesky` applies the
   same invite gate and maps an unreachable PAR endpoint to 502
   `oauth_upstream_error` naming "Bluesky PAR failed"
   (`oauth.rs:575-636`, error mapping `error.rs:54-63`).
 - **Suite**: `capabilities_login_tests`
   (`src/api/capabilities_login_tests.rs`), route oneshot over the real
   auth/oauth/matrix routers; the Mastodon and Bluesky upstream-failure
-  cases are deterministic offline (closed-loopback instance / `BYTESCAPE_
+  cases are deterministic offline (closed-loopback instance via the
+  `BYTESCAPE_MASTODON_APPS_BASE` seam / `BYTESCAPE_
   BLUESKY_PAR_BASE` env seam), no network in CI.
 
 ### FOLLOW-001 — Follow adapter dispatch

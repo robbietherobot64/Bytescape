@@ -9,6 +9,9 @@
 //! The Bluesky PAR hop is pointed at a closed loopback port via the
 //! `BYTESCAPE_BLUESKY_PAR_BASE` env seam (`oauth/bluesky.rs:225`) so the
 //! unreachable-PAR case is deterministic offline — no external network.
+//! Likewise the Mastodon app-registration hop via
+//! `BYTESCAPE_MASTODON_APPS_BASE` (`oauth/mastodon.rs:113`), which also
+//! points the failure-handling stubs (429 / 5xx / coarse-scope fallback).
 
 use axum::body::{to_bytes, Body};
 use axum::http::{Request, StatusCode};
@@ -268,10 +271,16 @@ async fn case_signup_invite_gate() {
 
 // ---------------------------------------------------------------------------
 // Case 4 — mastodon_start: `POST /api/auth/mastodon/start` rejects a
-// malformed instance host with 400 (`normalize_instance`), and an
-// unresolvable `.test` host fails the outbound app-registration request with
-// 502 `oauth_upstream_error` (message carries none of the OAuth mapping
-// keywords, so it cannot misroute to 400/401).
+// malformed instance host with 400 (`normalize_instance`), and upstream
+// app-registration failures map to 502 `oauth_upstream_error` with a clean,
+// actionable message: no request internals (`error sending request` /
+// `for url (`), none of the OAuth mapping keywords (so it cannot misroute
+// to 400/401), transient send errors retried (resilient registration), and
+// 429 rate limiting answered with a wait-a-minute message instead of a raw
+// `error_for_status` leak. The seam side (`BYTESCAPE_MASTODON_APPS_BASE`)
+// mirrors the Bluesky `BYTESCAPE_BLUESKY_PAR_BASE` convention: offline
+// deterministic closed-port transport, local-stub 429, local-stub 5xx-final,
+// local-stub coarse-scope fallback.
 // ---------------------------------------------------------------------------
 #[tokio::test]
 async fn case_mastodon_start() {
@@ -292,11 +301,110 @@ async fn case_mastodon_start() {
     // `.test` reserved-TLD host: normalize passes, outbound POST to
     // https://bytescape.test/api/v1/apps fails (NXDOMAIN, fails fast —
     // measured locally) -> AppError::OAuth -> 502 oauth_upstream_error.
+    // The message must be clean: no raw request internals, none of the
+    // OAuth mapping keywords (misroute guard — see error.rs).
     let (status, body) = call(&state, "POST", "/api/auth/mastodon/start", Some(json!({
         "instance": "bytescape.test",
         "username_hint": "",
     }))).await;
     assert_eq!(status, StatusCode::BAD_GATEWAY, "offline instance surfaces as upstream error: {body}");
+    assert_eq!(body["error"], json!("oauth_upstream_error"));
+    let msg = body["message"].as_str().unwrap_or_default();
+    assert!(msg.contains("could not reach bytescape.test"), "clean transport message: {body}");
+    assert!(!msg.contains("error sending request"), "request internals leaked: {body}");
+    assert!(!msg.contains("for url ("), "URL leaked: {body}");
+    assert!(!msg.contains("token") && !msg.contains("expired")
+        && !msg.contains("instance") && !msg.contains("Invalid"),
+        "message carries an OAuth mapping keyword and would misroute status: {body}");
+
+    // Resilient registration (seam side): closed loopback port -> transport
+    // failure retried 3 attempts (300ms/1s) -> same clean 502. Seam read per
+    // call; set only around this request (other cases run in parallel).
+    unsafe { std::env::set_var("BYTESCAPE_MASTODON_APPS_BASE", CLOSED_PLC); }
+    let (status, body) = call(&state, "POST", "/api/auth/mastodon/start", Some(json!({
+        "instance": "mastodon.test",
+        "username_hint": "",
+    }))).await;
+    unsafe { std::env::remove_var("BYTESCAPE_MASTODON_APPS_BASE"); }
+    assert_eq!(status, StatusCode::BAD_GATEWAY, "closed-port registration fails fast: {body}");
+    assert_eq!(body["error"], json!("oauth_upstream_error"));
+    assert!(body["message"].as_str().unwrap_or_default().contains("could not reach"),
+        "clean transport message after retries: {body}");
+
+    // Rate limiting (the live owner-visible mode: x-ratelimit-limit 5/min):
+    // stub serves one 429 -> fail fast, no raw error_for_status phrasing,
+    // actionable wait-a-minute message, still 502 oauth_upstream_error.
+    // Host keying: seam base holds the port, the host key holds the message,
+    // so both normalize to the same `mastodon.test` key.
+    let (stub_base, heads, thread) = crate::oauth::mastodon::stub_http(
+        "HTTP/1.1 429 Too Many Requests",
+        r#"{"error":"rate_limit_exceeded"}"#,
+        1,
+    );
+    unsafe { std::env::set_var("BYTESCAPE_MASTODON_APPS_BASE", &stub_base); }
+    let (status, body) = call(&state, "POST", "/api/auth/mastodon/start", Some(json!({
+        "instance": "mastodon.test",
+        "username_hint": "",
+    }))).await;
+    unsafe { std::env::remove_var("BYTESCAPE_MASTODON_APPS_BASE"); }
+    let head = heads.lock().clone();
+    let _ = thread.join();
+    assert!(head.contains("POST /api/v1/apps"), "registration reached the stub: {head}");
+    assert_eq!(status, StatusCode::BAD_GATEWAY, "429 maps to upstream error: {body}");
+    assert_eq!(body["error"], json!("oauth_upstream_error"));
+    let msg = body["message"].as_str().unwrap_or_default();
+    assert!(msg.contains("Wait about a minute"), "actionable rate-limit message: {body}");
+    assert!(!msg.contains("Too Many Requests") && !msg.contains("error_for_status"),
+        "raw status internals leaked: {body}");
+    assert!(!msg.contains("token") && !msg.contains("expired")
+        && !msg.contains("instance") && !msg.contains("Invalid"),
+        "429 message carries a mapping keyword: {body}");
+
+    // Exhausted 5xx retries (stub always serves 503): classified final
+    // message names the HTTP status with no request internals.
+    let (stub_base, heads, thread) = crate::oauth::mastodon::stub_http(
+        "HTTP/1.1 503 Service Unavailable",
+        r#"{"error":"unavailable"}"#,
+        3,
+    );
+    unsafe { std::env::set_var("BYTESCAPE_MASTODON_APPS_BASE", &stub_base); }
+    let (status, body) = call(&state, "POST", "/api/auth/mastodon/start", Some(json!({
+        "instance": "mastodon.test",
+        "username_hint": "",
+    }))).await;
+    unsafe { std::env::remove_var("BYTESCAPE_MASTODON_APPS_BASE"); }
+    let head = heads.lock().clone();
+    let _ = thread.join();
+    let calls = head.matches("POST /api/v1/apps").count();
+    assert_eq!(calls, 3, "5xx retried 3 attempts: {head}");
+    assert_eq!(status, StatusCode::BAD_GATEWAY, "exhausted 5xx maps to upstream error: {body}");
+    assert_eq!(body["error"], json!("oauth_upstream_error"));
+    let msg = body["message"].as_str().unwrap_or_default();
+    assert!(msg.contains("HTTP 503"), "final message names the status: {body}");
+    assert!(!msg.contains("for url (") && !msg.contains("error_for_status"),
+        "request internals leaked: {body}");
+
+    // Coarse-scope fallback preserved: 200 without client_id (granular
+    // scope rejected) -> one retry with OAUTH_SCOPE_FALLBACK, second 200
+    // without client_id -> classified parse error. Two POSTs, second body
+    // carries `"scopes":"read write"`.
+    let (stub_base, heads, thread) = crate::oauth::mastodon::stub_http(
+        "HTTP/1.1 200 OK",
+        r#"{"error":"unsupported scope"}"#,
+        2,
+    );
+    unsafe { std::env::set_var("BYTESCAPE_MASTODON_APPS_BASE", &stub_base); }
+    let (status, body) = call(&state, "POST", "/api/auth/mastodon/start", Some(json!({
+        "instance": "mastodon.test",
+        "username_hint": "",
+    }))).await;
+    unsafe { std::env::remove_var("BYTESCAPE_MASTODON_APPS_BASE"); }
+    let head = heads.lock().clone();
+    let _ = thread.join();
+    let calls = head.matches("POST /api/v1/apps").count();
+    assert_eq!(calls, 2, "granular then coarse registration: {head}");
+    assert!(head.contains(r#""scopes":"read write""#), "fallback used coarse scope: {head}");
+    assert_eq!(status, StatusCode::BAD_GATEWAY, "missing client_id maps to upstream error: {body}");
     assert_eq!(body["error"], json!("oauth_upstream_error"));
 }
 
