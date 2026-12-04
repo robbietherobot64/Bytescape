@@ -892,12 +892,26 @@ export default function PostCard({
   const shouldExtractContentUrls = post.media.length === 0 && post.embeds.length === 0;
   const contentUrls = shouldExtractContentUrls ? extractUrls(post.content) : [];
   const contentImageUrls = contentUrls.filter((u) => /\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u));
-  const contentYouTubeUrls = contentUrls.filter((u) => isYtVideo(u));
-  const contentBandcampUrls = contentUrls.filter((u) => isBandcampUrl(u));
+  // One video → AT MOST ONE preview (owner #24: "now TWO youtube previews per
+  // post, only one should show"). Both YouTube buckets share a seen-set keyed
+  // by extracted video id — URL variants of the same video (watch vs youtu.be,
+  // duplicate og/embed entries, a URL repeated in content) collapse to one —
+  // falling back to the raw URL for non-extractable entries.
+  const seenYt = new Set<string>();
+  const keepYtOnce = (url: string): boolean => {
+    const key = extractYouTubeId(url) ?? url;
+    if (seenYt.has(key)) return false;
+    seenYt.add(key);
+    return true;
+  };
+  const contentYouTubeUrls = contentUrls.filter((u) => isYtVideo(u)).filter(keepYtOnce);
+  const contentBandcampUrls = contentUrls.filter(isBandcampUrl);
   const contentLinkUrls = contentUrls.filter(
     (u) => !isYtVideo(u) && !isBandcampUrl(u) && !/\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u),
   );
-  const ytEmbeds = post.embeds.filter((e) => e.kind === 'youtube' || isYtVideo(e.url));
+  const ytEmbeds = post.embeds
+    .filter((e) => e.kind === 'youtube' || isYtVideo(e.url))
+    .filter((e) => keepYtOnce(e.url));
   const linkEmbeds = post.embeds
     .filter((e) => !['youtube', 'soundcloud', 'bandcamp', 'quote'].includes(e.kind))
     .filter((e) => !isYtVideo(e.url) && !isBandcampUrl(e.url));
