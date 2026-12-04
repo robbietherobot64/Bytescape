@@ -6,7 +6,9 @@ stages:
   - deploy
 
 variables:
-  RUST_VERSION: "1.85"
+  # 1.100 matches the local toolchain the suites are green on; the locked
+  # dependency graph (Cargo.lock, committed) needs rustc >= 1.88 at minimum.
+  RUST_VERSION: "1.100"
   NODE_VERSION: "20"
   # Shared by both capability jobs; the test harness runs `db::run_migrations`
   # on first connect, so a fresh `postgres` service is schema-ready.
