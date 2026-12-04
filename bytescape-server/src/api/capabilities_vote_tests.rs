@@ -16,15 +16,21 @@
 //! lights for every identity context.
 
 use axum::body::{to_bytes, Body};
-use axum::http::{Request, StatusCode};
+use axum::http::{HeaderMap, HeaderValue, Request, StatusCode};
 use axum::Router;
+use chrono::Utc;
 use serde_json::json;
 use sqlx::PgPool;
 use tower::ServiceExt;
 use uuid::Uuid;
 
-use crate::ap::testutil::{connect_pool, enable_ap_flags, unique};
+use crate::ap::http_sig::{digest_header, prepare_verify, verify_signature};
+use crate::ap::store::AS_PUBLIC;
+use crate::ap::testutil::{
+    connect_pool, due_rows_lock, enable_ap_flags, make_signer, seed_remote_actor, unique,
+};
 use crate::auth;
+use crate::capabilities::harness::RecordingSender;
 use crate::db;
 use crate::AppState;
 
@@ -342,6 +348,240 @@ async fn vote_case_mastodon_linked_identity() {
 
     cleanup_user(&pool, user.id).await;
     cleanup_group_post(&pool, &_group, &post).await;
+}
+
+// ---------------------------------------------------------------------------
+// Delivery-semantics harness: intercept the outbound Like for THIS vote at
+// the `DeliverySender` seam ([`RecordingSender`] — every send is captured,
+// zero network POSTs leave the process) and print/assert the full request
+// shape: method (proven via the Signature signing string), inbox URL,
+// addressing fields (to/cc), and Signature header presence + offline
+// verification under the minted actor's PUBLISHED key. Drives the real
+// worker (`process_due`) exactly as production does.
+// ---------------------------------------------------------------------------
+#[tokio::test]
+async fn vote_outbound_like_request_shape() {
+    let (pool, state) = vote_harness().await;
+    let u = unique();
+    let username = format!("capv3_{u}");
+    let user = db::users::UserRow::create_active(&pool, &username, "", "x", "x")
+        .await
+        .expect("create native user");
+    let token = auth::create_token(user.id, &username, &state.config.jwt_secret).expect("token");
+    let (group, post) = seed_group_post(&pool, &u).await;
+
+    // Deterministic offline audience: the community resolves via the seeded
+    // `ap_remote_actors` cache (no network); the post's author hint
+    // (`did:plc:capauthor`) has no resolvable inbox and the Public/follower
+    // collections are never delivery targets — exactly one queue row: the
+    // group's inbox.
+    let group_signer = make_signer(&group);
+    let group_inbox = format!("https://remote.test/groups/{u}/inbox");
+    seed_remote_actor(&pool, &group_signer, &group_inbox, None).await;
+
+    // Hold the global delivery-worker lock across seed -> vote -> drain so no
+    // sibling suite's `process_due` pass claims our row mid-test.
+    let _lease = due_rows_lock().lock().await;
+
+    let (status, body) = post_vote(
+        &state,
+        &token,
+        &json!({ "post_uri": post, "vote": "up" }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "vote lands: {body}");
+    let doc: serde_json::Value = serde_json::from_str(&body).expect("JSON vote response");
+    assert_eq!(
+        doc["federated"], json!(true),
+        "VOTE-001: a fresh upvote dispatches the Like (federated=true)"
+    );
+
+    let (ap_actor_id,): (Option<String>,) =
+        sqlx::query_as("SELECT ap_actor_id FROM users WHERE id = $1")
+            .bind(user.id)
+            .fetch_one(&pool)
+            .await
+            .expect("user row");
+    let ap_actor_id = ap_actor_id.unwrap_or_else(|| {
+        panic!("VOTE-001: provision must mint the local AP actor that signs the outbound Like")
+    });
+
+    // Drain the queue through the real worker with a recording sender — the
+    // transport seam: no request leaves the process.
+    let sender = RecordingSender::new();
+    let processed = crate::ap::delivery::process_due(&pool, &state.config.jwt_secret, &sender)
+        .await
+        .expect("process_due drains");
+
+    // Sibling suites may enqueue rows without the lock; the pass claims them
+    // too — keep only the post whose body IS this vote's Like.
+    let mine: Vec<_> = sender
+        .take()
+        .into_iter()
+        .filter(|p| {
+            serde_json::from_slice::<serde_json::Value>(&p.body)
+                .is_ok_and(|b| b["type"] == "Like" && b["object"] == post.as_str())
+        })
+        .collect();
+    assert_eq!(
+        mine.len(),
+        1,
+        "harness: exactly one outbound post for this vote's Like \
+         (worker pass saw {processed} due row(s))"
+    );
+    let outbound = &mine[0];
+
+    // Inbox URL: exactly the seeded community inbox.
+    assert_eq!(
+        outbound.inbox_url, group_inbox,
+        "harness: outbound Like targets the seeded community inbox"
+    );
+    assert_eq!(outbound.host, "remote.test", "Host header is the inbox host");
+    assert_eq!(
+        outbound.path_and_query,
+        format!("/groups/{u}/inbox"),
+        "request-target is the inbox path"
+    );
+
+    // Payload: a Like authored by the minted LOCAL AP actor (VOTE-001) over
+    // the voted object, addressed to the community.
+    let sent: serde_json::Value = serde_json::from_slice(&outbound.body).expect("outbound body is JSON");
+    assert_eq!(sent["type"], json!("Like"), "activity type: spec expects Like");
+    assert_eq!(
+        sent["actor"],
+        json!(ap_actor_id),
+        "harness: the Like is authored by the minted local AP actor (not the home actor)"
+    );
+    assert_eq!(
+        sent["object"],
+        json!(post),
+        "harness: Like targets the voted object"
+    );
+    let to: Vec<String> = sent["to"]
+        .as_array()
+        .expect("to array")
+        .iter()
+        .filter_map(|v| v.as_str().map(str::to_string))
+        .collect();
+    assert!(
+        to.contains(&group),
+        "harness: to contains the community actor — {to:?}"
+    );
+    let cc: Vec<&str> = sent["cc"]
+        .as_array()
+        .expect("cc array")
+        .iter()
+        .filter_map(|v| v.as_str())
+        .collect();
+    assert!(
+        cc.contains(&AS_PUBLIC),
+        "harness: cc carries as:Public — {cc:?}"
+    );
+    assert!(
+        cc.iter().any(|c| c.ends_with("/followers")),
+        "harness: cc carries the follower collection — {cc:?}"
+    );
+
+    // Digest covers the exact transmitted bytes.
+    assert_eq!(
+        outbound.digest,
+        digest_header(&outbound.body),
+        "Digest covers the body"
+    );
+
+    // Signature header presence + method proof: `prepare_verify` rebuilds the
+    // signing string from `(request-target) POST <path>` — verification
+    // succeeds only if the worker signed a POST to this exact request-target.
+    assert!(
+        outbound.signature.contains("keyId="),
+        "Signature header present (keyId= param)"
+    );
+    assert!(!outbound.date.is_empty(), "Date header present");
+    let mut headers = HeaderMap::new();
+    headers.insert("host", HeaderValue::from_str(&outbound.host).expect("host hv"));
+    headers.insert("date", HeaderValue::from_str(&outbound.date).expect("date hv"));
+    headers.insert(
+        "digest",
+        HeaderValue::from_str(&outbound.digest).expect("digest hv"),
+    );
+    headers.insert(
+        "signature",
+        HeaderValue::from_str(&outbound.signature).expect("signature hv"),
+    );
+    let prepared = prepare_verify(
+        "POST",
+        &outbound.path_and_query,
+        &headers,
+        &outbound.body,
+        Utc::now(),
+    )
+    .expect("prepare_verify accepts the captured headers");
+    assert_eq!(
+        prepared.key_id,
+        format!("{ap_actor_id}#main-key"),
+        "Signature keyId is the minted actor's main key"
+    );
+    let actor_row = crate::db::users::UserRow::find_by_ap_actor_id(&pool, &ap_actor_id)
+        .await
+        .expect("actor row query")
+        .expect("the AP-enabled actor row exists");
+    verify_signature(
+        &prepared.signing_string,
+        &prepared.signature,
+        actor_row
+            .ap_public_key_pem
+            .as_deref()
+            .expect("minted actor has a published public key"),
+    )
+    .expect("the captured signature verifies under the minted actor's published key");
+
+    // A recorded capture counts as delivered at the queue seam.
+    let (qstatus,): (String,) = sqlx::query_as(
+        "SELECT status FROM ap_delivery_queue WHERE activity_id IN \
+         (SELECT id FROM ap_activities WHERE object_id = $1)",
+    )
+    .bind(&post)
+    .fetch_one(&pool)
+    .await
+    .expect("queue row for this vote's Like");
+    assert_eq!(qstatus, "delivered", "a recorded capture counts as delivered");
+
+    // The verbatim request shape, printed for the owner-readable report.
+    println!("--- intercepted outbound Like (zero network sends) ---");
+    println!(
+        "method:    {}",
+        prepared
+            .signing_string
+            .lines()
+            .next()
+            .expect("(request-target) line")
+    );
+    println!("inbox_url: {}", outbound.inbox_url);
+    println!("host:      {}", outbound.host);
+    println!("target:    {}", outbound.path_and_query);
+    println!("to:        {to:?}");
+    println!("cc:        {cc:?}");
+    println!("actor:     {}", sent["actor"]);
+    println!("object:    {}", sent["object"]);
+    println!(
+        "date:      {}",
+        outbound.date
+    );
+    println!("digest:    {}", outbound.digest);
+    println!(
+        "signature: {}… ({} chars)",
+        &outbound.signature[..outbound.signature.len().min(48)],
+        outbound.signature.len()
+    );
+    println!("keyId:     {}", prepared.key_id);
+    println!("--- end intercepted request ---");
+
+    cleanup_user(&pool, user.id).await;
+    cleanup_group_post(&pool, &group, &post).await;
+    let _ = sqlx::query("DELETE FROM ap_remote_actors WHERE actor_id = $1")
+        .bind(&group)
+        .execute(&pool)
+        .await;
 }
 
 // ---------------------------------------------------------------------------
