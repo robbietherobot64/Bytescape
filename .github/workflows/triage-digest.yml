@@ -1,0 +1,62 @@
+name: Triage digest
+
+on:
+  schedule:
+    # Weekly, Monday 09:00 UTC.
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  issues: read
+  contents: read
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build markdown digest of open tickets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          now=$(date -u +%Y-%m-%d)
+          {
+            echo "# Bytescape ticket digest — $now"
+            echo
+            echo "## Open tickets by status"
+            for status in status/triage status/approved status/agent-working status/fix-proposed status/fix-rejected; do
+              items=$(gh issue list --state open --label "$status" --json number,title,createdAt,updatedAt \
+                --jq '.[] | "- #\(.number) \(.title) (updated \(.updatedAt[:10]))"' || true)
+              echo "### \`$status\`"
+              if [ -n "$items" ]; then echo "$items"; else echo "- none"; fi
+              echo
+            done
+            echo "## Stale (no status label — needs triage)"
+            all=$(gh issue list --state open --json number,title,labels \
+              --jq '[.[] | select([.labels[].name | startswith("status/")] | any | not)] | .[] | "- #\(.number) \(.title)"' || true)
+            if [ -n "$all" ]; then echo "$all"; else echo "- none"; fi
+          } > digest.md
+
+          cat digest.md >> "$GITHUB_STEP_SUMMARY"
+          echo "DIGEST_PATH=$PWD/digest.md" >> "$GITHUB_ENV"
+
+      - name: Upload digest artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: triage-digest
+          path: digest.md
+
+      # Email is skipped unless the repo secrets are configured (open
+      # question for the owner: DIGEST_EMAIL_TO / DIGEST_EMAIL_WEBHOOK).
+      - name: Send digest (only if webhook secret configured)
+        if: ${{ vars.DIGEST_EMAIL_WEBHOOK != '' }}
+        env:
+          DIGEST_EMAIL_WEBHOOK: ${{ secrets.DIGEST_EMAIL_WEBHOOK }}
+          DIGEST_EMAIL_TO: ${{ secrets.DIGEST_EMAIL_TO }}
+        run: |
+          set -euo pipefail
+          curl -fsS -X POST "$DIGEST_EMAIL_WEBHOOK" \
+            -H 'Content-Type: application/json' \
+            -d "$(jq -n --arg to "${DIGEST_EMAIL_TO:-}" --rawfile body digest.md \
+                  '{to: $to, subject: "Bytescape ticket digest", body: $body}')"

@@ -1,0 +1,45 @@
+name: Fix PR verify
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  issues: write
+  pull-requests: read
+
+jobs:
+  verify-link:
+    # Fires only on merged PRs (closed-not-merged does nothing).
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find "Fixes #N" references and confirm linked issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          set -euo pipefail
+          refs=$(grep -oiE 'fix(es|ed)?[[:space:]]*#[0-9]+' <<<"$PR_BODY" \
+            | grep -oE '[0-9]+' | sort -un || true)
+
+          if [ -z "$refs" ]; then
+            echo "::warning::Merged PR has no 'Fixes #N' reference — linked-issue check skipped (owner: comment on the ticket manually)."
+            exit 0
+          fi
+
+          while IFS= read -r n; do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/issues/$n" --jq '.state')
+            if [ "$state" = "open" ]; then
+              # Owner merge == gate 2 approval: set terminal status/fixed.
+              # Kept out of the gate-guard set for exactly this reason.
+              labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/$n" \
+                | jq '(.labels | map(.name | select(startswith("status/") | not))) + ["status/fixed"] | unique')
+              args=()
+              while IFS= read -r l; do args+=(-f "labels[]=$l"); done < <(jq -r '.[]' <<<"$labels")
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$n" "${args[@]}"
+              gh issue comment "$n" --body "PR merged: $PR_URL — \`status/fixed\` set (gate 2 passed by merge). Closing follows via the fix-loop workflow."
+            fi
+          done <<<"$refs"
