@@ -216,3 +216,5 @@ Attaching an image asset to an issue or comment body goes through the dedicated 
 3. Never touch owner-only gate labels (`status/approved`, `status/fixed`, `status/declined`).
 
 Mechanical enforcement: `scripts/issue-truth-sweep.sh` (hourly systemd timer on test.bytescape.social) auto-clears a stale `status/agent-working` with no `dispatch started` marker within 2h and comments on unconsumed dispatch markers (>4h).
+
+Unattended dispatch: `scripts/issue-dispatch-loop.sh` (15-min cron) classifies open issues (A = `status/approved` pickup, B = working with marker but no `dispatch started` within pickup delay, C = backlog re-dispatch after truth sweep), enforces the round cap (`MAX_ATTEMPTS`, park at `status/triage`), and spawns at most one agent per issue per cycle via a local claim file. `scripts/issue-dispatch-doctor` verifies every chain link (cron installed + last run, gh auth, 7 status labels, script x-bit, sweeper timer on test.bytescape.social, state-machine ordering invariant). Cross-issue dispatch priority is undefined in this contract; the loop iterates ascending issue number.

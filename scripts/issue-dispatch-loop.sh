@@ -1,0 +1,240 @@
+#!/usr/bin/env bash
+# issue-dispatch-loop.sh — unattended GitHub issue -> omp agent dispatch chain.
+#
+# Runs from cron every 15 minutes; flock prevents overlap. Evaluates every open
+# issue and takes AT MOST ONE action per issue per cycle (priority A > B > C):
+#
+#   A: status/approved present -> owner intent: normalize labels to
+#      status/agent-working (fires agent-dispatch.yml, which posts the dispatch
+#      marker), then spawn. Cap does NOT gate class A.
+#   B: status/agent-working present + dispatch marker newer than the newest
+#      "dispatch started" comment + marker age >= PICKUP_DELAY_S -> spawn
+#      (covers GHA-posted markers: approved flips, fix-loop re-dispatches).
+#      markers_newer_than_started >= MAX_ATTEMPTS -> log "parked".
+#   C: no status/* labels + newest comment is a truth-sweep comment aged
+#      >= SWEEP_BACKOFF_S + markers_newer_than_started < MAX_ATTEMPTS
+#      -> post a fresh dispatch marker, then spawn (backlog re-dispatch).
+#
+# Spawn = blocking `timeout 2400 omp -p <prompt>`; the agent posts the
+# "dispatch started" marker comment first, runs the dedup gate, works locally
+# (NEVER pushes), and ends with an evidence/no-fix comment + status/fix-proposed.
+# Claims file per issue prevents double-spawn while an attempt is in flight.
+#
+# Auth: GH_CONFIG_DIR snap path + `gh auth token` captured into a variable —
+# the token is NEVER echoed. --dry-run evaluates and logs only.
+set -euo pipefail
+
+REPO="robbietherobot64/Bytescape"
+DISPATCH_MARKER='<!-- bytescape-pipeline-dispatch -->'
+SWEEP_MARKER='<!-- bytescape-pipeline-truth-sweep -->'
+export GH_CONFIG_DIR="${GH_CONFIG_DIR:-$HOME/snap/gh/640/.config/gh}"
+export PATH="$HOME/.local/bin:$PATH"
+
+HOME_DIR="$HOME/Bytescape-dispatch"
+LOG_DIR="$HOME_DIR/logs"
+CLAIMS="$HOME_DIR/claims"
+LOCK="$HOME_DIR/loop.lock"
+LOOP_SCRIPT="$(readlink -f "$0")"
+mkdir -p "$LOG_DIR" "$CLAIMS"
+
+PICKUP_DELAY_S=300       # class B: min marker age before spawn (let interactive claim first)
+SWEEP_BACKOFF_S=1800     # class C: min age of newest sweep comment before re-dispatch
+MAX_ATTEMPTS=3           # markers newer than newest started >= this -> park
+SPAWN_TIMEOUT_S=2400     # 40min cap per spawned agent
+
+DRY=0
+for a in "$@"; do case "$a" in --dry-run) DRY=1 ;; esac; done
+
+log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"; }
+
+# One overlapping cycle -> exit quietly (cron will retry next tick).
+exec 9>"$LOCK"
+flock -n 9 || { log "lock held: another cycle running"; exit 0; }
+
+TOKEN="$(gh auth token)"
+[ -n "$TOKEN" ] || { log "ERROR: gh auth token empty"; exit 1; }
+export GH_TOKEN="$TOKEN"
+api() { gh api "$@"; }
+
+age_s() { echo $(( $(date +%s) - $(date -d "$1" +%s) )); }
+
+# ---------------------------------------------------------------------------
+# Per-issue state via jq: sets approved, working, statuscount, started_ts,
+# markers_newer, newest_marker_ts, sweep_ts ("" when newest != sweep).
+read_state() { # $1 = {labels,comments} JSON
+  eval "$(jq -r --arg M "$DISPATCH_MARKER" --arg S "$SWEEP_MARKER" '
+    (.labels | map(.name)) as $L
+    | (.comments | sort_by(.created_at)) as $C
+    | ([$C[] | select(.body | contains("dispatch started")) | .created_at] | max // "") as $st
+    | ([$C[] | select(.body | contains($M)) | .created_at]) as $mk
+    | ([$mk[] | select($st == "" or . > $st)] | length) as $mkn
+    | ($mk | max // "") as $nmk
+    | ($C | last // {}) as $nw
+    | (if (($nw.body // "") | contains($S)) then ($nw.created_at // "") else "" end) as $sw
+    | "approved=\($L | index("status/approved") != null)"
+    + "\nworking=\($L | index("status/agent-working") != null)"
+    + "\nstatuscount=\([$L[] | select(startswith("status/"))] | length)"
+    + "\nstarted_ts=\($st)"
+    + "\nmarkers_newer=\($mkn)"
+    + "\nnewest_marker_ts=\($nmk)"
+    + "\nsweep_ts=\($sw)"
+  ' <<<"$1")"
+}
+
+claim_fresh() { # $1=issue n -> 0 while a previous spawn of this issue may still be running
+  local f="$CLAIMS/$1" m sp
+  [ -f "$f" ] || return 1
+  read -r m sp <"$f" || return 1
+  [ $(( $(date +%s) - sp )) -lt $((SPAWN_TIMEOUT_S + 60)) ]
+}
+
+normalize_labels() { # $1=n -> strip every status/* label, set exactly status/agent-working (fires GHA marker)
+  local n="$1" l args=()
+  while IFS= read -r l; do
+    [ -n "$l" ] && [ "$l" != "status/agent-working" ] && args+=(--remove-label "$l")
+  done < <(api "repos/$REPO/issues/$n" --jq '[.labels[].name | select(startswith("status/"))] | .[]')
+  args+=(--add-label "status/agent-working")
+  gh issue edit "$n" --repo "$REPO" "${args[@]}" >/dev/null
+}
+
+post_marker() { # $1=n  $2=reason -> prints the marker comment created_at
+  api -X POST "repos/$REPO/issues/$1/comments" -f body="$(printf '%s\n\nDispatch marker — reason: %s (issue-dispatch loop re-dispatch).\n' "$DISPATCH_MARKER" "$2")" --jq '.created_at'
+}
+
+build_prompt() { # $1=n  $2=title  $3=body  $4=reason
+  jq -rn --arg n "$1" --arg title "$2" --arg body "$3" --arg reason "$4" '
+"You are a dispatched fix agent for GitHub issue #" + $n + " (repo robbietherobot64/Bytescape) — unattended dispatch from the Bytescape issue-dispatch loop (reason: " + $reason + ").
+
+Issue title: " + $title + "
+
+Issue body (truncated):
+" + ($body[:4000]) + "
+
+Follow AGENTS.md \"Issue-state truth (enforced)\" EXACTLY:
+
+0. CLAIM GUARD: first re-fetch the issue comments (gh issue view '"'"'" + $n + "'"'"' --json comments). If a \"dispatch started\" comment exists that is NEWER than the newest <!-- bytescape-pipeline-dispatch --> marker, another agent already claimed this dispatch — reply with only the final line \"dispatch claimed #" + $n + "\" and exit immediately without any issue work.
+
+1. FIRST: post a comment with body EXACTLY of the form: dispatch started <your-omp-session-id> <ISO-8601 timestamp>. Do this before any other issue work. gh CLI setup: export GH_CONFIG_DIR=/home/korendian/snap/gh/640/.config/gh; get the token via `gh auth token` — NEVER echo or print the token. Then ensure the issue carries status/agent-working: gh issue edit '"'"'" + $n + "'"'"' --add-label status/agent-working (idempotent).
+
+2. DEDUP GATE: before any fix work, check for existing fix evidence (commits on rewrite/v2 fixing this issue + test-deploy proof). If evidence exists: post a comment annotating the existing fix instead of redoing it, then go to step 4.
+
+3. WORK: only if a code fix is required: git -C /home/korendian/Bytescape worktree add $HOME/Bytescape-dispatch/wt/gh-" + $n + " rewrite/v2, branch fix/gh-" + $n + "-<slug> there, fix, commit LOCALLY. NEVER push to any remote — pushing/MR creation is owner-gated. Afterwards git worktree remove that path (keep the branch). Test issues with no code change: no worktree.
+
+4. DISPATCH END (REQUIRED): post an evidence comment — files changed, commands exercised, commit hashes, capability IDs + identity contexts per docs/CAPABILITIES.md (or \"undetermined\" if none apply) — OR an explicit no-fix-found comment with reasoning. Then: gh issue edit '"'"'" + $n + "'"'"' --add-label status/fix-proposed --remove-label status/agent-working. Never touch owner-only gate labels: status/approved, status/fixed, status/declined.
+
+Constraints: no remote pushes; no raw rsync; prod DB SELECT-only; never print credentials. If this issue is an e2e test of the dispatch chain itself, say so plainly.
+
+End your reply with a final line: dispatch done #" + $n + " <outcome>"
+  '
+}
+
+spawn() { # $1=n  $2=reason  $3=captured_started_ts
+  local n="$1" reason="$2" started_captured="$3" title body started_now prompt logf rc
+  # Spawn-time claim re-check: a "dispatch started" newer than what we saw at
+  # evaluation time means someone else claimed it — abort.
+  title=$(api "repos/$REPO/issues/$n" --jq '.title')
+  body=$(api "repos/$REPO/issues/$n" --jq '.body // ""')
+  started_now=$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate \
+    | jq -s 'add | [.[] | select(.body | contains("dispatch started")) | .created_at] | max // ""')
+  if [ "$started_now" != "$started_captured" ]; then
+    log "spawn skip #$n: dispatch started appeared ($started_now) — claimed elsewhere"
+    return 0
+  fi
+  echo "$newest_marker_ts $(date +%s)" >"$CLAIMS/$n"
+  prompt=$(build_prompt "$n" "$title" "$body" "$reason")
+  log "spawn: #$n reason=$reason timeout=${SPAWN_TIMEOUT_S}s"
+  logf="$LOG_DIR/dispatch-$n-$(date +%s).log"
+  set +e
+  timeout "$SPAWN_TIMEOUT_S" omp -p "$prompt" >"$logf" 2>&1
+  rc=$?
+  set -e
+  log "spawn done: #$n exit=$rc log=$logf"
+}
+
+# ---------------------------------------------------------------------------
+mapfile -t issues < <(
+  api "repos/$REPO/issues?state=open&per_page=100" --paginate \
+    | jq -r '.[] | select(has("pull_request") | not) | .number' | sort -n
+)
+
+scanned=0; cA=0; cB=0; cC=0; parked=0; spawned=0
+for n in "${issues[@]}"; do
+  scanned=$((scanned + 1))
+  approved=false working=false statuscount=0
+  started_ts="" markers_newer=0 newest_marker_ts="" sweep_ts=""
+  state=$(jq -n --argjson iss "$(api "repos/$REPO/issues/$n")" \
+                      --argjson cms "$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate | jq -s add)" \
+                      '{labels: $iss.labels, comments: $cms}')
+  read_state "$state"
+  action=""
+
+  if [ "$approved" = true ]; then
+    # A: owner intent overrides cap. GHA (fires off our label PATCH) posts the
+    # marker; after a short wait we post our own only if GHA's is absent.
+    if claim_fresh "$n"; then
+      action="A-skip-claim-fresh"
+    else
+      action="A"
+    fi
+  elif [ "$working" = true ] && [ -n "$newest_marker_ts" ] && [ "$newest_marker_ts" \> "$started_ts" ]; then
+    if [ "$(age_s "$newest_marker_ts")" -lt "$PICKUP_DELAY_S" ]; then
+      action="B-too-new"
+    elif [ "$markers_newer" -ge "$MAX_ATTEMPTS" ]; then
+      action="park"
+    elif claim_fresh "$n"; then
+      action="B-skip-claim-fresh"
+    else
+      action="B"
+    fi
+  elif [ "$statuscount" -eq 0 ] && [ -n "$sweep_ts" ] && [ "$(age_s "$sweep_ts")" -ge "$SWEEP_BACKOFF_S" ]; then
+    if [ "$markers_newer" -ge "$MAX_ATTEMPTS" ]; then
+      action="park"
+    elif claim_fresh "$n"; then
+      action="C-skip-claim-fresh"
+    else
+      action="C"
+    fi
+  else
+    action="skip"
+  fi
+
+  case "$action" in
+    A)
+      cA=$((cA + 1))
+      if [ "$DRY" = 1 ]; then log "dry A #$n: normalize + spawn"; continue; fi
+      started_captured="$started_ts"
+      normalize_labels "$n"
+      log "class A #$n: normalized to status/agent-working (owner approved)"
+      # GHA agent-dispatch.yml normally posts the marker off our label event;
+      # give it a moment, then post our own if it did not (GHA down/slow).
+      sleep 20
+      newest_marker_ts=$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate \
+        | jq -s --arg M "$DISPATCH_MARKER" 'add | [.[] | select(.body | contains($M)) | .created_at] | max // ""')
+      if [ -z "$newest_marker_ts" ] || { [ -n "$started_captured" ] && [[ ! "$newest_marker_ts" > "$started_captured" ]]; }; then
+        newest_marker_ts=$(post_marker "$n" "approved-label pickup (GHA dispatch marker absent)")
+        log "class A #$n: posted fallback dispatch marker (GHA marker absent)"
+      fi
+      spawn "$n" "approved-label pickup" "$started_captured" && spawned=$((spawned + 1))
+      ;;
+    B)
+      cB=$((cB + 1))
+      if [ "$DRY" = 1 ]; then log "dry B #$n: marker=$newest_marker_ts markers_newer=$markers_newer -> spawn"; continue; fi
+      spawn "$n" "unconsumed dispatch marker" "$started_ts" && spawned=$((spawned + 1))
+      ;;
+    C)
+      cC=$((cC + 1))
+      if [ "$DRY" = 1 ]; then log "dry C #$n: sweep=$sweep_ts markers_newer=$markers_newer -> post marker + spawn"; continue; fi
+      newest_marker_ts=$(post_marker "$n" "backlog re-dispatch after truth sweep")
+      log "class C #$n: posted fresh dispatch marker (backlog re-dispatch)"
+      spawn "$n" "backlog re-dispatch after truth sweep" "$started_ts"
+      spawned=$((spawned + 1))
+      ;;
+    park)
+      parked=$((parked + 1))
+      log "parked: #$n needs owner attention (markers_newer_than_started=$markers_newer >= $MAX_ATTEMPTS)"
+      ;;
+  esac
+done
+
+log "loop: $scanned scanned, A=$cA B=$cB C=$cC parked=$parked spawned=$spawned"
+exit 0
