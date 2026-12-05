@@ -56,14 +56,15 @@ jobs:
           <!-- bytescape-pipeline-dispatch -->
           **Agent dispatch** — reason: $REASON
 
-          Dispatch instructions (v1 path (c): director/owner-run; paths (a)/(b) in \`docs/tickets/pipeline-design.md\` §2):
+          Dispatch (unattended local loop — this comment is an announcement, not instructions to a human):
 
-          1. Clone \`git@gitlab.com:freeyourfeed/Bytescape.git\`, work on \`rewrite/v2\`.
-          2. Branch \`fix/gh-$ISSUE_NUMBER-<slug>\` off \`rewrite/v2\`.
-          3. Open an MR against \`rewrite/v2\` filling \`.gitlab/merge_request_templates/Default.md\`: link this issue (\`https://github.com/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER\`), the Evidence checklist, and the mandatory *Produced by / Verified by* block. Fix-model config (owner-corrected): mimo-v2.6-flash @ medium effort; verifier: GLM 5.3-class per CONTRIBUTING — owner supplies verifier access.
-          4. Comment on this issue: what changed, files touched, commands exercised, model + verifier.
-          5. Set \`status/fix-proposed\` yourself. Never touch gate labels (\`status/approved\`, \`status/fixed\`, \`status/declined\`) — they are owner-only.
+          1. Within one 15-min cycle, the local issue-dispatch loop (cron on the workstation, \`scripts/issue-dispatch-loop.sh\`) spawns a fix agent via \`omp\` with this issue's prompt.
+          2. The agent works in a local git worktree off \`rewrite/v2\` (branch \`fix/gh-$ISSUE_NUMBER-<slug>\`), commits **locally only** — no remote push; pushing is owner-gated.
+          3. The agent comments on this issue with evidence (files touched, commands exercised) or an explicit no-fix-found, then sets \`status/fix-proposed\`.
+          4. Never touches owner-only gate labels (\`status/approved\`, \`status/fixed\`, \`status/declined\`).
 
-          **Gate 2:** the owner reviews the fix; deny = notes comment + \`status/fix-rejected\` (loops back here, capped at 3 rounds, then parked at \`status/triage\`).
+          Full contract: AGENTS.md "Issue-state truth (enforced)" + \`docs/tickets/pipeline-design.md\` §2.
+
+          **Gate 2:** the owner reviews the fix; deny = notes comment + \`status/fix-rejected\` (loops back here, capped at 3 rounds, then parked).
           EOF
           )"
