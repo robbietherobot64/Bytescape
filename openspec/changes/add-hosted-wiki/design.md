@@ -3,7 +3,7 @@
 ## Context
 
 - `bytescape.social` and `test.bytescape.social` are one server
-  (46.62.132.214) running Caddy with separate site blocks; SPA static files
+  (the `bytescape.social` host) running Caddy with separate site blocks; SPA static files
   live at `/srv/bytescape/{frontend,static}`. Every unmatched path falls
   through `try_files {path} /index.html`, so `/wiki` today returns the app
   shell. See proposal.md for motivation.
@@ -13,8 +13,8 @@
   raw markdown; links like `../VISION.md` resolve outside the wiki root.
 - GitLab CI (`.gitlab-ci.yml`) has a check stage and a manual
   `deploy-production` job using `DEPLOY_SSH_KEY` (base64 OpenSSH key,
-  fingerprint `SHA256:B0GPz…`) and `DEPLOY_SERVER=167.233.131.10` — stale: the
-  live server is 46.62.132.214 and `/opt/deploy.sh` doesn't exist there, so
+  fingerprint `SHA256:B0GPz…`) and `DEPLOY_SERVER=[REDACTED old host]` — stale: the
+  live server is the `bytescape.social` host and `/opt/deploy.sh` doesn't exist there, so
   that job is already broken (out of scope). The CI key is **not** in the
   server's `authorized_keys` yet. No pipeline schedules exist.
 - User decisions: GitLab scheduled pipeline mechanism; fix & serve the
