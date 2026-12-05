@@ -279,7 +279,7 @@ reconcile_denial() { # $1=n  $2=state JSON -> 0 = proceed to classification; 1 =
       [ "$dup_count" -gt 0 ] && log "dry denial #$n: would delete $dup_count duplicate canned round comment(s)"
     else
       while read -r id; do
-        [ -n "$id" ] && { api -X DELETE "repos/$REPO/issues/$n/comments/$id" >/dev/null 2>&1 \
+        [ -n "$id" ] && { api -X DELETE "repos/$REPO/issues/comments/$id" >/dev/null 2>&1 \
           && log "denial #$n: deleted duplicate canned round comment $id" \
           || log "denial #$n: duplicate round comment $id delete failed (non-fatal)"; }
       done < <(jq -r --arg R "$ROUND_MARKER" --arg S "$ROUND_CANON_SIG" --arg f "$fr_ts" \
@@ -316,11 +316,22 @@ reconcile_denial() { # $1=n  $2=state JSON -> 0 = proceed to classification; 1 =
       log "dry denial #$n: would canonicalize canned round comment $canned_id (round=$round park=$parked_now)"
       return 0
     fi
-    api -X PATCH "repos/$REPO/issues/$n/comments/$canned_id" \
-      -f body="$(canon_body "$round" "$fr_ts" "$parked_now" "$st")" >/dev/null
+    # Edit endpoint is repos/{owner}/{repo}/issues/comments/{id} — NOT
+    # .../issues/{n}/comments/{id} (that path is list/create only; PATCH/DELETE
+    # against it 404s). The 2026-12-05 #25/#56 defect: the 404 was masked
+    # (errexit is disabled for functions called in `if` conditions) and the
+    # success log printed anyway, retrying every cycle.
+    if ! api -X PATCH "repos/$REPO/issues/comments/$canned_id" \
+      -f body="$(canon_body "$round" "$fr_ts" "$parked_now" "$st")" >/dev/null; then
+      log "denial #$n: canonicalize PATCH of comment $canned_id FAILED — nothing changed, retry next cycle"
+      return 1
+    fi
     log "denial #$n: canonicalized round comment (round=$round/3) with verbatim owner-notes citation"
     if [ "$parked_now" = 1 ]; then
-      park_labels "$n"
+      if ! park_labels "$n"; then
+        log "denial #$n: canonicalized comment $canned_id but park label PATCH FAILED — retry next cycle"
+        return 1
+      fi
       drop_denial_artifacts "$n" "$st" "$fr_ts"
       log "denial #$n: round 3/3 -> parked at status/triage (NO 4th dispatch)"
     fi
@@ -343,10 +354,18 @@ reconcile_denial() { # $1=n  $2=state JSON -> 0 = proceed to classification; 1 =
     log "dry denial #$n: GHA past grace (${age}s) — would self-post canonical round=$round park=$parked_now"
     return 0
   fi
-  api -X POST "repos/$REPO/issues/$n/comments" \
-    -f body="$(canon_body "$round" "$fr_ts" "$parked_now" "$st")" >/dev/null
+  # (All mutations below run in a masked-errexit context — the caller does
+  # `if ! reconcile_denial` — so every API call is guarded explicitly.)
+  if ! api -X POST "repos/$REPO/issues/$n/comments" \
+    -f body="$(canon_body "$round" "$fr_ts" "$parked_now" "$st")" >/dev/null; then
+    log "denial #$n: canonical round comment POST FAILED — nothing changed, retry next cycle"
+    return 1
+  fi
   if [ "$parked_now" = 1 ]; then
-    park_labels "$n"
+    if ! park_labels "$n"; then
+      log "denial #$n: canonical round comment posted but park label PATCH FAILED — retry next cycle"
+      return 1
+    fi
     drop_denial_artifacts "$n" "$st" "$fr_ts"
     log "denial #$n: GHA past grace, round $round/3 -> self-posted canonical park at status/triage (NO 4th dispatch)"
     return 0
@@ -354,14 +373,20 @@ reconcile_denial() { # $1=n  $2=state JSON -> 0 = proceed to classification; 1 =
   # GHA muted entirely: nobody set agent-working/marker — re-arm the
   # re-dispatch ourselves (mirrors GHA's round branch), class B spawns from
   # the marker after PICKUP_DELAY_S.
-  normalize_labels "$n"
+  if ! normalize_labels "$n"; then
+    log "denial #$n: round comment posted but normalize to status/agent-working FAILED — retry next cycle"
+    return 1
+  fi
   log "denial #$n: round $round/3 self-posted; normalized to status/agent-working (GHA past grace)"
   sleep 20
   local mk
   mk=$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate \
     | jq -rs --arg M "$DISPATCH_MARKER" --arg f "$fr_ts" 'add | [.[] | select(.body | contains($M) and (.created_at >= $f))] | length')
   if [ "$mk" -eq 0 ]; then
-    post_marker "$n" "gate-2 denial round $round canonical re-dispatch (GHA dispatch marker absent)" >/dev/null
+    if ! post_marker "$n" "gate-2 denial round $round canonical re-dispatch (GHA dispatch marker absent)" >/dev/null; then
+      log "denial #$n: fallback dispatch marker POST FAILED — retry next cycle"
+      return 1
+    fi
     log "denial #$n: posted fallback dispatch marker (GHA marker absent)"
   fi
   return 0
@@ -375,7 +400,7 @@ drop_denial_artifacts() { # $1=n  $2=state  $3=fr_ts — park-path cleanup, best
   # after this denial — never older history.
   local n="$1" st="$2" fr="$3" id
   while read -r id; do
-    [ -n "$id" ] && { api -X DELETE "repos/$REPO/issues/$n/comments/$id" >/dev/null 2>&1 \
+    [ -n "$id" ] && { api -X DELETE "repos/$REPO/issues/comments/$id" >/dev/null 2>&1 \
       && log "denial #$n: dropped GHA park artifact comment $id" \
       || log "denial #$n: artifact comment $id delete failed (non-fatal)"; }
   done < <(jq -r --arg m "$DISPATCH_MARKER" --arg f "$fr" \
