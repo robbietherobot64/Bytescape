@@ -71,11 +71,11 @@ the old kanban/plane stack.
 - **Local:** Postgres on `:5432` (see `docker-compose.yml` for a containerized one) +
   `cargo run` in `bytescape-server/` (`:8080`) + `npm run dev:web` at the repo root
   (`:1420`); the standalone Events site is `npm run dev:events` (`:1421`).
-- **Production:** Hetzner VPS `46.62.132.214`, provisioned by `deploy/setup-server.sh`;
+- **Production:** Hetzner VPS hosting `bytescape.social`, provisioned by `deploy/setup-server.sh`;
   Caddy terminates TLS and serves the OAuth client metadata statically (it survives app
   downtime); app runs as the `bytescape` systemd unit. Sign-in is Bluesky OAuth;
   native email sign-up exists behind the invite gate, and fediverse (Mastodon)
-  sign-in is landing with the ActivityPub integration.
+  sign-in is live with the ActivityPub integration.
 - Schema note: the migration runner skips a block of files on fresh databases —
   the manual patch list is tracked internally until real migration tooling
   lands (roadmap item in `STATUS.md`).
