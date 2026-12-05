@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-21
+updated: 2026-12-05
 ---
 
 # Status
@@ -8,15 +8,26 @@ updated: 2026-11-21
 follow people, chat (DMs and groups), and browse a growing catalog of real topic feeds.
 The basics are solid; automated coverage of the interaction flows is the biggest gap.
 
-## Current phase (2026-11-19)
+## Current phase (2026-12-05)
 
-Implementation of the 2026-11-17 build wave is in progress (task counts live in
-`openspec/changes/*/tasks.md` and `ROADMAP.md`).
+Public-alpha hardening: the containment batch is deployed to prod (commits 9fab5e1e,
+80916bb8 on bytescape.social). Task counts live in `openspec/changes/*/tasks.md` and
+`ROADMAP.md`.
 
 - **Public alpha is gate-driven, no date.** Opens when `harden-for-public-alpha` gates 1–7 are
   verified. Overview: `ROADMAP.md`.
-- **Sprint H1 (containment) underway:** SSRF guard, body/upload limits, CORS allowlist, secret/invite
-  hygiene, graceful shutdown + worker supervision — `openspec/changes/harden-for-public-alpha` 1.1–1.7.
+- **Deployed to prod:** fail-closed invite-code consumption (all 4 call sites + regression test);
+  SSRF guards at 13 user-influenced fetch sites; migrations 119/120 registered (fresh-DB schema
+  gap fixed); firehose poison policy (skip after 5 consecutive failures, offset persisted, loud
+  error); Google OAuth redirect URI config-plumbed; RSS sync worker started in `main.rs`
+  (was dead code); client-metadata templated with `__BASE_URL__`; git history purged of 2 SQL
+  dumps + a Plane API key (fresh-clone verified clean; public GitHub mirror never exposed).
+- **Next actions:**
+  1. Register the prod redirect URI in Google Cloud Console and set `GOOGLE_REDIRECT_URI` on
+     the box.
+  2. Remaining alpha gates: rate limiting (2.1), reports/moderation (2.3–2.8), dependency
+     audit triage + CI gating (5.x), legal docs (3.x).
+  3. Ops probes + backups (4.x), contributor packaging (6.x), rollout drills (7.x).
 - **Sprint C1 (classifieds foundation) landed:** lexicon, migration, dual write path, validation,
   and category/fee config are live — `openspec/changes/add-classifieds` 1.x, 2b.1 (rest continues).
 - **Classifieds shape confirmed:** nine categories, flat posting fee on paid categories, adaptive
