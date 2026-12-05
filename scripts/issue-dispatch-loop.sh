@@ -1,8 +1,16 @@
 #!/usr/bin/env bash
 # issue-dispatch-loop.sh — unattended GitHub issue -> omp agent dispatch chain.
 #
-# Runs from cron every 2 minutes; flock prevents overlap. Evaluates every open
-# issue and takes AT MOST ONE action per issue per cycle (priority A > B > C):
+# Runs from cron every 2 minutes; flock prevents overlap. Evaluates open
+# issues plus recently-closed status/fixed ones (class D only) and takes AT
+# MOST ONE action per issue per cycle (priority D > A > B > C):
+#
+#   D: status/fixed present -> gate-2-passed: invoke scripts/issue-deploy.sh
+#      for EXACTLY ONE prod deploy per fix commit. All skip gates (frozen
+#      file, no fix branch, sha already consumed in ledger or on-issue proof
+#      comment) live in the helper; --dry-run passes through. Closed-but-
+#      status/fixed issues are scanned (newest 30) because gate 2 closes the
+#      issue seconds after labeling — an open-only scan would never see it.
 #
 #   A: status/approved present -> owner intent: normalize labels to
 #      status/agent-working (fires agent-dispatch.yml, which posts the dispatch
@@ -46,6 +54,7 @@ LOG_DIR="$HOME_DIR/logs"
 CLAIMS="$HOME_DIR/claims"
 LOCK="$HOME_DIR/loop.lock"
 LOOP_SCRIPT="$(readlink -f "$0")"
+DEPLOY_HELPER="$(dirname "$LOOP_SCRIPT")/issue-deploy.sh" # class D prod deploy
 mkdir -p "$LOG_DIR" "$CLAIMS"
 
 PICKUP_DELAY_S=60        # class B: min marker age before spawn (let interactive claim first;
@@ -297,11 +306,15 @@ spawn() { # $1=n  $2=reason  $3=captured_started_ts
 
 # ---------------------------------------------------------------------------
 mapfile -t issues < <(
-  api "repos/$REPO/issues?state=open&per_page=100" --paginate \
-    | jq -r '.[] | select(has("pull_request") | not) | .number' | sort -n
+  { api "repos/$REPO/issues?state=open&per_page=100" --paginate
+    # Recently-closed (newest 30): gate 2 closes the issue seconds after
+    # status/fixed — class D must still see it to deploy. Helper gates make
+    # scanning closed issues safe (frozen/consumed/no-branch all skip).
+    api "repos/$REPO/issues?state=closed&labels=status%2Ffixed&sort=updated&direction=desc&per_page=30" --paginate
+  } | jq -r '.[] | select(has("pull_request") | not) | .number' | sort -un
 )
 
-scanned=0; cA=0; cB=0; cC=0; parked=0; spawned=0; reconciled=0
+scanned=0; cD=0; cA=0; cB=0; cC=0; parked=0; spawned=0; reconciled=0
 for n in "${issues[@]}"; do
   scanned=$((scanned + 1))
   approved=false working=false statuscount=0
@@ -336,6 +349,25 @@ for n in "${issues[@]}"; do
       continue
     fi
   fi
+
+  # Class D (gate 2 passed): status/fixed -> EXACTLY ONE prod deploy per fix
+  # commit, delegated entirely to the helper's skip gates (frozen, no fix
+  # branch, sha consumed in ledger OR on-issue proof comment). Priority over
+  # A/B/C: a just-closed status/fixed issue must deploy, not re-dispatch.
+  # Closed issues carry no open-work labels, so this only ever fires on D.
+  case ",$(jq -r '[.labels[].name] | join(",")' <<<"$state")," in
+    *,status/fixed,*)
+      cD=$((cD + 1))
+      if [ "$DRY" = 1 ]; then
+        log "dry D #$n: would invoke issue-deploy.sh $n --dry-run"
+      elif "$DEPLOY_HELPER" "$n"; then
+        log "class D #$n: issue-deploy.sh completed (deployed or gated skip — see helper log)"
+      else
+        log "class D #$n: issue-deploy.sh FAILED (rc=$?) — retrying next cycle"
+      fi
+      continue
+      ;;
+  esac
 
   if [ "$approved" = true ]; then
     # A: owner intent overrides cap. GHA (fires off our label PATCH) posts the
@@ -417,5 +449,5 @@ for n in "${issues[@]}"; do
   esac
 done
 
-log "loop: $scanned scanned, A=$cA B=$cB C=$cC parked=$parked spawned=$spawned reconciled=$reconciled"
+log "loop: $scanned scanned, D=$cD A=$cA B=$cB C=$cC parked=$parked spawned=$spawned reconciled=$reconciled"
 exit 0
