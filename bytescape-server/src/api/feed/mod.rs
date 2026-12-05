@@ -43,7 +43,7 @@ use crate::{auth, db, error::AppError, oauth, AppState};
 use filter::{deduplicate, FeedFilters};
 use normalize::normalize_bluesky_api_post;
 use paginate::Cursor;
-use sort::SortMode;
+use sort::{PopularDemotions, SortMode};
 
 // ---------------------------------------------------------------------------
 // Unified post format
@@ -600,7 +600,6 @@ pub struct CombinedQuery {
     pub ids: Option<String>,
     pub cursor: Option<String>,
     pub phase: Option<String>,
-    pub since: Option<String>,
     pub sort: Option<String>,
     pub author: Option<String>,
     pub source_categories: Option<String>,
@@ -1277,8 +1276,10 @@ async fn combined_feed(
     // tiers fetch a mixed recency window, which can leave a sparse bucket
     // (Lemmy/Pixelfed) empty even though counts show posts. Merged pre-dedup
     // and then the post-fetch platform retain keeps only that bucket.
+    // Fetched on every page — cursor pages need the bucket too, otherwise
+    // the platform source filter silently drops on page 2+.
     let platform_pool = match filter::parse_platform(query.platform.as_deref()) {
-        Some(bucket) if query.cursor.is_none() => Some(
+        Some(bucket) => Some(
             sources::fetch_appview_by_platform(
                 &state.db,
                 &interest_tags,
@@ -1701,21 +1702,20 @@ async fn combined_feed(
         }
 
         filter::filter_by_types(&mut posts, &type_filter);
-        // Pagination: a cursor page must contain only posts OLDER than the
-        // cursor. Some sources (timeline fetches, feed generators, cached
-        // hashtag batches) return their newest rows regardless of cursor;
-        // dropping the overlap here guarantees pages never repeat.
-        if let Some(ref c) = cursor {
-            posts.retain(|p| {
-                (p.created_at.as_str(), p.id.as_str()) < (c.created_at.as_str(), c.uri.as_str())
-            });
-        }
         // Counts matter pre-sort only for Popular's ranking; recency sorts
         // skip this network pass entirely.
         if sort == SortMode::Popular {
             sources::refresh_engagement_counts(&http, &mut posts, sort, 75).await;
         }
         sort.sort_posts_ranked(&mut posts, &demotions);
+
+        // Keyset retain AFTER sorting: some sources (timeline fetches,
+        // feed generators, cached hashtag batches) return their newest
+        // rows regardless of cursor. Comparing the boundary under the
+        // served order guarantees pages never repeat or skip.
+        if let Some(c) = &cursor {
+            c.keep_after(sort, &mut posts, &demotions);
+        }
 
         // Truncate to 30 — following gets a floor here.
         posts = truncate_with_source_floor(posts, 30, 2);
@@ -1731,9 +1731,6 @@ async fn combined_feed(
         attach_missing_group_refs(&state.db, &mut posts).await;
         fill_provenance(&mut posts);
 
-
-        let seed_cursor = Cursor::from_oldest(&posts).map(|c| c.encode()).flatten();
-
         tracing::debug!("[FEED-T] rest-after-personal {:?}", ft_tail.elapsed());
         tracing::info!("[FEED] seed phase returning {} posts", posts.len());
         sources::fill_missing_profiles(&state.db, &mut posts).await;
@@ -1741,12 +1738,32 @@ async fn combined_feed(
         // stored payload carries fresh counts instead of baking the stale
         // fetch-time values into every later serve.
         refresh_counts_for_render(&state.db, &mut posts).await;
+
+        // Build the boundary cursor AFTER reconciliation so its score
+        // matches the order actually served. has_more tracks a full page —
+        // a partial page means the feed is exhausted; the client stops
+        // paging and shows the end-of-feed state.
+        let seed_has_more = posts.len() >= 30;
+        let seed_cursor = if seed_has_more {
+            let boundary_score = if sort == SortMode::Popular {
+                posts.last().map(|p| {
+                    (p.likes_count * 3 + p.shares_count * 2 + p.replies_count) as f64
+                        * demotions.weight(&p.id)
+                })
+            } else {
+                None
+            };
+            Cursor::from_last(&posts, boundary_score).and_then(|c| c.encode())
+        } else {
+            None
+        };
+
         let mut resp_headers = HeaderMap::new();
         resp_headers.insert("Cache-Control", "no-store".parse().unwrap());
         let resp_body = FeedResponse {
             items: posts,
             cursor: seed_cursor,
-            has_more: true,
+            has_more: seed_has_more,
             phase: Some("seed".to_string()),
             platform_counts,
         };
@@ -2047,16 +2064,6 @@ async fn combined_feed(
                 all_tags.len()
             );
 
-            let since_ca: Option<String> = query.since.as_ref().and_then(|raw| {
-                use base64::Engine;
-                let bytes =
-                    base64::engine::general_purpose::URL_SAFE_NO_PAD
-                        .decode(raw)
-                        .ok()?;
-                let obj: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
-                obj.get("ca")?.as_str().map(|s| s.to_string())
-            });
-
             let cursor_ref = cursor
                 .as_ref()
                 .map(|c| (c.created_at.as_str(), c.uri.as_str()));
@@ -2071,12 +2078,6 @@ async fn combined_feed(
                 search_posts.len()
             );
             for post in search_posts {
-                // Skip posts already returned in seed phase
-                if let Some(ref since) = since_ca {
-                    if post.created_at.as_str() >= since.as_str() {
-                        continue;
-                    }
-                }
                 if seen_ids.insert(post.id.clone()) {
                     posts.push(post);
                 }
@@ -2097,17 +2098,12 @@ async fn combined_feed(
     }
 
     // Fediverse (ActivityPub) tier in the full phase too — interest-matched AP
-    // content (chips stamped at the fetch), respecting the seed cutoff
-    // (query.since) so nothing is shown twice across seed + full.
+    // content (chips stamped at the fetch). Client-side id dedupe handles any
+    // overlap with pages already served.
     if cat_allowed("fediverse") && !interest_tags.is_empty() {
         let ap =
             sources::fetch_appview_ap(&state.db, &interest_tags, 20, sort).await;
         for mut post in ap {
-            if let Some(ref since) = query.since {
-                if post.created_at.as_str() >= since.as_str() {
-                    continue;
-                }
-            }
             if seen_ids.insert(post.id.clone()) {
                 tag_sources(std::slice::from_mut(&mut post), "fediverse", "Fediverse");
                 posts.push(post);
@@ -2279,6 +2275,12 @@ async fn combined_feed(
     sources::refresh_engagement_counts(&http, &mut posts, sort, 100).await;
     sort.sort_posts_ranked(&mut posts, &demotions);
 
+    // Defense-in-depth keyset retain — the client paginates on seed pages,
+    // but a full-phase rebuild with a cursor must also resume past it.
+    if let Some(c) = &cursor {
+        c.keep_after(sort, &mut posts, &demotions);
+    }
+
     // Issue #25: reconcile source counts and patch them in BEFORE the fold, so
     // the full-phase page (and the snapshot it stores) renders source-true
     // 👍/👎 + ❤️ numbers on the first paint instead of refreshing after it.
@@ -2393,8 +2395,16 @@ async fn combined_feed(
     attach_missing_group_refs(&state.db, &mut posts).await;
     fill_provenance(&mut posts);
 
-    // Build cursor
-    let response_cursor = Cursor::from_oldest(&posts).map(|c| c.encode()).flatten();
+    // Build cursor — sort-aware boundary; only a full page continues.
+    let boundary_score = if sort == SortMode::Popular {
+        posts.last().map(|p| {
+            (p.likes_count * 3 + p.shares_count * 2 + p.replies_count) as f64
+                * demotions.weight(&p.id)
+        })
+    } else {
+        None
+    };
+    let response_cursor = Cursor::from_last(&posts, boundary_score).map(|c| c.encode()).flatten();
     let has_more = response_cursor.is_some() && posts.len() >= 20;
 
     tracing::info!("[FEED] full phase returning {} posts", posts.len());
@@ -3264,6 +3274,8 @@ async fn interest_feed(
 #[derive(Deserialize, Clone)]
 struct SourcesQuery {
     sources: String,
+    /// Keyset cursor for page 2+ (absent on page 1).
+    cursor: Option<String>,
 }
 
 async fn sources_feed(
@@ -3293,7 +3305,13 @@ async fn sources_feed(
         norm_sources.join(","),
         viewer_nsfw_pref.snapshot_axis(),
     );
-    if let Some(snap) = snapshots::load(&state.db, &snap_key).await {
+    // Cursor pages bypass the snapshot layer — it only stores page 1.
+    let snap = if query.cursor.is_none() {
+        snapshots::load(&state.db, &snap_key).await
+    } else {
+        None
+    };
+    if let Some(snap) = snap {
         if let Ok(mut resp) = serde_json::from_value::<FeedResponse>(snap.payload) {
             if snap.age_secs > snapshots::STALE_SECS {
                 snapshots::spawn_rebuild_with(snap_key.clone(), {
@@ -3327,8 +3345,11 @@ async fn sources_feed(
         }
     }
     let Json(resp) = sources_feed_build(&state, &headers, &query).await?;
-    if let Ok(value) = serde_json::to_value(&resp) {
-        snapshots::store(&state.db, &snap_key, &value).await;
+    // A cursor page would overwrite the first-page snapshot.
+    if query.cursor.is_none() {
+        if let Ok(value) = serde_json::to_value(&resp) {
+            snapshots::store(&state.db, &snap_key, &value).await;
+        }
     }
     Ok(Json(resp))
 }
@@ -3575,7 +3596,15 @@ async fn sources_feed_build(
         }
     }
 
-    all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+    // Recency total order with id tie-break — matches the keyset retain.
+    all_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at).then_with(|| b.id.cmp(&a.id)));
+    // Keyset retain AFTER sorting: source tiers return their newest rows
+    // regardless of cursor; dropping the overlap guarantees pages never
+    // repeat (sources view is recency-ordered, so the (ca, id) arm applies).
+    let cursor = Cursor::decode(query.cursor.as_deref())?;
+    if let Some(c) = &cursor {
+        c.keep_after(SortMode::Chronological, &mut all_posts, &PopularDemotions::default());
+    }
     all_posts.truncate(200);
 
     if let Ok(user_id) = extract_user_id(&headers, &state.config.jwt_secret) {
@@ -3595,9 +3624,18 @@ async fn sources_feed_build(
         all_posts.retain(|p| filters.should_keep(p));
     }
 
+    // A near-full page continues; the boundary cursor is the final item
+    // under the recency order served above.
+    let has_more = all_posts.len() >= 100;
+    let response_cursor = if has_more {
+        Cursor::from_last(&all_posts, None).and_then(|c| c.encode())
+    } else {
+        None
+    };
+
     Ok(Json(FeedResponse {
-        cursor: None,
-        has_more: all_posts.len() >= 100,
+        cursor: response_cursor,
+        has_more,
         items: all_posts,
         phase: None,
         platform_counts: None,
@@ -10096,7 +10134,7 @@ mod group_scope_filter_tests {
 
     /// FeedPost fixture — mirrors `filter.rs`'s `sample_post` (equal counts,
     /// so the sort tests exercise the created_at tiebreak deterministically).
-    fn sample(content: &str) -> FeedPost {
+    pub(super) fn sample(content: &str) -> FeedPost {
         FeedPost {
             id: "at://did:plc:x/app.bsky.feed.post/1".to_string(),
             source: "bluesky".to_string(),
@@ -10270,5 +10308,168 @@ mod group_scope_filter_tests {
                 "platform filter applied"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod cursor_boundary_tests {
+    //! Pure keyset-boundary coverage (no DB): cursor encode/decode round-trip,
+    //! the (created_at, id) total order's tie-break, and Popular's demoted
+    //! score order — proving pages never repeat and never skip at the seam.
+    use super::*;
+
+    fn post(id: &str, created_at: &str) -> FeedPost {
+        FeedPost {
+            id: id.to_string(),
+            created_at: created_at.to_string(),
+            ..group_scope_filter_tests::sample("boundary")
+        }
+    }
+
+    #[test]
+    fn encode_roundtrips_created_at_id_and_score() {
+        let c = Cursor {
+            created_at: "2026-01-02T03:04:05Z".to_string(),
+            uri: "at://did:plc:x/app.bsky.feed.post/42".to_string(),
+            score: Some(13.5),
+        };
+        let raw = c.encode().expect("cursor encodes");
+        let back = Cursor::decode(Some(&raw)).ok().flatten().expect("decodes");
+        assert_eq!(back.created_at, c.created_at, "created_at survives the round-trip");
+        assert_eq!(back.uri, c.uri, "id survives the round-trip");
+        assert_eq!(back.score, Some(13.5), "f64 score survives exactly (serde/ryu)");
+    }
+
+    #[test]
+    fn decode_tolerates_legacy_cursor_without_score() {
+        use base64::Engine;
+        // Cursors minted before the score field carry only ca/uri.
+        let legacy = base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .encode(r#"{"ca":"2026-01-01T00:00:00Z","uri":"at://did:plc:x/post/1"}"#);
+        let c = Cursor::decode(Some(&legacy)).ok().flatten().expect("legacy cursor decodes");
+        assert_eq!(c.score, None, "missing score falls back to the (ca, id) order");
+    }
+
+    #[test]
+    fn decode_rejects_malformed_cursors() {
+        assert!(Cursor::decode(Some("!!!not-base64!!!")).is_err(), "bad encoding errors");
+        use base64::Engine;
+        let no_ca = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(r#"{"uri":"x"}"#);
+        assert!(
+            Cursor::decode(Some(&no_ca)).is_err(),
+            "cursor missing 'ca' errors"
+        );
+    }
+
+    /// Mid-scroll inserts: the boundary sits mid-timestamp — same-timestamp
+    /// rows with a strictly smaller id survive, the boundary row and any row
+    /// that sorts above it (greater id, newer time) drop, and older rows
+    /// continue. Under (created_at DESC, id DESC) that is exactly page 2.
+    #[test]
+    fn recency_boundary_splits_on_id_tie_break() {
+        let boundary_id = "at://did:plc:x/post/b";
+        let boundary_at = "2026-01-01T00:00:00Z";
+        let c = Cursor {
+            created_at: boundary_at.to_string(),
+            uri: boundary_id.to_string(),
+            score: None,
+        };
+        // Candidates as a refetch returns them — sorted DESC by
+        // (created_at, id) the boundary lands mid-list.
+        let mut page2 = vec![
+            post("at://did:plc:x/post/newer", "2026-01-02T00:00:00Z"),
+            post("at://did:plc:x/post/c", boundary_at),
+            post(boundary_id, boundary_at),
+            post("at://did:plc:x/post/a", boundary_at),
+            post("at://did:plc:x/post/older", "2025-12-31T00:00:00Z"),
+        ];
+        c.keep_after(SortMode::Chronological, &mut page2, &Default::default());
+        let kept: Vec<&str> = page2.iter().map(|p| p.id.as_str()).collect();
+        assert_eq!(
+            kept,
+            vec!["at://did:plc:x/post/a", "at://did:plc:x/post/older"],
+            "same-time smaller id + older rows continue; boundary, greater-id and newer rows never repeat"
+        );
+    }
+
+    /// Equal-id candidate against the boundary (defensive: a row can match the
+    /// boundary tuple after refetch) must drop, never repeat.
+    #[test]
+    fn recency_boundary_drops_the_boundary_row_itself() {
+        let c = Cursor {
+            created_at: "2026-01-01T00:00:00Z".to_string(),
+            uri: "at://did:plc:x/post/b".to_string(),
+            score: None,
+        };
+        let mut posts = vec![post("at://did:plc:x/post/b", "2026-01-01T00:00:00Z")];
+        c.keep_after(SortMode::New, &mut posts, &Default::default());
+        assert!(posts.is_empty(), "the boundary row is never served twice");
+    }
+
+    /// Popular's total order: score DESC, then created_at DESC, then id DESC.
+    /// The boundary row and any higher-scored row drop; lower-scored rows and
+    /// equal-score/older rows survive, including an equal-score equal-time
+    /// tie resolved only by id.
+    #[test]
+    fn popular_boundary_respects_score_then_time_then_id() {
+        let at = "2026-01-01T00:00:00Z";
+        let demotions = Default::default();
+        let mk = |id: &str, likes: u32, created_at: &str| {
+            let mut p = post(id, created_at);
+            p.likes_count = likes;
+            p
+        };
+        let boundary = Cursor {
+            created_at: at.to_string(),
+            uri: "at://did:plc:x/post/b".to_string(),
+            score: Some(9.0), // 3 likes * 3 * weight 1.0
+        };
+        let mut cands = vec![
+            mk("at://did:plc:x/post/hot", 10, at),        // score 30 > 9 → drops
+            mk("at://did:plc:x/post/equal-newer-time", 3, "2026-01-02T00:00:00Z"),
+            mk("at://did:plc:x/post/b", 3, at),           // the boundary → drops
+            mk("at://did:plc:x/post/a", 3, at),           // equal time, id "a…" < "b" → keeps
+            mk("at://did:plc:x/post/cold", 2, at),        // score 6 < 9 → keeps
+        ];
+        boundary.keep_after(SortMode::Popular, &mut cands, &demotions);
+        let mut kept: Vec<&str> = cands.iter().map(|p| p.id.as_str()).collect();
+        kept.sort_unstable();
+        assert_eq!(
+            kept,
+            vec![
+                "at://did:plc:x/post/a",
+                "at://did:plc:x/post/cold",
+            ],
+            "lower score survives; equal-score ties split by time then id; higher score / newer / boundary drop"
+        );
+    }
+
+    /// The boundary cursor is the final served item: slicing the candidate
+    /// list with it keeps exactly the posts strictly after the seam — the
+    /// boundary never repeats, rows sorting above the seam (same-time greater
+    /// id, which page 1 already covered) drop, older rows continue.
+    #[test]
+    fn boundary_from_last_slices_served_order_exactly() {
+        let served = vec![
+            post("at://did:plc:x/post/7", "2026-01-07T00:00:00Z"),
+            post("at://did:plc:x/post/6", "2026-01-06T00:00:00Z"),
+            post("at://did:plc:x/post/5b", "2026-01-05T00:00:00Z"),
+            post("at://did:plc:x/post/5a", "2026-01-05T00:00:00Z"),
+        ];
+        let c = Cursor::from_last(&served, None).expect("boundary from last item");
+        assert_eq!(c.uri, "at://did:plc:x/post/5a", "boundary is the final item");
+        let mut rest = vec![
+            post("at://did:plc:x/post/4", "2026-01-04T00:00:00Z"),
+            post("at://did:plc:x/post/5a", "2026-01-05T00:00:00Z"),
+            post("at://did:plc:x/post/5b", "2026-01-05T00:00:00Z"),
+            post("at://did:plc:x/post/5c", "2026-01-05T00:00:00Z"),
+        ];
+        c.keep_after(SortMode::Chronological, &mut rest, &Default::default());
+        let kept: Vec<&str> = rest.iter().map(|p| p.id.as_str()).collect();
+        assert_eq!(
+            kept,
+            vec!["at://did:plc:x/post/4"],
+            "only rows strictly after the seam continue — zero repeated IDs across the page boundary"
+        );
     }
 }

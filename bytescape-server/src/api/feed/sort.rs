@@ -24,9 +24,11 @@ impl SortMode {
     /// Returns the SQL ORDER BY clause for AppView DB queries.
     pub fn order_by(&self) -> &'static str {
         match self {
-            SortMode::Popular => "(COALESCE(like_count,0) * 3 + COALESCE(repost_count,0) * 2 + COALESCE(reply_count,0) * 1) DESC, created_at DESC NULLS LAST",
-            SortMode::Chronological => "created_at DESC NULLS LAST",
-            SortMode::New => "indexed_at DESC NULLS LAST",
+            SortMode::Popular => "(COALESCE(like_count,0) * 3 + COALESCE(repost_count,0) * 2 + COALESCE(reply_count,0) * 1) DESC, created_at DESC NULLS LAST, uri DESC NULLS LAST",
+            // `New` differs from Chronological only in source coverage;
+            // both order by created_at so the in-memory sort and the SQL
+            // order agree (keyset cursor pages compare (created_at, uri)).
+            SortMode::Chronological | SortMode::New => "created_at DESC NULLS LAST, uri DESC NULLS LAST",
         }
     }
 
@@ -48,10 +50,15 @@ impl SortMode {
                     score_b
                         .cmp(&score_a)
                         .then_with(|| b.created_at.cmp(&a.created_at))
+                        // Stable total order: id breaks score/time ties so
+                        // cursor pages never skip or repeat a boundary pair.
+                        .then_with(|| b.id.cmp(&a.id))
                 });
             }
             SortMode::Chronological | SortMode::New => {
-                posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+                posts.sort_by(|a, b| {
+                    b.created_at.cmp(&a.created_at).then_with(|| b.id.cmp(&a.id))
+                });
             }
         }
     }
@@ -77,10 +84,14 @@ impl SortMode {
                     score_b
                         .total_cmp(&score_a)
                         .then_with(|| b.created_at.cmp(&a.created_at))
+                        // Stable total order — see `sort_posts`.
+                        .then_with(|| b.id.cmp(&a.id))
                 });
             }
             SortMode::Chronological | SortMode::New => {
-                posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+                posts.sort_by(|a, b| {
+                    b.created_at.cmp(&a.created_at).then_with(|| b.id.cmp(&a.id))
+                });
             }
         }
     }

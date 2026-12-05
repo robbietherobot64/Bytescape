@@ -37,8 +37,8 @@ pub(crate) const STALE_SECS: i64 = 120;
 // Key + storage
 // ---------------------------------------------------------------------------
 
-/// Key covers user + every query axis that changes seed content. Phase,
-/// cursor and since are excluded — the seed is always the first page.
+/// Key covers user + every query axis that changes seed content. Phase and
+/// cursor are excluded — the seed is always the first page.
 ///
 /// `viewer_nsfw_pref` is part of the key because the NSFW policy is applied
 /// while building: a snapshot built for a `blur`/`show` viewer contains posts an
@@ -262,7 +262,6 @@ mod tests {
             ids: None,
             cursor: None,
             phase: None,
-            since: None,
             sort: Some("new".to_string()),
             author: None,
             source_categories: None,
@@ -288,7 +287,6 @@ mod tests {
             ids: None,
             cursor: None,
             phase: None,
-            since: None,
             sort: None,
             author: None,
             source_categories: None,
