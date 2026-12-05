@@ -62,13 +62,22 @@ age_s() { echo $(( $(date +%s) - $(date -d "$1" +%s) )); }
 # ---------------------------------------------------------------------------
 # Per-issue state via jq: sets approved, working, statuscount, started_ts,
 # markers_newer, newest_marker_ts, sweep_ts ("" when newest != sweep).
-read_state() { # $1 = {labels,comments} JSON
+read_state() { # $1 = {labels,comments,events} JSON
   eval "$(jq -r --arg M "$DISPATCH_MARKER" --arg S "$SWEEP_MARKER" '
     (.labels | map(.name)) as $L
     | (.comments | sort_by(.created_at)) as $C
     | ([$C[] | select(.body | contains("dispatch started")) | .created_at] | max // "") as $st
     | ([$C[] | select(.body | contains($M)) | .created_at]) as $mk
-    | ([$mk[] | select($st == "" or . > $st)] | length) as $mkn
+    | ([.events[] | select(.event == "labeled"
+        and (.label.name == "status/approved" or .label.name == "status/fix-rejected"))
+        | .created_at] | max // "") as $ot
+    # Cap baseline = max(newest started, newest owner gate action): every owner
+    # approved / fix-rejected action re-arms MAX_ATTEMPTS fresh — the round cap
+    # must never trap an issue the owner has acted on again (owner intent
+    # overrides the cap; GHA consumes the gate label within ~9s, so the action
+    # is tracked from the event, not the label).
+    | ([$st, $ot] | map(select(. != "")) | max // "") as $base
+    | ([$mk[] | select($base == "" or . > $base)] | length) as $mkn
     | ($mk | max // "") as $nmk
     | ($C | last // {}) as $nw
     | (if (($nw.body // "") | contains($S)) then ($nw.created_at // "") else "" end) as $sw
@@ -76,6 +85,7 @@ read_state() { # $1 = {labels,comments} JSON
     + "\nworking=\($L | index("status/agent-working") != null)"
     + "\nstatuscount=\([$L[] | select(startswith("status/"))] | length)"
     + "\nstarted_ts=\($st)"
+    + "\nowner_ts=\($ot)"
     + "\nmarkers_newer=\($mkn)"
     + "\nnewest_marker_ts=\($nmk)"
     + "\nsweep_ts=\($sw)"
@@ -137,7 +147,10 @@ spawn() { # $1=n  $2=reason  $3=captured_started_ts
   body=$(api "repos/$REPO/issues/$n" --jq '.body // ""')
   started_now=$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate \
     | jq -rs 'add | [.[] | select(.body | contains("dispatch started")) | .created_at] | max // ""')
-  if [ "$started_now" != "$started_captured" ]; then
+  # Skip ONLY when a dispatch started NEWER than what evaluation saw exists.
+  # A bare != false-positives on empty output (spawn skip #56/#57 appeared ("")
+  # at 2026-12-05T02:30) and silently no-ops the spawn — owner-reported bug.
+  if [ -n "$started_now" ] && { [ -z "$started_captured" ] || [ "$started_now" \> "$started_captured" ]; }; then
     log "spawn skip #$n: dispatch started appeared ($started_now) — claimed elsewhere"
     return 0
   fi
@@ -162,10 +175,11 @@ scanned=0; cA=0; cB=0; cC=0; parked=0; spawned=0
 for n in "${issues[@]}"; do
   scanned=$((scanned + 1))
   approved=false working=false statuscount=0
-  started_ts="" markers_newer=0 newest_marker_ts="" sweep_ts=""
+  started_ts="" markers_newer=0 newest_marker_ts="" sweep_ts="" owner_ts=""
   state=$(jq -n --argjson iss "$(api "repos/$REPO/issues/$n")" \
                       --argjson cms "$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate | jq -s add)" \
-                      '{labels: $iss.labels, comments: $cms}')
+                      --argjson evs "$(api "repos/$REPO/issues/$n/events?per_page=100" --paginate | jq -s add)" \
+                      '{labels: $iss.labels, comments: $cms, events: $evs}')
   read_state "$state"
   action=""
 
@@ -177,7 +191,12 @@ for n in "${issues[@]}"; do
     else
       action="A"
     fi
-  elif [ -n "$newest_marker_ts" ] && [ "$newest_marker_ts" \> "$started_ts" ]; then
+  elif { [ -n "$newest_marker_ts" ] && [ "$newest_marker_ts" \> "$started_ts" ]; } \
+    || { [ -n "$owner_ts" ] && [ "$owner_ts" \> "$started_ts" ] && [ "$working" = true ]; }; then
+    # Pending dispatch = marker newer than last started, OR a fresh owner gate
+    # action (approved/fix-rejected) with GHA already normalized the labels
+    # (GHA consumes the gate label in ~9s, so label-state alone can't see it).
+    # Guarantees: any owner action -> spawn attempt within one cycle.
     if [ "$(age_s "$newest_marker_ts")" -lt "$PICKUP_DELAY_S" ]; then
       action="B-too-new"
     elif [ "$markers_newer" -ge "$MAX_ATTEMPTS" ]; then
