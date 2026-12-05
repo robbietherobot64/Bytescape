@@ -31,6 +31,16 @@ SWEEP_MARKER='<!-- bytescape-pipeline-truth-sweep -->'
 export GH_CONFIG_DIR="${GH_CONFIG_DIR:-$HOME/snap/gh/640/.config/gh}"
 export PATH="$HOME/.local/bin:$PATH"
 
+# Model auth (owner 2026-12-05): spawns run ollama-cloud/mimo-v2.6-flash and
+# MUST NOT fall through to kimi's stored OAuth (its 5-hour quota 429'd #12
+# three times). ~/.bashrc's non-interactive guard (line 6) sits above the
+# export (line 149), so cron never inherits the key — extract it from there.
+# Value is NEVER echoed. Guard (fail-closed) after log() is defined below.
+[ -n "${OLLAMA_CLOUD_API_KEY:-}" ] || OLLAMA_CLOUD_API_KEY="$(
+  sed -n 's/^export OLLAMA_CLOUD_API_KEY=//p' "$HOME/.bashrc" | tail -1 |
+    sed -e "s/^['\"]//" -e "s/['\"]\$//")"
+export OLLAMA_CLOUD_API_KEY
+
 HOME_DIR="$HOME/Bytescape-dispatch"
 LOG_DIR="$HOME_DIR/logs"
 CLAIMS="$HOME_DIR/claims"
@@ -55,6 +65,8 @@ flock -n 9 || { log "lock held: another cycle running"; exit 0; }
 
 TOKEN="$(gh auth token)"
 [ -n "$TOKEN" ] || { log "ERROR: gh auth token empty"; exit 1; }
+
+[ -n "$OLLAMA_CLOUD_API_KEY" ] || { log "ERROR: OLLAMA_CLOUD_API_KEY unset — spawn would fall through to kimi quota; refusing"; exit 1; }
 export GH_TOKEN="$TOKEN"
 api() { gh api "$@"; }
 
@@ -260,7 +272,11 @@ spawn() { # $1=n  $2=reason  $3=captured_started_ts
   # "Owner guidance" line the spawned agent received.
   printf '=== dispatch prompt (issue #%s) ===\n%s\n=== end dispatch prompt ===\n' "$n" "$prompt" >"$logf"
   set +e
-  timeout "$SPAWN_TIMEOUT_S" omp -p "$prompt" >>"$logf" 2>&1
+  # Model pinned (owner 2026-12-05): dispatch agents run mimo-v2.6-flash on
+  # ollama-cloud — NOT kimi, whose stored OAuth is what an unkeyed spawn fell
+  # through to (5-hour quota 429'd #12 at 13:42/14:24/14:36). Id matches
+  # modelRoles.default so fallbackChains aliasing applies.
+  timeout "$SPAWN_TIMEOUT_S" omp -p "$prompt" --model=ollama-cloud/mimo-v2.6-flash >>"$logf" 2>&1
   rc=$?
   set -e
   log "spawn done: #$n exit=$rc log=$logf"
