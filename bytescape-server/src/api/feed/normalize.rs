@@ -40,6 +40,17 @@ pub fn parse_bluesky_embeds(
         return (media, embed_info);
     };
 
+    // Optional dims carried by compact entries (issue #12): ingest producers
+    // copy the Bluesky aspectRatio through so selection-time filters (Stories
+    // rail vertical-only rule) can tell portrait from landscape without
+    // fetching the media bytes.
+    let dims = |e: &serde_json::Value| -> (Option<u32>, Option<u32>) {
+        (
+            e.get("width").and_then(|v| v.as_u64()).map(|v| v as u32),
+            e.get("height").and_then(|v| v.as_u64()).map(|v| v as u32),
+        )
+    };
+
     for e in arr {
         let etype = e.get("type").and_then(|v| v.as_str()).unwrap_or("");
         match etype {
@@ -57,8 +68,8 @@ pub fn parse_bluesky_embeds(
                             author_did, cid
                         )),
                         mime_type: Some("image/jpeg".to_string()),
-                        width: None,
-                        height: None,
+                        width: dims(e).0,
+                        height: dims(e).1,
                         alt_text: if alt.is_empty() {
                             None
                         } else {
@@ -82,8 +93,8 @@ pub fn parse_bluesky_embeds(
                         url: raw_url.to_string(),
                         thumbnail_url: thumb,
                         mime_type: Some(mime.to_string()),
-                        width: None,
-                        height: None,
+                        width: dims(e).0,
+                        height: dims(e).1,
                         alt_text: if alt.is_empty() {
                             None
                         } else {
@@ -123,8 +134,8 @@ pub fn parse_bluesky_embeds(
                         ),
                         thumbnail_url: thumb_url,
                         mime_type: Some("video/mp4".to_string()),
-                        width: None,
-                        height: None,
+                        width: dims(e).0,
+                        height: dims(e).1,
                         alt_text: None,
                     });
                 } else if let Some(raw_url) = e.get("url").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
@@ -142,8 +153,8 @@ pub fn parse_bluesky_embeds(
                         url: raw_url.to_string(),
                         thumbnail_url: thumb,
                         mime_type: Some(ap_media_mime(raw_url).to_string()),
-                        width: None,
-                        height: None,
+                        width: dims(e).0,
+                        height: dims(e).1,
                         alt_text: if alt.is_empty() { None } else { Some(alt.to_string()) },
                     });
                 }
@@ -987,6 +998,23 @@ pub fn format_handle(raw_handle: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Issue #12: view-declared dimensions preserved in the compact embeds
+    /// JSON reach MediaAttachment; older rows without dims stay None so the
+    /// Stories vertical-only rule can tell "unknown" from "landscape".
+    #[test]
+    fn parse_bluesky_embeds_populates_view_dimensions() {
+        let embeds = serde_json::json!([
+            {"type": "video", "cid": "bafyvid", "thumbnail_cid": "bafythumb", "width": 1080, "height": 1920},
+            {"type": "image", "cid": "bafyimg", "mime_type": "image/jpeg", "alt": "a", "width": 1200, "height": 800},
+            {"type": "image", "cid": "bafyold", "mime_type": "image/jpeg"}
+        ]);
+        let (media, _) = parse_bluesky_embeds(&embeds, "did:plc:test");
+        assert_eq!(media.len(), 3);
+        assert_eq!((media[0].width, media[0].height), (Some(1080), Some(1920)));
+        assert_eq!((media[1].width, media[1].height), (Some(1200), Some(800)));
+        assert_eq!((media[2].width, media[2].height), (None, None));
+    }
 
     /// The 2026-11-22 bug: ingested Lemmy/Mastodon actors store the full
     /// `@user@instance` handle (`derive_handle`), but the display formatter
