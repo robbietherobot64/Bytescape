@@ -1,9 +1,0 @@
-{
-  "path": "bytescape-server/src/appview/mod.rs",
-  "language": "rust",
-  "sha256": "768754421a18087cb58f939a50a52c43ff0fcccad1af4d8a91d7e1c4cf0b70df",
-  "flows": [],
-  "enums": {},
-  "constants": {},
-  "dependencies": []
-}
