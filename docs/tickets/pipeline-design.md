@@ -66,7 +66,7 @@ Type labels unchanged: `bug`, `enhancement`, `question` (already what the intake
 | Trigger | Action |
 |---|---|
 | `issues: opened` | set `status/triage` + type label if missing (fixes: intake's `labels=` param is ignored for non-collaborators — 14/18 issues are unlabeled); post triage notice |
-| `issues: labeled` = `status/agent-working` | dispatch fix agent (see paths below) |
+| `issues: labeled` = `status/agent-working` | dispatch fix agent (see paths below); suppressed when a `dispatch started` comment is <300s old (the spawned agent's own label set per contract step 1 echoes back as this event — not a dispatch request) |
 | `issues: labeled` = `status/fix-rejected` | post deny-notes template comment, increment round counter, re-dispatch |
 | `issues: labeled` = `status/fixed` | close issue with template comment |
 | `issues: labeled` = `status/declined` | close issue, archive notes |
@@ -182,7 +182,7 @@ Issues #8–#25 (all open, all intake-sourced, 14 unlabeled, owner-filed on the 
 | File | Role (§2 trigger) |
 |---|---|
 | `.github/workflows/triage.yml` | `issues: opened` — sets exactly one `status/triage` + inferred type label; triage notice comment |
-| `.github/workflows/agent-dispatch.yml` | `issues: labeled` (`status/approved`, `status/agent-working`) + `workflow_call` — normalizes to `status/agent-working`, posts dispatch instructions (path (c) bootstrap) |
+| `.github/workflows/agent-dispatch.yml` | `issues: labeled` (`status/approved`, `status/agent-working`) + `workflow_call` — normalizes to `status/agent-working`, posts dispatch instructions (path (c) bootstrap); skips posting when newest `dispatch started` is <300s old (echo suppression) |
 | `.github/workflows/fix-loop.yml` | `issues: labeled`: `status/fix-rejected` → round counter (marker comments, cap 3 → park at `status/triage`), else deny template + explicit `workflow_call` re-dispatch (GITHUB_TOKEN label flips don't re-trigger `labeled` — recursion guard); `status/fixed` / `status/declined` → strip other status labels, template comment, close |
 | `.github/workflows/gate-guard.yml` | `issues: labeled` on `status/approved` / `status/declined` from `github-actions[bot]` → revert + comment. `status/fixed` deliberately unguarded (PR-verify sets it; owner merge = gate 2) |
 | `.github/workflows/fix-pr-verify.yml` | `pull_request: closed` + merged → parse `Fixes #N`, confirm linkage, set `status/fixed` + comment on open issues |
@@ -206,3 +206,15 @@ Attaching an image asset to an issue or comment body goes through the dedicated 
 - **Content types are image-only** (e.g. `image/png`); non-image payloads are rejected with HTTP 422 — verified live: `content_type is not included in the list of allowed content types`, alongside `name has a file extension that does not match` when the filename extension and content type disagree. The 422 is field validation *after* the token check, i.e. authorization succeeded.
 - **Token classes:** `gho_` OAuth tokens, classic PATs, and fine-grained PATs are accepted; GitHub App installation tokens (`ghs_`) receive 404 on this endpoint — per cli/cli#14309.
 - **Does not exist:** `POST /repos/{owner}/{repo}/issues/{n}/attachments` — absent from GitHub's OpenAPI specification and 404s live; never target it.
+
+---
+
+## 10. Issue-state truth (enforced)
+
+1. `status/agent-working` may ONLY be set together with a `dispatch started <session> <timestamp>` comment on the issue, and MUST be advanced when the dispatch ends: `status/fix-proposed` + an evidence comment citing commit hashes, deploy status, and the capability IDs + identity contexts exercised (per `docs/CAPABILITIES.md`), or an explicit no-fix-found comment. The label flip is an acceptance criterion of every dispatch.
+2. Before ANY issue work: dedup gate — check for existing fix evidence (commits on `rewrite/v2` + test-deploy proof); close/annotate instead of redoing.
+3. Never touch owner-only gate labels (`status/approved`, `status/fixed`, `status/declined`).
+
+Mechanical enforcement: `scripts/issue-truth-sweep.sh` (hourly systemd timer on test.bytescape.social) auto-clears a stale `status/agent-working` when no `dispatch started` comment was posted within the last 2h, and comments on unconsumed dispatch markers (>4h). On both paths the sweeper also queues a replacement dispatch marker (park cap: loop's `MAX_ATTEMPTS`=3) so an issue detected with no agent is never left stranded.
+
+Unattended dispatch: `scripts/issue-dispatch-loop.sh` (2-min cron) classifies open issues (A = `status/approved` pickup, B = dispatch marker newer than the newest `dispatch started` comment, pickup delay 1min (covers the ~9s GHA marker latency; lets an interactive claim win) — markers are the pending-dispatch signal even after a sweep cleared `status/agent-working`, C = backlog re-dispatch after truth sweep), enforces the round cap (`MAX_ATTEMPTS`, park at `status/triage`), and spawns at most one agent per issue per cycle via a local claim file. Reconcile (clearing a stale `status/agent-working` with no live dispatch) defers while a dispatch marker newer than the newest `dispatch started` comment sits inside the spawn window (pending round in flight, never a premature clear — regression 2026-12-05 13:40Z on #12), and when it does fire it restores the lifecycle label in the same PATCH — `status/fix-proposed` if a fix-proposed gate event is newer than the last dispatch start, otherwise owner-reviewable `status/fix-rejected` (pre-authorized default per owner 2026-12-05) — so an issue is never left on a bare type label. Every spawn embeds the issue owner's latest comment (newer than the last dispatch start, or any owner comment on first pickup) verbatim into the prompt as `Owner guidance` (owner 2026-12-05: re-dispatches MUST carry it). `scripts/issue-dispatch-doctor` verifies every chain link (cron installed + last run, gh auth, 7 status labels, script x-bit, sweeper timer on test.bytescape.social, state-machine ordering invariant). Dispatch order: FIFO (oldest/lowest issue number first) — the loop iterates ascending issue number. Priority-based dispatching is a possible later upgrade — owner call 2026-12-05.

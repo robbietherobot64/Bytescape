@@ -7,6 +7,7 @@ import { authorNameSlot } from '../utils/authorName';
 import { communityContext } from '../utils/community';
 import { replyPrefillText } from '../utils/replyPrefill';
 import { formatSourceBadgeLabel } from '../utils/formatSource';
+import { useLiveCounts, type LiveCountEntry } from '../utils/useLiveCounts';
 import StoryPreviewCard from './stories/StoryPreviewCard';
 import PostChips from './PostChips';
 import SafeMarkdown from './SafeMarkdown';
@@ -394,10 +395,18 @@ export default function PostCard({
   // 2026-11-24): hearts live only through the picker, whose ❤️ count reads
   // EXPLICIT picks (`localCounts['❤️']`) — never `likes_count`/`likeDelta`.
   const isGroup = !!groupRef;
-  const [reacting, setReacting] = useState(false);
   const [selectedEmoji, setSelectedEmoji] = useState(post.user_reaction || '');
   const [likeDelta, setLikeDelta] = useState(0);
   const [localCounts, setLocalCounts] = useState<Record<string, number>>(post.reaction_counts || {});
+  // Live counts (gh-25): the last `likes_count` a /api/counts poll delivered.
+  // Until the first poll lands, the heart renders `post.likes_count + likeDelta`
+  // (load-time snapshot + in-session deltas); afterwards the poll value is the
+  // base and in-session toggles adjust it directly.
+  const [serverLikes, setServerLikes] = useState<number | null>(null);
+  // In-handler mirror of `serverLikes`: async handlers must read the LIVE
+  // polled value, not the closure's render-time snapshot (a poll can land
+  // while a reaction request is in flight).
+  const serverLikesRef = useRef<number | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [resharing, setResharing] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -407,6 +416,52 @@ export default function PostCard({
   const [menuOpen, setMenuOpen] = useState(false);
   const [muting, setMuting] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  // Live counts (gh-25): subscribe this post's uri (post.id IS the uri) to the
+  // shared ~4s /api/counts poll. Every entry is fresher source truth: fold it
+  // in wholesale — fetch failures never reach here (the hook swallows them),
+  // so displayed counts converge and are never clobbered.
+  useLiveCounts(post.id, (entry: LiveCountEntry) => {
+    if (typeof entry.likes_count === 'number') {
+      serverLikesRef.current = entry.likes_count;
+      setServerLikes(entry.likes_count);
+    }
+    if (entry.reaction_counts) {
+      const next: Record<string, number> = { ...entry.reaction_counts };
+      // Group 👍/👎 chips read `localCounts`; expose the vote fold through the
+      // optional upvote/downvote fields with the same fold the vote handler
+      // uses, so chips stay correct whether or not the map carries 👍/👎.
+      if (isGroup && typeof entry.upvotes === 'number') {
+        if (entry.upvotes > 0) next['👍'] = entry.upvotes; else delete next['👍'];
+      }
+      if (isGroup && typeof entry.downvotes === 'number') {
+        if (entry.downvotes > 0) next['👎'] = entry.downvotes; else delete next['👎'];
+      }
+      // The poll is server truth: record it for optimistic revert/absorb.
+      truthCountsRef.current = { ...next };
+      setLocalCounts(next);
+    } else if (isGroup && (typeof entry.upvotes === 'number' || typeof entry.downvotes === 'number')) {
+      // Vote-only entry (no reaction map): keep live emoji picks, fold votes.
+      setLocalCounts(prev => {
+        const next = { ...prev };
+        if (typeof entry.upvotes === 'number') {
+          if (entry.upvotes > 0) next['👍'] = entry.upvotes; else delete next['👍'];
+        }
+        if (typeof entry.downvotes === 'number') {
+          if (entry.downvotes > 0) next['👎'] = entry.downvotes; else delete next['👎'];
+        }
+        return next;
+      });
+      const tNext = { ...truthCountsRef.current };
+      if (typeof entry.upvotes === 'number') {
+        if (entry.upvotes > 0) tNext['👍'] = entry.upvotes; else delete tNext['👍'];
+      }
+      if (typeof entry.downvotes === 'number') {
+        if (entry.downvotes > 0) tNext['👎'] = entry.downvotes; else delete tNext['👎'];
+      }
+      truthCountsRef.current = tNext;
+    }
+  });
 
   const isLemmy = post.source.startsWith('lemmy');
 
@@ -459,21 +514,99 @@ export default function PostCard({
   // toggle the wrong way server-side, and rendered from the response so the UI
   // never shows state the server didn't confirm.
   const lastServerReaction = useRef(post.user_reaction || '');
-  // True while a reaction request for this post is in flight (double-click guard).
+  // True while a reaction request for this post is in flight (serializes
+  // sends; repeat clicks land in `pendingReaction` instead of being dropped).
   const reactionInFlight = useRef(false);
+  // Un-sent reaction intents, FIFO. The display flips synchronously on every
+  // click; `pumpReaction` drains the queue one request at a time so each
+  // send toggles from fresh server truth and N clicks = N coherent toggles.
+  const pendingReaction = useRef<string[]>([]);
+  // SERVER truth for the counts map: updated only by the live-counts poll,
+  // vote responses and reaction echoes — never by optimistic flips. Failure
+  // revert and post-confirm absorb rebase the display from here.
+  const truthCountsRef = useRef<Record<string, number>>({ ...(post.reaction_counts || {}) });
+  // Displayed mirrors of the reaction/vote state: the baselines for
+  // optimistic flips (a repeat click toggles what the user SEES, never
+  // stale server truth) and for confirm deltas.
+  const shownReactionRef = useRef(post.user_reaction || '');
+  const shownVoteRef = useRef(post.my_vote ?? null);
 
-  const handleReaction = async (emoji: string) => {
-    // Double-click guard: ignore duplicate toggles while a request for this
-    // post is in flight (state `reacting` disables the buttons; the ref also
-    // covers two clicks landing before the re-render).
-    if (reacting || reactionInFlight.current) return;
-    reactionInFlight.current = true;
-    setReacting(true);
-    // Last SERVER-confirmed heart state — the rollback baseline if the
-    // optimistic flip below never reaches the server.
-    const prevServerHeart = lastServerReaction.current === '❤️';
-    // True once the optimistic heart flip below has been applied this call.
-    let optimisticHeart = false;
+  // Heart count adjustment for one toggle step. Before the first live poll
+  // lands, the display is the load-time snapshot + likeDelta; afterwards the
+  // polled `likes_count` is the base and toggles adjust it directly — so an
+  // in-session toggle is never double-counted when the next poll arrives.
+  const bumpHeart = (diff: number) => {
+    if (serverLikesRef.current !== null) {
+      const next = serverLikesRef.current + diff;
+      serverLikesRef.current = next;
+      setServerLikes(next);
+    } else {
+      setLikeDelta(d => d + diff);
+    }
+  };
+
+  // Optimistic apply: flip the displayed reaction state NOW — every click
+  // registers a visible change before any request leaves the tab. Baselines
+  // are the shown* mirrors (what the user SEES), so a repeat click toggles
+  // coherently even while a request is in flight.
+  const applyOptimistic = (emoji: string) => {
+    if (post.group && (emoji === '👍' || emoji === '👎')) {
+      const want = emoji === '👍' ? 'up' : 'down';
+      const seen = shownVoteRef.current;
+      const nextVote = seen === want ? null : want;
+      shownVoteRef.current = nextVote;
+      setLocalCounts(prev => {
+        const next = { ...prev };
+        if (seen) {
+          const k = seen === 'up' ? '👍' : '👎';
+          const v = (next[k] ?? 0) - 1;
+          if (v > 0) next[k] = v; else delete next[k];
+        }
+        if (nextVote) {
+          const k = nextVote === 'up' ? '👍' : '👎';
+          next[k] = (next[k] ?? 0) + 1;
+        }
+        return next;
+      });
+      return;
+    }
+    const shown = shownReactionRef.current;
+    const want = emoji === shown ? '' : emoji;
+    shownReactionRef.current = want;
+    setSelectedEmoji(want);
+    // Row heart: `serverLikes`/`likeDelta` on regular posts (owner rule: the
+    // ❤️ row never reads reaction_counts), plus the picked emoji's count row.
+    if (!isGroup) bumpHeart((want === '❤️' ? 1 : 0) - (shown === '❤️' ? 1 : 0));
+    setLocalCounts(prev => {
+      const next = { ...prev };
+      if (shown) next[shown] = Math.max(0, (next[shown] ?? 0) - 1);
+      if (want) next[want] = (next[want] ?? 0) + 1;
+      return next;
+    });
+  };
+
+  // Display ← server truth: the confirmed-failure revert and the
+  // post-confirm absorb both land here — restore the reaction state and
+  // rebase every count display on the truth refs (idempotent).
+  const applyServerTruth = () => {
+    const truth = lastServerReaction.current;
+    const shownHeart = shownReactionRef.current === '❤️';
+    const truthHeart = truth === '❤️';
+    setSelectedEmoji(truth);
+    shownReactionRef.current = truth;
+    // Vote mirror too: the optimistic flip lives only in shownVoteRef, so a
+    // failed vote must restore it from `post.my_vote` (server truth) —
+    // otherwise the stale flip makes the NEXT click's toggle math and count
+    // revert disagree with what stands (the chip "unselects" wrong / counts
+    // jump the wrong way on the retry).
+    shownVoteRef.current = post.my_vote ?? null;
+    if (!isGroup) bumpHeart((truthHeart ? 1 : 0) - (shownHeart ? 1 : 0));
+    setLocalCounts({ ...truthCountsRef.current });
+  };
+
+  // One serialized send. Repeat clicks are never dropped: they land in
+  // `pendingReaction` and drain through pumpReaction once this settles.
+  const sendReaction = async (emoji: string) => {
     try {
       // Group posts: 👍/👎 are VOTES (owner model — votes ARE reactions). A
       // click dispatches the federated AP Like/Dislike via the proven
@@ -495,25 +628,21 @@ export default function PostCard({
           if (resp.downvotes > 0) next['👎'] = resp.downvotes; else delete next['👎'];
           return next;
         });
+        truthCountsRef.current = { ...truthCountsRef.current };
+        if (resp.upvotes > 0) truthCountsRef.current['👍'] = resp.upvotes; else delete truthCountsRef.current['👍'];
+        if (resp.downvotes > 0) truthCountsRef.current['👎'] = resp.downvotes; else delete truthCountsRef.current['👎'];
         // The ❤️ picker count reads `localCounts['❤️']` on group posts —
         // explicit heart picks only — so votes never move it (owner rule 1);
         // only the standing-vote echo is mirrored for the next toggle.
         post.my_vote = resp.my_vote;
+        shownVoteRef.current = resp.my_vote;
         return;
       }
       const source = isLemmy ? 'lemmy' : post.source;
-      // Optimistic LIKE (heart only — other reactions keep server-confirm
-      // ordering): flip the count + selected state now so the heart registers
-      // instantly; the server response below remains authoritative and the
-      // catch block rolls the flip back on failure. `lastServerReaction` is
-      // deliberately NOT touched here — it still holds the server truth that
-      // the request body's `seen_user_reaction` echo needs.
-      if (emoji === '❤️') {
-        const wantHeart = !prevServerHeart;
-        optimisticHeart = true;
-        setSelectedEmoji(wantHeart ? '❤️' : '');
-        if (!isGroup) setLikeDelta(d => d + (wantHeart ? 1 : 0) - (prevServerHeart ? 1 : 0));
-      }
+      // SERVER-confirmed heart state at send time: the write-through below
+      // decides from truth (the optimistic flip lives only in the shown*
+      // mirrors, never here).
+      const prevServerHeart = lastServerReaction.current === '❤️';
       // Group ❤️ write-through (owner rule 1): a heart pick also writes an
       // upvote — one-way heart→upvote mapping. Vote FIRST so the chip ratio
       // reflects it without waiting on the AP round-trip; heart-ON only votes
@@ -538,7 +667,11 @@ export default function PostCard({
             if (vresp.downvotes > 0) next['👎'] = vresp.downvotes; else delete next['👎'];
             return next;
           });
+          truthCountsRef.current = { ...truthCountsRef.current };
+          if (vresp.upvotes > 0) truthCountsRef.current['👍'] = vresp.upvotes; else delete truthCountsRef.current['👍'];
+          if (vresp.downvotes > 0) truthCountsRef.current['👎'] = vresp.downvotes; else delete truthCountsRef.current['👎'];
           post.my_vote = vresp.my_vote;
+          shownVoteRef.current = vresp.my_vote;
         }
         // Local heartbeat follows: only THIS reaction POST mints the ❤️ row —
         // the vote above queues an AP Like and bumps `like_count`, never a
@@ -556,39 +689,67 @@ export default function PostCard({
       });
       // Server truth, never the optimistic flip: `user_reaction` is what now
       // actually stands (a repeat click / stale unlike resolves to a no-op).
-      const wasHeart = lastServerReaction.current === '❤️';
+      const before = lastServerReaction.current;
       const now = data.user_reaction ?? '';
+      // Rebase on what the UI currently SHOWS: applyOptimistic already moved
+      // the heart/emoji display to the clicked state, so the confirm only
+      // applies the remaining difference — never a second full flip.
+      const shownHeart = shownReactionRef.current === '❤️';
       lastServerReaction.current = now;
       setSelectedEmoji(now);
+      shownReactionRef.current = now;
       const nowHeart = now === '❤️';
-      // Rebase on what the UI currently SHOWS: a ❤️ click already moved the
-      // display to the optimistic flip (wantHeart), so the confirm only applies
-      // the remaining difference — never a second full flip. Other emojis never
-      // move the heart display optimistically (baseline: wasHeart), so a 😢/👎
-      // click that displaces a standing heart still applies its -1 here.
-      const shownHeart = emoji === '❤️' ? !prevServerHeart : wasHeart;
-      if (!isGroup) setLikeDelta(d => d + (nowHeart ? 1 : 0) - (shownHeart ? 1 : 0));
+      if (!isGroup) bumpHeart((nowHeart ? 1 : 0) - (shownHeart ? 1 : 0));
       if (data.reaction_counts) {
         if (isGroup) {
-          // The echo is the RAW reactions-table map (votes are NOT folded
-          // in). Replace would wipe the 👍/👎 ratio chips (owner rule 2), so
-          // carry the live vote chips across; the echo is authoritative for
-          // all other reaction-row keys (incl. ❤️).
+          // The echo is the RAW reactions-table map: votes are NOT folded
+          // in, and rows this click didn't touch may be omitted. It is
+          // authoritative for every key it carries, but an omitted key that
+          // isn't the emoji just picked is a live row this click never
+          // touched — carry it across instead of wiping it (clicks never
+          // clobber live emoji picks; the /api/counts poll still rebases
+          // the whole map wholesale within its interval). The 👍/👎 ratio
+          // chips are never in the echo: carry the live values across
+          // (owner rule 2), same precedence as before. An omitted PICKED
+          // emoji is a real clear (an un-heart returns no row) — it must
+          // drop to 0, not linger from prev.
           const echo: Record<string, number> = { ...data.reaction_counts };
           setLocalCounts(prev => {
-            const base: Record<string, number> = { ...prev };
-            if (base['👍']) echo['👍'] = base['👍'];
-            if (base['👎']) echo['👎'] = base['👎'];
-            return echo;
+            const next: Record<string, number> = { ...prev, ...echo };
+            if (prev['👍']) next['👍'] = prev['👍'];
+            if (prev['👎']) next['👎'] = prev['👎'];
+            if (!(emoji in echo)) delete next[emoji];
+            return next;
           });
+          // Counts truth takes the same merge over the TRUTH base (never an
+          // optimistic row), so absorb/failure revert lands on server state.
+          const tNext: Record<string, number> = { ...truthCountsRef.current, ...echo };
+          if (truthCountsRef.current['👍']) tNext['👍'] = truthCountsRef.current['👍'];
+          if (truthCountsRef.current['👎']) tNext['👎'] = truthCountsRef.current['👎'];
+          if (!(emoji in echo)) delete tNext[emoji];
+          truthCountsRef.current = tNext;
         } else {
           setLocalCounts(data.reaction_counts);
+          truthCountsRef.current = { ...data.reaction_counts };
         }
+      } else {
+        // Echo-less response: fold the confirmed reaction change into counts
+        // truth (one standing reaction per actor) so absorb never reverts a
+        // confirmation the server just accepted.
+        const next = { ...truthCountsRef.current };
+        if (before && before !== now) next[before] = Math.max(0, (next[before] ?? 0) - 1);
+        if (now && now !== before) next[now] = (next[now] ?? 0) + 1;
+        truthCountsRef.current = next;
       }
+      // Rebase onto server truth only when nothing else is queued — a queued
+      // intent keeps its optimistic flip visible until IT settles.
+      const isLast = pendingReaction.current.length === 0;
+      if (isLast) applyServerTruth();
       // An un-like that dispatched nothing federated (no original to resolve):
       // say so instead of silently pretending. Local-only emojis never
-      // federate, so `undo_queued: false` is expected for them.
-      if (data.undo_queued === false && !['😢', '😡', '👎'].includes(emoji) && !isGroup) {
+      // federate, so `undo_queued: false` is expected for them. Gated on
+      // `isLast` so a queued re-like isn't announced as a settled removal.
+      if (isLast && data.undo_queued === false && !['😢', '😡', '👎'].includes(emoji) && !isGroup) {
         const toast = document.createElement('div');
         toast.textContent = 'Removed here, but nothing could be sent to the fediverse — the post may still show your like remotely.';
         toast.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 20px;border-radius:8px;z-index:9999;font-size:14px;';
@@ -596,12 +757,11 @@ export default function PostCard({
         setTimeout(() => toast.remove(), 6000);
       }
     } catch (e) {
-      // Roll the optimistic heart flip back to the last server-confirmed state
-      // (delta baseline: pre-flip = prevServerHeart, displayed = flipped).
-      if (emoji === '❤️' && optimisticHeart) {
-        setSelectedEmoji(prevServerHeart ? '❤️' : '');
-        if (!isGroup) setLikeDelta(d => d + (prevServerHeart ? 1 : 0) - (!prevServerHeart ? 1 : 0));
-      }
+      // Confirmed failure: drop any queued intents, revert the optimistic
+      // display to server truth, and surface the error — a silently
+      // reverting button reads as "the click does nothing" (owner bug).
+      pendingReaction.current.length = 0;
+      applyServerTruth();
       const relink = reactionErrorToastMessage(e);
       if (relink) {
         relinkToast(relink);
@@ -609,10 +769,33 @@ export default function PostCard({
         interactionFailedToast();
       }
     }
-    finally {
+  };
+
+  // Serialized drain: one request per post at a time. Each send runs against
+  // FRESH server truth (`seen_user_reaction` / `my_vote` / write-through
+  // decisions read refs updated by the previous confirm), so coalesced
+  // repeat clicks toggle correctly instead of racing on a stale echo. The
+  // queue is FIFO — every click becomes exactly one toggle request (the
+  // reaction API toggles via `seen`), so N clicks reproduce N toggles of
+  // user intent in order rather than collapsing to the last one.
+  const pumpReaction = () => {
+    if (reactionInFlight.current) return;
+    const emoji = pendingReaction.current.shift();
+    if (emoji === undefined) return;
+    reactionInFlight.current = true;
+    void sendReaction(emoji).finally(() => {
       reactionInFlight.current = false;
-      setReacting(false);
-    }
+      if (pendingReaction.current.length > 0) pumpReaction();
+    });
+  };
+
+  // Entry point: EVERY click flips the display synchronously (no dead-click
+  // guard, no disabled gate) and queues one intent behind the in-flight
+  // request instead of being swallowed.
+  const handleReaction = (emoji: string) => {
+    applyOptimistic(emoji);
+    pendingReaction.current.push(emoji);
+    pumpReaction();
   };
 
   const handleExpand = () => {
@@ -709,12 +892,26 @@ export default function PostCard({
   const shouldExtractContentUrls = post.media.length === 0 && post.embeds.length === 0;
   const contentUrls = shouldExtractContentUrls ? extractUrls(post.content) : [];
   const contentImageUrls = contentUrls.filter((u) => /\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u));
-  const contentYouTubeUrls = contentUrls.filter((u) => isYtVideo(u));
-  const contentBandcampUrls = contentUrls.filter((u) => isBandcampUrl(u));
+  // One video → AT MOST ONE preview (owner #24: "now TWO youtube previews per
+  // post, only one should show"). Both YouTube buckets share a seen-set keyed
+  // by extracted video id — URL variants of the same video (watch vs youtu.be,
+  // duplicate og/embed entries, a URL repeated in content) collapse to one —
+  // falling back to the raw URL for non-extractable entries.
+  const seenYt = new Set<string>();
+  const keepYtOnce = (url: string): boolean => {
+    const key = extractYouTubeId(url) ?? url;
+    if (seenYt.has(key)) return false;
+    seenYt.add(key);
+    return true;
+  };
+  const contentYouTubeUrls = contentUrls.filter((u) => isYtVideo(u)).filter(keepYtOnce);
+  const contentBandcampUrls = contentUrls.filter(isBandcampUrl);
   const contentLinkUrls = contentUrls.filter(
     (u) => !isYtVideo(u) && !isBandcampUrl(u) && !/\.(gif|png|jpg|jpeg|webp)(\?|$)/i.test(u),
   );
-  const ytEmbeds = post.embeds.filter((e) => e.kind === 'youtube' || isYtVideo(e.url));
+  const ytEmbeds = post.embeds
+    .filter((e) => e.kind === 'youtube' || isYtVideo(e.url))
+    .filter((e) => keepYtOnce(e.url));
   const linkEmbeds = post.embeds
     .filter((e) => !['youtube', 'soundcloud', 'bandcamp', 'quote'].includes(e.kind))
     .filter((e) => !isYtVideo(e.url) && !isBandcampUrl(e.url));
@@ -753,7 +950,6 @@ export default function PostCard({
             <button
               className="action-btn reaction-badge vote-chip"
               onClick={() => handleReaction('👍')}
-              disabled={reacting}
               title="👍 reactions"
             >
               👍 <span className="action-count">{localCounts['👍'] ?? 0}</span>
@@ -762,7 +958,6 @@ export default function PostCard({
               <button
                 className="action-btn reaction-badge vote-chip"
                 onClick={() => handleReaction('👎')}
-                disabled={reacting}
                 title="👎 reactions"
               >
                 👎 <span className="action-count">{localCounts['👎']}</span>
@@ -773,18 +968,16 @@ export default function PostCard({
           <button
             className={`action-btn reaction-main ${selectedEmoji === '❤️' ? 'has-reaction' : ''}`}
             onClick={() => handleReaction('❤️')}
-            disabled={reacting}
             title={selectedEmoji === '❤️' ? 'Unlike' : 'Like'}
           >
             ❤️
-            <span className="action-count">{post.likes_count + likeDelta}</span>
+            <span className="action-count">{serverLikes ?? (post.likes_count + likeDelta)}</span>
           </button>
         )}
         {/* Small affordance for the full reaction picker */}
         <button
           className="action-btn reaction-badge"
           onClick={() => setPickerOpen(!pickerOpen)}
-          disabled={reacting}
           title="Add reaction"
           style={{ fontSize: 12 }}
         >
@@ -800,7 +993,6 @@ export default function PostCard({
               key={emoji}
               className="action-btn reaction-badge"
               onClick={() => handleReaction(emoji)}
-              disabled={reacting}
               title={`${emoji} reactions`}
             >
               {emoji} <span className="action-count">{count}</span>
@@ -815,7 +1007,6 @@ export default function PostCard({
                   key={emoji}
                   className={`reaction-popover-btn ${selectedEmoji === emoji ? 'selected' : ''}`}
                   onClick={() => { setPickerOpen(false); handleReaction(emoji); }}
-                  disabled={reacting}
                   title={emoji}
                 >
                   <span className="popover-emoji">{emoji}</span>
@@ -1346,56 +1537,81 @@ export function CommentReactionBar({
 }) {
   const [counts, setCounts] = useState<Record<string, number>>(comment.reaction_counts || {});
   const [userReaction, setUserReaction] = useState<string | null>(comment.user_reaction ?? null);
-  // The viewer's standing federated vote on this comment ("up" | "down" |
-  // null) — mirrored back by the server after each vote (never faked).
-  const [myVote, setMyVote] = useState<string | null>(comment.my_vote ?? null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [resharing, setResharing] = useState(false);
-  // Last SERVER-confirmed reaction — echoed as `seen_user_reaction` so a
-  // repeat click or stale client can never flip the toggle server-side.
-  const lastServerReaction = useRef<string | null>(comment.user_reaction ?? null);
+  // Display mirrors (exactly what the JSX renders) and server truth — the
+  // optimistic baselines read the mirrors so a repeat click mid-flight flips
+  // from the SHOWN state (never a dead zero-diff click), while confirm/
+  // revert land on truth. Every setCounts/setUserReaction write updates the
+  // matching mirror in the same step.
+  const shownRef = useRef({ counts: { ...(comment.reaction_counts || {}) }, reaction: comment.user_reaction ?? null, myVote: comment.my_vote ?? null });
+  const truthRef = useRef({ counts: { ...(comment.reaction_counts || {}) }, reaction: comment.user_reaction ?? null, myVote: comment.my_vote ?? null });
+  // Un-sent reaction intents, FIFO — every click becomes exactly one
+  // toggle request, serialized behind the in-flight one (never swallowed).
+  const pendingCommentReaction = useRef<string[]>([]);
   const reactionInFlight = useRef(false);
 
-  // Reaction handler — copy the optimistic pattern (see PostCard.handleReaction):
-  const react = async (emoji: string) => {
-    if (reactionInFlight.current) return;
-    reactionInFlight.current = true;
-    setBusy(true);
-    const prevCounts = counts;
-    const prevUser = userReaction;
+  // Optimistic apply — runs SYNCHRONOUSLY on every click (no guard, no
+  // `disabled` gate): the display always moves, the send follows.
+  const applyCommentOptimistic = (emoji: string) => {
+    if (group && (emoji === '👍' || emoji === '👎')) {
+      // Vote chips: toggle from the SHOWN vote (a repeat click mid-flight
+      // flips back visibly instead of being swallowed).
+      const shownVote = shownRef.current.myVote;
+      const want = emoji === '👍' ? 'up' : 'down';
+      const nextVote = shownVote === want ? null : want;
+      const next = { ...shownRef.current.counts };
+      if (nextVote === 'up') { next['👍'] = (next['👍'] ?? 0) + 1; next['👎'] = Math.max(0, (next['👎'] ?? 0) - 1); }
+      else if (nextVote === 'down') { next['👎'] = (next['👎'] ?? 0) + 1; next['👍'] = Math.max(0, (next['👍'] ?? 0) - 1); }
+      else { next['👍'] = Math.max(0, (next['👍'] ?? 0) - 1); next['👎'] = Math.max(0, (next['👎'] ?? 0) - 1); }
+      shownRef.current.counts = next;
+      shownRef.current.myVote = nextVote;
+      setCounts(next);
+      return;
+    }
+    // Emoji reaction: same-emoji click clears, otherwise (re)sets the
+    // standing reaction.
+    const shown = shownRef.current;
+    const nextUser = emoji === shown.reaction ? null : emoji;
+    const next = { ...shown.counts };
+    if (shown.reaction) next[shown.reaction] = Math.max(0, (next[shown.reaction] ?? 0) - 1);
+    if (nextUser) next[nextUser] = (next[nextUser] ?? 0) + 1;
+    shown.counts = next;
+    shown.reaction = nextUser;
+    setCounts(next);
+    setUserReaction(nextUser);
+  };
+
+  const sendCommentReaction = async (emoji: string) => {
     try {
       // Group comments: 👍/👎 are VOTES (owner model — votes ARE reactions),
       // mirroring PostCard's group vote branch: a click dispatches the
       // federated AP Like/Dislike via /api/groups/vote (works for any
       // appview_posts URI, comment rows included), a repeat click toggles it
       // off. The chip row below renders the counts folded into
-      // `reaction_counts`.
+      // `reaction_counts`. The clear/set decision reads TRUTH at send time —
+      // a queued intent drains after the previous confirm, never on a stale
+      // closure snapshot.
       if (group && (emoji === '👍' || emoji === '👎')) {
         const want = emoji === '👍' ? 'up' : 'down';
-        const resp = await groupsApi.vote(comment.id, myVote === want ? 'clear' : want);
-        // Server truth: rebuild the vote chips on top of the LIVE counts
-        // state (functional base — an emoji echo applied earlier in this
-        // session lives only there; the `comment.reaction_counts` prop is
-        // the load-time snapshot). Votes never move the ❤️ display (owner
-        // rule 1: heart = explicit picks only).
-        setCounts(prev => {
-          const next = { ...prev };
-          if (resp.upvotes > 0) next['👍'] = resp.upvotes; else delete next['👍'];
-          if (resp.downvotes > 0) next['👎'] = resp.downvotes; else delete next['👎'];
-          return next;
-        });
-        setMyVote(resp.my_vote);
+        const resp = await groupsApi.vote(comment.id, truthRef.current.myVote === want ? 'clear' : want);
+        // Display: rebuild the vote chips on top of the SHOWN counts (emoji
+        // picks applied optimistically live there; votes never move the ❤️
+        // display — owner rule 1: heart = explicit picks only).
+        const dNext = { ...shownRef.current.counts };
+        if (resp.upvotes > 0) dNext['👍'] = resp.upvotes; else delete dNext['👍'];
+        if (resp.downvotes > 0) dNext['👎'] = resp.downvotes; else delete dNext['👎'];
+        shownRef.current.counts = dNext;
+        shownRef.current.myVote = resp.my_vote;
+        setCounts(dNext);
+        // Server truth: same fold over the TRUTH base for revert/absorb.
+        const tNext = { ...truthRef.current.counts };
+        if (resp.upvotes > 0) tNext['👍'] = resp.upvotes; else delete tNext['👍'];
+        if (resp.downvotes > 0) tNext['👎'] = resp.downvotes; else delete tNext['👎'];
+        truthRef.current.counts = tNext;
+        truthRef.current.myVote = resp.my_vote;
         return;
       }
-      // Optimistic: same-emoji click clears, otherwise (re)sets the standing
-      // reaction — server response below remains authoritative.
-      const nextUser = emoji === userReaction ? null : emoji;
-      const next = { ...counts };
-      if (prevUser) next[prevUser] = Math.max(0, (next[prevUser] ?? 0) - 1);
-      if (nextUser) next[nextUser] = (next[nextUser] ?? 0) + 1;
-      setCounts(next);
-      setUserReaction(nextUser);
       const data = await api<{ reaction_counts?: Record<string, number>; user_reaction?: string | null }>(
         `/api/feed/reaction`,
         {
@@ -1404,12 +1620,15 @@ export function CommentReactionBar({
             post_id: comment.id,
             source,
             reaction: emoji,
-            seen_user_reaction: lastServerReaction.current ?? '',
+            seen_user_reaction: truthRef.current.reaction ?? '',
           }),
         },
       );
+      const before = truthRef.current.reaction;
       const now = data.user_reaction ?? null;
-      lastServerReaction.current = now;
+      truthRef.current.reaction = now;
+      shownRef.current.reaction = now;
+      setUserReaction(now);
       if (data.reaction_counts) {
         if (group) {
           // The echo is the RAW reactions-table map (votes are NOT folded
@@ -1417,28 +1636,74 @@ export function CommentReactionBar({
           // carry the live vote chips across; the echo is authoritative for
           // all other reaction-row keys (incl. ❤️).
           const echo: Record<string, number> = { ...data.reaction_counts };
-          setCounts(prev => {
-            const base: Record<string, number> = { ...prev };
-            if (base['👍']) echo['👍'] = base['👍'];
-            if (base['👎']) echo['👎'] = base['👎'];
-            return echo;
-          });
+          const dNext: Record<string, number> = { ...echo };
+          if (shownRef.current.counts['👍']) dNext['👍'] = shownRef.current.counts['👍'];
+          if (shownRef.current.counts['👎']) dNext['👎'] = shownRef.current.counts['👎'];
+          shownRef.current.counts = dNext;
+          setCounts(dNext);
+          // Counts truth: the echo itself plus the live truth vote chips.
+          const tNext: Record<string, number> = { ...echo };
+          if (truthRef.current.counts['👍']) tNext['👍'] = truthRef.current.counts['👍'];
+          if (truthRef.current.counts['👎']) tNext['👎'] = truthRef.current.counts['👎'];
+          truthRef.current.counts = tNext;
         } else {
           setCounts(data.reaction_counts);
+          shownRef.current.counts = { ...data.reaction_counts };
+          truthRef.current.counts = { ...data.reaction_counts };
         }
+      } else {
+        // Echo-less response: fold the confirmed change into counts truth so
+        // absorb never reverts a confirmation the server just accepted.
+        const tNext = { ...truthRef.current.counts };
+        if (before && before !== now) tNext[before] = Math.max(0, (tNext[before] ?? 0) - 1);
+        if (now && now !== before) tNext[now] = (tNext[now] ?? 0) + 1;
+        truthRef.current.counts = tNext;
       }
-      setUserReaction(now);
+      // Rebase onto server truth only when nothing else is queued — a queued
+      // intent keeps its optimistic flip visible until IT settles.
+      if (pendingCommentReaction.current.length === 0) {
+        setCounts({ ...truthRef.current.counts });
+        setUserReaction(truthRef.current.reaction);
+        shownRef.current.counts = { ...truthRef.current.counts };
+        shownRef.current.reaction = truthRef.current.reaction;
+      }
     } catch (e) {
-      // Roll the optimistic flip back to the last server-confirmed state.
-      setCounts(prevCounts);
-      setUserReaction(prevUser);
+      // Confirmed failure: drop any queued intent, revert the display to
+      // server truth, and surface the error — a silently reverting button
+      // reads as "the click does nothing" (owner bug).
+      pendingCommentReaction.current.length = 0;
+      setCounts({ ...truthRef.current.counts });
+      setUserReaction(truthRef.current.reaction);
+      shownRef.current.counts = { ...truthRef.current.counts };
+      shownRef.current.reaction = truthRef.current.reaction;
+      shownRef.current.myVote = truthRef.current.myVote;
       const relink = reactionErrorToastMessage(e);
       if (relink) relinkToast(relink);
       else interactionFailedToast();
-    } finally {
-      reactionInFlight.current = false;
-      setBusy(false);
     }
+  };
+
+  // Serialized drain: one request per comment at a time; queued intents
+  // send FIFO after the previous confirm (each send reads fresh truth refs,
+  // so N clicks reproduce N coherent toggles instead of racing on a stale
+  // closure snapshot).
+  const pumpCommentReaction = () => {
+    if (reactionInFlight.current) return;
+    const emoji = pendingCommentReaction.current.shift();
+    if (emoji === undefined) return;
+    reactionInFlight.current = true;
+    void sendCommentReaction(emoji).finally(() => {
+      reactionInFlight.current = false;
+      if (pendingCommentReaction.current.length > 0) pumpCommentReaction();
+    });
+  };
+
+  // Entry point: EVERY click flips the display synchronously and queues one
+  // intent behind the in-flight request — no dead clicks, no swallowed taps.
+  const react = (emoji: string) => {
+    applyCommentOptimistic(emoji);
+    pendingCommentReaction.current.push(emoji);
+    pumpCommentReaction();
   };
 
   const handleRepost = async () => {
@@ -1466,7 +1731,6 @@ export function CommentReactionBar({
         <button
           className={`action-btn reaction-main ${userReaction === '❤️' ? 'has-reaction' : ''}`}
           onClick={() => react('❤️')}
-          disabled={busy}
           title={userReaction === '❤️' ? 'Unlike' : 'Like'}
         >
           ❤️
@@ -1477,7 +1741,6 @@ export function CommentReactionBar({
         <button
           className="action-btn reaction-badge"
           onClick={() => setPickerOpen(!pickerOpen)}
-          disabled={busy}
           title="Add reaction"
           style={{ fontSize: 12 }}
         >
@@ -1491,7 +1754,6 @@ export function CommentReactionBar({
               key={emoji}
               className="action-btn reaction-badge"
               onClick={() => react(emoji)}
-              disabled={busy}
               title={`${emoji} reactions`}
             >
               {emoji} <span className="action-count">{count}</span>
@@ -1509,7 +1771,6 @@ export function CommentReactionBar({
                     setPickerOpen(false);
                     react(emoji);
                   }}
-                  disabled={busy}
                   title={emoji}
                 >
                   <span className="popover-emoji">{emoji}</span>

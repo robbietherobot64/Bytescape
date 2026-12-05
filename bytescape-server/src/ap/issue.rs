@@ -35,17 +35,16 @@ pub async fn issue_actor_for_user(
     state: &AppState,
     user_id: uuid::Uuid,
 ) -> Result<IssuedActor, String> {
-    let user = UserRow::find_by_id(&state.db, user_id)
-        .await
-        .map_err(|e| format!("db: {e}"))?
-        .ok_or_else(|| "user not found".to_string())?;
-
     // "Issue actors only for accounts without an existing AP identity"
     // (actors/spec.md, realignment 2026-11-14): a Mastodon signup brings its
     // home-instance actor — minting one here would recreate the second
-    // dereferenceable person this change exists to kill. Single chokepoint:
-    // every issuance path (email/OAuth signup, oauth_complete, the reaction
-    // repair in provision_ap_actor, ghost reclaim) funnels through here.
+    // dereferenceable person this change exists to kill. Guarded chokepoint:
+    // signup issuance (email/OAuth, oauth_complete) and ghost reclaim funnel
+    // through here; `provision_ap_actor` deliberately bypasses it instead
+    // (VOTE-001: an AP action must be authored by a verifiable local actor,
+    // so provisioning mints even for a home-instance identity — display
+    // identity still prefers the home actor; only federation emission uses
+    // the minted one).
     if crate::db::accounts::LinkedAccountRow::find_by_user(&state.db, user_id)
         .await
         .map_err(|e| format!("db: {e}"))?
@@ -54,6 +53,28 @@ pub async fn issue_actor_for_user(
     {
         return Err("account acts as its home-instance actor (mastodon signup) — no local AP actor is minted".into());
     }
+    issue_actor_inner(state, user_id).await
+}
+
+/// Guard-bypassing issuance for `provision_ap_actor` (VOTE-001): vote,
+/// comment, and reaction-repair provisioning mints unconditionally — the
+/// federation emission is signed with this deployment's key regardless of
+/// signup type. Signup-time issuance keeps the guard above.
+pub(crate) async fn issue_actor_for_provision(
+    state: &AppState,
+    user_id: uuid::Uuid,
+) -> Result<IssuedActor, String> {
+    issue_actor_inner(state, user_id).await
+}
+
+async fn issue_actor_inner(
+    state: &AppState,
+    user_id: uuid::Uuid,
+) -> Result<IssuedActor, String> {
+    let user = UserRow::find_by_id(&state.db, user_id)
+        .await
+        .map_err(|e| format!("db: {e}"))?
+        .ok_or_else(|| "user not found".to_string())?;
 
     let domain = &state.config.domain;
     let actor_id = crate::ap::actor::canonical_actor_url(domain, &user.username);

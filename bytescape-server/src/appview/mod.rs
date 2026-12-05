@@ -8,3 +8,4 @@ pub mod consumer;
 pub mod embed_backfill;
 pub mod endpoints;
 pub mod handle_resolver;
+pub mod label_consumer;

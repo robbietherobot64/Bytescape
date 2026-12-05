@@ -89,6 +89,11 @@ async fn create_subscription(
     // Convert common URLs to RSS feed URLs
     let url = normalize_to_rss_url(&req.url).await;
 
+    // SSRF guard on the (possibly normalized) URL before it gets stored or
+    // fetched by the validation fetch below and the periodic sync loop.
+    crate::ap::remote::guard_url_with_policy(&url, true)
+        .map_err(|e| AppError::BadRequest(format!("Invalid feed URL: {e}")))?;
+
     // Check if this is a profile URL (Instagram, Threads, Facebook) — skip RSS validation
     let is_profile_url = url.contains("instagram.com")
         || url.contains("threads.net")
@@ -374,6 +379,12 @@ async fn normalize_to_rss_url(url: &str) -> String {
     if url.contains("youtube.com") || url.contains("youtu.be") {
         // Already an RSS feed
         if url.contains("feeds/videos.xml") {
+            return url.to_string();
+        }
+        // The page fetch below follows user input — guard it before fetching
+        // (create_subscription's own guard runs after normalize, too late here).
+        if let Err(e) = crate::ap::remote::guard_url_with_policy(url, true) {
+            eprintln!("[rss-normalize] refusing to fetch {url}: {e}");
             return url.to_string();
         }
         // Try to extract channel ID from page HTML

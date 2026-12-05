@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { act, createElement } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -7,6 +8,7 @@ import type { CommentItem } from './PostCard';
 import PostCard, { CommentReactionBar, PostCommentThread } from './PostCard';
 import StoryViewer from './stories/StoryViewer';
 import type { FeedPost, GroupRef, StoryGroup, StoryItem } from '../utils/api';
+import { pollLiveCountsOnce } from '../utils/useLiveCounts';
 
 // jsdom DOM suite for the comment interaction bar (Phase B): real events,
 // real api() URL/body construction, a stubbed fetch. Covers the post-thread
@@ -53,6 +55,13 @@ const tick = () => new Promise(r => setTimeout(r, 0));
 
 async function flush() {
   await act(async () => { await tick(); await tick(); });
+}
+
+// One explicit poll, flushed in act: the poll callback lands outside any
+// user event, so its setState must be flushed inside act or the DOM is stale
+// (and React warns "update not wrapped in act") at the next assertion.
+async function pollNow() {
+  await act(async () => { await pollLiveCountsOnce(); await tick(); await tick(); });
 }
 
 async function click(el: Element) {
@@ -164,25 +173,34 @@ describe('comment interaction bar (jsdom)', () => {
     expect(rows[0].querySelector<HTMLButtonElement>('button[title="Like"]')).not.toBeNull();
   });
 
-  it('flips the heart optimistically, debounces repeat clicks, then rebases from the server', async () => {
+  it('applies the click instantly, coalesces repeat clicks in flight, then rebases from the server', async () => {
     routes.set('/api/feed/commentsGET', () => ({
       body: [commentRow('A', null, { reaction_counts: { [HEART]: 3 }, user_reaction: undefined, likes_count: 99 })],
     }));
     const gate = deferred();
-    routes.set('/api/feed/reactionPOST', () => gate.promise);
+    let call = 0;
+    routes.set('/api/feed/reactionPOST', () => {
+      call += 1;
+      if (call === 1) return gate.promise;
+      return { status: 200, body: { reaction_counts: { [HEART]: 3 }, user_reaction: null } };
+    });
     await mount(createElement(PostCommentThread, { post: feedPost }));
 
     const heart = container.querySelector('.comment-actions .reaction-main') as HTMLButtonElement;
     expect(heart.querySelector('.action-count')!.textContent).toBe('3');
     await click(heart);
 
-    // Optimistic state while the POST is still pending.
+    // Optimistic state while the POST is still pending — no disabled gate:
+    // the click registers a visible change the moment it lands.
     expect(heart.querySelector('.action-count')!.textContent).toBe('4');
     expect(heart.getAttribute('title')).toBe('Unlike');
-    expect(heart.disabled).toBe(true);
+    expect(heart.disabled).toBe(false);
 
-    // Repeat click while in flight must not double-fire the POST.
+    // Repeat click while in flight registers visibly (toggle back to 3) but
+    // must not double-fire the POST: the intent queues behind the
+    // in-flight request instead of being swallowed.
     await click(container.querySelector('.comment-actions .reaction-main') as HTMLButtonElement);
+    expect(heart.querySelector('.action-count')!.textContent).toBe('3');
     expect(reactionPosts()).toHaveLength(1);
 
     const post = reactionPosts()[0];
@@ -193,11 +211,19 @@ describe('comment interaction bar (jsdom)', () => {
       seen_user_reaction: '',
     });
 
+    // First request lands; the queued intent drains its own request with
+    // the fresh server echo as `seen`, and the settled display equals server truth.
     gate.resolve({ status: 200, body: { reaction_counts: { [HEART]: 5 }, user_reaction: HEART } });
     await flush();
+    expect(reactionPosts()).toHaveLength(2);
+    expect(JSON.parse(String(reactionPosts()[1].init!.body))).toMatchObject({
+      post_id: 'A',
+      reaction: HEART,
+      seen_user_reaction: HEART,
+    });
     const heartNow = container.querySelector('.comment-actions .reaction-main') as HTMLButtonElement;
-    expect(heartNow.querySelector('.action-count')!.textContent).toBe('5');
-    expect(heartNow.getAttribute('title')).toBe('Unlike');
+    expect(heartNow.querySelector('.action-count')!.textContent).toBe('3');
+    expect(heartNow.getAttribute('title')).toBe('Like');
     expect(toasts).toEqual([]);
   });
 
@@ -221,6 +247,49 @@ describe('comment interaction bar (jsdom)', () => {
     expect(heartNow.getAttribute('title')).toBe('Like');
     expect(heartNow.disabled).toBe(false);
     expect(toasts).toEqual(['Interaction failed \u2014 the action was not saved']);
+  });
+
+  it('two rapid heart clicks send two coherent toggles and settle on server truth', async () => {
+    routes.set('/api/feed/commentsGET', () => ({
+      body: [commentRow('A', null, { reaction_counts: { [HEART]: 3 }, user_reaction: undefined })],
+    }));
+    let call = 0;
+    routes.set('/api/feed/reactionPOST', () => {
+      call += 1;
+      // Click 1 likes (3 → 4), click 2 unlikes back to the standing count.
+      if (call === 1) return { status: 200, body: { reaction_counts: { [HEART]: 4 }, user_reaction: HEART } };
+      return { status: 200, body: { reaction_counts: { [HEART]: 3 }, user_reaction: null } };
+    });
+    await mount(createElement(PostCommentThread, { post: feedPost }));
+
+    const heart = container.querySelector('.comment-actions .reaction-main') as HTMLButtonElement;
+    expect(heart.querySelector('.action-count')!.textContent).toBe('3');
+    await click(heart);
+    // Each click registers a visible change — never swallowed.
+    expect(heart.querySelector('.action-count')!.textContent).toBe('4');
+    await click(container.querySelector('.comment-actions .reaction-main') as HTMLButtonElement);
+    expect(heart.querySelector('.action-count')!.textContent).toBe('3');
+    await flush();
+
+    // Exactly two requests, FIFO; the second runs against the confirmed
+    // truth of the first (seen = HEART, not a stale '').
+    const posts = reactionPosts();
+    expect(posts).toHaveLength(2);
+    expect(JSON.parse(String(posts[0].init!.body))).toMatchObject({
+      post_id: 'A',
+      reaction: HEART,
+      seen_user_reaction: '',
+    });
+    expect(JSON.parse(String(posts[1].init!.body))).toMatchObject({
+      post_id: 'A',
+      reaction: HEART,
+      seen_user_reaction: HEART,
+    });
+    // Settled display equals server truth — no count corruption.
+    const heartNow = container.querySelector('.comment-actions .reaction-main') as HTMLButtonElement;
+    expect(heartNow.querySelector('.action-count')!.textContent).toBe('3');
+    expect(heartNow.getAttribute('title')).toBe('Like');
+    expect(toasts).toEqual([]);
   });
 
   it('sends the reply with parent_reply_id and trimmed content', async () => {
@@ -331,6 +400,30 @@ describe('CommentReactionBar vote branch (round-16)', () => {
     expect(heartCount()).toBe('7');
     expect(chipCount('👍')).toBe('2');
     expect(voteBodies()).toEqual(['up']); // first click is a fresh 'up'
+  });
+
+  it('vote: the chip flip lands instantly, then reverts with a toast when the server rejects', async () => {
+    await mountBar({ reaction_counts: { '👍': 1 }, my_vote: null });
+    const gate = deferred();
+    let call = 0;
+    routes.set('/api/groups/votePOST', () => {
+      call += 1;
+      if (call === 1) return gate.promise;
+      return { status: 200, body: { upvotes: 0, downvotes: 0, my_vote: null, ratio: null, federated: true } };
+    });
+
+    // Click is never gated: the 👍 chip and count move the moment it lands,
+    // while the POST is still pending.
+    await openPicker();
+    await click(popoverBtn('👍'));
+    expect(chipCount('👍')).toBe('2');
+    expect(voteBodies()).toEqual(['up']);
+
+    // Confirmed failure reverts the optimistic state and surfaces it.
+    gate.resolve({ status: 500, body: 'boom' });
+    await flush();
+    expect(chipCount('👍')).toBe('1');
+    expect(toasts).toEqual(['Interaction failed \u2014 the action was not saved']);
   });
 
   it('W2: like then unlike is exactly two calls — up, then a single clear', async () => {
@@ -587,6 +680,75 @@ describe('PostCard group reaction semantics (round-17)', () => {
     expect(container.querySelector('.post-actions .reaction-main')).toBeNull();
   });
 
+  it('R11: a /api/counts poll rebases group vote chips without clobbering live emoji picks', async () => {
+    await mountCard();
+    await flush(); // mount's immediate poll 404s (no route yet) — swallowed
+    // Explicit heart pick via the picker: votes first, then the reaction.
+    stubVotes([{ upvotes: 6, downvotes: 0, my_vote: 'up' }]);
+    routes.set('/api/feed/reactionPOST', () => ({
+      body: { reaction_counts: { [HEART]: 1 }, user_reaction: HEART },
+    }));
+    await openPicker();
+    await click(popoverBtn(HEART));
+    expect(chipCount('👍')).toBe('6');
+    expect(chipCount('🔥')).toBe('2');
+    // Poll: vote fold lands through upvotes/downvotes, the reaction map
+    // replaces wholesale (🔥 moves 2→5, the picked ❤️ survives 1).
+    routes.set('/api/countsPOST', () => ({
+      body: {
+        counts: {
+          [groupPost.id]: { upvotes: 7, downvotes: 0, reaction_counts: { '🔥': 5, [HEART]: 1 } },
+        },
+      },
+    }));
+    await pollNow();
+    expect(chipCount('👍')).toBe('7');
+    expect(hasChip('👎')).toBe(false);
+    expect(chipCount('🔥')).toBe('5');
+    // Owner rule 1: the picker heart counts explicit picks only.
+    await openPicker();
+    expect(popoverBtn(HEART).querySelector('.popover-count')!.textContent).toBe('1');
+  });
+
+  it('R12: non-group heart converges on the polled likes_count; in-session toggles never double-count', async () => {
+    await mount(createElement(PostCard, { post: feedPost }));
+    await flush(); // pre-poll fallback = load snapshot (0)
+    expect(heartCount()).toBe('0');
+
+    let serverLikes = 4;
+    const gate = deferred();
+    routes.set('/api/feed/reactionPOST', () => gate.promise);
+    routes.set('/api/countsPOST', init => {
+      const { uris } = JSON.parse(String(init!.body)) as { uris: string[] };
+      return { body: { counts: { [uris[0]]: { likes_count: serverLikes } } } };
+    });
+
+    await pollNow();
+    expect(heartCount()).toBe('4');
+
+    // Heart ON with the request gated: optimistic +1 on top of the poll base.
+    await click(heartBtn());
+    expect(heartCount()).toBe('5');
+    expect(heartBtn().getAttribute('title')).toBe('Unlike');
+
+    // A poll landing mid-request rebases to source truth (not yet liked → 4).
+    await pollNow();
+    expect(heartCount()).toBe('4');
+
+    // The confirm applies only the remaining delta — never a second full flip.
+    gate.resolve({ body: { reaction_counts: { [HEART]: 1 }, user_reaction: HEART } });
+    await flush();
+    expect(heartCount()).toBe('4');
+    expect(heartBtn().getAttribute('title')).toBe('Unlike');
+
+    // Next poll carries the confirmed like: 4 → 5, no double count (a
+    // double-count bug would land on 6).
+    serverLikes = 5;
+    await pollNow();
+    expect(heartCount()).toBe('5');
+    expect(heartBtn().getAttribute('title')).toBe('Unlike');
+  });
+
   it('R7: exactly one follow button on the username line and one on the community line', async () => {
     await mountCard();
     const postBtns = [...container.querySelectorAll('.post-follow-btn')];
@@ -663,5 +825,224 @@ it('renders comment rows with the bar on the story viewer surface', async () => 
     // StoryComment has no reaction_counts — falls back to likes_count (4).
     expect(heart.querySelector('.action-count')!.textContent).toBe('4');
     expect(container.innerHTML).not.toContain('comment-likes');
+  });
+});
+
+describe('story source-view exit (gh-23 round 2)', () => {
+  routes.set('/api/stories/seenPOST', () => ({ status: 200, body: { ok: true } }));
+
+  const storyAuthor = { did: 'did:plc:x', handle: 'story.test', display_name: 'S', avatar: null };
+  const baseStoryItem: StoryItem = {
+    kind: 'story',
+    uri: 'story://1',
+    author_did: 'did:plc:x',
+    created_at: '2026-11-20T12:00:00Z',
+    expires_at: null,
+    active_from: null,
+    pinned: false,
+    text: '',
+    media: null,
+    music_url: null,
+    is_live: false,
+    style: null,
+    can_react: true,
+    can_reply: true,
+    like_count: 0,
+    repost_count: 0,
+    reply_count: 0,
+  };
+
+  it('caption hashtag click exits the story and dispatches the hashtag feed request', async () => {
+    const item: StoryItem = { ...baseStoryItem, text: 'check #travel now' };
+    const group: StoryGroup = { author: storyAuthor, seen: false, items: [item] };
+    let closed = 0;
+    const details: unknown[] = [];
+    const capture = (e: Event) => details.push((e as CustomEvent).detail);
+    window.addEventListener('bytescape:openSourceView', capture);
+    try {
+      await mount(createElement(StoryViewer, {
+        groups: [group],
+        startGroup: 0,
+        onClose: () => { closed += 1; },
+      }));
+
+      const anchor = container.querySelector('.story-caption a[href="#"]');
+      expect(anchor).not.toBeNull();
+
+      await click(anchor!);
+    } finally {
+      window.removeEventListener('bytescape:openSourceView', capture);
+    }
+    // FeedLayout's window listener receives the same dispatch and opens the
+    // ephemeral hashtag feed; the story must close so that feed is visible.
+    expect(details).toHaveLength(1);
+    expect(details[0]).toMatchObject({ kind: 'hashtag', label: 'travel' });
+    expect(closed).toBe(1);
+  });
+
+  it('provenance chip click exits the story and dispatches the chip target request', async () => {
+    const item: StoryItem = {
+      ...baseStoryItem,
+      text: 'chip story',
+      post: { ...feedPost, matched_sources: [{ kind: 'hashtag', label: 'travel', rank: 0 }] },
+    };
+    const group: StoryGroup = { author: storyAuthor, seen: false, items: [item] };
+    let closed = 0;
+    const details: unknown[] = [];
+    const capture = (e: Event) => details.push((e as CustomEvent).detail);
+    window.addEventListener('bytescape:openSourceView', capture);
+    try {
+      await mount(createElement(StoryViewer, {
+        groups: [group],
+        startGroup: 0,
+        onClose: () => { closed += 1; },
+      }));
+
+      const chip = container.querySelector('.post-chip');
+      expect(chip).not.toBeNull();
+
+      await click(chip!);
+    } finally {
+      window.removeEventListener('bytescape:openSourceView', capture);
+    }
+    expect(details).toHaveLength(1);
+    expect(details[0]).toMatchObject({ kind: 'hashtag', label: 'travel' });
+    expect(closed).toBe(1);
+  });
+});
+
+describe('story caption tap backstop (owner issue #23, round 3)', () => {
+  routes.set('/api/stories/seenPOST', () => ({ status: 200, body: { ok: true } }));
+
+  const storyAuthor = { did: 'did:plc:x', handle: 'story.test', display_name: 'S', avatar: null };
+  const baseStoryItem: StoryItem = {
+    kind: 'story',
+    uri: 'story://23',
+    author_did: 'did:plc:x',
+    created_at: '2026-12-04T09:00:00Z',
+    expires_at: null,
+    active_from: null,
+    pinned: false,
+    text: 'check #travel now',
+    media: null,
+    music_url: null,
+    is_live: false,
+    style: null,
+    can_react: true,
+    can_reply: true,
+    like_count: 0,
+    repost_count: 0,
+    reply_count: 0,
+  };
+
+  let styleEl: HTMLStyleElement | null = null;
+  afterEach(() => {
+    styleEl?.remove();
+    styleEl = null;
+    vi.restoreAllMocks();
+  });
+
+  it('caption anchors are tap-reachable under the real stylesheet (pointer-events: auto)', async () => {
+    // Real stylesheet under test: jsdom computes from <style> content, so the
+    // pointer-events rule that makes caption anchors tappable is exercised.
+    const css = readFileSync('src/styles.css', 'utf8');
+    styleEl = document.createElement('style');
+    styleEl.textContent = css;
+    document.head.appendChild(styleEl);
+
+    const group: StoryGroup = { author: storyAuthor, seen: false, items: [baseStoryItem] };
+    await mount(createElement(StoryViewer, { groups: [group], startGroup: 0, onClose: () => {} }));
+
+    const anchor = container.querySelector('.story-caption a[href="#"]') as HTMLAnchorElement | null;
+    expect(anchor).not.toBeNull();
+    // RED today: `.story-caption` sets pointer-events: none and no anchor rule
+    // re-enables it, so in a real browser the tap sails past the hashtag
+    // handler onto the story body's tap-to-pause zone (owner: "tapping pauses
+    // video").
+    expect(getComputedStyle(anchor!).pointerEvents).toBe('auto');
+  });
+
+  // Mounts a story with video media and stubs the body's rect so the
+  // click-zone math (left/middle/right thirds) is exercisable in jsdom
+  // (real rects are all zeros there, making the middle zone unreachable).
+  async function mountVideoStory(): Promise<HTMLElement> {
+    const videoItem: StoryItem = {
+      ...baseStoryItem,
+      media: [{ type: 'video', cid: 'bafyvid', mime_type: 'video/mp4', alt: '', duration: 12, url: 'https://cdn.test/v.mp4' }],
+    };
+    const group: StoryGroup = { author: storyAuthor, seen: false, items: [videoItem] };
+    await mount(createElement(StoryViewer, { groups: [group], startGroup: 0, onClose: () => {} }));
+
+    const video = container.querySelector('video') as HTMLVideoElement;
+    expect(video).not.toBeNull();
+    // jsdom never loads media, so force the "playing" state that makes the
+    // body handler take the pause branch deterministically.
+    Object.defineProperty(video, 'paused', { value: false, configurable: true });
+
+    const body = container.querySelector('.story-viewer-body') as HTMLElement;
+    vi.spyOn(body, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, width: 300, height: 600, right: 300, bottom: 600, x: 0, y: 0,
+      toJSON: () => ({}),
+    } as DOMRect);
+    return body;
+  }
+
+  // Tap at clientX 150 = the middle third of the stubbed 300px body →
+  // togglePlayPause() in the zone handler.
+  async function tapMiddle(el: Element) {
+    await act(async () => {
+      el.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, clientX: 150, clientY: 300 }));
+      await tick();
+      await tick();
+    });
+  }
+
+  it('hashtag tap navigates without invoking tap-to-pause; body tap still pauses', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+    const pauseSpy = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+
+    const body = await mountVideoStory();
+    const details: unknown[] = [];
+    const capture = (e: Event) => details.push((e as CustomEvent).detail);
+    window.addEventListener('bytescape:openSourceView', capture);
+    try {
+      const anchor = container.querySelector('.story-caption a[href="#"]') as HTMLAnchorElement;
+      expect(anchor).not.toBeNull();
+
+      await click(anchor);
+      // The hashtag handler owns the tap: feed request dispatched, never pause.
+      expect(details).toHaveLength(1);
+      expect(details[0]).toMatchObject({ kind: 'hashtag', label: 'travel' });
+      expect(pauseSpy).not.toHaveBeenCalled();
+
+      // Control: a plain middle tap on the body still toggles pause.
+      await tapMiddle(body);
+      expect(pauseSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener('bytescape:openSourceView', capture);
+    }
+  });
+
+  it('body tap-to-pause never fires for a tap landing on an anchor (backstop)', async () => {
+    // Owner round-3 rejection: "hashtag text clickable but tapping pauses
+    // video; needs backstop between tap handlers". An anchor inside the body
+    // whose tap reaches the zone handler (no stopPropagation of its own)
+    // must never toggle play/pause — the handler bails on closest('a').
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+    const pauseSpy = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+
+    const body = await mountVideoStory();
+    const stray = document.createElement('a');
+    stray.setAttribute('href', '#');
+    stray.textContent = 'anchor in body';
+    body.appendChild(stray);
+
+    await tapMiddle(stray);
+    // RED today: the zone handler runs for anchor taps and pauses the video.
+    expect(pauseSpy).not.toHaveBeenCalled();
+
+    // Control: the same middle tap on the body itself still pauses.
+    await tapMiddle(body);
+    expect(pauseSpy).toHaveBeenCalledTimes(1);
   });
 });
