@@ -72,3 +72,4 @@ kanban-viewer.html
 start-kanban-viewer.sh
 session_*.zip
 bytescape-server/.env
+progress/
