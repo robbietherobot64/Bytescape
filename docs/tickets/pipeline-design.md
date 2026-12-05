@@ -66,7 +66,7 @@ Type labels unchanged: `bug`, `enhancement`, `question` (already what the intake
 | Trigger | Action |
 |---|---|
 | `issues: opened` | set `status/triage` + type label if missing (fixes: intake's `labels=` param is ignored for non-collaborators — 14/18 issues are unlabeled); post triage notice |
-| `issues: labeled` = `status/agent-working` | dispatch fix agent (see paths below) |
+| `issues: labeled` = `status/agent-working` | dispatch fix agent (see paths below); suppressed when a `dispatch started` comment is <300s old (the spawned agent's own label set per contract step 1 echoes back as this event — not a dispatch request) |
 | `issues: labeled` = `status/fix-rejected` | post deny-notes template comment, increment round counter, re-dispatch |
 | `issues: labeled` = `status/fixed` | close issue with template comment |
 | `issues: labeled` = `status/declined` | close issue, archive notes |
@@ -182,7 +182,7 @@ Issues #8–#25 (all open, all intake-sourced, 14 unlabeled, owner-filed on the 
 | File | Role (§2 trigger) |
 |---|---|
 | `.github/workflows/triage.yml` | `issues: opened` — sets exactly one `status/triage` + inferred type label; triage notice comment |
-| `.github/workflows/agent-dispatch.yml` | `issues: labeled` (`status/approved`, `status/agent-working`) + `workflow_call` — normalizes to `status/agent-working`, posts dispatch instructions (path (c) bootstrap) |
+| `.github/workflows/agent-dispatch.yml` | `issues: labeled` (`status/approved`, `status/agent-working`) + `workflow_call` — normalizes to `status/agent-working`, posts dispatch instructions (path (c) bootstrap); skips posting when newest `dispatch started` is <300s old (echo suppression) |
 | `.github/workflows/fix-loop.yml` | `issues: labeled`: `status/fix-rejected` → round counter (marker comments, cap 3 → park at `status/triage`), else deny template + explicit `workflow_call` re-dispatch (GITHUB_TOKEN label flips don't re-trigger `labeled` — recursion guard); `status/fixed` / `status/declined` → strip other status labels, template comment, close |
 | `.github/workflows/gate-guard.yml` | `issues: labeled` on `status/approved` / `status/declined` from `github-actions[bot]` → revert + comment. `status/fixed` deliberately unguarded (PR-verify sets it; owner merge = gate 2) |
 | `.github/workflows/fix-pr-verify.yml` | `pull_request: closed` + merged → parse `Fixes #N`, confirm linkage, set `status/fixed` + comment on open issues |

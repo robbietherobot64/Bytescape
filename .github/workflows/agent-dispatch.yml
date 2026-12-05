@@ -32,7 +32,38 @@ jobs:
       github.event.label.name == 'status/agent-working'
     runs-on: ubuntu-latest
     steps:
+      # Echo guard (re-entrancy fix, 2026-12-05): the spawned agent sets
+      # status/agent-working as its contract step 1 — that label event re-fires
+      # THIS workflow and would post a fresh dispatch marker ~9s after
+      # "dispatch started", which the local loop counts as a new dispatch
+      # request (infinite re-dispatch). A dispatched agent's own label flip is
+      # an echo, not a request. Manual path (c) (owner flips agent-working with
+      # no dispatch in flight) still posts normally.
+      - name: Guard — skip if an agent just started (echo of own label set)
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event_name == 'workflow_call' && inputs.issue_number || github.event.issue.number }}
+          EVENT_LABEL: ${{ github.event.label.name || '' }}
+        run: |
+          set -euo pipefail
+          skip=false
+          if [ "$GITHUB_EVENT_NAME" = "issues" ] && [ "$EVENT_LABEL" = "status/agent-working" ]; then
+            newest=$(gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER/comments?per_page=100" --paginate \
+              | jq -rs '[add[] | select(.body | startswith("dispatch started ")) | .created_at] | max // ""')
+            # 300s window: echo markers land ~9s after "dispatch started"
+            # (contract step 1 sets the label right after posting it); a
+            # manual path-(c) owner flip happens long after any dispatch
+            # start. Window tolerates GHA queue latency.
+            if [ -n "$newest" ] && [ $(( $(date +%s) - $(date -d "$newest" +%s) )) -lt 300 ]; then
+              echo "Echo suppression: dispatch started $newest is within the 300s window — the agent set its own label; not a dispatch request."
+              skip=true
+            fi
+          fi
+          echo "skip=$skip" >>"$GITHUB_OUTPUT"
+
       - name: Normalize status labels to exactly status/agent-working
+        if: steps.guard.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           ISSUE_NUMBER: ${{ github.event_name == 'workflow_call' && inputs.issue_number || github.event.issue.number }}
@@ -45,6 +76,7 @@ jobs:
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER" "${args[@]}"
 
       - name: Post dispatch instructions
+        if: steps.guard.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

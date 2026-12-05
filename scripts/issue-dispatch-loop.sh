@@ -80,7 +80,20 @@ read_state() { # $1 = {labels,comments,events} JSON
     (.labels | map(.name)) as $L
     | (.comments | sort_by(.created_at)) as $C
     | ([$C[] | select(.body | contains("dispatch started")) | .created_at] | max // "") as $st
-    | ([$C[] | select(.body | contains($M)) | .created_at]) as $mk
+    # Echo-marker guard (re-entrancy, 2026-12-05 #12): the spawned agent sets
+    # status/agent-working per contract step 1 -> that label event fires
+    # agent-dispatch.yml -> GHA posts a FRESH dispatch marker ~9s after
+    # "dispatch started". Counting it made markers_newer>=1 every round ->
+    # infinite re-dispatch at every claim expiry. An agent-working marker
+    # posted within 300s AFTER the newest dispatch started is the echo of that
+    # round, not a dispatch request. Manual path (c) (owner flips
+    # agent-working long after any dispatch start) posts far outside the
+    # window and stays counted; 300s tolerates GHA queue latency spikes.
+    | ([$C[] | select((.body | contains($M))
+        and (((.body | contains("reason: status/agent-working"))
+              and ($st != "")
+              and (((.created_at | fromdate) - ($st | fromdate)) < 300)) | not))
+      | .created_at]) as $mk
     | ([.events[] | select(.event == "labeled"
         and (.label.name == "status/approved" or .label.name == "status/fix-rejected"))
         | .created_at] | max // "") as $ot
