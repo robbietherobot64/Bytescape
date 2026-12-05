@@ -196,6 +196,6 @@ to explain modeled logic, not to present possible defects.
 2. Before ANY issue work: dedup gate — check for existing fix evidence (commits on `rewrite/v2` + test-deploy proof); close/annotate instead of redoing.
 3. Never touch owner-only gate labels (`status/approved`, `status/fixed`, `status/declined`).
 
-Mechanical enforcement: `scripts/issue-truth-sweep.sh` (hourly systemd timer on test.bytescape.social) auto-clears a stale `status/agent-working` when no `dispatch started` comment was posted within the last 2h, and comments on unconsumed dispatch markers (>4h).
+Mechanical enforcement: `scripts/issue-truth-sweep.sh` (hourly systemd timer on test.bytescape.social) auto-clears a stale `status/agent-working` when no `dispatch started` comment was posted within the last 2h, and comments on unconsumed dispatch markers (>4h). On both paths the sweeper also queues a replacement dispatch marker (park cap: loop's `MAX_ATTEMPTS`=3) so an issue detected with no agent is never left stranded.
 
 Unattended dispatch: `scripts/issue-dispatch-loop.sh` (2-min cron, workstation) picks up `status/approved` and missed-cycle backlog issues and spawns agents; `scripts/issue-dispatch-doctor` reports green/red per chain link (cron+last-run, gh auth, status labels, script x-bit, sweeper timer, state-machine ordering). Dispatch order: FIFO (oldest/lowest issue number first). Priority-based dispatching is a possible later upgrade — owner call 2026-12-05.
