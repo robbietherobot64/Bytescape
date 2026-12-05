@@ -197,3 +197,5 @@ to explain modeled logic, not to present possible defects.
 3. Never touch owner-only gate labels (`status/approved`, `status/fixed`, `status/declined`).
 
 Mechanical enforcement: `scripts/issue-truth-sweep.sh` (hourly systemd timer on test.bytescape.social) auto-clears a stale `status/agent-working` with no `dispatch started` marker within 2h and comments on unconsumed dispatch markers (>4h).
+
+Unattended dispatch: `scripts/issue-dispatch-loop.sh` (15-min cron, workstation) picks up `status/approved` and missed-cycle backlog issues and spawns agents; `scripts/issue-dispatch-doctor` reports green/red per chain link (cron+last-run, gh auth, status labels, script x-bit, sweeper timer, state-machine ordering).
