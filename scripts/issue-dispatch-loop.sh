@@ -93,10 +93,13 @@ read_state() { # $1 = {labels,comments,events} JSON
 }
 
 claim_fresh() { # $1=issue n -> 0 while a previous spawn of this issue may still be running
-  local f="$CLAIMS/$1" m sp
+  local f="$CLAIMS/$1" m sp age
   [ -f "$f" ] || return 1
   read -r m sp <"$f" || return 1
-  [ $(( $(date +%s) - sp )) -lt $((SPAWN_TIMEOUT_S + 60)) ]
+  age=$(( $(date +%s) - sp ))
+  [ "$age" -lt $((SPAWN_TIMEOUT_S + 60)) ] || return 1
+  log "claim-fresh #$1 spawn_age_s=$age marker_ts=$m (spawn may still be in flight)"
+  return 0
 }
 
 normalize_labels() { # $1=n -> strip every status/* label, set exactly status/agent-working (fires GHA marker)
@@ -183,6 +186,15 @@ for n in "${issues[@]}"; do
   read_state "$state"
   action=""
 
+  # Instrumentation: every classification below logs its outcome + key values
+  # (started_ts, owner_ts, markers_newer, marker/claim ages) so no skip is ever
+  # silent. "skip" lines are informational; only spawn lines start dispatches.
+  marker_age="-"
+  [ -n "$newest_marker_ts" ] && marker_age="$(age_s "$newest_marker_ts")"
+  claim_note=""
+  if claim_fresh "$n"; then claim_note="claim=fresh"; else claim_note="claim=stale-or-none"; fi
+  diag="started=${started_ts:-none} owner=${owner_ts:-none} markers_newer=$markers_newer marker_age_s=$marker_age working=$working statuscount=$statuscount $claim_note"
+
   if [ "$approved" = true ]; then
     # A: owner intent overrides cap. GHA (fires off our label PATCH) posts the
     # marker; after a short wait we post our own only if GHA's is absent.
@@ -191,13 +203,14 @@ for n in "${issues[@]}"; do
     else
       action="A"
     fi
+    log "eval #$n -> $action | approved=true | $diag"
   elif { [ -n "$newest_marker_ts" ] && [ "$newest_marker_ts" \> "$started_ts" ]; } \
     || { [ -n "$owner_ts" ] && [ "$owner_ts" \> "$started_ts" ] && [ "$working" = true ]; }; then
     # Pending dispatch = marker newer than last started, OR a fresh owner gate
     # action (approved/fix-rejected) with GHA already normalized the labels
     # (GHA consumes the gate label in ~9s, so label-state alone can't see it).
     # Guarantees: any owner action -> spawn attempt within one cycle.
-    if [ "$(age_s "$newest_marker_ts")" -lt "$PICKUP_DELAY_S" ]; then
+    if [ "$marker_age" != "-" ] && [ "$marker_age" -lt "$PICKUP_DELAY_S" ]; then
       action="B-too-new"
     elif [ "$markers_newer" -ge "$MAX_ATTEMPTS" ]; then
       action="park"
@@ -206,6 +219,7 @@ for n in "${issues[@]}"; do
     else
       action="B"
     fi
+    log "eval #$n -> $action | classB pending-dispatch | $diag"
   elif [ "$statuscount" -eq 0 ] && [ -n "$sweep_ts" ] && [ "$(age_s "$sweep_ts")" -ge "$SWEEP_BACKOFF_S" ]; then
     if [ "$markers_newer" -ge "$MAX_ATTEMPTS" ]; then
       action="park"
@@ -214,8 +228,10 @@ for n in "${issues[@]}"; do
     else
       action="C"
     fi
+    log "eval #$n -> $action | classC sweep-backlog sweep_ts=$sweep_ts | $diag"
   else
     action="skip"
+    log "eval #$n -> skip | no owner action, no unconsumed marker, no sweep backlog | $diag"
   fi
 
   case "$action" in
@@ -252,6 +268,9 @@ for n in "${issues[@]}"; do
     park)
       parked=$((parked + 1))
       log "parked: #$n needs owner attention (markers_newer_than_started=$markers_newer >= $MAX_ATTEMPTS)"
+      ;;
+    *-skip-*|*-too-new)
+      : # already logged via the eval line above (reason + key values)
       ;;
   esac
 done
