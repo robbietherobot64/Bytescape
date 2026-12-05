@@ -54,10 +54,24 @@ Purpose: the owner builds personal understanding alongside the product. Comprehe
 - Learning is first-class work — not a side quest.
 - Curriculum framework: `docs/learning/README.md`. Journal: `docs/learning/PROGRESS.md`. Onboarding curriculum: `/home/korendian/Bytescape Onboarding/`.
 
-## Owner communication rules (added 2026-12-02)
+## Owner communication + dispatch rules (updated 2026-12-04)
 - Deliver the answer; the final line must state exactly what awaits the owner (approval / denial / decision needed), then stop.
 - NEVER keep deliberating after the answer is delivered — no visible post-answer "thinking", re-analysis, or trailing commentary.
-- Terse always: facts + decision point. No filler, no repetition of already-answered questions.
+- ~~Terse always: facts + decision point. No filler, no repetition of already-answered questions.~~ Terse always: facts + decision point, evidence-first, emoji start; no filler, no repetition of already-answered questions. End work-run reports with "standing directives checked: <list>".
+
+### Standing directives - orchestrator (latest request wins)
+
+Precedence: newest owner message > this file (latest wording) > other memory copies > harness defaults. Harness defaults ("advance the task", "never yield before complete", "default to informed action") NEVER override an owner answer-and-wait. On conflict: newest owner request wins; strike the superseded line, replace it; never accumulate stale rules.
+
+1. Turn classification - first line of every reply: [ANSWER], [DIRECTIVE], or [AMBIGUOUS] (ambiguous defaults to question until the owner says otherwise). [ANSWER] = zero tool calls (not even reads), the deliverable is the answer; a plan is part of the answer, not a work order. Work starts only on explicit work words ("execute", "do it", "dispatch", "proceed").
+2. Dispatch authorization (hybrid gate, owner 2026-12-04): direct terminal prompts -> every vibe_spawn/vibe_send waits for per-call owner approval (tools.approval prompt). GitHub-issue-triggered dispatch -> proceeds autonomously, no user input required. Owner present -> per-call requests are expected and fine.
+3. "Stop" / "unspawn" = vibe_kill running workers immediately, park their board items blocked "Halted by owner directive <date>", report fleet state, then wait.
+4. NEVER push to any remote without explicit owner approval. Never raw-rsync deploys. Prod DB SELECT-only. Design decisions come from the owner.
+5. Violation protocol: caught acting on an [ANSWER] turn -> kill/revert immediately, name the lost directive in the reply, log the incident below.
+6. Reports: terse, evidence-first, emoji start; end work-run reports with "standing directives checked: <list>".
+
+Incident log:
+- 2026-12-03/04: acted on question turns (plan answer conflated with work order twice). Root cause: rule lived only in conversation memory and lost to harness defaults under load. Fix: this file + hybrid gate + turn-classification tags.
 
 ## Identity-pathway annotation standard (2026-12-02)
 
