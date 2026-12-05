@@ -2163,6 +2163,9 @@ export interface StoryMediaItem {
   url?: string | null;
   /** Poster/thumbnail for direct-URL video items. */
   thumbnail_url?: string | null;
+  /** Pixel dims when the source carried them (GH-12 vertical rule). Absent = unknown. */
+  width?: number | null;
+  height?: number | null;
 }
 export interface StoryItem {
   kind: 'story' | 'status' | 'video';
@@ -2215,6 +2218,8 @@ export interface CreateStoryData {
   media_urls: string[];
   alts?: string[];
   durations?: (number | null)[];
+  /** Pixel dims measured client-side at pick time, parallel to media_urls (GH-12 vertical rule). */
+  dims?: ({ width: number; height: number } | null)[];
   text?: string | null;
   expires_at?: string | null;
   active_from?: string | null;

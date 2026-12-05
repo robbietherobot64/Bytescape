@@ -4,7 +4,7 @@ import MediaLightbox from '../MediaLightbox';
 import PostChips from '../PostChips';
 import SafeMarkdown from '../SafeMarkdown';
 import { CommentReactionBar, flattenCommentRows, PostCommentThread, reactionErrorToastMessage, relinkToast } from '../PostCard';
-import { truncateToLines } from './storyItems';
+import { isKnownNonVertical, truncateToLines } from './storyItems';
 import { api, feedApi, interactionFailedToast, storiesApi, storyMediaUrl } from '../../utils/api';
 import { replyPrefillText } from '../../utils/replyPrefill';
 import type { FeedPost, StoryComment, StoryGroup, StoryItem, StoryMediaItem } from '../../utils/api';
@@ -26,7 +26,7 @@ function displaySecs(it: StoryItem): number {
   return it.media?.[0]?.duration || 5;
 }
 
-function StoryMedia({ authorDid, media, onEnded, videoRef, onTimeUpdate }: { authorDid: string; media: StoryMediaItem; onEnded?: () => void; videoRef: MutableRefObject<HTMLVideoElement | null>; onTimeUpdate?: (t: number, d: number) => void }) {
+function StoryMedia({ authorDid, media, onEnded, videoRef, onTimeUpdate, onDims }: { authorDid: string; media: StoryMediaItem; onEnded?: () => void; videoRef: MutableRefObject<HTMLVideoElement | null>; onTimeUpdate?: (t: number, d: number) => void; onDims?: (w: number, h: number) => void }) {
   const [muted, setMuted] = useState(true);
   // Federated video moments carry a direct media URL; story records serve
   // from the PDS blob route.
@@ -70,6 +70,7 @@ function StoryMedia({ authorDid, media, onEnded, videoRef, onTimeUpdate }: { aut
           playsInline
           poster={media.thumbnail_url || undefined}
           onEnded={onEnded}
+          onLoadedMetadata={(e) => onDims?.(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
           onTimeUpdate={(e) => onTimeUpdate?.(e.currentTarget.currentTime, e.currentTarget.duration || 0)}
           onPlay={() => {
             // The viewer opens on a tap, so unmuted playback is allowed in
@@ -98,7 +99,7 @@ function StoryMedia({ authorDid, media, onEnded, videoRef, onTimeUpdate }: { aut
       </>
     );
   }
-  return <img className="story-media" src={url} alt={media.alt || ''} />;
+  return <img className="story-media" src={url} alt={media.alt || ''} onLoad={(e) => onDims?.(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} />;
 }
 
 function StatusCardBody({ item }: { item: StoryItem }) {
@@ -301,6 +302,17 @@ export default function StoryViewer({
       setIi(Math.max(0, groups[p].items.length - 1));
     }
   }, [gi, ii, groups]);
+
+  // GH-12 playback backstop: measured dims convict media the ingest-time
+  // filter could not classify (dim-less story records kept by the lenient
+  // story filter). Advance exactly like a manual skip — the item never
+  // plays beyond its first frame; a last-item skip closes the viewer.
+  const handleMediaDims = useCallback(
+    (w: number, h: number) => {
+      if (isKnownNonVertical(w, h)) next();
+    },
+    [next],
+  );
 
   // Auto-advance: per-item display duration (ms/1000) or default 5s; pauses
   // while comments are open. Status cards never auto-advance: they carry
@@ -738,6 +750,7 @@ export default function StoryViewer({
                 }}
                 videoRef={mediaRef}
                 onTimeUpdate={handleTime}
+                onDims={handleMediaDims}
               />
             )
           )}
