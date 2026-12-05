@@ -235,8 +235,8 @@ spawn() { # $1=n  $2=reason  $3=captured_started_ts
     def machine:
       (contains("bytescape-pipeline"))
       or (startswith("dispatch started "))
-      or (test("^(\\\\*\\\\*Dispatch evidence|\\\\*\\\\*Fix report|\\\\*\\\\*Ticket fixed|\\\\*\\\\*Declined)"))
-      or (test("^(label corrected:|label restored:|Reconcile:|Evidence \\\\()"))
+      or (test("^(\\*\\*Dispatch evidence|\\*\\*Fix report|\\*\\*Ticket fixed|\\*\\*Declined)"))
+      or (test("^(label corrected:|label restored:|Reconcile:|Evidence \\()"))
       or (contains("dispatch done #"))
       or (startswith("dispatch claimed"))
       or (startswith("You are a dispatched fix agent"));
