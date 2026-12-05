@@ -105,9 +105,11 @@ claim_fresh() { # $1=issue n -> 0 while a previous spawn of this issue may still
 
 reconcile_issue() { # $1=issue n  $2=state JSON -> 0 = label cleared + comment posted.
   # Label-truth reconciliation: working label on, claim stale (spawn window
-  # over) and NO live process -> the dispatch died without its terminal
-  # evidence/no-fix comment. Clear status/agent-working + comment, mirroring
-  # the truth-sweeper's rule 1 but at spawn-window granularity instead of 2h.
+  # over), NO live process AND no pending dispatch marker -> the dispatch died
+  # without its terminal evidence/no-fix comment. Clear status/agent-working,
+  # restore the lifecycle label (fix-proposed on post-start gate evidence,
+  # else fix-rejected), + comment — mirroring the truth-sweeper's rule 1 but
+  # at spawn-window granularity instead of 2h.
   local n="$1" st="$2"
   # Live-dispatch guard: spawn argv carries "issue #<n> " (prompt text);
   # daemons/interactive sessions never do. Catches manual dispatches too.
@@ -115,19 +117,56 @@ reconcile_issue() { # $1=issue n  $2=state JSON -> 0 = label cleared + comment p
     log "reconcile defer #$n: live process matches 'issue #$n ' — dispatch still running"
     return 1
   fi
+  # Pending-dispatch defer: a dispatch marker NEWER than the newest
+  # "dispatch started" comment, inside the spawn window, means the round was
+  # just re-armed (owner gate -> fix-loop/GHA marker -> imminent spawn), NOT
+  # dead. Without this guard the 2026-12-05 13:40Z regression recurs: #12's
+  # status/agent-working was stripped 3 minutes after the owner's
+  # fix-rejected round re-armed it (marker 13:37:12Z), dropping the issue to
+  # a bare "bug" label while its dispatch was pending.
+  if [ -n "$newest_marker_ts" ] && [ "$newest_marker_ts" \> "$started_ts" ] \
+     && [ "$(age_s "$newest_marker_ts")" -lt $((SPAWN_TIMEOUT_S + 60)) ]; then
+    log "reconcile defer #$n: pending dispatch marker $newest_marker_ts newer than started (${started_ts:-none}) — round in flight, not dead"
+    return 1
+  fi
+  # Post the explanation FIRST and require success. api() is gh api, which
+  # takes -f/--input for bodies — curl's -d is rejected outright. On failure
+  # nothing has flipped, so the next cycle retries the whole reconcile.
+  # Lifecycle restoration (owner 2026-12-05): clearing the working label must
+  # NEVER drop the issue to a bare type label. Data-driven pick:
+  #   - a status/fix-proposed gate event newer than the last dispatch start =
+  #     the dispatch actually finished and its terminal flip partially failed
+  #     -> restore status/fix-proposed (truthful; awaits owner gate 2).
+  #   - otherwise the contract defines no post-reconcile state for a died
+  #     dispatch (OWNER-REVIEWABLE: pre-authorized default) ->
+  #     status/fix-rejected, which re-enters the fix-loop re-dispatch path
+  #     instead of leaving the issue bare.
+  local fp_ts="" restore
+  fp_ts=$(jq -r '([.events[] | select(.event == "labeled"
+            and .label.name == "status/fix-proposed") | .created_at] | max // "")' <<<"$st")
+  if [ -n "$fp_ts" ] && { [ -z "$started_ts" ] || [ "$fp_ts" \> "$started_ts" ]; }; then
+    restore="status/fix-proposed"
+  else
+    restore="status/fix-rejected"
+  fi
   # Post the explanation FIRST and require success. api() is gh api, which
   # takes -f/--input for bodies — curl's -d is rejected outright. On failure
   # nothing has flipped, so the next cycle retries the whole reconcile.
   if ! api -X POST "repos/$REPO/issues/$n/comments" \
-      -f body="${SWEEP_MARKER}"$'\n'"Reconcile: clearing \`status/agent-working\` — claim stale beyond the ${SPAWN_TIMEOUT_S}s spawn window and no matching process; the dispatch died without a terminal evidence/no-fix comment. Re-approve to re-dispatch." >/dev/null; then
+      -f body="${SWEEP_MARKER}"$'\n'"Reconcile: clearing \`status/agent-working\` — claim stale beyond the ${SPAWN_TIMEOUT_S}s spawn window, no matching process, and no pending dispatch marker; the dispatch died without a terminal evidence/no-fix comment. Lifecycle restored to \`$restore\` so the issue is never left on a bare type label." >/dev/null; then
     log "reconcile defer #$n: comment POST failed — nothing changed, retry next cycle"
     return 1
   fi
-  if ! gh issue edit "$n" --repo "$REPO" --remove-label status/agent-working >/dev/null; then
-    log "reconcile defer #$n: comment posted but label removal failed — retry next cycle"
+  # Single PATCH swaps working -> $restore: no bare-label window ever exists.
+  local labels args=()
+  labels=$(api "repos/$REPO/issues/$n" \
+    --jq '(.labels | map(.name | select(startswith("status/") | not)) + ["'"$restore"'"]) | .[]')
+  while IFS= read -r l; do [ -n "$l" ] && args+=(-f "labels[]=$l"); done <<<"$labels"
+  if ! api -X PATCH "repos/$REPO/issues/$n" "${args[@]}" >/dev/null; then
+    log "reconcile defer #$n: comment posted but label update failed — retry next cycle"
     return 1
   fi
-  log "reconcile: #$n status/agent-working cleared (dead dispatch, no terminal comment)"
+  log "reconcile: #$n status/agent-working cleared -> $restore (dead dispatch, no terminal comment)"
   return 0
 }
 
@@ -144,15 +183,18 @@ post_marker() { # $1=n  $2=reason -> prints the marker comment created_at
   api -X POST "repos/$REPO/issues/$1/comments" -f body="$(printf '%s\n\nDispatch marker — reason: %s (issue-dispatch loop re-dispatch).\n' "$DISPATCH_MARKER" "$2")" --jq '.created_at'
 }
 
-build_prompt() { # $1=n  $2=title  $3=body  $4=reason
-  jq -rn --arg n "$1" --arg title "$2" --arg body "$3" --arg reason "$4" '
+build_prompt() { # $1=n  $2=title  $3=body  $4=reason  $5=owner_guidance (verbatim, may be empty)
+  jq -rn --arg n "$1" --arg title "$2" --arg body "$3" --arg reason "$4" --arg g "$5" '
 "You are a dispatched fix agent for GitHub issue #" + $n + " (repo robbietherobot64/Bytescape) — unattended dispatch from the Bytescape issue-dispatch loop (reason: " + $reason + ").
 
 Issue title: " + $title + "
 
 Issue body (truncated):
 " + ($body[:4000]) + "
-
+" + (if $g != "" then "
+Owner guidance (verbatim from the issue owner\u2019s latest comment on this issue — a re-dispatch MUST follow it):
+" + $g + "
+" else "" end) + "
 Follow AGENTS.md \"Issue-state truth (enforced)\" EXACTLY:
 
 0. CLAIM GUARD: first re-fetch the issue comments (gh issue view '"'"'" + $n + "'"'"' --json comments). If a \"dispatch started\" comment exists that is NEWER than the newest <!-- bytescape-pipeline-dispatch --> marker, another agent already claimed this dispatch — reply with only the final line \"dispatch claimed #" + $n + "\" and exit immediately without any issue work.
@@ -172,13 +214,37 @@ End your reply with a final line: dispatch done #" + $n + " <outcome>"
 }
 
 spawn() { # $1=n  $2=reason  $3=captured_started_ts
-  local n="$1" reason="$2" started_captured="$3" title body started_now prompt logf rc
+  local n="$1" reason="$2" started_captured="$3" title body cmts started_now guidance prompt logf rc
   # Spawn-time claim re-check: a "dispatch started" newer than what we saw at
   # evaluation time means someone else claimed it — abort.
   title=$(api "repos/$REPO/issues/$n" --jq '.title')
   body=$(api "repos/$REPO/issues/$n" --jq '.body // ""')
-  started_now=$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate \
-    | jq -rs 'add | [.[] | select(.body | contains("dispatch started")) | .created_at] | max // ""')
+  cmts=$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate | jq -s 'add | sort_by(.created_at)')
+  started_now=$(jq -r '[.[] | select(.body | contains("dispatch started")) | .created_at] | max // ""' <<<"$cmts")
+  # Owner guidance (owner 2026-12-05): re-dispatches MUST carry the owner's
+  # guidance verbatim. Pick the newest comment authored by the repo OWNER
+  # (user.type == "User", author_association == "OWNER") that is newer than
+  # the last dispatch start — captures both the fix-rejected deny notes that
+  # authorize a re-dispatch round and any mid-work steering. With no prior
+  # dispatch (first pickup), any owner comment qualifies. Every comment is
+  # POSTed through the owner PAT (agent/gh/GHA text shows the same user and
+  # association), so machine-authored traffic is excluded by shape: pipeline
+  # markers, dispatch protocol lines, terminal evidence/fix reports, and
+  # loop/sweeper label-correction notes. Empty = embed nothing.
+  guidance=$(jq -r --arg st "$started_captured" '
+    def machine:
+      (contains("bytescape-pipeline"))
+      or (startswith("dispatch started "))
+      or (test("^(\\\\*\\\\*Dispatch evidence|\\\\*\\\\*Fix report|\\\\*\\\\*Ticket fixed|\\\\*\\\\*Declined)"))
+      or (test("^(label corrected:|label restored:|Reconcile:|Evidence \\\\()"))
+      or (contains("dispatch done #"))
+      or (startswith("dispatch claimed"))
+      or (startswith("You are a dispatched fix agent"));
+    [.[] | select((.user.type // "") == "User"
+        and (.author_association // "") == "OWNER"
+        and (.created_at > (if $st == "" then "1970-01-01T00:00:00Z" else $st end))
+        and (((.body // "") | machine) | not))]
+    | ((last | .body?) // "")' <<<"$cmts")
   # Skip ONLY when a dispatch started NEWER than what evaluation saw exists.
   # A bare != false-positives on empty output (spawn skip #56/#57 appeared ("")
   # at 2026-12-05T02:30) and silently no-ops the spawn — owner-reported bug.
@@ -187,11 +253,14 @@ spawn() { # $1=n  $2=reason  $3=captured_started_ts
     return 0
   fi
   echo "$newest_marker_ts $(date +%s)" >"$CLAIMS/$n"
-  prompt=$(build_prompt "$n" "$title" "$body" "$reason")
+  prompt=$(build_prompt "$n" "$title" "$body" "$reason" "$guidance")
   log "spawn: #$n reason=$reason timeout=${SPAWN_TIMEOUT_S}s"
   logf="$LOG_DIR/dispatch-$n-$(date +%s).log"
+  # Capture the prompt verbatim at log head: E2E evidence quotes the exact
+  # "Owner guidance" line the spawned agent received.
+  printf '=== dispatch prompt (issue #%s) ===\n%s\n=== end dispatch prompt ===\n' "$n" "$prompt" >"$logf"
   set +e
-  timeout "$SPAWN_TIMEOUT_S" omp -p "$prompt" >"$logf" 2>&1
+  timeout "$SPAWN_TIMEOUT_S" omp -p "$prompt" >>"$logf" 2>&1
   rc=$?
   set -e
   log "spawn done: #$n exit=$rc log=$logf"
@@ -231,7 +300,7 @@ for n in "${issues[@]}"; do
   if [ "$working" = true ] && [ "$approved" = false ] \
      && [ "$claim_ok" = false ] && [ "$reconciled" -lt 1 ]; then
     if [ "$DRY" = 1 ]; then
-      log "dry reconcile #$n: would clear status/agent-working (claim stale, no live dispatch)"
+      log "dry reconcile #$n: would clear status/agent-working + restore lifecycle label (claim stale, no live dispatch, no pending marker)"
     elif reconcile_issue "$n" "$state"; then
       reconciled=$((reconciled + 1))
       log "eval #$n -> skip | reconciled dead dispatch before classification | $diag"
