@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # issue-dispatch-loop.sh — unattended GitHub issue -> omp agent dispatch chain.
 #
-# Runs from cron every 15 minutes; flock prevents overlap. Evaluates every open
+# Runs from cron every 2 minutes; flock prevents overlap. Evaluates every open
 # issue and takes AT MOST ONE action per issue per cycle (priority A > B > C):
 #
 #   A: status/approved present -> owner intent: normalize labels to
@@ -38,7 +38,8 @@ LOCK="$HOME_DIR/loop.lock"
 LOOP_SCRIPT="$(readlink -f "$0")"
 mkdir -p "$LOG_DIR" "$CLAIMS"
 
-PICKUP_DELAY_S=300       # class B: min marker age before spawn (let interactive claim first)
+PICKUP_DELAY_S=60        # class B: min marker age before spawn (let interactive claim first;
+                         # GHA posts the marker ~9s after the label event)
 SWEEP_BACKOFF_S=1800     # class C: min age of newest sweep comment before re-dispatch
 MAX_ATTEMPTS=3           # markers newer than newest started >= this -> park
 SPAWN_TIMEOUT_S=2400     # 40min cap per spawned agent

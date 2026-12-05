@@ -58,7 +58,7 @@ jobs:
 
           Dispatch (unattended local loop — this comment is an announcement, not instructions to a human):
 
-          1. Within one 15-min cycle, the local issue-dispatch loop (cron on the workstation, \`scripts/issue-dispatch-loop.sh\`) spawns a fix agent via \`omp\` with this issue's prompt.
+          1. Within one 2-min cycle, the local issue-dispatch loop (cron on the workstation, \`scripts/issue-dispatch-loop.sh\`) spawns a fix agent via \`omp\` with this issue's prompt.
           2. The agent works in a local git worktree off \`rewrite/v2\` (branch \`fix/gh-$ISSUE_NUMBER-<slug>\`), commits **locally only** — no remote push; pushing is owner-gated.
           3. The agent comments on this issue with evidence (files touched, commands exercised) or an explicit no-fix-found, then sets \`status/fix-proposed\`.
           4. Never touches owner-only gate labels (\`status/approved\`, \`status/fixed\`, \`status/declined\`).
