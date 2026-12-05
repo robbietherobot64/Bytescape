@@ -69,6 +69,7 @@ Precedence: newest owner message > this file (latest wording) > other memory cop
 4. NEVER push to any remote without explicit owner approval. Never raw-rsync deploys. Prod DB SELECT-only. Design decisions come from the owner.
 5. Violation protocol: caught acting on an [ANSWER] turn -> kill/revert immediately, name the lost directive in the reply, log the incident below.
 6. Reports: terse, evidence-first, emoji start; end work-run reports with "standing directives checked: <list>".
+7. Commit-on-done (owner 2026-12-05): fixes are committed as soon as they are done - no fix work is left uncommitted; commits are local only, pushes still require explicit owner approval.
 
 Incident log:
 - 2026-12-03/04: acted on question turns (plan answer conflated with work order twice). Root cause: rule lived only in conversation memory and lost to harness defaults under load. Fix: this file + hybrid gate + turn-classification tags.
@@ -212,5 +213,4 @@ to explain modeled logic, not to present possible defects.
 
 Mechanical enforcement: `scripts/issue-truth-sweep.sh` (hourly systemd timer on test.bytescape.social) auto-clears a stale `status/agent-working` when no `dispatch started` comment was posted within the last 2h, and comments on unconsumed dispatch markers (>4h). On both paths the sweeper also queues a replacement dispatch marker (park cap: loop's `MAX_ATTEMPTS`=3) so an issue detected with no agent is never left stranded.
 
-Unattended dispatch: `scripts/issue-dispatch-loop.sh` (2-min cron, workstation) picks up `status/approved` and missed-cycle backlog issues and spawns agents; `scripts/issue-dispatch-doctor` reports green/red per chain link (cron+last-run, gh auth, status labels, script x-bit, sweeper timer, state-machine ordering). Dispatch order: FIFO (oldest/lowest issue number first). Priority-based dispatching is a possible later upgrade — owner call 2026-12-05.
-
+Unattended dispatch: `scripts/issue-dispatch-loop.sh` (2-min cron, workstation) picks up `status/approved` and missed-cycle backlog issues and spawns agents; class D additionally invokes `scripts/issue-deploy.sh` for any `status/fixed` issue (open or recently closed) — EXACTLY ONE prod deploy per fix commit, with all skip gates (frozen file, no fix branch, sha consumed in ledger `~/Bytescape-dispatch/deploys/ledger` or an on-issue `<!-- bytescape-pipeline-deploy -->` proof comment) inside the helper. `scripts/issue-dispatch-doctor` reports green/red per chain link (cron+last-run, gh auth, status labels, script x-bit, sweeper timer, state-machine ordering). Dispatch order: FIFO (oldest/lowest issue number first) — priority-based dispatching is a possible later upgrade, owner call 2026-12-05.
