@@ -20,6 +20,8 @@ export function videoPostToStoryItem(p: FeedPost): StoryItem {
         duration: null,
         url: m.url,
         thumbnail_url: m.thumbnail_url ?? null,
+        width: m.width ?? null,
+        height: m.height ?? null,
       }
     : null;
   return {
@@ -42,6 +44,21 @@ export function videoPostToStoryItem(p: FeedPost): StoryItem {
     reply_count: p.replies_count,
     post: p,
   };
+}
+
+/**
+ * GH-12 vertical rule, client twin of the server's `dims_are_vertical`
+ * (bytescape-server/src/api/feed/normalize.rs) — the two MUST agree. Stories
+ * shows portrait content only, so square counts as non-vertical. "Known
+ * non-vertical" means dims were measured AND height does not exceed width;
+ * unknown dims are NOT non-vertical (dim-less story media is kept and
+ * measured at playback instead).
+ */
+export function isKnownNonVertical(
+  w: number | null | undefined,
+  h: number | null | undefined,
+): boolean {
+  return !!w && !!h && w > 0 && h > 0 && h <= w;
 }
 
 /**
