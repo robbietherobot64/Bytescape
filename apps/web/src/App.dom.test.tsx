@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
+import { describe, expect, it, beforeEach, afterEach, vi, type Mock } from "vitest";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import App from "./App";
@@ -161,6 +161,88 @@ describe("landing gate (?theme param)", () => {
     expect(window.location.search).toBe("?theme=myspace");
     expect(container.querySelector(".lp-skin-myspace")).not.toBeNull();
     expect(container.querySelector(".lp")).not.toBeNull();
+  });
+});
+
+// Regression: owner-reported "GET /api/notifications -> 401 while logging
+// in". The mount-time events-notification poll must not hit the authenticated
+// endpoint before a session exists (no bytescape_token ⇒ phase 'login'/'app'
+// never mounts ⇒ zero notification fetches — the 401 came from api() calling
+// it while unauthenticated). With a token present (phase 'app') the poll still
+// runs — SidebarNav's badge depends on it — so behavior is preserved.
+describe("notifications poll auth gating", () => {
+  /** Test seam: the fetch spy's callable contract (mock call recording comes
+   * from vitest's Mock wrapper around it). */
+  type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
+  let container: HTMLDivElement;
+  let root: Root;
+  let fetchMock: Mock<FetchLike>;
+
+  const mountApp = async () => {
+    window.history.replaceState({}, "", "/app");
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(createElement(App));
+      // Drain mount effects + the notification poll's fetch promise.
+      await new Promise<void>((r) => setTimeout(r, 0));
+      await new Promise<void>((r) => setTimeout(r, 0));
+    });
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    fetchMock = vi.fn<FetchLike>(async () => new Response('{"error":"no route"}', {
+      status: 404,
+      headers: { "content-type": "application/json" },
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    // jsdom ships no matchMedia; app-shell components may probe it.
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    // jsdom ships no IntersectionObserver; FeedLayout's sentinel creates one
+    // as soon as the feed mounts (token-present test reaches the shell).
+    class IOStub {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() { return []; }
+    }
+    (globalThis as Record<string, unknown>).IntersectionObserver = IOStub;
+  });
+
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.restoreAllMocks();
+  });
+
+  it("does not call /api/notifications without a session token", async () => {
+    await mountApp();
+    let notificationCalls = 0;
+    for (const call of fetchMock.mock.calls) {
+      if (String(call[0]).includes("/api/notifications")) notificationCalls += 1;
+    }
+    expect(notificationCalls).toBe(0);
+  });
+
+  it("still polls /api/notifications when a session token is present", async () => {
+    localStorage.setItem("bytescape_token", "test-token");
+    await mountApp();
+    let notificationCalls = 0;
+    for (const call of fetchMock.mock.calls) {
+      if (String(call[0]).includes("/api/notifications")) notificationCalls += 1;
+    }
+    expect(notificationCalls).toBeGreaterThan(0);
   });
 });
 

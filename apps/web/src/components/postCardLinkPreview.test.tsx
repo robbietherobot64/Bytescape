@@ -48,6 +48,9 @@ function textPost(content: string): FeedPost {
 
 const linkCardCount = (html: string) => (html.match(/post-link-card/g) || []).length;
 
+const YT_WATCH = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+const YT_SHORT = 'https://youtu.be/dQw4w9WgXcQ';
+
 describe('link previews (owner issues #9, #24)', () => {
   it('#9: two content URLs render exactly one LinkPreview card', () => {
     const html = renderToStaticMarkup(
@@ -82,5 +85,38 @@ describe('link previews (owner issues #9, #24)', () => {
     // … and the YouTube embed markup stays away entirely.
     expect(html).not.toContain('youtube-embed');
     expect(html).not.toContain('youtube-nocookie');
+  });
+
+  it('#24: one video URL repeated in content renders exactly one YouTube preview', () => {
+    const html = renderToStaticMarkup(
+      createElement(PostCard, {
+        // Same video in two surface forms (full watch URL + short link, both
+        // extract the same id) — one video must stay ONE preview (owner
+        // rejection: "now TWO youtube previews per post, only one should show").
+        post: textPost(`Watch ${YT_WATCH} — or short: ${YT_SHORT}`),
+      }),
+    );
+    // Count rendered video embeds via the iframe class — the URL text
+    // itself never carries `youtube-embed`.
+    expect((html.match(/youtube-embed/g) || []).length).toBe(1); // RED: no dedupe across extracted URLs
+  });
+
+  it('#24: duplicate embed entries for one video render exactly one preview', () => {
+    const html = renderToStaticMarkup(
+      createElement(PostCard, {
+        // Server may store a `youtube` embed AND an og `link` twin for the
+        // same watch URL — both buckets pass the yt filter today. Non-empty
+        // embeds switch off content extraction, so only embed buckets render.
+        post: {
+          ...textPost(''),
+          embeds: [
+            { kind: 'youtube', url: YT_WATCH },
+            { kind: 'link', url: YT_WATCH },
+          ],
+        } as FeedPost,
+      }),
+    );
+    expect((html.match(/youtube-embed/g) || []).length).toBe(1); // RED: two embed entries → two iframes
+    expect(linkCardCount(html)).toBe(0); // and no stray link card either
   });
 });

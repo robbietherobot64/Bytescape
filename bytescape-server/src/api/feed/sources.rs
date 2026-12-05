@@ -3269,6 +3269,19 @@ pub(crate) fn view_embed_to_db_json(embed: &serde_json::Value) -> Option<serde_j
     let etype = embed.get("$type").and_then(|v| v.as_str()).unwrap_or("");
     let mut out: Vec<serde_json::Value> = Vec::new();
 
+    // Copy an optional aspectRatio {width,height} pair onto a compact entry —
+    // the only dimension signal short of fetching the media (issue #12).
+    let with_dims = |entry: &mut serde_json::Value, src: &serde_json::Value| {
+        if let Some(ar) = src.get("aspectRatio") {
+            if let Some(w) = ar.get("width").and_then(|v| v.as_u64()) {
+                entry["width"] = serde_json::json!(w);
+            }
+            if let Some(h) = ar.get("height").and_then(|v| v.as_u64()) {
+                entry["height"] = serde_json::json!(h);
+            }
+        }
+    };
+
     if etype.contains("images") || etype.contains("gallery") {
         for img in embed.get("images").or_else(|| embed.get("items")).and_then(|v| v.as_array()).into_iter().flatten() {
             // fullsize: https://cdn.bsky.app/img/feed_fullsize/plain/{did}/{cid}@jpeg
@@ -3279,12 +3292,14 @@ pub(crate) fn view_embed_to_db_json(embed: &serde_json::Value) -> Option<serde_j
                 .and_then(|s| s.split('@').next())
                 .filter(|s| !s.is_empty());
             if let Some(cid) = cid {
-                out.push(serde_json::json!({
+                let mut entry = serde_json::json!({
                     "type": "image",
                     "cid": cid,
                     "mime_type": "image/jpeg",
                     "alt": img.get("alt").and_then(|v| v.as_str()).unwrap_or(""),
-                }));
+                });
+                with_dims(&mut entry, img);
+                out.push(entry);
             }
         }
     } else if etype.contains("video") {
@@ -3309,6 +3324,7 @@ pub(crate) fn view_embed_to_db_json(embed: &serde_json::Value) -> Option<serde_j
                 .and_then(|v| v.as_str())
                 .filter(|s| !s.is_empty());
             let mut entry = serde_json::json!({ "type": "video", "cid": cid });
+            with_dims(&mut entry, embed);
             if let Some(u) = thumb_raw {
                 let last = u
                     .rsplit('/')

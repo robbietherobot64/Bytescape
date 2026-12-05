@@ -18,6 +18,7 @@ use tracing::warn;
 use uuid::Uuid;
 
 use crate::api::feed::sources::{get_followed_handles, resolve_followed_dids};
+use crate::api::feed::FeedPost;
 use crate::api::follow::extract_user_id;
 use crate::{error::AppError, AppState};
 
@@ -516,6 +517,66 @@ fn retain_story_nsfw_pref(pref: crate::db::users::NsfwPref, items: &mut Vec<Stor
     }
 }
 
+/// Vertical-only Stories rule (issue #12): Stories shows portrait content
+/// only — "no horizontal or other dimension content", so square is excluded
+/// too. An entry is *known vertical* iff both dims are present and height
+/// strictly exceeds width.
+fn dims_are_vertical(width: Option<i64>, height: Option<i64>) -> bool {
+    matches!((width, height), (Some(w), Some(h)) if w > 0 && h > w)
+}
+
+fn attachment_is_vertical(m: &crate::api::feed::MediaAttachment) -> bool {
+    dims_are_vertical(m.width.map(|v| v as i64), m.height.map(|v| v as i64))
+}
+
+/// The media a rail video moment displays: the first video attachment, else
+/// the first attachment — mirrors the client's `videoPostToStoryItem` pick.
+fn rail_video_is_vertical(p: &FeedPost) -> bool {
+    p.media
+        .iter()
+        .find(|m| {
+            m.mime_type
+                .as_deref()
+                .map(|t| t.starts_with("video"))
+                .unwrap_or(false)
+        })
+        .or_else(|| p.media.first())
+        .map(attachment_is_vertical)
+        .unwrap_or(false)
+}
+
+/// Strict keep for rail video moments: only posts whose display media is
+/// KNOWN vertical survive. Bluesky videos carry uploader-declared aspectRatio
+/// (preserved at ingest since this fix); posts without dims — pre-fix rows
+/// still inside the 48h window, AP attachments that declare none — are
+/// dropped rather than risk showing horizontal content. The rail over-fetches
+/// to compensate while the index refills.
+fn retain_vertical_videos(videos: &mut Vec<FeedPost>) {
+    videos.retain(rail_video_is_vertical);
+}
+
+/// Lenient keep for story-record media: drop entries with KNOWN non-vertical
+/// dims, keep entries without dims — Pixelfed/AP stories never carry dims and
+/// are vertical-first by platform design, so dropping unknowns would empty
+/// those circles' rings. Items whose media array empties are removed; status
+/// items (media None) pass through untouched.
+fn retain_vertical_story_media(items: &mut Vec<StoryItem>) {
+    items.retain_mut(|i| {
+        let Some(media) = i.media.as_mut().and_then(|m| m.as_array_mut()) else {
+            return true;
+        };
+        media.retain(|e| {
+            let w = e.get("width").and_then(|v| v.as_i64());
+            let h = e.get("height").and_then(|v| v.as_i64());
+            match (w, h) {
+                (Some(w), Some(h)) => dims_are_vertical(Some(w), Some(h)),
+                _ => true,
+            }
+        });
+        !media.is_empty()
+    });
+}
+
 async fn rail_handler(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -525,7 +586,13 @@ async fn rail_handler(
     // the viewer's interest/hashtag scope — the rail populates from these even
     // when nobody in the circle posts stories yet.
     let ctx = crate::api::feed::sources::GroupScopeCtx::resolve(&state.db, Some(user_id)).await;
-    let mut videos = crate::api::feed::sources::fetch_interest_video_posts(&state.db, &ctx, 12).await;
+    // Over-fetch 3× so the vertical-only filter (issue #12) still leaves a
+    // near-full rail while pre-fix rows without dims drain out of the 48h
+    // window; filter BEFORE profile/reaction work so dropped posts cost
+    // nothing downstream.
+    let mut videos = crate::api::feed::sources::fetch_interest_video_posts(&state.db, &ctx, 36).await;
+    retain_vertical_videos(&mut videos);
+    videos.truncate(12);
     // Same author-identity resolution as the feed cards (owner: ATProto
     // authors rendered as @did:plc:… fragments in the rail) — the
     // appview_did_handle cache + remote resolve fills handles/avatars for
@@ -604,6 +671,9 @@ async fn rail_handler(
     items.extend(fetch_active_statuses(&state.db, &dids, &styles).await?);
     // Text-tag NSFW gate (#8): same rule as the videos above.
     retain_story_nsfw_pref(pref, &mut items);
+    // Vertical-only rule (#12): drop story media with known non-vertical
+    // dims before grouping so emptied authors vanish from the rail.
+    retain_vertical_story_media(&mut items);
 
     let authors = author_info(&state.db, &dids).await;
     let uris: Vec<String> = items.iter().map(|i| i.uri.clone()).collect();
@@ -650,6 +720,9 @@ async fn explorer_handler(
             .flatten();
     let pref = crate::db::users::NsfwPref::from_db(show_nsfw.as_deref().unwrap_or(""));
     retain_story_nsfw_pref(pref, &mut items);
+    // Vertical-only rule (#12): the explorer is a casual surface like the
+    // rail — same story-media filter before grouping/total are computed.
+    retain_vertical_story_media(&mut items);
     let authors = author_info(&state.db, &dids).await;
     let uris: Vec<String> = items.iter().map(|i| i.uri.clone()).collect();
     let seen_uris = fetch_seen(&state.db, &user_id.to_string(), &uris).await;
@@ -949,17 +1022,19 @@ pub(crate) async fn write_record(
     collection: &str,
     rkey: &str,
     record: &serde_json::Value,
+    federate: bool,
 ) -> Result<(), AppError> {
     match id {
         AtId::Native(did) => {
             match crate::pds::create_record_internal(
-                db, did, collection, Some(rkey), record, Some(&state.config.domain),
+                db, did, collection, Some(rkey), record, Some(&state.config.domain), federate,
             )
             .await
             {
                 Ok(_) => Ok(()),
                 Err(e) if e.to_string().contains("already a value") => {
-                    crate::pds::put_record_internal(db, did, collection, rkey, record).await?;
+                    crate::pds::put_record_internal(db, did, collection, rkey, record, federate)
+                        .await?;
                     Ok(())
                 }
                 Err(e) => Err(e),
@@ -1051,10 +1126,27 @@ pub struct CreateStoryRequest {
     pub media_urls: Vec<String>,
     pub alts: Option<Vec<String>>,
     pub durations: Option<Vec<Option<i64>>>,
+    /// Optional per-item display dimensions measured by the composer at file
+    /// pick time (issue #12) — parallel to `media_urls`; null/absent entries
+    /// mean unknown. Stored on the record so every reader can apply the
+    /// vertical-only Stories rule.
+    pub dims: Option<Vec<Option<StoryMediaDim>>>,
     pub text: Option<String>,
     pub expires_at: Option<String>,
     pub active_from: Option<String>,
     pub pinned: Option<bool>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct StoryMediaDim {
+    pub width: i64,
+    pub height: i64,
+}
+
+impl StoryMediaDim {
+    fn valid(&self) -> bool {
+        self.width > 0 && self.height > 0
+    }
 }
 
 /// POST /api/stories — publish a com.bytescape.story to the author's PDS and
@@ -1090,15 +1182,29 @@ async fn create_story_handler(
         let kind = if mime.starts_with("video") { "video" } else { "image" };
         let alt = req.alts.as_ref().and_then(|a| a.get(i)).cloned().unwrap_or_default();
         let duration = req.durations.as_ref().and_then(|d| d.get(i).copied()).flatten().map(|d| d.clamp(1, 300));
-        record_items.push(serde_json::json!({
+        let dims = req
+            .dims
+            .as_ref()
+            .and_then(|d| d.get(i).copied())
+            .flatten()
+            .filter(|d| d.valid());
+        let mut record_item = serde_json::json!({
             kind: {"$type": "blob", "ref": {"$link": cid}, "mimeType": mime, "size": size},
             "alt": alt,
             "duration": duration,
-        }));
-        // The index serves the flat media shape the consumer produces.
-        media_items.push(serde_json::json!({
+        });
+        let mut media_item = serde_json::json!({
             "type": kind, "cid": cid, "mime_type": mime, "alt": alt, "duration": duration,
-        }));
+        });
+        if let Some(d) = dims {
+            record_item["width"] = serde_json::json!(d.width);
+            record_item["height"] = serde_json::json!(d.height);
+            media_item["width"] = serde_json::json!(d.width);
+            media_item["height"] = serde_json::json!(d.height);
+        }
+        record_items.push(record_item);
+        // The index serves the flat media shape the consumer produces.
+        media_items.push(media_item);
     }
 
     let now = chrono::Utc::now();
@@ -1122,7 +1228,7 @@ async fn create_story_handler(
         AtId::Native(d) => d.clone(),
         AtId::Linked(a) => a.external_id.clone(),
     };
-    write_record(&state.db, &state, &id, "com.bytescape.story", &rkey, &record).await?;
+    write_record(&state.db, &state, &id, "com.bytescape.story", &rkey, &record, true).await?;
     let uri = format!("at://{}/com.bytescape.story/{}", author_did, rkey);
 
     // Self-index (firehose loopback is not guaranteed for our own PDS).
@@ -1181,7 +1287,7 @@ async fn create_story_handler(
             "createdAt": now.to_rfc3339(),
             "durationMinutes": 1440,
         });
-        if let Err(e) = write_record(&state.db, &state, &id, "app.bsky.actor.status", "self", &status_record).await {
+        if let Err(e) = write_record(&state.db, &state, &id, "app.bsky.actor.status", "self", &status_record, true).await {
             warn!("[STORIES] caption mirror failed for {}: {}", uri, e);
         } else {
             let expires = now + chrono::Duration::minutes(1440);
@@ -1243,7 +1349,7 @@ async fn set_status_handler(
             "external": {"uri": uri, "title": "", "description": ""}
         });
     }
-    write_record(&state.db, &state, &id, "app.bsky.actor.status", "self", &record).await?;
+    write_record(&state.db, &state, &id, "app.bsky.actor.status", "self", &record, true).await?;
 
     let author_did = match &id {
         AtId::Native(d) => d.clone(),
@@ -1642,9 +1748,17 @@ fn story_from_json(v: &serde_json::Value) -> Option<(String, chrono::DateTime<ch
         let kind = if mime.starts_with("video") { "video" } else { "image" };
         let alt = it.get("alt").and_then(|a| a.as_str()).unwrap_or("");
         let duration = it.get("duration").and_then(|d| d.as_i64()).map(|d| d.clamp(1, 300));
-        items.push(serde_json::json!({
+        let mut entry = serde_json::json!({
             "type": kind, "cid": cid, "mime_type": mime, "alt": alt, "duration": duration,
-        }));
+        });
+        // Optional uploader-declared dims (issue #12), same rule as the
+        // firehose parser.
+        for k in ["width", "height"] {
+            if let Some(v) = it.get(k).and_then(|v| v.as_i64()).filter(|v| *v > 0) {
+                entry[k] = serde_json::json!(v);
+            }
+        }
+        items.push(entry);
     }
     if items.is_empty() {
         return None;
@@ -2020,5 +2134,153 @@ mod tests {
         // ScopeMissingError only matches as a substring token, not inside
         // unrelated prose.
         assert!(map_linked_write_error("scoped missing err").is_none());
+    }
+
+    // --- Vertical-only Stories rule (issue #12) ----------------------------
+
+    fn media_attachment(mime: &str, width: Option<u32>, height: Option<u32>) -> crate::api::feed::MediaAttachment {
+        crate::api::feed::MediaAttachment {
+            url: "https://example.test/m".into(),
+            thumbnail_url: None,
+            mime_type: Some(mime.into()),
+            width,
+            height,
+            alt_text: None,
+        }
+    }
+
+    fn video_post(media: Vec<crate::api::feed::MediaAttachment>) -> FeedPost {
+        FeedPost {
+            id: "at://did:plc:x/app.bsky.feed.post/1".to_string(),
+            source: "bluesky".to_string(),
+            author: crate::api::feed::AuthorInfo {
+                handle: "@a.bsky.social".to_string(),
+                display_name: None,
+                avatar: None,
+            },
+            content: String::new(),
+            content_type: "video".to_string(),
+            media,
+            embeds: vec![],
+            likes_count: 0,
+            shares_count: 0,
+            replies_count: 0,
+            created_at: String::new(),
+            url: None,
+            thread_id: None,
+            start_time: None,
+            end_time: None,
+            location: None,
+            display_name: None,
+            action_text: None,
+            group_name: None,
+            group: None,
+            upvotes: None,
+            downvotes: None,
+            my_vote: None,
+            reaction_counts: None,
+            user_reaction: None,
+            cid: None,
+            author_url: None,
+            reposted_by: None,
+            boosted_by: None,
+            quoted_post_uri: None,
+            is_reshare: None,
+            original_post: None,
+            is_own: None,
+            is_following: None,
+            follow_pending: None,
+            cross_posts: vec![],
+            matched_sources: vec![],
+            labels: vec![],
+            nsfw: false,
+            author_external_id: None,
+        }
+    }
+
+    #[test]
+    fn vertical_rule_truth_table() {
+        // Portrait passes; landscape AND square are "other dimension content"
+        // per the issue; unknown/incomplete dims are never vertical.
+        assert!(dims_are_vertical(Some(1080), Some(1920)));
+        assert!(dims_are_vertical(Some(720), Some(721)));
+        assert!(!dims_are_vertical(Some(1920), Some(1080)));
+        assert!(!dims_are_vertical(Some(1080), Some(1080)), "square excluded");
+        assert!(!dims_are_vertical(None, Some(1920)));
+        assert!(!dims_are_vertical(Some(1080), None));
+        assert!(!dims_are_vertical(None, None));
+        assert!(!dims_are_vertical(Some(0), Some(1920)));
+    }
+
+    #[test]
+    fn rail_videos_keep_only_known_vertical() {
+        let mut videos = vec![
+            video_post(vec![media_attachment("video/mp4", Some(1080), Some(1920))]),
+            video_post(vec![media_attachment("video/mp4", Some(1920), Some(1080))]),
+            video_post(vec![media_attachment("video/mp4", Some(1080), Some(1080))]),
+            video_post(vec![media_attachment("video/mp4", None, None)]),
+            // Display media is the first VIDEO attachment even when an image
+            // leads the attachment list (mirrors videoPostToStoryItem).
+            video_post(vec![
+                media_attachment("image/jpeg", Some(2000), Some(1000)),
+                media_attachment("video/mp4", Some(1080), Some(1920)),
+            ]),
+        ];
+        retain_vertical_videos(&mut videos);
+        assert_eq!(videos.len(), 2, "portrait video + portrait-primary survive");
+        assert!(videos.iter().all(|v| rail_video_is_vertical(v)));
+    }
+
+    #[test]
+    fn story_media_drops_known_non_vertical_keeps_unknown() {
+        let mut story = item("story", "did:plc:a", "u1", "2026-11-01T00:00:00+00:00", None);
+        story.media = Some(serde_json::json!([
+            {"type": "video", "cid": "a", "width": 1920, "height": 1080},
+            {"type": "video", "cid": "b", "width": 1080, "height": 1920},
+            {"type": "image", "cid": "c"},
+        ]));
+        let mut horizontal_only = item("story", "did:plc:a", "u2", "2026-11-01T00:00:00+00:00", None);
+        horizontal_only.media = Some(serde_json::json!([
+            {"type": "image", "cid": "d", "width": 1200, "height": 800},
+        ]));
+        let mut square_only = item("story", "did:plc:a", "u3", "2026-11-01T00:00:00+00:00", None);
+        square_only.media = Some(serde_json::json!([
+            {"type": "image", "cid": "e", "width": 640, "height": 640},
+        ]));
+        // Unknown dims (Pixelfed/AP stories never carry them) are kept.
+        let mut unknown = item("story", "did:plc:b", "u4", "2026-11-01T00:00:00+00:00", None);
+        unknown.media = Some(serde_json::json!([
+            {"type": "image", "cid": "f"},
+        ]));
+        // Status items carry no media and pass through.
+        let status = item("status", "did:plc:a", "u5", "2026-11-01T00:00:00+00:00", Some("hi"));
+
+        let mut items = vec![story, horizontal_only, square_only, unknown, status];
+        retain_vertical_story_media(&mut items);
+        let uris: Vec<&str> = items.iter().map(|i| i.uri.as_str()).collect();
+        assert_eq!(uris, vec!["u1", "u4", "u5"]);
+        let kept_media = items[0].media.as_ref().unwrap().as_array().unwrap();
+        assert_eq!(kept_media.len(), 2, "horizontal entry dropped, vertical + unknown kept");
+        assert_eq!(kept_media[0]["cid"], "b");
+    }
+
+    #[test]
+    fn catchup_preserves_item_dims() {
+        let v = serde_json::json!({
+            "uri": "at://did:plc:x/com.bytescape.story/abc",
+            "value": {
+                "createdAt": "2026-11-01T12:00:00Z",
+                "items": [
+                    {"video": {"ref": {"$link": "bafyv"}, "mimeType": "video/mp4"}, "width": 1080, "height": 1920},
+                    {"image": {"ref": {"$link": "bafyi"}, "mimeType": "image/jpeg"}}
+                ]
+            }
+        });
+        let rec = v.get("value").unwrap();
+        let (_, _, _, _, _, _, items, _, _) = story_from_json(rec).unwrap();
+        let arr = items.as_array().unwrap();
+        assert_eq!(arr[0]["width"], 1080);
+        assert_eq!(arr[0]["height"], 1920);
+        assert!(arr[1].get("width").is_none(), "absent dims stay absent");
     }
 }

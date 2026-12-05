@@ -164,6 +164,7 @@ impl PdsAccount {
             Some("self"),
             &profile_record,
             Some(domain),
+            true,
         ).await {
             tracing::warn!("[PDS] Failed to create initial profile record for {}: {}", handle, e);
         }
