@@ -27,6 +27,27 @@ Supporting evidence:
 - Cron line installed: `*/15 * * * * …/scripts/issue-dispatch-loop.sh >> ~/Bytescape-dispatch/logs/loop.log 2>&1`.
 - Pointers added to AGENTS.md (Issue-state truth section) and `docs/tickets/pipeline-design.md` §10.
 
+## Root causes 2–3 (found 2026-12-05 12:2x, owner-reported: "12:16 re-triage did nothing")
+
+After the loop was installed, #56 still produced `agent-working` with no agent for hours. Three stacked causes, all verified against live evidence:
+
+1. **Spawn guard false-positive skip (silent no-op).** `spawn()` re-checked `if [ "$started_now" != "$started_captured" ]` — a bare `!=`. When the re-fetch `jq … | max // ""` returned `""` (transient empty parse at 02:30, both #56 and #57), `"" != <captured>` fired and spawn `return 0`ed with `spawn skip … appeared ("")`. #57 recovered on a later cycle; #56 never did — no `dispatch started` comment ever exists on #56, so every subsequent attempt could false-positive the same way. **Fix (commit `c002bdc9`):** skip only when `started_now` is non-empty AND newer than captured (`[ -n "$started_now" ] && { [ -z "$started_captured" ] || [ "$started_now" \> "$started_captured" ] }`).
+2. **Park pre-empted class-B recovery.** #56's spawn skips meant no `dispatch started` ever existed → `started_ts=""` → every marker GHA posted (19:26, 19:45, 02:30, 12:16:25) counted as `markers_newer_than_started` → ≥3 → `park` on **every tick 04:45→12:15** (`parked: #56 needs owner attention` ×16). Park is the autonomous-retry cap; it correctly requires owner attention, but the owner *had* acted (12:16:15 `status/approved`), and the old baseline never rebased → cap permanently trapped an owner-acted issue. **Fix (commit `1da95e34`):** class B now also enters via `owner_ts > started_ts && working=true` — owner action rebases the marker baseline (`markers_newer` recomputed vs `max(started_ts, owner_ts)`), so a post-action marker counts 1, never parks.
+3. **Not causal, verified out:** cron healthy all day (ticks :00/:15/:30/:45; two transient `error connecting to api.github.com` cycles at 10:00/12:00 self-recovered next tick); `claim_fresh` correct (claims 23/24/57 all >2460s stale; **#56 had no claim file at all**); no `A-skip-claim-fresh` line ever logged. GHA consumed `status/approved` at 12:16:24 (9s) and set `status/agent-working` + marker 12:16:25 — normalize-to-agent-working is by design, not a bug.
+
+**Diagnostic gap noted:** skip actions (`*-skip-claim-fresh`, `B-too-new`) have no `case` pattern → silent, uncounted in the loop summary — they contributed to the opaque failure. Candidate improvement, not changed (no evidence they fired incorrectly).
+
+## Live replay (acceptance, 2026-12-05 12:30)
+
+Owner re-triaged #56 at 12:16:15 (`status/approved`; GHA normalized at 12:16:24→25). With both fixes live:
+
+- `12:30:17Z spawn: #56 reason=unconsumed dispatch marker timeout=2400s`
+- claim `~/Bytescape-dispatch/claims/56` written 12:30:25
+- `dispatch started` comment posted on #56 at **12:30:37Z**
+- labels exactly `["bug", "status/agent-working"]` — ordering invariant held
+
+Chain closed: owner action → GHA marker → next cycle (≤15 min) → spawn → agent claim comment → labels truthful.
+
 ## Ordering invariant (deliverable 3)
 
 Defined in contract (pipeline-design §2 state machine): **exactly one `status/*` label at a time**, and per AGENTS.md `status/agent-working` only together with a `dispatch started` comment — both checked by doctor link 6. **Gap:** no cross-issue dispatch priority order is defined anywhere in the docs; the loop iterates ascending issue number (stable, deterministic). Surface to owner — not invented policy.
