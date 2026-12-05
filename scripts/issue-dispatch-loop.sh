@@ -29,6 +29,23 @@
 # (NEVER pushes), and ends with an evidence/no-fix comment + status/fix-proposed.
 # Claims file per issue prevents double-spawn while an attempt is in flight.
 #
+# Round/crash semantics (fix 2026-12-05, invariants I1–I5):
+#   * A dead dispatch (crash) is NEVER a gate-2 denial: reconcile_issue() posts
+#     a truthful crash comment + bounded crash re-dispatch marker
+#     (MAX_CRASH_RETRIES=2 per owner gate action, reconstructed from
+#     `<!-- bytescape-pipeline-crash -->` comments newer than the newest owner
+#     gate event), and parks at status/triage with a truthful "crashed N times
+#     without evidence — needs human" reason when the bound is exhausted. It
+#     never sets status/fix-rejected (that would fire GHA fix-loop and
+#     fabricate a denial round) and never emits a "Fix rejected" comment.
+#   * Real gate-2 denials are finalized by reconcile_denial() BEFORE
+#     classification: GHA fix-loop.yml's canned round comment is verified
+#     against a real owner notes comment and rewritten in place with a
+#     verbatim citation (author + ISO timestamp + source URL + quoted body);
+#     the 3rd REAL denial parks at status/triage with NO 4th dispatch (class B
+#     refuses to spawn on status/triage issues). Rounds are reconstructable:
+#     count the comments carrying `<!-- bytescape-pipeline-round -->`.
+#
 # Auth: GH_CONFIG_DIR snap path + `gh auth token` captured into a variable —
 # the token is NEVER echoed. --dry-run evaluates and logs only.
 set -euo pipefail
@@ -36,6 +53,11 @@ set -euo pipefail
 REPO="robbietherobot64/Bytescape"
 DISPATCH_MARKER='<!-- bytescape-pipeline-dispatch -->'
 SWEEP_MARKER='<!-- bytescape-pipeline-truth-sweep -->'
+CRASH_MARKER='<!-- bytescape-pipeline-crash -->'
+ROUND_MARKER='<!-- bytescape-pipeline-round -->'
+# Identifies a canonical (loop-written) round comment vs GHA's canned text;
+# dedup/rewrite decisions key on this signature.
+ROUND_CANON_SIG='<!-- bytescape-bot: round-canonical -->'
 export GH_CONFIG_DIR="${GH_CONFIG_DIR:-$HOME/snap/gh/640/.config/gh}"
 export PATH="$HOME/.local/bin:$PATH"
 
@@ -62,6 +84,18 @@ PICKUP_DELAY_S=60        # class B: min marker age before spawn (let interactive
 SWEEP_BACKOFF_S=1800     # class C: min age of newest sweep comment before re-dispatch
 MAX_ATTEMPTS=3           # markers newer than newest started >= this -> park
 SPAWN_TIMEOUT_S=2400     # 40min cap per spawned agent
+MAX_CRASH_RETRIES=2      # crash re-dispatches per owner gate action (I1); a
+                         # 3rd crash parks at status/triage with a truthful
+                         # "crashed N times — needs human" reason. Reconstructs
+                         # as: CRASH_MARKER comments newer than the newest
+                         # status/approved|status/fix-rejected label event.
+DENIAL_GRACE_S=90        # denial finalization (I2/I3): GHA fix-loop posts its
+                         # canned round comment ~9s after the fix-rejected
+                         # label event; defer classification this long before
+                         # self-posting a canonical round comment ourselves
+DENIAL_NOTES_MAX_AGE_S=86400 # owner-notes citation window around the denial
+                         # label event: the qualifying notes comment may land
+                         # just before the flip or up to 24h after it
 
 DRY=0
 for a in "$@"; do case "$a" in --dry-run) DRY=1 ;; esac; done
@@ -85,7 +119,7 @@ age_s() { echo $(( $(date +%s) - $(date -d "$1" +%s) )); }
 # Per-issue state via jq: sets approved, working, statuscount, started_ts,
 # markers_newer, newest_marker_ts, sweep_ts ("" when newest != sweep).
 read_state() { # $1 = {labels,comments,events} JSON
-  eval "$(jq -r --arg M "$DISPATCH_MARKER" --arg S "$SWEEP_MARKER" '
+  eval "$(jq -r --arg M "$DISPATCH_MARKER" --arg S "$SWEEP_MARKER" --arg CR "$CRASH_MARKER" '
     (.labels | map(.name)) as $L
     | (.comments | sort_by(.created_at)) as $C
     | ([$C[] | select(.body | contains("dispatch started")) | .created_at] | max // "") as $st
@@ -114,15 +148,22 @@ read_state() { # $1 = {labels,comments,events} JSON
     | ([$st, $ot] | map(select(. != "")) | max // "") as $base
     | ([$mk[] | select($base == "" or . > $base)] | length) as $mkn
     | ($mk | max // "") as $nmk
+    # Crash reconstruction (I1/I4): crash markers newer than the newest owner
+    # gate event (baseline "" = never re-armed: all history counts). Crash
+    # comments are written ONLY on genuine crash handling, so this count is
+    # always truthful — unlike the pre-fix crash set fix-rejected-label flow.
+    | ([$C[] | select((.body | contains($CR)) and ($base == "" or .created_at > $base))] | length) as $crn
     | ($C | last // {}) as $nw
     | (if (($nw.body // "") | contains($S)) then ($nw.created_at // "") else "" end) as $sw
     | "approved=\($L | index("status/approved") != null)"
     + "\nworking=\($L | index("status/agent-working") != null)"
     + "\nstatuscount=\([$L[] | select(startswith("status/"))] | length)"
+    + "\ntriaged=\($L | index("status/triage") != null)"
     + "\nstarted_ts=\($st)"
     + "\nowner_ts=\($ot)"
     + "\nmarkers_newer=\($mkn)"
     + "\nnewest_marker_ts=\($nmk)"
+    + "\ncrash_count=\($crn)"
     + "\nsweep_ts=\($sw)"
   ' <<<"$1")"
 }
@@ -135,6 +176,211 @@ claim_fresh() { # $1=issue n -> 0 while a previous spawn of this issue may still
   [ "$age" -lt $((SPAWN_TIMEOUT_S + 60)) ] || return 1
   log "claim-fresh #$1 spawn_age_s=$age marker_ts=$m (spawn may still be in flight)"
   return 0
+}
+
+# --- Denial helpers (I2/I3) --------------------------------------------------
+park_labels() { # $1=n -> strip every status/* label, set exactly status/triage
+  local n="$1" labels args=()
+  labels=$(api "repos/$REPO/issues/$n" \
+    --jq '(.labels | map(.name | select(startswith("status/") | not)) + ["status/triage"]) | .[]')
+  while IFS= read -r l; do [ -n "$l" ] && args+=(-f "labels[]=$l"); done <<<"$labels"
+  api -X PATCH "repos/$REPO/issues/$n" "${args[@]}" >/dev/null
+}
+
+canon_body() { # $1=round  $2=fr_ts  $3=park(1|0)  $4=state JSON -> canonical deny comment body
+  # Every claim points at a real event (I5): the round number from the
+  # ROUND_MARKER reconstruction rule (I4), the denial from its fix-rejected
+  # label event, and the owner notes cited verbatim — author, association,
+  # comment URL, ISO timestamp, quoted body (I2). Notes window: newest
+  # owner-authored non-machine comment within ±DENIAL_NOTES_MAX_AGE_S of the
+  # denial event; none found -> the label-only truth line, never canned text.
+  local round="$1" fr="$2" park="$3" st="$4" lo hi notes cite tail_line
+  lo=$(date -u -d "@$(( $(date -d "$fr" +%s) - DENIAL_NOTES_MAX_AGE_S ))" +%FT%TZ)
+  hi=$(date -u -d "@$(( $(date -d "$fr" +%s) + DENIAL_NOTES_MAX_AGE_S ))" +%FT%TZ)
+  notes=$(jq -c --arg lo "$lo" --arg hi "$hi" '
+    def machine:
+      (contains("bytescape-pipeline"))
+      or (startswith("dispatch started "))
+      or (test("^(\\*\\*Dispatch evidence|\\*\\*Fix report|\\*\\*Ticket fixed|\\*\\*Declined)"))
+      or (test("^(label corrected:|label restored:|Reconcile:|Evidence \\()"))
+      or (contains("dispatch done #"))
+      or (startswith("dispatch claimed"))
+      or (startswith("You are a dispatched fix agent"));
+    [.comments[]
+      | select((.user.type // "") == "User"
+          and (.author_association // "") == "OWNER"
+          and (.created_at >= $lo) and (.created_at <= $hi)
+          and (((.body // "") | machine) | not))]
+    | last // empty' <<<"$st")
+  if [ -n "$notes" ]; then
+    cite=$(jq -rn --argjson n "$notes" '
+      "**Owner notes** — Author: \($n.user.login) (\($n.author_association)); Comment: \($n.html_url); Posted: \($n.created_at)\n"
+      + ($n.body | split("\n") | map("> " + .) | join("\n"))')
+  else
+    cite="Owner notes: none found — the denial was recorded via the \`status/fix-rejected\` label event at ${fr} without a qualifying owner comment."
+  fi
+  if [ "$park" = 1 ]; then
+    if [ "$round" -le 3 ]; then
+      tail_line="**Parked — three review rounds spent.** Awaiting the owner at \`status/triage\` — no further dispatch is queued."
+    else
+      # Owner re-denied an already-parked issue: no new round line; the park
+      # stands.
+      tail_line="**Already parked — three review rounds spent.** \`status/triage\` retained — no further dispatch is queued."
+    fi
+  else
+    tail_line="Returning to the agent — re-dispatch follows."
+  fi
+  if [ "$round" -le 3 ]; then
+    printf '%s\n%s\n%s\n\n%s\n\n%s\n\n%s\n' \
+      "$ROUND_MARKER" "$ROUND_CANON_SIG" \
+      "**Fix rejected — round ${round}/3.**" \
+      "Gate 2 denied — real owner gate-2 denial #${round} of 3." \
+      "$cite" "$tail_line"
+  else
+    printf '%s\n%s\n\n%s\n\n%s\n\n%s\n' \
+      "$ROUND_MARKER" "$ROUND_CANON_SIG" \
+      "Gate 2 denied — the review-round cap (3 real denials) was already spent." \
+      "$cite" "$tail_line"
+  fi
+}
+
+reconcile_denial() { # $1=n  $2=state JSON -> 0 = proceed to classification; 1 = deferred (skip this cycle)
+  # Finalizes a real gate-2 denial (fix-rejected LABEL EVENT, owner-only
+  # gate) BEFORE classification, every cycle, idempotently:
+  #   * canonical round comment >= denial event already exists -> dedup any
+  #     non-canonical duplicate (GHA canned posted late) + park upkeep
+  #     (re-strip labels GHA re-armed after our park, drop GHA's leftover
+  #     round-3 dispatch artifacts) -> proceed;
+  #   * only GHA's canned round comment exists -> rewrite it IN PLACE with
+  #     the verbatim citation (PATCH, never a second comment); round >= 3 ->
+  #     park now (NO 4th dispatch);
+  #   * no round comment yet -> wait DENIAL_GRACE_S for GHA, then post the
+  #     canonical comment ourselves (GHA muted/slow); round < 3 we also
+  #     re-arm the dispatch ourselves (normalize + marker), round >= 3 park.
+  # Reconstruction (I4): round = count of ROUND_MARKER comments; each real
+  # denial owns at most one (dedup keeps it that way).
+  local n="$1" st="$2" fr_ts rc_newest canon_id canon round parked_now=0
+  [ "$DRY" = 1 ] || [ "$approved" = false ] || return 0   # class A owns approved re-arms
+  fr_ts=$(jq -r '([.events[] | select(.event == "labeled" and .label.name == "status/fix-rejected") | .created_at] | max // "")' <<<"$st")
+  [ -n "$fr_ts" ] || return 0
+
+  canon_id=$(jq -r --arg R "$ROUND_MARKER" --arg S "$ROUND_CANON_SIG" --arg f "$fr_ts" \
+    '[.comments[] | select((.body | contains($R)) and (.body | contains($S)) and (.created_at >= $f)) | .id] | first // ""' <<<"$st")
+
+  if [ -n "$canon_id" ]; then
+    # Already finalized. Dedup: drop non-canonical round comments >= this
+    # denial (GHA canned that landed after our canonical — would inflate the
+    # reconstruction count and misattribute later rounds). Round number for
+    # park upkeep must EXCLUDE the dups about to be deleted (stale state).
+    local dup_count
+    dup_count=$(jq -r --arg R "$ROUND_MARKER" --arg S "$ROUND_CANON_SIG" --arg f "$fr_ts" \
+      '[.comments[] | select((.body | contains($R)) and ((.body | contains($S)) | not) and (.created_at >= $f))] | length' <<<"$st")
+    if [ "$DRY" = 1 ]; then
+      [ "$dup_count" -gt 0 ] && log "dry denial #$n: would delete $dup_count duplicate canned round comment(s)"
+    else
+      while read -r id; do
+        [ -n "$id" ] && { api -X DELETE "repos/$REPO/issues/$n/comments/$id" >/dev/null 2>&1 \
+          && log "denial #$n: deleted duplicate canned round comment $id" \
+          || log "denial #$n: duplicate round comment $id delete failed (non-fatal)"; }
+      done < <(jq -r --arg R "$ROUND_MARKER" --arg S "$ROUND_CANON_SIG" --arg f "$fr_ts" \
+        '[.comments[] | select((.body | contains($R)) and ((.body | contains($S)) | not) and (.created_at >= $f)) | .id] | .[]' <<<"$st")
+    fi
+    round=$(( $(jq -r --arg R "$ROUND_MARKER" '[.comments[] | select(.body | contains($R))] | length' <<<"$st") - dup_count ))
+    if [ "$round" -ge 3 ]; then
+      # Park upkeep: GHA's late label PATCH can strip status/triage back to
+      # agent-working after our park — re-park (idempotent), and drop GHA's
+      # round-3 dispatch-instruction comment/marker (would read as a 4th
+      # dispatch) plus its canned "too many rounds" park text (I1).
+      if ! jq -e '.labels | map(.name) | index("status/triage") != null' <<<"$st" >/dev/null; then
+        if [ "$DRY" = 1 ]; then
+          log "dry denial #$n: round=$round canonical park label lost — would re-park at status/triage"
+        else
+          park_labels "$n" && log "denial #$n: round=$round park re-asserted (status/triage) — GHA had re-armed labels"
+        fi
+      fi
+      [ "$DRY" = 1 ] || drop_denial_artifacts "$n" "$st" "$fr_ts"
+    fi
+    return 0
+  fi
+
+  local canned_id
+  canned_id=$(jq -r --arg R "$ROUND_MARKER" --arg f "$fr_ts" \
+    '[.comments[] | select((.body | contains($R)) and (.created_at >= $f)) | .id] | first // ""' <<<"$st")
+
+  if [ -n "$canned_id" ]; then
+    # GHA posted its canned round comment for THIS denial: canonicalize in
+    # place (the canned text is exactly what hid the fabricated citations).
+    round=$(jq -r --arg R "$ROUND_MARKER" '[.comments[] | select(.body | contains($R))] | length' <<<"$st")
+    if [ "$round" -ge 3 ]; then parked_now=1; fi
+    if [ "$DRY" = 1 ]; then
+      log "dry denial #$n: would canonicalize canned round comment $canned_id (round=$round park=$parked_now)"
+      return 0
+    fi
+    api -X PATCH "repos/$REPO/issues/$n/comments/$canned_id" \
+      -f body="$(canon_body "$round" "$fr_ts" "$parked_now" "$st")" >/dev/null
+    log "denial #$n: canonicalized round comment (round=$round/3) with verbatim owner-notes citation"
+    if [ "$parked_now" = 1 ]; then
+      park_labels "$n"
+      drop_denial_artifacts "$n" "$st" "$fr_ts"
+      log "denial #$n: round 3/3 -> parked at status/triage (NO 4th dispatch)"
+    fi
+    return 0
+  fi
+
+  # No round comment for this denial yet: grace-window defer (let GHA's ~9s
+  # canned comment be the one we rewrite; posting first would double-count).
+  local age
+  age=$(age_s "$fr_ts")
+  if [ "$age" -lt "$DENIAL_GRACE_S" ]; then
+    [ "$DRY" = 1 ] || log "denial #$n: fix-rejected event ${age}s old — deferring ${DENIAL_GRACE_S}s for GHA canned round comment"
+    return 1
+  fi
+
+  # GHA muted/slow past grace: the loop owns the round comment itself.
+  round=$(( $(jq -r --arg R "$ROUND_MARKER" '[.comments[] | select(.body | contains($R))] | length' <<<"$st") + 1 ))
+  if [ "$round" -ge 3 ]; then parked_now=1; fi
+  if [ "$DRY" = 1 ]; then
+    log "dry denial #$n: GHA past grace (${age}s) — would self-post canonical round=$round park=$parked_now"
+    return 0
+  fi
+  api -X POST "repos/$REPO/issues/$n/comments" \
+    -f body="$(canon_body "$round" "$fr_ts" "$parked_now" "$st")" >/dev/null
+  if [ "$parked_now" = 1 ]; then
+    park_labels "$n"
+    drop_denial_artifacts "$n" "$st" "$fr_ts"
+    log "denial #$n: GHA past grace, round $round/3 -> self-posted canonical park at status/triage (NO 4th dispatch)"
+    return 0
+  fi
+  # GHA muted entirely: nobody set agent-working/marker — re-arm the
+  # re-dispatch ourselves (mirrors GHA's round branch), class B spawns from
+  # the marker after PICKUP_DELAY_S.
+  normalize_labels "$n"
+  log "denial #$n: round $round/3 self-posted; normalized to status/agent-working (GHA past grace)"
+  sleep 20
+  local mk
+  mk=$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate \
+    | jq -rs --arg M "$DISPATCH_MARKER" --arg f "$fr_ts" 'add | [.[] | select(.body | contains($M) and (.created_at >= $f))] | length')
+  if [ "$mk" -eq 0 ]; then
+    post_marker "$n" "gate-2 denial round $round canonical re-dispatch (GHA dispatch marker absent)" >/dev/null
+    log "denial #$n: posted fallback dispatch marker (GHA marker absent)"
+  fi
+  return 0
+}
+
+drop_denial_artifacts() { # $1=n  $2=state  $3=fr_ts — park-path cleanup, best-effort/non-fatal
+  # GHA's dispatch job queues a round-3 instruction comment + marker AFTER
+  # its canned round comment; on a parked issue that reads as a 4th dispatch
+  # (I3) and feeds sweeper rule 2. Its canned "Parked — too many rounds"
+  # text (round>3 branch) is forbidden by I1. Delete both, only when posted
+  # after this denial — never older history.
+  local n="$1" st="$2" fr="$3" id
+  while read -r id; do
+    [ -n "$id" ] && { api -X DELETE "repos/$REPO/issues/$n/comments/$id" >/dev/null 2>&1 \
+      && log "denial #$n: dropped GHA park artifact comment $id" \
+      || log "denial #$n: artifact comment $id delete failed (non-fatal)"; }
+  done < <(jq -r --arg m "$DISPATCH_MARKER" --arg f "$fr" \
+    '[.comments[] | select(.created_at >= $f
+        and (((.body // "") | contains($m)) or ((.body // "") | contains("Parked — too many rounds")))) | .id] | .[]' <<<"$st")
 }
 
 reconcile_issue() { # $1=issue n  $2=state JSON -> 0 = label cleared + comment posted.
@@ -166,41 +412,75 @@ reconcile_issue() { # $1=issue n  $2=state JSON -> 0 = label cleared + comment p
   # Post the explanation FIRST and require success. api() is gh api, which
   # takes -f/--input for bodies — curl's -d is rejected outright. On failure
   # nothing has flipped, so the next cycle retries the whole reconcile.
-  # Lifecycle restoration (owner 2026-12-05): clearing the working label must
-  # NEVER drop the issue to a bare type label. Data-driven pick:
-  #   - a status/fix-proposed gate event newer than the last dispatch start =
-  #     the dispatch actually finished and its terminal flip partially failed
-  #     -> restore status/fix-proposed (truthful; awaits owner gate 2).
-  #   - otherwise the contract defines no post-reconcile state for a died
-  #     dispatch (OWNER-REVIEWABLE: pre-authorized default) ->
-  #     status/fix-rejected, which re-enters the fix-loop re-dispatch path
-  #     instead of leaving the issue bare.
-  local fp_ts="" restore
+  # Lifecycle truth on a died dispatch (fix 2026-12-05, invariant I1): a crash
+  # is NEVER a gate-2 denial — status/fix-rejected must never be restored by
+  # this path (the old restore is exactly what made GHA fix-loop fabricate a
+  # "Fix rejected — round N/3" comment with no gate review and burned a real
+  # round). Crash handling = bounded crash re-dispatch:
+  #   - newer fix-proposed gate event than last start = the dispatch actually
+  #     finished and only its terminal flip partially failed -> restore
+  #     status/fix-proposed (truthful; awaits owner gate 2), no crash counted;
+  #   - crash_count (CRASH_MARKER comments newer than the newest owner gate
+  #     event — read_state reconstruction, I4) < MAX_CRASH_RETRIES -> post a
+  #     truthful crash comment carrying BOTH crash and dispatch markers (the
+  #     dispatch marker re-arms class B for the retry) and clear the working
+  #     label so nothing false persists while the retry is queued;
+  #   - bound exhausted -> park at status/triage with a truthful
+  #     "crashed N times without terminal evidence — needs human" reason
+  #     (never "too many rounds"), crash comment carries CRASH_MARKER so the
+  #     reconstruction stays truthful.
+  local fp_ts="" crash_total restore
   fp_ts=$(jq -r '([.events[] | select(.event == "labeled"
             and .label.name == "status/fix-proposed") | .created_at] | max // "")' <<<"$st")
+  crash_total=$(( ${crash_count:-0} + 1 ))
+  local comment_body=""
   if [ -n "$fp_ts" ] && { [ -z "$started_ts" ] || [ "$fp_ts" \> "$started_ts" ]; }; then
     restore="status/fix-proposed"
+    comment_body="Reconcile: clearing \`status/agent-working\` — terminal fix-proposed evidence landed after this dispatch started but the \`status/fix-proposed\` flip was partial; restored \`status/fix-proposed\` (awaits owner gate 2). No crash recorded."
+  elif [ "$crash_count" -ge "$MAX_CRASH_RETRIES" ]; then
+    restore="status/triage"
+    comment_body="${CRASH_MARKER}"$'\n'"**Parked — dispatch crashed ${crash_total} times without terminal evidence.** The dispatch(es) died without a terminal evidence/no-fix comment (claim stale beyond the ${SPAWN_TIMEOUT_S}s spawn window, no matching process). Crash is gate-2 denial: **no review round was burned**. Needs human attention at \`status/triage\`."
   else
-    restore="status/fix-rejected"
+    restore=""
+    comment_body="${CRASH_MARKER}"$'\n'"Reconcile: dispatch crashed without terminal evidence/no-fix comment — claim stale beyond the ${SPAWN_TIMEOUT_S}s spawn window, no matching process, no pending marker. Crash re-dispatch ${crash_total}/${MAX_CRASH_RETRIES} queued (crash is never a gate-2 denial; no review round burned)."
+    if [ "${markers_newer:-0}" -lt "$MAX_ATTEMPTS" ]; then
+      comment_body="${comment_body}"$'\n\n'"${DISPATCH_MARKER}"$'\n'"Dispatch marker — reason: crash re-dispatch (issue-dispatch loop retry)."
+    fi
   fi
-  # Post the explanation FIRST and require success. api() is gh api, which
-  # takes -f/--input for bodies — curl's -d is rejected outright. On failure
-  # nothing has flipped, so the next cycle retries the whole reconcile.
-  if ! api -X POST "repos/$REPO/issues/$n/comments" \
-      -f body="${SWEEP_MARKER}"$'\n'"Reconcile: clearing \`status/agent-working\` — claim stale beyond the ${SPAWN_TIMEOUT_S}s spawn window, no matching process, and no pending dispatch marker; the dispatch died without a terminal evidence/no-fix comment. Lifecycle restored to \`$restore\` so the issue is never left on a bare type label." >/dev/null; then
+  if ! api -X POST "repos/$REPO/issues/$n/comments" -f body="$comment_body" >/dev/null; then
     log "reconcile defer #$n: comment POST failed — nothing changed, retry next cycle"
     return 1
   fi
-  # Single PATCH swaps working -> $restore: no bare-label window ever exists.
+  # Label PATCH after the comment succeeds: keep non-status labels, set the
+  # status set for the branch — never a bare type label (fix-proposed branch)
+  # and never status/fix-rejected (crash branches).
   local labels args=()
+  if [ -n "$restore" ]; then
+    labels=$(api "repos/$REPO/issues/$n" \
+      --jq '(.labels | map(.name | select(startswith("status/") | not)) + ["'"$restore"'"]) | .[]')
+    while IFS= read -r l; do [ -n "$l" ] && args+=(-f "labels[]=$l"); done <<<"$labels"
+    if ! api -X PATCH "repos/$REPO/issues/$n" "${args[@]}" >/dev/null; then
+      log "reconcile defer #$n: comment posted but label update failed — retry next cycle"
+      return 1
+    fi
+    log "reconcile: #$n status/agent-working cleared -> $restore (dead dispatch, no terminal comment)"
+    return 0
+  fi
+  # Crash-retry branch: strip status/* (working + any stale lifecycle label)
+  # and add NO status label — the crash comment above carries the dispatch
+  # marker, which re-arms class B for the retry within one pickup window; the
+  # spawned agent re-adds status/agent-working as its first act. Genuinely
+  # label-less only until the retry claims (owner-deliberated transient).
+  # Bounded: markers_newer counts the dispatch markers; the MAX_ATTEMPTS park
+  # path covers the residual case instead of an unguarded class B loop.
   labels=$(api "repos/$REPO/issues/$n" \
-    --jq '(.labels | map(.name | select(startswith("status/") | not)) + ["'"$restore"'"]) | .[]')
+    --jq '[.labels[].name | select(startswith("status/") | not)] | .[]')
   while IFS= read -r l; do [ -n "$l" ] && args+=(-f "labels[]=$l"); done <<<"$labels"
   if ! api -X PATCH "repos/$REPO/issues/$n" "${args[@]}" >/dev/null; then
     log "reconcile defer #$n: comment posted but label update failed — retry next cycle"
     return 1
   fi
-  log "reconcile: #$n status/agent-working cleared -> $restore (dead dispatch, no terminal comment)"
+  log "reconcile: #$n status/agent-working cleared (crash re-dispatch ${crash_total}/${MAX_CRASH_RETRIES} queued, never fix-rejected)"
   return 0
 }
 
@@ -317,8 +597,8 @@ mapfile -t issues < <(
 scanned=0; cD=0; cA=0; cB=0; cC=0; parked=0; spawned=0; reconciled=0
 for n in "${issues[@]}"; do
   scanned=$((scanned + 1))
-  approved=false working=false statuscount=0
-  started_ts="" markers_newer=0 newest_marker_ts="" sweep_ts="" owner_ts=""
+  approved=false working=false statuscount=0 triaged=false
+  started_ts="" markers_newer=0 newest_marker_ts="" sweep_ts="" owner_ts="" crash_count=0
   state=$(jq -n --argjson iss "$(api "repos/$REPO/issues/$n")" \
                       --argjson cms "$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate | jq -s add)" \
                       --argjson evs "$(api "repos/$REPO/issues/$n/events?per_page=100" --paginate | jq -s add)" \
@@ -335,10 +615,20 @@ for n in "${issues[@]}"; do
   if claim_fresh "$n"; then claim_ok=true; claim_note="claim=fresh"; else claim_note="claim=stale-or-none"; fi
   diag="started=${started_ts:-none} owner=${owner_ts:-none} markers_newer=$markers_newer marker_age_s=$marker_age working=$working statuscount=$statuscount $claim_note"
 
+  # Denial finalization (I2/I3) runs BEFORE classification every cycle:
+  # canonicalize GHA's canned round comment in place (verbatim citation),
+  # park at round 3/3 (NO 4th dispatch), dedup duplicates. Deferring (return
+  # 1) skips classification this cycle only — nothing else was mutated.
+  if [ "$approved" = false ]; then
+    if ! reconcile_denial "$n" "$state"; then continue; fi
+  fi
+
   # Label-truth gap fix (owner 2026-12-05): status/agent-working with NO live
   # dispatch (claim stale + no matching process) must never persist past the
   # spawn window. Reconcile at most one issue per cycle; approved issues skip
-  # this (class A re-normalizes them into a fresh dispatch anyway).
+  # this (class A re-normalizes them into a fresh dispatch anyway). A
+  # fix-proposed event NEWER than the last start (partial terminal flip) is
+  # handled inside reconcile_issue as its own branch — no crash recorded.
   if [ "$working" = true ] && [ "$approved" = false ] \
      && [ "$claim_ok" = false ] && [ "$reconciled" -lt 1 ]; then
     if [ "$DRY" = 1 ]; then
@@ -384,7 +674,13 @@ for n in "${issues[@]}"; do
     # action (approved/fix-rejected) with GHA already normalized the labels
     # (GHA consumes the gate label in ~9s, so label-state alone can't see it).
     # Guarantees: any owner action -> spawn attempt within one cycle.
-    if [ "$marker_age" != "-" ] && [ "$marker_age" -lt "$PICKUP_DELAY_S" ]; then
+    if [ "$triaged" = true ]; then
+      # Triage guard (I3 defense-in-depth): parked issues never spawn, even
+      # if a stale dispatch marker or owner-gate event lingers newer than
+      # started. reconcile_denial owns park upkeep; owner re-arms by removing
+      # status/triage (gate action -> class A).
+      action="B-skip-triaged"
+    elif [ "$marker_age" != "-" ] && [ "$marker_age" -lt "$PICKUP_DELAY_S" ]; then
       action="B-too-new"
     elif [ "$markers_newer" -ge "$MAX_ATTEMPTS" ]; then
       action="park"

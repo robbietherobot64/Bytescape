@@ -45,7 +45,15 @@ status/fix-proposed                      ◄── GATE 2 (review the fix)
 status/fixed (closed)         status/fix-rejected ──► back to status/agent-working
 ```
 
-Rules: exactly one `status/*` label at a time; gate labels (`approved`, `fixed`, `declined`) may only be set by the owner — agent workflows are restricted to `agent-working`, `fix-proposed`, `fix-rejected`. Round cap: after 3 `fix-proposed → fix-rejected` cycles, park at `status/triage` with a "too many rounds" comment (owner to confirm cap, Q5).
+Rules: exactly one `status/*` label at a time; gate labels (`approved`, `fixed`, `declined`) may only be set by the owner — agent workflows are restricted to `agent-working`, `fix-proposed`, `fix-rejected`.
+
+Round/crash semantics (fix 2026-12-05, invariants I1–I5):
+
+- **Cap = 3 REAL owner denials.** "Fix rejected — round N/3" is emitted ONLY after an actual owner gate-2 denial (`status/fix-rejected` label event set by the owner). Each round comment MUST cite the owner's notes comment verbatim — author, association, comment URL, ISO timestamp, quoted body (±24h window around the denial; label-only denial gets the "none found" truth line). Canned "see the most recent comment" text is forbidden (I2/I5).
+- **The 3rd real denial parks immediately** at `status/triage` with "three review rounds spent": NO 4th dispatch, NO "Returning to the agent — re-dispatch follows" on round 3/3 (I3).
+- **Crash ≠ deny.** A dispatch that dies without a terminal evidence/no-fix comment never sets `status/fix-rejected`, never emits a "Fix rejected" comment, and never burns a review round. Reconcile handles it as a bounded **crash re-dispatch**: up to `MAX_CRASH_RETRIES=2` retries per owner gate action, each announced by a `<!-- bytescape-pipeline-crash -->` comment that also carries a dispatch marker; after the bound, park at `status/triage` with a truthful "dispatch crashed N times without terminal evidence — needs human" reason — never "too many rounds" (I1).
+- **Reconstruction rule (I4):** round count = number of `<!-- bytescape-pipeline-round -->` comments (one per real denial, dedup keeps it at one); crash count = number of crash-marker comments newer than the newest owner gate action (`approved`/`fix-rejected` label event), reset by owner re-arms. Crash events never add round markers, so no hidden state misattributes later rounds. All of this is recoverable from issue history alone.
+- The sweeper and loop never fabricate owner actions: every claim in a bot comment points at a real event (I5).
 
 ### Exact label set
 
@@ -67,7 +75,7 @@ Type labels unchanged: `bug`, `enhancement`, `question` (already what the intake
 |---|---|
 | `issues: opened` | set `status/triage` + type label if missing (fixes: intake's `labels=` param is ignored for non-collaborators — 14/18 issues are unlabeled); post triage notice |
 | `issues: labeled` = `status/agent-working` | dispatch fix agent (see paths below); suppressed when a `dispatch started` comment is <300s old (the spawned agent's own label set per contract step 1 echoes back as this event — not a dispatch request) |
-| `issues: labeled` = `status/fix-rejected` | post deny-notes template comment, increment round counter, re-dispatch |
+| `issues: labeled` = `status/fix-rejected` | canonicalize the round comment with a verbatim owner-notes citation; round < 3 → re-dispatch; round = 3 → park at `status/triage` immediately (no 4th dispatch) |
 | `issues: labeled` = `status/fixed` | close issue with template comment |
 | `issues: labeled` = `status/declined` | close issue, archive notes |
 | `pull_request: closed` (merged) | verify `Fixes #N` linkage; set `status/fixed` if owner hasn't |
