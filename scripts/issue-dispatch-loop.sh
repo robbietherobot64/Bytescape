@@ -103,6 +103,26 @@ claim_fresh() { # $1=issue n -> 0 while a previous spawn of this issue may still
   return 0
 }
 
+reconcile_issue() { # $1=issue n  $2=state JSON -> 0 = label cleared + comment posted.
+  # Label-truth reconciliation: working label on, claim stale (spawn window
+  # over) and NO live process -> the dispatch died without its terminal
+  # evidence/no-fix comment. Clear status/agent-working + comment, mirroring
+  # the truth-sweeper's rule 1 but at spawn-window granularity instead of 2h.
+  local n="$1" st="$2" kept
+  # Live-dispatch guard: spawn argv carries "issue #<n> " (prompt text);
+  # daemons/interactive sessions never do. Catches manual dispatches too.
+  if pgrep -f "issue #$n " >/dev/null 2>&1; then
+    log "reconcile defer #$n: live process matches 'issue #$n' — dispatch still running"
+    return 1
+  fi
+  kept=$(jq -c '[.labels[].name | select(. != "status/agent-working")]' <<<"$st")
+  gh issue edit "$n" --repo "$REPO" --remove-label status/agent-working >/dev/null
+  api -X POST "repos/$REPO/issues/$n/comments" -H "Content-Type: application/json" \
+    -d "$(jq -n --arg b "${SWEEP_MARKER}"$'\n'"Reconcile: removed \`status/agent-working\` — claim stale beyond the ${SPAWN_TIMEOUT_S}s spawn window and no matching process; the dispatch died without a terminal evidence/no-fix comment. Re-approve to re-dispatch." '{body:$b}')" >/dev/null
+  log "reconcile: #$n status/agent-working cleared (dead dispatch, no terminal comment)"
+  return 0
+}
+
 normalize_labels() { # $1=n -> strip every status/* label, set exactly status/agent-working (fires GHA marker)
   local n="$1" l args=()
   while IFS= read -r l; do
@@ -175,7 +195,7 @@ mapfile -t issues < <(
     | jq -r '.[] | select(has("pull_request") | not) | .number' | sort -n
 )
 
-scanned=0; cA=0; cB=0; cC=0; parked=0; spawned=0
+scanned=0; cA=0; cB=0; cC=0; parked=0; spawned=0; reconciled=0
 for n in "${issues[@]}"; do
   scanned=$((scanned + 1))
   approved=false working=false statuscount=0
@@ -192,9 +212,24 @@ for n in "${issues[@]}"; do
   # silent. "skip" lines are informational; only spawn lines start dispatches.
   marker_age="-"
   [ -n "$newest_marker_ts" ] && marker_age="$(age_s "$newest_marker_ts")"
-  claim_note=""
-  if claim_fresh "$n"; then claim_note="claim=fresh"; else claim_note="claim=stale-or-none"; fi
+  claim_ok=false claim_note=""
+  if claim_fresh "$n"; then claim_ok=true; claim_note="claim=fresh"; else claim_note="claim=stale-or-none"; fi
   diag="started=${started_ts:-none} owner=${owner_ts:-none} markers_newer=$markers_newer marker_age_s=$marker_age working=$working statuscount=$statuscount $claim_note"
+
+  # Label-truth gap fix (owner 2026-12-05): status/agent-working with NO live
+  # dispatch (claim stale + no matching process) must never persist past the
+  # spawn window. Reconcile at most one issue per cycle; approved issues skip
+  # this (class A re-normalizes them into a fresh dispatch anyway).
+  if [ "$working" = true ] && [ "$approved" = false ] \
+     && [ "$claim_ok" = false ] && [ "$reconciled" -lt 1 ]; then
+    if [ "$DRY" = 1 ]; then
+      log "dry reconcile #$n: would clear status/agent-working (claim stale, no live dispatch)"
+    elif reconcile_issue "$n" "$state"; then
+      reconciled=$((reconciled + 1))
+      log "eval #$n -> skip | reconciled dead dispatch before classification | $diag"
+      continue
+    fi
+  fi
 
   if [ "$approved" = true ]; then
     # A: owner intent overrides cap. GHA (fires off our label PATCH) posts the
@@ -276,5 +311,5 @@ for n in "${issues[@]}"; do
   esac
 done
 
-log "loop: $scanned scanned, A=$cA B=$cB C=$cC parked=$parked spawned=$spawned"
+log "loop: $scanned scanned, A=$cA B=$cB C=$cC parked=$parked spawned=$spawned reconciled=$reconciled"
 exit 0

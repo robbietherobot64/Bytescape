@@ -46,7 +46,7 @@ Owner re-triaged #56 at 12:16:15 (`status/approved`; GHA normalized at 12:16:24�
 - `dispatch started` comment posted on #56 at **12:30:37Z**
 - labels exactly `["bug", "status/agent-working"]` — ordering invariant held
 
-Chain closed: owner action → GHA marker → next cycle (≤15 min) → spawn → agent claim comment → labels truthful.
+Chain closed: owner action → GHA marker → next cycle (≤2 min, `*/2` cron) → spawn → agent claim comment → labels truthful.
 
 ## Ordering invariant (deliverable 3)
 
@@ -54,4 +54,6 @@ Defined in contract (pipeline-design §2 state machine): **exactly one `status/*
 
 ## E2E proof
 
-Issue #57 created and labeled `status/approved` 2026-12-05 02:19 UTC; GHA normalized to `status/agent-working` at 02:19:32 (approved consumed). Loop spawned the agent from cron; verification continues in the final report.
+Issue #57 created and labeled `status/approved` 2026-12-05 02:19 UTC; GHA normalized to `status/agent-working` at 02:19:32 (approved consumed). Loop spawned the agent from cron; the dispatch completed end-to-end and acceptance cleanup is done — #57 closed 2026-12-05T03:47:57Z with all labels purged.
+
+**Label-truth gap fix (2026-12-05, live in cycle 13:28Z):** a `status/agent-working` left behind by a dispatch that died without its terminal comment is now reconciled by the next loop cycle — claim stale beyond the 2400s spawn window + no matching process → label cleared + reconcile comment (max 1 per cycle; live-dispatch pgrep guard; `reconciled=N` in every cycle summary). Backstop for gaps the 2h hourly sweep can't cover.
