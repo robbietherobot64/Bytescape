@@ -22,6 +22,7 @@
 //! with the stored OAuth token.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::LazyLock;
 
 use parking_lot::Mutex;
@@ -109,6 +110,19 @@ fn rest_base(instance: &str) -> String {
     }
 }
 
+/// Base URL for the app-registration hop only (`POST /api/v1/apps`).
+/// Production: `rest_base(instance)`. Test seam
+/// `BYTESCAPE_MASTODON_APPS_BASE`: an absolute URL used verbatim, so tests
+/// point registration at a loopback stub while leaving authorize/token URLs
+/// (and the host-keyed error messages) on the real instance.
+fn apps_base(instance: &str) -> String {
+    std::env::var("BYTESCAPE_MASTODON_APPS_BASE")
+        .ok()
+        .map(|b| b.trim().trim_end_matches('/').to_string())
+        .filter(|b| !b.is_empty())
+        .unwrap_or_else(|| rest_base(instance))
+}
+
 /// `@user@instance` → `(user, instance)`; also accepts bare `user@instance`.
 pub fn split_handle(raw: &str) -> Option<(String, String)> {
     let trimmed = raw.trim().trim_start_matches('@');
@@ -132,48 +146,10 @@ pub async fn start(
 ) -> Result<(String, String), String> {
     let instance = normalize_instance(instance)?;
 
-    // Mastodon app registration (POST /api/v1/apps). Scopes: identity read +
-    // favourites write — the account acts AS its home-instance actor when it
-    // likes/unlikes remote statuses, which needs `write:favourites`. Older
-    // servers reject the granular grant: fall back to coarse `read write`.
-    let mut registered_scope = OAUTH_SCOPE;
-    let mut app: Value = http
-        .post(format!("{}/api/v1/apps", rest_base(&instance)))
-        .json(&json!({
-            "client_name": client_name,
-            "redirect_uris": redirect_uri,
-            "scopes": OAUTH_SCOPE,
-            "website": redirect_uri,
-        }))
-        .send()
-        .await
-        .map_err(|e| format!("app registration request: {e}"))?
-        .error_for_status()
-        .map_err(|e| format!("app registration rejected: {e}"))?
-        .json()
-        .await
-        .map_err(|e| format!("app registration parse: {e}"))?;
-    if app.get("client_id").is_none() {
-        // Registration with the granular scope failed or returned an error
-        // body without a client_id — retry with the coarse scope.
-        registered_scope = OAUTH_SCOPE_FALLBACK;
-        app = http
-            .post(format!("{}/api/v1/apps", rest_base(&instance)))
-            .json(&json!({
-                "client_name": client_name,
-                "redirect_uris": redirect_uri,
-                "scopes": OAUTH_SCOPE_FALLBACK,
-                "website": redirect_uri,
-            }))
-            .send()
-            .await
-            .map_err(|e| format!("app registration request: {e}"))?
-            .error_for_status()
-            .map_err(|e| format!("app registration rejected: {e}"))?
-            .json()
-            .await
-            .map_err(|e| format!("app registration parse: {e}"))?;
-    }
+    // Mastodon app registration (POST /api/v1/apps), resilient to transient
+    // transport failures and instance rate limiting — see [`register_app`].
+    let (app, registered_scope) =
+        register_app(http, &instance, client_name, redirect_uri).await?;
     // The authorize URL and the token exchange must carry the exact scope the
     // app was registered with, or Mastodon rejects the grant.
     let scope = registered_scope.to_string();
@@ -204,6 +180,112 @@ pub async fn start(
         urlencoding::encode(&scope)
     );
     Ok((state, authorize_url))
+}
+
+/// Register an OAuth app on `instance` (`POST {apps_base}/api/v1/apps`),
+/// resilient to the failure modes seen live on test: transient send errors
+/// (connection resets while the instance's edge is rate limiting bursts) and
+/// `429` rate limiting (observed `x-ratelimit-limit: 5` per minute, ~60s
+/// window). Scopes: identity read + favourites write — the account acts AS
+/// its home-instance actor when it likes/unlikes remote statuses, which needs
+/// `write:favourites`. Older servers reject the granular grant: fall back to
+/// coarse `read write` exactly once, mirroring the original two-post flow.
+///
+/// Attempts: 3 with fixed short backoff (300ms, 1s — cheap because the
+/// failures retried are sends where no response was consumed, plus 5xx
+/// gateway flake). `429` fails fast: the per-minute window (~60s) outlasts
+/// any in-request backoff, so the caller gets an honest wait-a-minute message
+/// instead of pointless sub-second retries against a spent budget. Final
+/// errors are classified into message templates that leak neither request
+/// internals (URL/`error_for_status` Display phrasing) nor substrings the
+/// OAuth error mapping keys on (`error.rs`: `token`/`expired` → 401,
+/// `instance`/`Invalid` → 400) — so every outcome stays 502
+/// `oauth_upstream_error`.
+async fn register_app<'a>(
+    http: &reqwest::Client,
+    instance: &str,
+    client_name: &'a str,
+    redirect_uri: &'a str,
+) -> Result<(Value, &'static str), String> {
+    let url = format!("{}/api/v1/apps", apps_base(instance));
+    let post = |scopes: &str| {
+        http.post(&url).json(&json!({
+            "client_name": client_name,
+            "redirect_uris": redirect_uri,
+            "scopes": scopes,
+            "website": redirect_uri,
+        }))
+    };
+    let mut scope = OAUTH_SCOPE;
+    let mut attempt = 0u8;
+    loop {
+        match post(scope).send().await {
+            Err(_) => {
+                // Transient send failure (reset/timeout/DNS) — no response
+                // was consumed, so a retry costs nothing but the backoff.
+                if attempt < 2 {
+                    attempt += 1;
+                    tokio::time::sleep(std::time::Duration::from_millis(
+                        if attempt == 1 { 300 } else { 1000 },
+                    ))
+                    .await;
+                    continue;
+                }
+                return Err(format!(
+                    "could not reach {instance} - the connection failed. \
+                     Check the server address and try again in a moment."
+                ));
+            }
+            Ok(resp) => {
+                let status = resp.status();
+                if status.as_u16() == 429 {
+                    return Err(format!(
+                        "{instance} is limiting sign-up requests right now \
+                         (too many attempts). Wait about a minute, then try again."
+                    ));
+                }
+                if status.is_server_error() {
+                    if attempt < 2 {
+                        attempt += 1;
+                        tokio::time::sleep(std::time::Duration::from_millis(
+                            if attempt == 1 { 300 } else { 1000 },
+                        ))
+                        .await;
+                        continue;
+                    }
+                    return Err(format!(
+                        "{instance} had a server error while registering the \
+                         sign-up app (HTTP {}). Try again shortly.",
+                        status.as_u16()
+                    ));
+                }
+                if !status.is_success() {
+                    return Err(format!(
+                        "{instance} rejected the sign-up app registration (HTTP {}).",
+                        status.as_u16()
+                    ));
+                }
+                let Ok(app) = resp.json::<Value>().await else {
+                    return Err(format!(
+                        "{instance} returned an unexpected response while \
+                         registering the sign-up app."
+                    ));
+                };
+                if app.get("client_id").is_some() {
+                    return Ok((app, scope));
+                }
+                // Error body without a client_id — retry once with the
+                // coarse scope (older servers reject the granular grant).
+                if scope == OAUTH_SCOPE_FALLBACK {
+                    return Err(format!(
+                        "{instance} returned an unexpected response while \
+                         registering the sign-up app."
+                    ));
+                }
+                scope = OAUTH_SCOPE_FALLBACK;
+            }
+        }
+    }
 }
 
 /// Consume a pending state (returns None if unknown/expired).

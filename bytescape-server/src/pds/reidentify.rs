@@ -1480,6 +1480,7 @@ mod tests {
                 "subject": format!("at://did:plc:poster/app.bsky.feed.post/{suffix}"),
             }),
             Some("test.bytescape.social"),
+            true,
         )
         .await
         .expect_err("a write in the walk window must be refused");
@@ -1500,6 +1501,7 @@ mod tests {
                 "subject": format!("at://did:plc:poster/app.bsky.feed.post/{suffix}"),
             }),
             Some("test.bytescape.social"),
+            true,
         )
         .await
         .expect("the retried write lands after the window");

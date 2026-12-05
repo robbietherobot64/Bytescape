@@ -70,6 +70,10 @@ because a task said "deploy".
 
 - Test backend: `curl -s localhost:8081/api/health` **on the box** (the public
   host goes through Caddy; `localhost:8080` is prod, not test).
+- **Every test/prod deploy MUST live-probe ALL login paths** — native login,
+  Bluesky OAuth start, Mastodon OAuth start — plus a fresh-invite signup flow
+  (mint a throwaway invite, complete signup, clean up the test user). A deploy
+  is unverified and NOT complete without this login proof.
 - Test frontend: the served `index.html` asset hash must match the locally built
   `apps/web/dist/index.html` **and** the referenced asset must answer with a
   real JavaScript content type (an SPA-fallback `text/html` means the asset is

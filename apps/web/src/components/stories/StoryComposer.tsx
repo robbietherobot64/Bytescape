@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { apiRaw, storiesApi } from '../../utils/api';
+import { isKnownNonVertical } from './storyItems';
 
 const PROMPT_CHIPS = ['Listening to…', 'Reading…', 'Working on…', 'Thinking about…', 'Watching…', 'Playing…'];
 const BG_COLORS = ['#0a2a0a', '#1a1a2e', '#2d1b3d', '#3d1b1b', '#1b2d3d', '#000000'];
@@ -14,6 +15,39 @@ interface PendingMedia {
   previewUrl: string;
   alt: string;
   duration: string;
+  /** Measured at pick time; null when the browser could not decode the
+   *  metadata (server stores it as unknown, playback re-measures). */
+  dims: { width: number; height: number } | null;
+}
+
+/** GH-12: measure an image file's pixel dims; null when undecodable. */
+function measureImage(file: File): Promise<{ width: number; height: number } | null> {
+  return createImageBitmap(file)
+    .then((b) => {
+      const d = b.width > 0 && b.height > 0 ? { width: b.width, height: b.height } : null;
+      b.close();
+      return d;
+    })
+    .catch(() => null);
+}
+
+/** GH-12: measure a video file's pixel dims from its metadata; null when
+ *  the browser cannot decode it. Constructor form required: lib is ES2020,
+ *  no Promise.withResolvers. */
+function measureVideo(file: File): Promise<{ width: number; height: number } | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement('video');
+    v.preload = 'metadata';
+    const done = (d: { width: number; height: number } | null) => {
+      URL.revokeObjectURL(url);
+      resolve(d);
+    };
+    v.onloadedmetadata = () =>
+      done(v.videoWidth > 0 && v.videoHeight > 0 ? { width: v.videoWidth, height: v.videoHeight } : null);
+    v.onerror = () => done(null);
+    v.src = url;
+  });
 }
 
 export default function StoryComposer({ onClose, onPublished }: { onClose: () => void; onPublished: () => void }) {
@@ -34,14 +68,26 @@ export default function StoryComposer({ onClose, onPublished }: { onClose: () =>
   const [embedUri, setEmbedUri] = useState('');
   const [bg, setBg] = useState<{ color?: string; image?: string }>({ color: BG_COLORS[0] });
 
-  const addFiles = (files: FileList | null) => {
+  const addFiles = async (files: FileList | null) => {
     if (!files) return;
     const next: PendingMedia[] = [...pending];
+    const rejected: string[] = [];
     for (const file of Array.from(files)) {
       if (next.length >= 6) break;
-      next.push({ file, previewUrl: URL.createObjectURL(file), alt: '', duration: '' });
+      // GH-12: Stories is vertical-only — measure the pick and refuse
+      // horizontal/square media up front instead of publishing a story the
+      // rail would have to drop.
+      const dims = file.type.startsWith('video') ? await measureVideo(file) : await measureImage(file);
+      if (dims && isKnownNonVertical(dims.width, dims.height)) {
+        rejected.push(file.name || 'media');
+        continue;
+      }
+      next.push({ file, previewUrl: URL.createObjectURL(file), alt: '', duration: '', dims });
     }
     setPending(next);
+    if (rejected.length > 0) {
+      setError(`Stories are vertical-only — skipped ${rejected.join(', ')} (horizontal or square).`);
+    }
   };
 
   const uploadOne = async (pm: PendingMedia): Promise<string> => {
@@ -60,10 +106,12 @@ export default function StoryComposer({ onClose, onPublished }: { onClose: () =>
       const media_urls: string[] = [];
       const alts: string[] = [];
       const durations: (number | null)[] = [];
+      const dims: ({ width: number; height: number } | null)[] = [];
       for (const pm of pending) {
         media_urls.push(await uploadOne(pm));
         alts.push(pm.alt);
         durations.push(pm.duration ? Math.min(300, Math.max(1, parseInt(pm.duration, 10) || 5)) : null);
+        dims.push(pm.dims);
       }
       let expires_at: string | null = null;
       if (lifetime === '24h') expires_at = new Date(Date.now() + 24 * 3600e3).toISOString();
@@ -73,6 +121,7 @@ export default function StoryComposer({ onClose, onPublished }: { onClose: () =>
         media_urls,
         alts,
         durations,
+        dims,
         text: caption || null,
         expires_at,
         active_from: scheduled && startDate ? new Date(startDate).toISOString() : null,
@@ -109,7 +158,7 @@ export default function StoryComposer({ onClose, onPublished }: { onClose: () =>
   const uploadBg = async (file: File | undefined) => {
     if (!file) return;
     try {
-      const url = await uploadOne({ file, previewUrl: '', alt: '', duration: '' });
+      const url = await uploadOne({ file, previewUrl: '', alt: '', duration: '', dims: null });
       setBg({ image: url });
     } catch {
       setError('Background upload failed');

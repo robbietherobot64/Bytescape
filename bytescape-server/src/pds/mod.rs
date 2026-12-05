@@ -297,6 +297,7 @@ async fn create_record(
         rkey.as_deref(),
         &req.record,
         Some(&state.config.domain),
+        true,
     ).await?;
 
     Ok(Json(CreateRecordResponse {
@@ -315,6 +316,7 @@ pub async fn create_record_internal(
     rkey: Option<&str>,
     record: &serde_json::Value,
     domain: Option<&str>,
+    federate: bool,
 ) -> Result<(String, String, String), crate::error::AppError> {
     // R2-3: a write landing in the re-identify walk→cutover window would be
     // destroyed by the cutover — refuse loudly instead (retry after cutover).
@@ -415,17 +417,20 @@ pub async fn create_record_internal(
 
     // PDS→AP bridge (Phase C): federation side-effects only. Runs after the
     // AT commit and never fails the native write (failures are logged and
-    // persisted inside the bridge).
-    crate::ap::bridge::after_write(
-        db,
-        domain_str,
-        did,
-        collection,
-        &rkey,
-        record,
-        &crate::api::stories::record_cid(record),
-    )
-    .await;
+    // persisted inside the bridge). Local-only writes (REPOST-001 v2
+    // reshares) skip the bridge entirely: no AP Create, no delivery queue.
+    if federate {
+        crate::ap::bridge::after_write(
+            db,
+            domain_str,
+            did,
+            collection,
+            &rkey,
+            record,
+            &crate::api::stories::record_cid(record),
+        )
+        .await;
+    }
 
     let uri = format!("at://{}/{}/{}", did, collection, rkey);
     let cid = repo.cid.to_string();
@@ -905,6 +910,7 @@ async fn put_record(
         &req.collection,
         &req.rkey,
         &req.record,
+        true,
     )
     .await?;
     Ok(Json(CreateRecordResponse {
@@ -922,6 +928,7 @@ pub async fn put_record_internal(
     collection: &str,
     rkey: &str,
     record: &serde_json::Value,
+    federate: bool,
 ) -> Result<(String, String, String), crate::error::AppError> {
     // R2-3: refused during the re-identify walk→cutover window (see above).
     quiesce::check_write(did).map_err(crate::error::AppError::Conflict)?;
@@ -992,7 +999,8 @@ pub async fn put_record_internal(
 
     // PDS→AP bridge (Phase C): Update or idempotent Create/Update of the
     // stored AP original. After the AT commit; never fails the native write.
-    {
+    // Skipped for local-only writes (same contract as create_record_internal).
+    if federate {
         let domain = std::env::var("DOMAIN").unwrap_or_else(|_| "bytescape.social".to_string());
         crate::ap::bridge::after_write(
             db,
@@ -2748,6 +2756,7 @@ mod repo_write_auth_tests {
             Some(&format!("r{suffix}")),
             &record,
             Some("bytescape.test"),
+            true,
         )
         .await;
         assert!(
@@ -3271,6 +3280,7 @@ mod block_store_tests {
             Some(&format!("b1{suffix}")),
             &post_record("first"),
             Some("bytescape.test"),
+            true,
         )
         .await
         .expect("first commit");
@@ -3291,6 +3301,7 @@ mod block_store_tests {
             Some(&format!("b2{suffix}")),
             &post_record("second"),
             Some("bytescape.test"),
+            true,
         )
         .await
         .expect("second commit");
@@ -3347,6 +3358,7 @@ mod block_store_tests {
             Some(&format!("a1{suffix}")),
             &post_record("alice one"),
             Some("bytescape.test"),
+            true,
         )
         .await
         .expect("alice's first commit must land");
@@ -3360,6 +3372,7 @@ mod block_store_tests {
             Some(&format!("b1{suffix}")),
             &post_record("bob one"),
             Some("bytescape.test"),
+            true,
         )
         .await;
         assert!(

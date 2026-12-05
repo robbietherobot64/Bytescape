@@ -47,6 +47,38 @@ pub mod settings;
 pub mod groups;
 pub mod report;
 
+#[cfg(test)]
+#[path = "capabilities_react.tests.rs"]
+mod capabilities_react_tests;
+
+#[cfg(test)]
+#[path = "capabilities_vote_tests.rs"]
+mod capabilities_vote_tests;
+
+#[cfg(test)]
+#[path = "capabilities_follow_tests.rs"]
+mod capabilities_follow_tests;
+
+#[cfg(test)]
+#[path = "capabilities_post.tests.rs"]
+mod capabilities_post_tests;
+
+#[cfg(test)]
+#[path = "capabilities_comment_tests.rs"]
+mod capabilities_comment_tests;
+
+#[cfg(test)]
+#[path = "capabilities_import.tests.rs"]
+mod capabilities_import_tests;
+
+#[cfg(test)]
+#[path = "capabilities_repost.tests.rs"]
+mod capabilities_repost_tests;
+
+#[cfg(test)]
+#[path = "capabilities_login_tests.rs"]
+mod capabilities_login_tests;
+
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/.well-known/matrix/client", get(matrix::matrix_well_known))

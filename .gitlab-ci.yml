@@ -6,8 +6,16 @@ stages:
   - deploy
 
 variables:
-  RUST_VERSION: "1.85"
+  # 1.100 matches the local toolchain the suites are green on; the locked
+  # dependency graph (Cargo.lock, committed) needs rustc >= 1.88 at minimum.
+  RUST_VERSION: "1.100"
   NODE_VERSION: "20"
+  # Shared by both capability jobs; the test harness runs `db::run_migrations`
+  # on first connect, so a fresh `postgres` service is schema-ready.
+  POSTGRES_PASSWORD: "postgres"
+  POSTGRES_DB: "bytescape"
+  DATABASE_URL: "postgres://postgres:postgres@postgres:5432/bytescape"
+  JWT_SECRET: "parity-test"
 
 # ── Backend: cargo check (non-blocking for now — needs system deps) ──
 backend-check:
@@ -65,6 +73,86 @@ events-check:
       - node_modules/
     policy: pull-push
 
+# ── Capability parity: internal suite + parity report (blocking, mirrors
+#    backend-check shape). The report is generated even when tests fail so
+#    parity gaps surface as artifacts + a red job, never as silently
+#    green. ──
+capability-internal-tests:
+  stage: check
+  image: rust:$RUST_VERSION
+  services:
+    - name: postgres:16
+      alias: postgres
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq libpq-dev pkg-config
+    - cd bytescape-server
+  script:
+    # Run tests first with `set +e` so a parity-gap failure still reaches the
+    # report step; the job exits with the test status afterwards.
+    - set +e
+    - cargo test capabilities -- --nocapture 2>&1 | tee ../capability-tests.log; TESTS=$?
+    - set -e
+    - cargo run --bin parity_report -- --manifest capabilities.toml --test-log ../capability-tests.log --out-json ../parity-report.json --out-md ../parity-report.md
+    - exit $TESTS
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "schedule"
+  allow_failure: false
+  artifacts:
+    when: always
+    paths:
+      - parity-report.json
+      - parity-report.md
+      - capability-tests.log
+  cache:
+    key: cargo-$CI_COMMIT_REF_SLUG
+    paths:
+      - bytescape-server/target/
+      - ~/.cargo/registry/
+    policy: pull-push
+
+# ── Capability parity: nightly external smoke (env-gated; opts IN to the
+#    daily schedule — the other check jobs exclude it). BYTESCAPE_SMOKE_*
+#    project variables gate the live calls; without them every smoke case
+#    renders NOT-RUN (never pass). Runs the internal suite too so the report
+#    has internal results to merge with the smoke sentinel log. ──
+capability-smoke-nightly:
+  stage: check
+  image: rust:$RUST_VERSION
+  variables:
+    BYTESCAPE_SMOKE_MASTODON_BASE: "https://mastodon.social"
+    BYTESCAPE_SMOKE_BSKY_PDS: "https://bsky.social"
+    BYTESCAPE_SMOKE_AP_ACTOR_URL: "https://mastodon.social/users/Gargron"
+  services:
+    - name: postgres:16
+      alias: postgres
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq libpq-dev pkg-config
+    - cd bytescape-server
+  script:
+    - set +e
+    - cargo test capabilities -- --nocapture 2>&1 | tee ../capability-tests.log; INT=$?
+    - cargo test capabilities -- --ignored --nocapture 2>&1 | tee ../capability-smoke.log; SMOKE=$?
+    - set -e
+    - cargo run --bin parity_report -- --manifest capabilities.toml --test-log ../capability-tests.log --smoke-log ../capability-smoke.log --out-json ../parity-report.json --out-md ../parity-report.md
+    - if [ "$INT" -ne 0 ] || [ "$SMOKE" -ne 0 ]; then exit 1; fi
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  allow_failure: true
+  artifacts:
+    when: always
+    paths:
+      - parity-report.json
+      - parity-report.md
+      - capability-tests.log
+      - capability-smoke.log
+  cache:
+    key: cargo-$CI_COMMIT_REF_SLUG
+    paths:
+      - bytescape-server/target/
+      - ~/.cargo/registry/
+    policy: pull-push
+
 # ── Deploy to production (main branch only, manual trigger) ──
 deploy-production:
   stage: deploy
@@ -90,7 +178,8 @@ deploy-production:
 # ── Wiki: build + publish to /wiki (daily schedule + wiki changes on main) ──
 # Builds the publish tree with deploy/wiki-build.py (nav manifest, exclusions,
 # root-doc copies), then rsyncs and swaps it on the server. The schedule
-# exclusion on the jobs above keeps a scheduled pipeline to just this job.
+# exclusion on the jobs above keeps a scheduled pipeline to just this job
+# (plus capability-smoke-nightly, which opts in to the schedule).
 wiki-publish:
   stage: deploy
   image: python:3-alpine

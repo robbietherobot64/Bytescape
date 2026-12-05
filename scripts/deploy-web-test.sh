@@ -71,4 +71,15 @@ for asset in "$SERVED_INDEX" "$(printf '%s' "$SERVED_HTML" | grep -o 'index-[A-Z
       ;;
   esac
 done
-echo "OK: test web deployed — served ${SERVED_INDEX} with real JS content type"
+
+# 3b. The deploy is NOT green until the SERVED OAuth client metadata declares
+#     this origin — Bluesky's PAR 502s on any origin mismatch, and that failure
+#     only shows up live at login time otherwise. Probe the document as a
+#     client would and fail the deploy on a foreign client_id.
+SERVED_META=$(curl -fsS https://test.bytescape.social/oauth/client-metadata.json)
+printf '%s' "$SERVED_META" | grep -q '"client_id": "https://test.bytescape.social/oauth/client-metadata.json"' || {
+  echo "FAIL: served /oauth/client-metadata.json does not declare the test origin (Bluesky PAR will 502):" >&2
+  printf '%s\n' "$SERVED_META" >&2
+  exit 1
+}
+echo "OK: test web deployed — served ${SERVED_INDEX} with real JS content type; OAuth metadata origin OK"

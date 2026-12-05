@@ -2,6 +2,8 @@
 You shall always deliver the users request as affordably, efficiently, and concisely as possible.  If you are rambling for more than a couple of paragraphs, stop, assess what you are saying, and determine if there is a shorter and easier way to say it or summarize it.  Your prime directive is "do not waste the users time and money".  If you violate this directive, you are failing at your job.
 
 
+<!-- gitnexus:removed 2026-10-10 — see DECISIONS.md -->
+
 <!-- process:start  -->
 # Process — lightweight, spec-driven
 
@@ -29,6 +31,9 @@ No stages, checkpoints, or memlogs. The user's explicit instruction always wins.
 - **Outputs go to their domain home:** status/decisions/vision → repo root; CE
   plans/learnings → `docs/`; specs → `openspec/`; product docs → `wiki/`. No
   scattered ad-hoc locations.
+- **Merge-on-done (2026-12-04):** completed work merges into `rewrite/v2` immediately —
+  no long-lived side branches. One canonical checkout (`/home/korendian/Bytescape`);
+  temporary worktrees are removed when their branch merges.
 <!-- process:end -->
 
 ## Hands-on development protocol (MANDATORY)
@@ -177,10 +182,35 @@ CodeDebrief is a comprehension and navigation tool for source-grounded workflows
 to explain modeled logic, not to present possible defects.
 <!-- codedebrief:instructions:end -->
 
+## Issue status labels (truthfulness rule)
+
+- The GitHub issue label `status/agent-working` MUST only be present while an agent dispatch is genuinely in flight (worker session actively running the fix). Never set it on dispatch and leave it while nobody works.
+- If work on a labeled issue stalls or is not picked up, the label MUST be corrected the same day (remove `status/agent-working`, comment the actual state) — an idle label must never masquerade as active work.
+- Agents move `status/agent-working` -> `status/fix-proposed` only when the fix has landed with a verified fix commit. Never falsify early. Gate labels (`status/approved`, `status/fixed`, `status/declined`) are owner-only — never touch.
+- Corrected rule (2026-12-03): "status/fix-proposed requires a verified fix commit, NOT deploy proof; deploy status is a separate dimension noted in the evidence comment. No open issue may lack a status label."
+- Every fix report and issue triage output MUST state (a) capability IDs touched (per docs/CAPABILITIES.md), (b) identity contexts exercised (native / at-origin / ap-origin / multi-identity), (c) target groups affected (bytescape / at / ap-social / ap-community) — "undetermined" where unknowable, never silently omitted.
+
+### Issue pipeline: approved -> fix on test (2026-12-03)
+
+1. `status/approved` = work authorization set by owner; pick up in the same session.
+2. `status/agent-working` set ONLY when a dispatch is genuinely in flight, with an evidence comment (capability IDs + identity contexts + target groups per the annotation standard).
+3. Fix + tests on a fix branch; tests cover every pathway the fix touches.
+4. Diff + test output verified by the directing agent before deploy.
+5. Deploy to test is MANDATORY per docs/deploy.md (`npm run deploy:test:web` or server binary; NEVER raw rsync), followed by mandatory live probes: all login paths + fresh-invite signup + a fix-specific probe. Not deployed = not done.
+6. Verified fix commit -> `status/fix-proposed` (deploy state noted in the evidence comment); deploy proof (shas, bundle hash, probe output verbatim) in the same comment. Gate labels (`status/approved`, `status/fixed`, `status/declined`) owner-only. No open issue may lack a status label.
+7. Stalls: a label must never outlive actual work — same-day correction + comment with the real state. Commit/status claims verified against the real repo object store before any label moves (typo'd hashes must not move labels).
+8. Deploy immediately after a verified commit passes tests — NO self-authored deploy holds, batching, or "combined deploys" unless the owner explicitly requests one. A committed-but-undeployed fix is a violation of item 5, not a status.
+9. End-of-turn reconciliation (step 2 failsafe): at the end of EVERY turn, reconcile status labels against actual dispatch state — a worker finishing or going idle MUST trigger the label correction in the same turn (remove `status/agent-working`, add the truthful status per the rule). A label may never survive the turn that produced or observed its work ending.
+
+### Authorization-first rule (2026-12-03, owner directive): NEVER act without explicit authorization. Classify every owner message first: question, statement, or task order. Questions/statements get an answer ONLY — zero tool calls, zero dispatches, zero follow-on tasks in the same turn. Task orders get exactly the ordered work, nothing more. If a message is plausibly 'just answer' OR 'go act', ask one short clarifying question and wait — never guess. An answer may address the problem a question implies, but must not silently spawn a new workstream. Default is stillness: work happens only on explicit orders. Every unprompted dispatch wastes owner time and money — zero spawns without an order.
+
 ## Issue-state truth (enforced)
 
 1. `status/agent-working` may ONLY be set together with a `dispatch started <session> <timestamp>` comment on the issue, and MUST be advanced when the dispatch ends: `status/fix-proposed` + an evidence comment citing commit hashes, deploy status, and the capability IDs + identity contexts exercised (per `docs/CAPABILITIES.md`), or an explicit no-fix-found comment. The label flip is an acceptance criterion of every dispatch.
 2. Before ANY issue work: dedup gate — check for existing fix evidence (commits on `rewrite/v2` + test-deploy proof); close/annotate instead of redoing.
 3. Never touch owner-only gate labels (`status/approved`, `status/fixed`, `status/declined`).
 
-Mechanical enforcement: `scripts/issue-truth-sweep.sh` (hourly systemd timer on test.bytescape.social) auto-clears a stale `status/agent-working` with no `dispatch started` marker within 2h and comments on unconsumed dispatch markers (>4h). On both paths the sweeper also queues a replacement dispatch marker (park cap: loop's `MAX_ATTEMPTS`=3) so an issue detected with no agent is never left stranded.
+Mechanical enforcement: `scripts/issue-truth-sweep.sh` (hourly systemd timer on test.bytescape.social) auto-clears a stale `status/agent-working` when no `dispatch started` comment was posted within the last 2h, and comments on unconsumed dispatch markers (>4h). On both paths the sweeper also queues a replacement dispatch marker (park cap: loop's `MAX_ATTEMPTS`=3) so an issue detected with no agent is never left stranded.
+
+Unattended dispatch: `scripts/issue-dispatch-loop.sh` (2-min cron, workstation) picks up `status/approved` and missed-cycle backlog issues and spawns agents; `scripts/issue-dispatch-doctor` reports green/red per chain link (cron+last-run, gh auth, status labels, script x-bit, sweeper timer, state-machine ordering). Dispatch order: FIFO (oldest/lowest issue number first). Priority-based dispatching is a possible later upgrade — owner call 2026-12-05.
+
