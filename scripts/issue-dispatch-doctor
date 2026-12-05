@@ -4,7 +4,7 @@
 #
 # Links: (1) cron installed + last run fresh  (2) gh auth  (3) status labels exist
 #        (4) dispatch script present+executable  (5) truth-sweeper last run
-#        (6) dispatch-ordering invariant check (docs contract; GAP reported as advisory)
+#        (6) dispatch-ordering invariant check (docs contract: state machine + FIFO order)
 set -uo pipefail
 
 REPO="robbietherobot64/Bytescape"
@@ -77,9 +77,10 @@ fi
 
 # 6. dispatch-ordering invariant (docs/tickets/pipeline-design.md §2 state machine):
 #    exactly one status/* label per open issue, and status/agent-working only with a
-#    `dispatch started` marker comment. GAP note: docs define no cross-issue dispatch
-#    priority order; the loop iterates ascending issue number (stable, documented).
-bad_multi=""; bad_marker=""
+#    `dispatch started` marker comment; cross-issue order = FIFO (oldest/lowest issue
+#    number first) per AGENTS.md "Dispatch order: FIFO" — owner call 2026-12-05.
+bad_multi=""; bad_marker="" fifo_doc=false
+for d in $DOCS; do grep -q 'Dispatch order: FIFO' "$d/AGENTS.md" 2>/dev/null && fifo_doc=true; done
 mapfile -t ois < <(gh issue list -R "$REPO" --state open --limit 100 --json number,labels --jq '.[] | "\(.number) \([.labels[].name | select(startswith("status/"))] | length)"')
 for oi in "${ois[@]}"; do
   num=${oi%% *}; cnt=${oi##* }
@@ -94,7 +95,11 @@ for oi in "${ois[@]}"; do
   fi
 done
 if [ -z "$bad_multi$bad_marker" ]; then
-  say green ordering "state machine OK: <=1 status label per open issue; agent-working only with dispatch marker (cross-issue priority: undefined in docs — loop uses ascending issue number)"
+  if [ "$fifo_doc" = true ]; then
+    say green ordering "state machine OK: <=1 status label per open issue; agent-working only with dispatch marker; cross-issue FIFO order documented in AGENTS.md"
+  else
+    say red ordering "state machine OK but 'Dispatch order: FIFO' contract line missing from AGENTS.md"
+  fi
 else
   say red ordering "violations: multi-status:$bad_multi  marker-missing:$bad_marker"
 fi

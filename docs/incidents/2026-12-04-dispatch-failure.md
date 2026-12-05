@@ -50,10 +50,17 @@ Chain closed: owner action → GHA marker → next cycle (≤2 min, `*/2` cron) 
 
 ## Ordering invariant (deliverable 3)
 
-Defined in contract (pipeline-design §2 state machine): **exactly one `status/*` label at a time**, and per AGENTS.md `status/agent-working` only together with a `dispatch started` comment — both checked by doctor link 6. **Gap:** no cross-issue dispatch priority order is defined anywhere in the docs; the loop iterates ascending issue number (stable, deterministic). Surface to owner — not invented policy.
+Defined in contract (pipeline-design §2 state machine): **exactly one `status/*` label at a time**, and per AGENTS.md `status/agent-working` only together with a `dispatch started` comment — both checked by doctor link 6. Cross-issue order: **FIFO, oldest/lowest issue number first** — owner call 2026-12-05, recorded in AGENTS.md; the loop iterates ascending issue number. Priority-based dispatching is a possible later upgrade, owner call.
 
 ## E2E proof
 
 Issue #57 created and labeled `status/approved` 2026-12-05 02:19 UTC; GHA normalized to `status/agent-working` at 02:19:32 (approved consumed). Loop spawned the agent from cron; the dispatch completed end-to-end and acceptance cleanup is done — #57 closed 2026-12-05T03:47:57Z with all labels purged.
 
 **Label-truth gap fix (2026-12-05, live in cycle 13:28Z):** a `status/agent-working` left behind by a dispatch that died without its terminal comment is now reconciled by the next loop cycle — claim stale beyond the 2400s spawn window + no matching process → label cleared + reconcile comment (max 1 per cycle; live-dispatch pgrep guard; `reconciled=N` in every cycle summary). Backstop for gaps the 2h hourly sweep can't cover.
+
+## Class D deploy step + chain doctor (2026-12-05 evening)
+
+- **Class D wired:** the loop now also classifies the newest 30 closed `status/fixed` issues (priority D > A > B > C) and invokes `scripts/issue-deploy.sh` — EXACTLY ONE prod deploy per fix commit, skip gates (frozen file `~/Bytescape-dispatch/deploys/frozen`, no fix branch, sha already in deploy ledger or an on-issue `<!-- bytescape-pipeline-deploy -->` proof comment) live in the helper. Ledger pre-seeded with #12's fix shas as catch-up-deployed; #12 stays frozen (owner do-not-deploy). Verified: `bash -n` both scripts; `--dry-run` cycle reports `D=5 A=0 B=0 C=0 parked=0 spawned=0` (all five frozen, no spawns); real-mode `issue-deploy.sh 12` → `deploy skip #12: frozen` (rc=0).
+- **Doctor green proof (18:04Z):** `issue-dispatch-doctor` → ALL GREEN, rc=0 (cron installed 1min ago, gh-auth, labels 7/7, dispatch-script x-bit, sweeper timer 4min ago, ordering incl. FIFO contract line).
+- **Red proof:** `chmod -x` on the loop script → `red dispatch-script — missing or not executable` / `doctor: RED LINKS PRESENT`; mode restored (`-rwxrwxr-x`), doctor back to ALL GREEN.
+- **Scheduling:** local `*/2` cron drives the loop; truth-sweeper runs as `issue-truth-sweep.timer` on test.bytescape.social (verified `systemctl list-timers`: last 18:00:02Z, next 19:00Z).
