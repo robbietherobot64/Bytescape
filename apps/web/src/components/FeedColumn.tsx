@@ -458,6 +458,14 @@ export default function FeedColumn({ posts, loading, error, feedMode, viewMode, 
               Loading more posts...
             </div>
           )}
+          {!loading && !loadingMore && !hasMore && posts.length > 0 && (
+            <div
+              data-testid="end-of-feed"
+              style={{ textAlign: 'center', padding: '16px 8px 24px', color: 'var(--text-muted)', fontSize: 13, letterSpacing: '0.08em' }}
+            >
+              END OF FEED
+            </div>
+          )}
         </div>
       </div>
     </div>

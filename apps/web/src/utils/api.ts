@@ -819,12 +819,11 @@ export const feedApi = {
   search: (q: string) => api<FeedResponse>(`/api/feed/search?q=${encodeURIComponent(q)}`),
   discover: () => api<FeedResponse>('/api/discover'),
   interests: (ids: string[]) => api<FeedResponse>(`/api/feed/interests?ids=${ids.map(encodeURIComponent).join(',')}`),
-  combined: (interestIds: string[], cursor?: string, phase?: 'seed' | 'full', since?: string, sort?: string, author?: string, sourceCategories?: string, types?: string, sourceMix?: string, platform?: string, windowPreset?: string, windowFrom?: string, windowTo?: string) => {
+  combined: (interestIds: string[], cursor?: string, phase?: 'seed' | 'full', sort?: string, author?: string, sourceCategories?: string, types?: string, sourceMix?: string, platform?: string, windowPreset?: string, windowFrom?: string, windowTo?: string) => {
     const params = new URLSearchParams();
     if (interestIds.length > 0) params.set('ids', interestIds.join(','));
     if (cursor) params.set('cursor', cursor);
     if (phase) params.set('phase', phase);
-    if (since) params.set('since', since);
     if (sort) params.set('sort', sort);
     if (author) params.set('author', author);
     if (sourceCategories) params.set('source_categories', sourceCategories);

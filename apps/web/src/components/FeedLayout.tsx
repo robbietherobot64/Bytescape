@@ -254,10 +254,10 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         ids,
         undefined,
         undefined,
-        undefined,
         'new',
         authorKey ? authorKey.slice('author:'.length) : undefined,
         cats,
+        undefined,
         undefined,
         platformFilter,
         wq.window,
@@ -599,12 +599,11 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           setHasMore(false);
         }
         setPrefetchedPage(null);  // consumed
-        // Pre-fetch the next page in the background using the latest cursor.
-        // Pass the cursor as both cursor and since — the backend uses `since` to
-        // skip AppView posts already shown, and `cursor` for row-level pagination.
+        // Pre-fetch the next page in the background using the latest cursor —
+        // the keyset cursor alone paginates past already-shown posts.
         const savedIds = await loadSavedInterests();
         const latestCursor = cursorRef.current;
-        feedApi.combined(savedIds, latestCursor, undefined, latestCursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to).then(result => {
+        feedApi.combined(savedIds, latestCursor, undefined, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to).then(result => {
           // Live arrivals surface now (top / held counter); only true
           // continuation is parked as the next page.
           const next = mergeBatch(result.items, { mode: 'page', deferAppend: true });
@@ -623,7 +622,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
             f.startsWith('author:') ? f.slice(7) : f.slice(8)
           ).join(',');
           const savedIds = await loadSavedInterests();
-          const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
+          const result = await feedApi.combined(savedIds, cursor, undefined, sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
           const plan = mergeBatch(result.items, { mode: 'page' });
           setCursor(result.cursor || undefined);
           // Progress = new content OR a deeper server cursor. An all-dupe page
@@ -644,8 +643,9 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         }
       } else {
         const savedIds = await loadSavedInterests();
-        // Pass cursor as both cursor and since to paginate past already-shown posts
-        const result = await feedApi.combined(savedIds, cursor, undefined, cursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
+        // The cursor carries the full keyset boundary — paginate past
+        // already-shown posts server-side on every page.
+        const result = await feedApi.combined(savedIds, cursor, undefined, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
         // Sort-aware merge: dedup + placement per the active sort (never raw-append)
         const plan = mergeBatch(result.items, { mode: 'page' });
         setCursor(result.cursor || undefined);
@@ -740,7 +740,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
         ).join(',');
         try {
           const savedIds = await loadSavedInterests();
-          const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
+          const seed = await feedApi.combined(savedIds, undefined, 'seed', sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
           setPosts(seed.items);
           if (seed.platform_counts) setPlatformCounts(seed.platform_counts);
           setFeedMode('combined');
@@ -749,7 +749,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
           setLoading(false);
           // Phase 2 pre-fetch in background
           try {
-            const full = await feedApi.combined(savedIds, undefined, 'full', seed.cursor || undefined, sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
+            const full = await feedApi.combined(savedIds, undefined, 'full', sortMode, author, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
             // Sort-aware merge: arrivals surface now (top / held counter),
             // only true continuation is parked as the pre-fetched next page.
             const plan = mergeBatch(full.items, { mode: 'live', deferAppend: true });
@@ -803,7 +803,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     // PHASE 1 — seed (block UI, must be <500ms)
     let seedCursor: string | undefined;
     try {
-      const seed = await feedApi.combined(savedIds, undefined, 'seed', undefined, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
+      const seed = await feedApi.combined(savedIds, undefined, 'seed', sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
       setPosts(seed.items);
       if (seed.platform_counts) setPlatformCounts(seed.platform_counts);
       seedCursor = seed.cursor || undefined;
@@ -828,7 +828,7 @@ export default function FeedLayout({ onNavigate, onLogout, onInterests, activeTa
     // screen for half a minute).
     (async () => {
       try {
-        const full = await feedApi.combined(savedIds, undefined, 'full', seedCursor, sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
+        const full = await feedApi.combined(savedIds, undefined, 'full', sortMode, undefined, sourceCategories, contentTypes.join(',') || undefined, sourceMix, platformFilter, windowPref.preset, windowPref.from, windowPref.to);
         // Sort-aware merge: live arrivals go to the top under New and into the
         // held "N new posts" counter under Popular — never appended behind the
         // loaded list. Only true continuation is parked as the next page.
