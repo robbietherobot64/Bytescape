@@ -169,7 +169,7 @@ pub async fn send_par_request(
     code_challenge: &str,
     dpop_sk: &ed25519_dalek::SigningKey,
 ) -> Result<String, String> {
-    let par_url = format!("{}/oauth/par", BSKY_AUTH);
+    let par_url = format!("{}/oauth/par", par_base());
 
     let params = [
         ("client_id", client_id),
@@ -216,7 +216,20 @@ pub async fn send_par_request(
         .ok_or_else(|| format!("No request_uri in PAR response: {}", text))
 }
 
-/// Build the Bluesky OAuth authorize URL using a PAR-obtained request_uri.
+/// PAR (Pushed Authorization Request) base, mirroring [`resolve_base`]: an
+/// env seam (`BYTESCAPE_BLUESKY_PAR_BASE`) so parity suites can point the one
+/// outbound PAR hop at a loopback stub - deterministic offline, no external
+/// network. Production default unchanged (`https://bsky.social`), read per
+/// call so a suite can set and restore the variable without a cache holding
+/// the stub past its lifetime.
+fn par_base() -> String {
+    std::env::var("BYTESCAPE_BLUESKY_PAR_BASE")
+        .unwrap_or_else(|_| BSKY_AUTH.to_string())
+        .trim_end_matches('/')
+        .to_string()
+}
+
+/// Build the Bluesky OAuth authorize URL using a PAR-obtained `request_uri`.
 pub fn authorize_url_par(
     client_id: &str,
     request_uri: &str,
@@ -269,6 +282,12 @@ async fn fetch_did_document(http: &reqwest::Client, did: &str) -> Result<Value, 
 
     let mut last_err = format!("DID resolve failed for {}", did);
     for url in candidates {
+        // did:web hosts are attacker-controlled — https only, no private
+        // addresses (plc.directory and configured hosts are unaffected).
+        if crate::ap::remote::guard_url_with_policy(&url, false).is_err() {
+            last_err = format!("DID resolve refused by SSRF guard: {}", url);
+            continue;
+        }
         let resp = match http.get(&url).send().await {
             Ok(r) => r,
             Err(e) => {
@@ -1880,9 +1899,23 @@ pub async fn unfollow_user(
     delete_record(db, acct, "app.bsky.graph.follow", follow_rkey).await
 }
 
+/// Testability seam for [`resolve_handle`]: the identity-resolve base URL.
+/// Production default is the hardcoded public AppView (`https://api.bsky.app`)
+/// — byte-identical to the pre-seam behavior. Offline parity suites point it at
+/// a loopback stub via `BYTESCAPE_BLUESKY_RESOLVE_BASE` instead of racing the
+/// process-global `HTTPS_PROXY` at reqwest client-build time. Read per call
+/// (handle resolution is a cold, user-initiated path) so a suite can set and
+/// restore the variable without a cache holding the stub past its lifetime.
+fn resolve_base() -> String {
+    std::env::var("BYTESCAPE_BLUESKY_RESOLVE_BASE")
+        .unwrap_or_else(|_| "https://api.bsky.app".to_string())
+        .trim_end_matches('/')
+        .to_string()
+}
+
 /// Resolve a Bluesky handle to a DID using the public API.
 pub async fn resolve_handle(http: &reqwest::Client, handle: &str) -> Result<String, String> {
-    let url = format!("https://api.bsky.app/xrpc/com.atproto.identity.resolveHandle?handle={}", urlencoding(handle));
+    let url = format!("{}/xrpc/com.atproto.identity.resolveHandle?handle={}", resolve_base(), urlencoding(handle));
     let resp = http.get(&url).send().await
         .map_err(|e| format!("Bluesky resolve failed: {}", e))?;
     let json: serde_json::Value = resp.json().await

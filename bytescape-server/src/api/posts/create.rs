@@ -143,7 +143,7 @@ pub(super) async fn create_post_handler(
                     Ticker::new().next(None).0
                 };
                 match crate::pds::create_record_internal(
-                    &state.db, &did, "app.bsky.feed.post", Some(&rkey), &record, Some(&state.config.domain),
+                    &state.db, &did, "app.bsky.feed.post", Some(&rkey), &record, Some(&state.config.domain), true,
                 ).await {
                     Ok((uri, cid, _rev)) => {
                         tracing::info!("PDS createRecord: {} (cid={})", uri, cid);

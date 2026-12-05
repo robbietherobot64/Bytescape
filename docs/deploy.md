@@ -70,13 +70,21 @@ because a task said "deploy".
 
 - Test backend: `curl -s localhost:8081/api/health` **on the box** (the public
   host goes through Caddy; `localhost:8080` is prod, not test).
+- **Every test/prod deploy MUST live-probe ALL login paths** — native login,
+  Bluesky OAuth start, Mastodon OAuth start — plus a fresh-invite signup flow
+  (mint a throwaway invite, complete signup, clean up the test user). A deploy
+  is unverified and NOT complete without this login proof.
 - Test frontend: the served `index.html` asset hash must match the locally built
   `apps/web/dist/index.html` **and** the referenced asset must answer with a
   real JavaScript content type (an SPA-fallback `text/html` means the asset is
-  missing — the copy raced). `scripts/deploy-web-test.sh` runs exactly this
+  missing — the copy raced). Probe the app entry (`https://test.bytescape.social/login`),
+  **not** bare `/` — the Caddy `@home` matcher serves static `home.html` (the
+  mirrored maze bundle) on `/` by design, so root would compare the maze hash
+  against the app build and false-fail. `scripts/deploy-web-test.sh` runs this
   check automatically after every deploy and fails the deploy on mismatch.
-- Prod frontend: `curl -s https://bytescape.social/ | grep -o 'index-[^"]*'`
-  (the same served-asset check runs in `scripts/deploy-web-prod.sh`).
+- Prod frontend: `curl -s https://bytescape.social/login | grep -o 'index-[^"]*'`
+  (the same `/login` served-asset check runs in `scripts/deploy-web-prod.sh`;
+  bare `/` serves `home.html` by design).
 
 ## Asset deploy ordering — do not "simplify" it away
 

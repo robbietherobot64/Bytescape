@@ -38,7 +38,10 @@ rsync -az --chmod=D755,F644 apps/web/dist/brand/ "${REMOTE}brand/"
 #     from /srv/.../static/, shadowing the dynamic handler). Keep it in lockstep
 #     with deploy/client-metadata.json or the served scopes silently drift from
 #     BSKY_OAUTH_SCOPES (stale file = tokens minted without write grants).
-rsync -az --chmod=D755,F644 deploy/client-metadata.json root@test.bytescape.social:/srv/bytescape-test/static/client-metadata.json
+META_JSON="$(mktemp)"
+trap 'rm -f "$META_JSON"' EXIT
+sed 's|__BASE_URL__|https://test.bytescape.social|g' deploy/client-metadata.json > "$META_JSON"
+rsync -az --chmod=D755,F644 "$META_JSON" root@test.bytescape.social:/srv/bytescape-test/static/client-metadata.json
 
 # 2. THEN the entry document — from this moment the new hashes are reachable.
 rsync -az --chmod=D755,F644 apps/web/dist/index.html "${REMOTE}"
@@ -46,8 +49,12 @@ rsync -az --chmod=D755,F644 apps/web/dist/index.html "${REMOTE}"
 # 3. Verify what is actually SERVED, not just what was copied. A mid-copy
 #    check cannot false-pass: a missing asset answers with the SPA's
 #    text/html, so the check asserts the content type, not just a 200.
+#    Fetch the APP ENTRY (/login, pre-auth and stable), not bare / — the
+#    Caddy @home matcher serves static home.html (the mirrored maze bundle)
+#    on / by design, so root would compare the maze hash against the app
+#    build and false-fail (same fix as deploy-web-prod.sh @ 10b1f00).
 LOCAL_INDEX=$(grep -o 'index-[A-Za-z0-9_-]*\.js' apps/web/dist/index.html | head -1)
-SERVED_HTML=$(curl -fsS https://test.bytescape.social/)
+SERVED_HTML=$(curl -fsS https://test.bytescape.social/login)
 SERVED_INDEX=$(printf '%s' "$SERVED_HTML" | grep -o 'index-[A-Za-z0-9_-]*\.js' | head -1)
 if [ "$LOCAL_INDEX" != "$SERVED_INDEX" ]; then
   echo "FAIL: served index.html references ${SERVED_INDEX:-none} but the local build is ${LOCAL_INDEX:-none}" >&2
@@ -64,4 +71,15 @@ for asset in "$SERVED_INDEX" "$(printf '%s' "$SERVED_HTML" | grep -o 'index-[A-Z
       ;;
   esac
 done
-echo "OK: test web deployed — served ${SERVED_INDEX} with real JS content type"
+
+# 3b. The deploy is NOT green until the SERVED OAuth client metadata declares
+#     this origin — Bluesky's PAR 502s on any origin mismatch, and that failure
+#     only shows up live at login time otherwise. Probe the document as a
+#     client would and fail the deploy on a foreign client_id.
+SERVED_META=$(curl -fsS https://test.bytescape.social/oauth/client-metadata.json)
+printf '%s' "$SERVED_META" | grep -q '"client_id": "https://test.bytescape.social/oauth/client-metadata.json"' || {
+  echo "FAIL: served /oauth/client-metadata.json does not declare the test origin (Bluesky PAR will 502):" >&2
+  printf '%s\n' "$SERVED_META" >&2
+  exit 1
+}
+echo "OK: test web deployed — served ${SERVED_INDEX} with real JS content type; OAuth metadata origin OK"

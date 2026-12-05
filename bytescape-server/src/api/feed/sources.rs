@@ -2644,39 +2644,287 @@ pub fn spawn_cache_warmer(pool: sqlx::PgPool) {
     });
 }
 
-/// SQL for the label sweep's candidate set (settled design): at:// post rows
-/// only, 7-day fresh window, 30s min-age floor (labelers apply labels
-/// near-real-time; younger rows are pure waste), `labels IS NULL` only — rows
-/// checked once are marked `'[]'` and never refetched, while getPosts
-/// failures leave the row NULL so the next tick retries it — newest first
-/// (feeds surface recent content, so newest-first checking minimises how long
-/// an unlabeled post can sit in a feed), bounded per tick. Extracted as a
-/// const so the predicate is unit-testable without a database.
-const SWEEP_URIS_SQL: &str = "SELECT uri FROM appview_posts
-    WHERE created_at > now() - interval '7 days'
-      AND created_at < now() - interval '30 seconds'
+/// Base predicate shared by both sweep candidate tiers: at:// post rows only
+/// — ActivityPub `https://…` rows are fediverse history and can never be
+/// labeled by Bluesky labelers (getPosts rejects non-at URIs), so they are
+/// out of scope for the sweep; 30s min-age floor (labelers apply labels
+/// near-real-time; younger rows are pure waste); `labels IS NULL` and not
+/// `label_dead` — rows checked once are marked `'[]'`, rows that survived
+/// `LABEL_DEAD_ATTEMPTS` getPosts rounds are marked dead, and both leave the
+/// candidate set permanently; **no 7-day window** — the pre-redesign cap
+/// starved every row older than 7 days while the limit filled entirely with
+/// fresh rows, so the ~3M older backlog never drained. Bounded per tick.
+///
+/// Candidates come in two tiers instead of one global priority `ORDER BY`:
+/// a single query whose sort keys are two correlated `EXISTS` subqueries
+/// costs O(pending-rows) per batch (measured: ~6.5 min over ~3M rows on
+/// prod), which makes the sweep slower than real time no matter how the
+/// batch is bounded. Splitting on the same suspects keeps both tiers
+/// index-served: the suspect tier filters first (cost bounded by the small
+/// suspect match rate) and the plain tier is a pure partial-index scan.
+/// Consts extracted so the predicates are unit-testable without a database.
+
+/// Tier A — NSFW-suspect rows (text hashtag match OR author-prior-label
+/// heuristic), oldest first: newest suspect posts get labeled near-real-time
+/// by the label firehose consumer, so the sweep's suspect job is backlog —
+/// oldest owner-visible junk closes first (this is how the acceptance
+/// witness row gets reached early). `LIMIT` binds the per-tick tier budget.
+/// The hashtag arm is cheap against `idx_appview_posts_text_trgm`; the
+/// author arm's hashed set was a parallel seq scan over the whole table
+/// (measured 64.7s / 1.13M buffers — the tier dominated the sweep cycle)
+/// until migration 120's partial index `idx_appview_posts_labeled_author`
+/// reduced it to an index-only scan of labeled rows.
+const SWEEP_PRIORITY_URIS_SQL: &str = "SELECT uri FROM appview_posts p
+    WHERE created_at < now() - interval '30 seconds'
       AND uri LIKE 'at://did:%/app.bsky.feed.post/%'
       AND labels IS NULL
-    ORDER BY created_at DESC
-    LIMIT 1500";
+      AND NOT label_dead
+      AND (
+        EXISTS (
+          SELECT 1 FROM unnest($1::text[]) AS t(tag)
+          WHERE p.text ILIKE '%' || t.tag || '%'
+        )
+        OR EXISTS (
+          SELECT 1 FROM appview_posts a2
+          WHERE a2.author_did = p.author_did
+            AND a2.labels IS NOT NULL
+            AND NOT a2.labels = '[]'::jsonb
+            AND a2.uri LIKE 'at://did:%/app.bsky.feed.post/%'
+        )
+      )
+    ORDER BY created_at ASC
+    LIMIT $2";
 
-/// URI candidates for [`sweep_post_labels`]; split out so a DB-gated test can
-/// assert exactly which rows the sweep will check.
+/// Tier B — every remaining pending row, oldest first. Newest rows are
+/// covered near-real-time by the label firehose consumer, so the sweep's
+/// remaining job is backlog: `created_at ASC` walks it monotonically —
+/// each tick resolves its oldest slice (labels set or `label_dead`) out
+/// of the candidate set, so `LIMIT` bounds a pass over a shrinking
+/// prefix. Newest-first (`DESC`) re-reads the same fresh tail every tick
+/// while rows the suspect predicate misses — including the acceptance
+/// witness `3n3f3jcgp5k2e`, 8+ days old with attempts still 0 — starve
+/// indefinitely, exactly the failure the no-7-day cap was meant to fix.
+/// Cost is unchanged vs `DESC`: the partial index `(created_at DESC)`
+/// scans backward for `ASC` and `LIMIT` stops it either way; no sort, no
+/// subqueries, pending-only entries (a newly-labeled row leaves the
+/// partial index).
+const SWEEP_PLAIN_URIS_SQL: &str = "SELECT uri FROM appview_posts
+    WHERE created_at < now() - interval '30 seconds'
+      AND uri LIKE 'at://did:%/app.bsky.feed.post/%'
+      AND labels IS NULL
+      AND NOT label_dead
+    ORDER BY created_at ASC
+    LIMIT $1";
+
+/// Hashtag terms for the NSFW-suspect tier of the sweep (mirrors
+/// [`crate::api::feed::filter::NSFW_TAGS`]; kept separate because
+/// the SQL matches them case-insensitively against raw post text).
+const SWEEP_PRIORITY_TAGS: &[&str] = &[
+    "#nsfw", "#porn", "#adultcontent", "#sexual", "#nude", "#lewd", "#18plus", "#xxx",
+    "#boobs", "#nipples", "#pussy", "#dick", "#anal", "#cum", "#gayporn", "#furrynsfw",
+    "#rule34", "#onlyfans", "#gay", "#sex", "#erotica", "#mature", "#explicit", "#horny",
+    "#fetish", "#kink", "#nsfwcontent", "#adult", "#xxxcontent", "#hardcore", "#nsfwart",
+    "#bdsm", "#sexy", "#nsfwpost", "#nsfwpic", "#afterdark", "#pornhub", "#naked", "#nudist",
+];
+
+/// Rows fetched from the suspect tier per query. Small enough that tier A
+/// stays bounded by suspect-match density yet large enough to fill several
+/// 25-uri getPosts chunks per merge. The plain tier is bounded by the
+/// remaining [`SWEEP_TICK_LIMIT`] budget instead — its index-served scan
+/// makes a larger page free.
+const SWEEP_BATCH: i64 = 1500;
+
+/// Per-tick row cap across both tiers (6000 / 240s = 90k rows/hour, well
+/// above the ~35k/hr needed to drain the ~3M backlog in ~24h). The per-row
+/// cost here is two cheap SELECTs + two UPDATEs, far from the AppView the
+/// HTTP fan-out bounds with [`SWEEP_CONCURRENCY`].
+const SWEEP_TICK_LIMIT: i64 = 6000;
+
+/// URI candidates for [`sweep_post_labels`]: suspect tier first (oldest
+/// first), plain tier after (also oldest first — see
+/// [`SWEEP_PLAIN_URIS_SQL`]), deduped, capped at [`SWEEP_TICK_LIMIT`].
+/// Split out so a DB-gated test can assert exactly which rows the sweep
+/// will check.
 async fn sweep_candidate_uris(pool: &sqlx::PgPool) -> Result<Vec<String>, sqlx::Error> {
-    sqlx::query_scalar(SWEEP_URIS_SQL).fetch_all(pool).await
+    let priority: Vec<String> = sqlx::query_scalar(SWEEP_PRIORITY_URIS_SQL)
+        .bind(SWEEP_PRIORITY_TAGS)
+        .bind(SWEEP_BATCH)
+        .fetch_all(pool)
+        .await?;
+    let mut seen: std::collections::HashSet<String> = priority.iter().cloned().collect();
+    let plain_budget = SWEEP_TICK_LIMIT - priority.len() as i64;
+    let mut uris = priority;
+    if plain_budget > 0 {
+        let plain: Vec<String> = sqlx::query_scalar(SWEEP_PLAIN_URIS_SQL)
+            .bind(plain_budget)
+            .fetch_all(pool)
+            .await?;
+        for uri in plain {
+            if seen.insert(uri.clone()) {
+                uris.push(uri);
+            }
+        }
+    }
+    Ok(uris)
 }
 
-/// Sweep recent at:// post rows for view-level labels the firehose never had.
+/// Persistently-failing getPosts rows are abandoned after this many sweep
+/// rounds so one permanently-bad row (witness: post `3n3f3jcgp5k2e`) can
+/// never churn the candidate window forever. The attempts column also
+/// decouples *this* tick's failure from the threshold: only rows present in
+/// an answer but carrying no view — or present in no answer at all across
+/// `LABEL_DEAD_ATTEMPTS` rounds — count toward death.
+const LABEL_DEAD_ATTEMPTS: i32 = 8;
+
+/// Bounded worker count for one sweep tick. 8 workers × 25-uri chunks, 3s
+/// timeout: worst case ~6000 rows / round in seconds; sustained backoff
+/// budget ~20 rps against the public AppView stays far under its limit —
+/// well above the ~35k rows/hour needed to drain the ~3M backlog in ~24h.
+const SWEEP_CONCURRENCY: usize = 8;
+
+/// Per-chunk getPosts outcome used to drive the attempts/dead logic.
+#[derive(Clone, Copy, PartialEq)]
+enum ChunkOutcome {
+    /// 200 and a `posts` array — success (posts may still be absent).
+    Ok,
+    /// 429 / 5xx / timeout / network / parse failure — transient, no bump.
+    Transient,
+    /// 4xx (404/400 etc.) other than 429 — persistent, but no per-row info
+    /// to attribute; no bump (abandoned only if every round answered this
+    /// way AND rows never appear — they do appear in 200s, so effectively
+    /// never bumps).
+    Persistent,
+    /// Rate-limited: logged ONCE per sweep tick, tick backed off, no bump.
+    RateLimited,
+}
+
+/// Fetch `uris` with status checking and per-chunk outcomes. The old
+/// `fetch_post_views` swallowed every error (`.ok()?`), so failed chunks
+/// yielded nothing, rows stayed NULL, and the same candidates were refetched
+/// forever — the witness-row bug. Engagement refresh still uses the lenient
+/// `fetch_post_views`; only the sweep gets outcomes.
+/// One getPosts chunk fetch — a named async fn (not an inline closure) so the
+/// future handed to `buffer_unordered` is a concrete type: closure captures of
+/// `&http` trip rustc's "Send not general enough" inside `tokio::spawn`.
+async fn fetch_posts_chunk(
+    http: &reqwest::Client,
+    chunk: &[String],
+) -> (Vec<String>, ChunkOutcome, Option<serde_json::Value>) {
+    let qs = chunk
+        .iter()
+        .map(|u| format!("uris={}", urlencoding::encode(u)))
+        .collect::<Vec<_>>()
+        .join("&");
+    let url = format!("https://api.bsky.app/xrpc/app.bsky.feed.getPosts?{}", qs);
+    match http
+        .get(&url)
+        .timeout(std::time::Duration::from_secs(3))
+        .send()
+        .await
+    {
+        Err(_) => (chunk.to_vec(), ChunkOutcome::Transient, None),
+        Ok(resp) => {
+            let status = resp.status().as_u16();
+            match status {
+                429 => (chunk.to_vec(), ChunkOutcome::RateLimited, None),
+                200 => match resp.json::<serde_json::Value>().await {
+                    Ok(json)
+                        if json.get("posts").and_then(|p| p.as_array()).is_some() =>
+                    {
+                        (chunk.to_vec(), ChunkOutcome::Ok, Some(json))
+                    }
+                    _ => (chunk.to_vec(), ChunkOutcome::Transient, None),
+                },
+                400..=499 => (chunk.to_vec(), ChunkOutcome::Persistent, None),
+                _ => (chunk.to_vec(), ChunkOutcome::Transient, None),
+            }
+        }
+    }
+}
+
+async fn fetch_post_views_checked(
+    http: &reqwest::Client,
+    uris: &[String],
+) -> (
+    Vec<serde_json::Value>,
+    Vec<(Vec<String>, ChunkOutcome)>,
+) {
+    use futures::stream::{self, StreamExt};
+    let results: Vec<(Vec<String>, ChunkOutcome, Option<serde_json::Value>)> = {
+        // Futures for a named async fn with concrete lifetimes; an inline
+        // `async move` closure capturing `&http` fails Send "not general
+        // enough" inside tokio::spawn.
+        let futs: Vec<_> = uris
+            .chunks(25)
+            .map(|chunk| fetch_posts_chunk(http, chunk))
+            .collect();
+        stream::iter(futs)
+            .buffer_unordered(SWEEP_CONCURRENCY)
+            .collect()
+            .await
+    };
+
+    let mut views: Vec<serde_json::Value> = Vec::new();
+    let mut outcomes: Vec<(Vec<String>, ChunkOutcome)> = Vec::with_capacity(results.len());
+    for (chunk, outcome, body) in results {
+        if let Some(json) = body.as_ref().and_then(|j| j.get("posts")).and_then(|p| p.as_array()) {
+            views.extend(json.iter().cloned());
+        }
+        outcomes.push((chunk, outcome));
+    }
+    (views, outcomes)
+}
+
+/// Bump `label_check_attempts` for unresolved rows and mark rows that hit
+/// [`LABEL_DEAD_ATTEMPTS`] dead. Bump rules: an Ok (200) chunk bumps its
+/// requested-but-absent URIs (a 200 that omits a post is a permanent miss);
+/// a Persistent (4xx-other) chunk bumps every URI it contained (the request
+/// itself was rejected); Transient (5xx/timeout/network/parse) and
+/// RateLimited chunks never bump — they carry no per-row verdict. Pure with
+/// respect to its inputs so tests can exercise the logic without a database.
+fn mark_unresolved(
+    candidate_uris: &[String],
+    resolved: &std::collections::HashSet<String>,
+    outcomes: &[(Vec<String>, ChunkOutcome)],
+    attempts: &mut std::collections::HashMap<String, i32>,
+) -> Vec<String> {
+    let mut dead = Vec::new();
+    // Unresolved = selected but no view came back.
+    let unresolved: Vec<&String> = candidate_uris
+        .iter()
+        .filter(|u| !resolved.contains(*u))
+        .collect();
+    // URIs whose chunk outcome carries a per-row verdict.
+    let bumpable: std::collections::HashSet<&String> = outcomes
+        .iter()
+        .filter(|(_, o)| matches!(*o, ChunkOutcome::Ok | ChunkOutcome::Persistent))
+        .flat_map(|(chunk, _)| chunk.iter())
+        .collect();
+    for uri in unresolved {
+        if !bumpable.contains(uri) {
+            continue;
+        }
+        let n = attempts.entry(uri.clone()).or_insert(0);
+        *n += 1;
+        if *n >= LABEL_DEAD_ATTEMPTS {
+            dead.push(uri.clone());
+        }
+    }
+    dead
+}
+
+/// Sweep at:// post rows for view-level labels the firehose never had.
 /// Bluesky's default labeler applies labels ~3s after creation and they only
 /// appear in AppView `getPosts` responses, so firehose-ingested rows keep
 /// `labels = NULL` until something re-reads their view. Non-empty extractions
 /// write the labels; an empty extraction on a NULL row marks it `'[]'`
-/// (checked, no labels visible — never erases a stored label); getPosts
-/// failures yield no views, so the row stays NULL and is retried next tick.
-/// Best-effort, never fatal to the warmer.
+/// (checked, no labels visible — never erases a stored label). Unresolved
+/// rows bump `label_check_attempts` per answered round and are marked
+/// `label_dead` at [`LABEL_DEAD_ATTEMPTS`]; transient failures (timeouts,
+/// 5xx) bump nothing. A 429 logs ONE rate-limit event per tick, backs the
+/// tick off 30s, and bumps nothing. Best-effort, never fatal to the warmer.
 async fn sweep_post_labels(pool: &sqlx::PgPool, http: &reqwest::Client) {
-    let uris: Vec<String> = match sweep_candidate_uris(pool).await
-    {
+    let uris: Vec<String> = match sweep_candidate_uris(pool).await {
         Ok(uris) => uris,
         Err(e) => {
             tracing::warn!("[label-sweep] uri query failed: {e}");
@@ -2686,7 +2934,19 @@ async fn sweep_post_labels(pool: &sqlx::PgPool, http: &reqwest::Client) {
     if uris.is_empty() {
         return;
     }
-    let views = fetch_post_views(http, &uris).await;
+    let (views, outcomes) = fetch_post_views_checked(http, &uris).await;
+
+    // One rate-limit event per tick (never a storm), then back the tick off.
+    let rate_limited = outcomes
+        .iter()
+        .any(|(_, o)| *o == ChunkOutcome::RateLimited);
+    if rate_limited {
+        tracing::warn!(
+            "[label-sweep] AppView rate-limited this tick (HTTP 429) — backing off 30s"
+        );
+        tokio::time::sleep(std::time::Duration::from_secs(30)).await;
+    }
+
     let mut labels_by_uri: std::collections::HashMap<String, Vec<String>> =
         std::collections::HashMap::new();
     for view in &views {
@@ -2699,6 +2959,58 @@ async fn sweep_post_labels(pool: &sqlx::PgPool, http: &reqwest::Client) {
         Ok(n) if n > 0 => tracing::info!("[label-sweep] refreshed labels on {n} posts"),
         Ok(_) => {}
         Err(e) => tracing::warn!("[label-sweep] update failed: {e}"),
+    }
+
+    // Attempts/dead bookkeeping: read current counters for the candidates,
+    // run the pure threshold logic, then persist bumps and dead marks.
+    let resolved: std::collections::HashSet<String> = labels_by_uri.keys().cloned().collect();
+    let mut attempts: std::collections::HashMap<String, i32> =
+        match sqlx::query_as::<_, (String, i32)>(
+            "SELECT uri, label_check_attempts FROM appview_posts WHERE uri = ANY($1)",
+        )
+        .bind(&uris)
+        .fetch_all(pool)
+        .await
+    {
+        Ok(rows) => rows.into_iter().collect(),
+        Err(e) => {
+            tracing::warn!("[label-sweep] attempts read failed: {e}");
+            return;
+        }
+    };
+    let dead = mark_unresolved(&uris, &resolved, &outcomes, &mut attempts);
+    // One set-based UPDATE for the whole tick: a per-URI loop here is up to
+    // 6000 serial round-trips per tick (measured drain ~16.8k rows/hr vs the
+    // 90k/hr cadence ceiling — bookkeeping latency, not HTTP, was the
+    // bottleneck) and crawls whenever autovacuum holds `appview_posts`.
+    if !attempts.is_empty() {
+        let uris: Vec<String> = attempts.keys().cloned().collect();
+        let counts: Vec<i32> = uris.iter().map(|u| attempts[u]).collect();
+        if let Err(e) = sqlx::query(
+            "UPDATE appview_posts p SET label_check_attempts = v.n
+             FROM (SELECT unnest($1::text[]) AS uri, unnest($2::int[]) AS n) AS v
+             WHERE p.uri = v.uri AND p.label_check_attempts <> v.n",
+        )
+        .bind(&uris)
+        .bind(&counts)
+        .execute(pool)
+        .await
+        {
+            tracing::warn!("[label-sweep] attempts write failed: {e}");
+        }
+    }
+    for uri in &dead {
+        if let Err(e) = sqlx::query(
+            "UPDATE appview_posts SET label_dead = true WHERE uri = $1 AND labels IS NULL",
+        )
+        .bind(uri)
+        .execute(pool)
+        .await
+        {
+            tracing::warn!("[label-sweep] dead mark failed: {e}");
+        } else {
+            tracing::info!("[label-sweep] marked dead after {LABEL_DEAD_ATTEMPTS} failed checks: {uri}");
+        }
     }
 }
 
@@ -2713,23 +3025,44 @@ pub(crate) async fn apply_bluesky_labels(
     pool: &sqlx::PgPool,
     labels_by_uri: &std::collections::HashMap<String, Vec<String>>,
 ) -> Result<u64, sqlx::Error> {
-    let mut updated = 0u64;
+    if labels_by_uri.is_empty() {
+        return Ok(0);
+    }
+    // Two set-based UPDATEs for the whole batch — a per-URI loop turns a
+    // 6000-row tick into 6000 serial round-trips (throughput killer under
+    // autovacuum contention). Semantics unchanged: marker writes only land
+    // on NULL rows; label writes refresh unconditionally.
+    let mut marker_uris: Vec<String> = Vec::new();
+    let mut labeled_uris: Vec<String> = Vec::new();
+    let mut labeled_json: Vec<String> = Vec::new();
     for (uri, labels) in labels_by_uri {
         if labels.is_empty() {
-            sqlx::query(
-                "UPDATE appview_posts SET labels = '[]'::jsonb
-                 WHERE uri = $1 AND labels IS NULL",
-            )
-            .bind(uri)
-            .execute(pool)
-            .await?;
-            continue;
+            marker_uris.push(uri.clone());
+        } else {
+            labeled_uris.push(uri.clone());
+            labeled_json.push(serde_json::json!(labels).to_string());
         }
-        let r = sqlx::query("UPDATE appview_posts SET labels = $2 WHERE uri = $1")
-            .bind(uri)
-            .bind(serde_json::json!(labels))
-            .execute(pool)
-            .await?;
+    }
+    let mut updated = 0u64;
+    if !marker_uris.is_empty() {
+        sqlx::query(
+            "UPDATE appview_posts SET labels = '[]'::jsonb
+             WHERE labels IS NULL AND uri = ANY($1::text[])",
+        )
+        .bind(&marker_uris)
+        .execute(pool)
+        .await?;
+    }
+    if !labeled_uris.is_empty() {
+        let r = sqlx::query(
+            "UPDATE appview_posts p SET labels = v.labels::jsonb
+             FROM (SELECT unnest($1::text[]) AS uri, unnest($2::text[]) AS labels) AS v
+             WHERE p.uri = v.uri",
+        )
+        .bind(&labeled_uris)
+        .bind(&labeled_json)
+        .execute(pool)
+        .await?;
         updated += r.rows_affected();
     }
     Ok(updated)
@@ -2936,6 +3269,19 @@ pub(crate) fn view_embed_to_db_json(embed: &serde_json::Value) -> Option<serde_j
     let etype = embed.get("$type").and_then(|v| v.as_str()).unwrap_or("");
     let mut out: Vec<serde_json::Value> = Vec::new();
 
+    // Copy an optional aspectRatio {width,height} pair onto a compact entry —
+    // the only dimension signal short of fetching the media (issue #12).
+    let with_dims = |entry: &mut serde_json::Value, src: &serde_json::Value| {
+        if let Some(ar) = src.get("aspectRatio") {
+            if let Some(w) = ar.get("width").and_then(|v| v.as_u64()) {
+                entry["width"] = serde_json::json!(w);
+            }
+            if let Some(h) = ar.get("height").and_then(|v| v.as_u64()) {
+                entry["height"] = serde_json::json!(h);
+            }
+        }
+    };
+
     if etype.contains("images") || etype.contains("gallery") {
         for img in embed.get("images").or_else(|| embed.get("items")).and_then(|v| v.as_array()).into_iter().flatten() {
             // fullsize: https://cdn.bsky.app/img/feed_fullsize/plain/{did}/{cid}@jpeg
@@ -2946,12 +3292,14 @@ pub(crate) fn view_embed_to_db_json(embed: &serde_json::Value) -> Option<serde_j
                 .and_then(|s| s.split('@').next())
                 .filter(|s| !s.is_empty());
             if let Some(cid) = cid {
-                out.push(serde_json::json!({
+                let mut entry = serde_json::json!({
                     "type": "image",
                     "cid": cid,
                     "mime_type": "image/jpeg",
                     "alt": img.get("alt").and_then(|v| v.as_str()).unwrap_or(""),
-                }));
+                });
+                with_dims(&mut entry, img);
+                out.push(entry);
             }
         }
     } else if etype.contains("video") {
@@ -2976,6 +3324,7 @@ pub(crate) fn view_embed_to_db_json(embed: &serde_json::Value) -> Option<serde_j
                 .and_then(|v| v.as_str())
                 .filter(|s| !s.is_empty());
             let mut entry = serde_json::json!({ "type": "video", "cid": cid });
+            with_dims(&mut entry, embed);
             if let Some(u) = thumb_raw {
                 let last = u
                     .rsplit('/')
@@ -3326,56 +3675,82 @@ mod label_persistence_tests {
     }
 
     /// (d) The sweep SQL contract (no DB required): NULL-only drain, 30s
-    /// min-age floor, 7-day window, newest-first, bounded per tick. Guards
-    /// against silently reintroducing the two documented bugs — re-checking
-    /// already-checked rows forever, and churning rows younger than labelers
-    /// can have labelled.
+    /// min-age floor, dead-row exclusion, suspect-first then oldest-first
+    /// ordering in both tiers, bounded per tick, and NO 7-day cap. Guards
+    /// against silently reintroducing the
+    /// documented bugs — re-checking already-checked rows forever, churning
+    /// rows younger than labelers can have labelled, letting one
+    /// persistently-failing row churn the window, and starving every row
+    /// older than 7 days while fresh rows fill the limit.
     #[test]
     fn sweep_sql_matches_settled_design() {
         assert!(
-            SWEEP_URIS_SQL.contains("AND labels IS NULL"),
+            SWEEP_PRIORITY_URIS_SQL.contains("AND labels IS NULL")
+                && SWEEP_PLAIN_URIS_SQL.contains("AND labels IS NULL"),
             "sweep must select NULL-label rows only"
         );
         assert!(
-            SWEEP_URIS_SQL.contains("interval '30 seconds'"),
+            SWEEP_PRIORITY_URIS_SQL.contains("interval '30 seconds'")
+                && SWEEP_PLAIN_URIS_SQL.contains("interval '30 seconds'"),
             "sweep must exclude rows younger than the 30s labeler floor"
         );
         assert!(
-            SWEEP_URIS_SQL.contains("interval '7 days'"),
-            "sweep must stay inside the 7-day fresh window"
+            !SWEEP_PRIORITY_URIS_SQL.contains("interval '7 days'")
+                && !SWEEP_PLAIN_URIS_SQL.contains("interval '7 days'"),
+            "sweep must NOT cap at 7 days — the cap starved the older backlog"
         );
         assert!(
-            SWEEP_URIS_SQL.contains("ORDER BY created_at DESC"),
-            "sweep must check newest-first (minimises feed leak duration)"
+            SWEEP_PRIORITY_URIS_SQL.contains("AND NOT label_dead")
+                && SWEEP_PLAIN_URIS_SQL.contains("AND NOT label_dead"),
+            "sweep must exclude rows marked dead"
         );
         assert!(
-            SWEEP_URIS_SQL.contains("LIMIT 1500"),
-            "sweep must stay bounded per tick"
+            SWEEP_PRIORITY_URIS_SQL.contains("text ILIKE"),
+            "sweep must prioritise NSFW-suspect rows by text match"
+        );
+        assert!(
+            SWEEP_PRIORITY_URIS_SQL.contains("author_did = p.author_did"),
+            "sweep must prioritise author-prior-label suspects"
+        );
+        assert!(
+            SWEEP_PRIORITY_URIS_SQL.contains("ORDER BY created_at ASC"),
+            "suspect tier must drain oldest owner-visible junk first"
+        );
+        assert!(
+            SWEEP_PLAIN_URIS_SQL.contains("ORDER BY created_at ASC"),
+            "plain tier must drain oldest-first — newest-first starves rows the suspect predicate misses (the acceptance witness sat untouched for 8 days)"
+        );
+        assert!(
+            SWEEP_PRIORITY_URIS_SQL.contains("LIMIT $2")
+                && SWEEP_PLAIN_URIS_SQL.contains("LIMIT $1"),
+            "both tiers must stay bounded per tick"
         );
     }
 
-    /// (e) Sweep candidate selection (DB-gated): fresh rows (<30s) and
-    /// already-checked ('[]') rows are NOT selected; an old unlabeled row
-    /// IS; a labelled row is NOT; a row older than 7 days is NOT.
+    /// (e) Sweep candidate selection (DB-gated): fresh rows (<30s),
+    /// already-checked ('[]') rows, labelled rows, and dead rows are NOT
+    /// selected; an old unlabeled row IS — including one older than 7 days
+    /// (the cap was deliberately removed to drain the backlog).
     #[tokio::test]
     async fn sweep_selects_old_null_rows_only() {
         let Some(pool) = connect_pool().await else { return };
         let u = crate::ap::testutil::unique();
         let did = format!("did:plc:sweepq{u}");
-        // (age, labels sql fragment, suffix)
+        // (age, labels sql fragment, suffix, dead, should_select)
         let fixtures = [
-            ("2 seconds", "NULL", "fresh", false),
-            ("5 minutes", "NULL", "old-null", true),
-            ("5 minutes", "'[\"porn\"]'::jsonb", "labeled", false),
-            ("5 minutes", "'[]'::jsonb", "marked", false),
-            ("8 days", "NULL", "stale", false),
+            ("2 seconds", "NULL", "fresh", false, false),
+            ("5 minutes", "NULL", "old-null", false, true),
+            ("5 minutes", "'[\"porn\"]'::jsonb", "labeled", false, false),
+            ("5 minutes", "'[]'::jsonb", "marked", false, false),
+            ("8 days", "NULL", "stale", false, true),
+            ("5 minutes", "NULL", "dead", true, false),
         ];
         let mut uris = Vec::new();
-        for (age, labels_sql, suffix, _) in &fixtures {
+        for (age, labels_sql, suffix, dead, _) in &fixtures {
             let uri = format!("at://{did}/app.bsky.feed.post/{suffix}{u}");
             sqlx::query(&format!(
-                "INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, labels, created_at)
-                 VALUES ($1, 'bafy', $2, 'sweepq.test', 'sweep selection probe', {labels_sql}, now() - interval '{age}')"
+                "INSERT INTO appview_posts (uri, cid, author_did, author_handle, text, labels, created_at, label_dead)
+                 VALUES ($1, 'bafy', $2, 'sweepq.test', 'sweep selection probe', {labels_sql}, now() - interval '{age}', {dead})"
             ))
             .bind(&uri)
             .bind(&did)
@@ -3386,7 +3761,7 @@ mod label_persistence_tests {
         }
 
         let selected = sweep_candidate_uris(&pool).await.expect("candidates");
-        for (age, _labels, suffix, should_select) in &fixtures {
+        for (age, _labels, suffix, _dead, should_select) in &fixtures {
             let uri = format!("at://{did}/app.bsky.feed.post/{suffix}{u}");
             assert_eq!(
                 selected.contains(&uri),
@@ -3398,6 +3773,52 @@ mod label_persistence_tests {
         for uri in &uris {
             delete_row(&pool, uri).await;
         }
+    }
+
+    /// Unresolved-row bookkeeping (pure, no DB): only rows in *answered*
+    /// chunks bump attempts; transient chunks never bump; a row is dead
+    /// exactly at LABEL_DEAD_ATTEMPTS bumps.
+    #[test]
+    fn mark_unresolved_bumps_answered_and_marks_dead_at_threshold() {
+        let uris: Vec<String> = (0..10).map(|i| format!("at://u/{i}")).collect();
+        let resolved: std::collections::HashSet<String> = ["at://u/0".to_string()].into_iter().collect();
+        let ok_chunk = (
+            vec!["at://u/0".to_string(), "at://u/1".to_string()],
+            ChunkOutcome::Ok,
+        );
+        let transient_chunk = (
+            vec!["at://u/2".to_string(), "at://u/3".to_string()],
+            ChunkOutcome::Transient,
+        );
+        let outcomes = vec![ok_chunk, transient_chunk];
+        let mut attempts: std::collections::HashMap<String, i32> =
+            // u/4 sits one below threshold; its next bump must mark it dead.
+            [("at://u/4".to_string(), LABEL_DEAD_ATTEMPTS - 1)].into_iter().collect();
+
+        // u/1 is in an answered chunk but had no view → bump (hits dead at 8).
+        // u/4 is in no chunk but already has attempts (persistently absent
+        // from answered rounds) → must also bump... it is NOT in an answered
+        // chunk, so per the "only answered chunks bump" rule it does not bump
+        // here; it dies only when it next appears unanswered in an Ok chunk.
+        // u/2, u/3 are in a transient chunk → no bump. u/5..u/9 unlisted, no
+        // answered-chunk membership → no bump.
+        let dead = mark_unresolved(&uris, &resolved, &outcomes, &mut attempts);
+
+        assert_eq!(attempts.get("at://u/1"), Some(&1), "answered-absent row bumps once");
+        assert!(!attempts.contains_key("at://u/2"), "transient chunk must not bump");
+        assert!(!attempts.contains_key("at://u/3"), "transient chunk must not bump");
+        assert_eq!(attempts.get("at://u/4"), Some(&(LABEL_DEAD_ATTEMPTS - 1)), "unbumped stays put");
+        assert!(!dead.contains(&"at://u/1".to_string()), "one bump is far from dead");
+        assert!(dead.is_empty(), "no row reaches the threshold in this tick");
+
+        // Now u/4 appears in an answered chunk without a view → bump hits 8 → dead.
+        let outcomes2 = vec![(
+            vec!["at://u/0".to_string(), "at://u/4".to_string()],
+            ChunkOutcome::Ok,
+        )];
+        let dead2 = mark_unresolved(&uris, &resolved, &outcomes2, &mut attempts);
+        assert_eq!(attempts.get("at://u/4"), Some(&LABEL_DEAD_ATTEMPTS));
+        assert_eq!(dead2, vec!["at://u/4".to_string()], "threshold row marked dead");
     }
 }
 

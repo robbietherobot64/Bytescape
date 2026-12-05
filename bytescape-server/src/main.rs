@@ -4,6 +4,7 @@
 mod api;
 mod ap;
 mod appview;
+mod capabilities;
 pub mod auth;
 mod calendar;
 mod config;
@@ -99,12 +100,18 @@ async fn main() {
                 db.clone(),
                 state.config.jwt_secret.clone(),
             );
+            // Live counts: 10 s loop reconciling 24 h-hot https:// rows so
+            // displayed counts converge on the source between page reads.
+            crate::ap::public_feed::spawn_counts_reconciler(db.clone());
         }
         crate::api::feedgen::sync_topic_terms(&db).await;
         crate::api::stories::spawn_story_transitions(db.clone());
     }
 
     api::bluesky_chat::start_background_sync(state.clone());
+
+    // Start RSS feed sync worker (polls subscribed RSS/Atom feeds every 5 min)
+    api::rss_sync::start_rss_sync(state.clone());
 
     // Start firehose consumer (writes derived index from firehose events)
     pds::firehose_consumer::spawn(db.clone(), std::sync::Arc::new(tokio::sync::Notify::new()));

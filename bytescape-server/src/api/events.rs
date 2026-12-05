@@ -1468,7 +1468,7 @@ async fn create_event(
         use rsky_common::tid::Ticker;
         Ticker::new().next(None).0
     };
-    write_record(&state.db, &state, &id, calendar::EVENT_NSID, &rkey, &record).await?;
+    write_record(&state.db, &state, &id, calendar::EVENT_NSID, &rkey, &record, true).await?;
     let uri = format!("at://{}/{}/{}", author_did, calendar::EVENT_NSID, rkey);
 
     // Write-through (spec: read-your-writes — no firehose wait).
@@ -1514,7 +1514,7 @@ async fn rsvp_event(
         "status": status,
     });
     let rkey = rsvp_rkey(&body.uri);
-    write_record(&state.db, &state, &id, calendar::RSVP_NSID, &rkey, &record).await?;
+    write_record(&state.db, &state, &id, calendar::RSVP_NSID, &rkey, &record, true).await?;
     let rsvp_uri = match &id {
         AtId::Native(d) => format!("at://{}/{}/{}", d, calendar::RSVP_NSID, rkey),
         AtId::Linked(a) => format!("at://{}/{}/{}", a.external_id, calendar::RSVP_NSID, rkey),
@@ -1628,12 +1628,16 @@ async fn add_reaction(
     .await?;
     db::reactions::ReactionRow::upsert(&state.db, &body.uri, user_id, &body.emoji).await?;
     if let Some((rkey, identity)) = result {
+        let mut meta = serde_json::json!({"like_identity": identity});
+        if let Some(rkey) = rkey.filter(|r| !r.is_empty()) {
+            meta["bluesky_like_rkey"] = rkey.into();
+        }
         db::reactions::update_metadata(
             &state.db,
             user_id,
             &body.uri,
             "bluesky",
-            serde_json::json!({"bluesky_like_rkey": rkey, "like_identity": identity}),
+            meta,
         )
         .await?;
     }

@@ -14,7 +14,13 @@ async fn resolve_pds_from_did(http: &reqwest::Client, did: &str, fallback_pds: &
     match crate::oauth::bluesky::resolve_pds_endpoint(http, did).await {
         Ok(endpoint) => {
             tracing::info!("[bluesky_delete] Resolved PDS for {}: {}", did, endpoint);
-            endpoint
+            // DID-document-derived — refuse private/unreachable targets.
+            if crate::ap::remote::guard_url_with_policy(&endpoint, true).is_err() {
+                tracing::warn!("[bluesky_delete] refusing unusable PDS for {}", did);
+                fallback_pds.to_string()
+            } else {
+                endpoint
+            }
         }
         Err(e) => {
             tracing::warn!("[bluesky_delete] Failed to resolve PDS for {}: {}, falling back to {}", did, e, fallback_pds);
@@ -1252,7 +1258,7 @@ mod tests {
             "text": text,
             "createdAt": "2026-11-21T12:00:00Z",
         });
-        crate::pds::create_record_internal(pool, did, "app.bsky.feed.post", Some(rkey), &record, Some("bytescape.test"))
+        crate::pds::create_record_internal(pool, did, "app.bsky.feed.post", Some(rkey), &record, Some("bytescape.test"), true)
             .await
             .expect("seed record");
         drop_index_tail(pool, rkey).await;

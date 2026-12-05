@@ -46,6 +46,10 @@ pub struct ApNote {
     pub published: DateTime<Utc>,
     /// Media URLs (images/video/audio attachments) — become `image` embeds.
     pub media_urls: Vec<String>,
+    /// Pixel dims per media URL (attachment `width`/`height`), joined back
+    /// onto the embeds at ingest so the stories rail can tell vertical from
+    /// horizontal media (GH-12). Empty when the source sent no dims.
+    pub media_dims: std::collections::HashMap<String, (i64, i64)>,
     /// External URLs (attachment entries of type `Link`, or a title-only
     /// object's own `url`) — become `link` embeds, never images.
     pub link_urls: Vec<String>,
@@ -122,6 +126,10 @@ pub struct ApStory {
     pub text: Option<String>,
     /// Media URLs — becomes the `media` JSON array.
     pub media_urls: Vec<String>,
+    /// Pixel dims per media URL (attachment or own-object `width`/`height`),
+    /// written into the story's `media` items so the stories rail can drop
+    /// known-horizontal story media (GH-12). Empty when the source sent none.
+    pub media_dims: std::collections::HashMap<String, (i64, i64)>,
 }
 
 // ─── Parsing ───────────────────────────────────────────────────────────────
@@ -354,6 +362,7 @@ pub fn parse_note(v: &Value) -> Option<ApNote> {
     // Media vs external links (see `attachment_parts`). A title-only `Page`
     // whose body is its own URL keeps that URL as the link card.
     let (media_urls, mut link_urls) = attachment_parts(obj);
+    let media_dims = attachment_dims(obj);
     if link_urls.is_empty() {
         if let Some(own) = obj.get("url").and_then(Value::as_str) {
             let own = own.trim();
@@ -389,6 +398,7 @@ pub fn parse_note(v: &Value) -> Option<ApNote> {
         content: parsed.content_text,
         published: parsed.original_ts,
         media_urls,
+        media_dims,
         link_urls,
         hashtags: hashtag_names(obj),
         reply_parent,
@@ -473,6 +483,46 @@ fn own_media_urls(obj: &Value) -> Vec<String> {
     Vec::new()
 }
 
+/// One positive pixel dimension from an AP object (`width`/`height`); number
+/// or numeric string, both shapes appear in the wild.
+fn dim_of(obj: &Value, key: &str) -> Option<i64> {
+    let v = obj.get(key)?;
+    v.as_i64()
+        .or_else(|| v.as_str().and_then(|s| s.trim().parse().ok()))
+        .filter(|n| *n > 0)
+}
+
+/// Pixel dimensions per media URL, read from the attachment objects'
+/// `width`/`height` (Mastodon/Pixelfed send both on images and video).
+/// Keyed by URL so the embed/story-media builders can join dims back onto
+/// the flat URL lists `attachment_parts` produces — the stories rail's
+/// vertical-only rule (GH-12) can only classify media whose dims survive
+/// ingest.
+fn attachment_dims(obj: &Value) -> std::collections::HashMap<String, (i64, i64)> {
+    let mut out = std::collections::HashMap::new();
+    for key in ["attachment", "media_attachments"] {
+        let Some(Value::Array(items)) = obj.get(key) else {
+            continue;
+        };
+        for item in items {
+            let Some(m) = item.as_object() else { continue };
+            if m.get("type")
+                .and_then(Value::as_str)
+                .is_some_and(|t| t.eq_ignore_ascii_case("Link"))
+            {
+                continue;
+            }
+            let (Some(w), Some(h)) = (dim_of(item, "width"), dim_of(item, "height")) else {
+                continue;
+            };
+            for url in own_media_urls(item) {
+                out.entry(url).or_insert((w, h));
+            }
+        }
+    }
+    out
+}
+
 /// Parse a Pixelfed `Story` (or bare `Photo`) — bare or wrapped in a `Create`
 /// — into an [`ApStory`]. Requires at least one media URL, mirroring the AT
 /// story parser which rejects zero-media records.
@@ -500,6 +550,13 @@ pub fn parse_story(v: &Value) -> Option<ApStory> {
     if media_urls.is_empty() {
         return None;
     }
+    let mut media_dims = attachment_dims(obj);
+    // A bare Photo IS its own attachment: dims live on the object itself.
+    if let (Some(w), Some(h)) = (dim_of(obj, "width"), dim_of(obj, "height")) {
+        for u in own_media_urls(obj) {
+            media_dims.entry(u).or_insert((w, h));
+        }
+    }
     let text = obj
         .get("content")
         .and_then(|c| c.as_str())
@@ -511,6 +568,7 @@ pub fn parse_story(v: &Value) -> Option<ApStory> {
         published,
         text,
         media_urls,
+        media_dims,
     })
 }
 
@@ -739,11 +797,16 @@ pub async fn ingest_note(
     // a fetcher that omits them falls back to schema defaults (0), and the
     // ON CONFLICT `EXCLUDED.* <> 0` guards keep already-stored numbers.
     let mut embeds: Vec<Value> = Vec::with_capacity(note.media_urls.len() + note.link_urls.len());
-    embeds.extend(
-        note.media_urls
-            .iter()
-            .map(|u| json!({ "type": "image", "url": u })),
-    );
+    embeds.extend(note.media_urls.iter().map(|u| {
+        let mut e = json!({ "type": "image", "url": u });
+        // Attachment dims ride the embed so the stories rail's vertical-only
+        // rule (GH-12) can classify AP media; absent dims stay absent.
+        if let Some((w, h)) = note.media_dims.get(u) {
+            e["width"] = json!(w);
+            e["height"] = json!(h);
+        }
+        e
+    }));
     embeds.extend(
         note.link_urls
             .iter()
@@ -907,7 +970,18 @@ pub async fn ingest_story(pool: impl sqlx::PgExecutor<'_>, story: &ApStory) -> R
     if !crate::ap::ap_ingest_enabled() {
         return Ok(());
     }
-    let media = json!(story.media_urls);
+    // Media items with known dims are written as objects (`parse_story_media`
+    // accepts both shapes); dim-less items keep the legacy bare-URL form.
+    let media = Value::Array(
+        story
+            .media_urls
+            .iter()
+            .map(|u| match story.media_dims.get(u) {
+                Some((w, h)) => json!({ "url": u, "width": w, "height": h }),
+                None => json!(u),
+            })
+            .collect(),
+    );
     let expires_at = story.published + Duration::hours(24);
     sqlx::query(
         r#"INSERT INTO appview_stories (uri, cid, author_did, created_at, active_from, expires_at, pinned, text, media, can_react, can_reply)
@@ -1176,6 +1250,61 @@ mod tests {
             "published": "2026-11-02T08:30:00Z"
         }))
         .is_none());
+    }
+
+    /// GH-12: attachment `width`/`height` must survive parsing so the
+    /// stories rail's vertical-only rule can classify AP media.
+    #[test]
+    fn parse_story_captures_attachment_dims() {
+        let story = serde_json::json!({
+            "id": "https://pixelfed.test/users/alice/stories/10",
+            "type": "Story",
+            "attributedTo": "https://pixelfed.test/users/alice",
+            "published": "2026-11-02T08:30:00Z",
+            "attachment": [
+                {"type": "Image", "url": "https://pixelfed.test/media/tall.jpg", "width": 1080, "height": 1920},
+                {"type": "Image", "url": "https://pixelfed.test/media/wide.jpg", "width": "1920", "height": "1080"},
+                {"type": "Image", "url": "https://pixelfed.test/media/nodims.jpg"}
+            ]
+        });
+        let parsed = parse_story(&story).expect("Story parses");
+        assert_eq!(parsed.media_dims.get("https://pixelfed.test/media/tall.jpg"), Some(&(1080, 1920)));
+        // Numeric strings parse (both shapes appear in the wild).
+        assert_eq!(parsed.media_dims.get("https://pixelfed.test/media/wide.jpg"), Some(&(1920, 1080)));
+        // Dim-less attachments simply have no entry.
+        assert!(!parsed.media_dims.contains_key("https://pixelfed.test/media/nodims.jpg"));
+
+        // Bare Photo: dims on the object itself.
+        let photo = serde_json::json!({
+            "id": "https://pixelfed.test/storage/2.jpg",
+            "type": "Photo",
+            "attributedTo": "https://pixelfed.test/users/alice",
+            "published": "2026-11-02T09:00:00+00:00",
+            "url": "https://pixelfed.test/media/2.jpg",
+            "width": 720,
+            "height": 1280
+        });
+        let parsed = parse_story(&photo).expect("Photo parses");
+        assert_eq!(parsed.media_dims.get("https://pixelfed.test/media/2.jpg"), Some(&(720, 1280)));
+    }
+
+    #[test]
+    fn parse_note_captures_attachment_dims() {
+        let note = serde_json::json!({
+            "id": "https://pixelfed.test/p/1",
+            "type": "Note",
+            "attributedTo": "https://pixelfed.test/users/alice",
+            "published": "2026-11-02T08:30:00Z",
+            "content": "<p>clip</p>",
+            "attachment": [
+                {"type": "Video", "mediaType": "video/mp4", "url": "https://pixelfed.test/media/clip.mp4", "width": 1080, "height": 1920},
+                {"type": "Link", "href": "https://example.test/article", "width": 640, "height": 480}
+            ]
+        });
+        let parsed = parse_note(&note).expect("Note parses");
+        assert_eq!(parsed.media_dims.get("https://pixelfed.test/media/clip.mp4"), Some(&(1080, 1920)));
+        // Link attachments are external URLs, never media — no dims entry.
+        assert!(!parsed.media_dims.contains_key("https://example.test/article"));
     }
 
     /// End-to-end dispatch: `Create(Note)` and a bare `Note` both land one

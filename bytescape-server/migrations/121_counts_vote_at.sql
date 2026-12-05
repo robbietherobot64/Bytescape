@@ -1,0 +1,16 @@
+-- migration name: counts_vote_at (local-vote display-stability window)
+-- purpose: a local vote applies its +/-1 delta immediately, but the
+--   Like/Undo needs seconds-to-minutes to federate into the post's home
+--   instance. Until it lands, refresh-from-source re-fetches totals that
+--   predate our vote and clobbers the delta — the chip visibly bounces
+--   N+1 → N within one ~4-5 s counts poll after clicking. This stamp is
+--   written by any local vote interaction (groups.rs `stamp_vote_window`)
+--   and `eligible_refresh_uris` (ap/public_feed.rs) skips the row while
+--   `counts_vote_at >= now() - VOTE_REFRESH_GRACE_SECS` (45 s), so the
+--   delta survives until the source has had time to ingest. After the
+--   grace, the source includes our vote and reconciliation converges
+--   normally. No index: the eligibility gate filters per-URI against the
+--   already-unique uri key.
+--
+-- Rebuildable: additive column + IF NOT EXISTS; re-running is a no-op.
+ALTER TABLE appview_posts ADD COLUMN IF NOT EXISTS counts_vote_at TIMESTAMPTZ;

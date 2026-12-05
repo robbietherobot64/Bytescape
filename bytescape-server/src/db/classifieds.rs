@@ -128,7 +128,15 @@ pub async fn insert_listing(pool: &PgPool, listing: &NewListing<'_>) -> sqlx::Re
              price_text = EXCLUDED.price_text, currency = EXCLUDED.currency,
              status = EXCLUDED.status, source = EXCLUDED.source,
              tags = EXCLUDED.tags, topics = EXCLUDED.topics,
-             labels = EXCLUDED.labels, nsfw = EXCLUDED.nsfw,
+             -- Guard: a re-index carrying no self-labels (stale or derived
+             -- write) must not clear stored labels/nsfw — the same
+             -- blind-spot class as the appview consumer COALESCE guard.
+             -- Non-empty incoming labels always overwrite, so authors can
+             -- still change or drop specific labels.
+             labels = CASE WHEN cardinality(EXCLUDED.labels) = 0
+                           THEN classified_listings.labels ELSE EXCLUDED.labels END,
+             nsfw = CASE WHEN cardinality(EXCLUDED.labels) = 0
+                         THEN classified_listings.nsfw ELSE EXCLUDED.nsfw END,
              has_images = EXCLUDED.has_images,
              image_urls = EXCLUDED.image_urls, image_cids = EXCLUDED.image_cids,
              lat = EXCLUDED.lat, lng = EXCLUDED.lng, geohash = EXCLUDED.geohash,
@@ -404,6 +412,79 @@ mod tests {
         assert!(!has_recent_duplicate(&pool, &author, "free", "Desk", Some("Oak"))
             .await
             .expect("query"));
+
+        sqlx::query("DELETE FROM classified_listings WHERE author_did = $1")
+            .bind(&author)
+            .execute(&pool)
+            .await
+            .expect("cleanup");
+    }
+
+    /// Re-index without labels must not clear stored self-labels/nsfw; a
+    /// write WITH labels must still overwrite (author can change them).
+    #[tokio::test]
+    async fn reindex_without_labels_preserves_stored_labels() {
+        let Ok(config) = crate::config::AppConfig::from_env() else {
+            eprintln!("config incomplete — skipping classifieds label-guard DB test");
+            return;
+        };
+        let pool = sqlx::PgPool::connect(&config.database_url)
+            .await
+            .expect("connect DATABASE_URL");
+        let author = format!("did:plc:labelguard{}", Uuid::new_v4().simple());
+        let uri = format!("at://{author}/com.bytescape.exchange.listing/one");
+        let now = chrono::Utc::now();
+        let base = NewListing {
+            uri: &uri,
+            cid: "bafylabelguard",
+            author_did: &author,
+            author_handle: None,
+            category: "for-sale",
+            intent: "offer",
+            title: "Guard",
+            description: None,
+            price_text: None,
+            currency: None,
+            status: "active",
+            source: "bytescape",
+            tags: &[],
+            topics: &[],
+            labels: &[String::from("porn")],
+            nsfw: true,
+            has_images: false,
+            image_urls: &[],
+            image_cids: &[],
+            lat: None,
+            lng: None,
+            location_text: None,
+            record_created_at: now,
+            expires_at: now + chrono::Duration::days(90),
+        };
+        insert_listing(&pool, &base).await.expect("seed labeled row");
+
+        // Stale/derived re-index carrying no labels: must not clear.
+        let stale = NewListing { labels: &[], nsfw: false, ..base };
+        insert_listing(&pool, &stale).await.expect("stale re-index");
+        let (labels, nsfw): (Vec<String>, bool) =
+            sqlx::query_as("SELECT labels, nsfw FROM classified_listings WHERE uri = $1")
+                .bind(&uri)
+                .fetch_one(&pool)
+                .await
+                .expect("read row");
+        assert_eq!(labels, vec!["porn".to_string()], "stale write cleared labels");
+        assert!(nsfw, "stale write cleared nsfw");
+
+        // Author changes labels: non-empty incoming always wins.
+        let change = NewListing { labels: &[String::from("nudity")], nsfw: false, ..base };
+        insert_listing(&pool, &change).await.expect("relabeled re-index");
+        let (labels, nsfw): (Vec<String>, bool) =
+            sqlx::query_as("SELECT labels, nsfw FROM classified_listings WHERE uri = $1")
+                .bind(&uri)
+                .fetch_one(&pool)
+                .await
+                .expect("read row");
+        assert_eq!(labels, vec!["nudity".to_string()], "relabeled write did not win");
+        assert!(!nsfw, "relabeled write must apply the incoming nsfw");
 
         sqlx::query("DELETE FROM classified_listings WHERE author_did = $1")
             .bind(&author)

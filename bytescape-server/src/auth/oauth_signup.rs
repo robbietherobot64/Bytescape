@@ -148,7 +148,7 @@ pub async fn consume_temp_token(
     }
     let user = crate::db::users::UserRow::create_active(pool, username, "", &password_hash, public_key).await?;
     if require_invite && !invite_code.is_empty() {
-        let _ = crate::db::invite_codes::InviteCodeRow::validate_and_consume(pool, invite_code, user.id).await;
+        crate::db::invite_codes::InviteCodeRow::validate_and_consume(pool, invite_code, user.id).await?;
     }
 
     // Publish the chosen username as a live AT Protocol handle (did:plc) so it

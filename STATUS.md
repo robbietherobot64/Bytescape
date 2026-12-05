@@ -182,8 +182,7 @@ The feed now shows real ActivityPub content pulled from across the fediverse —
 Mastodon, Pixelfed, Lemmy/PieFed, Misskey and other AP software. This is a
 standing, self-expanding ingestion, not a one-shot import.
 
-- **Standing puller** (`ap/public_feed.rs`, spawned from `main` behind
-  `AP_INGEST_ENABLED`): polls public timelines on a managed source set every
+- **Standing puller** (`ap/public_feed.rs`, spawned from `main`): polls public timelines on a managed source set every
   ~5 min and ingests through the single `ingest_activity` write path
   (idempotent). Mastodon/Pixelfed via `/api/v1/timelines/public`; Lemmy via
   `/api/v3/post/list`, both normalized to `Create{Note}`. SSRF-safe
@@ -581,13 +580,13 @@ bytescape.social:
   the native-write and missing-identity paths.
 - Imported Mastodon history renders on profile and Home; wall display uses the
   archive-origin label (a stale test asserting raw action text was removed).
-- **ActivityPub Phase A + B shipped (feature-flagged, additive).** Every account
+- **ActivityPub Phase A + B shipped (additive).** Every account
   can be a dual-protocol citizen (AP actor + AT identity cross-linked via
   `alsoKnownAs`, migration 080), sign-in expands to Mastodon OAuth, and AP
-  content (Mastodon/Pixelfed Notes + Stories) ingests into the feed behind
-  `AP_INGEST_ENABLED`. Phase C (outbound interactions: inbox/outbox, Follow/
-  Like/Announce/Accept/Undo, delivery) is a later change per `tasks.md`. Flagged
-  off, the shipped AT surface is unchanged; suite green in both configurations.
+  content (Mastodon/Pixelfed Notes + Stories) ingests into the feed. Phase C
+  (outbound interactions: inbox/outbox, Follow/Like/Announce/Accept/Undo,
+  delivery) has shipped as part of the integrated surface. Federation is
+  integrated and live, not feature-flagged; suite green.
 
 ## What we just fixed (2026-11-11) — imported Mastodon history
 
@@ -606,8 +605,8 @@ bytescape.social:
 - **Software Factory** (session-tracking tooling) — decommissioned 2026-10-16. It never
   touched the Bytescape app itself.
 - **ActivityPub / Mastodon support** — removed 2026-10-11 on purpose, then re-added
-  2026-11-02 as the dual-protocol pivot: ActivityPub is a native second protocol behind
-  `AP_ACTORS_ENABLED` / `AP_INGEST_ENABLED` (actor documents, WebFinger, shared inbox,
+  2026-11-02 as the dual-protocol pivot: ActivityPub is a native second protocol
+  (actor documents, WebFinger, shared inbox,
   Mastodon follows/likes/comments/reposts, fediverse ingest). See `DECISIONS.md`
   2026-11-02 and `wiki/architecture/decisions.md`. (Before the re-add, posts from
   Mastodon users could still appear via the official bridge — normal AT Protocol
@@ -657,4 +656,4 @@ remains open: the "Roomy" lexicon model, which the messaging spaces phase depend
   replies on request, so the owner is never locked out of the test server.
   Generate with: `openssl rand -hex 8 | tr 'a-z' 'A-Z'`, insert into
   `invite_codes (code, max_uses=1, is_active=true)`.
-  - **Active code (2026-11-08):** `REDACTED-INVITE-CODE` (single-use).
+  - **Active code:** [REDACTED] (redacted from docs; request a fresh code from the owner).

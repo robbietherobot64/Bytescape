@@ -2,6 +2,8 @@
 target/
 **/*.rs.bk
 Cargo.lock
+# The server crate's lock is committed so CI resolves reproducibly.
+!bytescape-server/Cargo.lock
 
 # Node
 node_modules/

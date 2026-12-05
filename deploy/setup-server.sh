@@ -57,8 +57,18 @@ fi
 systemctl enable --now caddy
 
 echo "==> 3/6 Static OAuth client metadata (durable; independent of app)"
+# Generated from $DOMAIN at provision time: every host's client_id and URIs
+# must share its own origin or Bluesky's PAR rejects the client as
+# origin-mismatched (a verbatim prod copy breaks login on any non-prod host,
+# which is what happened on test.bytescape.social). The field set/shapes
+# below are byte-identical to deploy/client-metadata.json for
+# DOMAIN=bytescape.social; "scope" must stay byte-identical to
+# oauth::bluesky::BSKY_OAUTH_SCOPES or authorization fails with
+# "Scope ... is not declared in the client metadata".
 mkdir -p "$STATIC_DIR"
-cp "$DEPLOY_DIR/client-metadata.json" "$STATIC_DIR/client-metadata.json"
+# client-metadata.json is a __BASE_URL__ template — render it for this host
+# so the statically-served OAuth metadata (Caddy @oauth_meta) matches DOMAIN.
+sed "s|__BASE_URL__|https://$DOMAIN|g" "$DEPLOY_DIR/client-metadata.json" > "$STATIC_DIR/client-metadata.json"
 chmod 644 "$STATIC_DIR/client-metadata.json"
 
 echo "==> 4/6 Caddyfile"

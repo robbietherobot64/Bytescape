@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
+import { describe, expect, it, beforeEach, afterEach, vi, type Mock } from "vitest";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import App from "./App";
@@ -161,5 +161,188 @@ describe("landing gate (?theme param)", () => {
     expect(window.location.search).toBe("?theme=myspace");
     expect(container.querySelector(".lp-skin-myspace")).not.toBeNull();
     expect(container.querySelector(".lp")).not.toBeNull();
+  });
+});
+
+// Regression: owner-reported "GET /api/notifications -> 401 while logging
+// in". The mount-time events-notification poll must not hit the authenticated
+// endpoint before a session exists (no bytescape_token ⇒ phase 'login'/'app'
+// never mounts ⇒ zero notification fetches — the 401 came from api() calling
+// it while unauthenticated). With a token present (phase 'app') the poll still
+// runs — SidebarNav's badge depends on it — so behavior is preserved.
+describe("notifications poll auth gating", () => {
+  /** Test seam: the fetch spy's callable contract (mock call recording comes
+   * from vitest's Mock wrapper around it). */
+  type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
+  let container: HTMLDivElement;
+  let root: Root;
+  let fetchMock: Mock<FetchLike>;
+
+  const mountApp = async () => {
+    window.history.replaceState({}, "", "/app");
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(createElement(App));
+      // Drain mount effects + the notification poll's fetch promise.
+      await new Promise<void>((r) => setTimeout(r, 0));
+      await new Promise<void>((r) => setTimeout(r, 0));
+    });
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    fetchMock = vi.fn<FetchLike>(async () => new Response('{"error":"no route"}', {
+      status: 404,
+      headers: { "content-type": "application/json" },
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    // jsdom ships no matchMedia; app-shell components may probe it.
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    // jsdom ships no IntersectionObserver; FeedLayout's sentinel creates one
+    // as soon as the feed mounts (token-present test reaches the shell).
+    class IOStub {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() { return []; }
+    }
+    (globalThis as Record<string, unknown>).IntersectionObserver = IOStub;
+  });
+
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.restoreAllMocks();
+  });
+
+  it("does not call /api/notifications without a session token", async () => {
+    await mountApp();
+    let notificationCalls = 0;
+    for (const call of fetchMock.mock.calls) {
+      if (String(call[0]).includes("/api/notifications")) notificationCalls += 1;
+    }
+    expect(notificationCalls).toBe(0);
+  });
+
+  it("still polls /api/notifications when a session token is present", async () => {
+    localStorage.setItem("bytescape_token", "test-token");
+    await mountApp();
+    let notificationCalls = 0;
+    for (const call of fetchMock.mock.calls) {
+      if (String(call[0]).includes("/api/notifications")) notificationCalls += 1;
+    }
+    expect(notificationCalls).toBeGreaterThan(0);
+  });
+});
+
+// More sheet (☰ hamburger) — "Report issue" entry (board item 2026-11-30).
+// Mounts the authenticated app shell so MobileNav renders, opens the sheet
+// from the bar's More button, and asserts the intake link is the LAST entry:
+// external bug-report form, new tab, noreferrer+noopener so app state survives.
+describe("mobile More sheet — Report issue", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  const mountApp = async () => {
+    window.history.replaceState({}, "", "/app");
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(createElement(App));
+      // Drain mount effects + the notification poll's fetch promise.
+      await new Promise<void>((r) => setTimeout(r, 0));
+      await new Promise<void>((r) => setTimeout(r, 0));
+    });
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    // Authenticated shell: token present ⇒ phase 'app' (never the landing).
+    localStorage.setItem("bytescape_token", "test-token");
+    // jsdom ships no matchMedia; app-shell components may probe it.
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    // jsdom ships no IntersectionObserver; FeedLayout's infinite-scroll
+    // sentinel creates one as soon as the feed mounts.
+    class IOStub {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() { return []; }
+    }
+    (globalThis as Record<string, unknown>).IntersectionObserver = IOStub;
+  });
+
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.restoreAllMocks();
+  });
+
+  it("opens the sheet from the bar's More button and lists Report issue last", async () => {
+    await mountApp();
+
+    const moreBtn = [...container.querySelectorAll<HTMLButtonElement>(".mobile-nav-item")]
+      .find((b) => b.textContent?.includes("More"));
+    expect(moreBtn).toBeDefined();
+    await act(async () => {
+      moreBtn!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    const sheet = container.querySelector(".mobile-more-sheet");
+    expect(sheet).not.toBeNull();
+
+    const items = [...sheet!.querySelectorAll<HTMLElement>(".mobile-more-item")];
+    const last = items[items.length - 1];
+    expect(last?.textContent ?? "").toContain("Report issue");
+    // Nav entries keep their order ahead of the extras + report entry.
+    expect(items.map((el) => (el.textContent ?? "").trim())).toEqual([
+      "Groups",
+      "Events",
+      "Classifieds",
+      "Vault",
+      "Import",
+      "Account",
+      "Settings",
+      "⭐ Interests",
+      "🔁 Switch accounts",
+      "🚪 Logout",
+      "🐞 Report issue",
+    ]);
+  });
+
+  it("Report issue links to the internal /report page", async () => {
+    await mountApp();
+
+    const moreBtn = [...container.querySelectorAll<HTMLButtonElement>(".mobile-nav-item")]
+      .find((b) => b.textContent?.includes("More"));
+    await act(async () => {
+      moreBtn!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    const link = container.querySelector<HTMLAnchorElement>('.mobile-more-sheet a.mobile-more-item');
+    expect(link).not.toBeNull();
+    expect(link!.getAttribute("href")).toBe("/report");
+    expect(link!.getAttribute("target")).toBeNull();
   });
 });

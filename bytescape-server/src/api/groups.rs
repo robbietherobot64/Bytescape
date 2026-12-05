@@ -260,13 +260,12 @@ async fn group_posts(
     // logged-out visitors get the same default 👍/👎 ratio and explicit-picks-
     // only ❤️ as logged-in ones (owner rules 1-2); `stamp_my_votes` /
     // `user_reaction` remain viewer-only inside.
+    // Issue #25: reconcile source counts and patch them in FIRST — the fold
+    // below must see source-true numbers on this response, not the ones the
+    // old fire-and-forget refresh (which landed after the render) would have
+    // corrected on the NEXT load, mid-view.
+    crate::api::feed::refresh_counts_for_render(&state.db, &mut posts).await;
     crate::api::feed::enrich_with_reactions(&state.db, &mut posts, viewer).await;
-    // Fire-and-forget count refresh for the community page (item: stale votes).
-    let uris: Vec<String> = posts.iter().map(|p| p.id.clone()).collect();
-    let db = state.db.clone();
-    tokio::spawn(async move {
-        crate::ap::public_feed::refresh_counts_for_posts(&db, &uris).await;
-    });
     Ok(Json(crate::api::feed::FeedResponse {
         cursor: None,
         has_more: posts.len() as i64 >= limit,
@@ -1136,6 +1135,30 @@ struct VoteResp {
     federated: bool,
 }
 
+/// Re-arm the local-vote display-stability window (migration 121): while
+/// `counts_vote_at` is within `VOTE_REFRESH_GRACE_SECS`, `eligible_refresh_uris`
+/// skips source reconciliation for this post so a poll cannot clobber the
+/// local +/-1 delta before the Like/Undo federates (the N+1 → N bounce).
+/// Guarded to fire at most once per grace window: a stamp while a window is
+/// live would only extend it, letting rapid no-op clicks stretch the freeze
+/// — genuine re-arms happen once the window naturally expires. Called from
+/// the no-op and retraction-window vote branches; the delta branch stamps
+/// inline in its UPDATE (a real transition always re-arms).
+async fn stamp_vote_window(db: &PgPool, uri: &str) -> Result<(), AppError> {
+    sqlx::query(
+        "UPDATE appview_posts SET counts_vote_at = now() \
+         WHERE uri = $1 \
+           AND (counts_vote_at IS NULL \
+                OR counts_vote_at < now() - make_interval(secs => $2))",
+    )
+    .bind(uri)
+    .bind(crate::ap::public_feed::VOTE_REFRESH_GRACE_SECS)
+    .execute(db)
+    .await
+    .map_err(AppError::Database)?;
+    Ok(())
+}
+
 async fn vote_post(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -1164,6 +1187,10 @@ async fn vote_post(
         .await
         .map_err(AppError::Database)?
         .unwrap_or((0, 0));
+        // Any vote request re-arms the display-stability window (migration
+        // 121) — this one federated nothing, but re-asserting the standing
+        // state must not let a poll clobber it either.
+        stamp_vote_window(&state.db, &req.post_uri).await?;
         return Ok(Json(VoteResp {
             upvotes: up,
             downvotes: down,
@@ -1194,6 +1221,10 @@ async fn vote_post(
         .await
         .map_err(AppError::Database)?
         .unwrap_or((0, 0));
+        // The no-op skips federation but still re-arms the window: a
+        // previous window may have expired, and the user re-asserting the
+        // standing vote is a vote interaction (migration 121).
+        stamp_vote_window(&state.db, &req.post_uri).await?;
         return Ok(Json(VoteResp {
             upvotes: up,
             downvotes: down,
@@ -1239,6 +1270,10 @@ async fn vote_post(
     // THIS response. Refresh-from-source later reconciles to the source's
     // authoritative totals — this only reflects the transition, never a
     // fabricated inflation (repeat clicks of the standing vote are no-ops).
+    // The stamp rides the same statement (unconditional — a real transition
+    // always re-arms, extending any live window to cover THIS delta too) so
+    // the post's counts stay frozen (`eligible_refresh_uris` gate) until the
+    // source ingests the Like/Undo (migration 121).
     let after = my_vote.as_deref();
     let up_delta = i32::from(after == Some("up")) - i32::from(before == Some("up"));
     let down_delta = i32::from(after == Some("down")) - i32::from(before == Some("down"));
@@ -1246,7 +1281,8 @@ async fn vote_post(
         sqlx::query(
             "UPDATE appview_posts SET \
                upvote_count = GREATEST(upvote_count + $2, 0), \
-               downvote_count = GREATEST(downvote_count + $3, 0) \
+               downvote_count = GREATEST(downvote_count + $3, 0), \
+               counts_vote_at = now() \
              WHERE uri = $1",
         )
         .bind(&req.post_uri)
@@ -1541,6 +1577,22 @@ mod tests {
                 .expect("counts")
             }
         };
+        // Migration 121: does the row currently carry a fresh vote stamp?
+        let stamped_recent = |state: &AppState| {
+            let uri = post_uri.clone();
+            let db = state.db.clone();
+            async move {
+                sqlx::query_scalar::<_, bool>(
+                    "SELECT counts_vote_at IS NOT NULL \
+                         AND counts_vote_at > now() - interval '10 seconds' \
+                     FROM appview_posts WHERE uri = $1",
+                )
+                .bind(&uri)
+                .fetch_one(&db)
+                .await
+                .expect("stamp read")
+            }
+        };
 
         // 1. Fresh like: stands up, count moves to 1/0, response echoes my_vote.
         let r = vote("up", token.clone()).await;
@@ -1557,12 +1609,27 @@ mod tests {
         .await
         .expect("like activities");
         assert_eq!(likes.len(), 1, "exactly one standing Like");
+        assert!(
+            stamped_recent(&state).await,
+            "a fresh vote stamps the display-stability window"
+        );
 
         // 2. Repeat up: no-op — counts untouched, no second Like dispatched.
+        // The stamp is cleared first so the no-op branch's own re-arm (its
+        // window may have expired for a returning voter) is observable.
+        sqlx::query("UPDATE appview_posts SET counts_vote_at = NULL WHERE uri = $1")
+            .bind(&post_uri)
+            .execute(&pool)
+            .await
+            .expect("pre-no-op stamp clear");
         let r = vote("up", token.clone()).await;
         assert_eq!(r["my_vote"].as_str(), Some("up"), "idempotent up reports standing state");
         assert_eq!(r["federated"].as_bool(), Some(false), "no-op does not re-federate");
         assert_eq!(counts(&state).await, (1, 0), "no-op leaves counts untouched");
+        assert!(
+            stamped_recent(&state).await,
+            "a no-op re-assert re-arms the window"
+        );
         let likes = sqlx::query_as::<_, (String,)>(
             "SELECT id FROM ap_activities WHERE user_id = $1 AND activity_type = 'Like' AND object_id = $2 AND local_uri IS NULL",
         )
@@ -1588,9 +1655,18 @@ mod tests {
         assert_eq!(counts(&state).await, (0, 1));
 
         // 5. Clear: the downvote stands down (no detour through up).
+        sqlx::query("UPDATE appview_posts SET counts_vote_at = NULL WHERE uri = $1")
+            .bind(&post_uri)
+            .execute(&pool)
+            .await
+            .expect("pre-clear stamp clear");
         let r = vote("clear", token.clone()).await;
         assert_eq!(r["my_vote"], serde_json::Value::Null, "clear leaves no standing vote");
         assert_eq!(counts(&state).await, (0, 0), "counts return to zero");
+        assert!(
+            stamped_recent(&state).await,
+            "a clear transition re-arms the window too (Undo must federate first)"
+        );
 
         // 6. Repeat clear: no-op.
         let r = vote("clear", token.clone()).await;
