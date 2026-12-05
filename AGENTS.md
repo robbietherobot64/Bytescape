@@ -69,6 +69,7 @@ Precedence: newest owner message > this file (latest wording) > other memory cop
 4. NEVER push to any remote without explicit owner approval. Never raw-rsync deploys. Prod DB SELECT-only. Design decisions come from the owner.
 5. Violation protocol: caught acting on an [ANSWER] turn -> kill/revert immediately, name the lost directive in the reply, log the incident below.
 6. Reports: terse, evidence-first, emoji start; end work-run reports with "standing directives checked: <list>".
+7. Commit-on-done (owner 2026-12-05): fixes are committed as soon as they are done - no fix work is left uncommitted; commits are local only, pushes still require explicit owner approval.
 
 Incident log:
 - 2026-12-03/04: acted on question turns (plan answer conflated with work order twice). Root cause: rule lived only in conversation memory and lost to harness defaults under load. Fix: this file + hybrid gate + turn-classification tags.
