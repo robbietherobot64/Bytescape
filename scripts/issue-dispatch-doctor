@@ -9,7 +9,7 @@ set -uo pipefail
 
 REPO="robbietherobot64/Bytescape"
 LOOP_LOG="$HOME/Bytescape-dispatch/logs/loop.log"
-CRON_LINE='*/15 * * * * /home/korendian/Bytescape-parity/scripts/issue-dispatch-loop.sh >> /home/korendian/Bytescape-dispatch/logs/loop.log 2>&1'
+CRON_LINE='*/2 * * * * /home/korendian/Bytescape-parity/scripts/issue-dispatch-loop.sh >> /home/korendian/Bytescape-dispatch/logs/loop.log 2>&1'
 export GH_CONFIG_DIR="${GH_CONFIG_DIR:-$HOME/snap/gh/640/.config/gh}"
 export PATH="$HOME/.local/bin:$PATH"
 DOCS="/home/korendian/Bytescape /home/korendian/Bytescape-parity"
