@@ -7,9 +7,10 @@
 #   A: status/approved present -> owner intent: normalize labels to
 #      status/agent-working (fires agent-dispatch.yml, which posts the dispatch
 #      marker), then spawn. Cap does NOT gate class A.
-#   B: status/agent-working present + dispatch marker newer than the newest
-#      "dispatch started" comment + marker age >= PICKUP_DELAY_S -> spawn
-#      (covers GHA-posted markers: approved flips, fix-loop re-dispatches).
+#   B: dispatch marker newer than the newest "dispatch started" comment +
+#      marker age >= PICKUP_DELAY_S -> spawn (marker = pending dispatch
+#      instruction; covers GHA-posted markers on approved/fix-rejected, our
+#      class-C markers, and cases where the sweep cleared status/agent-working).
 #      markers_newer_than_started >= MAX_ATTEMPTS -> log "parked".
 #   C: no status/* labels + newest comment is a truth-sweep comment aged
 #      >= SWEEP_BACKOFF_S + markers_newer_than_started < MAX_ATTEMPTS
@@ -176,7 +177,7 @@ for n in "${issues[@]}"; do
     else
       action="A"
     fi
-  elif [ "$working" = true ] && [ -n "$newest_marker_ts" ] && [ "$newest_marker_ts" \> "$started_ts" ]; then
+  elif [ -n "$newest_marker_ts" ] && [ "$newest_marker_ts" \> "$started_ts" ]; then
     if [ "$(age_s "$newest_marker_ts")" -lt "$PICKUP_DELAY_S" ]; then
       action="B-too-new"
     elif [ "$markers_newer" -ge "$MAX_ATTEMPTS" ]; then
