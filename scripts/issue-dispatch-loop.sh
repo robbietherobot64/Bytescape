@@ -108,17 +108,25 @@ reconcile_issue() { # $1=issue n  $2=state JSON -> 0 = label cleared + comment p
   # over) and NO live process -> the dispatch died without its terminal
   # evidence/no-fix comment. Clear status/agent-working + comment, mirroring
   # the truth-sweeper's rule 1 but at spawn-window granularity instead of 2h.
-  local n="$1" st="$2" kept
+  local n="$1" st="$2"
   # Live-dispatch guard: spawn argv carries "issue #<n> " (prompt text);
   # daemons/interactive sessions never do. Catches manual dispatches too.
   if pgrep -f "issue #$n " >/dev/null 2>&1; then
-    log "reconcile defer #$n: live process matches 'issue #$n' — dispatch still running"
+    log "reconcile defer #$n: live process matches 'issue #$n ' — dispatch still running"
     return 1
   fi
-  kept=$(jq -c '[.labels[].name | select(. != "status/agent-working")]' <<<"$st")
-  gh issue edit "$n" --repo "$REPO" --remove-label status/agent-working >/dev/null
-  api -X POST "repos/$REPO/issues/$n/comments" -H "Content-Type: application/json" \
-    -d "$(jq -n --arg b "${SWEEP_MARKER}"$'\n'"Reconcile: removed \`status/agent-working\` — claim stale beyond the ${SPAWN_TIMEOUT_S}s spawn window and no matching process; the dispatch died without a terminal evidence/no-fix comment. Re-approve to re-dispatch." '{body:$b}')" >/dev/null
+  # Post the explanation FIRST and require success. api() is gh api, which
+  # takes -f/--input for bodies — curl's -d is rejected outright. On failure
+  # nothing has flipped, so the next cycle retries the whole reconcile.
+  if ! api -X POST "repos/$REPO/issues/$n/comments" \
+      -f body="${SWEEP_MARKER}"$'\n'"Reconcile: clearing \`status/agent-working\` — claim stale beyond the ${SPAWN_TIMEOUT_S}s spawn window and no matching process; the dispatch died without a terminal evidence/no-fix comment. Re-approve to re-dispatch." >/dev/null; then
+    log "reconcile defer #$n: comment POST failed — nothing changed, retry next cycle"
+    return 1
+  fi
+  if ! gh issue edit "$n" --repo "$REPO" --remove-label status/agent-working >/dev/null; then
+    log "reconcile defer #$n: comment posted but label removal failed — retry next cycle"
+    return 1
+  fi
   log "reconcile: #$n status/agent-working cleared (dead dispatch, no terminal comment)"
   return 0
 }
