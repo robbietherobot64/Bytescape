@@ -809,9 +809,18 @@ fn parse_story_record(record: &CborValue) -> Option<StoryRecord> {
                 let kind = if mime.starts_with("video") { "video" } else { "image" };
                 let alt = cbor_text(it, "alt").unwrap_or("");
                 let duration = cbor_int(it, "duration").map(|d| d.clamp(1, 300));
-                items.push(serde_json::json!({
+                let mut entry = serde_json::json!({
                     "type": kind, "cid": cid, "mime_type": mime, "alt": alt, "duration": duration,
-                }));
+                });
+                // Optional uploader-declared dims (issue #12) — older records
+                // and external apps omit them; readers treat absent as unknown.
+                if let Some(w) = cbor_int(it, "width").filter(|v| *v > 0) {
+                    entry["width"] = serde_json::json!(w);
+                }
+                if let Some(h) = cbor_int(it, "height").filter(|v| *v > 0) {
+                    entry["height"] = serde_json::json!(h);
+                }
+                items.push(entry);
             }
         }
     }
@@ -1010,6 +1019,20 @@ pub(crate) fn cbor_int(val: &CborValue, key: &str) -> Option<i64> {
     match val {
         CborValue::Map(map) => map.get(&CborValue::Text(key.to_string())).and_then(|v| if let CborValue::Integer(i) = v { Some(i128_to_i64(*i)) } else { None }),
         _ => None,
+    }
+}
+
+/// Optional `aspectRatio {width, height}` pair from an embed record map — the
+/// uploader-declared dimensions Bluesky clients write for images and videos.
+/// Copied onto compact embed entries so selection-time filters (Stories rail
+/// vertical-only rule, issue #12) can classify media without fetching bytes.
+fn cbor_aspect_ratio(val: &CborValue) -> (Option<i64>, Option<i64>) {
+    match val {
+        CborValue::Map(map) => match map.get(&CborValue::Text("aspectRatio".to_string())) {
+            Some(ar) => (cbor_int(ar, "width"), cbor_int(ar, "height")),
+            _ => (None, None),
+        },
+        _ => (None, None),
     }
 }
 
@@ -1226,12 +1249,20 @@ fn extract_embeds(record: &CborValue, author_did: &str) -> (Option<serde_json::V
                 if let Some(cid) = cid {
                     // Bluesky blob URLs: https://cdn.bsky.app/img/feed_thumbnail/plain/{did}/{cid}@jpeg
                     // We don't have the author DID here easily, so store the CID and resolve later
-                    media_urls.push(serde_json::json!({
+                    let mut entry = serde_json::json!({
                         "type": "image",
                         "cid": cid,
                         "mime_type": mime,
                         "alt": alt,
-                    }));
+                    });
+                    let (w, h) = cbor_aspect_ratio(img);
+                    if let Some(w) = w.filter(|v| *v > 0) {
+                        entry["width"] = serde_json::json!(w);
+                    }
+                    if let Some(h) = h.filter(|v| *v > 0) {
+                        entry["height"] = serde_json::json!(h);
+                    }
+                    media_urls.push(entry);
                 }
             }
             
@@ -1288,6 +1319,13 @@ fn extract_embeds(record: &CborValue, author_did: &str) -> (Option<serde_json::V
             let mut entry = serde_json::json!({ "type": "video", "cid": cid });
             if let Some(t) = thumb_cid.filter(|t| t.starts_with("ba") && t.len() >= 20) {
                 entry["thumbnail_cid"] = serde_json::json!(t);
+            }
+            let (w, h) = cbor_aspect_ratio(embed);
+            if let Some(w) = w.filter(|v| *v > 0) {
+                entry["width"] = serde_json::json!(w);
+            }
+            if let Some(h) = h.filter(|v| *v > 0) {
+                entry["height"] = serde_json::json!(h);
             }
             // We don't have the author DID here, so we'll store the CID and resolve in the feed
             return (Some(serde_json::json!([entry])), true);
@@ -1445,6 +1483,62 @@ mod tests {
         assert_eq!(items[0]["cid"], "bafyimg");
         assert_eq!(items[0]["duration"], 300); // clamped from 900
         assert_eq!(items[1]["type"], "video");
+    }
+
+    /// Issue #12: uploader-declared item dims on story records survive into
+    /// the compact index media so the rail's vertical-only rule can read them.
+    #[test]
+    fn parse_story_record_preserves_item_dims() {
+        let val = serde_cbor::from_slice::<CborValue>(&serde_cbor::to_vec(&json!({
+            "createdAt": "2026-11-01T12:00:00Z",
+            "items": [
+                {"image": {"ref": {"$link": "bafyimg"}, "mimeType": "image/jpeg"}, "width": 1080, "height": 1920},
+                {"video": {"ref": {"$link": "bafyvid"}, "mimeType": "video/mp4"}, "width": 1920, "height": 1080},
+                {"image": {"ref": {"$link": "bafyold"}, "mimeType": "image/jpeg"}}
+            ]
+        })).unwrap()).unwrap();
+        let s = parse_story_record(&val).expect("valid record parses");
+        let items = s.items.as_array().unwrap();
+        assert_eq!(items[0]["width"], 1080);
+        assert_eq!(items[0]["height"], 1920);
+        assert_eq!(items[1]["width"], 1920);
+        assert!(items[2].get("width").is_none(), "older records stay dim-less");
+    }
+
+    /// Issue #12: Bluesky's view-format aspectRatio (the only dimension
+    /// signal short of fetching the media) survives embed compaction, for
+    /// videos and images alike.
+    #[test]
+    fn extract_embeds_preserves_aspect_ratio() {
+        let record = json!({
+            "embed": {
+                "$type": "app.bsky.embed.video",
+                "video": {"ref": {"$link": "bafyvideo"}, "mimeType": "video/mp4"},
+                "aspectRatio": {"width": 1080, "height": 1920}
+            }
+        });
+        let val = serde_cbor::from_slice::<CborValue>(&serde_cbor::to_vec(&record).unwrap()).unwrap();
+        let (embeds, has_media) = extract_embeds(&val, "did:plc:abc");
+        assert!(has_media);
+        let embeds = embeds.expect("video embed");
+        assert_eq!(embeds[0]["type"], "video");
+        assert_eq!(embeds[0]["width"], 1080);
+        assert_eq!(embeds[0]["height"], 1920);
+
+        let record = json!({
+            "embed": {
+                "$type": "app.bsky.embed.images",
+                "images": [
+                    {"image": {"ref": {"$link": "bafyimg1"}, "mimeType": "image/jpeg"}, "aspectRatio": {"width": 640, "height": 640}},
+                    {"image": {"ref": {"$link": "bafyimg2"}, "mimeType": "image/jpeg"}}
+                ]
+            }
+        });
+        let val = serde_cbor::from_slice::<CborValue>(&serde_cbor::to_vec(&record).unwrap()).unwrap();
+        let embeds = extract_embeds(&val, "did:plc:abc").0.expect("image embed");
+        assert_eq!(embeds[0]["width"], 640);
+        assert_eq!(embeds[0]["height"], 640, "square dims carried so the rail rule can exclude");
+        assert!(embeds[1].get("width").is_none());
     }
 
     #[test]

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FeedPost, StoryGroup, StoryItem } from '../../utils/api';
-import { buildRailRings, storyPositionForPost, truncateToLines, videoPostToStoryItem, videoPostsToStoryGroups } from './storyItems';
+import { buildRailRings, isKnownNonVertical, storyPositionForPost, truncateToLines, videoPostToStoryItem, videoPostsToStoryGroups } from './storyItems';
 
 function videoPost(id: string, handle: string, name?: string): FeedPost {
   return {
@@ -35,6 +35,37 @@ describe('videoPostToStoryItem', () => {
     expect(it.can_reply).toBe(false);
     expect(it.media?.[0]).toMatchObject({ type: 'video', cid: '', url: 'https://cdn.example/at://did:plc:a/app.bsky.feed.post/1.mp4' });
     expect(it.post).toBe(p);
+  });
+
+  it('carries pixel dims when the post has them, null when absent (GH-12)', () => {
+    const p = videoPost('p-dims', 'alice.bsky.social');
+    p.media[0].width = 1080;
+    p.media[0].height = 1920;
+    const withDims = videoPostToStoryItem(p);
+    expect(withDims.media?.[0].width).toBe(1080);
+    expect(withDims.media?.[0].height).toBe(1920);
+
+    const without = videoPostToStoryItem(videoPost('p-nodims', 'alice.bsky.social'));
+    expect(without.media?.[0].width).toBeNull();
+    expect(without.media?.[0].height).toBeNull();
+  });
+});
+
+describe('isKnownNonVertical (GH-12 vertical-only rule)', () => {
+  it('portrait is vertical — kept', () => {
+    expect(isKnownNonVertical(1080, 1920)).toBe(false);
+  });
+
+  it('landscape and square are known-non-vertical — rejected', () => {
+    expect(isKnownNonVertical(1920, 1080)).toBe(true);
+    expect(isKnownNonVertical(1080, 1080)).toBe(true);
+  });
+
+  it('unmeasured media is NOT known-non-vertical (playback measures it)', () => {
+    expect(isKnownNonVertical(null, null)).toBe(false);
+    expect(isKnownNonVertical(undefined, undefined)).toBe(false);
+    expect(isKnownNonVertical(0, 0)).toBe(false);
+    expect(isKnownNonVertical(1080, null)).toBe(false);
   });
 });
 
