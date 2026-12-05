@@ -135,7 +135,7 @@ spawn() { # $1=n  $2=reason  $3=captured_started_ts
   title=$(api "repos/$REPO/issues/$n" --jq '.title')
   body=$(api "repos/$REPO/issues/$n" --jq '.body // ""')
   started_now=$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate \
-    | jq -s 'add | [.[] | select(.body | contains("dispatch started")) | .created_at] | max // ""')
+    | jq -rs 'add | [.[] | select(.body | contains("dispatch started")) | .created_at] | max // ""')
   if [ "$started_now" != "$started_captured" ]; then
     log "spawn skip #$n: dispatch started appeared ($started_now) — claimed elsewhere"
     return 0
@@ -209,7 +209,7 @@ for n in "${issues[@]}"; do
       # give it a moment, then post our own if it did not (GHA down/slow).
       sleep 20
       newest_marker_ts=$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate \
-        | jq -s --arg M "$DISPATCH_MARKER" 'add | [.[] | select(.body | contains($M)) | .created_at] | max // ""')
+        | jq -rs --arg M "$DISPATCH_MARKER" 'add | [.[] | select(.body | contains($M)) | .created_at] | max // ""')
       if [ -z "$newest_marker_ts" ] || { [ -n "$started_captured" ] && [[ ! "$newest_marker_ts" > "$started_captured" ]]; }; then
         newest_marker_ts=$(post_marker "$n" "approved-label pickup (GHA dispatch marker absent)")
         log "class A #$n: posted fallback dispatch marker (GHA marker absent)"
