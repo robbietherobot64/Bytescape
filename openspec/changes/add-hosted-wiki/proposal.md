@@ -58,12 +58,12 @@ unfixed at time of writing).
   `scripts/wiki-publish.*`), `.gitlab-ci.yml` (new `wiki-publish` job +
   schedule), `wiki/index.html` (nav manifest, link handling, hash URLs, pinned
   marked), `deploy/Caddyfile` (wiki route).
-- **Server** (46.62.132.214, serves both `bytescape.social` and
+- **Server** (the `bytescape.social` host, serves both `bytescape.social` and
   `test.bytescape.social`): CI deploy key added to `authorized_keys`, wiki
   document root created (e.g. `/srv/bytescape/wiki`), `/etc/caddy/Caddyfile`
   updated + reloaded. No app/DB changes.
 - **GitLab**: new pipeline schedule (daily); existing `DEPLOY_SSH_KEY` variable
-  reused. The stale `DEPLOY_SERVER=167.233.131.10` variable is left untouched
+  reused. The stale `DEPLOY_SERVER` variable (old host IP, redacted) is left untouched
   (it belongs to the already-broken `deploy-production` job — out of scope).
 - **Public exposure**: everything under `wiki/` except `code-audit.md`, plus
   the four referenced root docs, becomes publicly readable.

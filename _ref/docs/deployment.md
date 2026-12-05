@@ -23,7 +23,7 @@ Set these in **Settings → CI/CD → Variables**:
 
 | Variable | Value | Description |
 |----------|-------|-------------|
-| `DEPLOY_SERVER` | `167.233.131.10` | Production server IP |
+| `DEPLOY_SERVER` | `[REDACTED — use bytescape.social]` | Production server host |
 | `DEPLOY_SSH_KEY` | (base64-encoded private key) | SSH key for server access |
 
 To generate the base64-encoded key:
@@ -33,7 +33,7 @@ base64 -w0 /root/.ssh/gitlab_deploy
 
 ## Production Server
 
-- **Host:** bytescape.social (Hetzner Cloud, IP 167.233.131.10)
+- **Host:** bytescape.social (Hetzner Cloud)
 - **Repo location:** `/opt/Bytescape-repo` (git clone, tracks `main`)
 - **Deployed backend:** `/opt/Bytescape/bytescape-server/` (binary + migrations + .env)
 - **Deployed frontend:** `/var/www/bytescape/` (static files served by nginx)
@@ -53,7 +53,7 @@ base64 -w0 /root/.ssh/gitlab_deploy
 ### Option 2: Manual deploy via SSH
 
 ```bash
-ssh root@167.233.131.10
+ssh root@bytescape.social
 /opt/deploy.sh
 ```
 
