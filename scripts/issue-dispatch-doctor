@@ -88,7 +88,7 @@ for oi in "${ois[@]}"; do
     lbl=$(gh issue view "$num" -R "$REPO" --json labels --jq '[.labels[].name | select(. == "status/agent-working")] | length')
     if [ "$lbl" = 1 ]; then
       gh api "repos/$REPO/issues/$num/comments?per_page=100" --paginate 2>/dev/null \
-        | jq -s 'add | any(.[] | .body | contains("dispatch started"))' 2>/dev/null | grep -q true \
+        | jq -s 'add | any(.body | contains("dispatch started"))' 2>/dev/null | grep -q true \
         || bad_marker="$bad_marker #$num"
     fi
   fi
