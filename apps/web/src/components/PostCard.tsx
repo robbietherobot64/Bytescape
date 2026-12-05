@@ -1371,7 +1371,7 @@ export default function PostCard({
                 <span className="repost-author">{(() => { const h = post.original_post.author?.handle || 'unknown'; return h.startsWith('@') ? h : `@${h}`; })()}</span>
               </AuthorHoverCard>
             </div>
-            <div className="repost-embed-content">{post.original_post.content}</div>
+            <div className="repost-embed-content"><SafeMarkdown text={post.original_post.content} /></div>
             {post.original_post.media && post.original_post.media.length > 0 && (
               <div className="repost-embed-media">
                 {post.original_post.media.slice(0, 4).map((m, i) => (
@@ -2594,7 +2594,7 @@ export function QuotePostCard({ quotedPost }: { quotedPost: QuotedPostView }) {
           <span className="quote-handle">@{author.handle || 'unknown'}</span>
         </div>
       </a>
-      <div className="quote-content">{record.text || ''}</div>
+      <div className="quote-content"><SafeMarkdown text={record.text || ''} /></div>
       {(quoteExternal?.uri || quoteLinkUrls.length > 0) && (
         <div style={{ marginTop: 6 }} onClick={(e) => e.stopPropagation()}>
           {quoteExternal?.uri ? (
