@@ -152,7 +152,11 @@ read_state() { # $1 = {labels,comments,events} JSON
     # gate event (baseline "" = never re-armed: all history counts). Crash
     # comments are written ONLY on genuine crash handling, so this count is
     # always truthful — unlike the pre-fix crash set fix-rejected-label flow.
-    | ([$C[] | select((.body | contains($CR)) and ($base == "" or .created_at > $base))] | length) as $crn
+    # The baseline is $ot (owner gate event) ONLY, never $base: every retry
+    # spawn posts a fresh "dispatch started", so including $st resets the
+    # counter to 0 each cycle and the MAX_CRASH_RETRIES park never fires
+    # (unbounded crash re-dispatch). Owner gate actions still re-arm it.
+    | ([$C[] | select((.body | contains($CR)) and ($ot == "" or .created_at > $ot))] | length) as $crn
     | ($C | last // {}) as $nw
     | (if (($nw.body // "") | contains($S)) then ($nw.created_at // "") else "" end) as $sw
     | "approved=\($L | index("status/approved") != null)"
