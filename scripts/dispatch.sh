@@ -56,7 +56,7 @@ notes_citation() {
 }
 
 prompt_for() { # $1=n $2=title $3=body $4=reason -> agent prompt (claim guard + terminal evidence, I2-S2-S4)
-  jq -rn --arg n "$1" --arg title "$2" --arg body "$3" --arg reason "$4" --arg m "$DISPATCH_MARKER" --arg g "$(notes_citation "$1")"'
+  jq -rn --arg n "$1" --arg title "$2" --arg body "$3" --arg reason "$4" --arg m "$DISPATCH_MARKER" --arg g "$(notes_citation "$1")" '
 "You are a dispatched fix agent for GitHub issue #" + $n + " (robbietherobot64/Bytescape) — unattended dispatch (reason: " + $reason + ").
 
 Issue title: " + $title + "
