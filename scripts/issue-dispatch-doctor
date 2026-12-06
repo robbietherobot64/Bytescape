@@ -3,13 +3,12 @@
 # One line per link: green/red + evidence. Exits 0 iff every link is green.
 #
 # Links: (1) cron installed + last run fresh  (2) gh auth  (3) status labels exist
-#        (4) dispatch script present+executable  (5) truth-sweeper last run
-#        (6) dispatch-ordering invariant check (docs contract: state machine + FIFO order)
+#        (4) dispatch script present+executable  (5) dispatch-ordering invariant check
+#        (docs contract: state machine + FIFO order)
 set -uo pipefail
 
 REPO="robbietherobot64/Bytescape"
 LOOP_LOG="$HOME/Bytescape-dispatch/logs/loop.log"
-CRON_LINE='*/2 * * * * /home/korendian/Bytescape-parity/scripts/issue-dispatch-loop.sh >> /home/korendian/Bytescape-dispatch/logs/loop.log 2>&1'
 export GH_CONFIG_DIR="${GH_CONFIG_DIR:-$HOME/snap/gh/640/.config/gh}"
 export PATH="$HOME/.local/bin:$PATH"
 DOCS="/home/korendian/Bytescape /home/korendian/Bytescape-parity"
@@ -18,7 +17,7 @@ red=0
 say() { printf '%s %s — %s\n' "$1" "$2" "$3"; [ "$1" = red ] && red=1; return 0; }
 
 # 1. cron: installed AND loop log fresh (<=60min old)
-if crontab -l 2>/dev/null | grep -qF 'issue-dispatch-loop.sh'; then
+if crontab -l 2>/dev/null | grep -qF 'scripts/dispatch.sh'; then
   if [ -f "$LOOP_LOG" ] && [ $(( $(date +%s) - $(date -r "$LOOP_LOG" +%s) )) -le 3600 ]; then
     age=$(( ( $(date +%s) - $(date -r "$LOOP_LOG" +%s) ) / 60 ))
     say green cron "installed; last run ${age}min ago"
@@ -29,7 +28,7 @@ if crontab -l 2>/dev/null | grep -qF 'issue-dispatch-loop.sh'; then
     say red cron "installed but $LOOP_LOG missing"
   fi
 else
-  say red cron "no crontab entry for issue-dispatch-loop.sh"
+  say red cron "no crontab entry for scripts/dispatch.sh"
 fi
 
 # 2. gh auth (account name only; never print tokens)
@@ -52,30 +51,14 @@ else
 fi
 
 # 4. dispatch script present + executable
-script=/home/korendian/Bytescape-parity/scripts/issue-dispatch-loop.sh
+script=/home/korendian/Bytescape/scripts/dispatch.sh
 if [ -x "$script" ]; then
   say green dispatch-script "x-bit set — $script"
 else
   say red dispatch-script "missing or not executable: $script"
 fi
 
-# 5. truth-sweeper last run (hourly systemd timer on test.bytescape.social)
-if [ -z "${DOCTOR_SSH_OFF:-}" ]; then
-  trig=$(ssh -o BatchMode=yes -o ConnectTimeout=8 root@test.bytescape.social \
-    'systemctl show -p LastTriggerUSec --value issue-truth-sweep.timer 2>/dev/null' 2>/dev/null)
-  ts=$(date -d "${trig#*: }" +%s 2>/dev/null) || ts=0
-  if [ "$ts" -gt 0 ] && [ $(( $(date +%s) - ts )) -le 4500 ]; then
-    say green sweeper "timer last run $(( ( $(date +%s) - ts ) / 60 ))min ago (<=75min)"
-  elif [ "$ts" -gt 0 ]; then
-    say red sweeper "timer last run $(( ( $(date +%s) - ts ) / 60 ))min ago (>75min)"
-  else
-    say red sweeper "could not read issue-truth-sweep.timer on test.bytescape.social"
-  fi
-else
-  say red sweeper "check skipped (DOCTOR_SSH_OFF set) — treated as failing"
-fi
-
-# 6. dispatch-ordering invariant (docs/tickets/pipeline-design.md §2 state machine):
+# 5. dispatch-ordering invariant (docs/tickets/pipeline-design.md §2 state machine):
 #    exactly one status/* label per open issue, and status/agent-working only with a
 #    `dispatch started` marker comment; cross-issue order = FIFO (oldest/lowest issue
 #    number first) per AGENTS.md "Dispatch order: FIFO" — owner call 2026-12-05.

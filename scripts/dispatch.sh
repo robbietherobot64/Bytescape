@@ -10,6 +10,18 @@ LOG_DIR=/home/korendian/Bytescape-dispatch/logs; LOG="$LOG_DIR/loop.log"
 export GH_CONFIG_DIR="${GH_CONFIG_DIR:-$HOME/snap/gh/640/.config/gh}"
 export PATH="$HOME/.local/bin:$PATH"
 
+# Spawn source: cron vs manual. Manual runs self-label every spawn/round/terminal
+# line so they can never masquerade as pipeline proof. Walk up to 3 parents —
+# cron runs the line via /bin/sh -c: bash(script) -> sh -> cron.
+SRC=manual
+_p=$PPID
+for _ in 1 2 3; do
+  [ -n "$_p" ] || break
+  _c=$(ps -o comm= -p "$_p" 2>/dev/null || true)
+  case "$_c" in cron) SRC=cron; break ;; esac
+  _p=$(ps -o ppid= -p "$_p" 2>/dev/null | tr -d ' ' || true)
+done
+
 # Model auth (owner 2026-12-05; restored verbatim from old-issue-dispatch-loop.sh):
 # spawns run ollama-cloud/mimo-v2.6-flash and MUST NOT fall through to kimi's
 # stored OAuth (its 5-hour quota 429'd #12 three times). ~/.bashrc's
@@ -24,7 +36,78 @@ export OLLAMA_CLOUD_API_KEY
 TOKEN="${GH_TOKEN:-$(gh auth token)}"
 api() { GH_TOKEN="$TOKEN" gh api "$@"; }
 log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" >>"$LOG"; [ "$DRY" = 1 ] && printf 'dry: %s\n' "$*" || true; }
-mkdir -p "$LOG_DIR"; exec 9>"$LOG_DIR/loop.lock"; flock -n 9 || { log "lock held — exit"; exit 0; }
+
+# Additive-label normalization (GitHub UI clicks only ADD labels, never remove):
+# an issue can accumulate several status/* labels (owner adds status/approved while
+# status/triage still present, etc.). Strip lesser status labels so every branch's
+# ",$L," match sees a coherent set, logging 'normalize #N: kept <X>, stripped <Y,Z>'.
+# Precedence: declined > fixed > fix-rejected > agent-working > fix-proposed >
+# approved > needs-fix > triage. Owner-only verdicts (approved/fixed/declined) are
+# NEVER stripped unless a higher owner-only verdict coexists (approved survives
+# alongside fix-proposed/agent-working etc.; fixed survives unless declined also
+# present). Logs only when something is actually stripped. Updates caller's L.
+label_normalize() { # $n  (reads/updates caller's L)
+  local n="$1" x y k
+  local ORD="status/declined status/fixed status/fix-rejected status/agent-working status/fix-proposed status/approved status/needs-fix status/triage"
+  local OWN="status/approved status/fixed status/declined"
+  local present=() ns=() _tok=()
+  mapfile -t _tok < <(tr ',' '\n' <<<"$L")
+  for x in "${_tok[@]}"; do
+    [ -n "$x" ] || continue
+    if [[ "$x" == status/* ]]; then present+=("$x"); else ns+=("$x"); fi
+  done
+  [ ${#present[@]} -le 1 ] && return 0   # nothing to normalize
+  # keep = owner-only verdicts surviving owner-only supersession (owner actions
+  # never silently unwound: approved survives alongside fix-proposed etc., a
+  # lower owner verdict is stripped only when a higher one coexists)
+  #         + the highest status label by ORD (single-winner normalization).
+  local keep=() higher
+  for x in "${present[@]}"; do
+    case " $OWN " in *" $x "*) ;; *) continue ;; esac
+    higher=0
+    for y in "${present[@]}"; do
+      [ "$y" = "$x" ] && continue
+      case " $OWN " in *" $y "*) ;; *) continue ;; esac
+      # y precedes x in ORD => y higher, x superseded
+      if awk -v o="$ORD" -v a="$y" -v b="$x" 'BEGIN{exit !(index(o,a)>0 && index(o,a)<index(o,b))}'; then
+        higher=1; break
+      fi
+    done
+    [ "$higher" = 1 ] && continue
+    keep+=("$x")
+  done
+  # single winner by ORD over ALL present labels (approved outranks triage, so
+  # owner-gate-1 approve + leftover triage collapses to just approved)
+  local best=""
+  for x in "${present[@]}"; do
+    if [ -z "$best" ]; then best=$x; continue; fi
+    if awk -v o="$ORD" -v a="$x" -v b="$best" 'BEGIN{exit !(index(o,a)>0 && (index(o,b)==0 || index(o,a)<index(o,b)))}'; then
+      best=$x
+    fi
+  done
+  local inkeep=0
+  for k in ${keep[@]+"${keep[@]}"}; do [ "$best" = "$k" ] && inkeep=1 && break; done
+  [ "$inkeep" = 0 ] && keep+=("$best")
+  # strip = present - keep
+  local strip=()
+  for x in "${present[@]}"; do
+    local inkeep=0 k
+    for k in ${keep[@]+"${keep[@]}"}; do [ "$x" = "$k" ] && inkeep=1 && break; done
+    [ "$inkeep" = 0 ] && strip+=("$x")
+  done
+  [ ${#strip[@]} -eq 0 ] && return 0       # nothing strippable (owner-only preserved)
+  local args=()
+  for x in "${strip[@]}"; do args+=(--remove-label "$x"); done
+  if [ "$DRY" != 1 ]; then
+    gh issue edit "$n" --repo "$REPO" "${args[@]}" >/dev/null
+  fi
+  log "normalize #$n: kept ${keep[*]:-none}, stripped ${strip[*]}"
+  # rebuild caller's L: non-status labels + kept status labels
+  local all=("${ns[@]}")
+  for x in ${keep[@]+"${keep[@]}"}; do all+=("$x"); done
+  L=$(IFS=,; echo "${all[*]}")
+}
+mkdir -p "$LOG_DIR"; exec 9>"$LOG_DIR/loop.lock"; flock -n 9 || { log "lock held — exit source=$SRC"; exit 0; }
 [ -n "$TOKEN" ] || { log "ERROR: gh auth token empty"; exit 1; }
 [ -n "$OLLAMA_CLOUD_API_KEY" ] || { log "ERROR: OLLAMA_CLOUD_API_KEY unset — spawn would fall through to kimi quota; refusing"; exit 1; }
 
@@ -80,7 +163,7 @@ spawn() { # $1=n $2=reason — marker first (claim guard anchor), then agent-wor
   started=$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate | jq -rs 'add | map(select(.body|contains("dispatch started"))) | map(.created_at) | max // ""')
   if [ -n "$started" ] && [ "$started" \> "$(date -u -d '-6 seconds' +%FT%TZ)" ]; then log "spawn skip #$n: dispatch started appeared ($started)"; return 0; fi
   prompt=$(prompt_for "$n" "$title" "$body" "$reason")
-  if [ "$DRY" = 1 ]; then log "dry dispatch #$n: reason=$reason — no spawn"; return 0; fi
+  if [ "$DRY" = 1 ]; then log "dry dispatch #$n: reason=$reason source=$SRC — no spawn"; return 0; fi
   api -X POST "repos/$REPO/issues/$n/comments" -f body="$DISPATCH_MARKER
 
 Dispatch marker — reason: $reason (lean dispatch.sh)." --jq '.created_at' >/dev/null
@@ -88,8 +171,11 @@ Dispatch marker — reason: $reason (lean dispatch.sh)." --jq '.created_at' >/de
     < <(api "repos/$REPO/issues/$n" --jq '[.labels[].name | select(startswith("status/"))] | .[]')
   gh issue edit "$n" --repo "$REPO" "${args[@]}" --add-label status/agent-working >/dev/null
   logf=/home/korendian/Bytescape-dispatch/logs/dispatch-$n.log
-  ( exec omp -p "$prompt" --model=ollama-cloud/mimo-v2.6-flash ) >>"$logf" 2>&1 & rc=$!
-  log "dispatch #$n: spawned (reason: $reason, pid $rc) -> ${logf##*/}"
+  # fd 9 (loop.lock) MUST NOT leak into the spawned agent — a held lock makes
+  # every later cron tick exit "lock held" until the agent dies (proven blocker).
+  ( exec 9>&-; exec omp -p "$prompt" --model=ollama-cloud/mimo-v2.6-flash ) >>"$logf" 2>&1 & rc=$!
+  echo "$rc" > "/home/korendian/Bytescape-dispatch/logs/dispatch-$n.pid"   # spawn-pid record for the timeout check
+  log "dispatch #$n: spawned (reason: $reason, pid $rc, source=$SRC) -> ${logf##*/}"
 }
 
 park() { # $1=n $2=truthful reason — I3/I1: triage + strip other status labels
@@ -97,7 +183,7 @@ park() { # $1=n $2=truthful reason — I3/I1: triage + strip other status labels
   while IFS= read -r l; do [ -n "$l" ] && [ "$l" != "status/triage" ] && args+=(--remove-label "$l"); done \
     < <(api "repos/$REPO/issues/$n" --jq '[.labels[].name | select(startswith("status/"))] | .[]')
   gh issue edit "$n" --repo "$REPO" "${args[@]}" --add-label status/triage >/dev/null
-  log "parked: #$n — $reason"
+  log "parked: #$n — $reason source=$SRC"
 }
 
 mapfile -t ISSUES < <(api "repos/$REPO/issues?state=open&per_page=100" --paginate | jq -rs 'add |
@@ -105,15 +191,16 @@ mapfile -t ISSUES < <(api "repos/$REPO/issues?state=open&per_page=100" --paginat
 scanned=${#ISSUES[@]}; disp=0; deny=0; crash=0; parks=0
 for row in "${ISSUES[@]}"; do
   n=${row%%$'\t'*}; L=${row#*$'\t'}
+  label_normalize "$n"   # collapse accumulated status/* labels before branch matching
   if [[ ",$L," == *,status/fixed,* || ",$L," == *,status/declined,* ]]; then   # terminal gate: comment + close (was fix-loop.yml terminal job)
     term=status/fixed; tmsg="**Ticket fixed — gate 2 passed.** Closing."
     if [[ ",$L," == *,status/declined,* ]]; then term=status/declined; tmsg="**Declined — gate 1 denied.** Owner notes are in the comment(s) above. Closing as won't-do."; fi
-    if [ "$DRY" = 1 ]; then log "dry terminal #$n: $term -> closed"; continue; fi
+    if [ "$DRY" = 1 ]; then log "dry terminal #$n: $term -> closed source=$SRC"; continue; fi
     args=(); while IFS= read -r l; do [ -n "$l" ] && [ "$l" != "$term" ] && args+=(--remove-label "$l"); done \
       < <(api "repos/$REPO/issues/$n" --jq '[.labels[].name | select(startswith("status/"))] | .[]')
     gh issue edit "$n" --repo "$REPO" "${args[@]}" --add-label "$term" >/dev/null
     gh issue close "$n" --repo "$REPO" --comment "$tmsg" >/dev/null
-    log "terminal #$n: $term -> closed"
+    log "terminal #$n: $term -> closed source=$SRC"
     continue
   fi
   if [[ ",$L," == *,status/fix-rejected,* ]]; then   # (c) REAL owner denial — BEFORE fix-proposed skip (owner left both labels on #13; skip swallowed the deny)
@@ -121,12 +208,13 @@ for row in "${ISSUES[@]}"; do
       [.[] | select((.body | sub("^\\s+"; "")) | startswith($R))] | length')
     round=$((canon + 1))
     cite=$(notes_citation "$n")
-    if [ "$DRY" = 1 ]; then log "dry denial #$n: would post round $round/$MAX_ROUNDS + $([ $round -ge $MAX_ROUNDS ] && echo park || echo re-dispatch)"; continue; fi
+    if [ "$DRY" = 1 ]; then log "dry denial #$n: would post round $round/$MAX_ROUNDS + $([ $round -ge $MAX_ROUNDS ] && echo park || echo re-dispatch) source=$SRC"; continue; fi
     api -X POST "repos/$REPO/issues/$n/comments" -f body="$ROUND_MARKER
 
 **Fix rejected — round $round/$MAX_ROUNDS.** Owner gate-2 denial (\`status/fix-rejected\` label event).
 
 $cite" --jq '.id' >/dev/null
+    log "round #$n: denial $round/$MAX_ROUNDS source=$SRC"
     deny=$((deny+1))
     if [ "$round" -ge $MAX_ROUNDS ]; then
       park "$n" "three review rounds spent ($round/$MAX_ROUNDS real owner denials)"; parks=$((parks+1))
@@ -144,6 +232,14 @@ $cite" --jq '.id' >/dev/null
 
   if [[ ",$L," == *,status/agent-working,* ]]; then   # (b) in-flight / crash
     if [ -n "$started" ] && [ $(( $(date -u +%s) - $(date -u -d "$started" +%s) )) -gt $SPAWN_TIMEOUT_S ]; then
+      # pid-alive guard: only crash/reconcile when the spawn's process is GONE —
+      # a live agent that is merely slow must not get a second agent on the same
+      # issue (spawn-pid record written by spawn(); reaped pid == dead).
+      spid=$(cat "/home/korendian/Bytescape-dispatch/logs/dispatch-$n.pid" 2>/dev/null || true)
+      if [ -n "$spid" ] && kill -0 "$spid" 2>/dev/null; then
+        log "skip #$n: timeout but spawn pid $spid still alive — no crash reconcile source=$SRC"
+        continue
+      fi
       # Terminal-evidence check BEFORE claiming "died without evidence" (I5):
       # if the agent posted its evidence/no-fix comment AFTER dispatch started
       # but died before the fix-proposed label flip, finish the flip instead of
@@ -152,24 +248,24 @@ $cite" --jq '.id' >/dev/null
         [.[] | select(.created_at > $s) |
          select(.body | test("(?i)dispatch done #|\\*\\*(dispatch evidence|dispatch end|no-fix|fix report)|#+ (fix evidence|dispatch evidence)"))] | length')
       if [ "$ev" -gt 0 ]; then
-        if [ "$DRY" = 1 ]; then log "dry reconcile #$n: terminal evidence after $started -> status/fix-proposed"; else
+        if [ "$DRY" = 1 ]; then log "dry reconcile #$n: terminal evidence after $started -> status/fix-proposed source=$SRC"; else
           api -X POST "repos/$REPO/issues/$n/comments" -f body="Reconcile: terminal evidence landed after \`$started\` but the \`status/fix-proposed\` flip did not complete; restoring \`status/fix-proposed\` (no crash, no review round burned)." --jq '.id' >/dev/null
           gh issue edit "$n" --repo "$REPO" --remove-label status/agent-working --add-label status/fix-proposed >/dev/null
-          log "reconcile #$n: terminal evidence after $started -> status/fix-proposed"
+          log "reconcile #$n: terminal evidence after $started -> status/fix-proposed source=$SRC"
         fi
         continue
       fi
       crash_n=$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate | jq -rs --arg R "$CRASH_MARKER" 'add |
         [.[] | select((.body | sub("^\\s+"; "")) | startswith($R))] | length')
       if [ "$crash_n" -ge $MAX_CRASH ]; then
-        if [ "$DRY" = 1 ]; then log "dry crash-park #$n: crashed $((crash_n))x without terminal evidence"; else
+        if [ "$DRY" = 1 ]; then log "dry crash-park #$n: crashed $((crash_n))x without terminal evidence source=$SRC"; else
           api -X POST "repos/$REPO/issues/$n/comments" -f body="$CRASH_MARKER
 
 **Dispatch crashed — parked, needs human.** The dispatch starting at \`$started\` died without a terminal evidence/no-fix comment; $((crash_n)) crash re-dispatches were spent (bound $MAX_CRASH). No review round was burned." --jq '.id' >/dev/null
           park "$n" "dispatch crashed $((crash_n))x without terminal evidence — needs human"
         fi; crash=$((crash+1)); parks=$((parks+1))
       else
-        if [ "$DRY" = 1 ]; then log "dry crash-retry #$n: clearing stale agent-working ($started)"; else
+        if [ "$DRY" = 1 ]; then log "dry crash-retry #$n: clearing stale agent-working ($started) source=$SRC"; else
           # Re-entry fix: after clearing status/agent-working the issue would
           # carry NO status/* label and the scan would drop it forever (dead
           # crash path). status/needs-fix keeps it visible; branch (a) picks it

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # issue-deploy.sh — production deploy for a gate-2-passed (status/fixed)
-# issue. Invoked by issue-dispatch-loop.sh class D (owner brief 2026-12-05).
+# issue. Owner/agent-invoked manually (docs/deploy.md flow); the 2026-12-06
+# lean cutover removed the old class-D loop invocation — dispatch.sh never
+# calls this. Ledger/frozen/proof-comment gates below still apply.
 #
 # Contract: EXACTLY ONE prod deploy per fix commit. Consumed shas live in
 # $LEDGER (sha-first lines) AND/OR as an on-issue proof comment carrying
