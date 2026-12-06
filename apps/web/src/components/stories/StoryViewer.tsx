@@ -194,8 +194,7 @@ export default function StoryViewer({
   const [ownReactions, setOwnReactions] = useState<Record<string, string>>({});
   const timerRef = useRef<number | null>(null);
   const mediaRef = useRef<HTMLVideoElement | null>(null);
-  const [mt, setMt] = useState(0);
-  const [md, setMd] = useState(0);
+  const activeFillRef = useRef<HTMLDivElement | null>(null);
   // Grace pause before auto-advancing a finished video — manual skip wins:
   // next()/prev() clear the pending timer before navigating.
   const advanceGraceRef = useRef<number | null>(null);
@@ -235,9 +234,13 @@ export default function StoryViewer({
   const reactInFlight = useRef(false);
   const reactTruthRef = useRef<Map<string, { own: string; like: number }>>(new Map());
 
+  // The active video's progress fill is written directly to the DOM here —
+  // React state on timeupdate re-rendered the whole viewer ~4x/sec and
+  // contended with video decode (#18).
   const handleTime = useCallback((t: number, d: number) => {
-    setMt(t);
-    setMd(d);
+    const el = activeFillRef.current;
+    if (!el || d <= 0) return;
+    el.style.width = `${Math.min(100, (t / d) * 100)}%`;
   }, []);
 
   // Clicking the story (media or letterbox) pauses/resumes.
@@ -334,8 +337,6 @@ export default function StoryViewer({
   // the rail's viewed-story queue (seen rings drop their outline and move to
   // the end) — persisted via the stories seen API and broadcast immediately.
   useEffect(() => {
-    setMt(0);
-    setMd(0);
     if (advanceGraceRef.current !== null) {
       window.clearTimeout(advanceGraceRef.current);
       advanceGraceRef.current = null;
@@ -633,16 +634,24 @@ export default function StoryViewer({
                 ? { width: '100%' }
                 : idx === ii
                   ? isVideo
-                    ? { width: `${md > 0 ? Math.min(100, (mt / md) * 100) : 0}%`, animation: 'none' }
+                    // Width is written imperatively via activeFillRef on
+                    // timeupdate — no per-frame re-render (#18).
+                    ? { animation: 'none' as const }
                     : { animationDuration: `${displaySecs(it)}s` }
-                  : undefined;
+                  // Explicit 0% clears any imperative width left on the
+                  // previously active segment.
+                  : { width: '0%' };
             return (
               <div
                 key={it.uri}
                 className={`story-progress-seg${idx < ii ? ' done' : idx === ii ? ' active' : ''}`}
                 onClick={(e) => scrubTo(e, idx)}
               >
-                <div className="story-progress-fill" style={fill} />
+                <div
+                  ref={idx === ii && isVideo ? activeFillRef : undefined}
+                  className="story-progress-fill"
+                  style={fill}
+                />
               </div>
             );
           })}

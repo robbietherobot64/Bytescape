@@ -644,6 +644,74 @@ struct GetBlobQuery {
     cid: String,
 }
 
+/// Blob bytes are addressed by content ID — immutable for all time, so
+/// browsers can cache them forever (#18: repeated range fetches on every
+/// story seek were re-fetching uncached bytes and stalling playback).
+const BLOB_CACHE_CONTROL: &str = "public, max-age=31536000, immutable";
+
+/// Shared relay client for blob fetches: connection reuse (one DNS+TCP+TLS
+/// per pool member instead of per range request) with long enough timeouts
+/// for streamed story videos.
+static RELAY_HTTP: std::sync::LazyLock<reqwest::Client> = std::sync::LazyLock::new(|| {
+    reqwest::Client::builder()
+        .connect_timeout(std::time::Duration::from_secs(10))
+        .timeout(std::time::Duration::from_secs(300))
+        .read_timeout(std::time::Duration::from_secs(30))
+        .build()
+        .expect("relay http client build")
+});
+
+/// Shared client for DID-document lookups (fast request/response).
+static DID_HTTP: std::sync::LazyLock<reqwest::Client> = std::sync::LazyLock::new(|| {
+    reqwest::Client::builder()
+        .connect_timeout(std::time::Duration::from_secs(10))
+        .timeout(std::time::Duration::from_secs(30))
+        .build()
+        .expect("did http client build")
+});
+
+/// PDS endpoint cache: a DID's PDS changes rarely, but every blob range
+/// request used to re-resolve it through the DID document (#18).
+static PDS_ENDPOINT: std::sync::LazyLock<
+    parking_lot::Mutex<std::collections::HashMap<String, (String, std::time::Instant)>>,
+> = std::sync::LazyLock::new(|| parking_lot::Mutex::new(std::collections::HashMap::new()));
+
+const PDS_ENDPOINT_TTL: std::time::Duration = std::time::Duration::from_secs(600);
+/// Hard cap so arbitrary DID lookups can't grow the cache without bound:
+/// expire stale entries first, then evict the single oldest survivor.
+const PDS_ENDPOINT_MAX: usize = 4096;
+
+async fn resolve_pds_endpoint_cached(did: &str) -> Option<String> {
+    if let Some((endpoint, at)) = PDS_ENDPOINT
+        .lock()
+        .get(did)
+        .map(|(e, t)| (e.clone(), *t))
+    {
+        if at.elapsed() < PDS_ENDPOINT_TTL {
+            return Some(endpoint);
+        }
+    }
+    let endpoint = crate::oauth::bluesky::resolve_pds_endpoint(&DID_HTTP, did)
+        .await
+        .ok()?;
+    let mut map = PDS_ENDPOINT.lock();
+    if map.len() >= PDS_ENDPOINT_MAX {
+        let now = std::time::Instant::now();
+        map.retain(|_, (_, at)| now.duration_since(*at) < PDS_ENDPOINT_TTL);
+        if map.len() >= PDS_ENDPOINT_MAX {
+            if let Some(oldest) = map
+                .iter()
+                .min_by_key(|(_, (_, at))| *at)
+                .map(|(k, _)| k.clone())
+            {
+                map.remove(&oldest);
+            }
+        }
+    }
+    map.insert(did.to_string(), (endpoint.clone(), std::time::Instant::now()));
+    Some(endpoint)
+}
+
 /// com.atproto.sync.getBlob — public blob read. Supports Range requests
 /// (video elements, iOS Safari especially, require them for playback).
 async fn get_blob(
@@ -675,12 +743,7 @@ async fn get_blob(
         .as_ref()
         .map(|a| crate::oauth::bluesky::get_pds_url(&a.metadata));
     if pds.is_none() {
-        let http = reqwest::Client::builder()
-            .connect_timeout(std::time::Duration::from_secs(10))
-            .timeout(std::time::Duration::from_secs(30))
-            .build()
-            .map_err(|e| crate::error::AppError::Internal(format!("client build failed: {e}")))?;
-        pds = crate::oauth::bluesky::resolve_pds_endpoint(&http, &q.did).await.ok();
+        pds = resolve_pds_endpoint_cached(&q.did).await;
     }
     if let Some(pds) = pds {
         let url = format!(
@@ -692,12 +755,7 @@ async fn get_blob(
         // PDS URL comes from the author's DID document — attacker-influenced.
         crate::ap::remote::guard_url_with_policy(&url, true)
             .map_err(|e| crate::error::AppError::BadRequest(format!("unusable blob endpoint: {e}")))?;
-        let mut req = reqwest::Client::builder()
-            .connect_timeout(std::time::Duration::from_secs(10))
-            .timeout(std::time::Duration::from_secs(300))
-            .build()
-            .map_err(|e| crate::error::AppError::Internal(format!("client build failed: {e}")))?
-            .get(&url);
+        let mut req = RELAY_HTTP.get(&url);
         if let Some(r) = &range {
             req = req.header(axum::http::header::RANGE, r.as_str());
         }
@@ -766,6 +824,7 @@ async fn get_blob(
                                 format!("bytes {start}-{end}/{total}"),
                             )
                             .header(axum::http::header::CONTENT_LENGTH, len.to_string())
+                            .header(axum::http::header::CACHE_CONTROL, BLOB_CACHE_CONTROL)
                             .body(axum::body::Body::from_stream(stream))
                             .map_err(|e| {
                                 crate::error::AppError::Internal(format!(
@@ -778,7 +837,8 @@ async fn get_blob(
             let mut builder = axum::response::Response::builder()
                 .status(status)
                 .header(axum::http::header::CONTENT_TYPE, mime)
-                .header(axum::http::header::ACCEPT_RANGES, "bytes");
+                .header(axum::http::header::ACCEPT_RANGES, "bytes")
+                .header(axum::http::header::CACHE_CONTROL, BLOB_CACHE_CONTROL);
             if let Some(cr) = content_range {
                 builder = builder.header(axum::http::header::CONTENT_RANGE, cr);
             }
@@ -868,12 +928,14 @@ fn local_blob_response(
                 axum::http::header::CONTENT_RANGE,
                 format!("bytes {start}-{end}/{total}"),
             )
+            .header(axum::http::header::CACHE_CONTROL, BLOB_CACHE_CONTROL)
             .body(axum::body::Body::from(slice))
             .map_err(|e| crate::error::AppError::Internal(format!("response build failed: {e}")));
     }
     axum::response::Response::builder()
         .header(axum::http::header::CONTENT_TYPE, mime)
         .header(axum::http::header::ACCEPT_RANGES, "bytes")
+        .header(axum::http::header::CACHE_CONTROL, BLOB_CACHE_CONTROL)
         .body(axum::body::Body::from(bytes))
         .map_err(|e| crate::error::AppError::Internal(format!("response build failed: {e}")))
 }
@@ -885,6 +947,80 @@ fn parse_range(v: &str) -> Option<(u64, u64)> {
     let start: u64 = a.parse().ok()?;
     let end: u64 = if b.is_empty() { u64::MAX } else { b.parse().ok()? };
     Some((start, end))
+}
+
+/// #18: blob responses must be range-correct AND carry the immutable cache
+/// headers — without them every story-video seek re-downloaded full blobs.
+#[cfg(test)]
+mod blob_response_tests {
+    use super::*;
+
+    async fn body_bytes(resp: axum::response::Response) -> Vec<u8> {
+        axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .expect("body")
+            .to_vec()
+    }
+
+    fn hdr(resp: &axum::response::Response, name: axum::http::HeaderName) -> Option<String> {
+        resp.headers()
+            .get(name)
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_string)
+    }
+
+    #[tokio::test]
+    async fn full_response_is_cacheable_and_range_advertising() {
+        let resp = local_blob_response("video/mp4".into(), b"0123456789".to_vec(), None).unwrap();
+        assert_eq!(resp.status().as_u16(), 200);
+        assert_eq!(hdr(&resp, axum::http::header::CACHE_CONTROL).as_deref(), Some(BLOB_CACHE_CONTROL));
+        assert_eq!(hdr(&resp, axum::http::header::ACCEPT_RANGES).as_deref(), Some("bytes"));
+        assert_eq!(body_bytes(resp).await, b"0123456789");
+    }
+
+    #[tokio::test]
+    async fn range_request_returns_exact_window_with_cache_headers() {
+        let resp =
+            local_blob_response("video/mp4".into(), b"0123456789".to_vec(), Some("bytes=2-5")).unwrap();
+        assert_eq!(resp.status().as_u16(), 206);
+        assert_eq!(hdr(&resp, axum::http::header::CACHE_CONTROL).as_deref(), Some(BLOB_CACHE_CONTROL));
+        assert_eq!(
+            hdr(&resp, axum::http::header::CONTENT_RANGE).as_deref(),
+            Some("bytes 2-5/10")
+        );
+        assert_eq!(body_bytes(resp).await, b"2345");
+    }
+
+    #[tokio::test]
+    async fn open_ended_range_clamps_to_blob_end() {
+        let resp =
+            local_blob_response("video/mp4".into(), b"0123456789".to_vec(), Some("bytes=6-")).unwrap();
+        assert_eq!(resp.status().as_u16(), 206);
+        assert_eq!(
+            hdr(&resp, axum::http::header::CONTENT_RANGE).as_deref(),
+            Some("bytes 6-9/10")
+        );
+        assert_eq!(body_bytes(resp).await, b"6789");
+    }
+
+    #[tokio::test]
+    async fn unsatisfiable_range_is_416_with_total() {
+        let resp =
+            local_blob_response("video/mp4".into(), b"0123456789".to_vec(), Some("bytes=50-")).unwrap();
+        assert_eq!(resp.status().as_u16(), 416);
+        assert_eq!(
+            hdr(&resp, axum::http::header::CONTENT_RANGE).as_deref(),
+            Some("bytes */10")
+        );
+    }
+
+    #[test]
+    fn parse_range_shapes() {
+        assert_eq!(parse_range("bytes=0-99"), Some((0, 99)));
+        assert_eq!(parse_range("bytes=7-"), Some((7, u64::MAX)));
+        assert_eq!(parse_range("bytes=-99"), None); // suffix ranges unsupported
+        assert_eq!(parse_range("items=0-9"), None);
+    }
 }
 
 // ─── putRecord ───────────────────────────────────────────────────
