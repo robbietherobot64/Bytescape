@@ -63,7 +63,7 @@ jobs:
 
           - State: \`status/triage\`
           - Type label: $type_note
-          - **To approve (gate 1):** add \`status/approved\` — the dispatch workflow picks it up from there and the agent works the ticket, ending in \`status/fix-proposed\` (gate 2).
+          - **To approve (gate 1):** add \`status/approved\` — the local dispatch loop (\`scripts/dispatch.sh\`, 2-min cron) picks it up from there and the agent works the ticket, ending in \`status/fix-proposed\` (gate 2).
           - **To deny:** leave a notes comment first, then add \`status/declined\` (closes the issue).
           - Round cap: 3 \`fix-proposed\` → \`fix-rejected\` cycles, then the ticket parks back at \`status/triage\` for human intervention.
 

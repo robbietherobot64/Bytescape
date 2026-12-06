@@ -105,8 +105,18 @@ mapfile -t ISSUES < <(api "repos/$REPO/issues?state=open&per_page=100" --paginat
 scanned=${#ISSUES[@]}; disp=0; deny=0; crash=0; parks=0
 for row in "${ISSUES[@]}"; do
   n=${row%%$'\t'*}; L=${row#*$'\t'}
+  if [[ ",$L," == *,status/fixed,* || ",$L," == *,status/declined,* ]]; then   # terminal gate: comment + close (was fix-loop.yml terminal job)
+    term=status/fixed; tmsg="**Ticket fixed — gate 2 passed.** Closing."
+    if [[ ",$L," == *,status/declined,* ]]; then term=status/declined; tmsg="**Declined — gate 1 denied.** Owner notes are in the comment(s) above. Closing as won't-do."; fi
+    if [ "$DRY" = 1 ]; then log "dry terminal #$n: $term -> closed"; continue; fi
+    args=(); while IFS= read -r l; do [ -n "$l" ] && [ "$l" != "$term" ] && args+=(--remove-label "$l"); done \
+      < <(api "repos/$REPO/issues/$n" --jq '[.labels[].name | select(startswith("status/"))] | .[]')
+    gh issue edit "$n" --repo "$REPO" "${args[@]}" --add-label "$term" >/dev/null
+    gh issue close "$n" --repo "$REPO" --comment "$tmsg" >/dev/null
+    log "terminal #$n: $term -> closed"
+    continue
+  fi
   case ",$L," in
-    *,status/triage,*) continue ;;   # parked / intake pending gate 1 — human only
     *,status/fix-proposed,*) continue ;;  # awaiting gate 2
   esac
   st=$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate | jq -rs '
