@@ -88,7 +88,7 @@ Dispatch marker — reason: $reason (lean dispatch.sh)." --jq '.created_at' >/de
     < <(api "repos/$REPO/issues/$n" --jq '[.labels[].name | select(startswith("status/"))] | .[]')
   gh issue edit "$n" --repo "$REPO" "${args[@]}" --add-label status/agent-working >/dev/null
   logf=/home/korendian/Bytescape-dispatch/logs/dispatch-$n.log
-  ( exec omp --prompt "$prompt" --model=ollama-cloud/mimo-v2.6-flash ) >>"$logf" 2>&1 & rc=$!
+  ( exec omp -p "$prompt" --model=ollama-cloud/mimo-v2.6-flash ) >>"$logf" 2>&1 & rc=$!
   log "dispatch #$n: spawned (reason: $reason, pid $rc) -> ${logf##*/}"
 }
 
