@@ -231,6 +231,27 @@ $cite" --jq '.id' >/dev/null
   started=$(jq -r .started <<<"$st"); mark=$(jq -r .mark <<<"$st")
 
   if [[ ",$L," == *,status/agent-working,* ]]; then   # (b) in-flight / crash
+    if [ -z "$started" ]; then
+      # Stale-label guard (Issue-state truth: an idle label must never
+      # masquerade as active work): agent-working with NO `dispatch started`
+      # claim comment was stamped by something other than a spawned agent
+      # (the deleted GHA workflows did exactly this). Normalize back to the
+      # highest-precedence present status/* below agent-working (in practice
+      # status/approved if present, else status/triage); the NEXT cycle
+      # dispatches normally. A real claim comment keeps the normal skip.
+      target=""
+      for x in status/fix-proposed status/approved status/needs-fix status/triage; do
+        [[ ",$L," == *",$x,"* ]] && { target=$x; break; }
+      done
+      [ -n "$target" ] || target=status/triage
+      if [ "$DRY" = 1 ]; then
+        log "dry stale #$n: agent-working with no claim — would normalize -> $target source=$SRC"
+      else
+        gh issue edit "$n" --repo "$REPO" --remove-label status/agent-working --add-label "$target" >/dev/null
+        log "stale #$n: agent-working with no claim — normalizing -> $target source=$SRC"
+      fi
+      continue
+    fi
     if [ -n "$started" ] && [ $(( $(date -u +%s) - $(date -u -d "$started" +%s) )) -gt $SPAWN_TIMEOUT_S ]; then
       # pid-alive guard: only crash/reconcile when the spawn's process is GONE —
       # a live agent that is merely slow must not get a second agent on the same
