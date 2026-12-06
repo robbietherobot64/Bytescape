@@ -24,10 +24,12 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Each deny comment carries a marker; markers already present =
-          # rounds already burned. This rejection is round (count + 1).
+          # Each deny comment carries a marker as its FIRST line (header
+          # form); only header-form markers count as rounds burned — prose
+          # quoting the marker inside a body never counts. This rejection is
+          # round (count + 1).
           count=$(gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE_NUMBER/comments?per_page=100" \
-            | jq '[.[] | select(.body | contains("bytescape-pipeline-round"))] | length')
+            | jq '[.[] | select((.body | sub("^\\s+"; "")) | startswith("<!-- bytescape-pipeline-round -->"))] | length')
           round=$((count + 1))
 
           if [ "$round" -gt 3 ]; then

@@ -43,8 +43,9 @@
 #     against a real owner notes comment and rewritten in place with a
 #     verbatim citation (author + ISO timestamp + source URL + quoted body);
 #     the 3rd REAL denial parks at status/triage with NO 4th dispatch (class B
-#     refuses to spawn on status/triage issues). Rounds are reconstructable:
-#     count the comments carrying `<!-- bytescape-pipeline-round -->`.
+#     rejects to spawn on status/triage issues). Rounds are reconstructable:
+#     count the comments whose body BEGINS with `<!-- bytescape-pipeline-round
+#     -->` (header form — prose quoting the marker never counts).
 #   * Deny-cap park guard (owner 2026-12-06): with a 3-real-denial park in
 #     force (round markers >= 3 AND no owner gate action newer than the park
 #     assertion — max(status/triage label event, round-marker comment)),
@@ -95,7 +96,8 @@ SPAWN_TIMEOUT_S=2400     # 40min cap per spawned agent
 MAX_CRASH_RETRIES=2      # crash re-dispatches per owner gate action (I1); a
                          # 3rd crash parks at status/triage with a truthful
                          # "crashed N times — needs human" reason. Reconstructs
-                         # as: CRASH_MARKER comments newer than the newest
+                         # as: HEADER-form CRASH_MARKER comments (body begins
+                         # with the marker) newer than the newest
                          # status/approved|status/fix-rejected label event.
 DENIAL_GRACE_S=90        # denial finalization (I2/I3): GHA fix-loop posts its
                          # canned round comment ~9s after the fix-rejected
@@ -157,16 +159,19 @@ read_state() { # $1 = {labels,comments,events} JSON
     | ([$mk[] | select($base == "" or . > $base)] | length) as $mkn
     | ($mk | max // "") as $nmk
     # Crash reconstruction (I1/I4): crash markers newer than the newest owner
-    # gate event (baseline "" = never re-armed: all history counts). Crash
-    # comments are written ONLY on genuine crash handling, so this count is
+    # gate event (baseline "" = never re-armed: all history counts). Counted
+    # in HEADER form only (body begins with the marker, `startswith($CR)`):
+    # prose quoting the marker mid-body never counts. Crash comments are
+    # written ONLY on genuine crash handling, so this count is
     # always truthful — unlike the pre-fix crash set fix-rejected-label flow.
     # The baseline is $ot (owner gate event) ONLY, never $base: every retry
     # spawn posts a fresh "dispatch started", so including $st resets the
     # counter to 0 each cycle and the MAX_CRASH_RETRIES park never fires
     # (unbounded crash re-dispatch). Owner gate actions still re-arm it.
-    | ([$C[] | select((.body | contains($CR)) and ($ot == "" or .created_at > $ot))] | length) as $crn
-    # Deny-cap park truth (owner 2026-12-06): round count = ROUND_MARKER
-    # comments (same reconstruction rule as reconcile_denial, I4); park
+    | ([$C[] | select(((.body | sub("^\\s+"; "")) | startswith($CR)) and ($ot == "" or .created_at > $ot))] | length) as $crn
+    # Deny-cap park truth (owner 2026-12-06): round count = header-form
+    # ROUND_MARKER comments (body BEGINS with the marker — same reconstruction
+    # rule as reconcile_denial, I4); park
     # assertion = max(newest labeled status/triage event, newest round-marker
     # comment) — both fully reconstructable from issue history, no hidden
     # state. Park in force = round cap (3 real denials) reached AND no owner
@@ -175,9 +180,9 @@ read_state() { # $1 = {labels,comments,events} JSON
     # via mark_parked when it asserts a park mid-cycle, because the $state
     # snapshot read here can predate that park (the 2026-12-06 #24 race:
     # re-park 00:12:28, stale triaged=false still spawned class B at 00:12:31).
-    | ([$C[] | select(.body | contains($R))] | length) as $rn
+    | ([$C[] | select((.body | sub("^\\s+"; "")) | startswith($R))] | length) as $rn
     | ([.events[] | select(.event == "labeled" and .label.name == "status/triage") | .created_at]
-       + [$C[] | select(.body | contains($R)) | .created_at]
+       + [$C[] | select((.body | sub("^\\s+"; "")) | startswith($R)) | .created_at]
        | max // "") as $pts
     | (($rn >= 3) and (($ot == "") or ($ot <= $pts))) as $pif
     | ($C | last // {}) as $nw
@@ -204,7 +209,7 @@ mark_parked() { # $1=state JSON -> refresh park-truth vars after reconcile_denia
   # spawned class B at 00:12:31). Refresh round_count/park_ts/triaged so the
   # class-B deny-cap guard sees the park that was just asserted. Pure
   # variable update — no API call; the park label PATCH already happened.
-  round_count="$(jq -r --arg R "$ROUND_MARKER" '[.comments[] | select(.body | contains($R))] | length' <<<"$1")"
+  round_count="$(jq -r --arg R "$ROUND_MARKER" '[.comments[] | select((.body | sub("^\\s+"; "")) | startswith($R))] | length' <<<"$1")"
   park_ts="$(date -u +%FT%TZ)"
   triaged=true
 }
@@ -298,15 +303,17 @@ reconcile_denial() { # $1=n  $2=state JSON -> 0 = proceed to classification; 1 =
   #   * no round comment yet -> wait DENIAL_GRACE_S for GHA, then post the
   #     canonical comment ourselves (GHA muted/slow); round < 3 we also
   #     re-arm the dispatch ourselves (normalize + marker), round >= 3 park.
-  # Reconstruction (I4): round = count of ROUND_MARKER comments; each real
-  # denial owns at most one (dedup keeps it that way).
+  # Reconstruction (I4): round = count of HEADER-form ROUND_MARKER comments
+  # (body BEGINS with the marker — an agent prose-quoting the marker inside a
+  # body never inflates the count); each real denial owns at most one (dedup
+  # keeps it that way).
   local n="$1" st="$2" fr_ts rc_newest canon_id canon round parked_now=0
   [ "$DRY" = 1 ] || [ "$approved" = false ] || return 0   # class A owns approved re-arms
   fr_ts=$(jq -r '([.events[] | select(.event == "labeled" and .label.name == "status/fix-rejected") | .created_at] | max // "")' <<<"$st")
   [ -n "$fr_ts" ] || return 0
 
   canon_id=$(jq -r --arg R "$ROUND_MARKER" --arg S "$ROUND_CANON_SIG" --arg f "$fr_ts" \
-    '[.comments[] | select((.body | contains($R)) and (.body | contains($S)) and (.created_at >= $f)) | .id] | first // ""' <<<"$st")
+    '[.comments[] | select(((.body | sub("^\\s+"; "")) | startswith($R)) and (.body | contains($S)) and (.created_at >= $f)) | .id] | first // ""' <<<"$st")
 
   if [ -n "$canon_id" ]; then
     # Already finalized. Dedup: drop non-canonical round comments >= this
@@ -315,7 +322,7 @@ reconcile_denial() { # $1=n  $2=state JSON -> 0 = proceed to classification; 1 =
     # park upkeep must EXCLUDE the dups about to be deleted (stale state).
     local dup_count
     dup_count=$(jq -r --arg R "$ROUND_MARKER" --arg S "$ROUND_CANON_SIG" --arg f "$fr_ts" \
-      '[.comments[] | select((.body | contains($R)) and ((.body | contains($S)) | not) and (.created_at >= $f))] | length' <<<"$st")
+      '[.comments[] | select(((.body | sub("^\\s+"; "")) | startswith($R)) and ((.body | contains($S)) | not) and (.created_at >= $f))] | length' <<<"$st")
     if [ "$DRY" = 1 ]; then
       [ "$dup_count" -gt 0 ] && log "dry denial #$n: would delete $dup_count duplicate canned round comment(s)"
     else
@@ -324,9 +331,9 @@ reconcile_denial() { # $1=n  $2=state JSON -> 0 = proceed to classification; 1 =
           && log "denial #$n: deleted duplicate canned round comment $id" \
           || log "denial #$n: duplicate round comment $id delete failed (non-fatal)"; }
       done < <(jq -r --arg R "$ROUND_MARKER" --arg S "$ROUND_CANON_SIG" --arg f "$fr_ts" \
-        '[.comments[] | select((.body | contains($R)) and ((.body | contains($S)) | not) and (.created_at >= $f)) | .id] | .[]' <<<"$st")
+        '[.comments[] | select(((.body | sub("^\\s+"; "")) | startswith($R)) and ((.body | contains($S)) | not) and (.created_at >= $f)) | .id] | .[]' <<<"$st")
     fi
-    round=$(( $(jq -r --arg R "$ROUND_MARKER" '[.comments[] | select(.body | contains($R))] | length' <<<"$st") - dup_count ))
+    round=$(( $(jq -r --arg R "$ROUND_MARKER" '[.comments[] | select((.body | sub("^\\s+"; "")) | startswith($R))] | length' <<<"$st") - dup_count ))
     if [ "$round" -ge 3 ]; then
       # Park upkeep: GHA's late label PATCH can strip status/triage back to
       # agent-working after our park — re-park (idempotent), and drop GHA's
@@ -346,12 +353,12 @@ reconcile_denial() { # $1=n  $2=state JSON -> 0 = proceed to classification; 1 =
 
   local canned_id
   canned_id=$(jq -r --arg R "$ROUND_MARKER" --arg f "$fr_ts" \
-    '[.comments[] | select((.body | contains($R)) and (.created_at >= $f)) | .id] | first // ""' <<<"$st")
+    '[.comments[] | select(((.body | sub("^\\s+"; "")) | startswith($R)) and (.created_at >= $f)) | .id] | first // ""' <<<"$st")
 
   if [ -n "$canned_id" ]; then
     # GHA posted its canned round comment for THIS denial: canonicalize in
     # place (the canned text is exactly what hid the fabricated citations).
-    round=$(jq -r --arg R "$ROUND_MARKER" '[.comments[] | select(.body | contains($R))] | length' <<<"$st")
+    round=$(jq -r --arg R "$ROUND_MARKER" '[.comments[] | select((.body | sub("^\\s+"; "")) | startswith($R))] | length' <<<"$st")
     if [ "$round" -ge 3 ]; then parked_now=1; fi
     if [ "$DRY" = 1 ]; then
       log "dry denial #$n: would canonicalize canned round comment $canned_id (round=$round park=$parked_now)"
@@ -389,7 +396,7 @@ reconcile_denial() { # $1=n  $2=state JSON -> 0 = proceed to classification; 1 =
   fi
 
   # GHA muted/slow past grace: the loop owns the round comment itself.
-  round=$(( $(jq -r --arg R "$ROUND_MARKER" '[.comments[] | select(.body | contains($R))] | length' <<<"$st") + 1 ))
+  round=$(( $(jq -r --arg R "$ROUND_MARKER" '[.comments[] | select((.body | sub("^\\s+"; "")) | startswith($R))] | length' <<<"$st") + 1 ))
   if [ "$round" -ge 3 ]; then parked_now=1; fi
   if [ "$DRY" = 1 ]; then
     log "dry denial #$n: GHA past grace (${age}s) — would self-post canonical round=$round park=$parked_now"
@@ -811,7 +818,7 @@ for n in "${issues[@]}"; do
       ;;
     park)
       parked=$((parked + 1))
-      log "parked: #$n needs owner attention (markers_newer_than_started=$markers_newer >= $MAX_ATTEMPTS)"
+      log "parked: #$n needs owner attention (dispatch-attempt marker bound: markers_newer_than_started=$markers_newer >= $MAX_ATTEMPTS — attempt bound, not review rounds)"
       ;;
     *-skip-*|*-too-new)
       : # already logged via the eval line above (reason + key values)
