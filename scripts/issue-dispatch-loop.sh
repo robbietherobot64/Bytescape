@@ -45,6 +45,14 @@
 #     the 3rd REAL denial parks at status/triage with NO 4th dispatch (class B
 #     refuses to spawn on status/triage issues). Rounds are reconstructable:
 #     count the comments carrying `<!-- bytescape-pipeline-round -->`.
+#   * Deny-cap park guard (owner 2026-12-06): with a 3-real-denial park in
+#     force (round markers >= 3 AND no owner gate action newer than the park
+#     assertion — max(status/triage label event, round-marker comment)),
+#     class B is suppressed entirely (action B-skip-deny-cap-park): a
+#     lingering dispatch marker or stale owner-gate event can never produce a
+#     4th dispatch (I3). A NEW owner gate action strictly after the park
+#     re-arms (class A via status/approved, or class B via owner_ts newer
+#     than park_ts). Crash-retry (class C) and class A/D behavior unchanged.
 #
 # Auth: GH_CONFIG_DIR snap path + `gh auth token` captured into a variable —
 # the token is NEVER echoed. --dry-run evaluates and logs only.
@@ -119,7 +127,7 @@ age_s() { echo $(( $(date +%s) - $(date -d "$1" +%s) )); }
 # Per-issue state via jq: sets approved, working, statuscount, started_ts,
 # markers_newer, newest_marker_ts, sweep_ts ("" when newest != sweep).
 read_state() { # $1 = {labels,comments,events} JSON
-  eval "$(jq -r --arg M "$DISPATCH_MARKER" --arg S "$SWEEP_MARKER" --arg CR "$CRASH_MARKER" '
+  eval "$(jq -r --arg M "$DISPATCH_MARKER" --arg S "$SWEEP_MARKER" --arg CR "$CRASH_MARKER" --arg R "$ROUND_MARKER" '
     (.labels | map(.name)) as $L
     | (.comments | sort_by(.created_at)) as $C
     | ([$C[] | select(.body | contains("dispatch started")) | .created_at] | max // "") as $st
@@ -157,6 +165,21 @@ read_state() { # $1 = {labels,comments,events} JSON
     # counter to 0 each cycle and the MAX_CRASH_RETRIES park never fires
     # (unbounded crash re-dispatch). Owner gate actions still re-arm it.
     | ([$C[] | select((.body | contains($CR)) and ($ot == "" or .created_at > $ot))] | length) as $crn
+    # Deny-cap park truth (owner 2026-12-06): round count = ROUND_MARKER
+    # comments (same reconstruction rule as reconcile_denial, I4); park
+    # assertion = max(newest labeled status/triage event, newest round-marker
+    # comment) — both fully reconstructable from issue history, no hidden
+    # state. Park in force = round cap (3 real denials) reached AND no owner
+    # gate action newer than the park assertion; a NEW owner gate action
+    # strictly after the park re-arms. reconcile_denial refreshes all three
+    # via mark_parked when it asserts a park mid-cycle, because the $state
+    # snapshot read here can predate that park (the 2026-12-06 #24 race:
+    # re-park 00:12:28, stale triaged=false still spawned class B at 00:12:31).
+    | ([$C[] | select(.body | contains($R))] | length) as $rn
+    | ([.events[] | select(.event == "labeled" and .label.name == "status/triage") | .created_at]
+       + [$C[] | select(.body | contains($R)) | .created_at]
+       | max // "") as $pts
+    | (($rn >= 3) and (($ot == "") or ($ot <= $pts))) as $pif
     | ($C | last // {}) as $nw
     | (if (($nw.body // "") | contains($S)) then ($nw.created_at // "") else "" end) as $sw
     | "approved=\($L | index("status/approved") != null)"
@@ -168,8 +191,22 @@ read_state() { # $1 = {labels,comments,events} JSON
     + "\nmarkers_newer=\($mkn)"
     + "\nnewest_marker_ts=\($nmk)"
     + "\ncrash_count=\($crn)"
+    + "\nround_count=\($rn)"
+    + "\npark_ts=\($pts)"
+    + "\npark_in_force=\($pif)"
     + "\nsweep_ts=\($sw)"
   ' <<<"$1")"
+}
+
+mark_parked() { # $1=state JSON -> refresh park-truth vars after reconcile_denial asserts a park mid-cycle
+  # The $state snapshot the classifier reads was taken BEFORE this cycle's
+  # park (2026-12-06 #24 race: re-park 00:12:28, stale triaged=false still
+  # spawned class B at 00:12:31). Refresh round_count/park_ts/triaged so the
+  # class-B deny-cap guard sees the park that was just asserted. Pure
+  # variable update — no API call; the park label PATCH already happened.
+  round_count="$(jq -r --arg R "$ROUND_MARKER" '[.comments[] | select(.body | contains($R))] | length' <<<"$1")"
+  park_ts="$(date -u +%FT%TZ)"
+  triaged=true
 }
 
 claim_fresh() { # $1=issue n -> 0 while a previous spawn of this issue may still be running
@@ -627,7 +664,7 @@ scanned=0; cD=0; cA=0; cB=0; cC=0; parked=0; spawned=0; reconciled=0
 for n in "${issues[@]}"; do
   scanned=$((scanned + 1))
   approved=false working=false statuscount=0 triaged=false
-  started_ts="" markers_newer=0 newest_marker_ts="" sweep_ts="" owner_ts="" crash_count=0
+  started_ts="" markers_newer=0 newest_marker_ts="" sweep_ts="" owner_ts="" crash_count=0 round_count=0 park_ts="" park_in_force=false
   state=$(jq -n --argjson iss "$(api "repos/$REPO/issues/$n")" \
                       --argjson cms "$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate | jq -s add)" \
                       --argjson evs "$(api "repos/$REPO/issues/$n/events?per_page=100" --paginate | jq -s add)" \
@@ -703,7 +740,15 @@ for n in "${issues[@]}"; do
     # action (approved/fix-rejected) with GHA already normalized the labels
     # (GHA consumes the gate label in ~9s, so label-state alone can't see it).
     # Guarantees: any owner action -> spawn attempt within one cycle.
-    if [ "$triaged" = true ]; then
+    if [ "$park_in_force" = true ]; then
+      # Deny-cap guard (owner 2026-12-06): park in force (3 real denials,
+      # no owner gate action newer than the park assertion) -> suppress ALL
+      # marker-driven dispatch regardless of lingering dispatch markers or
+      # stale owner-gate events (the 2026-12-06 #24 defect: class B spawned
+      # 3s after reconcile_denial re-parked from a stale snapshot). Owner
+      # re-arms with a NEW gate action strictly after the park.
+      action="B-skip-deny-cap-park"
+    elif [ "$triaged" = true ]; then
       # Triage guard (I3 defense-in-depth): parked issues never spawn, even
       # if a stale dispatch marker or owner-gate event lingers newer than
       # started. reconcile_denial owns park upkeep; owner re-arms by removing
