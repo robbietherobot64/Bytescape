@@ -464,7 +464,7 @@ reconcile_issue() { # $1=issue n  $2=state JSON -> 0 = label cleared + comment p
     comment_body="Reconcile: clearing \`status/agent-working\` — terminal fix-proposed evidence landed after this dispatch started but the \`status/fix-proposed\` flip was partial; restored \`status/fix-proposed\` (awaits owner gate 2). No crash recorded."
   elif [ "$crash_count" -ge "$MAX_CRASH_RETRIES" ]; then
     restore="status/triage"
-    comment_body="${CRASH_MARKER}"$'\n'"**Parked — dispatch crashed ${crash_total} times without terminal evidence.** The dispatch(es) died without a terminal evidence/no-fix comment (claim stale beyond the ${SPAWN_TIMEOUT_S}s spawn window, no matching process). Crash is gate-2 denial: **no review round was burned**. Needs human attention at \`status/triage\`."
+    comment_body="${CRASH_MARKER}"$'\n'"**Parked — dispatch crashed ${crash_total} times without terminal evidence.** The dispatch(es) died without a terminal evidence/no-fix comment (claim stale beyond the ${SPAWN_TIMEOUT_S}s spawn window, no matching process). Crash is never a gate-2 denial: **no review round was burned**. Needs human attention at \`status/triage\`."
   else
     restore=""
     comment_body="${CRASH_MARKER}"$'\n'"Reconcile: dispatch crashed without terminal evidence/no-fix comment — claim stale beyond the ${SPAWN_TIMEOUT_S}s spawn window, no matching process, no pending marker. Crash re-dispatch ${crash_total}/${MAX_CRASH_RETRIES} queued (crash is never a gate-2 denial; no review round burned)."

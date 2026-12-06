@@ -75,7 +75,7 @@ Type labels unchanged: `bug`, `enhancement`, `question` (already what the intake
 |---|---|
 | `issues: opened` | set `status/triage` + type label if missing (fixes: intake's `labels=` param is ignored for non-collaborators — 14/18 issues are unlabeled); post triage notice |
 | `issues: labeled` = `status/agent-working` | dispatch fix agent (see paths below); suppressed when a `dispatch started` comment is <300s old (the spawned agent's own label set per contract step 1 echoes back as this event — not a dispatch request) |
-| `issues: labeled` = `status/fix-rejected` | canonicalize the round comment with a verbatim owner-notes citation; round < 3 → re-dispatch; round = 3 → park at `status/triage` immediately (no 4th dispatch) |
+| `issues: labeled` = `status/fix-rejected` | canonicalize the round comment with a verbatim owner-notes citation; round < 3 → re-dispatch; round = 3 → park at `status/triage` immediately (no 4th dispatch). **Superseded 2026-12-05 (D5): `fix-loop.yml` is disabled — the local loop's `reconcile_denial` owns the round comment (self-posts the canonical citation after a 90s grace), the re-arm, and the round-3 park.** |
 | `issues: labeled` = `status/fixed` | close issue with template comment |
 | `issues: labeled` = `status/declined` | close issue, archive notes |
 | `pull_request: closed` (merged) | verify `Fixes #N` linkage; set `status/fixed` if owner hasn't |
@@ -191,7 +191,7 @@ Issues #8–#25 (all open, all intake-sourced, 14 unlabeled, owner-filed on the 
 |---|---|
 | `.github/workflows/triage.yml` | `issues: opened` — sets exactly one `status/triage` + inferred type label; triage notice comment |
 | `.github/workflows/agent-dispatch.yml` | `issues: labeled` (`status/approved`, `status/agent-working`) + `workflow_call` — normalizes to `status/agent-working`, posts dispatch instructions (path (c) bootstrap); skips posting when newest `dispatch started` is <300s old (echo suppression) |
-| `.github/workflows/fix-loop.yml` | `issues: labeled`: `status/fix-rejected` → round counter (marker comments, cap 3 → park at `status/triage`), else deny template + explicit `workflow_call` re-dispatch (GITHUB_TOKEN label flips don't re-trigger `labeled` — recursion guard); `status/fixed` / `status/declined` → strip other status labels, template comment, close |
+| `.github/workflows/fix-loop.yml` | **Disabled 2026-12-05 (D5)** — was the canned round-comment fabricator. While enabled: `issues: labeled`: `status/fix-rejected` → round counter (marker comments, cap 3 → park at `status/triage`), else deny template + explicit `workflow_call` re-dispatch (GITHUB_TOKEN label flips don't re-trigger `labeled` — recursion guard); `status/fixed` / `status/declined` → strip other status labels, template comment, close. Its `status/fixed`/`status/declined` close behavior is now owned by the local loop / PR-verify path. Reversible: `gh workflow enable fix-loop.yml`. |
 | `.github/workflows/gate-guard.yml` | `issues: labeled` on `status/approved` / `status/declined` from `github-actions[bot]` → revert + comment. `status/fixed` deliberately unguarded (PR-verify sets it; owner merge = gate 2) |
 | `.github/workflows/fix-pr-verify.yml` | `pull_request: closed` + merged → parse `Fixes #N`, confirm linkage, set `status/fixed` + comment on open issues |
 | `.github/workflows/triage-digest.yml` | weekly cron + `workflow_dispatch` — digest to step summary + artifact; email only if `DIGEST_EMAIL_WEBHOOK` secret/var set |
