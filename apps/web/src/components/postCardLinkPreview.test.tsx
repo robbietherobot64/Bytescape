@@ -27,6 +27,7 @@ const { default: PostCard } = await import('./PostCard');
 const URL_A = 'https://example.com/first-article';
 const URL_B = 'https://other.example.org/second-article';
 const YT_HANDLE_URL = 'https://www.youtube.com/@somehandle';
+const TWITCH_PROFILE_URL = 'https://www.twitch.tv/somechannel';
 
 /** A media-less, embed-less text post — the shape that triggers content-URL
  *  extraction (`shouldExtractContentUrls`). */
@@ -118,5 +119,30 @@ describe('link previews (owner issues #9, #24)', () => {
     );
     expect((html.match(/youtube-embed/g) || []).length).toBe(1); // RED: two embed entries → two iframes
     expect(linkCardCount(html)).toBe(0); // and no stray link card either
+  });
+
+  it('#24: a twitch profile URL renders a link preview card', () => {
+    const html = renderToStaticMarkup(
+      createElement(PostCard, {
+        post: textPost(`Watch my stream: ${TWITCH_PROFILE_URL}`),
+      }),
+    );
+    expect(linkCardCount(html)).toBe(1);
+    expect(html).toContain(`href="${TWITCH_PROFILE_URL}"`);
+  });
+
+  it('#24: a cross-posted twitch link embed renders a link preview card', () => {
+    const html = renderToStaticMarkup(
+      createElement(PostCard, {
+        // AP/Bluesky post shape: non-empty embeds switch content extraction
+        // off — the card must come from the `link` embed bucket itself.
+        post: {
+          ...textPost('via federated friends'),
+          embeds: [{ kind: 'link', url: TWITCH_PROFILE_URL }],
+        } as FeedPost,
+      }),
+    );
+    expect(linkCardCount(html)).toBe(1);
+    expect(html).toContain(`href="${TWITCH_PROFILE_URL}"`);
   });
 });
