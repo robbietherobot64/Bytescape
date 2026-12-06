@@ -116,9 +116,26 @@ for row in "${ISSUES[@]}"; do
     log "terminal #$n: $term -> closed"
     continue
   fi
-  case ",$L," in
-    *,status/fix-proposed,*) continue ;;  # awaiting gate 2
-  esac
+  if [[ ",$L," == *,status/fix-rejected,* ]]; then   # (c) REAL owner denial — BEFORE fix-proposed skip (owner left both labels on #13; skip swallowed the deny)
+    canon=$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate | jq -rs --arg R "$ROUND_MARKER" 'add |
+      [.[] | select((.body | sub("^\\s+"; "")) | startswith($R))] | length')
+    round=$((canon + 1))
+    cite=$(notes_citation "$n")
+    if [ "$DRY" = 1 ]; then log "dry denial #$n: would post round $round/$MAX_ROUNDS + $([ $round -ge $MAX_ROUNDS ] && echo park || echo re-dispatch)"; continue; fi
+    api -X POST "repos/$REPO/issues/$n/comments" -f body="$ROUND_MARKER
+
+**Fix rejected — round $round/$MAX_ROUNDS.** Owner gate-2 denial (\`status/fix-rejected\` label event).
+
+$cite" --jq '.id' >/dev/null
+    deny=$((deny+1))
+    if [ "$round" -ge $MAX_ROUNDS ]; then
+      park "$n" "three review rounds spent ($round/$MAX_ROUNDS real owner denials)"; parks=$((parks+1))
+    else
+      spawn "$n" "owner denied round $round/$MAX_ROUNDS — re-dispatch"; disp=$((disp+1))
+    fi
+    continue
+  fi
+
   st=$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate | jq -rs '
     add | map(select(.body|test("^(dispatch started|<!-- bytescape-pipeline-(dispatch|crash) -->)"))) |
     {started: (map(select(.body|startswith("dispatch started"))) | map(.created_at) | max // ""),
@@ -169,25 +186,9 @@ for row in "${ISSUES[@]}"; do
     continue
   fi
 
-  if [[ ",$L," == *,status/fix-rejected,* ]]; then   # (c) REAL owner denial
-    canon=$(api "repos/$REPO/issues/$n/comments?per_page=100" --paginate | jq -rs --arg R "$ROUND_MARKER" 'add |
-      [.[] | select((.body | sub("^\\s+"; "")) | startswith($R))] | length')
-    round=$((canon + 1))
-    cite=$(notes_citation "$n")
-    if [ "$DRY" = 1 ]; then log "dry denial #$n: would post round $round/$MAX_ROUNDS + $([ $round -ge $MAX_ROUNDS ] && echo park || echo re-dispatch)"; continue; fi
-    api -X POST "repos/$REPO/issues/$n/comments" -f body="$ROUND_MARKER
-
-**Fix rejected — round $round/$MAX_ROUNDS.** Owner gate-2 denial (\`status/fix-rejected\` label event).
-
-$cite" --jq '.id' >/dev/null
-    deny=$((deny+1))
-    if [ "$round" -ge $MAX_ROUNDS ]; then
-      park "$n" "three review rounds spent ($round/$MAX_ROUNDS real owner denials)"; parks=$((parks+1))
-    else
-      spawn "$n" "owner denied round $round/$MAX_ROUNDS — re-dispatch"; disp=$((disp+1))
-    fi
-    continue
-  fi
+  case ",$L," in
+    *,status/fix-proposed,*) log "skip #$n: awaiting gate 2 (fix-proposed)"; continue ;;  # awaiting gate 2
+  esac
 
   # (a) dispatch: gate-1 approved, status/needs-fix (crash retry — re-added by
   # the branch-(b) crash cycle so the scan still sees the issue), or an
