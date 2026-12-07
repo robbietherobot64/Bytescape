@@ -1648,20 +1648,9 @@ async fn combined_feed(
                 }
             }
 
-            // Sort by engagement (popular) or by date (new/chronological)
-            if sort == SortMode::Popular {
-                all_author_posts.sort_by(|a, b| {
-                    let score_a = (a.likes_count as i64 * 3)
-                        + (a.shares_count as i64 * 2)
-                        + (a.replies_count as i64);
-                    let score_b = (b.likes_count as i64 * 3)
-                        + (b.shares_count as i64 * 2)
-                        + (b.replies_count as i64);
-                    score_b.cmp(&score_a)
-                });
-            } else {
-                all_author_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
-            }
+            // Sort by engagement (popular = per-source normalized, see
+            // sort.rs scoring model — issue #81) or by date (new/chronological).
+            sort.sort_posts(&mut all_author_posts);
             all_author_posts.truncate(50);
 
             tracing::info!("[FEED] seed author filter: {} total unique posts after sort", all_author_posts.len());
@@ -1676,6 +1665,10 @@ async fn combined_feed(
         filter::apply_source_mix(&mut posts, query.source_mix.as_deref());
         filter::apply_platform_filter(&mut posts, query.platform.as_deref());
         filter::apply_time_window(&mut posts, time_window.as_ref());
+        // Equivalent DB/direct time window (issue #81): directly fetched
+        // candidates bypass the SQL scan's Popular window; floor them in
+        // memory with the same constant. No-op for non-Popular sorts.
+        sort.apply_time_window_memory(&mut posts, chrono::Utc::now());
         // Follow state from the viewer's real follow graph — before the floor,
         // which guarantees followed posts a place on the page.
         for p in posts.iter_mut() {
@@ -1746,10 +1739,9 @@ async fn combined_feed(
         let seed_has_more = posts.len() >= 30;
         let seed_cursor = if seed_has_more {
             let boundary_score = if sort == SortMode::Popular {
-                posts.last().map(|p| {
-                    (p.likes_count * 3 + p.shares_count * 2 + p.replies_count) as f64
-                        * demotions.weight(&p.id)
-                })
+                // Normalized score — must match sort_posts_ranked's order (issue #81).
+                let norms = sort::SourceNorms::from_posts(&posts);
+                posts.last().map(|p| norms.norm(p) * demotions.weight(&p.id))
             } else {
                 None
             };
@@ -2131,6 +2123,8 @@ async fn combined_feed(
     // Same contract for the period filter: filter first, then sort, then
     // truncate — an old custom range must still survive the page cap.
     filter::apply_time_window(&mut posts, time_window.as_ref());
+    // Equivalent DB/direct time window (issue #81) — see the seed-phase twin.
+    sort.apply_time_window_memory(&mut posts, chrono::Utc::now());
 
     // Sort
     filter::filter_by_types(&mut posts, &type_filter);
@@ -2246,20 +2240,9 @@ async fn combined_feed(
             }
         }
 
-        // Sort by engagement (popular) or by date (new/chronological)
-        if sort == SortMode::Popular {
-            all_author_posts.sort_by(|a, b| {
-                let score_a = (a.likes_count as i64 * 3)
-                    + (a.shares_count as i64 * 2)
-                    + (a.replies_count as i64);
-                let score_b = (b.likes_count as i64 * 3)
-                    + (b.shares_count as i64 * 2)
-                    + (b.replies_count as i64);
-                score_b.cmp(&score_a)
-            });
-        } else {
-            all_author_posts.sort_by(|a, b| b.created_at.cmp(&a.created_at));
-        }
+        // Sort by engagement (popular = per-source normalized, see sort.rs
+        // scoring model — issue #81) or by date (new/chronological).
+        sort.sort_posts(&mut all_author_posts);
         all_author_posts.truncate(50);
 
         tracing::info!("[FEED] full phase author filter: {} total unique posts after sort", all_author_posts.len());
@@ -2397,10 +2380,9 @@ async fn combined_feed(
 
     // Build cursor — sort-aware boundary; only a full page continues.
     let boundary_score = if sort == SortMode::Popular {
-        posts.last().map(|p| {
-            (p.likes_count * 3 + p.shares_count * 2 + p.replies_count) as f64
-                * demotions.weight(&p.id)
-        })
+        // Normalized score — must match sort_posts_ranked's order (issue #81).
+        let norms = sort::SourceNorms::from_posts(&posts);
+        posts.last().map(|p| norms.norm(p) * demotions.weight(&p.id))
     } else {
         None
     };
@@ -3906,6 +3888,9 @@ async fn group_scope_feed_build(
     if query.sort.is_some() {
         let mode = SortMode::from_query(query.sort.as_deref());
         if mode == SortMode::Popular {
+            // Equivalent DB/direct time window (issue #81): this view serves
+            // directly fetched rows, which bypass the SQL scan's window.
+            mode.apply_time_window_memory(&mut posts, chrono::Utc::now());
             let demotions = fetch_popular_demotions(&state.db, &posts).await;
             mode.sort_posts_ranked(&mut posts, &demotions);
         } else {
@@ -10422,14 +10407,15 @@ mod cursor_boundary_tests {
         let boundary = Cursor {
             created_at: at.to_string(),
             uri: "at://did:plc:x/post/b".to_string(),
-            score: Some(9.0), // 3 likes * 3 * weight 1.0
+            // Normalized: raw 9 / pool-source max 30 (post/hot) — see sort.rs model.
+            score: Some(0.3),
         };
         let mut cands = vec![
-            mk("at://did:plc:x/post/hot", 10, at),        // score 30 > 9 → drops
+            mk("at://did:plc:x/post/hot", 10, at),        // norm 30/30 = 1.0 > 0.3 → drops
             mk("at://did:plc:x/post/equal-newer-time", 3, "2026-01-02T00:00:00Z"),
             mk("at://did:plc:x/post/b", 3, at),           // the boundary → drops
             mk("at://did:plc:x/post/a", 3, at),           // equal time, id "a…" < "b" → keeps
-            mk("at://did:plc:x/post/cold", 2, at),        // score 6 < 9 → keeps
+            mk("at://did:plc:x/post/cold", 2, at),        // norm 6/30 = 0.2 < 0.3 → keeps
         ];
         boundary.keep_after(SortMode::Popular, &mut cands, &demotions);
         let mut kept: Vec<&str> = cands.iter().map(|p| p.id.as_str()).collect();

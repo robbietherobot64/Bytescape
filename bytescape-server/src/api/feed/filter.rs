@@ -1047,6 +1047,45 @@ mod tests {
         assert_eq!(deduplicate(vec![a, b]).len(), 2);
     }
 
+    /// Issue #81: an explicit cross-post scoring policy. Merged variants
+    /// keep ONE row whose counts are the per-count MAX across networks —
+    /// the most complete observation wins. Never a sum: summing would
+    /// double-count the same audience across the networks it landed on.
+    #[test]
+    fn dedup_cross_post_counts_take_max_not_sum() {
+        let mut a = mk_post(
+            "at://did:plc:a/app.bsky.feed.post/1",
+            "@alice.bsky.social",
+            Some("did:plc:a"),
+            "Cross-post text",
+            "2026-11-30T10:00:00Z",
+        );
+        let mut b = mk_post(
+            "https://example.com/users/alice.bsky.social/updates/1",
+            "@alice.bsky.social@bridges.todon",
+            Some("https://example.com/users/alice.bsky.social"),
+            "cross-post text",
+            "2026-11-30T10:01:00Z",
+        );
+        // Each network observed a different subset of the engagement.
+        a.likes_count = 5;
+        a.shares_count = 1;
+        a.replies_count = 0;
+        b.likes_count = 3;
+        b.shares_count = 4;
+        b.replies_count = 2;
+
+        let merged = deduplicate(vec![a, b]);
+        assert_eq!(merged.len(), 1, "cross-posted variants collapse to one row");
+        let m = &merged[0];
+        assert_eq!(
+            (m.likes_count, m.shares_count, m.replies_count),
+            (5, 4, 2),
+            "counts merge element-wise max (best observation per count), \
+             never summed: sum would double-count one audience"
+        );
+    }
+
     #[test]
     fn author_aliases_only_bridges_dotted_identities() {
         // Dotted handle bridges; plain username and did: do not.

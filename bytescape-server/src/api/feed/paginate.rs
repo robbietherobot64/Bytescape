@@ -73,18 +73,22 @@ impl Cursor {
 
     /// Keyset retain for the post-sort candidate list: keep only posts
     /// that sort strictly *after* this cursor under `sort`'s total order
-    /// (`score` DESC → `created_at` DESC → `id` DESC for Popular;
+    /// (`normalized score` DESC → `created_at` DESC → `id` DESC for Popular;
     /// `created_at` DESC → `id` DESC for recency sorts). Called AFTER
     /// sorting so the boundary comparison matches the served order —
     /// dropping the overlap here guarantees pages never repeat.
+    ///
+    /// Popular's comparison must use the same per-source-normalized score
+    /// as `sort_posts_ranked` (issue #81), so norms are rebuilt from the
+    /// candidate pool passed in. The stored `self.score` was computed over
+    /// the previous page's pool; see the pool-drift note in `sort.rs`.
     pub fn keep_after(&self, sort: super::SortMode, posts: &mut Vec<FeedPost>, demotions: &super::sort::PopularDemotions) {
         match sort {
             super::SortMode::Popular => {
                 let boundary_score = self.score.unwrap_or(f64::NEG_INFINITY);
+                let norms = super::sort::SourceNorms::from_posts(posts);
                 posts.retain(|p| {
-                    let score =
-                        (p.likes_count * 3 + p.shares_count * 2 + p.replies_count) as f64
-                            * demotions.weight(&p.id);
+                    let score = norms.norm(p) * demotions.weight(&p.id);
                     match score.total_cmp(&boundary_score) {
                         Ordering::Less => true,
                         Ordering::Greater => false,
