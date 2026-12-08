@@ -52,7 +52,7 @@ Purpose: the owner builds personal understanding alongside the product. Comprehe
 - User-facing commands: `/tutor [topic]` — a tutoring session (empty arg, or "new"/"next", = the next session in the plan); `/explain [what]` — a plain-language explanation (empty arg = the current change). Plain-text triggers work identically: "tutor new", "teach me X", "explain how X works", "why is it built this way".
 - Tutoring routes to the tutor agent (`.omp/agents/tutor.md`): teaching only, read-only, never implements. If a request also asks for code changes, split it: teach first, route the build separately.
 - Learning is first-class work — not a side quest.
-- Curriculum framework: `docs/learning/README.md`. Journal: `docs/learning/PROGRESS.md`. Onboarding curriculum: `/home/korendian/Bytescape Onboarding/`.
+- Tutoring/learning now lives in the standalone `/home/korendian/Bytescape-learning` repo (private, no remote — owner decision 2026-12-07: a learning system, not a project feature). Curriculum framework: `/home/korendian/Bytescape-learning/docs/README.md`. Journal: `/home/korendian/Bytescape-learning/docs/PROGRESS.md`. Onboarding curriculum: `/home/korendian/Bytescape-learning/curriculum/`.
 
 ## Owner communication + dispatch rules (updated 2026-12-04)
 - Deliver the answer; the final line must state exactly what awaits the owner (approval / denial / decision needed), then stop.
@@ -70,6 +70,7 @@ Precedence: newest owner message > this file (latest wording) > other memory cop
 5. Violation protocol: caught acting on an [ANSWER] turn -> kill/revert immediately, name the lost directive in the reply, log the incident below.
 6. Reports: terse, evidence-first, emoji start; end work-run reports with "standing directives checked: <list>".
 7. Commit-on-done (owner 2026-12-05): fixes are committed as soon as they are done - no fix work is left uncommitted; commits are local only, pushes still require explicit owner approval.
+8. Push-gate prompt (owner 2026-12-07): every verified build/fix cycle MUST end by asking the owner for push approval - state what is committed, the delta vs the remote base branch (brief diff summary), and that it is committed-not-diverged; then ask 'Should it be pushed?'. Pushes happen ONLY on explicit owner go. The gate must never go unasked - an unpushed verified build with no pending push question is a loop defect.
 
 Incident log:
 - 2026-12-03/04: acted on question turns (plan answer conflated with work order twice). Root cause: rule lived only in conversation memory and lost to harness defaults under load. Fix: this file + hybrid gate + turn-classification tags.
