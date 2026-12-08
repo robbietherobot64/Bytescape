@@ -226,10 +226,10 @@ ssh -o BatchMode=yes -o ConnectTimeout=15 "$PROD_HOST" \
   "cp -a $REMOTE_BIN $REMOTE_BIN.bak.\$(date +%Y%m%d-%H%M%S)"
 scp -o BatchMode=yes -o ConnectTimeout=15 \
   "$REPO_DIR/bytescape-server/target/release/bytescape-server" \
-  "$PROD_HOST:$REMOTE_BIN.new"
+  "$PROD_HOST:$REMOTE_BIN.new.$$"
 ssh -o BatchMode=yes -o ConnectTimeout=15 "$PROD_HOST" \
-  "chmod +x $REMOTE_BIN.new && \
-   mv $REMOTE_BIN.new $REMOTE_BIN && \
+  "chmod +x $REMOTE_BIN.new.$$ && \
+   mv $REMOTE_BIN.new.$$ $REMOTE_BIN && \
    systemctl restart $UNIT"
 
 log "deploy #$n: verify — backend health ($HEALTH_URL on box) + served web bundle"
