@@ -71,6 +71,7 @@ Round/crash semantics (fix 2026-12-05, invariants I1–I5):
 | `status/fix-proposed` | `#1d76db` | fix exists (MR/PR linked), awaiting gate 2 |
 | `status/fix-rejected` | `#d93f0b` | gate 2 denied, notes given, loops to agent |
 | `status/fixed` | `#0e8a16` | gate 2 passed, issue closed |
+| `status/deployed` | `#0e8a16` | prod deploy verified by pipeline — terminal machine outcome flipped by dispatch.sh on deploy proof before close; highest precedence (owner directive 2026-12-08) |
 | `status/declined` | `#ffffff` | gate 1 denied, terminal |
 | `status/needs-fix` | `#d93f0b` | crash re-dispatch owed (non-gate; re-added by the crash cycle so the scan keeps seeing the issue; workflow-inert) |
 

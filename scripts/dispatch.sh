@@ -44,15 +44,21 @@ log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" >>"$LOG"; [ "$DRY" = 1 ] && p
 # an issue can accumulate several status/* labels (owner adds status/approved while
 # status/triage still present, etc.). Strip lesser status labels so every branch's
 # ",$L," match sees a coherent set, logging 'normalize #N: kept <X>, stripped <Y,Z>'.
-# Precedence: declined > fixed > fix-rejected > agent-working > fix-proposed >
-# approved > needs-fix > triage. Owner-only verdicts (approved/fixed/declined) are
-# NEVER stripped unless a higher owner-only verdict coexists (approved survives
-# alongside fix-proposed/agent-working etc.; fixed survives unless declined also
-# present). Logs only when something is actually stripped. Updates caller's L.
+# Precedence: declined > deployed > fixed > fix-rejected > agent-working >
+# fix-proposed > approved > needs-fix > triage. status/deployed (owner directive
+# 2026-12-08: "fixed issues change to deployed once they have been deployed")
+# is the highest-precedence terminal machine outcome: it outranks fixed, so
+# normalize strips a leftover status/fixed off a deployed issue and never
+# re-adds fixed to it. Owner-only verdicts (approved/fixed/declined) + the
+# pipeline-set status/deployed are NEVER stripped unless a higher verdict
+# coexists (approved survives alongside fix-proposed/agent-working etc.; fixed
+# survives unless declined or deployed also present; deployed survives unless
+# declined also present). Logs only when something is actually stripped.
+# Updates caller's L.
 label_normalize() { # $n  (reads/updates caller's L)
   local n="$1" x y k
-  local ORD="status/declined status/fixed status/fix-rejected status/agent-working status/fix-proposed status/approved status/needs-fix status/triage"
-  local OWN="status/approved status/fixed status/declined"
+  local ORD="status/declined status/deployed status/fixed status/fix-rejected status/agent-working status/fix-proposed status/approved status/needs-fix status/triage"
+  local OWN="status/approved status/fixed status/declined status/deployed"
   local present=() ns=() _tok=()
   mapfile -t _tok < <(tr ',' '\n' <<<"$L")
   for x in "${_tok[@]}"; do
@@ -195,6 +201,14 @@ scanned=${#ISSUES[@]}; disp=0; deny=0; crash=0; parks=0; dep=0
 for row in "${ISSUES[@]}"; do
   n=${row%%$'\t'*}; L=${row#*$'\t'}
   label_normalize "$n"   # collapse accumulated status/* labels before branch matching
+  # status/deployed = terminal machine outcome (owner directive 2026-12-08):
+  # highest-precedence status label; an OPEN issue carrying it is
+  # non-dispatchable (prod deploy proof already on record) — skip like the
+  # other terminal states: never dispatch, never re-add status/fixed.
+  if [[ ",$L," == *,status/deployed,* ]]; then
+    log "skip #$n: status/deployed present (open but prod-verified — terminal, non-dispatchable) source=$SRC"
+    continue
+  fi
   if [[ ",$L," == *,status/fixed,* || ",$L," == *,status/declined,* ]]; then   # terminal gate: comment + close (was fix-loop.yml terminal job)
     term=status/fixed; tmsg="**Ticket fixed — gate 2 passed.** Closing."
     if [[ ",$L," == *,status/declined,* ]]; then term=status/declined; tmsg="**Declined — gate 1 denied.** Owner notes are in the comment(s) above. Closing as won't-do."; fi
@@ -220,11 +234,37 @@ for row in "${ISSUES[@]}"; do
         continue
       fi
       dep=$((dep+1))
+      # Owner directive 2026-12-08: "fixed issues change to deployed once they
+      # have been deployed" — flip AFTER issue-deploy.sh rc 0 (real prod deploy
+      # proof) and BEFORE close; the one authorized pipeline-applied exception
+      # to the never-touch owner gate labels. Idempotent: an already
+      # status/deployed issue proceeds to close untouched. A label failure only
+      # logs a receipt — the deploy proof comment
+      # (<!-- bytescape-pipeline-deploy -->) stays authoritative and the close
+      # still happens. DRY: log the flip, no mutation.
+      if [ "$DRY" = 1 ]; then
+        log "dry flip #$n: status/fixed -> status/deployed after successful prod deploy source=$SRC"
+      elif gh issue edit "$n" --repo "$REPO" --remove-label status/fixed --add-label status/deployed >/dev/null 2>&1; then
+        log "flip #$n: status/fixed -> status/deployed (prod deploy proof) source=$SRC"
+      else
+        fl_rc=$?
+        log "flip receipt #$n: status/fixed -> status/deployed FAILED rc=$fl_rc — deploy proof comment authoritative; still closing source=$SRC"
+      fi
+      term=status/deployed   # close-prep below must PRESERVE the flip (never re-add status/fixed)
     fi   # status/declined closes immediately, no deploy
     if [ "$DRY" = 1 ]; then log "dry terminal #$n: $term -> closed source=$SRC"; continue; fi
     args=(); while IFS= read -r l; do [ -n "$l" ] && [ "$l" != "$term" ] && args+=(--remove-label "$l"); done \
       < <(api "repos/$REPO/issues/$n" --jq '[.labels[].name | select(startswith("status/"))] | .[]')
-    gh issue edit "$n" --repo "$REPO" "${args[@]}" --add-label "$term" >/dev/null
+    if [ "$term" = status/deployed ]; then
+      # deployed flip already attempted (guarded, receipt logged) above; this
+      # close-prep completes it if that failed and must NEVER block the close —
+      # the deploy proof comment (<!-- bytescape-pipeline-deploy -->) is
+      # authoritative if this label command errors too.
+      gh issue edit "$n" --repo "$REPO" "${args[@]}" --add-label "$term" >/dev/null \
+        || log "label receipt #$n: $term set FAILED — deploy proof comment authoritative; still closing source=$SRC"
+    else
+      gh issue edit "$n" --repo "$REPO" "${args[@]}" --add-label "$term" >/dev/null
+    fi
     gh issue close "$n" --repo "$REPO" --comment "$tmsg" >/dev/null
     log "terminal #$n: $term -> closed source=$SRC"
     continue
