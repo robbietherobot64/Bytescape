@@ -74,24 +74,20 @@ function StoryMedia({ authorDid, media, onEnded, videoRef, onTimeUpdate, onDims 
         <video
           ref={videoRef}
           className="story-media"
+          // Stories start muted (Instagram/TikTok convention): unmuting
+          // mid-playback without a gesture re-inits the Android audio
+          // sink — audible glitch — and leaves the element outside muted
+          // autoplay, so a later stall-resume can be blocked by policy
+          // ("flat out does not play", #18). The sound button below is the
+          // only unmute path.
           autoPlay
-          preload="auto"
+          preload="metadata"
           muted={muted}
           playsInline
           poster={media.thumbnail_url || undefined}
           onEnded={onEnded}
           onLoadedMetadata={(e) => onDims?.(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
           onTimeUpdate={(e) => onTimeUpdate?.(e.currentTarget.currentTime, e.currentTarget.duration || 0)}
-          onPlay={() => {
-            // The viewer opens on a tap, so unmuted playback is allowed in
-            // the gesture context. If the browser refuses, the toggle below
-            // still gives manual control.
-            const el = videoRef.current;
-            if (el && el.muted) {
-              el.muted = false;
-              setMuted(false);
-            }
-          }}
         />
         <button
           className="story-sound-toggle"

@@ -1167,3 +1167,66 @@ describe('story video teardown and source swap (owner issue #18, round 2)', () =
     expect(hlsMock.state.instances[1].src).toBe('https://cdn.test/two.m3u8');
   });
 });
+
+describe('story video playback policy (owner issue #18, round 3)', () => {
+  routes.set('/api/stories/seenPOST', () => ({ status: 200, body: { ok: true } }));
+
+  const storyAuthor = { did: 'did:plc:x', handle: 'story.test', display_name: 'S', avatar: null };
+  const videoItem: StoryItem = {
+    kind: 'story',
+    uri: 'story://18-r3',
+    author_did: 'did:plc:x',
+    created_at: '2026-11-20T12:00:00Z',
+    expires_at: null,
+    active_from: null,
+    pinned: false,
+    text: '',
+    media: [{ type: 'video', cid: 'bafy18r3', mime_type: 'video/mp4', alt: '', duration: 12, url: 'https://cdn.test/r3.mp4' }],
+    music_url: null,
+    is_live: false,
+    style: null,
+    can_react: true,
+    can_reply: true,
+    like_count: 0,
+    repost_count: 0,
+    reply_count: 0,
+  };
+
+  const mountVideo = async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
+    const group: StoryGroup = { author: storyAuthor, seen: false, items: [videoItem] };
+    await mount(createElement(StoryViewer, { groups: [group], startGroup: 0, onClose: () => {} }));
+    return container.querySelector('video') as HTMLVideoElement;
+  };
+
+  it('mounts with preload="metadata" so non-playing story videos never eager-fetch (#18)', async () => {
+    const video = await mountVideo();
+    // RED before round 3: preload="auto" shipped despite round-1's commit
+    // message claiming metadata — every story video eagerly fetched up front.
+    expect(video.getAttribute('preload')).toBe('metadata');
+  });
+
+  it('stays muted through programmatic playback; only the sound button unmutes (#18)', async () => {
+    const video = await mountVideo();
+    const soundButton = container.querySelector('.story-sound-toggle') as HTMLButtonElement;
+
+    await act(async () => {
+      video.dispatchEvent(new window.Event('play'));
+      await tick();
+      await tick();
+    });
+
+    // RED before round 3: onPlay force-unmuted without a gesture. That
+    // re-inits the Android audio sink mid-playback (glitch) and leaves the
+    // element unmuted, so a later autoplay stall-resume can be blocked by
+    // policy until a gesture — stories frozen on one frame.
+    expect(video.muted).toBe(true);
+    expect(soundButton.getAttribute('title')).toBe('Unmute');
+
+    // Manual control still works: the button is the gesture-gated path.
+    await click(soundButton);
+    expect(video.muted).toBe(false);
+    expect(soundButton.getAttribute('title')).toBe('Mute');
+    expect(soundButton.textContent).toBe('\u{1F50A}');
+  });
+});
