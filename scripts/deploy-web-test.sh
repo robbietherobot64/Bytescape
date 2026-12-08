@@ -43,6 +43,21 @@ trap 'rm -f "$META_JSON"' EXIT
 sed 's|__BASE_URL__|https://test.bytescape.social|g' deploy/client-metadata.json > "$META_JSON"
 rsync -az --chmod=D755,F644 "$META_JSON" root@test.bytescape.social:/srv/bytescape-test/static/client-metadata.json
 
+# 1d. Root statics — report.html, home.html, REVISION, SHA256SUMS.txt sit at
+#     the site root and are produced by OTHER writers than the app build
+#     (report intake page, maze homepage, deploy marker, homepage checksums).
+#     Re-sync them from their tracked sources on every deploy so a stale
+#     frontend redeploy can never silently revert them (multi-writer hazard).
+#     REVISION is regenerated from THIS checkout/build (no repo copy exists).
+REVISION_FILE="$(mktemp)"
+trap 'rm -f "$META_JSON" "$REVISION_FILE"' EXIT
+printf 'git=%s\nbundle=%s\n' "$(git rev-parse HEAD)" \
+  "$(grep -o 'index-[A-Za-z0-9_-]*\.js' apps/web/dist/index.html | head -1)" > "$REVISION_FILE"
+rsync -az --chmod=D755,F644 deploy/report.html "${REMOTE}report.html"
+rsync -az --chmod=D755,F644 homepage/site/index.html "${REMOTE}home.html"
+rsync -az --chmod=D755,F644 "$REVISION_FILE" "${REMOTE}REVISION"
+rsync -az --chmod=D755,F644 homepage/SHA256SUMS.txt "${REMOTE}SHA256SUMS.txt"
+
 # 2. THEN the entry document — from this moment the new hashes are reachable.
 rsync -az --chmod=D755,F644 apps/web/dist/index.html "${REMOTE}"
 

@@ -32,7 +32,7 @@ fi
 REPO="$(git rev-parse --show-toplevel)"
 SHA="$(git -C "$REPO" rev-parse HEAD)"
 WT="$(mktemp -d /tmp/bytescape-deploy.XXXXXX)"
-cleanup() { git -C "$REPO" worktree remove --force "$WT" >/dev/null 2>&1 || rm -rf "$WT"; rm -f ${META_JSON:+"$META_JSON"}; }
+cleanup() { git -C "$REPO" worktree remove --force "$WT" >/dev/null 2>&1 || rm -rf "$WT"; rm -f ${META_JSON:+"$META_JSON"} ${REVISION_FILE:+"$REVISION_FILE"}; }
 trap cleanup EXIT
 
 echo "  commit   : ${SHA} (clean worktree build)"
@@ -62,6 +62,20 @@ rsync -az --chmod=D755,F644 "${WT}/apps/web/dist/brand/" "${HOST}:${ROOT}/brand/
 META_JSON="$(mktemp)"
 sed 's|__BASE_URL__|https://bytescape.social|g' "${WT}/deploy/client-metadata.json" > "$META_JSON"
 rsync -az --chmod=D755,F644 "$META_JSON" "${HOST}:/srv/bytescape/static/client-metadata.json"
+# Root statics — report.html, home.html, REVISION, SHA256SUMS.txt sit at the
+# site root and are produced by OTHER writers than the app build (report
+# intake page, maze homepage, deploy marker, homepage checksums). Re-sync
+# them from the clean checkout every deploy so a stale frontend redeploy can
+# never silently revert them (multi-writer hazard). REVISION is regenerated
+# from THIS build (no repo copy exists). Individual files only — never a
+# whole-tree raw rsync; assets-before-index ordering below is untouched.
+REVISION_FILE="$(mktemp)"
+printf 'git=%s\nbundle=%s\n' "$SHA" \
+  "$(grep -o 'index-[A-Za-z0-9_-]*\.js' "${WT}/apps/web/dist/index.html" | head -1)" > "$REVISION_FILE"
+rsync -az --chmod=D755,F644 "${WT}/deploy/report.html" "${HOST}:${ROOT}/report.html"
+rsync -az --chmod=D755,F644 "${WT}/homepage/site/index.html" "${HOST}:${ROOT}/home.html"
+rsync -az --chmod=D755,F644 "$REVISION_FILE" "${HOST}:${ROOT}/REVISION"
+rsync -az --chmod=D755,F644 "${WT}/homepage/SHA256SUMS.txt" "${HOST}:${ROOT}/SHA256SUMS.txt"
 rsync -az --chmod=D755,F644 "${WT}/apps/web/dist/index.html" "${HOST}:${ROOT}/"
 
 # Verify what is actually SERVED (content type, not just a 200 — a missing

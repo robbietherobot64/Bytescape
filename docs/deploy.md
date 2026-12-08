@@ -46,6 +46,26 @@ PROD_DEPLOY=1 npm run deploy:prod:web
 root it is about to write, and requires the operator to type the target host
 name before it builds or copies anything. Do not bypass it.
 
+### The sync set — what `deploy:*:web` copies, and in what order
+
+Both web deploy scripts copy, per file (never a whole-tree raw `rsync`):
+
+1. `apps/web/dist/assets/` → `assets/` — additive, FIRST (immutable-cache rule below).
+2. `apps/web/dist/brand/` → `brand/` — additive, before any document that links it.
+3. **Root statics** (multi-writer revert hazard — they are produced by other
+   writers than the app build, so every deploy re-syncs them instead of
+   letting a stale frontend redeploy silently revert them):
+   - `report.html` ← `deploy/report.html`
+   - `home.html` ← `homepage/site/index.html` (the maze homepage mirror)
+   - `REVISION` — regenerated at deploy time (`git=<head>` + `bundle=<entry
+     asset>`; no repo copy exists, it is a deploy marker)
+   - `SHA256SUMS.txt` ← `homepage/SHA256SUMS.txt`
+4. OAuth client metadata → `/srv/.../static/client-metadata.json`.
+5. `apps/web/dist/index.html` → the entry document, LAST (assets-before-index).
+
+`issue-deploy.sh` (the cron pipeline) feeds typed confirmation to these same
+scripts, so the prod and test lanes share this exact sync set.
+
 ## Backend deploy (per environment)
 
 Never replace a binary in place. Back up, copy to `.new`, `mv`, restart:
